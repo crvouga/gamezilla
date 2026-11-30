@@ -1,0 +1,4 @@
+{
+  "summary": "Rollback picked 'the version live before the current one', so after a failed version was rolled back, a second rollback sent traffic straight back to the failed version.",
+  "regressionTest": "libs/infra-server-ts/tests/rollback.test.ts"
+}

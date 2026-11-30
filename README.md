@@ -540,21 +540,24 @@ bun run infra:destroy -- --env <env> --confirm <env>
 
 That refuses `protection: "production"`. It runs deploy in reverse: edge domains, delete the product Worker and any superseded scripts, empty the bucket, then foundation (that database, Hyperdrive, bucket, IoT, trace tokens, secrets), then that env's fleet entries. The env file stays until a pull request deletes it with its `envs.ts` entry. Deleting the env file alone deletes nothing.
 
-Two workflows change production, each one job wide:
+Two workflows change production:
 
 ```text
 Release  (deploy.yml, every push to main)
-  build (Turbo, cached) -> migrate (expand-only) -> puzzle catalog, permission
-  policy, billing offer -> wrangler versions upload -> wrangler versions deploy
-  <id>@100% -> smoke-check https://<apex>/api/health and https://api.<domain>/api/health
-  -> on failure: wrangler versions deploy <previous>@100%, and fail
+  build (Turbo, cached) -> wrangler versions upload (no traffic yet)
+     || migrate schema (expand-only) -> puzzle catalog, permission policy, billing offer
+  -> go-live: wrangler versions deploy <id>@100% -> smoke-check
+     https://<apex>/api/health and https://api.<domain>/api/health
+     -> on failure: wrangler versions deploy <previous>@100%, and fail
+     || migrate indexes (workload autoidx; speed only, never blocks traffic)
+  rollback dispatch: one Cloudflare API call, <id>@100%; no install, no build
 
 Infra    (infra.yml, pushes touching tofu/** or the plan policy, or dispatch)
   repository policy + alerting   fleet: shared secrets -> fleet stack
   -> production: foundation -> edge -> retire superseded Workers (worker.retire)
 ```
 
-Verify PR is the only gate: Release does not verify the commit again. Its job summary names the released and previous Worker versions. Roll back with `gh workflow run deploy.yml -f rollback=true` (the version live before the current one) or `-f version_id=<id>`; that runs `wrangler versions deploy <id>@100%` and nothing else. Migrations are expand-only, so an earlier version runs against the newer schema. Infra and Release run independently: a change that needs a new resource before code uses it lands the resource first.
+Verify PR is the only gate: Release does not verify the commit again. Its job summary names the released and previous Worker versions. Roll back with `gh workflow run deploy.yml -f rollback=true` (the newest earlier version that no rollback moved away from, so a second rollback never returns to a failed version) or `-f version_id=<id>`. The rollback job checks out only `libs/infra-server-ts/scripts/rollback.ts` and the env file, installs only Node, and makes one Cloudflare API call, so it works when `main` cannot build; it has its own concurrency group, so it never waits behind a release. A release that finds production moved during its run refuses to release over the rollback. Without GitHub, run the same script from a laptop: `CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… PRODUCT_IDENTITY_JSON=… node libs/infra-server-ts/scripts/rollback.ts [<id>]`. A rollback cannot cross a release that added a Durable Object migration (Cloudflare refuses it); keep those migrations additive and rare. Migrations are expand-only, so an earlier version runs against the newer schema. Infra and Release run independently: a change that needs a new resource before code uses it lands the resource first.
 
 Read-only `plan` and `drift` run with `-lock=false` so a hard-killed Health runner cannot abandon remote state. Apply and destroy still take the lock. If a completed runner nevertheless leaves an OpenTofu bootstrap or foundation lock, first confirm that no matching operation is active. Dispatch Infra with `abandoned-bootstrap-lock` or `abandoned-foundation-lock` set to the exact UUID in the lock error. The recovery calls `tofu force-unlock` for that UUID before applying; it never disables locking or changes infrastructure. Timed-out read commands receive `SIGINT` so OpenTofu can release its lock.
 
@@ -685,7 +688,7 @@ A green pull request is meant to predict a green Release. Each step of Release, 
 
 Infra applies the stacks separately: `tofu validate`, tflint and the plan policy (`@libs/infra-server-ts#lint`) prove a change first, and each apply refuses a plan the policy denies. Health runs the journeys, the live probes and the placement check (`specs/runtime/serving-people.feature`) against production every day. A provider outage (Grafana, PlanetScale) can still fail Infra or Health whatever the change.
 
-Release (`.github/workflows/deploy.yml`) is the only path to production code: on every push to `main` it ships that exact commit, and by hand through `bun deploy`. Merges start a release; pending releases queue without replacing an active one. It is one job: build, migrate, `wrangler versions upload`, `wrangler versions deploy <id>@100%`, smoke check, automatic rollback on failure. Its job summary records the released and previous version. Infra (`.github/workflows/infra.yml`) applies the OpenTofu stacks when they or the plan policy change on `main`, or on dispatch. Health (`.github/workflows/health.yml`) runs daily, deploys nothing, and probes production. A scheduled Health check yields to a Release under way (its `health:idle` job reads the Release runs). A manual Health dispatch always runs. `bun health` git-syncs, including `main`, and dispatches Health. `bun deploy` does not commit: it fast-forwards local `main` and dispatches Release on `origin/main`. Cancelling Release does not undo a migration that already ran; roll the Worker back with `gh workflow run deploy.yml -f rollback=true`. Every Verify workflow gate is a cacheable task owned by its package and runs through Turbo. The required gate is `verify:end`, and the gate's jobs keep the `verify:` prefix wherever it runs. The ruleset on `main` blocks deletion and a force-push. There are no git hooks. Pull requests merge with a merge commit.
+Release (`.github/workflows/deploy.yml`) is the only path to production code: on every push to `main` it ships that exact commit, and by hand through `bun deploy`. Merges start a release; pending releases queue without replacing an active one. The release job uploads the version while the schema migrates, then `wrangler versions deploy <id>@100%`, smoke check, automatic rollback on failure; index reconcile runs beside go-live. Its job summary records the released and previous version. Infra (`.github/workflows/infra.yml`) applies the OpenTofu stacks when they or the plan policy change on `main`, or on dispatch. Health (`.github/workflows/health.yml`) runs daily, deploys nothing, and probes production. A scheduled Health check yields to a Release under way (its `health:idle` job reads the Release runs). A manual Health dispatch always runs. `bun health` git-syncs, including `main`, and dispatches Health. `bun deploy` does not commit: it fast-forwards local `main` and dispatches Release on `origin/main`. Cancelling Release does not undo a migration that already ran; roll the Worker back with `gh workflow run deploy.yml -f rollback=true`. Every Verify workflow gate is a cacheable task owned by its package and runs through Turbo. The required gate is `verify:end`, and the gate's jobs keep the `verify:` prefix wherever it runs. The ruleset on `main` blocks deletion and a force-push. There are no git hooks. Pull requests merge with a merge commit.
 
 Verify Nightly (`.github/workflows/verify-nightly.yml`, `SECRETS_ENV=dev`) runs on the newest `main` every night and by hand. It never gates a merge or a deploy, and it deploys nothing. It is the same tests at another profile, never a second implementation: `verify-profile.ts` selects the tasks, their depth, their budgets and whether reports are kept, and a workflow only names a profile. Its groups run independently, so a red one never hides another:
 

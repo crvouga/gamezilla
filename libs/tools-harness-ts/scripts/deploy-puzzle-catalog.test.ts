@@ -15,7 +15,9 @@ test('Release initializes the puzzle catalog after migration and before shipping
   const tasks: Readonly<Record<string, Task>> = readTurboTasks(ROOT);
   const initialize = tasks['@libs/chess-puzzle-server-ts#initialize:catalog'];
   expect(initialize?.cache).toBe(false);
-  expect(initialize?.dependsOn).toContain('@libs/runtime-server-ts#migrate');
+  expect(initialize?.dependsOn).toContain(
+    '@libs/runtime-server-ts#migrate:schema'
+  );
   expect(tasks['@apps/product-ts#deploy']?.dependsOn).toContain(
     '@libs/chess-puzzle-server-ts#initialize:catalog'
   );

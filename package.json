@@ -35,7 +35,7 @@
     "db:migrate": "bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @libs/runtime-server-ts#migrate --only --",
     "db:wipe:dev": "SECRETS_ENV=dev bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @libs/runtime-server-ts#db:wipe:dev --only --",
     "deploy": "turbo run //#task:deploy --",
-    "deploy:local": "bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @apps/product-ts#deploy",
+    "deploy:local": "bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @apps/product-ts#deploy @libs/runtime-server-ts#migrate:indexes",
     "deploy:prd": "SECRETS_ENV=prd TURBO_UI=tui bun run deploy:local",
     "deps:complexity": "turbo run //#task:deps:complexity --",
     "deps:cycles": "turbo run //#task:deps:cycles --",

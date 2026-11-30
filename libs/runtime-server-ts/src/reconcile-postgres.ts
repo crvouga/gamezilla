@@ -41,7 +41,8 @@ export type ReconcilePostgresDeps = {
   clock?: Clock;
 };
 
-async function reconcileWorkloadIndexes(
+/** Bring the workload's indexes in line with the application's queries. */
+export async function reconcileWorkloadIndexes(
   deps: ReconcilePostgresDeps
 ): Promise<void> {
   if (deps.skipIndexReconcile) return;

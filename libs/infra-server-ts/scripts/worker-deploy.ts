@@ -8,7 +8,8 @@
  * the release.
  *
  * The application Worker releases as a version (`src/worker-release.ts`):
- * upload, deploy at 100%, smoke-check, roll back on failure.
+ * upload (beside the migration), then deploy at 100%, smoke-check, and roll
+ * back on failure. Rolling back by hand is `scripts/rollback.ts`.
  */
 import {
   appendFileSync,
@@ -28,11 +29,13 @@ import { renderWranglerConfig } from '@libs/infra-shared-ts/wrangler';
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import {
-  deployVersion,
-  previousVersionId,
+  currentVersionId,
+  goLive,
   type ReleasePorts,
+  type ReleaseRequest,
   type ReleaseResult,
-  releaseWorker,
+  type Upload,
+  uploadVersion,
   type WranglerResult,
 } from '../src/worker-release';
 
@@ -156,17 +159,30 @@ function writeSummary(lines: readonly string[]): void {
   if (summary) appendFileSync(summary, `${lines.join('\n')}\n`);
 }
 
-/**
- * Releases the application Worker as one version: upload, deploy at 100%,
- * smoke-check `/api/health` on the apex and API hosts, and roll back to the
- * version that was live before if either does not answer.
- */
-export async function releaseAppWorker(options: {
-  readonly appDir: string;
-  readonly secrets: Readonly<Record<string, string>>;
-  readonly resources?: WorkerResources;
+/** What the upload phase hands the go-live phase, in `<appDir>/.cache`. */
+type UploadRecord = {
   readonly message: string;
-}): Promise<ReleaseResult> {
+  readonly previous: string | null;
+  readonly upload: Upload;
+};
+
+function uploadRecordPath(appDir: string): string {
+  return join(appDir, '.cache', 'release-upload.json');
+}
+
+/**
+ * Runs `use` with the release request: the rendered config and a secrets
+ * file that exists only for the call.
+ */
+async function withRequest<T>(
+  options: {
+    readonly appDir: string;
+    readonly secrets: Readonly<Record<string, string>>;
+    readonly resources?: WorkerResources;
+    readonly message: string;
+  },
+  use: (ports: ReleasePorts, request: ReleaseRequest) => Promise<T>
+): Promise<T> {
   requireConfiguredIdentity(process.env['PRODUCT_IDENTITY_JSON'], PRODUCT);
   const env = activeEnvFile();
   const config = writeRenderedWranglerConfig(options.appDir, options.resources);
@@ -177,46 +193,71 @@ export async function releaseAppWorker(options: {
   );
   writeFileSync(secretsFile, JSON.stringify(options.secrets), { mode: 0o600 });
   try {
-    const result = await releaseWorker(
-      releasePorts(env.cloudflare.account_id),
-      {
-        workerName: env.worker.name,
-        config,
-        secretsFile,
-        message: options.message,
-        healthUrls: healthUrls(env),
-      }
-    );
-    writeSummary([
-      `### Released ${env.worker.name}`,
-      '',
-      `- Version: \`${result.versionId}\``,
-      `- Previous version: \`${result.previousVersionId ?? 'none'}\``,
-      `- Roll back: \`gh workflow run deploy.yml -f version_id=${result.previousVersionId ?? '<id>'}\``,
-    ]);
-    return result;
+    return await use(releasePorts(env.cloudflare.account_id), {
+      workerName: env.worker.name,
+      config,
+      secretsFile,
+      message: options.message,
+      healthUrls: healthUrls(env),
+    });
   } finally {
     rmSync(secretsFile, { force: true });
   }
 }
 
 /**
- * Sends all of the application Worker's traffic to `versionId`, or to the
- * version live before the current one when it is omitted. Nothing is built.
+ * Upload phase: records the live version, then uploads this release as a
+ * version that takes no traffic. Runs while the database migrates.
  */
-export async function rollbackAppWorker(options: {
+export async function uploadAppWorker(options: {
   readonly appDir: string;
-  readonly versionId?: string;
-}): Promise<string> {
+  readonly secrets: Readonly<Record<string, string>>;
+  readonly resources?: WorkerResources;
+  readonly message: string;
+}): Promise<Upload> {
+  return withRequest(options, async (ports, request) => {
+    const previous = await currentVersionId(ports, request.workerName);
+    const upload = await uploadVersion(ports, request);
+    const record: UploadRecord = {
+      message: options.message,
+      previous: previous ?? null,
+      upload,
+    };
+    writeFileSync(uploadRecordPath(options.appDir), JSON.stringify(record));
+    return upload;
+  });
+}
+
+/**
+ * Go-live phase, after the migration: sends all traffic to the uploaded
+ * version, smoke-checks `/api/health` on the apex and API hosts, and rolls
+ * back to the version that was live before if either does not answer.
+ */
+export async function goLiveAppWorker(options: {
+  readonly appDir: string;
+  readonly secrets: Readonly<Record<string, string>>;
+  readonly resources?: WorkerResources;
+  readonly message: string;
+}): Promise<ReleaseResult> {
+  const record = JSON.parse(
+    readFileSync(uploadRecordPath(options.appDir), 'utf8')
+  ) as UploadRecord;
+  if (record.message !== options.message) {
+    throw new Error(
+      `the uploaded version is for ${record.message}, not ${options.message}`
+    );
+  }
   const env = activeEnvFile();
-  const ports = releasePorts(env.cloudflare.account_id);
-  const target =
-    options.versionId ?? (await previousVersionId(ports, env.worker.name));
-  await deployVersion(ports, env.worker.name, target, `rollback to ${target}`);
+  const result = await withRequest(options, (ports, request) =>
+    goLive(ports, request, record.upload, record.previous ?? undefined)
+  );
+  rmSync(uploadRecordPath(options.appDir), { force: true });
   writeSummary([
-    `### Rolled back ${env.worker.name}`,
+    `### Released ${env.worker.name}`,
     '',
-    `- Version: \`${target}\``,
+    `- Version: \`${result.versionId}\``,
+    `- Previous version: \`${result.previousVersionId ?? 'none'}\``,
+    `- Roll back: \`gh workflow run deploy.yml -f rollback=true\``,
   ]);
-  return target;
+  return result;
 }
