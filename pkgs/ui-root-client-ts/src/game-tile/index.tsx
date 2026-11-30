@@ -4,6 +4,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
+import { Cards } from './cards';
 import styles from './game-tile.module.css';
 
 /**
@@ -128,46 +129,6 @@ function Fleet(): JSX.Element {
       <path class={styles['glint']} d="M6 24.5q7-4.5 13-4.5h10l2 1.5H18z" />
       <circle class={styles['c1']} cx="15" cy="25" r="2.25" />
       <circle class={styles['c2']} cx="30" cy="9" r="3" />
-    </>
-  );
-}
-
-function Cards(): JSX.Element {
-  return (
-    <>
-      <rect
-        class={styles['underCard']}
-        x="5"
-        y="9"
-        width="15"
-        height="21"
-        rx="2"
-        transform="rotate(-14 16.5 19.5)"
-      />
-      <path class={styles['c1']} d="m10 14 2.5-3 2.5 3-2.5 3z" />
-      <rect
-        class={styles['shade']}
-        x="16"
-        y="12"
-        width="16"
-        height="22"
-        rx="2"
-        transform="rotate(10 24.5 20.5)"
-      />
-      <rect
-        class={styles['c3']}
-        x="17"
-        y="10"
-        width="15"
-        height="21"
-        rx="2"
-        transform="rotate(10 24.5 20.5)"
-      />
-      <path
-        class={styles['c1']}
-        d="M24.6 25.2c-3.6-2.5-5.6-4.4-5.6-6.6 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.4 1.3.6-.8 1.5-1.3 2.4-1.3 1.4 0 2.5 1.1 2.5 2.6 0 2.2-2 4.1-5.6 6.6z"
-        transform="rotate(10 24.5 20.5)"
-      />
     </>
   );
 }

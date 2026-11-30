@@ -15,3 +15,13 @@ export const Motifs: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => <Example />,
 };
+
+/** The paper fan stays readable beside a title and above the game menu. */
+export const HeartsIcon: StoryObj<typeof meta> = {
+  args: { motif: 'cards', size: 'hero' },
+  tags: ['viewport-responsive'],
+};
+
+export const HeartsRowIcon: StoryObj<typeof meta> = {
+  args: { motif: 'cards', size: 'md' },
+};

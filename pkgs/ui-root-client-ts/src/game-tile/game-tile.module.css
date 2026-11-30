@@ -199,3 +199,51 @@
 .lockupName {
   min-width: 0;
 }
+
+/* Hearts is a frontal app icon, with its own rail and inset rather than
+   the shared miniature projection. */
+.tile[data-motif="cards"] {
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.tile[data-motif="cards"] .miniature {
+  height: 100%;
+  transform: none;
+  border-radius: 25%;
+  background: var(--ui-finish-hearts-rail) var(--tile-bg);
+  box-shadow: var(--ui-elev-card);
+}
+.tile[data-motif="cards"] .miniature::before {
+  content: none;
+}
+.tile[data-motif="cards"] .miniature::after {
+  background: var(--ui-finish-gloss);
+  box-shadow: var(--ui-elev-bevel);
+}
+.tile[data-motif="cards"] .art {
+  background: var(--ui-finish-hearts-felt) var(--tile-bg);
+}
+.cardsRail {
+  fill: var(--ui-color-game-hearts-canvas);
+  stroke: var(--ui-color-game-hearts-muted);
+  stroke-width: 0.5;
+}
+.cardsFelt {
+  fill: var(--ui-color-game-hearts-surface);
+  filter: var(--ui-drop-piece);
+}
+.cardsPaper {
+  fill: var(--ui-color-board-card-face);
+  stroke: var(--ui-color-board-light);
+  stroke-width: 0.5;
+  filter: var(--ui-drop-piece);
+}
+.cardsBlack {
+  fill: var(--ui-color-board-card-ink);
+}
+.cardsEdge {
+  fill: none;
+  stroke: var(--ui-color-board-light);
+  stroke-width: 0.5;
+}
