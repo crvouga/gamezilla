@@ -1,6 +1,12 @@
 // @io-wall-ok — compare the mode artwork displayed by the browser with the registered Fluent assets.
 import { readFileSync } from 'node:fs';
-import { expect, type Locator, test } from '@playwright/test';
+import {
+  expect,
+  type Locator,
+  type Page,
+  type TestInfo,
+  test,
+} from '@playwright/test';
 import { verifyStoryScenario } from '../verify-story-scenario';
 
 async function expectArtwork(row: Locator, name: string) {
@@ -21,55 +27,69 @@ async function expectArtwork(row: Locator, name: string) {
   expect(Buffer.from(actual.bytes).equals(expected)).toBe(true);
 }
 
-for (const width of [390, 470, 1280]) {
-  // regression: game-home-retired-menu-labels
-  test(`storybook integration: direct Connect Four menu at ${width}px`, async ({
-    page,
-  }, info) => {
-    await verifyStoryScenario(page, 'screens-game-home--shared-choices', {
-      width,
-      height: width === 470 ? 1133 : width === 390 ? 844 : 800,
-      suffix: '',
-      globals: { spaceRole: 'host' },
-    });
-    const menu = page.getByTestId('game-choices');
-    const list = menu.getByRole('list');
-    await expect(list.getByRole('button')).toHaveText([
-      'Find opponents',
-      'Play with friends',
-      'Play against bots',
-      'History and stats',
-      'How to play',
-    ]);
-    await expect(
-      menu.getByRole('button', { name: 'More', exact: true })
-    ).toHaveCount(0);
-    const board = await menu.locator('[data-motif="discs"]').boundingBox();
-    const title = await menu
-      .getByRole('heading', { name: 'Connect Four', exact: true })
-      .boundingBox();
-    const rows = await list.boundingBox();
-    if (!board || !title || !rows)
-      throw new Error('Missing game identity or action list');
-    expect(board.width).toBe(width === 1280 ? 128 : 112);
-    expect(board.height).toBe(board.width);
-    expect(board.y + board.height).toBeLessThanOrEqual(title.y);
-    expect(title.y + title.height).toBeLessThanOrEqual(rows.y);
-    const center = rows.x + rows.width / 2;
-    for (const box of [board, title]) {
-      expect(Math.abs(box.x + box.width / 2 - center)).toBeLessThanOrEqual(1);
-    }
-    await expectArtwork(
-      list.getByRole('button', { name: 'Play with friends', exact: true }),
-      'handshake'
-    );
-    await expectArtwork(
-      list.getByRole('button', { name: 'Play against bots', exact: true }),
-      'robot'
-    );
-    await page.screenshot({
-      path: info.outputPath(`connect-four-menu-${width}.png`),
-      animations: 'disabled',
-    });
+async function verifyMenu(page: Page, info: TestInfo, width: number) {
+  await verifyStoryScenario(page, 'screens-game-home--shared-choices', {
+    width,
+    height: width === 470 ? 1133 : width === 390 ? 844 : 800,
+    suffix: '',
+    globals: { spaceRole: 'host' },
+  });
+  const menu = page.getByTestId('game-choices');
+  const list = menu.getByRole('list');
+  await expect(list.getByRole('button')).toHaveText([
+    'Find opponents',
+    'Play with friends',
+    'Play against bots',
+    'History and stats',
+    'How to play',
+  ]);
+  await expect(
+    menu.getByRole('button', { name: 'More', exact: true })
+  ).toHaveCount(0);
+  const board = await menu.locator('[data-motif="discs"]').boundingBox();
+  const title = await menu
+    .getByRole('heading', { name: 'Connect Four', exact: true })
+    .boundingBox();
+  const rows = await list.boundingBox();
+  if (!board || !title || !rows)
+    throw new Error('Missing game identity or action list');
+  expect(board.width).toBe(width === 1280 ? 128 : 112);
+  expect(board.height).toBe(board.width);
+  expect(board.y + board.height).toBeLessThanOrEqual(title.y);
+  expect(title.y + title.height).toBeLessThanOrEqual(rows.y);
+  const center = rows.x + rows.width / 2;
+  for (const box of [board, title]) {
+    expect(Math.abs(box.x + box.width / 2 - center)).toBeLessThanOrEqual(1);
+  }
+  await expectArtwork(
+    list.getByRole('button', { name: 'Play with friends', exact: true }),
+    'handshake'
+  );
+  await expectArtwork(
+    list.getByRole('button', { name: 'Play against bots', exact: true }),
+    'robot'
+  );
+  await page.screenshot({
+    path: info.outputPath(`connect-four-menu-${width}.png`),
+    animations: 'disabled',
   });
 }
+
+// regression: game-home-retired-menu-labels
+test('storybook integration: direct Connect Four menu at 390px', async ({
+  page,
+}, info) => {
+  await verifyMenu(page, info, 390);
+});
+
+test('storybook integration: direct Connect Four menu at 470px', async ({
+  page,
+}, info) => {
+  await verifyMenu(page, info, 470);
+});
+
+test('storybook integration: direct Connect Four menu at 1280px', async ({
+  page,
+}, info) => {
+  await verifyMenu(page, info, 1280);
+});
