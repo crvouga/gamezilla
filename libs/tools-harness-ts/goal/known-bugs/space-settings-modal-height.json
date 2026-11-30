@@ -1,0 +1,4 @@
+{
+  "summary": "Switching Space settings between General, People and Sharing resized and recentered the dialog.",
+  "regressionTest": "libs/spaces-client-ts/src/space-members-sheet-view.stories.tsx"
+}

@@ -176,9 +176,9 @@ function ShellSections(): JSX.Element {
           aria-label="Navigation"
           dock={
             <LiveSpacePill
-              title="Chess"
-              detail="your turn"
-              label="Return to Chess, your turn"
+              title="crvouga’s space with a long name"
+              detail="1 here"
+              label="Return to crvouga’s space with a long name, 1 here"
               placement="dock"
               onOpen={noop}
             />

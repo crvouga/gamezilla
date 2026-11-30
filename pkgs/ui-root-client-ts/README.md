@@ -11,6 +11,8 @@ the ref from a snapshot. A marked confirmation leaves the final action to the
 person in the app. Game moves and editor changes go through the same callbacks
 as keyboard and pointer input.
 
+Modals fit their content up to the viewport cap. Tabbed surfaces such as Space settings opt into `height="stable"` to keep their frame in place across tab changes. Long content scrolls inside the viewport-capped frame.
+
 ## The look of the game table
 
 The look is a premium game table: dark, tactile and playful. The chrome is
