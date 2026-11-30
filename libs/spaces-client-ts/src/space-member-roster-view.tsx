@@ -167,7 +167,7 @@ export function SpaceMemberRosterView(
         <PresenceRosterList
           rows={rows()}
           colorForParticipant={(id) =>
-            find(id)?.color ?? resolveParticipantColor(id)
+            (find(id)?.color ?? resolveParticipantColor(id)).css
           }
           renderAvatar={(actor, size) => (
             <SpacePersonAvatar person={personOf(actor)} size={size} />

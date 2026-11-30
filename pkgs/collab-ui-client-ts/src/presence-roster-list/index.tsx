@@ -2,7 +2,6 @@
  * Roster list: one row per connected client.
  */
 
-import type { ParticipantColor } from '@pkgs/collab-root-shared-ts/participant-color';
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 import { List, ListItem } from '@pkgs/ui-root-client-ts/list';
@@ -31,18 +30,10 @@ export type PresenceRosterRow = {
 
 export type PresenceRosterListProps = {
   rows: readonly PresenceRosterRow[];
-  colorForParticipant: (participantId: string) => ParticipantColor | string;
+  colorForParticipant: (participantId: string) => string;
   renderAvatar: (actor: RoomActor, size: number) => JSX.Element;
   dataSet?: ComponentDataSet;
 };
-
-function resolveColor(
-  colorForParticipant: PresenceRosterListProps['colorForParticipant'],
-  participantId: string
-): string {
-  const c = colorForParticipant(participantId);
-  return typeof c === 'string' ? c : c.css;
-}
 
 export function PresenceRosterList(
   props: PresenceRosterListProps
@@ -57,7 +48,7 @@ export function PresenceRosterList(
             leading={
               <div class="box flex-row gap-2 items-center">
                 <ParticipantColorRing
-                  color={resolveColor(props.colorForParticipant, row.client.id)}
+                  color={props.colorForParticipant(row.client.id)}
                   size={40}
                   borderWidth={2}
                 >

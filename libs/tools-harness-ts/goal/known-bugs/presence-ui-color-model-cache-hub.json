@@ -1,0 +1,4 @@
+{
+  "summary": "The presence UI depended on the full collaboration color model although it only painted CSS strings. With the practice tour package enrolled, this unnecessary production dependency made collab-root-shared-ts invalidate 50 packages and blocked hosted verification.",
+  "regressionTest": "libs/tools-harness-ts/scripts/cache-hygiene.test.ts"
+}
