@@ -136,9 +136,7 @@ const PUBLIC_CONTRACTS: ProofTable = {
     { spec: 'specs/runtime/app-updates.feature' },
     { spec: 'specs/sync-engine/notes-across-app-updates.feature' },
   ],
-  'health report': [
-    { live: 'specs/runtime/serving-people.feature' },
-  ],
+  'health report': [{ live: 'specs/runtime/serving-people.feature' }],
 };
 
 /** Evidence about how the product is built: each an existing, gating verification. */
