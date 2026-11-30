@@ -394,7 +394,7 @@ function LobbyMode(props: Props & { readonly setup: FrameSetup }): JSX.Element {
         <>
           {/* A dot stays with the fact before it, so a wrapped line
               never starts with one. */}
-          <Trans>Play a Friend</Trans>
+          <Trans>Play with friends</Trans>
           {'\u00a0· '}
           <Text variant="inherit" testId="game-session-unrated">
             <Trans>Unrated</Trans>
