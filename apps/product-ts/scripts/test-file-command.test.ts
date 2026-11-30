@@ -82,13 +82,11 @@ test('each randomized suite selects tests that consume its seed', async () => {
   expect(seeded).toContain(
     'pkgs/room-root-harness-ts/tests/hash-canonicality.test.ts'
   );
-  expect(seeded).not.toContain(
-    'libs/infra-server-ts/tests/observability-status.test.ts'
-  );
+  expect(seeded).not.toContain('libs/infra-server-ts/tests/retirement.test.ts');
   expect(seeded).not.toContain(
     'pkgs/ui-root-harness-ts/tests/storybook-index.test.ts'
   );
   expect(await discoverPbtTests(root)).toContain(
-    'libs/infra-server-ts/tests/observability-status.property.test.ts'
+    'libs/infra-server-ts/tests/plan-policy.property.test.ts'
   );
 });

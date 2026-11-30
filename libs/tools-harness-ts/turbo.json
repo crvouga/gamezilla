@@ -572,7 +572,6 @@
       "cache": false,
       "dependsOn": [
         "@libs/tools-harness-ts#configure:identity",
-        "@libs/observability-server-ts#configure:slo",
         "@libs/tools-harness-ts#configure:identity-agents",
         "@libs/tools-harness-ts#configure:brand-policy"
       ]
