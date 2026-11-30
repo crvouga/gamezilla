@@ -234,6 +234,33 @@ describe('MutationModal', () => {
     expect(await screen.findByText('Renamed')).toBeInTheDocument();
   });
 
+  test('a quick retry keeps the error on screen until the outcome arrives', async () => {
+    let attempt = 0;
+    const r = mount({
+      operation: () => {
+        attempt += 1;
+        if (attempt === 1) return Promise.reject(new Error('room is locked'));
+        return new Promise<void>((resolve) => {
+          r.timers.setTimeout(resolve, LOADING_FACE_DELAY_MS - 100);
+        });
+      },
+    });
+    fireEvent.click(screen.getByTestId('submit'));
+    expect(await screen.findByText('room is locked')).toBeInTheDocument();
+    const face = mustQuery('[data-component="FadeSwitch"]');
+    expect(face).toHaveAttribute('data-state-key', 'error');
+
+    fireEvent.click(screen.getByTestId('submit'));
+    // Pending, but quick: the refusal stays put rather than the confirm
+    // flashing back in between the error and the outcome.
+    expect(face).toHaveAttribute('data-state-key', 'error');
+    expect(screen.getByText('room is locked')).toBeInTheDocument();
+    expect(screen.queryByText('Everyone will leave.')).toBeNull();
+    r.clock.advance(LOADING_FACE_DELAY_MS - 100);
+    expect(await screen.findByTestId('success')).toBeInTheDocument();
+    expect(face).toHaveAttribute('data-state-key', 'success');
+  });
+
   test('custom children replace the message in the idle body', () => {
     renderUi(() => (
       <SurfaceStackProvider>
