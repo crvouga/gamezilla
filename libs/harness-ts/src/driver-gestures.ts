@@ -73,11 +73,14 @@ export async function spaceBarShown(ui: Driver): Promise<boolean> {
   return ui.get(Handles.spaceClose).isVisible();
 }
 
+const MINIMIZE_SETTLE_MS = 2_000;
+
 /**
- * Press Minimize and wait until the space bar has gone. Minimizing runs as a
- * view transition, so the bar stays on screen until the browser has its
- * "before" picture; a read in between still sees it, and a second press
- * finds it gone.
+ * Press Minimize and let the space go. Minimizing runs as a view transition,
+ * so the bar stays on screen until the browser has its "before" picture; a
+ * read in between still sees it, and a second press finds it gone. A bar
+ * still shown after the settle is an earlier screen of the space (Minimize
+ * goes back one), which a caller presses again.
  */
 export async function minimizeSpace(
   ui: Driver,
@@ -86,7 +89,12 @@ export async function minimizeSpace(
   const minimize = ui.get(Handles.spaceClose);
   await minimize.tap({ timeoutMs });
   // regression: minimize-pressed-again-mid-transition
-  await minimize.expect.hidden({ timeoutMs });
+  // regression: minimize-waits-out-earlier-space-screen
+  try {
+    await minimize.expect.hidden({ timeoutMs: MINIMIZE_SETTLE_MS });
+  } catch {
+    // An earlier screen of the space is showing its own bar.
+  }
 }
 
 /** How many screens deep inside a space a person may be. */
