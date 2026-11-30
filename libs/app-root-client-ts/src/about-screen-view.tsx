@@ -86,6 +86,19 @@ export function AboutScreenView(props: AboutScreenViewProps): JSX.Element {
         <MenuRow title={t`Build mode`} value={buildMode()} />
       </MenuSection>
 
+      <MenuSection title={<Trans>Legal</Trans>}>
+        <MenuRow
+          title={t`Privacy Policy`}
+          href="/privacy"
+          dataSet={{ testid: 'about-privacy' }}
+        />
+        <MenuRow
+          title={t`Terms of Service`}
+          href="/terms"
+          dataSet={{ testid: 'about-terms' }}
+        />
+      </MenuSection>
+
       <BuildSection provenance={props.provenance} />
 
       <MenuSection title={<Trans>Security</Trans>}>

@@ -1,0 +1,50 @@
+# Source scan of the whole monorepo. Deployment checks belong to Health;
+# deployment identity and credentials stay outside Git (docs/BRANDING.md).
+projectName: product-monorepo
+stack: vite
+services:
+  aws_s3:
+    declared: true
+  cloudflare:
+    declared: true
+  stripe:
+    declared: true
+checks:
+  seoMeta:
+    enabled: false
+    mainLayout: apps/product-client-ts/index.html
+  envParity:
+    enabled: false
+  healthEndpoint:
+    enabled: true
+    path: /api/health
+  stripeWebhook:
+    enabled: true
+  secrets:
+    enabled: true
+ignore:
+  # Search discovery is deliberately disabled by artifact-protection.ts.
+  # Policy: docs/SOURCE_PROTECTION.md#discovery-and-indexing.
+  - structured_data
+  - canonical
+  - og_twitter
+  - robots_txt
+  - sitemap
+  - llms_txt
+  # The root check does not understand the generated nested PWA manifest.
+  # docs/BRANDING.md#verification owns icon/manifest artifact verification.
+  - favicon
+  # Solid's shared NotFound and crash screens are outside recognized paths.
+  # libs/app-root-client-ts/tests/not-found-screen.test.tsx and
+  # libs/app-root-client-ts/src/crash-screen.tsx own their contracts.
+  - error_pages
+  # CLI output is intentional; runtime console.log/debugger are lint errors.
+  # observability-no-console-log.grit and Biome noDebugger own this check.
+  - debug_statements
+  # Bun lockfiles are unsupported. Run `bun audit --json` alongside this scan;
+  # the existing ci:audit gate checks fresh advisory evidence on every PR.
+  - vulnerability
+  # Credentials are injected by secrets-run, not kept in .env files.
+  # libs/secrets-server-ts/src/billing-vendor-secrets.ts validates providers;
+  # the billing harness verifies the injected Stripe integration.
+  - stripe
