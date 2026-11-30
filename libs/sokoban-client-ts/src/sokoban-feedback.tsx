@@ -178,27 +178,29 @@ export function SokobanStatus(props: {
         </Text>
       </P>
       <SokobanRefusal feedback={props.feedback} />
-      <Show
-        when={props.feedback?.kind === 'refusal' ? null : props.feedback}
-        fallback={
-          <P
-            id={props.help}
-            variant="caption"
-            tone="secondary"
-            lines={props.wide ? undefined : 2}
-          >
-            {hint()}
-          </P>
-        }
-      >
-        <Message
-          feedback={props.feedback}
-          wide={props.wide}
-          onReturnToLibrary={props.onReturnToLibrary}
-        />
-        {/* The board keeps its description while feedback shows. */}
-        <VisuallyHidden id={props.help}>{hint()}</VisuallyHidden>
-      </Show>
+      <StackVertical minHeight="row">
+        <Show
+          when={props.feedback?.kind === 'refusal' ? null : props.feedback}
+          fallback={
+            <P
+              id={props.help}
+              variant="caption"
+              tone="secondary"
+              lines={props.wide ? undefined : 2}
+            >
+              {hint()}
+            </P>
+          }
+        >
+          <Message
+            feedback={props.feedback}
+            wide={props.wide}
+            onReturnToLibrary={props.onReturnToLibrary}
+          />
+          {/* The board keeps its description while feedback shows. */}
+          <VisuallyHidden id={props.help}>{hint()}</VisuallyHidden>
+        </Show>
+      </StackVertical>
     </StackVertical>
   );
 }

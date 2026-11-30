@@ -98,30 +98,6 @@
 .underCard {
   fill: var(--ui-color-board-light);
 }
-.c1 {
-  fill: var(--tile-1);
-}
-.c2 {
-  fill: var(--tile-2);
-}
-.c3 {
-  fill: var(--tile-3);
-}
-.c4 {
-  fill: var(--tile-4);
-}
-.s1 {
-  stroke: var(--tile-1);
-}
-.s2 {
-  stroke: var(--tile-2);
-}
-.line {
-  stroke: var(--tile-4);
-}
-.cut {
-  stroke: var(--tile-bg);
-}
 .glyph {
   fill: var(--tile-bg);
   font-family: var(--ui-text-label-family);
@@ -217,48 +193,52 @@
 .tile[data-motif="fleet"] .miniature::after {
   content: none;
 }
-.fleetRim {
-  fill: var(--ui-color-game-battleship-surface);
+/* Hearts is a frontal app icon, with its own rail and inset rather than
+   the shared miniature projection. */
+.tile[data-motif="cards"] {
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
 }
-
-.fleetGrid {
-  fill: none;
-  stroke: var(--ui-color-game-battleship-muted);
+.tile[data-motif="cards"] .miniature {
+  height: 100%;
+  transform: none;
+  border-radius: 25%;
+  background: var(--ui-finish-hearts-rail) var(--tile-bg);
+  box-shadow: var(--ui-elev-card);
+}
+.tile[data-motif="cards"] .miniature::before {
+  content: none;
+}
+.tile[data-motif="cards"] .miniature::after {
+  background: var(--ui-finish-gloss);
+  box-shadow: var(--ui-elev-bevel);
+}
+.tile[data-motif="cards"] .art {
+  background: var(--ui-finish-hearts-felt) var(--tile-bg);
+}
+.cardsRail {
+  fill: var(--ui-color-game-hearts-canvas);
+  stroke: var(--ui-color-game-hearts-muted);
   stroke-width: 0.5;
-  opacity: 0.45;
 }
-
-.fleetDeck {
-  fill: var(--ui-color-game-battleship-muted);
+.cardsFelt {
+  fill: var(--ui-color-game-hearts-surface);
+  filter: var(--ui-drop-piece);
 }
-.fleetShadow {
-  fill: var(--ui-color-game-battleship-canvas);
+.cardsPaper {
+  fill: var(--ui-color-board-card-face);
+  stroke: var(--ui-color-board-light);
+  stroke-width: 0.5;
+  filter: var(--ui-drop-piece);
 }
-
-.fleetHighlight {
+.cardsBlack {
+  fill: var(--ui-color-board-card-ink);
+}
+.cardsEdge {
   fill: none;
-  stroke: var(--ui-color-highlight);
-  stroke-width: 0.8;
-  stroke-linecap: round;
-}
-
-.fleetMetalLight {
-  stop-color: var(--ui-color-game-battleship-ink);
-}
-.fleetMetalMid {
-  stop-color: var(--ui-color-game-battleship-muted);
-}
-.fleetMetalDark {
-  stop-color: var(--ui-color-game-battleship-surface);
-}
-.fleetWaterLight {
-  stop-color: var(--ui-color-game-battleship-water-top);
-}
-.fleetWaterDark {
-  stop-color: var(--ui-color-game-battleship-canvas);
-}
-.fleetPegMid {
-  stop-color: var(--ui-color-game-battleship-one);
+  stroke: var(--ui-color-board-light);
+  stroke-width: 0.5;
 }
 
 /* Chess is an upright lacquered app icon, at every presentation size. */
