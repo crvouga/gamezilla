@@ -44,9 +44,7 @@ export type GameMenuScreenProps = {
  * a chevron centred at the far edge, level with the words. Sized by its
  * words, with equal height and matching chevrons for every destination.
  */
-function ChoiceTile(props: {
-  choice: GameMenuChoice;
-}): JSX.Element {
+function ChoiceTile(props: { choice: GameMenuChoice }): JSX.Element {
   const confirmNavigation = useConfirmNavigation();
   const Artwork = dynamic(() => props.choice.icon);
   return (
