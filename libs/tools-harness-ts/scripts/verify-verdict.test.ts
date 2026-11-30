@@ -46,11 +46,6 @@ describe('verify verdict', () => {
     );
     expect(suiteOf('@apps/product-ts#test:spec:12')).toBe('Gherkin specs');
     expect(suiteOf('@apps/product-ts#verify:models')).toBe('Quint models');
-    expect(
-      suiteOf(
-        '@apps/synthetic-population-worker-ts#verify:synthetic-population-foundation'
-      )
-    ).toBe('Synthetic Population');
     expect(suiteOf('@libs/tools-harness-ts#verify:secrets')).toBe('Security');
     expect(suiteOf('@libs/tools-harness-ts#ci:audit')).toBe('Security');
     expect(suiteOf('@libs/runtime-server-ts#verify:schema-evolution')).toBe(

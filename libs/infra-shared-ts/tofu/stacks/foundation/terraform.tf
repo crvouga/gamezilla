@@ -16,7 +16,6 @@ terraform {
     infisical   = { source = "infisical/infisical", version = "~> 0.19" }
     random      = { source = "hashicorp/random", version = "~> 3.9" }
     http        = { source = "hashicorp/http", version = "~> 3.5" }
-    railway     = { source = "jamesprnich/railway", version = "= 0.11.5" }
   }
 
   backend "s3" {
@@ -50,11 +49,6 @@ terraform {
       method   = method.aes_gcm.state
       enforced = true
     }
-    remote_state_data_sources {
-      remote_state_data_source "fleet" {
-        method = method.aes_gcm.state
-      }
-    }
   }
 }
 
@@ -84,6 +78,3 @@ provider "infisical" {
 }
 
 provider "random" {}
-
-# Fleet creates fork environments; services must stay scoped to their own fork.
-provider "railway" { strict_env_scoping = true }

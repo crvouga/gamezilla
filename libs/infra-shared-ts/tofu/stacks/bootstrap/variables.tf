@@ -106,7 +106,6 @@ variable "aws_session_token" {
   description = "AWS session token when the access key is a temporary SSO credential."
 }
 
-variable "railway" { type = any }
 
 # The fleet owns durable data shared across every environment.
 variable "shared_data" {
