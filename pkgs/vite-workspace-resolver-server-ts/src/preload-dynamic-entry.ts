@@ -22,18 +22,17 @@ function staticClosure(
   bundle: Readonly<Record<string, BundleOutput>>,
   root: PreloadChunk
 ): PreloadChunk[] {
-  const seen = new Set<string>();
+  const seen = new Set<string>([root.fileName]);
   const closure: PreloadChunk[] = [];
-  const stack = [root];
+  const stack = [...root.imports];
   while (stack.length > 0) {
-    const chunk = stack.pop() as PreloadChunk;
-    if (seen.has(chunk.fileName)) continue;
-    seen.add(chunk.fileName);
-    if (!chunk.isEntry) closure.push(chunk);
-    for (const name of chunk.imports) {
-      const next = bundle[name];
-      if (isChunk(next)) stack.push(next);
-    }
+    const name = stack.pop() as string;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const chunk = bundle[name];
+    if (!isChunk(chunk) || chunk.isEntry) continue;
+    closure.push(chunk);
+    stack.push(...chunk.imports);
   }
   return closure;
 }
@@ -50,7 +49,9 @@ export function dynamicEntryPreloadTags(args: {
       output.facadeModuleId?.endsWith(args.entry) === true
   );
   if (root === undefined) return [];
-  const chunks = staticClosure(args.bundle, root);
+  // Preload the entry itself and its static imports. The entry is what paints
+  // the first screen; leaving it to the module graph delays first paint.
+  const chunks = [root, ...staticClosure(args.bundle, root)];
   const styles = new Set(
     chunks.flatMap((chunk) => [...(chunk.viteMetadata?.importedCss ?? [])])
   );

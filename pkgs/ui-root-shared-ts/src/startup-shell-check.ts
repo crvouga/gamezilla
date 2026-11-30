@@ -19,8 +19,14 @@ export function startupShellIssues(
       /<div\b[^>]*\bdata-startup-shell\b[^>]*>([\s\S]*?)<\/div>/i.exec(html);
     if (shell === null) {
       issues.push('the opening document has no startup shell');
-    } else if ((shell[1] ?? '').trim() !== '') {
-      issues.push('the opening document draws content before the app');
+    } else {
+      const body = (shell[1] ?? '').trim();
+      const name = /^<h1 class="startup-shell-name">([^<]*)<\/h1>$/.exec(body);
+      if (name === null || (name[1] ?? '').trim() === '') {
+        issues.push(
+          'the opening document draws content other than the product name'
+        );
+      }
     }
   } else {
     const step = `${ACTIVITY_REVOLUTION_MS}ms steps(${ACTIVITY_PETALS}, end)`;

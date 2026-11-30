@@ -105,6 +105,7 @@ export const MAIN_VERIFY_TASKS = [
   'test:unit:2',
   '@apps/product-ts#verify:worker-retirement',
   ...RELEASE_JOURNEY_TASKS,
+  '@apps/product-ts#lighthouse',
   '@apps/product-ts#verify:worker-bundle',
   '@apps/product-ts#verify:rendered-worker',
   '@libs/runtime-server-ts#verify:schema-evolution',
