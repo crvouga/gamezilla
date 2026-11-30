@@ -1,10 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 
 import { expect, test } from 'bun:test';
-import {
-  AppFrameChromeProvider,
-  GlobalTrailingInRail,
-} from '@pkgs/ui-root-client-ts/app-frame-chrome';
+import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { SpaceShell } from '@pkgs/ui-root-client-ts/space-shell';
 import type { SpaceRole } from '@pkgs/ui-root-client-ts/space-types';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
@@ -35,6 +32,7 @@ function renderInApp(ui: () => JSX.Element) {
       <AppFrameChromeProvider
         globalStatus={<div data-testid="status" />}
         globalTrailing={<div data-testid="account" />}
+        notifications={<div data-testid="bell" />}
       >
         {ui()}
       </AppFrameChromeProvider>
@@ -55,9 +53,16 @@ test('the space’s top bar still shows the app’s status', () => {
   expect(row?.contains(screen.getByTestId('status'))).toBe(true);
 });
 
-test('beside a sidebar that already shows it, the top bar leaves the status out', () => {
-  renderInApp(() => (
-    <GlobalTrailingInRail when>{shell()}</GlobalTrailingInRail>
-  ));
-  expect(screen.queryByTestId('status')).toBeNull();
+test('the space’s bar keeps the notifications bell in sight mid-game', () => {
+  renderInApp(shell);
+  const row = document.querySelector('[data-space-row="actions"]');
+  expect(row?.contains(screen.getByTestId('bell'))).toBe(true);
+});
+
+test('the space’s bar wears its accent, unlike the app bar', () => {
+  renderInApp(shell);
+  const bar = document.querySelector('[data-component="SpaceBar"]');
+  expect(bar).not.toBeNull();
+  expect(bar?.getAttribute('data-shape')).toBe('bar');
+  expect(bar?.getAttribute('data-accent')).toBe('primary');
 });

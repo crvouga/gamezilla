@@ -18,7 +18,7 @@ function StaticCrumb(props: {
     <Tag
       id={props.current ? props.titleId : undefined}
       class={[
-        'text px-4 h-11 inline-flex items-center rounded-full border',
+        'text px-3 h-9 inline-flex items-center rounded-full border',
         {
           'textBodyBold bg-tint-subtle border-outline': props.current,
           'textBody text-text-secondary border-transparent': !props.current,
@@ -31,7 +31,7 @@ function StaticCrumb(props: {
   );
 }
 
-/** Compact, scrollable ancestor pills for the app's wide navigation island. */
+/** Compact, scrollable breadcrumb pills for the wide `AppBar`. */
 export function BreadcrumbPills(props: {
   breadcrumbs: readonly ScreenBaseBreadcrumb[];
   titleId?: string | undefined;
@@ -72,7 +72,7 @@ export function BreadcrumbPills(props: {
                         ? 'nav-back'
                         : undefined
                     }
-                    class="clickable clickableTint text textBody px-4 h-11 rounded-full border border-transparent"
+                    class="clickable clickableTint text textBody px-3 h-9 inline-flex flex-row items-center justify-center rounded-full border border-transparent"
                     onClick={() => click()()}
                   >
                     {crumb.name}

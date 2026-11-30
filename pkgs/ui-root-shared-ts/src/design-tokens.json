@@ -228,6 +228,13 @@
         "hex": "#14102a"
       }
     },
+    "primaryHalo": {
+      "$description": "The glow around the current destination on the app bar.",
+      "$value": "{color.primaryGlow}",
+      "$extensions": {
+        "ui.alpha": 0.35
+      }
+    },
     "avatarTop": {
       "$description": "Lit stop of the default avatar.",
       "$value": {
@@ -1898,6 +1905,12 @@
           "unit": "px"
         }
       },
+      "xl": {
+        "$value": {
+          "value": 18,
+          "unit": "px"
+        }
+      },
       "full": {
         "$value": {
           "value": 999,
@@ -1921,6 +1934,10 @@
       },
       "sheet": {
         "$value": "{radius.scale.lg}"
+      },
+      "bar": {
+        "$description": "The floating app and space bars.",
+        "$value": "{radius.scale.xl}"
       },
       "full": {
         "$value": "{radius.scale.full}"
@@ -2091,6 +2108,15 @@
         "$description": "The panel beside a desktop board (a game's record and commands, a puzzle's prompt and moves): one width for every game and puzzle, so a board and its panel fill the space column together.",
         "$value": {
           "value": 376,
+          "unit": "px"
+        }
+      }
+    },
+    "bar": {
+      "$description": "The floating bars: the app bar, a space's bar and the phone's tab bar.",
+      "height": {
+        "$value": {
+          "value": 58,
           "unit": "px"
         }
       }
@@ -2606,6 +2632,157 @@
           },
           "spread": {
             "value": 0,
+            "unit": "px"
+          },
+          "inset": true
+        }
+      ]
+    },
+    "glow": {
+      "$description": "A halo of the brand around the current destination, added to its key elevation.",
+      "$value": [
+        {
+          "color": "{color.primaryHalo}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 0,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 16,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        }
+      ]
+    },
+    "statusLight": {
+      "$description": "A lit status bead: its rim (the `--ui-lip` color) and its glow.",
+      "$value": [
+        {
+          "color": "{color.mintLip}",
+          "$lip": true,
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 0,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 1,
+            "unit": "px"
+          }
+        },
+        {
+          "color": "{color.mint}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 0,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 8,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        }
+      ]
+    },
+    "bar": {
+      "$description": "A bar floating over the table: the card's lit crown and rim over a deeper cast shadow (`--elev-bar`).",
+      "$value": [
+        {
+          "color": "{color.edgeDark}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 10,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 24,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": "{color.shadowInner}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 2,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 4,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": "{color.edgeLight}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 1,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          },
+          "inset": true
+        },
+        {
+          "color": "{color.shadowInner}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 0,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 1,
             "unit": "px"
           },
           "inset": true

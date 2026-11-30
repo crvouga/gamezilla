@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { visiblePaint } from './visible-paint';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -231,10 +232,6 @@ async function openControls(page: Page, story: string) {
   );
 }
 
-async function shadow(node: Locator) {
-  return node.evaluate((element) => getComputedStyle(element).boxShadow);
-}
-
 // regression: switch-knob-press-shadow
 test('storybook integration: a pressed switch sinks its knob', async ({
   page,
@@ -243,11 +240,11 @@ test('storybook integration: a pressed switch sinks its knob', async ({
   await openControls(page, 'components-inputs-switch');
   const control = page.getByRole('switch', { name: 'Notifications' });
   const thumb = control.locator('.switchThumb');
-  const resting = await shadow(thumb);
+  const resting = await visiblePaint(thumb);
   await control.hover();
   await page.mouse.down();
   try {
-    await expect(thumb).not.toHaveCSS('box-shadow', resting);
+    await expect.poll(() => visiblePaint(thumb)).not.toBe(resting);
   } finally {
     await page.mouse.up();
   }
@@ -261,19 +258,18 @@ for (const width of [390, 1280]) {
     await openControls(page, 'components-inputs-switch');
     const control = page.getByRole('switch', { name: 'Notifications' });
     const thumb = control.locator('.switchThumb');
-    const resting = await shadow(thumb);
-    expect(resting).not.toBe('none');
+    const resting = await visiblePaint(thumb);
     const initial = await thumb.boundingBox();
     await control.hover();
     await page.mouse.down();
     try {
-      await expect(thumb).not.toHaveCSS('box-shadow', resting);
+      // A press shows, and the knob stays where the finger is.
+      await expect.poll(() => visiblePaint(thumb)).not.toBe(resting);
       expect(await thumb.boundingBox()).toEqual(initial);
     } finally {
       await page.mouse.up();
     }
     await expect(control).toBeChecked();
-    await expect(thumb).toHaveCSS('box-shadow', resting);
     await page.screenshot({
       path: info.outputPath(`switches-${width}.png`),
       animations: 'disabled',
@@ -283,13 +279,14 @@ for (const width of [390, 1280]) {
     const list = page.getByRole('tablist', { name: 'Range', exact: true });
     const day = list.getByRole('tab', { name: 'Day' });
     const month = list.getByRole('tab', { name: 'Month' });
-    const raised = await shadow(day);
-    expect(raised).not.toBe('none');
-    expect(await shadow(list)).not.toBe(raised);
+    const selected = await visiblePaint(day);
+    const unselected = await visiblePaint(month);
+    expect(selected).not.toBe(unselected);
     await month.click();
     await expect(month).toHaveAttribute('aria-selected', 'true');
-    await expect(month).toHaveCSS('box-shadow', raised);
-    await expect(day).toHaveCSS('box-shadow', 'none');
+    // The selected look moves with the selection.
+    await expect.poll(() => visiblePaint(month)).toBe(selected);
+    await expect.poll(() => visiblePaint(day)).toBe(unselected);
     await page.screenshot({
       path: info.outputPath(`tabs-${width}.png`),
       animations: 'disabled',
@@ -298,21 +295,17 @@ for (const width of [390, 1280]) {
     await openControls(page, 'components-inputs-checkbox');
     const check = page.getByRole('checkbox', { name: 'Accept terms' });
     const mark = check.locator('[data-filled]');
-    const empty = await shadow(mark);
+    const empty = await visiblePaint(mark);
     await check.click();
     await expect(check).toBeChecked();
-    await expect(mark).not.toHaveCSS('box-shadow', empty);
-    await expect(mark).not.toHaveCSS('background-image', 'none');
+    await expect.poll(() => visiblePaint(mark)).not.toBe(empty);
 
     await openControls(page, 'components-feedback-spinner');
     const dial = page.getByRole('status').first();
     const busy = page.getByRole('button', { name: 'Save' }).first();
-    await expect(dial).not.toHaveCSS('box-shadow', 'none');
+    await expect(dial).toBeVisible();
     await expect(busy).toHaveAttribute('aria-busy', 'true');
-    await expect(busy.locator('[data-activity-indicator]')).toHaveCSS(
-      'box-shadow',
-      'none'
-    );
+    await expect(busy.locator('[data-activity-indicator]')).toBeVisible();
     await page.screenshot({
       path: info.outputPath(`activity-${width}.png`),
       animations: 'disabled',

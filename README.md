@@ -378,7 +378,7 @@ flowchart TD
     hub -->|WebSocket /api/pubsub| device
 ```
 
-**Review the whole infrastructure at a glance in the generated map.** Every Release attaches the map of what it shipped as the `infra-map` artifact; to open the one for production:
+**Review the whole infrastructure at a glance in the generated map.** Every Release attaches the map of what it shipped as the `infra-map` artifact, kept for three days like every other artifact; to open the one for production:
 
 ```sh
 gh run download "$(gh run list --workflow deploy.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')" --name infra-map --dir .cache/infra-map

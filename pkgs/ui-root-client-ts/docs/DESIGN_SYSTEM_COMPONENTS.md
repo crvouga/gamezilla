@@ -173,8 +173,10 @@ under every component. They live in
 | Component | Status |
 | --- | --- |
 | TopBar (+ TopBarTitle) | 🟡 |
-| AppHeaderIsland | ✅ |
-| TabBar | ✅ |
+| BarSurface | ✅ |
+| AppBar | ✅ |
+| SpaceBar | ✅ |
+| BottomTabBar | ✅ |
 | Tabs | ✅ |
 | ActionBar | ✅ |
 | BottomActionBar | ✅ |
@@ -182,7 +184,7 @@ under every component. They live in
 | AppFrame | ✅ |
 | FormActionsFooter | ✅ |
 | DismissibleTopBanner (system-level only, never an action outcome) | ✅ |
-| MiniPlayerDock | ✅ |
+| LiveSpacePill | ✅ |
 | CommandPalette | ✅ |
 
 ### Lists, tables, panels

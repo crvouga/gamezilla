@@ -49,7 +49,6 @@
     "@pkgs/http-client-shared-ts": "workspace:*",
     "@pkgs/llm-root-server-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
-    "@pkgs/observability-aggregate-server-ts": "workspace:*",
     "@pkgs/observability-root-server-ts": "workspace:*",
     "@pkgs/observability-root-shared-ts": "workspace:*",
     "@pkgs/pubsub-websocket-server-ts": "workspace:*",

@@ -121,26 +121,72 @@ function outputVersionId(
   return id;
 }
 
-/** Sends all traffic to `versionId`, atomically. */
+/** Only the version GET before Wrangler prints its current deployment is replayable. */
+function failedVersionRead(result: WranglerResult): boolean {
+  const output = `${result.stdout}\n${result.stderr}`;
+  return (
+    /\[code: 10500\]/.test(output) &&
+    /Cloudflare API \(\/accounts\/[^/\s]+\/workers\/scripts\/[^/\s]+\/versions\/[0-9a-f-]+\) failed/.test(
+      output
+    ) &&
+    output.includes('Fetching latest deployment') &&
+    !output.includes('Your current deployment has')
+  );
+}
+
+/** Sends all traffic to one version; recovers only failed reads before cutover. */
 export async function deployVersion(
   ports: ReleasePorts,
-  workerName: string,
-  versionId: string,
-  message: string
-): Promise<void> {
-  if (!VERSION_ID.test(versionId)) {
-    throw new Error(`'${versionId}' is not a Worker version id`);
+  deployment: {
+    readonly workerName: string;
+    readonly versionId: string;
+    readonly message: string;
+    readonly previous: string | undefined;
   }
-  await wranglerOk(ports, 'versions deploy', [
+): Promise<void> {
+  if (!VERSION_ID.test(deployment.versionId)) {
+    throw new Error(`'${deployment.versionId}' is not a Worker version id`);
+  }
+  const args = [
     'versions',
     'deploy',
-    `${versionId}@100%`,
+    `${deployment.versionId}@100%`,
     '--name',
-    workerName,
+    deployment.workerName,
     '--message',
-    message,
+    deployment.message,
     '--yes',
-  ]);
+  ];
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const result = await ports.wrangler(args);
+    if (result.exitCode === 0) return;
+    if (attempt === 2 || !failedVersionRead(result)) {
+      throw failure('versions deploy', result);
+    }
+    const delay = 2000 * (attempt + 1);
+    ports.log(
+      `Cloudflare version read failed (10500); retrying in ${delay}ms (${attempt + 1}/2).`
+    );
+    await ports.sleep(delay);
+    await requireUnchangedVersion(
+      ports,
+      deployment.workerName,
+      deployment.previous
+    );
+  }
+}
+
+async function requireUnchangedVersion(
+  ports: ReleasePorts,
+  workerName: string,
+  previous: string | undefined
+): Promise<void> {
+  const live = await currentVersionId(ports, workerName);
+  if (live !== previous) {
+    throw new Error(
+      `${workerName} moved from ${previous ?? 'none'} to ${live ?? 'none'} during this release (a rollback?); not releasing over it`
+    );
+  }
 }
 
 function secretsArgs(request: ReleaseRequest): readonly string[] {
@@ -192,16 +238,17 @@ export async function uploadVersion(
 async function ship(
   ports: ReleasePorts,
   request: ReleaseRequest,
-  upload: Upload
+  upload: Upload,
+  previous: string | undefined
 ): Promise<string> {
   const config = ['--config', request.config];
   if (upload.mode === 'version') {
-    await deployVersion(
-      ports,
-      request.workerName,
-      upload.versionId,
-      request.message
-    );
+    await deployVersion(ports, {
+      workerName: request.workerName,
+      versionId: upload.versionId,
+      message: request.message,
+      previous,
+    });
     // Cron schedules belong to the Worker, not a version.
     await wranglerOk(ports, 'triggers deploy', [
       'triggers',
@@ -249,13 +296,8 @@ export async function goLive(
   upload: Upload,
   previous: string | undefined
 ): Promise<ReleaseResult> {
-  const live = await currentVersionId(ports, request.workerName);
-  if (live !== previous) {
-    throw new Error(
-      `${request.workerName} moved from ${previous ?? 'none'} to ${live ?? 'none'} during this release (a rollback?); not releasing over it`
-    );
-  }
-  const versionId = await ship(ports, request, upload);
+  await requireUnchangedVersion(ports, request.workerName, previous);
+  const versionId = await ship(ports, request, upload, previous);
   ports.log(`Version ${versionId} is live; smoke-checking.`);
   const failed = await smokeCheck(ports, request.healthUrls);
   if (failed.length === 0) {
@@ -266,12 +308,12 @@ export async function goLive(
       `${failed.join(', ')} did not answer ok, and there is no earlier version to roll back to`
     );
   }
-  await deployVersion(
-    ports,
-    request.workerName,
-    previous,
-    `rollback: ${request.message} failed its smoke check`
-  );
+  await deployVersion(ports, {
+    workerName: request.workerName,
+    versionId: previous,
+    message: `rollback: ${request.message} failed its smoke check`,
+    previous: versionId,
+  });
   throw new Error(
     `${failed.join(', ')} did not answer ok after version ${versionId}; rolled back to ${previous}`
   );

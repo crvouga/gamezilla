@@ -1,32 +1,126 @@
 import { STORY_SIGNED_IN_IDENTITY } from '@libs/app-root-client-ts/account-face-story.example';
+import { AppBarView } from '@libs/app-root-client-ts/app-bar-view';
 import { AppHeaderGlobalMenuView } from '@libs/app-root-client-ts/app-header-global-menu-view';
-import { AppHeaderIslandView } from '@libs/app-root-client-ts/app-header-island-view';
 import { AppTabBarView } from '@libs/app-root-client-ts/app-tab-bar-view';
 import { STORY_APP_TABS } from '@libs/app-root-client-ts/app-tabs-story.example';
 import { StorySpaceFrame } from '@libs/spaces-client-ts/space-screen-chrome-story.example';
+import { SpacesScreenView } from '@libs/spaces-client-ts/spaces-screen-view';
+import { LOBBY_SPACES } from '@libs/spaces-client-ts/spaces-story.example';
+import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
-import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
+import {
+  AppFrameChromeProvider,
+  usePublishLiveSpace,
+} from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch, untrack } from 'solid-js';
+import { createSignal, Match, Show, Switch, untrack } from 'solid-js';
+import { FORCE_REMOUNT } from 'storybook/internal/core-events';
+import { addons } from 'storybook/preview-api';
 import { fn } from 'storybook/test';
 import { type StoryRoute, storyRoute } from './storybook-route';
 
-function AccountMenu(props: { readonly showName?: boolean }): JSX.Element {
+function AccountMenu(): JSX.Element {
   return (
     <AppHeaderGlobalMenuView
       identity={STORY_SIGNED_IN_IDENTITY}
       connectivity="online"
       muted={false}
-      showName={props.showName}
       onNavigate={fn()}
     />
   );
 }
 
+/** Hands a pill to the wide app bar for as long as it is mounted. */
+function PublishLiveSpace(props: { readonly pill: JSX.Element }): JSX.Element {
+  usePublishLiveSpace(props.pill);
+  return null;
+}
+
+/**
+ * State C, as a story reaches it: the space minimized, the lobby showing,
+ * and the space's live pill in the app bar (above the tab bar on a phone).
+ * Pressing the pill reopens the space.
+ */
+function MinimizedLobby(props: {
+  readonly title: string;
+  readonly onOpen: () => void;
+}): JSX.Element {
+  const mode = useLayoutMode();
+  const pill = (placement: 'bar' | 'dock'): JSX.Element => (
+    <LiveSpacePill
+      title={props.title}
+      detail="your turn"
+      label={`Return to ${props.title}, your turn`}
+      placement={placement}
+      testId="space-miniplayer"
+      onOpen={props.onOpen}
+    />
+  );
+  return (
+    <StackVertical grow>
+      <StackVertical grow>
+        <SpacesScreenView
+          status="ready"
+          hostedCount={2}
+          spaces={LOBBY_SPACES}
+          onCreateSpace={fn(() => Promise.resolve())}
+          onOpenSpace={fn()}
+        />
+      </StackVertical>
+      <Show
+        when={mode() === 'compact'}
+        fallback={<PublishLiveSpace pill={pill('bar')} />}
+      >
+        <AppTabBarView
+          tabs={STORY_APP_TABS}
+          pathname="/"
+          onSelect={fn()}
+          dock={pill('dock')}
+        />
+      </Show>
+    </StackVertical>
+  );
+}
+
+/**
+ * A screen in a space whose Minimize works: it shrinks into its pill, and
+ * reopening renders the story afresh (state B again), as the product's
+ * route mounts the space anew.
+ */
+function MinimizableSpace(props: {
+  readonly title: string | undefined;
+  /** The story to mount afresh when the space reopens. */
+  readonly storyId: string;
+  readonly children: JSX.Element;
+}): JSX.Element {
+  const [minimized, setMinimized] = createSignal(false);
+  return (
+    <Show
+      when={!minimized()}
+      fallback={
+        <MinimizedLobby
+          title={props.title ?? 'Chess'}
+          onOpen={() =>
+            addons.getChannel().emit(FORCE_REMOUNT, { storyId: props.storyId })
+          }
+        />
+      }
+    >
+      <StorySpaceFrame
+        title={props.title}
+        onMinimize={() => setMinimized(true)}
+      >
+        {props.children}
+      </StorySpaceFrame>
+    </Show>
+  );
+}
+
 function RouteBody(props: {
   readonly route: StoryRoute;
+  readonly storyId: string;
   readonly children: JSX.Element;
 }): JSX.Element {
   const mode = useLayoutMode();
@@ -46,9 +140,12 @@ function RouteBody(props: {
       }
     >
       <Match when={props.route.spaceBody === 'shell'}>
-        <StorySpaceFrame title={props.route.spaceTitle}>
+        <MinimizableSpace
+          title={props.route.spaceTitle}
+          storyId={props.storyId}
+        >
           {props.children}
-        </StorySpaceFrame>
+        </MinimizableSpace>
       </Match>
       {/* Already under its own frame, with the shell it claimed: bare. */}
       <Match when={props.route.spaceBody === 'story'}>{props.children}</Match>
@@ -58,7 +155,7 @@ function RouteBody(props: {
 
 function StoryFrame(props: {
   readonly story: () => JSX.Element;
-  readonly asRail: boolean;
+  readonly id: string;
   readonly route: StoryRoute;
   readonly admin: boolean;
 }): JSX.Element {
@@ -67,33 +164,26 @@ function StoryFrame(props: {
   const screen = untrack(() => props.story());
   if (untrack(() => props.admin)) return <AppFrame>{screen}</AppFrame>;
   return (
-    <Show
-      when={props.asRail}
-      fallback={
-        <AppFrame
-          rail={
-            <AppHeaderIslandView
-              tabs={STORY_APP_TABS}
-              pathname={props.route.pathname}
-              onSelect={fn()}
-              orientation="vertical"
-              trailing={<AccountMenu showName />}
-            />
-          }
-        >
-          <RouteBody route={props.route}>{screen}</RouteBody>
-        </AppFrame>
+    <AppFrame
+      header={
+        <AppBarView
+          tabs={STORY_APP_TABS}
+          pathname={props.route.pathname}
+          onSelect={fn()}
+          trailing={<AccountMenu />}
+        />
       }
     >
-      <AppFrame rail={screen}>{null}</AppFrame>
-    </Show>
+      <RouteBody route={props.route} storyId={props.id}>
+        {screen}
+      </RouteBody>
+    </AppFrame>
   );
 }
 
 /** Injected into the framework preview by the product's preview annotation. */
 export function StoryProductShell(props: {
   readonly story: () => JSX.Element;
-  readonly asRail: boolean;
   readonly id: string;
   readonly route?: StoryRoute;
 }): JSX.Element {
@@ -104,12 +194,13 @@ export function StoryProductShell(props: {
   );
   return (
     <AppFrameChromeProvider
+      screenNavigation={!admin}
       globalTrailing={admin ? undefined : <AccountMenu />}
     >
       <StoryFrame
+        id={props.id}
         admin={admin}
         story={props.story}
-        asRail={props.asRail}
         route={storyRoute(props.id, props.route)}
       />
     </AppFrameChromeProvider>

@@ -21,7 +21,7 @@ const DEFAULT_TEXT_H = 22;
 const COMPONENT_SIZE: Record<string, { w?: number; h?: number }> = {
   ScreenBaseHeader: { h: 56 },
   AppTabBar: { h: 56 },
-  AppHeaderIsland: { h: 56 },
+  AppBar: { h: 58 },
   TopBar: { h: 56 },
   OverflowMenuButton: { w: DEFAULT_ICON, h: DEFAULT_ICON },
   IconButton: { w: DEFAULT_ICON, h: DEFAULT_ICON },

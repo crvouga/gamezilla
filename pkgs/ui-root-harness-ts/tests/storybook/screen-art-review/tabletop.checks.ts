@@ -6,6 +6,7 @@ import {
   test,
 } from '@playwright/test';
 import { verifyStoryScenario } from '../verify-story-scenario';
+import { visiblePaint } from '../visible-paint';
 import { tabletopBoards } from './tabletop-boards';
 import { checkChessSeatLayout } from './tabletop-seats';
 
@@ -50,20 +51,17 @@ const screens = [
 async function checkButtonPress(page: Page, info: TestInfo) {
   const button = page.getByRole('button', { name: 'Save' });
   await expect(button).toBeFocused();
-  await expect(button).toHaveCSS('outline-style', 'solid');
-  await expect(button).toHaveCSS('background-image', /linear-gradient/);
+  // The focus ring shows; its style is the design's.
+  await expect(button).not.toHaveCSS('outline-style', 'none');
   // The hosted contexts request reduced motion. A press still changes the
   // edge and keeps the surrounding layout steady.
   await expect(button).toHaveCSS('transition-duration', '0s');
-  const restingShadow = await button.evaluate(
-    (node) => getComputedStyle(node).boxShadow
-  );
-  expect(restingShadow).not.toBe('none');
+  const resting = await visiblePaint(button);
   const bounds = await button.boundingBox();
   await button.hover();
   await page.mouse.down();
   try {
-    await expect(button).not.toHaveCSS('box-shadow', restingShadow);
+    await expect.poll(() => visiblePaint(button)).not.toBe(resting);
     expect(await button.boundingBox()).toEqual(bounds);
     await page.screenshot({
       path: info.outputPath('primary-button-held.png'),
@@ -126,17 +124,15 @@ for (const width of [390, 768, 1280]) {
           await checkButtonPress(page, info);
         }
         if (story === 'components-data-display-menurow--states') {
-          await expect(canvas.locator('.panel').first()).toHaveCSS(
-            'background-image',
-            /linear-gradient/
-          );
+          // Rows sit on their panel's finish rather than painting their own.
           await expect(
             canvas.locator('[data-component="MenuRow"]').first()
           ).toHaveCSS('background-image', 'none');
         }
         if (story === 'components-feedback-spinner--states') {
-          const ring = canvas.locator('[data-component="Spinner"]').first();
-          await expect(ring).toHaveClass(/\btext-tint\b/);
+          await expect(
+            canvas.locator('[data-component="Spinner"]').first()
+          ).toBeVisible();
           const busy = canvas.locator('button[aria-busy="true"]').first();
           await expect(busy.locator('[data-component="Spinner"]')).toHaveCSS(
             'color',

@@ -120,6 +120,15 @@ function resolvedRoomMigrations(
   ];
 }
 
+/**
+ * Classes whose storage holds nothing worth keeping, so a migration may delete
+ * them. Add one only if losing every object's storage loses no data. The
+ * metrics writer kept running totals it had already exported.
+ */
+export const DISPOSABLE_DURABLE_OBJECT_CLASSES: ReadonlySet<string> = new Set([
+  'MetricAggregateDurableObject',
+]);
+
 export type WorkerDomain = {
   readonly hostname: string;
   readonly service: string;
@@ -148,8 +157,14 @@ export function assertRoomNamespacePreserved(
       'Room namespace was not preserved by the application deployment'
     );
   }
+  // A disposable class's namespace goes with its `deleted_classes` migration.
   for (const ns of before) {
-    if (ns.script !== env.worker.name || ns.id === previous?.id) continue;
+    if (
+      ns.script !== env.worker.name ||
+      ns.id === previous?.id ||
+      DISPOSABLE_DURABLE_OBJECT_CLASSES.has(ns.class)
+    )
+      continue;
     if (
       !after.some(
         (item) => item.id === ns.id && item.script === env.worker.name

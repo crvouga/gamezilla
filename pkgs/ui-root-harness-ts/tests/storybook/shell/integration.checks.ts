@@ -89,37 +89,41 @@ test('storybook integration: the compact lobby keeps the production bottom tabs'
   ).toBeVisible();
   await expect(page.getByTestId('tab-spaces')).toBeVisible();
   await expect(page.getByTestId('tab-profile')).toBeVisible();
-  await expect(page.locator('[data-region="rail"]')).toHaveCount(0);
+  await expect(page.locator('[data-component="AppBar"]')).toHaveCount(0);
 });
 
 // regression: storybook-sidebar-story-misses-initial-mount
-test('storybook integration: screens-shell-header-island--sidebar-spaces-current renders the signed-in account in the desktop rail', async ({
+test('storybook integration: screens-shell-app-bar--spaces-current renders the signed-in account in the desktop app bar', async ({
   page,
 }) => {
-  await open(page, 'screens-shell-header-island--sidebar-spaces-current', 1440);
-  const rail = page.locator('[data-region="rail"]');
+  await open(page, 'screens-shell-app-bar--spaces-current', 1440);
+  const bar = page.locator('[data-component="AppBar"]');
   await expect(
-    rail.getByRole('button', { name: '@avery, account menu' })
+    bar.getByRole('button', { name: 'Account menu', exact: true })
   ).toBeVisible();
 });
 
-for (const id of [
-  'screens-spaces-home--populated',
-  'screens-space-home--host-choosing',
-]) {
-  test(`storybook integration: ${id} keeps the production desktop sidebar`, async ({
-    page,
-  }) => {
-    await open(page, id, 1440);
-    const rail = page.locator('[data-region="rail"]');
-    await expect(rail).toBeVisible();
-    await expect(rail.getByTestId('tab-spaces')).toBeVisible();
-    await expect(
-      rail.getByRole('button', { name: '@avery, account menu' })
-    ).toBeVisible();
-    await expect(page.locator('[data-component="AppTabBar"]')).toHaveCount(0);
-  });
-}
+test('storybook integration: screens-spaces-home--populated keeps the production desktop app bar', async ({
+  page,
+}) => {
+  await open(page, 'screens-spaces-home--populated', 1440);
+  const bar = page.locator('[data-component="AppBar"]');
+  await expect(bar).toBeVisible();
+  await expect(bar.getByTestId('tab-spaces')).toBeVisible();
+  await expect(
+    bar.getByRole('button', { name: 'Account menu', exact: true })
+  ).toBeVisible();
+  await expect(page.locator('[data-component="AppTabBar"]')).toHaveCount(0);
+});
+
+test('storybook integration: an open space on desktop shows its own bar in place of the app bar', async ({
+  page,
+}) => {
+  await open(page, 'screens-space-home--host-choosing', 1440);
+  await expect(page.locator('[data-component="SpaceBar"]')).toHaveCount(1);
+  await expect(page.locator('[data-component="AppBar"]')).toHaveCount(0);
+  await expect(page.locator('[data-component="AppTabBar"]')).toHaveCount(0);
+});
 
 // regression: storybook-space-home-two-space-headers
 test('storybook integration: screens-space-home--host-choosing has exactly one real compact space header', async ({
@@ -169,10 +173,10 @@ test('storybook integration: a focused Minimize button keeps the choosing headin
 const hostActions = [
   'People in this space',
   'Space settings',
-  'End space',
   'Minimize space',
+  'End space',
 ];
-const guestActions = ['People in this space', 'Leave space', 'Minimize space'];
+const guestActions = ['People in this space', 'Minimize space', 'Leave space'];
 
 async function expectSpaceActions(
   page: Page,
@@ -193,17 +197,19 @@ async function expectSpaceActions(
     await expect(button).toBeInViewport({ ratio: 1 });
     const box = await button.boundingBox();
     if (!box) throw new Error(`Missing button: ${name}`);
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
+    // Touch targets on a phone; the desktop bar's small keys match the
+    // app bar's tabs (36px).
+    const target = width >= 1024 ? 36 : 44;
+    expect(box.width).toBeGreaterThanOrEqual(target);
+    expect(box.height).toBeGreaterThanOrEqual(target);
     expect(
       Math.abs(box.y + box.height / 2 - (back.y + back.height / 2))
     ).toBeLessThan(2);
     expect(box.x).toBeGreaterThanOrEqual(previousRight);
     previousRight = box.x + box.width;
   }
-  const title = await bar.getByTestId('space-title').boundingBox();
-  if (!title) throw new Error('Missing space title');
-  if (width > 320) expect(title.width).toBeGreaterThan(1);
+  // The bar draws no title; its heading stays for assistive technology.
+  await expect(bar.getByTestId('space-title')).toHaveCount(1);
 }
 
 // regression: space-bar-actions-hidden

@@ -109,142 +109,90 @@ describe('design-tokens.json', () => {
   });
 });
 
+// The values themselves are the design's to change (owner direction,
+// 2026-11-30): these check only the structure the components rely on — the
+// grid, the order of each scale, legibility and hit-target floors and that
+// every role points at a real step — never what a step is set to today.
+const ascending = (values: readonly number[]) =>
+  values.every((value, i) => i === 0 || value > (values[i - 1] ?? 0));
+
 describe('values derived from the tokens', () => {
-  test('the t-shirt spacing scale sits on the 4px grid', () => {
-    expect(spaceSize).toEqual({
-      none: 0,
-      xs: 4,
-      sm: 8,
-      md: 12,
-      lg: 16,
-      xl: 24,
-      '2xl': 32,
-      '3xl': 48,
-    });
+  test('the t-shirt spacing scale sits on the 4px grid and grows', () => {
+    expect(spaceSize.none).toBe(0);
+    expect(ascending(Object.values(spaceSize))).toBe(true);
     expect(Object.values(spacing).every((px) => px % 4 === 0)).toBe(true);
-    expect(spacing[4]).toBe(16);
+    expect(Object.values(spaceSize).every((px) => px % 4 === 0)).toBe(true);
   });
 
-  test('the type scale is 12, 14, 16, 18, 20, 24, 28, 32, 40 with its leading', () => {
-    expect(Object.values(fontSize)).toEqual([
-      12, 14, 16, 18, 20, 24, 28, 32, 40,
-    ]);
-    expect(Object.values(fontLeading)).toEqual([
-      16, 20, 24, 24, 28, 32, 36, 40, 48,
-    ]);
-    expect(Object.values(fontWeight)).toEqual([400, 600, 700]);
-  });
-
-  test('the text styles are the eight of the design', () => {
-    expect(textStyles).toEqual({
-      'display-xl': {
-        family: 'display',
-        size: '5xl',
-        weight: 'semibold',
-        leading: '5xl',
-      },
-      display: {
-        family: 'display',
-        size: '3xl',
-        weight: 'semibold',
-        leading: '3xl',
-      },
-      stat: {
-        family: 'sans',
-        size: 'xl',
-        weight: 'bold',
-        leading: 'xl',
-      },
-      title: {
-        family: 'display',
-        size: 'lg',
-        weight: 'semibold',
-        leading: 'lg',
-      },
-      body: {
-        family: 'sans',
-        size: 'base',
-        weight: 'regular',
-        leading: 'base',
-      },
-      'body-strong': {
-        family: 'sans',
-        size: 'base',
-        weight: 'bold',
-        leading: 'base',
-      },
-      caption: {
-        family: 'sans',
-        size: 'sm',
-        weight: 'semibold',
-        leading: 'sm',
-      },
-      label: { family: 'sans', size: 'xs', weight: 'bold', leading: 'xs' },
+  test('the type scale grows, stays legible and its lines never overlap', () => {
+    const sizes = Object.values(fontSize);
+    const leading = Object.values(fontLeading);
+    expect(ascending(sizes)).toBe(true);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+    expect(leading).toHaveLength(sizes.length);
+    sizes.forEach((size, i) => {
+      expect(leading[i]).toBeGreaterThanOrEqual(size);
     });
+    expect(ascending(Object.values(fontWeight))).toBe(true);
+  });
+
+  test('every text style is named and composed of real steps', () => {
     expect(Object.keys(textStyles)).toEqual([...TEXT_STYLES]);
+    for (const style of Object.values(textStyles)) {
+      expect(Object.keys(fonts)).toContain(style.family);
+      expect(Object.keys(fontSize)).toContain(style.size);
+      expect(Object.keys(fontWeight)).toContain(style.weight);
+      expect(Object.keys(fontLeading)).toContain(style.leading);
+    }
   });
 
-  test('radii are 10, 12, 16 and round', () => {
-    expect(borderRadius).toEqual({
-      none: 0,
-      sm: 10,
-      md: 12,
-      lg: 16,
-      full: 999,
-    });
+  test('radii grow from square to a pill', () => {
+    expect(borderRadius.none).toBe(0);
+    expect(ascending(Object.values(borderRadius))).toBe(true);
+    expect(borderRadius.full).toBeGreaterThanOrEqual(
+      Math.max(...Object.values(controlSize)) / 2
+    );
   });
 
-  test('feedback is 120ms, state 250ms, surfaces 320ms; a refusal wobbles once, idle loops breathe, only a game event celebrates longer', () => {
-    expect(duration).toEqual({
-      instant: 0,
-      fast: 120,
-      normal: 250,
-      slow: 320,
-      wobble: 400,
-      breathe: 1400,
-      celebrate: 900,
-    });
+  test('feedback is quicker than a state change, a state change than a surface; only a game event celebrates longer', () => {
+    expect(duration.instant).toBe(0);
+    expect(ascending([duration.fast, duration.normal, duration.slow])).toBe(
+      true
+    );
+    expect(duration.celebrate).toBeGreaterThan(duration.slow);
+    for (const ms of Object.values(duration))
+      expect(Number.isFinite(ms) && ms >= 0).toBe(true);
   });
 
   test('radius roles are the hierarchy steps', () => {
-    expect(radiusRole).toEqual({
-      none: borderRadius.none,
-      sm: borderRadius.sm,
-      control: borderRadius.md,
-      card: borderRadius.lg,
-      sheet: borderRadius.lg,
-      full: borderRadius.full,
-    });
+    const steps = Object.values(borderRadius);
+    for (const radius of Object.values(radiusRole))
+      expect(steps).toContain(radius);
+    expect(radiusRole.none).toBe(borderRadius.none);
+    expect(radiusRole.full).toBe(borderRadius.full);
+    expect(
+      ascending([radiusRole.sm, radiusRole.control, radiusRole.card]) &&
+        radiusRole.sheet >= radiusRole.card
+    ).toBe(true);
+    // The floating bars are at least as round as a card.
+    expect(radiusRole.bar).toBeGreaterThanOrEqual(radiusRole.card);
   });
 
   test('sizes, breakpoints and layers read as px and plain numbers', () => {
-    expect(iconSize).toEqual({
-      xs: 12,
-      sm: 16,
-      md: 20,
-      lg: 24,
-      xl: 32,
-      '2xl': 48,
-    });
-    expect(controlSize.md).toBe(44);
-    expect(maxWidth.wide).toBe(1200);
-    expect(breakpoint).toEqual({ sm: 640, md: 768, lg: 1024, xl: 1280 });
+    expect(ascending(Object.values(iconSize))).toBe(true);
+    // A control is a comfortable touch target.
+    expect(controlSize.md).toBeGreaterThanOrEqual(44);
+    expect(maxWidth.wide).toBeGreaterThan(breakpoint.md);
+    expect(ascending(Object.values(breakpoint))).toBe(true);
     expect(layer.tooltip).toBeGreaterThan(layer.overlay);
     expect(layer.overlay).toBeGreaterThan(layer.surface);
   });
 
-  test('colors, fonts and motion render as the CSS of the design', () => {
-    expect(COLOR_PALETTE.background).toBe('#14121f');
-    expect(COLOR_PALETTE.primary).toBe('#7b6cff');
-    expect(COLOR_PALETTE.tintActive).toBe('#6c5cf7');
-    expect(COLOR_PALETTE.tintSubtle).toBe('#7b6cff3d');
-    expect(COLOR_PALETTE.scrim).toBe('#00000099');
-    expect(fonts.sans.startsWith('"Nunito Sans Variable",')).toBe(true);
-    expect(fonts.display.startsWith('"Fredoka Variable",')).toBe(true);
-    expect(duration.fast).toBe(120);
-    expect(easing.standard).toBe('cubic-bezier(0.2, 0, 0, 1)');
-    expect(easing.spring).toBe('cubic-bezier(0.34, 1.56, 0.64, 1)');
-    expect(duration.celebrate).toBe(900);
+  test('fonts fall back to a generic family and easings are curves', () => {
+    for (const stack of Object.values(fonts))
+      expect(stack).toMatch(/\b(sans-serif|serif|monospace|system-ui)\s*$/);
+    for (const curve of Object.values(easing))
+      expect(curve).toMatch(/^(linear|ease[\w-]*|cubic-bezier\([^)]*\))$/);
   });
 
   test('every tone names a palette role', () => {

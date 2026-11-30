@@ -17,7 +17,7 @@ import {
 } from './root-bug-report-boot';
 
 export { PubSubHubDurableObject } from './pubsub-hub';
-export { MetricAggregateDurableObject, RoomServerDurableObject } from './room';
+export { RoomServerDurableObject } from './room';
 
 export default {
   async fetch(

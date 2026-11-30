@@ -33,6 +33,11 @@ export type SubTab = {
    * from the tab that lives at its own address (Settings under Profile).
    */
   readonly alsoActiveUnder?: readonly string[] | undefined;
+  /**
+   * Also shown in an open space's bar, which replaces the app bar: a
+   * destination a person must not lose sight of mid-game (notifications).
+   */
+  readonly showInSpaceBar?: boolean | undefined;
 };
 
 export type SubProvider = Component<{ readonly children: JSX.Element }>;

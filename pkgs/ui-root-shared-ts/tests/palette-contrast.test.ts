@@ -104,6 +104,10 @@ const PAIRS: readonly Pair[] = [
   ['warning', 'warningSurface', TEXT],
   ['info', 'infoSurface', TEXT],
   ['textSecondary', 'disabled', GLYPH],
+  // The live pill's words and light in its dark well.
+  ['onPrimarySoft', 'well', TEXT],
+  ['primaryGlow', 'well', TEXT],
+  ['mint', 'well', GLYPH],
 ];
 
 function ratio(fg: ColorTokenName, bg: ColorTokenName) {

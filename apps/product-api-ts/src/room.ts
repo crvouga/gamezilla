@@ -1,7 +1,6 @@
 import { monotonicClock } from '@pkgs/clock-shared-ts/wall';
-// @io-wall-ok — Durable Object composition root: rooms and the metrics writer.
+// @io-wall-ok — Durable Object composition root: rooms.
 
-import type { MetricAggregateNamespace } from '@libs/app-root-shared-ts/env';
 import { createRoomServerDurableObject } from '@libs/room-app-server-ts/create-room-server-durable-object';
 import type { RoomServerEnv } from '@libs/room-app-shared-ts/room-server-env';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
@@ -10,12 +9,7 @@ import type { WorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
 import { deploymentTelemetryEnvironment } from '@pkgs/observability-root-shared-ts/deployment-environment';
 import { otlpAuthorization } from '@pkgs/observability-root-shared-ts/otlp-auth';
-import {
-  aggregateMetricExporter,
-  createMetricAggregate,
-  localCollector,
-  ROOM_SERVICE_NAME,
-} from './worker-telemetry';
+import { localCollector, ROOM_SERVICE_NAME } from './worker-telemetry';
 
 type RoomWorkerEnv = {
   readonly BUILD_SHA?: string;
@@ -32,7 +26,6 @@ type RoomWorkerEnv = {
    * libs/infra render-wrangler on deployed Workers; absent (standard) locally.
    */
   readonly DEPLOYMENT_PROTECTION?: string;
-  readonly METRIC_AGGREGATE?: MetricAggregateNamespace;
 };
 
 type RoomTelemetryRuntime = Pick<WorkerTelemetry, 'flushWith'>;
@@ -57,8 +50,6 @@ function ensureWorkerTelemetry(env: RoomWorkerEnv): RoomTelemetryRuntime {
   });
   const logsUrl = localCollector(env, env.OBSERVABILITY_LOGS_URL);
   const metricsUrl = localCollector(env, env.OBSERVABILITY_METRICS_URL);
-  // Spans and logs carry this isolate's identity. Its metrics do not: they
-  // are handed to the deployment's one metrics writer.
   const instanceId = crypto.randomUUID();
   workerTelemetry = createWorkerTelemetry({
     monotonicNow: monotonicClock.now,
@@ -67,11 +58,6 @@ function ensureWorkerTelemetry(env: RoomWorkerEnv): RoomTelemetryRuntime {
     http: createGlobalHttpClient(),
     timers: wallTimers,
     instanceId,
-    ...aggregateMetricExporter(
-      env,
-      { id: instanceId, service: ROOM_SERVICE_NAME },
-      { clock: wallClock, timers: wallTimers }
-    ),
     serviceName: ROOM_SERVICE_NAME,
     serviceVersion: buildSha,
     environment: deploymentTelemetryEnvironment(env.DEPLOYMENT_ENVIRONMENT),
@@ -109,10 +95,3 @@ export const RoomServerDurableObject = createRoomServerDurableObject(
   env,
   ensureWorkerTelemetry
 );
-
-/** The deployment's single metrics writer; every isolate hands off to it. */
-export const MetricAggregateDurableObject = createMetricAggregate({
-  clock: wallClock,
-  timers: wallTimers,
-  http: createGlobalHttpClient(),
-});

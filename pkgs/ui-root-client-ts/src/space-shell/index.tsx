@@ -5,7 +5,13 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import { useAppFrameGlobalStatus } from '../app-frame-chrome/index';
+import barStyles from '../app-bar/bar-surface.module.css';
+import { type BarAccent, BarSurface } from '../app-bar/index';
+import {
+  runShellTransition,
+  useAppFrameGlobalStatus,
+  useAppFrameNotifications,
+} from '../app-frame-chrome/index';
 import { BackIconButton } from '../back-icon-button/index';
 import { Button } from '../button/index';
 import type { IconComponent } from '../create-icon/index';
@@ -104,16 +110,58 @@ export type SpaceShellProps = SpaceShellChrome & {
   dataSet?: ComponentDataSet | undefined;
 };
 
+/**
+ * An open space: its `SpaceBar` (in place of the app bar) over a
+ * scrollable page or a fixed game stage. The whole shell carries the
+ * `live-space` transition name, so minimizing shrinks it into the pill.
+ */
+export function SpaceShell(props: SpaceShellProps): JSX.Element {
+  const mode = useLayoutMode();
+  return (
+    <div
+      class={styles['shell']}
+      data-role={props.role}
+      data-layout={mode()}
+      {...dataAttrs({ component: 'SpaceShell', ...props.dataSet })}
+    >
+      <SpaceBar {...props} />
+      {/* A notice comes and goes (a refused change, the host away): it
+          floats over the screen, never a row that pushes the stage. */}
+      <ToastStack dataSet={{ component: 'SpaceNotice' }}>
+        {props.notice}
+      </ToastStack>
+      <main
+        class={styles['stage']}
+        data-space-row="stage"
+        data-scroll={props.stage ?? 'scroll'}
+      >
+        {props.children}
+      </main>
+    </div>
+  );
+}
+
+export type SpaceBarProps = SpaceShellChrome & {
+  /** See `SpaceShellProps.nameAs`. */
+  nameAs?: 'heading' | 'context' | undefined;
+  /** The space's accent: the tint of its sheet. */
+  accent?: BarAccent | undefined;
+};
+
 type BarButtonProps = {
   action: string;
   label: string;
-  shortLabel?: string;
+  shortLabel: string;
   icon: IconComponent;
   destructive?: boolean;
   testId?: string | undefined;
   onPress: (() => void) | undefined;
 };
 
+/**
+ * One of the space's tools: a labeled plastic key (a coral outline when it
+ * ends or leaves the space, as Resign does in a game), an icon on a phone.
+ */
 function BarButton(props: BarButtonProps): JSX.Element {
   const mode = useLayoutMode();
   const dataSet = () => spaceDataSet({ action: props.action }, props.testId);
@@ -127,7 +175,7 @@ function BarButton(props: BarButtonProps): JSX.Element {
               label={props.label}
               size={44}
               tooltip="default"
-              tooltipPlacement={props.action === 'minimize' ? 'left' : 'bottom'}
+              tooltipPlacement={props.action === 'end' ? 'left' : 'bottom'}
               onClick={press}
               dataSet={dataSet()}
             >
@@ -139,11 +187,12 @@ function BarButton(props: BarButtonProps): JSX.Element {
           }
         >
           <Button
-            title={props.shortLabel ?? props.label}
+            title={props.shortLabel}
             aria-label={props.label}
+            size="sm"
             icon={props.icon}
             intent={props.destructive ? 'danger' : 'neutral'}
-            variant="ghost"
+            variant={props.destructive ? 'outline' : 'solid'}
             onClick={press}
             dataSet={dataSet()}
           />
@@ -153,10 +202,10 @@ function BarButton(props: BarButtonProps): JSX.Element {
   );
 }
 
-function SpaceTools(props: SpaceShellProps): JSX.Element {
+function SpaceTools(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <div class={styles['tools']} data-space-row="tools">
+    <div class={barStyles['spaceBarTools']} data-space-row="tools">
       <BarButton
         action="people"
         label={t`People in this space`}
@@ -172,6 +221,14 @@ function SpaceTools(props: SpaceShellProps): JSX.Element {
         icon={SettingsIcon}
         onPress={props.onSettings}
         testId={props.testIds?.settings}
+      />
+      <BarButton
+        action="minimize"
+        label={t`Minimize space`}
+        shortLabel={t`Minimize`}
+        icon={Minimize2Icon}
+        onPress={() => runShellTransition(props.onMinimize)}
+        testId={props.testIds?.minimize}
       />
       <BarButton
         action="leave"
@@ -191,21 +248,11 @@ function SpaceTools(props: SpaceShellProps): JSX.Element {
         onPress={props.onEnd}
         testId={props.testIds?.end}
       />
-      <BarButton
-        action="minimize"
-        label={t`Minimize space`}
-        shortLabel={t`Minimize`}
-        icon={Minimize2Icon}
-        onPress={props.onMinimize}
-        testId={props.testIds?.minimize}
-      />
     </div>
   );
 }
 
-function ActionsRow(props: SpaceShellProps): JSX.Element {
-  const { t } = useLingui();
-  const globalStatus = useAppFrameGlobalStatus();
+function Where(props: SpaceBarProps): JSX.Element {
   const title = () => props.title ?? props.spaceName;
   const sameName = () => title() === props.spaceName;
   const titleText = () => (
@@ -214,72 +261,67 @@ function ActionsRow(props: SpaceShellProps): JSX.Element {
     </span>
   );
   return (
-    <header class={styles['actions']} data-space-row="actions">
-      <div class={styles['context']}>
-        <BackIconButton
-          label={props.backLabel ?? t`Back to spaces`}
-          size={44}
-          onClick={() => props.onBack()}
-          dataSet={spaceDataSet({ action: 'back' }, props.testIds?.back)}
-        />
-        <div class={styles['where']}>
-          <Show
-            when={props.nameAs === 'context'}
-            fallback={
-              <h1
-                class="text textHeading truncate"
-                data-testid={props.testIds?.title}
-              >
-                {titleText()}
-              </h1>
-            }
+    <div class={barStyles['spaceBarWhere']}>
+      <Show
+        when={props.nameAs === 'context'}
+        fallback={
+          <h1
+            class="text textHeading truncate"
+            data-testid={props.testIds?.title}
           >
-            <p
-              class="text textHeading truncate"
-              data-testid={props.testIds?.title}
-            >
-              {titleText()}
-            </p>
-          </Show>
-          <Show when={props.spaceName && !sameName()}>
-            <p
-              class="text textCaption truncate"
-              data-testid={props.testIds?.name}
-            >
-              {props.spaceName}
-            </p>
-          </Show>
-        </div>
-        {globalStatus()}
-      </div>
-      <SpaceTools {...props} />
-    </header>
+            {titleText()}
+          </h1>
+        }
+      >
+        <p class="text textHeading truncate" data-testid={props.testIds?.title}>
+          {titleText()}
+        </p>
+      </Show>
+      <Show when={props.spaceName && !sameName()}>
+        <p class="text textCaption truncate" data-testid={props.testIds?.name}>
+          {props.spaceName}
+        </p>
+      </Show>
+    </div>
   );
 }
 
-/** The shared space bar over a scrollable page or a fixed game stage. */
-export function SpaceShell(props: SpaceShellProps): JSX.Element {
-  const mode = useLayoutMode();
+/**
+ * `SpaceBar` -- an open space's bar. It replaces the `AppBar` while the
+ * space is open (the two never stack, so the board keeps its height): back,
+ * the app's status and its notifications bell (an invitation is never invisible mid-game), then
+ * People, Settings, Minimize and End (or Leave). It is the app bar's
+ * plastic, but the lighter raised plate washed with the space's accent, so
+ * a person always knows they are inside a space. Minimize shrinks the
+ * space into its `LiveSpacePill` (`runShellTransition`). It draws no
+ * title: the stage below says what the space is showing. The heading and
+ * the space's name stay for assistive technology.
+ */
+export function SpaceBar(props: SpaceBarProps): JSX.Element {
+  const { t } = useLingui();
+  const globalStatus = useAppFrameGlobalStatus();
+  const notifications = useAppFrameNotifications();
   return (
-    <div
-      class={styles['shell']}
-      data-role={props.role}
-      data-layout={mode()}
-      {...dataAttrs({ component: 'SpaceShell', ...props.dataSet })}
-    >
-      <ActionsRow {...props} />
-      {/* A notice comes and goes (a refused change, the host away): it
-          floats over the screen, never a row that pushes the stage. */}
-      <ToastStack dataSet={{ component: 'SpaceNotice' }}>
-        {props.notice}
-      </ToastStack>
-      <main
-        class={styles['stage']}
-        data-space-row="stage"
-        data-scroll={props.stage ?? 'scroll'}
+    <div class={barStyles['spaceBarFrame']}>
+      <BarSurface
+        shape="bar"
+        as="header"
+        accent={props.accent ?? 'primary'}
+        dataSet={{ component: 'SpaceBar', 'space-row': 'actions' }}
       >
-        {props.children}
-      </main>
+        <div class={barStyles['spaceBarContext']}>
+          <BackIconButton
+            label={props.backLabel ?? t`Back to spaces`}
+            size={44}
+            onClick={() => props.onBack()}
+            dataSet={spaceDataSet({ action: 'back' }, props.testIds?.back)}
+          />
+          <Where {...props} />
+          {globalStatus()}
+          {notifications()}
+        </div>
+        <SpaceTools {...props} />
+      </BarSurface>
     </div>
   );
 }
