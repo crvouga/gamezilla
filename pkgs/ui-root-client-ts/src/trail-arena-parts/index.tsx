@@ -8,6 +8,7 @@ import type {
   TrailRider,
   TrailRiderIndex,
 } from '../trail-arena-types';
+import { TrailMaterial } from './material';
 
 /** Pattern id of a rider's trail fill inside one arena. */
 export function trailPatternId(arenaId: string, index: TrailRiderIndex) {
@@ -63,10 +64,7 @@ export function ArenaPatterns(props: {
 }): JSX.Element {
   return (
     <defs>
-      <linearGradient id={`${props.arenaId}-rim`} x2="85%" y2="100%">
-        <stop stop-color="var(--ui-color-text)" />
-        <stop offset="0.64" stop-color="var(--ui-color-outline)" />
-      </linearGradient>
+      <TrailMaterial id={props.arenaId} />
       <pattern
         id={`${props.arenaId}-cells`}
         width="1"
@@ -94,6 +92,7 @@ export function ArenaPatterns(props: {
             patternUnits="userSpaceOnUse"
           >
             <RiderTile index={index} />
+            <rect width="1" height="1" fill={`url(#${props.arenaId}-bevel)`} />
           </pattern>
         )}
       </For>
@@ -161,6 +160,12 @@ export function RiderHead(props: {
           />
           <path class={styles['visor']} d="M-0.42 -0.85L0 -1.22L0.42 -0.85" />
         </g>
+      </Show>
+      <Show when={props.rider.alive}>
+        <path
+          class={styles['crown']}
+          d="M-0.56 -0.35A0.66 0.66 0 0 1 0.28 -0.6"
+        />
       </Show>
       <Show
         when={

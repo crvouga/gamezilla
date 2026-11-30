@@ -99,7 +99,22 @@ test("a crash is never drawn in a rider's colour, and a crashed rider's letter i
 test('keyboard focus thickens the arena wall and keeps it visible', () => {
   const focusedWall = '.arena:focus-visible .wall';
   expect(tokenOf(focusedWall, 'stroke')).toBe('focus-ring');
-  expect(tokenOf('.ground', 'fill')).toBe('background');
+  const material = read(
+    'pkgs/ui-root-client-ts/src/trail-arena-parts/material.tsx'
+  );
+  const deck =
+    material.split('`${props.id}-deck`')[1]?.split('</linearGradient>')[0] ??
+    '';
+  const backgrounds = [
+    ...deck.matchAll(
+      /stop-color="var\(--ui-color-game-light-cycles-([a-z]+)\)"/g
+    ),
+  ];
+  expect(backgrounds.length).toBeGreaterThan(0);
+  for (const stop of backgrounds)
+    expect(
+      contrast(arenaHex('focus-ring'), arenaHex(stop[1] ?? ''))
+    ).toBeGreaterThanOrEqual(3);
   const width = (selector: string) =>
     Number(
       /stroke-width: ([\d.]+);/.exec(

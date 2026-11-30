@@ -1,3 +1,4 @@
+import { Trails } from './trails';
 /** @jsxImportSource @solidjs/web */
 
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -306,32 +307,6 @@ function Court(): JSX.Element {
       <rect class={styles['c2']} x="31" y="19" width="4" height="12" rx="2" />
       <ellipse class={styles['shade']} cx="26.5" cy="18.5" rx="3.5" ry="1.5" />
       <circle class={styles['c3']} cx="25" cy="15" r="3" />
-    </>
-  );
-}
-
-function Trails(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['s1']}
-        d="M5 33V21h14V8"
-        fill="none"
-        stroke-width="3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-      <path
-        class={styles['s2']}
-        d="M35 7v14H26v12"
-        fill="none"
-        stroke-width="3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-dasharray="5 2.5"
-      />
-      <circle class={styles['c1']} cx="19" cy="8" r="3" />
-      <circle class={styles['c2']} cx="26" cy="33" r="3" />
     </>
   );
 }

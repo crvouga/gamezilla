@@ -199,3 +199,25 @@
 .lockupName {
   min-width: 0;
 }
+
+.tile[data-motif="trails"] {
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.tile[data-motif="trails"] .miniature {
+  height: 100%;
+  max-width: 100%;
+  transform: none;
+  background: none;
+  box-shadow: none;
+  filter: var(--ui-drop-piece);
+}
+.tile[data-motif="trails"] .miniature::before,
+.tile[data-motif="trails"] .miniature::after {
+  display: none;
+}
+.tile[data-motif="trails"] .art {
+  background: none;
+  border-radius: 0;
+}
