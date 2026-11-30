@@ -15,10 +15,7 @@ class_name = "RoomServerDurableObject"
 tag = "v1-app-room"
 new_sqlite_classes = ["RoomServerDurableObject"]
 
-# The single metrics writer every isolate hands its counts to.
-[[durable_objects.bindings]]
-name = "METRIC_AGGREGATE"
-class_name = "MetricAggregateDurableObject"
+# The metrics writer, created in v2, went with Grafana Cloud in v4.
 [[migrations]]
 tag = "v2-app-metric-aggregate"
 new_sqlite_classes = ["MetricAggregateDurableObject"]
@@ -30,6 +27,10 @@ class_name = "PubSubHubDurableObject"
 [[migrations]]
 tag = "v3-app-pubsub-hub"
 new_sqlite_classes = ["PubSubHubDurableObject"]
+
+[[migrations]]
+tag = "v4-app-metric-aggregate-deleted"
+deleted_classes = ["MetricAggregateDurableObject"]
 
 [triggers]
 crons = ["*/1 * * * *"]
