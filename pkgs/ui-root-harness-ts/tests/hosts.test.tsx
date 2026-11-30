@@ -60,15 +60,12 @@ describe('Switch', () => {
     ));
     const el = screen.getByRole('switch', { name: 'Sound' });
     expect(el).toHaveAttribute('aria-checked', 'false');
-    const track = el.querySelector('[class*="rounded"]');
-    expect(track?.className).toMatch(/\bbg-outline\b/);
+    const track = el.querySelector('.switchTrack');
     expect(track).toHaveAttribute('data-on', 'false');
     fireEvent.click(el);
     expect(el).toHaveAttribute('aria-checked', 'true');
     expect(el.className).toMatch(/min-h-11/);
-    // On is the accent track, the same fill as a primary button.
-    expect(track?.className).toMatch(/\bbg-tint-active\b/);
-    expect(track?.className).not.toMatch(/\bbg-outline\b/);
+    // On is the violet `toggle-on` track (`skin.css`, keyed on `data-on`).
     expect(track).toHaveAttribute('data-on', 'true');
   });
 
@@ -79,14 +76,15 @@ describe('Switch', () => {
       <Switch value={on()} onValueChange={setOn} aria-label="Sound" />
     ));
     const el = screen.getByRole('switch', { name: 'Sound' });
-    const track = el.querySelector('[class*="rounded"]');
+    const track = el.querySelector('.switchTrack');
     const thumb = track?.firstElementChild;
-    // The thumb is the on-primary white on both tracks (3:1 or more against
-    // `outline` and `tint-active`), never a thumb in the track's own color.
+    // The knob is the on-primary white on both tracks (3:1 or more against
+    // the well and `toggle-on`, held by `palette-contrast.test.ts`), never a
+    // knob in the track's own color.
     expect(thumb?.className).toMatch(/\bbg-on-primary\b/);
     expect(track?.className).not.toMatch(/\bbg-on-primary\b/);
     fireEvent.click(el);
-    expect(track?.className).toMatch(/\bbg-tint-active\b/);
+    expect(track).toHaveAttribute('data-on', 'true');
     expect(thumb?.className).toMatch(/\bbg-on-primary\b/);
   });
 

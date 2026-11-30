@@ -98,10 +98,14 @@ describe('Avatar', () => {
     expect(bare.className).not.toMatch(/(^|\s)border(\s|$)/);
   });
 
-  test('initials sit on the quiet plate, never the blue', () => {
-    renderUi(() => <Avatar initials="AB" dataSet={{ component: 'AvQuiet' }} />);
-    expect(cssOf(byComponent('AvQuiet'))).toContain(
-      'background-color:var(--ui-color-surface-muted)'
+  test('untinted initials wear the default amber plate, never the blue', () => {
+    renderUi(() => (
+      <Avatar initials="AB" dataSet={{ component: 'AvDefault' }} />
+    ));
+    const plate = byComponent('AvDefault');
+    expect(plate).toHaveAttribute('data-default-plate', 'true');
+    expect(cssOf(plate)).toContain(
+      'background-color:var(--ui-color-avatar-bottom)'
     );
   });
 
@@ -125,7 +129,7 @@ describe('Avatar', () => {
 });
 
 describe('Avatar placeholder', () => {
-  test('nobody yet is a filled head and shoulders on the quiet plate', () => {
+  test('nobody yet is a filled head and shoulders on the default plate', () => {
     renderUi(() => (
       <>
         <Avatar size={48} dataSet={{ component: 'AvNobody' }} />
@@ -134,8 +138,9 @@ describe('Avatar placeholder', () => {
     ));
     const nobody = byComponent('AvNobody');
     expect(nobody).toHaveAttribute('data-placeholder', 'true');
+    expect(nobody).toHaveAttribute('data-default-plate', 'true');
     expect(cssOf(nobody)).toContain(
-      'background-color:var(--ui-color-surface-muted)'
+      'background-color:var(--ui-color-avatar-bottom)'
     );
     const glyph = nobody.querySelector('svg');
     expect(glyph?.getAttribute('aria-hidden')).toBe('true');

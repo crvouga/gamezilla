@@ -12,8 +12,13 @@
     background: transparent;
   }
 
-  :where(.bg-surface, .bg-surface-elevated, .bg-surface-overlay) {
+  :where(.bg-surface) {
     background-image: var(--ui-finish-surface);
+  }
+
+  /* Sheets, dialogs and popovers are the lighter plastic, lit the same way. */
+  :where(.bg-surface-elevated, .bg-surface-overlay) {
+    background-image: var(--ui-finish-raised);
   }
 
   :where(.bg-surface-muted) {
@@ -30,6 +35,10 @@
   .avatarMedallion:not([data-kind="emptySeat"]) {
     background-image: var(--ui-finish-piece);
     box-shadow: var(--ui-elev-piece);
+  }
+
+  .avatarMedallion[data-default-plate="true"] {
+    background-image: var(--ui-finish-piece), var(--ui-finish-avatar);
   }
 
   .artMount.bg-surface {
@@ -62,93 +71,6 @@
     color: var(--ui-color-tint);
   }
 
-  /* Doubled with `.clickable` so the host reset (`border: 0`, later in the
-     same layer) never wins over the button's own border. */
-  .clickable.btn,
-  .clickable.fab {
-    border-style: solid;
-    border-width: 1px;
-    border-color: transparent;
-    background: transparent;
-    color: var(--ui-color-tint);
-    font-family: var(--ui-font-sans);
-    font-weight: var(--ui-font-weight-semibold);
-    --ui-on-fg: var(--ui-color-tint);
-    --ui-on-fg-muted: var(--ui-color-tint);
-    --ui-on-icon: var(--ui-color-tint);
-    transition:
-      transform var(--ui-duration-normal) var(--ui-easing-spring),
-      background-color var(--ui-duration-fast) var(--ui-easing-standard),
-      border-color var(--ui-duration-fast) var(--ui-easing-standard),
-      color var(--ui-duration-fast) var(--ui-easing-standard);
-  }
-
-  .btn > span {
-    transition: transform var(--ui-duration-normal) var(--ui-easing-spring);
-  }
-
-  /* Disabled is the face (`data-face="disabled*"`) plus the default cursor;
-     loading keeps the intent face and says it is working. */
-  .btn:disabled,
-  .fab:disabled {
-    cursor: not-allowed;
-  }
-
-  .btn[aria-busy="true"],
-  .fab[aria-busy="true"] {
-    cursor: progress;
-  }
-
-  .clickable.btn {
-    border-radius: var(--ui-radius-control);
-    font-weight: var(--ui-font-weight-bold);
-  }
-
-  /* A filled key has a crowned face and a lower wall. Press changes only
-     the paint and the label position, so the hit area stays under the pointer. */
-  :is(.btn, .fab):is(
-    [data-face="primary"],
-    [data-face="neutral"],
-    [data-face="danger"],
-    [data-face^="feedback-"]
-  ) {
-    background-image: var(--ui-finish-action-primary);
-    box-shadow: var(--ui-elev-button);
-  }
-
-  .clickable.fab[data-face]:not([data-face="disabled"]) {
-    box-shadow: var(--ui-elev-button), var(--ui-elev-overlay);
-  }
-
-  :is(.clickable.btn, .clickable.fab):enabled:active:is(
-    [data-face="primary"],
-    [data-face="neutral"],
-    [data-face="danger"],
-    [data-face^="feedback-"]
-  ) {
-    box-shadow: var(--ui-elev-button-pressed);
-  }
-
-  /* Under a precise pointer a filled key rises a hair toward the light;
-     pressed, it drops back and its label sinks into the compressed wall.
-     Both settle on the spring curve. */
-  @media (prefers-reduced-motion: no-preference) {
-    @media (hover: hover) and (pointer: fine) {
-      :is(.btn, .fab):enabled:hover:not(:active):is(
-          [data-face="primary"],
-          [data-face="neutral"],
-          [data-face="danger"]
-        ) {
-        transform: translateY(calc(var(--ui-space-hairline) * -1));
-      }
-    }
-
-    .btn:enabled:active > span,
-    .fab:enabled:active {
-      transform: translateY(var(--ui-space-hairline));
-    }
-  }
-
   .btn .text,
   .fab .text,
   .chip .text,
@@ -156,173 +78,6 @@
     color: inherit;
     font: inherit;
     letter-spacing: inherit;
-  }
-
-  .btn[data-size="sm"] {
-    min-height: var(--ui-control-size-sm);
-    padding: 0 var(--ui-space-md);
-    font-size: var(--ui-font-size-sm);
-    line-height: var(--ui-leading-sm);
-  }
-
-  .btn[data-size="md"] {
-    min-height: var(--ui-control-size-md);
-    padding: 0 var(--ui-space-lg);
-    font-size: var(--ui-font-size-sm);
-    line-height: var(--ui-leading-sm);
-  }
-
-  .btn[data-size="lg"] {
-    min-height: var(--ui-control-size-lg);
-    padding: 0 var(--ui-space-xl);
-    font-size: var(--ui-font-size-base);
-    line-height: var(--ui-leading-base);
-  }
-
-  /* Keep the button metrics above the later .clickable font and size reset. */
-  .clickable.fab {
-    height: var(--ui-control-size-lg);
-    min-height: var(--ui-control-size-lg);
-    min-width: var(--ui-control-size-lg);
-    border-radius: var(--ui-radius-full);
-    font-size: var(--ui-font-size-base);
-    line-height: var(--ui-leading-base);
-  }
-
-  .fab[data-extended="false"] {
-    width: var(--ui-control-size-lg);
-  }
-
-  .fab[data-extended="true"] {
-    border-radius: var(--ui-radius-control);
-    padding-left: var(--ui-space-lg);
-    padding-right: var(--ui-space-xl);
-  }
-
-  .btn[data-face="primary"],
-  .fab[data-face="primary"] {
-    background-color: var(--ui-color-tint-active);
-    color: var(--ui-color-on-primary);
-    --ui-on-fg: var(--ui-color-on-primary);
-    --ui-on-fg-muted: var(--ui-color-on-primary);
-    --ui-on-icon: var(--ui-color-on-primary);
-  }
-
-  .btn[data-face="primary"] .text,
-  .fab[data-face="primary"] .text {
-    color: var(--ui-color-on-primary);
-  }
-
-  .btn[data-face="danger"],
-  .fab[data-face="danger"] {
-    background-color: var(--ui-color-destructive-active);
-    color: var(--ui-color-on-destructive);
-    --ui-on-fg: var(--ui-color-on-destructive);
-    --ui-on-fg-muted: var(--ui-color-on-destructive);
-    --ui-on-icon: var(--ui-color-on-destructive);
-  }
-
-  .fab[data-face="neutral"] {
-    background-color: var(--ui-color-surface-elevated);
-    color: var(--ui-color-text);
-    --ui-on-fg: var(--ui-color-text);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-    --ui-on-icon: var(--ui-color-icon);
-  }
-
-  .btn[data-face="primary-outline"] {
-    border-color: var(--ui-color-tint);
-    color: var(--ui-color-tint);
-  }
-
-  .btn[data-face="danger-outline"] {
-    border-color: var(--ui-color-destructive);
-    color: var(--ui-color-destructive);
-    --ui-on-fg: var(--ui-color-destructive);
-    --ui-on-icon: var(--ui-color-destructive);
-    --ui-on-fg-muted: var(--ui-color-destructive);
-  }
-
-  /* A solid secondary action uses the raised surface; outlines let the host show through. */
-  .btn[data-face="neutral"] {
-    background-color: var(--ui-color-surface-elevated);
-  }
-
-  .btn[data-face="neutral"],
-  .btn[data-face="neutral-outline"] {
-    border-color: var(--ui-color-outline);
-    color: var(--ui-color-text);
-    --ui-on-fg: var(--ui-color-text);
-    --ui-on-icon: var(--ui-color-icon);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-  }
-
-  .btn[data-face="primary-ghost"] {
-    color: var(--ui-color-tint);
-  }
-
-  .btn[data-face="danger-ghost"] {
-    color: var(--ui-color-destructive);
-    --ui-on-fg: var(--ui-color-destructive);
-    --ui-on-icon: var(--ui-color-destructive);
-    --ui-on-fg-muted: var(--ui-color-destructive);
-  }
-
-  .btn[data-face="neutral-ghost"] {
-    color: var(--ui-color-text);
-    --ui-on-fg: var(--ui-color-text);
-    --ui-on-icon: var(--ui-color-icon);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-  }
-
-  /* Locked: waits on an earlier step. No edge or fill, the label in the
-     secondary ink behind its lock; it still presses (and says why). */
-  .btn[data-face="locked"] {
-    color: var(--ui-color-text-secondary);
-    --ui-on-fg: var(--ui-color-text-secondary);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-    --ui-on-icon: var(--ui-color-text-secondary);
-  }
-
-  .btn[data-face="disabled"],
-  .fab[data-face="disabled"] {
-    background: var(--ui-color-disabled);
-    color: var(--ui-color-text-secondary);
-    --ui-on-fg: var(--ui-color-text-secondary);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-    --ui-on-icon: var(--ui-color-text-secondary);
-  }
-
-  .btn[data-face="disabled-outline"],
-  .btn[data-face="disabled-ghost"] {
-    color: var(--ui-color-text-secondary);
-    --ui-on-fg: var(--ui-color-text-secondary);
-    --ui-on-fg-muted: var(--ui-color-text-secondary);
-    --ui-on-icon: var(--ui-color-text-secondary);
-  }
-
-  .btn[data-face="disabled-outline"] {
-    border-color: var(--ui-color-border);
-  }
-
-  .btn[data-face="feedback-success"],
-  .fab[data-face="feedback-success"] {
-    background-color: var(--ui-color-success);
-    color: var(--ui-color-on-success);
-    border-color: transparent;
-    --ui-on-fg: var(--ui-color-on-success);
-    --ui-on-fg-muted: var(--ui-color-on-success);
-    --ui-on-icon: var(--ui-color-on-success);
-  }
-
-  .btn[data-face="feedback-error"],
-  .fab[data-face="feedback-error"] {
-    background-color: var(--ui-color-destructive-active);
-    color: var(--ui-color-on-destructive);
-    border-color: transparent;
-    --ui-on-fg: var(--ui-color-on-destructive);
-    --ui-on-fg-muted: var(--ui-color-on-destructive);
-    --ui-on-icon: var(--ui-color-on-destructive);
   }
 
   /* The chip face is compact; hitTarget extends the pointer area. */
@@ -333,7 +88,7 @@
     padding-right: var(--ui-space-md);
     border-radius: var(--ui-radius-control);
     border: 1px solid var(--ui-color-outline);
-    background: var(--ui-finish-action-primary) var(--ui-color-surface);
+    background: var(--ui-finish-action-secondary) var(--ui-color-surface);
     box-shadow: var(--ui-elev-button);
     color: var(--ui-color-text);
     font-family: var(--ui-font-sans);
@@ -375,11 +130,12 @@
     cursor: not-allowed;
   }
 
-  /* Tags use the small radius; icon counters stay round. */
+  /* Tags and counters are pills: a status is its tint at 14% under its own
+     ink, beside a dot or icon, never color alone. */
   .badge {
     min-height: var(--ui-space-xl);
     padding: 0 var(--ui-space-sm);
-    border-radius: var(--ui-radius-sm);
+    border-radius: var(--ui-radius-full);
     background: var(--ui-color-tint-subtle);
     color: var(--ui-color-on-primary-soft);
     font-family: var(--ui-text-label-family);
@@ -472,25 +228,40 @@
     color: var(--ui-color-on-info);
   }
 
+  /* The switch: a pill well pressed into the plastic, its raised knob
+     travelling the track's length less its height. */
   .switchTrack {
-    background-image: var(--ui-finish-slot);
-    box-shadow: var(--ui-elev-slot);
     box-sizing: border-box;
-    padding: calc(var(--ui-space-hairline) * 2);
+    width: var(--ui-toggle-width);
+    height: var(--ui-toggle-height);
+    padding: calc((var(--ui-toggle-height) - var(--ui-toggle-knob)) / 2);
+    background: var(--ui-finish-slot) var(--ui-color-surface-muted);
+    box-shadow: var(--ui-elev-inset);
+    transition: background-color var(--ui-duration-normal)
+      var(--ui-easing-standard);
   }
 
-  /* Tailwind v4 moves the thumb with `translate`, not `transform`. */
+  .switchTrack[data-on="true"] {
+    background-color: var(--ui-color-toggle-on);
+  }
+
   .switchTrack > .switchThumb {
+    width: var(--ui-toggle-knob);
+    height: var(--ui-toggle-knob);
     background-image: var(--ui-finish-piece);
     box-shadow: var(--ui-elev-piece);
-    transition:
-      translate var(--ui-duration-normal) var(--ui-easing-spring),
-      background-color var(--ui-duration-normal) var(--ui-easing-standard);
+    transition: transform var(--ui-duration-normal) var(--ui-easing-spring);
+  }
+
+  .switchTrack[data-on="true"] > .switchThumb {
+    transform: translateX(
+      calc(var(--ui-toggle-width) - var(--ui-toggle-height))
+    );
   }
 
   @media (hover: hover) and (pointer: fine) {
     .clickable:not(:disabled):hover > .switchTrack[data-on="false"] {
-      background-color: var(--ui-color-text-secondary);
+      background-color: var(--ui-color-disabled);
     }
   }
 
@@ -527,7 +298,6 @@
     box-shadow: var(--ui-elev-piece);
   }
 
-  .clickable:enabled:active > .switchTrack > .switchThumb,
   .clickable:enabled:active > .checkboxBox,
   .clickable:enabled:active > .radioMark,
   [data-variant="pill"] > [role="tablist"] > [role="tab"]:enabled:active {
@@ -569,7 +339,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     .btn,
-    .btn > span,
     .fab,
     .chip,
     .checkboxBox,
@@ -583,7 +352,7 @@
   }
 }
 
-[data-reduced-motion="true"] .btn:active > span,
+[data-reduced-motion="true"] .btn:active,
 [data-reduced-motion="true"] .btn:hover,
 [data-reduced-motion="true"] .fab:hover,
 [data-reduced-motion="true"] .fab:active {

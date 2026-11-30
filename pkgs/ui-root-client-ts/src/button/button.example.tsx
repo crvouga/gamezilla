@@ -171,13 +171,14 @@ function LockedBlock(): JSX.Element {
   );
 }
 
-/** The design brief's four buttons, as `intent` × `variant`. */
+/** The design brief's buttons, as `intent` × `variant`. */
 const BRIEF_VARIANTS: readonly {
   label: string;
   intent: ButtonIntent;
   variant: ButtonVariant;
 }[] = [
   { label: 'Primary', intent: 'primary', variant: 'solid' },
+  { label: 'Amber (reward, join, claim)', intent: 'reward', variant: 'solid' },
   { label: 'Secondary (neutral)', intent: 'neutral', variant: 'solid' },
   { label: 'Ghost', intent: 'neutral', variant: 'ghost' },
   { label: 'Danger (outline)', intent: 'danger', variant: 'outline' },

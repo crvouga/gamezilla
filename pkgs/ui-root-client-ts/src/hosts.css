@@ -1,5 +1,6 @@
 /* Shared host defaults. Utilities can override layout in the components layer. */
 
+@import "../skin-keys.css";
 @import "../skin.css";
 @import "./text-entry.css";
 @import "./motion.css";
@@ -550,11 +551,6 @@
   .surfaceScrollShell {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .switchTrack {
-    transition: background-color var(--ui-duration-normal)
-      var(--ui-easing-standard);
   }
 
   /* Safe-area insets (notch / home indicator). Classes because happy-dom and

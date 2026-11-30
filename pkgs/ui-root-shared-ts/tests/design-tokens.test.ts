@@ -303,7 +303,7 @@ describe('generated files', () => {
       '  --ui-color-tint-subtle: color-mix(in srgb, var(--ui-color-primary) 24%, transparent);'
     );
     expect(css).toContain(
-      '  --ui-elev-button: 0px 4px 0px 0px var(--ui-lip, var(--ui-color-primary-lip)),'
+      '  --ui-elev-button: 0px 4px 0px 0px var(--ui-lip, var(--ui-color-secondary-lip)),'
     );
   });
 });

@@ -27,7 +27,7 @@ import {
   spaceSize,
   spacing,
 } from './scale';
-import { controlSize, iconSize, maxWidth } from './sizes';
+import { controlSize, iconSize, maxWidth, toggleSize } from './sizes';
 import { textStyleCssLines } from './typography';
 
 /** Palette-shaped map whose values are CSS variable references. */
@@ -126,6 +126,7 @@ function semanticScaleLines(): string[] {
     ...px('icon-size', iconSize),
     ...px('control-size', controlSize),
     ...px('max-width', maxWidth),
+    ...px('toggle', toggleSize),
     ...px('breakpoint', breakpoint),
     ...Object.entries(layer).map(
       ([key, value]) => `  --ui-layer-${key}: ${value};`
@@ -136,12 +137,25 @@ function semanticScaleLines(): string[] {
   ];
 }
 
+/**
+ * A custom property resolves its `var()`s where it is declared, so a key's
+ * `--ui-lip` reaches the elevations only if they are declared on the key
+ * too. Elements that set `--ui-lip` carry `data-face` or `data-lip`.
+ */
+function lipBlock(): string {
+  const lines = materialVariables()
+    .filter(([, value]) => value.includes('var(--ui-lip'))
+    .map(([name, value]) => `  ${name}: ${value};`);
+  return `:where([data-face], [data-lip]) {\n${lines.join('\n')}\n}`;
+}
+
 /** Full contents of `tokens.css`. Pure; the generator script writes it. */
 export function renderTokensCss(): string {
   return (
     [
       '/* GENERATED from pkgs/ui-root-shared-ts/src/design-tokens.json — do not edit. */',
       rootBlock(),
+      lipBlock(),
     ].join('\n\n') + '\n'
   );
 }

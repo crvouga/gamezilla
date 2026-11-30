@@ -59,6 +59,9 @@ export function materialVariables() {
     slot: `linear-gradient(180deg, ${v('shadowInner')}, transparent 55%)`,
     gloss: `linear-gradient(180deg, ${v('highlight')}, transparent 55%)`,
     avatar: `linear-gradient(160deg, ${v('avatarTop')}, ${v('avatarBottom')})`,
+    // Each game's own material, used only on its board.
+    'sokoban-floor': `radial-gradient(circle at 34% 28%, ${v('gameSokobanSurface')}, ${v('gameSokobanFloorDeep')} 78%)`,
+    'battleship-water': `linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
   };
 
   return [
@@ -68,6 +71,10 @@ export function materialVariables() {
     ...Object.entries(renderElevations()).map(
       ([name, value]) => [`--ui-elev-${kebab(name)}`, value] as const
     ),
+    // Filter shadows for drawn silhouettes (SVG pieces), which a box
+    // shadow would outline as a square.
+    ['--ui-drop-piece', `drop-shadow(0 2px 2px ${v('shadowSoft')})`] as const,
+    ['--ui-drop-lifted', `drop-shadow(0 10px 8px ${v('shadowSoft')})`] as const,
   ];
 }
 

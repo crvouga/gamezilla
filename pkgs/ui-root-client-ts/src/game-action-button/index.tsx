@@ -9,7 +9,7 @@ import { useMutationButton } from '../use-mutation-button/index';
 /**
  * Consistent inline progress, acknowledgement and retry for game commands.
  * `solid` is the one thing to do next, in the primary fill; every other command is a
- * neutral outline, so a row of them never competes with it.
+ * secondary plastic key, so a row of them never competes with it.
  */
 export function GameActionButton(props: {
   title: JSX.Element;
@@ -55,7 +55,7 @@ export function GameActionButton(props: {
   return (
     <Button
       {...action.buttonProps}
-      variant={props.variant ?? 'outline'}
+      variant="solid"
       intent={props.variant === 'solid' ? 'primary' : 'neutral'}
       fullWidth={props.fullWidth}
       size={props.size}

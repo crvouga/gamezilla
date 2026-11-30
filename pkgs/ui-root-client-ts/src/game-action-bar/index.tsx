@@ -49,7 +49,7 @@ function ActionButton(props: {
         <Button
           title={item().label}
           intent={primary() ? 'primary' : 'neutral'}
-          variant={primary() ? 'solid' : 'outline'}
+          variant="solid"
           disabled={item().disabled}
           aria-pressed={item().pressed}
           onClick={() => item().onPress()}
@@ -63,7 +63,7 @@ function ActionButton(props: {
 /**
  * `GameActionBar` -- what a person can do in the game right now, as one
  * wrapping row of buttons: the game's own actions (`items`) and then the
- * frame's commands (`children`: resign, offer a draw). Secondary (outlined)
+ * frame's commands (`children`: resign, offer a draw). Secondary plastic keys
  * by default; `emphasis: 'primary'` for the one next step; `pressed` makes an
  * item a tool toggle (`aria-pressed`), so the chosen tool is announced, not
  * only colored. No margins of its own, so it sits in a sticky footer as well
