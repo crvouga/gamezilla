@@ -6,6 +6,7 @@ Feature: See matched games on a profile
 
     People see the standings across all games first. Once they have finished matches in two different games, they can choose either game to see just its standings. People with the same number of wins share a place.
 
+    @regression:profile-match-labels-crash
     Scenario: A finished match appears in the winner's activity, totals and leaderboard
       Given Bob has resigned the matched game after their first moves
       When Alice opens their profile after playing
