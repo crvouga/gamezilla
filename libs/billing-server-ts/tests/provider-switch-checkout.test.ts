@@ -40,6 +40,7 @@ function provider(
     cancelMembership: async () => {},
     refundPayment: async () => {},
     readMembership: async () => null,
+    readPaidCheckout: async () => null,
     readCallback: async () => ({ kind: 'ignored' }),
     readPayments: async () => [],
     ...over,

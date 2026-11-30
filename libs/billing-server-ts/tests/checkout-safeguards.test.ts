@@ -65,6 +65,7 @@ function stubProvider(
     refundPayment: async () => {},
     readCallback: async () => ({ kind: 'ignored' }),
     readMembership: async () => null,
+    readPaidCheckout: async () => null,
     closeCheckouts: async () => null,
     readPayments: async () => [],
     ...overrides,

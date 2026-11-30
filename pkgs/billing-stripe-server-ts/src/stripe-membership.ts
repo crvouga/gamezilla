@@ -4,11 +4,13 @@ import type {
   MembershipBilling,
   MembershipChange,
   OpenPortalInput,
+  PaidCheckout,
   ReadCallbackInput,
   StartCheckoutInput,
   StartCheckoutResult,
 } from '@pkgs/billing-root-shared-ts/membership';
 import type { PlusMembershipOffer } from '@pkgs/billing-root-shared-ts/offer';
+import { isMembershipLive } from '@pkgs/billing-root-shared-ts/precedence';
 import { STRIPE_MEMBERSHIP_CALLBACK_EVENTS } from '@pkgs/billing-stripe-shared-ts/callback-events';
 import {
   STRIPE_PORTAL_CONFIGURATION_ID,
@@ -309,6 +311,39 @@ export class StripeMembershipBilling implements MembershipBilling {
     return subscription === null
       ? null
       : await this.changeOf(subscription, false);
+  }
+
+  /**
+   * The membership a finished Stripe checkout left. A session that is not
+   * complete, or whose subscription is not live yet, is nothing to project.
+   */
+  async readPaidCheckout(sessionId: string): Promise<PaidCheckout | null> {
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await this.stripe.checkout.sessions.retrieve(sessionId, {
+        expand: ['subscription'],
+      });
+    } catch (error) {
+      if (
+        error instanceof Stripe.errors.StripeInvalidRequestError &&
+        error.statusCode === 404
+      ) {
+        return null;
+      }
+      throw error;
+    }
+    if (session.status !== 'complete' || session.mode !== 'subscription') {
+      return null;
+    }
+    const subscription = asRecord(session.subscription);
+    if (subscription === null) return null;
+    const change = await this.changeOf(subscription, false);
+    if (change === null) return null;
+    if (!isMembershipLive(change.membership.status)) return null;
+    return {
+      accountId: session.client_reference_id,
+      change,
+    };
   }
 
   /**
