@@ -1,0 +1,4 @@
+{
+  "summary": "Battleship drew 552.125px of content inside a flex wrapper shrunk to 534px. The board fitter trusted the wrapper height and left Fire clipped; fitting must include overflowing content.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/board-fit-overflowing-content.test.ts"
+}
