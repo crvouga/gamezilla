@@ -78,6 +78,18 @@ const emptyScreens = new Set([
   'screens-puzzle-packs-home-playtests--empty',
 ]);
 const selections = new Map([
+  [
+    'profile-review',
+    new Set([
+      'screens-profile-dashboard--populated',
+      'screens-profile-dashboard--first-visit',
+      'screens-profile-edit--menu',
+      'screens-profile-handle--ready',
+      'screens-profile-avatar--pristine',
+      'screens-profile-tab--quick-actions',
+      'profile-match-leaderboard--tied-leaders',
+    ]),
+  ],
   ['game-art-review', gameScreens],
   ['navigation-art-review', navigationScreens],
   ['list-icon-review', listScreens],

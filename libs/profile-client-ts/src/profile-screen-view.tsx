@@ -3,27 +3,21 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
+import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
-import { SettingsArt } from '@pkgs/ui-root-client-ts/illustration';
-import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
+import {
+  GamesArt,
+  SettingsArt,
+  ThemeArt,
+} from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import {
-  MetricStrip,
-  type SummaryMetric,
-} from '@pkgs/ui-root-client-ts/metric-strip';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
 import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import {
-  createMemo,
-  Match,
-  children as resolveChildren,
-  Show,
-  Switch,
-} from 'solid-js';
+import { Match, Show, Switch } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
 import { ProfileAvatarFigure } from './profile-avatar-figure';
 import { UserUsernameView } from './user-username-view';
@@ -67,6 +61,10 @@ export type ProfileScreenViewProps = {
    * section, drawn by the friends sub (nothing while nobody is playing).
    */
   readonly friendsPlaying?: JSX.Element | undefined;
+  readonly matchActivity?: JSX.Element;
+  readonly leaderboard?: JSX.Element;
+  readonly onBrowseSpaces: () => void;
+  readonly onChangeAvatar: () => void;
   readonly onEditProfile: () => void;
   /** Opens Settings (sound, account and the rest). */
   readonly onOpenSettings: () => void;
@@ -87,7 +85,7 @@ function ProfileName(
               profileId={identity().profileId}
               username={identity().username}
               isBot={identity().isBot}
-              variant="heading"
+              variant="title"
               numberOfLines={1}
               align="start"
               dataSet={{ testid: Handles.profileDisplayUsername }}
@@ -123,44 +121,6 @@ function StandInNoticeView(props: { readonly alias: string }): JSX.Element {
   );
 }
 
-/** The way from a profile to Settings: one row, under the friends section. */
-function ProfileSettingsEntry(props: {
-  readonly onOpen: () => void;
-}): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <MenuList>
-      <MenuRow
-        title={t`Settings`}
-        caption={t`Account, sound and more`}
-        leading={<SettingsArt />}
-        onClick={() => props.onOpen()}
-      />
-    </MenuList>
-  );
-}
-
-/**
- * The friends slots as one titled panel: the count row, then the way to
- * find more. Nothing at all when no friends sub fills the slots.
- */
-function ProfileFriendsSection(props: {
-  readonly stats: JSX.Element | undefined;
-  readonly actions: JSX.Element | undefined;
-}): JSX.Element {
-  const rows = resolveChildren(() => [props.stats, props.actions]);
-  const present = createMemo(() =>
-    rows
-      .toArray()
-      .some((node) => node !== null && node !== undefined && node !== false)
-  );
-  return (
-    <Show when={present()}>
-      <MenuSection title={<Trans>Friends</Trans>}>{rows()}</MenuSection>
-    </Show>
-  );
-}
-
 /**
  * The face in the profile's own identity, beside the name on every size:
  * never a hero-sized echo of the header's own avatar.
@@ -192,18 +152,22 @@ function ProfileFacts(props: {
   readonly friendsCount: JSX.Element | undefined;
   readonly joinedAt: string | null;
 }): JSX.Element {
-  const { t } = useLingui();
   const joined = useJoinedLabel(() => props.joinedAt);
-  const metrics = createMemo((): readonly SummaryMetric[] =>
-    props.friendsCount === undefined
-      ? []
-      : [{ label: <Trans>Friends</Trans>, value: props.friendsCount }]
-  );
   return (
-    <Show when={metrics().length > 0 || joined() !== null}>
-      <StackVertical gap="xs" testId={Handles.profileFacts}>
-        <Show when={metrics().length > 0}>
-          <MetricStrip aria-label={t`About you`} metrics={metrics()} />
+    <Show when={props.friendsCount !== undefined || joined() !== null}>
+      <StackHorizontal
+        wrap
+        align="center"
+        gap="md"
+        testId={Handles.profileFacts}
+      >
+        <Show when={props.friendsCount !== undefined}>
+          <StackHorizontal align="center" gap="xs">
+            {props.friendsCount}
+            <P variant="caption">
+              <Trans>Friends</Trans>
+            </P>
+          </StackHorizontal>
         </Show>
         <Show when={joined()}>
           {(month) => (
@@ -212,21 +176,15 @@ function ProfileFacts(props: {
             </P>
           )}
         </Show>
-      </StackVertical>
+      </StackHorizontal>
     </Show>
   );
 }
 
 /**
- * `/profile`, presentational: the person's own avatar, name and the facts
- * this device knows (friends, when they joined), username and avatar
- * notices, Edit profile, the rooms friends are playing in now (each with
- * Join), the friends panel (their faces, then Find friends) and the way to
- * Settings. On a phone the identity is a compact panel read from the start
- * edge, the picture beside the name, with the rest stacked under it; on a
- * desktop it is the page's own header, and under it the rooms take the
- * main column with Friends and Settings beside them, tops level.
- * Data arrives as props; `ProfileScreen` wires them to the sync engine.
+ * The player's identity and shortcuts lead into their stats, recent matches
+ * and friends' live rooms. Opponent standings and social destinations share
+ * the desktop rail and follow the match record on smaller screens.
  */
 export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
   const { t } = useLingui();
@@ -283,14 +241,41 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
       }
       rail={
         <>
-          <ProfileFriendsSection
-            stats={props.friendsStats}
-            actions={props.friendsActions}
-          />
-          <ProfileSettingsEntry onOpen={() => props.onOpenSettings()} />
+          {props.leaderboard}
+          <MenuSection title={<Trans>People and settings</Trans>}>
+            {props.friendsStats}
+            {props.friendsActions}
+            <MenuRow
+              title={t`Settings`}
+              caption={t`Account, sound and more`}
+              leading={<SettingsArt />}
+              onClick={props.onOpenSettings}
+            />
+          </MenuSection>
         </>
       }
     >
+      <StackVertical gap="sm">
+        <H2 size="navigationTitle">
+          <Trans>Quick actions</Trans>
+        </H2>
+        <StackHorizontal wrap gap="sm">
+          <Button
+            title={t`Browse spaces`}
+            icon={GamesArt}
+            onClick={props.onBrowseSpaces}
+          />
+          <Button
+            title={t`Change avatar`}
+            dataSet={{ testid: 'profile-change-avatar' }}
+            icon={ThemeArt}
+            intent="neutral"
+            variant="outline"
+            onClick={props.onChangeAvatar}
+          />
+        </StackHorizontal>
+      </StackVertical>
+      {props.matchActivity}
       {props.friendsPlaying}
     </ProfileScreenLayout>
   );

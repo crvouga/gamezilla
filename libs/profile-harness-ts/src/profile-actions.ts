@@ -136,12 +136,28 @@ export const saveAvatar = scenarioAction({
   },
 });
 
-export const leaveAvatarEditor = scenarioAction({
-  name: 'leaveAvatarEditor',
+export const openProfileAvatarShortcut = scenarioAction({
+  name: 'openProfileAvatarShortcut',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
+    await backToProfileTab(ui);
+    await ui.get('profile-change-avatar').tap();
+    await ui.get(Handles.profileAvatarSeed).expect.visible();
+  },
+});
+
+export const leaveAvatarEditor = scenarioAction({
+  name: 'leaveAvatarEditor',
+  act: async (
+    s,
+    actorId: string,
+    from: 'profile' | 'editor menu' = 'editor menu'
+  ) => {
+    const ui = await actorUi(s, actorId);
     await ui.get(Handles.profileAvatarCancel).tap();
-    await ui.get(Handles.profileEditAvatar).expect.visible();
+    await ui
+      .get(from === 'profile' ? Handles.profileEdit : Handles.profileEditAvatar)
+      .expect.visible();
   },
 });
 
@@ -249,6 +265,7 @@ export const PROFILE_HARNESS_ACTIONS = [
   setAvatarStyle,
   saveAvatar,
   leaveAvatarEditor,
+  openProfileAvatarShortcut,
   openProfileAddress,
   pressProfileControl,
   stopAllowingUsername,

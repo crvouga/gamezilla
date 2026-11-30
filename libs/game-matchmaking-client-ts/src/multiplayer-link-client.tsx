@@ -1,4 +1,5 @@
 import { MULTIPLAYER_LINK_ROUTE } from '@libs/game-matchmaking-shared-ts/multiplayer-link';
+import { ProfileScreenSlotsProvider } from '@libs/profile-client-ts/profile-screen-slots';
 import { SpaceOfferProvider } from '@libs/spaces-client-ts/space-offer-context';
 import { defineSubClient } from '@libs/sub-client-ts/client';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
@@ -13,6 +14,19 @@ const MultiplayerLinkScreen = deferredComponent(
   () => import('./multiplayer-link-screen'),
   'MultiplayerLinkScreen'
 );
+
+const ProfileMatchActivity = deferredComponent(
+  () => import('./profile-match-activity'),
+  'ProfileMatchActivity'
+);
+const ProfileMatchLeaderboard = deferredComponent(
+  () => import('./profile-match-leaderboard'),
+  'ProfileMatchLeaderboard'
+);
+const matchProfile = {
+  matchActivity: () => <ProfileMatchActivity />,
+  leaderboard: () => <ProfileMatchLeaderboard />,
+};
 
 function RegisteredGameLink(props: { rules: TurnGames }): JSX.Element {
   const params = useLocalSearchParams<{ gameId?: string }>();
@@ -54,7 +68,9 @@ export function createMultiplayerLinkClient(rules: TurnGames) {
     ],
     chrome: (props) => (
       <SpaceOfferProvider offer={ReturnToGameInSpace}>
-        {props.children}
+        <ProfileScreenSlotsProvider value={matchProfile}>
+          {props.children}
+        </ProfileScreenSlotsProvider>
       </SpaceOfferProvider>
     ),
     tabsDock: ReturnToGameDock,

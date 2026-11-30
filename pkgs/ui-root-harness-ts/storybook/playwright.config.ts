@@ -29,6 +29,7 @@ export default defineConfig({
       : []),
     ...([
       'screen-art-review',
+      'profile-review',
       'game-art-review',
       'navigation-art-review',
       'list-icon-review',
