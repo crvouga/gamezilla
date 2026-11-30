@@ -30,6 +30,17 @@ export const Sokoban: StoryObj = {
   render: (args) => <GameTile {...args} motif="crates" />,
 };
 
+/** Sand and timber artwork at navigation and menu sizes. */
+export const QuoridorIcon: StoryObj = {
+  tags: ['viewport-responsive'],
+  render: () => (
+    <StackHorizontal gap="lg" align="center">
+      <GameTile motif="walls" size="md" />
+      <GameTile motif="walls" size="hero" />
+    </StackHorizontal>
+  ),
+};
+
 /** The Light Cycles icon at picker, feature and responsive menu sizes. */
 export const LightCyclesArtwork: StoryObj<typeof meta> = {
   args: { motif: 'trails' },

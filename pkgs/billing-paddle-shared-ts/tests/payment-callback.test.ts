@@ -32,5 +32,6 @@ test('a signed completed payment reaches the payment evidence handler', async ()
     kind: 'payments',
     provider: 'paddle',
     customerId: 'ctm_alice',
+    paidAtMs: Date.parse('2027-01-15T08:00:00.000Z'),
   });
 });

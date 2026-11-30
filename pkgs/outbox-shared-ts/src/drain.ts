@@ -27,6 +27,8 @@ type PendingEventRow = {
   /** Text on SQLite; often already-parsed object on Postgres json. */
   readonly payload: unknown;
   readonly causation_id: string | null;
+  /** When the event first became due. */
+  readonly available_at: string | null;
 };
 
 export type ObserveOutboxPhase = <T>(
@@ -55,6 +57,8 @@ export type DrainOutboxDeps = {
   }) => (success: boolean) => void;
   /** Oldest selected ready work, before lock acquisition; null means no candidate. */
   readonly observeOldestReady?: (eligibleAtMs: number | null) => void;
+  /** When each delivery this drain just claimed became ready to run. */
+  readonly observeClaimed?: (eligibleAtMs: readonly number[]) => void;
   /** Runs after a delivery transaction commits, before any following delivery. */
   readonly afterDelivery?: (result: DrainOutboxResult) => Promise<void>;
   /** Host capture / managed-row wrapper for consumer domain writes. */
@@ -95,6 +99,10 @@ export async function drainOutbox(
   deps.observeOldestReady?.(
     claims.length === 0 ? null : new Date(claims[0]!.available_at).getTime()
   );
+  if (claims.length > 0)
+    deps.observeClaimed?.(
+      claims.map((claim) => new Date(claim.available_at).getTime())
+    );
   let processed = 0;
   let exhausted = 0;
   for (const [index, claim] of claims.entries()) {
@@ -247,7 +255,7 @@ async function loadEvent(
   eventId: string
 ): Promise<PendingEventRow | null> {
   const rows = await tx.query(sql<PendingEventRow>`
-    SELECT id, type, payload, causation_id
+    SELECT id, type, payload, causation_id, available_at
       FROM outbox_events
      WHERE id = ${eventId}
        AND deleted_at IS NULL
@@ -271,6 +279,8 @@ export type DeliveryInfo = {
   readonly eventId: string;
   /** 1 for the first try. */
   readonly attempt: number;
+  /** When the event first became due, before any retry pushed it back. */
+  readonly dueAtMs: number | null;
 };
 
 /**
@@ -294,6 +304,10 @@ function observeDelivery(
       eventType: args.event.type,
       eventId: args.claim.event_id,
       attempt: args.claim.attempts + 1,
+      dueAtMs:
+        args.event.available_at === null
+          ? null
+          : new Date(args.event.available_at).getTime(),
     },
     run
   );
