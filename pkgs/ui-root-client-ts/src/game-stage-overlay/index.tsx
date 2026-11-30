@@ -95,6 +95,75 @@ function ResultDetails(props: {
   );
 }
 
+/** Piece colors: the reward, brand and status primitives, never a new hue. */
+const COLORS = [
+  'amber',
+  'primary-glow',
+  'mint',
+  'coral',
+  'sky',
+  'amber-top',
+] as const;
+
+const PIECES = 28;
+
+/** One piece, placed by its index alone so every burst is the same. */
+function piece(index: number): JSX.CSSProperties {
+  const lane = (index * 37) % 100;
+  const drift = ((index * 29) % 9) - 4;
+  const turn = (index % 2 === 0 ? 1 : -1) * (360 + ((index * 47) % 360));
+  return {
+    left: `${lane}%`,
+    '--confetti-drift': `calc(var(--ui-space-3) * ${drift})`,
+    '--confetti-spin': `${turn}deg`,
+    'animation-delay': `calc(var(--ui-duration-fast) * ${index % 5})`,
+    'background-color': `var(--ui-color-${COLORS[index % COLORS.length]})`,
+  };
+}
+
+export type ConfettiProps = {
+  /**
+   * Fall behind the host's own content (a card's words), inside its
+   * stacking context, instead of over it.
+   */
+  behind?: boolean | undefined;
+  /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
+  dataSet?: ComponentDataSet | undefined;
+};
+
+/**
+ * `Confetti` -- one shower of paper over a won game, then nothing. It fills
+ * its positioned host, takes no input and says nothing to a listener (the
+ * headline says who won). Pieces move on the compositor only, in the reward,
+ * brand and status colors; under reduced motion it never renders a piece.
+ * Mount it when the win happens; it plays once.
+ *
+ * @example
+ * ```tsx
+ * <Show when={won()}><Confetti /></Show>
+ * ```
+ */
+export function Confetti(props: ConfettiProps): JSX.Element {
+  return (
+    <span
+      class={card['confettiShower']}
+      data-behind={props.behind === true ? 'true' : undefined}
+      aria-hidden="true"
+      {...dataAttrs({ component: 'Confetti', ...props.dataSet })}
+    >
+      <For each={Array.from({ length: PIECES }, (_, index) => index)}>
+        {(index) => (
+          <span
+            class={card['confettiPiece']}
+            data-shape={index % 3 === 0 ? 'round' : 'strip'}
+            style={piece(index)}
+          />
+        )}
+      </For>
+    </span>
+  );
+}
+
 function ResultCard(
   props: GameResultCardProps & {
     docked: boolean;
@@ -114,6 +183,9 @@ function ResultCard(
           : undefined
       )}
     >
+      <Show when={props.tone === 'won' && props.docked}>
+        <Confetti behind />
+      </Show>
       <div class={styles['cardHead']}>
         <Show when={props.tone === 'won'}>
           <span class={styles['trophy']}>
@@ -207,6 +279,9 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
         aria-hidden="true"
         onClick={() => props.onDismiss()}
       />
+      <Show when={props.tone === 'won'}>
+        <Confetti />
+      </Show>
       <ResultCard
         {...props}
         docked={false}

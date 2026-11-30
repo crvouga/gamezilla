@@ -11,6 +11,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { colorVar } from '@pkgs/ui-root-shared-ts/document-palette';
 import type { JSX } from '@solidjs/web';
 import { Badge } from '../badge/index';
+import { DoorOpenIcon, RefreshCwIcon } from '../icons';
 import { StatusDot } from '../status-dot/index';
 
 /** One figure about a seat: what it is and its value (`Score`, `12`). */
@@ -25,7 +26,10 @@ export type GamePlayerState = {
   label: JSX.Element;
 };
 
-/** The state as a tag: neutral when out, the warning wash when reconnecting. */
+/**
+ * The state as a tag with its glyph: a door and the neutral wash when out,
+ * the turning arrows and the warning wash while reconnecting.
+ */
 export function GamePlayerStateBadge(props: {
   state: GamePlayerState;
 }): JSX.Element {
@@ -33,6 +37,7 @@ export function GamePlayerStateBadge(props: {
     <Badge
       label={props.state.label}
       intent={props.state.kind === 'reconnecting' ? 'warning' : 'neutral'}
+      icon={props.state.kind === 'reconnecting' ? RefreshCwIcon : DoorOpenIcon}
       size="sm"
       dataSet={{ component: 'GamePlayerState', state: props.state.kind }}
     />

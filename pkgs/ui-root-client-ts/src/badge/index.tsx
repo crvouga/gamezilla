@@ -4,6 +4,8 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
+import type { IconComponent } from '../create-icon/index';
 import type { StatusDotStatus } from '../status-dot/index';
 import { StatusDot } from '../status-dot/index';
 
@@ -36,11 +38,35 @@ export type BadgeProps = {
   invisible?: boolean | undefined;
   /** A status dot before the label (`online`, `offline`, …). */
   dot?: StatusDotStatus | undefined;
+  /**
+   * A Fluent glyph before the label, in the tag's own ink: a status says
+   * itself by its icon and its word, never by its hue alone. Wins over `dot`.
+   */
+  icon?: IconComponent | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
 };
 
 const DOT_SIZE = 6;
+/** A tag's glyph: the small icon step inside a 24px tag, smaller in a 16px one. */
+const ICON_SIZE = { md: 12, sm: 10 } as const;
+
+/** What leads the label: the icon, else the dot, else nothing. */
+function BadgeLead(props: BadgeProps): JSX.Element {
+  return (
+    <Show
+      when={props.icon}
+      keyed
+      fallback={
+        <Show when={props.dot} keyed>
+          {(dot) => <StatusDot status={dot} size={DOT_SIZE} />}
+        </Show>
+      }
+    >
+      {(Icon) => <Icon size={ICON_SIZE[props.size ?? 'md']} color={INK_DOT} />}
+    </Show>
+  );
+}
 /** A status tag's dot is drawn in the tag's own ink. */
 const INK_DOT = 'currentColor';
 
@@ -118,8 +144,8 @@ export function Badge(props: BadgeProps): JSX.Element {
       size={props.size ?? 'md'}
       invisible={props.invisible === true}
       dot={
-        props.dot === undefined ? undefined : (
-          <StatusDot status={props.dot} size={DOT_SIZE} />
+        props.icon === undefined && props.dot === undefined ? undefined : (
+          <BadgeLead {...props} />
         )
       }
       label={props.label}

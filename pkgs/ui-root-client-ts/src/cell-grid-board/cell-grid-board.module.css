@@ -49,8 +49,8 @@
   /* A 2.75rem (44px) cell where it fits; the grid shrinks on small screens. */
   width: 100%;
   max-width: calc(var(--cell-grid-columns) * 2.75rem + 2rem);
-  gap: 0.125rem;
-  padding: 0.5rem;
+  gap: calc(var(--ui-space-hairline) * 2);
+  padding: var(--ui-space-2);
   border-radius: var(--ui-radius-card);
   background: var(--ui-finish-piece) var(--color-surface-muted);
   box-shadow: var(--ui-elev-card);
@@ -64,7 +64,7 @@
   display: grid;
   place-items: center;
   min-width: 0;
-  font-size: 0.75rem;
+  font-size: var(--ui-font-size-xs);
   line-height: 1;
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
@@ -95,7 +95,7 @@
   z-index: 1;
 }
 .glyph {
-  font-size: clamp(0.75rem, 3.5vw, 1.25rem);
+  font-size: clamp(var(--ui-font-size-xs), 3.5vw, var(--ui-font-size-xl));
   line-height: 1;
   pointer-events: none;
 }
@@ -363,7 +363,7 @@
   max-width: calc(var(--cell-grid-columns) * 5rem + 2rem);
 }
 .board[data-board-theme="sokoban"] .header {
-  padding: 0.25rem;
+  padding: var(--ui-space-1);
 }
 .board[data-board-theme="sokoban"] .cell {
   border-radius: 0;
@@ -386,7 +386,7 @@
   color: var(--ui-color-game-sokoban-muted);
 }
 .board[data-board-theme="sokoban"] .glyph {
-  font-size: clamp(0.875rem, 4vw, 1.5rem);
+  font-size: clamp(var(--ui-font-size-sm), 4vw, var(--ui-font-size-2xl));
 }
 .board[data-board-theme="sokoban"] .cell[data-identity] {
   background: var(--ui-finish-sokoban-floor)
@@ -523,4 +523,31 @@
 }
 .board:not([data-board-theme="checkered"]) .coordinate {
   color: currentColor;
+}
+
+/* A refused square wobbles once; its mark still says it when still. */
+.cell[data-emphasis="refused"] {
+  animation: wobble var(--ui-duration-wobble) var(--ui-easing-standard);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell[data-emphasis="refused"] {
+    animation: none;
+  }
+}
+
+/* Local: CSS modules scope animation names. */
+@keyframes wobble {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(calc(var(--ui-space-1) * -1)) rotate(-2deg);
+  }
+  50% {
+    transform: translateX(var(--ui-space-1)) rotate(2deg);
+  }
+  75% {
+    transform: translateX(calc(var(--ui-space-1) / -2));
+  }
 }

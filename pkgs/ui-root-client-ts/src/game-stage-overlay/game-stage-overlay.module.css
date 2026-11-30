@@ -33,6 +33,8 @@
 }
 .card {
   position: relative;
+  /* Its own stacking context, so a win's confetti falls behind its words. */
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-3);
@@ -102,10 +104,10 @@
 }
 .eyebrow {
   min-height: 20px;
-  padding-inline-end: 9rem;
+  padding-inline-end: calc(var(--ui-space-12) * 3);
 }
 .cardTitle > h2:first-child {
-  padding-inline-end: 9rem;
+  padding-inline-end: calc(var(--ui-space-12) * 3);
 }
 .cardTitle {
   display: flex;
@@ -250,7 +252,7 @@
     white-space: nowrap;
   }
   .cardTitle > h2 {
-    padding-inline-end: 9rem;
+    padding-inline-end: calc(var(--ui-space-12) * 3);
     font-size: var(--ui-text-display-xl-size);
     line-height: var(--ui-text-display-xl-leading);
     letter-spacing: -0.025em;

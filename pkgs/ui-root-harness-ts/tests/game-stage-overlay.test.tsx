@@ -112,10 +112,14 @@ describe('stage overlay motion', () => {
       () => undefined,
       () => undefined
     );
-    const sparks = view
-      .getByTestId('result')
-      .querySelectorAll('[aria-hidden="true"] > span');
+    const result = view.getByTestId('result');
+    const sparks = result.querySelectorAll(
+      '[aria-hidden="true"]:not([data-component="Confetti"]) > span'
+    );
     expect(sparks.length).toBe(8);
+    // A docked win also showers confetti, hidden from a listener.
+    const confetti = result.querySelector('[data-component="Confetti"]');
+    expect(confetti?.getAttribute('aria-hidden')).toBe('true');
     const status = view.getByTestId('result').querySelector('[role="status"]');
     expect(status?.textContent).toBe('VictoryYou winFour in a row.');
   });

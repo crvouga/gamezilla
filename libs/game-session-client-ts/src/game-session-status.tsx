@@ -352,18 +352,20 @@ export function frameViewerHeld(
   return connection === 'needed' || connection === 'waiting';
 }
 
-/** The viewer's own turn (or their own choice still awaited) is theirs. */
+/**
+ * The viewer's own turn (or their own choice still awaited) is theirs; while
+ * they play and another seat is to move, that seat is thinking.
+ */
 function statusEmphasis(
   game: GameSession,
   mySide: GameSessionSide | null
 ): GameTurnPillEmphasis {
-  return game.status === 'active' &&
-    mySide !== null &&
-    (game.awaiting.length > 0
+  if (game.status !== 'active' || mySide === null) return 'neutral';
+  const mine =
+    game.awaiting.length > 0
       ? game.awaiting.includes(mySide)
-      : game.turn === mySide)
-    ? 'yours'
-    : 'neutral';
+      : game.turn === mySide;
+  return mine ? 'yours' : 'thinking';
 }
 
 function statusTone(game: GameSession): GameTurnPillTone {

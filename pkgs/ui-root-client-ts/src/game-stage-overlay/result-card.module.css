@@ -147,7 +147,7 @@ section.docked[data-tone="lost"] {
     display: flex;
     align-items: center;
     min-height: 40px;
-    padding-inline-end: 8rem;
+    padding-inline-end: calc(var(--ui-space-16) * 2);
   }
   .docked > :first-child > :first-child > span:first-child {
     position: absolute;
@@ -212,5 +212,60 @@ section.docked[data-tone="lost"] {
   .docked.quiet :global(.btn[data-variant="ghost"]),
   .docked.quiet :global(.btn[data-variant="outline"]) {
     min-height: 36px;
+  }
+}
+
+/* A win's confetti (`Confetti` in `index.tsx`). */
+/* A shower over its host: pieces fall from above it, drift, spin and fade.
+   The host clips them; nothing here takes a press. */
+.confettiShower {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.confettiShower[data-behind="true"] {
+  z-index: -1;
+}
+
+.confettiPiece {
+  position: absolute;
+  top: 0;
+  width: var(--ui-space-2);
+  height: var(--ui-space-3);
+  border-radius: var(--ui-radius-none);
+  background-image: var(--ui-finish-gloss);
+  opacity: 0;
+  animation: confetti-fall
+    calc(var(--ui-duration-celebrate) + var(--ui-duration-slow))
+    var(--ui-easing-standard) both;
+}
+
+.confettiPiece[data-shape="round"] {
+  height: var(--ui-space-2);
+  border-radius: var(--ui-radius-full);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confettiShower {
+    display: none;
+  }
+}
+
+/* Local to this module: CSS modules scope every animation name. */
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -20vh, 0) rotate(0deg);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--confetti-drift), 110vh, 0)
+      rotate(var(--confetti-spin));
   }
 }

@@ -491,12 +491,11 @@ function tone(props: StatusProps): GameTurnPillTone {
   return won ? 'success' : 'neutral';
 }
 
-/** The viewer is to move. */
+/** The viewer is to move, or plays while the opponent thinks. */
 function emphasis(props: StatusProps): GameTurnPillEmphasis {
-  return props.game.outcome === 'ongoing' &&
-    props.game.turn === props.viewer.myId
-    ? 'yours'
-    : 'neutral';
+  if (props.game.outcome !== 'ongoing' || !props.viewer.participant)
+    return 'neutral';
+  return props.game.turn === props.viewer.myId ? 'yours' : 'thinking';
 }
 
 /** The first-move deadline, while one of the two has yet to move. */

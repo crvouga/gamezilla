@@ -128,13 +128,13 @@
    and the labels stand out in the margin. */
 .boardStage:not([data-preview="true"]):has([data-board-gutter="start"])
 > :not(.board) {
-  margin-inline-start: 20px;
+  margin-inline-start: var(--ui-space-5);
 }
 /* Ranks at the board's end (a wide screen's chess board): the seats end
    short of that gutter instead, so the squares start under the title. */
 .boardStage:not([data-preview="true"]):has([data-board-gutter="end"])
 > :not(.board) {
-  margin-inline-end: 20px;
+  margin-inline-end: var(--ui-space-5);
 }
 /* Before play: a small thumbnail in the board's own colours, its top level
    with the setup beside it, over a quiet label that names it; its size and
@@ -514,5 +514,47 @@
 @media (prefers-reduced-motion: reduce) {
   .chevron {
     transition: none;
+  }
+}
+
+/* Another seat is thinking: three dots in the line's ink that take turns
+   breathing. Still under reduced motion; the words carry the turn. */
+.thinking {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ui-space-1);
+  color: var(--ui-color-text-secondary);
+}
+.thinking > span {
+  width: calc(var(--ui-space-1) + var(--ui-space-hairline) * 2);
+  height: calc(var(--ui-space-1) + var(--ui-space-hairline) * 2);
+  border-radius: var(--ui-radius-full);
+  background: currentColor;
+  animation: breathe var(--ui-duration-breathe) var(--ui-easing-standard)
+    infinite;
+}
+.thinking > span:nth-child(2) {
+  animation-delay: calc(var(--ui-duration-breathe) / 6);
+}
+.thinking > span:nth-child(3) {
+  animation-delay: calc(var(--ui-duration-breathe) / 3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking > span {
+    animation: none;
+  }
+}
+
+/* Local to this module: CSS modules scope every animation name. */
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: var(--ui-opacity-muted);
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
