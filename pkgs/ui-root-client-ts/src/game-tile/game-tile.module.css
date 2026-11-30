@@ -199,3 +199,18 @@
 .lockupName {
   min-width: 0;
 }
+
+/* Quoridor's artwork is a finished app icon rather than a tilted miniature. */
+.tile[data-motif="walls"] {
+  background: transparent;
+  box-shadow: none;
+}
+.tile[data-motif="walls"] .miniature {
+  height: 100%;
+  transform: none;
+  border-radius: 22%;
+  box-shadow: var(--ui-elev-piece);
+}
+.tile[data-motif="walls"] .miniature::before {
+  display: none;
+}

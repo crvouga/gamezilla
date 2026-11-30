@@ -5,6 +5,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
 import styles from './game-tile.module.css';
+import { Walls } from './walls';
 
 /**
  * The miniature a game is recognised by, named for what is drawn (never for
@@ -168,29 +169,6 @@ function Cards(): JSX.Element {
         d="M24.6 25.2c-3.6-2.5-5.6-4.4-5.6-6.6 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.4 1.3.6-.8 1.5-1.3 2.4-1.3 1.4 0 2.5 1.1 2.5 2.6 0 2.2-2 4.1-5.6 6.6z"
         transform="rotate(10 24.5 20.5)"
       />
-    </>
-  );
-}
-
-function Walls(): JSX.Element {
-  return (
-    <>
-      {[0, 1, 2].flatMap((row) =>
-        [0, 1, 2].map((col) => (
-          <rect
-            class={styles['c3']}
-            x={4 + col * 11}
-            y={4 + row * 11}
-            width="10"
-            height="10"
-            rx="1.5"
-          />
-        ))
-      )}
-      <rect class={styles['c4']} x="3" y="14" width="22" height="2" rx="1" />
-      <rect class={styles['c4']} x="25" y="14" width="2" height="22" rx="1" />
-      <circle class={styles['c1']} cx="9" cy="31" r="3.5" />
-      <circle class={styles['c2']} cx="20" cy="9" r="3.5" />
     </>
   );
 }
