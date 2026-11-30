@@ -18,10 +18,23 @@ test('an old refused create does not invite someone who hosts no space to Plus',
   ).toBe(false);
 });
 
-test('a refused create beside a live space still invites to Plus', () => {
+// regression: stale-hosting-refusal-reopens-limit-popup
+test('an old refused create does not invite someone hosting one allowed space', () => {
   expect(
     hostingOverLimit({
       live: ['0b6c1a9e-8d3f-4c2a-b7e5-9f1d2c3b4a50'],
+      flagged: false,
+      rejected: new Set([refusedCreate]),
+      ended: new Set(),
+      invited: false,
+    })
+  ).toBe(false);
+});
+
+test('a refused create still present as a live space invites to Plus', () => {
+  expect(
+    hostingOverLimit({
+      live: ['0b6c1a9e-8d3f-4c2a-b7e5-9f1d2c3b4a50', refusedCreate],
       flagged: false,
       rejected: new Set([refusedCreate]),
       ended: new Set(),
