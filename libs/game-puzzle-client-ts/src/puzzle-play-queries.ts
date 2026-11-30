@@ -2,10 +2,8 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { PuzzleInteractionRow } from '@libs/game-puzzle-shared-ts/interaction-entities';
 import { puzzleNamespaceCondition } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngineInstance,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import {
   type Accessor,
   createEffect,

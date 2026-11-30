@@ -1,7 +1,7 @@
 import {
   CHESS_TURN_GAMES,
   chessGameShared,
-} from '@libs/chess-sub-shared-ts/chess-game';
+} from '@libs/chess-game-shared-ts/chess-game';
 import type { GameCommandContext } from '@libs/spaces-shared-ts/game';
 import { mergeGameRouterEntries } from '@libs/spaces-shared-ts/game';
 import type { Message } from '@pkgs/message-shared-ts/message';

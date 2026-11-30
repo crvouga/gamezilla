@@ -10,7 +10,7 @@ import {
 import { clientRowToInteraction } from '@libs/notifications-shared-ts/row-mapper';
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 import { useNotificationsShell } from './notifications-provider-registry';
 

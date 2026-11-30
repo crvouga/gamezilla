@@ -20,7 +20,7 @@ import {
 } from '@libs/game-session-shared-ts/game-session-state';
 import { useSpaceRoomSelector } from '@libs/spaces-client-ts/use-space-room-selector';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type {
   GamePositionRules,

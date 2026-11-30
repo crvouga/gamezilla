@@ -6,7 +6,7 @@ import {
   buildPuzzleTotalCountSql,
   PUZZLE_NEXT_MAX_BAND,
 } from '@libs/game-puzzle-shared-ts/next-puzzle-selection';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 import { usePuzzleGame } from './puzzle-game-context';
 import { usePuzzleProfileRatings } from './use-puzzle-profile-ratings';

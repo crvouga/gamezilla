@@ -161,40 +161,15 @@ terms:
     forms: [pool]
 
   - term: add puzzles
-    definition: >-
-      The team putting chosen puzzles into the puzzle pool, updating puzzles
-      already there instead of adding extra copies. Only good puzzles get
-      in; broken ones are turned away. The team can follow the result or
-      stop adding more while keeping the puzzles already added.
-    forms:
-      - adds puzzles
-      - added puzzles
-      - adding puzzles
-      - started adding puzzles
-      - finishes adding puzzles
-      - finished adding puzzles
-      - fails to add puzzles
-      - failed to add puzzles
-      - tries to add puzzles
-      - offered to add puzzles
-      - can add puzzles
-      - allowed to add puzzles
-      - puzzles were added
-      - adds these puzzles again
-      - updated puzzles
-      - puzzles updated
-      - puzzles were updated
-      - follows adding puzzles
-      - stops adding puzzles
-      - stopped adding puzzles
-      - stop adding puzzles
-      - adds some of the puzzles
-    avoid: [import, ingest, puzzle file]
+    from: games
+
+  - term: puzzle file
+    from: games
 
   - term: Lichess file
     definition: >-
-      The chosen puzzles the team saves once so every environment can add
-      those puzzles without asking anyone to provide them again.
+      Chess's puzzle file: chess puzzles as Lichess shares them with
+      everyone. Only a Lichess file can be saved as chess's puzzle file.
     forms:
       - saved Lichess file
       - saves a Lichess file
@@ -204,7 +179,7 @@ terms:
 
   - term: broken puzzle
     definition: >-
-      A puzzle the team adds that cannot go in the pool: its line holds an
+      A chess puzzle from the Lichess file that cannot go in the pool: its line holds an
       illegal move, castles without the right to, or ends on the opponent's
       move; it starts from a position that could never happen in chess; or it
       copies another puzzle already in the pool. It never reaches anyone.
@@ -1118,21 +1093,7 @@ terms:
       puzzle. If devices act apart, the outcome counted first is kept, and
       every device of the account shows it.
 
-  - term: progress
-    definition: >-
-      How far a puzzle addition or a file save has advanced; accepted puzzles and completed writing remain available.
-
-  - term: publish a file
-    definition: >-
-      Make the completed saved puzzle file available to be used.
-    forms: [publishes]
-
   - term: resume a chess puzzle
     definition: >-
       Return to a chess puzzle at its kept position.
     forms: [resumed]
-
-  - term: continue a puzzle addition
-    definition: >-
-      Keep adding puzzles until the addition finishes or is stopped.
-    forms: [continues]

@@ -1116,6 +1116,23 @@
         "typescript": "catalog:",
       },
     },
+    "libs/chess-game-shared-ts": {
+      "name": "@libs/chess-game-shared-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@libs/chess-puzzle-shared-ts": "workspace:*",
+        "@libs/chess-rules-shared-ts": "workspace:*",
+        "@libs/game-session-shared-ts": "workspace:*",
+        "@pkgs/chess-board-core-shared-ts": "workspace:*",
+        "@pkgs/turn-game-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/pg": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "libs/chess-puzzle-client-ts": {
       "name": "@libs/chess-puzzle-client-ts",
       "version": "0.0.0",
@@ -1150,9 +1167,9 @@
       "name": "@libs/chess-puzzle-harness-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@libs/chess-game-shared-ts": "workspace:*",
         "@libs/chess-puzzle-server-ts": "workspace:*",
         "@libs/chess-puzzle-shared-ts": "workspace:*",
-        "@libs/chess-sub-shared-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
         "@libs/game-session-harness-ts": "workspace:*",
         "@libs/harness-ts": "workspace:*",
@@ -1190,9 +1207,10 @@
       "name": "@libs/chess-puzzle-server-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@libs/chess-game-shared-ts": "workspace:*",
         "@libs/chess-puzzle-shared-ts": "workspace:*",
-        "@libs/chess-sub-shared-ts": "workspace:*",
         "@libs/db-shared-ts": "workspace:*",
+        "@libs/game-puzzle-catalogue-shared-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
         "@libs/infra-shared-ts": "workspace:*",
         "@libs/secrets-server-ts": "workspace:*",
@@ -1255,8 +1273,8 @@
       "name": "@libs/chess-root-client-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@libs/chess-game-shared-ts": "workspace:*",
         "@libs/chess-puzzle-client-ts": "workspace:*",
-        "@libs/chess-sub-shared-ts": "workspace:*",
         "@libs/game-menu-client-ts": "workspace:*",
         "@lingui/core": "catalog:",
         "@pkgs/async-root-client-ts": "workspace:*",
@@ -1283,20 +1301,18 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/account-privacy-harness-ts": "workspace:*",
+        "@libs/chess-game-shared-ts": "workspace:*",
         "@libs/chess-puzzle-harness-ts": "workspace:*",
         "@libs/chess-puzzle-shared-ts": "workspace:*",
         "@libs/chess-root-client-ts": "workspace:*",
         "@libs/chess-rules-shared-ts": "workspace:*",
-        "@libs/chess-sub-shared-ts": "workspace:*",
         "@libs/game-matchmaking-harness-ts": "workspace:*",
         "@libs/game-session-harness-ts": "workspace:*",
         "@libs/harness-ts": "workspace:*",
-        "@libs/permissions-shared-ts": "workspace:*",
         "@libs/spaces-harness-ts": "workspace:*",
         "@libs/test-ids-shared-ts": "workspace:*",
         "@pkgs/chess-board-core-shared-ts": "workspace:*",
         "@pkgs/sounds-shared-ts": "workspace:*",
-        "@pkgs/sync-engine-shared-ts": "workspace:*",
       },
       "devDependencies": {
         "@libs/billing-harness-ts": "workspace:*",
@@ -1304,7 +1320,6 @@
         "@libs/profile-harness-ts": "workspace:*",
         "@pkgs/bun-test-solid-client-ts": "workspace:*",
         "@pkgs/dmn-shared-ts": "workspace:*",
-        "@pkgs/permissions-shared-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@types/pg": "catalog:",
@@ -1328,23 +1343,6 @@
         "@types/pg": "catalog:",
         "@typescript/native": "catalog:",
         "fast-check": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
-    "libs/chess-sub-shared-ts": {
-      "name": "@libs/chess-sub-shared-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@libs/chess-puzzle-shared-ts": "workspace:*",
-        "@libs/chess-rules-shared-ts": "workspace:*",
-        "@libs/game-session-shared-ts": "workspace:*",
-        "@pkgs/chess-board-core-shared-ts": "workspace:*",
-        "@pkgs/turn-game-shared-ts": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@types/pg": "catalog:",
-        "@typescript/native": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -1782,6 +1780,7 @@
         "@pkgs/db-schema-root-shared-ts": "workspace:*",
         "@pkgs/message-shared-ts": "workspace:*",
         "@pkgs/outbox-shared-ts": "workspace:*",
+        "@pkgs/sql-client-root-shared-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/sync-engine-shared-ts": "workspace:*",
         "@pkgs/turn-game-shared-ts": "workspace:*",
@@ -1811,6 +1810,7 @@
         "@libs/test-ids-shared-ts": "workspace:*",
         "@lingui/core": "catalog:",
         "@pkgs/async-root-client-ts": "workspace:*",
+        "@pkgs/async-root-shared-ts": "workspace:*",
         "@pkgs/clock-client-ts": "workspace:*",
         "@pkgs/collab-root-shared-ts": "workspace:*",
         "@pkgs/device-client-ts": "workspace:*",
@@ -2254,7 +2254,7 @@
         "@libs/account-privacy-harness-ts": "workspace:*",
         "@libs/billing-harness-ts": "workspace:*",
         "@libs/billing-shared-ts": "workspace:*",
-        "@libs/chess-sub-shared-ts": "workspace:*",
+        "@libs/chess-game-shared-ts": "workspace:*",
         "@libs/friends-harness-ts": "workspace:*",
         "@libs/game-matchmaking-harness-ts": "workspace:*",
         "@libs/game-matchmaking-shared-ts": "workspace:*",
@@ -2328,7 +2328,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/battleship-shared-ts": "workspace:*",
-        "@libs/chess-sub-shared-ts": "workspace:*",
+        "@libs/chess-game-shared-ts": "workspace:*",
         "@libs/connect-four-shared-ts": "workspace:*",
         "@libs/game-session-shared-ts": "workspace:*",
         "@libs/hearts-shared-ts": "workspace:*",
@@ -8628,6 +8628,8 @@
 
     "@libs/billing-shared-ts": ["@libs/billing-shared-ts@workspace:libs/billing-shared-ts"],
 
+    "@libs/chess-game-shared-ts": ["@libs/chess-game-shared-ts@workspace:libs/chess-game-shared-ts"],
+
     "@libs/chess-puzzle-client-ts": ["@libs/chess-puzzle-client-ts@workspace:libs/chess-puzzle-client-ts"],
 
     "@libs/chess-puzzle-harness-ts": ["@libs/chess-puzzle-harness-ts@workspace:libs/chess-puzzle-harness-ts"],
@@ -8641,8 +8643,6 @@
     "@libs/chess-root-harness-ts": ["@libs/chess-root-harness-ts@workspace:libs/chess-root-harness-ts"],
 
     "@libs/chess-rules-shared-ts": ["@libs/chess-rules-shared-ts@workspace:libs/chess-rules-shared-ts"],
-
-    "@libs/chess-sub-shared-ts": ["@libs/chess-sub-shared-ts@workspace:libs/chess-sub-shared-ts"],
 
     "@libs/connect-four-client-ts": ["@libs/connect-four-client-ts@workspace:libs/connect-four-client-ts"],
 

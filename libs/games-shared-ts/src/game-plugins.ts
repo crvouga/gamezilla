@@ -1,5 +1,5 @@
 import { battleshipGameShared } from '@libs/battleship-shared-ts/battleship-game';
-import { chessGameShared } from '@libs/chess-sub-shared-ts/chess-game';
+import { chessGameShared } from '@libs/chess-game-shared-ts/chess-game';
 import { connectFourGameShared } from '@libs/connect-four-shared-ts/connect-four-game';
 import {
   type AnyGameRegistration,

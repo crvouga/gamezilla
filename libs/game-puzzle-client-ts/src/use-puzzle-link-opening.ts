@@ -12,10 +12,8 @@ import { useCheckConnection } from '@libs/spaces-client-ts/use-check-connection'
 import { useCreateSpace } from '@libs/spaces-client-ts/use-create-space';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngineInstance,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import {
   type Accessor,

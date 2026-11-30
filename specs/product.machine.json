@@ -12842,20 +12842,22 @@
                 "App: Adding puzzles": {
                   "id": "App: Adding puzzles",
                   "meta": {
-                    "description": "The team provides the first complete shared Lichess file and uses it to add puzzles to one environment. All file and addition states remain distinct.",
-                    "snapshot": "The team provides the first complete shared Lichess file and uses it to add puzzles to one environment. All file and addition states remain distinct.",
+                    "description": "The team chooses a game that offers a puzzle file, provides that game's first complete shared puzzle file and uses it to add puzzles to one environment. All file and addition states remain distinct.",
+                    "snapshot": "The team chooses a game that offers a puzzle file, provides that game's first complete shared puzzle file and uses it to add puzzles to one environment. All file and addition states remain distinct.",
                     "confidence": "assumed",
                     "source": [
-                      "specs/chess/saved-puzzles.feature",
-                      "specs/chess/lichess-file-checking.feature",
-                      "specs/chess/lichess-file-saving.feature",
-                      "specs/chess/lichess-file-leaving.feature",
-                      "specs/chess/puzzle-ingest.feature",
-                      "specs/chess/puzzle-load-controls.feature",
-                      "specs/chess/puzzle-load-progress.feature",
-                      "specs/chess/puzzle-load-updates.feature",
-                      "specs/chess/puzzle-loading-return.feature",
-                      "specs/chess/puzzle-management-access.dmn"
+                      "specs/games/puzzle-adding-game-choice.feature",
+                      "specs/games/puzzle-file-reuse.feature",
+                      "specs/chess/lichess-file.feature",
+                      "specs/games/puzzle-file-checking.feature",
+                      "specs/games/puzzle-file-saving.feature",
+                      "specs/games/puzzle-file-leaving.feature",
+                      "specs/games/puzzle-adding.feature",
+                      "specs/games/puzzle-load-controls.feature",
+                      "specs/games/puzzle-load-progress.feature",
+                      "specs/games/puzzle-load-updates.feature",
+                      "specs/games/puzzle-loading-return.feature",
+                      "specs/games/puzzle-management-access.dmn"
                     ],
                     "events": []
                   },
@@ -12867,8 +12869,8 @@
                         "snapshot": "The person waits for the permission decision before seeing the shared file or making changes.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/chess/puzzle-management-access.dmn",
-                          "specs/chess/lichess-file-checking.feature"
+                          "specs/games/puzzle-management-access.dmn",
+                          "specs/games/puzzle-file-checking.feature"
                         ],
                         "events": []
                       },
@@ -12888,15 +12890,15 @@
                         "snapshot": "The shared-file choice, current addition, stop confirmation and connection are independent visible parts of the same flow.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/chess/saved-puzzles.feature",
-                          "specs/chess/lichess-file-checking.feature",
-                          "specs/chess/lichess-file-saving.feature",
-                          "specs/chess/puzzle-ingest.feature",
-                          "specs/chess/puzzle-load-controls.feature",
-                          "specs/chess/puzzle-load-progress.feature",
-                          "specs/chess/puzzle-load-updates.feature",
-                          "specs/chess/puzzle-loading-return.feature",
-                          "specs/chess/puzzle-management-access.dmn"
+                          "specs/games/puzzle-file-reuse.feature",
+                          "specs/games/puzzle-file-checking.feature",
+                          "specs/games/puzzle-file-saving.feature",
+                          "specs/games/puzzle-adding.feature",
+                          "specs/games/puzzle-load-controls.feature",
+                          "specs/games/puzzle-load-progress.feature",
+                          "specs/games/puzzle-load-updates.feature",
+                          "specs/games/puzzle-loading-return.feature",
+                          "specs/games/puzzle-management-access.dmn"
                         ],
                         "events": []
                       },
@@ -12908,8 +12910,8 @@
                             "snapshot": "The same complete Lichess file supplies every environment. Choosing, saving and checking are independent of an environment addition.",
                             "confidence": "assumed",
                             "source": [
-                              "specs/chess/lichess-file-checking.feature",
-                              "specs/chess/lichess-file-saving.feature"
+                              "specs/games/puzzle-file-checking.feature",
+                              "specs/games/puzzle-file-saving.feature"
                             ],
                             "events": []
                           },
@@ -12921,8 +12923,8 @@
                                 "snapshot": "The team sees checking in progress and keeps any complete file already seen. An unanswered or failed check never means the file is missing.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/lichess-file-checking.feature",
-                                  "specs/chess/lichess-file-saving.feature"
+                                  "specs/games/puzzle-file-checking.feature",
+                                  "specs/games/puzzle-file-saving.feature"
                                 ],
                                 "events": []
                               },
@@ -12948,8 +12950,8 @@
                                 "snapshot": "The team is asked to choose the first Lichess file. Saving and adding puzzles are unavailable until a file is chosen and saved.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/lichess-file-checking.feature",
-                                  "specs/chess/lichess-file-saving.feature"
+                                  "specs/games/puzzle-file-checking.feature",
+                                  "specs/games/puzzle-file-saving.feature"
                                 ],
                                 "events": []
                               },
@@ -12969,8 +12971,8 @@
                                 "snapshot": "The chosen file can be saved by the connected team. Choosing alone adds no puzzles.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/lichess-file-checking.feature",
-                                  "specs/chess/lichess-file-saving.feature"
+                                  "specs/games/puzzle-file-checking.feature",
+                                  "specs/games/puzzle-file-saving.feature"
                                 ],
                                 "events": []
                               },
@@ -12993,8 +12995,8 @@
                                 "snapshot": "Saving progress is visible. Another file cannot be chosen or saved, and unfinished material cannot supply another environment.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/lichess-file-checking.feature",
-                                  "specs/chess/lichess-file-saving.feature"
+                                  "specs/games/puzzle-file-checking.feature",
+                                  "specs/games/puzzle-file-saving.feature"
                                 ],
                                 "events": []
                               },
@@ -13023,8 +13025,8 @@
                                 "snapshot": "Saving continues until the team confirms stopping. Cancelling or dismissing keeps the same save running.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/lichess-file-checking.feature",
-                                  "specs/chess/lichess-file-saving.feature"
+                                  "specs/games/puzzle-file-checking.feature",
+                                  "specs/games/puzzle-file-saving.feature"
                                 ],
                                 "events": []
                               },
@@ -13050,8 +13052,8 @@
                                 "snapshot": "The team sees why saving failed and may try the chosen file again, choose a different file, or check whether another environment has saved one.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/lichess-file-checking.feature",
-                                  "specs/chess/lichess-file-saving.feature"
+                                  "specs/games/puzzle-file-checking.feature",
+                                  "specs/games/puzzle-file-saving.feature"
                                 ],
                                 "events": []
                               },
@@ -13074,8 +13076,8 @@
                                 "snapshot": "An unfinished save is not shared. A later save can use the chosen file again.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/lichess-file-checking.feature",
-                                  "specs/chess/lichess-file-saving.feature"
+                                  "specs/games/puzzle-file-checking.feature",
+                                  "specs/games/puzzle-file-saving.feature"
                                 ],
                                 "events": []
                               },
@@ -13098,8 +13100,8 @@
                                 "snapshot": "The complete shared file is offered for adding puzzles in this environment. Another file is not requested. Saving the file does not start adding puzzles.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/lichess-file-checking.feature",
-                                  "specs/chess/lichess-file-saving.feature"
+                                  "specs/games/puzzle-file-checking.feature",
+                                  "specs/games/puzzle-file-saving.feature"
                                 ],
                                 "events": []
                               },
@@ -13119,8 +13121,8 @@
                                 "snapshot": "The team sees that checking failed and can check again. A previously seen saved file is retained; an unknown file is never assumed missing.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/lichess-file-checking.feature",
-                                  "specs/chess/lichess-file-saving.feature"
+                                  "specs/games/puzzle-file-checking.feature",
+                                  "specs/games/puzzle-file-saving.feature"
                                 ],
                                 "events": []
                               },
@@ -13140,8 +13142,8 @@
                                 "snapshot": "Without a first answer, the team is told checking needs a connection. No new file is requested on that assumption.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/lichess-file-checking.feature",
-                                  "specs/chess/lichess-file-saving.feature"
+                                  "specs/games/puzzle-file-checking.feature",
+                                  "specs/games/puzzle-file-saving.feature"
                                 ],
                                 "events": []
                               },
@@ -13166,9 +13168,9 @@
                             "snapshot": "Every environment owns its own addition and puzzle pool. Returning or coming online shows its current result.",
                             "confidence": "assumed",
                             "source": [
-                              "specs/chess/puzzle-ingest.feature",
-                              "specs/chess/puzzle-load-progress.feature",
-                              "specs/chess/puzzle-loading-return.feature"
+                              "specs/games/puzzle-adding.feature",
+                              "specs/games/puzzle-load-progress.feature",
+                              "specs/games/puzzle-loading-return.feature"
                             ],
                             "events": []
                           },
@@ -13180,9 +13182,9 @@
                                 "snapshot": "The team waits for the current addition result before starting another.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-ingest.feature",
-                                  "specs/chess/puzzle-load-progress.feature",
-                                  "specs/chess/puzzle-loading-return.feature"
+                                  "specs/games/puzzle-adding.feature",
+                                  "specs/games/puzzle-load-progress.feature",
+                                  "specs/games/puzzle-loading-return.feature"
                                 ],
                                 "events": []
                               },
@@ -13211,9 +13213,9 @@
                                 "snapshot": "The team can start from the complete saved file with permission and a connection.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-ingest.feature",
-                                  "specs/chess/puzzle-load-progress.feature",
-                                  "specs/chess/puzzle-loading-return.feature"
+                                  "specs/games/puzzle-adding.feature",
+                                  "specs/games/puzzle-load-progress.feature",
+                                  "specs/games/puzzle-loading-return.feature"
                                 ],
                                 "events": []
                               },
@@ -13230,9 +13232,9 @@
                                 "snapshot": "Accepted, updated, broken and duplicate puzzle counts explain progress. Only one addition runs in this environment; leaving does not stop it.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-ingest.feature",
-                                  "specs/chess/puzzle-load-progress.feature",
-                                  "specs/chess/puzzle-loading-return.feature"
+                                  "specs/games/puzzle-adding.feature",
+                                  "specs/games/puzzle-load-progress.feature",
+                                  "specs/games/puzzle-loading-return.feature"
                                 ],
                                 "events": []
                               },
@@ -13255,9 +13257,9 @@
                                 "snapshot": "Final counts and the saved source remain available. Existing puzzles and player progress remain. Reusing the source updates earlier puzzles.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-ingest.feature",
-                                  "specs/chess/puzzle-load-progress.feature",
-                                  "specs/chess/puzzle-loading-return.feature"
+                                  "specs/games/puzzle-adding.feature",
+                                  "specs/games/puzzle-load-progress.feature",
+                                  "specs/games/puzzle-loading-return.feature"
                                 ],
                                 "events": []
                               },
@@ -13274,9 +13276,9 @@
                                 "snapshot": "The reason and completed progress remain visible. Earlier puzzles, player progress and the shared file are kept; the team can start again.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-ingest.feature",
-                                  "specs/chess/puzzle-load-progress.feature",
-                                  "specs/chess/puzzle-loading-return.feature"
+                                  "specs/games/puzzle-adding.feature",
+                                  "specs/games/puzzle-load-progress.feature",
+                                  "specs/games/puzzle-loading-return.feature"
                                 ],
                                 "events": []
                               },
@@ -13293,9 +13295,9 @@
                                 "snapshot": "Accepted puzzles and completed progress remain. No later work from this addition may change the pool; the shared file is kept.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-ingest.feature",
-                                  "specs/chess/puzzle-load-progress.feature",
-                                  "specs/chess/puzzle-loading-return.feature"
+                                  "specs/games/puzzle-adding.feature",
+                                  "specs/games/puzzle-load-progress.feature",
+                                  "specs/games/puzzle-loading-return.feature"
                                 ],
                                 "events": []
                               },
@@ -13323,7 +13325,7 @@
                             "snapshot": "The stop choice can overlap with progress or completion; it never rewrites an already finished result.",
                             "confidence": "assumed",
                             "source": [
-                              "specs/chess/puzzle-load-controls.feature"
+                              "specs/games/puzzle-load-controls.feature"
                             ],
                             "events": []
                           },
@@ -13335,7 +13337,7 @@
                                 "snapshot": "Only the connected team following an ongoing addition is offered stopping.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-load-controls.feature"
+                                  "specs/games/puzzle-load-controls.feature"
                                 ],
                                 "events": []
                               },
@@ -13352,7 +13354,7 @@
                                 "snapshot": "The team must confirm stopping. Cancelling or dismissing leaves the addition running.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-load-controls.feature"
+                                  "specs/games/puzzle-load-controls.feature"
                                 ],
                                 "events": []
                               },
@@ -13372,7 +13374,7 @@
                                 "snapshot": "The team sees stopping in progress and cannot submit the same choice again.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-load-controls.feature"
+                                  "specs/games/puzzle-load-controls.feature"
                                 ],
                                 "events": []
                               },
@@ -13392,7 +13394,7 @@
                                 "snapshot": "The stop failure is explained and can be tried again. The current addition result remains honest.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-load-controls.feature"
+                                  "specs/games/puzzle-load-controls.feature"
                                 ],
                                 "events": []
                               },
@@ -13412,7 +13414,7 @@
                                 "snapshot": "The team sees the result of the stop, keeping accepted puzzles. A finished addition stays finished even if confirmation came later.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-load-controls.feature"
+                                  "specs/games/puzzle-load-controls.feature"
                                 ],
                                 "events": []
                               },
@@ -13432,8 +13434,8 @@
                             "snapshot": "Offline the last known file and addition remain visible; saving, starting and confirming a stop need a connection.",
                             "confidence": "assumed",
                             "source": [
-                              "specs/chess/puzzle-load-controls.feature",
-                              "specs/chess/puzzle-load-updates.feature"
+                              "specs/games/puzzle-load-controls.feature",
+                              "specs/games/puzzle-load-updates.feature"
                             ],
                             "events": []
                           },
@@ -13445,8 +13447,8 @@
                                 "snapshot": "The connected team can check, save, add puzzles and confirm stopping when the corresponding choice is available.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-load-controls.feature",
-                                  "specs/chess/puzzle-load-updates.feature"
+                                  "specs/games/puzzle-load-controls.feature",
+                                  "specs/games/puzzle-load-updates.feature"
                                 ],
                                 "events": []
                               },
@@ -13463,8 +13465,8 @@
                                 "snapshot": "The last result is retained. Trying to save, start or stop explains that a connection is needed and cannot silently start work later.",
                                 "confidence": "assumed",
                                 "source": [
-                                  "specs/chess/puzzle-load-controls.feature",
-                                  "specs/chess/puzzle-load-updates.feature"
+                                  "specs/games/puzzle-load-controls.feature",
+                                  "specs/games/puzzle-load-updates.feature"
                                 ],
                                 "events": []
                               },
@@ -13495,8 +13497,8 @@
                         "snapshot": "A person without an account or outside the team sees the permission reason and no file or save choices.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/chess/puzzle-management-access.dmn",
-                          "specs/chess/lichess-file-checking.feature"
+                          "specs/games/puzzle-management-access.dmn",
+                          "specs/games/puzzle-file-checking.feature"
                         ],
                         "events": []
                       },

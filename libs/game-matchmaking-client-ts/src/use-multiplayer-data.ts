@@ -5,10 +5,8 @@ import type { MatchRoomGame } from '@libs/game-matchmaking-shared-ts/match-room'
 import { multiplayerSideOf } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngineInstance,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { createEffect } from 'solid-js';
 import {

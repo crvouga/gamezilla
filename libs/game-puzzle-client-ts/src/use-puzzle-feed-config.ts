@@ -10,11 +10,9 @@ import { savePuzzleFeedSettingsMutation } from '@libs/game-puzzle-shared-ts/save
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import {
   type Accessor,
   createEffect,

@@ -43,9 +43,6 @@ export const HARNESS_CHESS_PUZZLES: readonly HarnessChessPuzzle[] = [
   HARNESS_CHESS_PUZZLE_MATE_IN_2,
 ];
 
-export const HARNESS_CHESS_PUZZLE_IDS: readonly string[] =
-  HARNESS_CHESS_PUZZLES.map((p) => p.id);
-
 /**
  * The chess puzzle CSV fixtures (`libs/chess-puzzle-harness-ts/fixtures/*.harness.csv`). Node-only:
  * under a browser bundle there is no module directory.

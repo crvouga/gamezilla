@@ -52,7 +52,7 @@
       "@libs/game-session-sub-shared-ts/*": [
         "./libs/game-session-sub-shared-ts/src/*"
       ],
-      "@libs/chess-sub-shared-ts/*": ["./libs/chess-sub-shared-ts/src/*"],
+      "@libs/chess-game-shared-ts/*": ["./libs/chess-game-shared-ts/src/*"],
       "@libs/chess-root-harness-ts/*": ["./libs/chess-root-harness-ts/src/*"],
       "@libs/game-matchmaking-client-ts/*": [
         "./libs/game-matchmaking-client-ts/src/*"

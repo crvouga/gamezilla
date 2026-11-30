@@ -2,11 +2,8 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { useDeviceId } from '@libs/auth-client-ts/use-device-id';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
 import { type Accessor, createMemo, mapArray } from 'solid-js';
 import type {

@@ -6,7 +6,7 @@ import {
   DEFAULT_CLIENT_RUNTIME_CONFIG,
   parseClientConfigRows,
 } from '@libs/app-config-shared-ts/parse-client-config';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 import { clientConfigRowsQuery } from './client-config-queries';
 

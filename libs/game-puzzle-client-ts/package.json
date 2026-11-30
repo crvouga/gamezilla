@@ -28,6 +28,7 @@
     "@libs/test-ids-shared-ts": "workspace:*",
     "@lingui/core": "catalog:",
     "@pkgs/async-root-client-ts": "workspace:*",
+    "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/collab-root-shared-ts": "workspace:*",
     "@pkgs/device-client-ts": "workspace:*",

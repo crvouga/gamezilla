@@ -53,8 +53,12 @@ export function AdminDashboardScreenView(props: {
       <MenuSection title={<Trans>Game content</Trans>}>
         <MenuRow
           leading={<PuzzleArt />}
-          title={<Trans>Chess puzzle catalogue</Trans>}
-          caption={<Trans>Manage the source file and load puzzles.</Trans>}
+          title={<Trans>Puzzle catalogues</Trans>}
+          caption={
+            <Trans>
+              Choose a game, save its puzzle file and load its puzzles.
+            </Trans>
+          }
           onClick={() => props.onPuzzles()}
         />
       </MenuSection>

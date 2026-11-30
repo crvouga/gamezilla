@@ -192,41 +192,6 @@ export class PuzzleSeedFastPath {
     });
   }
 
-  async writeLoadProgressFast(args: {
-    loadId: string;
-    sourceEtag: string;
-    cursor: string | null;
-    finishedAt: string | null;
-    createId: CreateId;
-    now: Clock['now'];
-  }): Promise<void> {
-    const { loadId, sourceEtag, cursor, finishedAt, now } = args;
-    const nowIso = new Date(now()).toISOString();
-    await this.db.run(sql<void>`
-      INSERT INTO chess_puzzle_load (
-        id,
-        created_at,
-        updated_at,
-        source_etag,
-        cursor,
-        finished_at
-      )
-      VALUES (
-        ${loadId},
-        ${nowIso},
-        ${nowIso},
-        ${sourceEtag},
-        ${cursor},
-        ${finishedAt}
-      )
-      ON CONFLICT (id) DO UPDATE SET
-        source_etag = excluded.source_etag,
-        cursor = excluded.cursor,
-        finished_at = excluded.finished_at,
-        updated_at = excluded.updated_at
-    `);
-  }
-
   async runInterimMaintenance(args: {
     reporter: PuzzleSeedReporter;
     state: SeedStats;

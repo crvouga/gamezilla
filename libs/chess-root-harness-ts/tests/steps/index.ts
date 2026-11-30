@@ -10,6 +10,7 @@ import '@libs/account-privacy-harness-ts/privacy.steps';
 
 import '@libs/harness-ts/platform';
 import '@libs/harness-ts/sounds.steps';
+import '@libs/game-session-harness-ts/puzzle-file.steps';
 import '@libs/game-matchmaking-harness-ts/matched-game-app.steps';
 import '@libs/profile-harness-ts/profile.steps';
 import '@libs/profile-harness-ts/auth.steps';

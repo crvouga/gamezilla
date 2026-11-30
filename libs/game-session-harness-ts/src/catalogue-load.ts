@@ -27,12 +27,20 @@ import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
 import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { harnessTurnGames } from './harness-game-of';
 
+const teams = new WeakMap<ProductHarness, readonly string[]>();
+
+/** The people a scenario put on the team in the world `s` runs. */
+export function puzzleTeamOf(s: ProductHarness): readonly string[] {
+  return teams.get(s) ?? [];
+}
+
 /** `actor` manages puzzles: an administrator, as the policy names them. */
 export const joinPuzzleTeam = scenarioAction({
   name: 'joinPuzzleTeam',
   act: async (s, actor: string) => {
     const accountId = await accountIdOf(s, actor);
     if (accountId === null) throw new Error('Puzzle manager needs an account');
+    teams.set(s, [...puzzleTeamOf(s), actor]);
     const server = s.harness.serverIds()[0] ?? '';
     await s.harness.setAdminAccounts([
       ...(s.harness.serverEnv(server)?.adminAccountIds ?? []),

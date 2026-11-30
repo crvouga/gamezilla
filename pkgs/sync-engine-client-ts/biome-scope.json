@@ -35,7 +35,7 @@
     "**/pkgs/sync-engine-client-ts/src/sync-http-rate-limit-error.ts",
     "**/pkgs/sync-engine-client-ts/src/sync-status.ts",
     "**/pkgs/sync-engine-client-ts/src/table-change-sql-client.ts",
-    "**/pkgs/sync-engine-client-ts/src/watch-query-loading.ts",
+    "**/pkgs/sync-engine-client-ts/src/create-query.ts",
     "**/pkgs/sync-engine-client-ts/tests/subscription-runtime.test.ts"
   ],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-optional-io.grit": [
@@ -74,7 +74,7 @@
     "**/pkgs/sync-engine-client-ts/src/sync-http-rate-limit-error.ts",
     "**/pkgs/sync-engine-client-ts/src/sync-status.ts",
     "**/pkgs/sync-engine-client-ts/src/table-change-sql-client.ts",
-    "**/pkgs/sync-engine-client-ts/src/watch-query-loading.ts",
+    "**/pkgs/sync-engine-client-ts/src/create-query.ts",
     "**/pkgs/sync-engine-client-ts/tests/subscription-runtime.test.ts"
   ],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-legacy-writes.grit": [

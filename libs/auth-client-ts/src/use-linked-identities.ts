@@ -7,7 +7,7 @@
 import type { SignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { isSignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
 import { useHasAuthSession } from './access-facts';
