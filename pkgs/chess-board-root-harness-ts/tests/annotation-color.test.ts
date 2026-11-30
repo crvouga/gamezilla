@@ -3,10 +3,11 @@ import { appearanceColor } from '@pkgs/chess-board-root-harness-ts/annotation-ap
 import { defaultBoardTheme } from '@pkgs/chess-board-root-shared-ts/board-theme';
 
 // regression: annotation-reader-retired-palette
+// regression: annotation-reader-table-palette
 test.each([
-  ['#4ade80', 'green'],
-  ['#ff8388', 'red'],
-  ['#70b1ff', 'blue'],
+  ['#3ddba4', 'green'],
+  ['#ff6b6b', 'red'],
+  ['#4db8ff', 'blue'],
 ])('the rendered annotation color %s is recognized as %s', (paint, name) => {
   expect(appearanceColor(paint)).toBe(name);
 });
