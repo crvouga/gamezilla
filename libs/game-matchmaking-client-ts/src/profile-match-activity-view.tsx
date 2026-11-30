@@ -95,7 +95,7 @@ function MatchRecord(props: {
           />
         </Grid>
       </Card>
-      <StackVertical gap="sm">
+      <Card>
         <H2 size="subtitle">
           <Trans>Recent match activity</Trans>
         </H2>
@@ -122,7 +122,7 @@ function MatchRecord(props: {
             </For>
           </MenuList>
         </Show>
-      </StackVertical>
+      </Card>
     </StackVertical>
   );
 }
