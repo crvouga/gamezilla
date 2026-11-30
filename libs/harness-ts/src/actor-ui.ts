@@ -104,6 +104,23 @@ export async function ensureActor(
   s.actors.set(actorId, handle);
 }
 
+/**
+ * A browser device that loads a new document starts the app again. That
+ * startup has the launch budget of its own, so a wait that follows it
+ * measures only the screen it is waiting for. Returns the wall time spent.
+ */
+export async function waitForActorRestart(
+  s: ProductHarness,
+  handle: HarnessActor
+): Promise<number> {
+  if (productExtra(s).ui.kind !== 'bun-webview') return 0;
+  const clock = s.session.scheduler.clock;
+  const start = clock.now();
+  await waitForFirstShell(s, handle);
+  await waitForWallChromeSettled(s, handle.ui);
+  return clock.now() - start;
+}
+
 export async function actorUi(
   s: ProductHarness,
   actorId: string

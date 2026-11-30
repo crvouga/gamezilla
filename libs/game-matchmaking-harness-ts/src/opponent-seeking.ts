@@ -8,6 +8,7 @@ import {
   ensureActor,
   pollUntil,
   scenarioAction,
+  waitForActorRestart,
 } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import {
@@ -248,8 +249,11 @@ async function reachFindingAnOpponent(
     throw new Error(`${actor} has no space to play in`);
   }
   const device = s.actors.get(actor)!;
-  if (!(await device.currentPath()).includes(spaceId))
+  // regression: space-link-startup-counted-as-opening
+  if (!(await device.currentPath()).includes(spaceId)) {
     await device.openLink(`/space/${spaceId}`);
+    await waitForActorRestart(s, device);
+  }
   await s.session.waitForIdle();
   const ui = await actorUi(s, actor);
   // A game is offered once, by its family's tile, whatever its modes.
