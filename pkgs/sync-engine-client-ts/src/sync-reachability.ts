@@ -1,6 +1,9 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error';
-import { recordExperience } from '@pkgs/observability-root-shared-ts/experience-metrics';
+import {
+  experienceEnabled,
+  recordExperience,
+} from '@pkgs/observability-root-shared-ts/experience-metrics';
 import type { LocalSyncStatusStore } from './local-sync-status';
 import { SyncApiAuthError } from './sync-http-client';
 
@@ -171,6 +174,7 @@ export const RECONNECT_GIVE_UP_MS = 60_000;
  * One outcome per connection lost while the device is online: found again
  * and back in step, or not within {@link RECONNECT_GIVE_UP_MS}. A loss that
  * ends with the device offline, or with the engine stopping, is not counted.
+ * Without an installed recorder nothing is measured, so no timer is armed.
  */
 export function createReconnectOutcome(args: {
   readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
@@ -186,7 +190,8 @@ export function createReconnectOutcome(args: {
   return {
     /** A request could not reach the app. */
     lost(): void {
-      if (timer !== undefined || !args.isOnline()) return;
+      if (timer !== undefined || !args.isOnline() || !experienceEnabled())
+        return;
       timer = args.timers.setTimeout(() => {
         timer = undefined;
         if (args.isOnline()) recordExperience('reconnect-outcome', false);
