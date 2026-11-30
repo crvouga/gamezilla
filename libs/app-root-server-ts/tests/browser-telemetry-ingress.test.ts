@@ -77,14 +77,15 @@ test('browser diagnostics use only configured endpoints and server-held credenti
   expect(serialized).toContain('[redacted]');
   expect(serialized).not.toContain('sensitive content');
   expect(serialized).not.toContain('membership.payment');
-  // Nothing collects metrics here: acknowledged, so no device keeps the batch.
-  const uncollected = await app.request('/observability/v1/metrics', {
-    method: 'POST',
-    headers,
-    body,
-  });
-  expect(uncollected.status).toBe(200);
-  expect(await uncollected.json()).toEqual({});
+  expect(
+    (
+      await app.request('/observability/v1/metrics', {
+        method: 'POST',
+        headers,
+        body,
+      })
+    ).status
+  ).toBe(503);
   expect(
     (
       await app.request('/observability/v1/logs', {
