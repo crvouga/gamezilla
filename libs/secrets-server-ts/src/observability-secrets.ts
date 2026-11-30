@@ -67,17 +67,6 @@ export const OBSERVABILITY_METRICS_URL = signalEndpoint(
   'metrics'
 );
 
-export const GRAFANA_CLOUD_API_TOKEN = new Secret({
-  name: Name.grafanaCloudApiToken,
-  hint: [
-    'https://grafana.com/orgs/<org>/access-policies → Create access policy',
-    'Realm: your org. Scopes: stacks:read, stacks:write, accesspolicies:read,',
-    'accesspolicies:write, accesspolicies:delete. Then "Add token" and paste it.',
-    'OpenTofu Grafana provider credential; never pushed to a Worker.',
-  ].join('\n'),
-  validate: (i) => validateNonEmpty(i, Name.grafanaCloudApiToken),
-});
-
 export const OBSERVABILITY_COLLECTOR_URL = new Secret({
   name: Name.collectorUrl,
   hint: `Grafana Cloud OTLP gateway …/otlp/v1/traces. ${RETAINED}`,

@@ -14,7 +14,6 @@ terraform {
     cloudflare = { source = "cloudflare/cloudflare", version = "~> 5.25" }
     infisical  = { source = "infisical/infisical", version = "~> 0.19" }
     github     = { source = "integrations/github", version = "~> 6.0" }
-    grafana    = { source = "grafana/grafana", version = "~> 4.46" }
     aws        = { source = "hashicorp/aws", version = "~> 5.100" }
   }
 
@@ -56,9 +55,6 @@ terraform {
 # repository admin token) arrive from
 # `secrets-run`; see ../infra-server-ts/scripts/tofu.ts.
 provider "cloudflare" {}
-
-# Only for forgetting the retired Grafana objects (retired-grafana.tf).
-provider "grafana" {}
 
 provider "github" {
   owner = var.github.owner

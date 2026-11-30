@@ -15,7 +15,6 @@ function baseSecrets(): Record<string, string> {
     TOFU_STATE_SECRET_ACCESS_KEY: 'state-secret',
     PLANETSCALE_SERVICE_TOKEN_ID: 'ps-id',
     PLANETSCALE_SERVICE_TOKEN: 'ps-token',
-    GRAFANA_CLOUD_API_TOKEN: 'graf',
   };
 }
 
