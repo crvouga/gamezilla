@@ -22,6 +22,7 @@ async function expectArtwork(row: Locator, name: string) {
 }
 
 for (const width of [390, 470, 1280]) {
+  // regression: game-home-retired-menu-labels
   test(`storybook integration: direct Connect Four menu at ${width}px`, async ({
     page,
   }, info) => {
@@ -34,9 +35,9 @@ for (const width of [390, 470, 1280]) {
     const menu = page.getByTestId('game-choices');
     const list = menu.getByRole('list');
     await expect(list.getByRole('button')).toHaveText([
-      'Matchmaking',
-      'Play a Friend',
-      'Play Bots',
+      'Find opponents',
+      'Play with friends',
+      'Play against bots',
       'History and stats',
       'How to play',
     ]);
@@ -59,11 +60,11 @@ for (const width of [390, 470, 1280]) {
       expect(Math.abs(box.x + box.width / 2 - center)).toBeLessThanOrEqual(1);
     }
     await expectArtwork(
-      list.getByRole('button', { name: 'Play a Friend' }),
+      list.getByRole('button', { name: 'Play with friends', exact: true }),
       'handshake'
     );
     await expectArtwork(
-      list.getByRole('button', { name: 'Play Bots' }),
+      list.getByRole('button', { name: 'Play against bots', exact: true }),
       'robot'
     );
     await page.screenshot({
