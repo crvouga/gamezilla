@@ -1,0 +1,4 @@
+{
+  "summary": "The workflow trigger check rejected the metadata-only completion reporter and blocked hosted diagnostic screenshots. Validate its no-checkout, metadata-only permissions and execution boundary while continuing to reject other privileged triggers.",
+  "regressionTest": "libs/tools-harness-ts/scripts/workflow-pinning.test.ts"
+}
