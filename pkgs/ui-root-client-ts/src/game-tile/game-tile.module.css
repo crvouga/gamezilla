@@ -199,3 +199,70 @@
 .lockupName {
   min-width: 0;
 }
+
+/* Battleship is a finished app icon, with a full-size molded chart face. */
+.tile[data-motif="fleet"] {
+  background: var(--ui-finish-piece) var(--tile-bg);
+  box-shadow: var(--ui-elev-piece);
+  border-radius: var(--ui-radius-card);
+  overflow: hidden;
+}
+.tile[data-motif="fleet"] .miniature {
+  height: 100%;
+  transform: none;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.tile[data-motif="fleet"] .miniature::before,
+.tile[data-motif="fleet"] .miniature::after {
+  content: none;
+}
+.fleetRim {
+  fill: var(--ui-color-game-battleship-surface);
+}
+
+.fleetGrid {
+  fill: none;
+  stroke: var(--ui-color-game-battleship-muted);
+  stroke-width: 0.5;
+  opacity: 0.45;
+}
+
+.fleetDeck {
+  fill: var(--ui-color-game-battleship-muted);
+}
+.fleetShadow {
+  fill: var(--ui-color-game-battleship-canvas);
+}
+
+.fleetHighlight {
+  fill: none;
+  stroke: var(--ui-color-highlight);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.fleetMetalLight {
+  stop-color: var(--ui-color-game-battleship-ink);
+}
+.fleetMetalMid {
+  stop-color: var(--ui-color-game-battleship-muted);
+}
+.fleetMetalDark {
+  stop-color: var(--ui-color-game-battleship-surface);
+}
+.fleetWaterLight {
+  stop-color: var(--ui-color-game-battleship-water-top);
+}
+.fleetWaterDark {
+  stop-color: var(--ui-color-game-battleship-canvas);
+}
+.fleetPegLight {
+  stop-color: var(--ui-color-game-battleship-ink);
+}
+.fleetPegMid {
+  stop-color: var(--ui-color-game-battleship-one);
+}
+.fleetPegDark {
+  stop-color: var(--ui-color-game-battleship-canvas);
+}

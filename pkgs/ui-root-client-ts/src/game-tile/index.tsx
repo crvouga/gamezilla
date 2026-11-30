@@ -4,6 +4,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
+import { Fleet } from './fleet';
 import styles from './game-tile.module.css';
 
 /**
@@ -106,28 +107,6 @@ function Discs(): JSX.Element {
           </g>
         ))
       )}
-    </>
-  );
-}
-
-function Fleet(): JSX.Element {
-  return (
-    <>
-      {CELLS.flatMap((row) =>
-        CELLS.map((col) => (
-          <circle
-            class={styles['c3']}
-            cx={5 + col * 10}
-            cy={5 + row * 10}
-            r="1"
-          />
-        ))
-      )}
-      <path class={styles['shade']} d="M4 27q7-6 14-6h12l4 4-5 4H10z" />
-      <path class={styles['c4']} d="M4 25q7-6 14-6h12l4 4-5 4H10z" />
-      <path class={styles['glint']} d="M6 24.5q7-4.5 13-4.5h10l2 1.5H18z" />
-      <circle class={styles['c1']} cx="15" cy="25" r="2.25" />
-      <circle class={styles['c2']} cx="30" cy="9" r="3" />
     </>
   );
 }

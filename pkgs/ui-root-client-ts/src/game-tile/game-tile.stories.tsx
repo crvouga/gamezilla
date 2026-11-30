@@ -15,3 +15,8 @@ export const Motifs: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => <Example />,
 };
+
+/** Battleship's full icon composition at row and menu sizes. */
+export const FleetIcon: StoryObj = {
+  args: { motif: 'fleet', size: 'hero' },
+};
