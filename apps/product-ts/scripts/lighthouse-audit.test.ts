@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import {
   categoryScores,
   lighthouseFailures,
+  performanceDiagnostics,
   startDistServer,
 } from './lighthouse-audit';
 
@@ -53,4 +54,26 @@ test('the audit server serves robots.txt and the app document', async () => {
   } finally {
     await site.close();
   }
+});
+
+test('a failing performance audit reports its metrics and what each slow audit costs', () => {
+  expect(
+    performanceDiagnostics({
+      audits: {
+        'largest-contentful-paint': { score: 0.2, displayValue: '6.1 s' },
+        'total-blocking-time': { score: 0.4, displayValue: '900 ms' },
+        'unused-javascript': {
+          score: 0,
+          displayValue: 'Potential savings of 800 KiB',
+          details: { overallSavingsMs: 1200.4 },
+        },
+        'uses-text-compression': { score: 1, displayValue: 'fine' },
+        'no-display-value': { score: 0 },
+      },
+    })
+  ).toEqual([
+    'largest-contentful-paint 6.1 s',
+    'total-blocking-time 900 ms',
+    'unused-javascript Potential savings of 800 KiB saves 1200 ms',
+  ]);
 });

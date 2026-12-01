@@ -161,7 +161,28 @@ type LighthouseReport = {
   readonly categories?: Readonly<
     Record<string, { readonly score?: number | null }>
   >;
+  readonly audits?: Readonly<Record<string, LighthouseAudit>>;
 };
+
+type LighthouseAudit = {
+  readonly title?: string;
+  readonly score?: number | null;
+  readonly numericValue?: number;
+  readonly numericUnit?: string;
+  readonly displayValue?: string;
+  readonly details?: { readonly overallSavingsMs?: number };
+};
+
+const METRIC_AUDITS = [
+  'first-contentful-paint',
+  'largest-contentful-paint',
+  'total-blocking-time',
+  'cumulative-layout-shift',
+  'speed-index',
+  'interactive',
+] as const;
+
+const DIAGNOSTIC_LIMIT = 12;
 
 function runtimeErrorSuffix(report: LighthouseReport): string {
   const error = report.runtimeError;
@@ -192,6 +213,38 @@ export function lighthouseFailures(
     (category) =>
       `${category} ${String(scores[category])} is below ${String(floor)}`
   );
+}
+
+function metricLine(id: string, audit: LighthouseAudit): string {
+  return `${id} ${audit.displayValue ?? String(audit.numericValue)}`;
+}
+
+function failingAuditLine([id, audit]: readonly [
+  string,
+  LighthouseAudit,
+]): string {
+  const savings = audit.details?.overallSavingsMs;
+  const saved = savings === undefined ? '' : ` saves ${String(Math.round(savings))} ms`;
+  return `${id} ${audit.displayValue ?? ''}${saved}`.trimEnd();
+}
+
+export function performanceDiagnostics(report: LighthouseReport): readonly string[] {
+  const audits = report.audits ?? {};
+  const metrics = METRIC_AUDITS.flatMap((id) => {
+    const audit = audits[id];
+    return audit === undefined ? [] : [metricLine(id, audit)];
+  });
+  const failing = Object.entries(audits)
+    .filter(
+      ([id, audit]) =>
+        !METRIC_AUDITS.includes(id as (typeof METRIC_AUDITS)[number]) &&
+        typeof audit.score === 'number' &&
+        audit.score < 0.9 &&
+        audit.displayValue !== undefined
+    )
+    .slice(0, DIAGNOSTIC_LIMIT)
+    .map(failingAuditLine);
+  return [...metrics, ...failing];
 }
 
 function chromePath(): string {
@@ -235,6 +288,7 @@ async function runLighthouse(url: string, out: string): Promise<void> {
 export async function auditDist(dist: string): Promise<{
   readonly scores: Record<(typeof CATEGORIES)[number], number>;
   readonly failures: readonly string[];
+  readonly diagnostics: readonly string[];
 }> {
   const site = await startDistServer(dist);
   const out = join(dist, 'lighthouse.json');
@@ -243,10 +297,13 @@ export async function auditDist(dist: string): Promise<{
   } finally {
     await site.close();
   }
-  const scores = categoryScores(
-    JSON.parse(readFileSync(out, 'utf8')) as LighthouseReport
-  );
-  return { scores, failures: lighthouseFailures(scores) };
+  const report = JSON.parse(readFileSync(out, 'utf8')) as LighthouseReport;
+  const scores = categoryScores(report);
+  return {
+    scores,
+    failures: lighthouseFailures(scores),
+    diagnostics: performanceDiagnostics(report),
+  };
 }
 
 if (import.meta.main) {
@@ -256,6 +313,7 @@ if (import.meta.main) {
     console.log(`${category} ${String(score)}`);
   }
   if (result.failures.length > 0) {
+    console.log(result.diagnostics.join('\n'));
     console.error(result.failures.join('\n'));
     process.exit(1);
   }
