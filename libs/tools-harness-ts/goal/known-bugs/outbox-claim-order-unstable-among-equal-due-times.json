@@ -1,0 +1,4 @@
+{
+  "summary": "The outbox claimed due deliveries ordered only by due time, so among deliveries due at the same moment the database chose which ran first and which waited for the next round. Claiming is now oldest first, then by delivery id, so every account's obligation is reached in a deterministic, fair order.",
+  "regressionTest": "pkgs/outbox-harness-ts/tests/claim-order.test.ts"
+}
