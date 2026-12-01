@@ -5052,7 +5052,6 @@
       "name": "@pkgs/collab-root-shared-ts",
       "version": "0.0.0",
       "dependencies": {
-        "@pkgs/colors-shared-ts": "workspace:*",
         "@pkgs/i18n-shared-ts": "workspace:*",
         "@pkgs/message-shared-ts": "workspace:*",
         "@pkgs/room-root-shared-ts": "workspace:*",

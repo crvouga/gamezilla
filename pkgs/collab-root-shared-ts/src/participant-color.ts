@@ -1,22 +1,7 @@
-import { hslToRgb } from '@pkgs/colors-shared-ts/convert';
-import type { Hsla, Rgb } from '@pkgs/colors-shared-ts/types';
-import { hsla } from '@pkgs/colors-shared-ts/types';
-
-export const PARTICIPANT_COLOR_PALETTE: readonly Hsla[] = [
-  hsla(210, 0.72, 0.52, 1),
-  hsla(14, 0.78, 0.52, 1),
-  hsla(152, 0.55, 0.4, 1),
-  hsla(330, 0.65, 0.52, 1),
-  hsla(45, 0.85, 0.48, 1),
-  hsla(265, 0.55, 0.58, 1),
-  hsla(185, 0.65, 0.42, 1),
-  hsla(0, 0.7, 0.52, 1),
-] as const;
+const PARTICIPANT_SLOTS = 8;
 
 export type ParticipantColor = {
   readonly css: string;
-  readonly hsla: Hsla;
-  readonly rgb: Rgb;
   readonly paletteIndex: number;
 };
 
@@ -29,23 +14,11 @@ function hashKey(key: string): number {
   return h >>> 0;
 }
 
-function toCss(c: Hsla): string {
-  const s = Math.round(c.s * 100);
-  const l = Math.round(c.l * 100);
-  if (c.a >= 1) return `hsl(${Math.round(c.h)} ${s}% ${l}%)`;
-  return `hsl(${Math.round(c.h)} ${s}% ${l}% / ${c.a})`;
-}
-
 function colorAt(index: number): ParticipantColor {
   const paletteIndex =
-    ((index % PARTICIPANT_COLOR_PALETTE.length) +
-      PARTICIPANT_COLOR_PALETTE.length) %
-    PARTICIPANT_COLOR_PALETTE.length;
-  const c = PARTICIPANT_COLOR_PALETTE[paletteIndex]!;
+    ((index % PARTICIPANT_SLOTS) + PARTICIPANT_SLOTS) % PARTICIPANT_SLOTS;
   return {
-    css: toCss(c),
-    hsla: c,
-    rgb: hslToRgb(c),
+    css: `var(--ui-color-player${paletteIndex + 1})`,
     paletteIndex,
   };
 }
@@ -61,11 +34,11 @@ export function assignParticipantColors(
   const used = new Set<number>();
   const out = new Map<string, ParticipantColor>();
   for (const key of unique) {
-    const preferred = hashKey(key) % PARTICIPANT_COLOR_PALETTE.length;
+    const preferred = hashKey(key) % PARTICIPANT_SLOTS;
     let idx = preferred;
-    if (used.has(idx) && used.size < PARTICIPANT_COLOR_PALETTE.length) {
-      for (let step = 1; step < PARTICIPANT_COLOR_PALETTE.length; step++) {
-        const candidate = (preferred + step) % PARTICIPANT_COLOR_PALETTE.length;
+    if (used.has(idx) && used.size < PARTICIPANT_SLOTS) {
+      for (let step = 1; step < PARTICIPANT_SLOTS; step++) {
+        const candidate = (preferred + step) % PARTICIPANT_SLOTS;
         if (!used.has(candidate)) {
           idx = candidate;
           break;
