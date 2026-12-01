@@ -1,3 +1,12 @@
+.root {
+  display: grid;
+  justify-items: center;
+  gap: var(--ui-space-2);
+  width: max-content;
+}
+.root[data-size="xl"] {
+  width: 100%;
+}
 .pad {
   display: grid;
   grid-template-columns: repeat(3, var(--ui-space-16));
@@ -29,6 +38,20 @@
 .pad[data-size="md"] .glyph {
   width: var(--ui-icon-size-lg);
   height: var(--ui-icon-size-lg);
+}
+.pad[data-size="xl"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: none;
+  width: min(100%, 19rem);
+  gap: var(--ui-space-2);
+}
+.pad[data-size="xl"] .glyph {
+  width: 46%;
+  height: 46%;
+}
+.pad[data-size="xl"] > .button {
+  aspect-ratio: 1;
+  border-radius: var(--ui-radius-card);
 }
 .pad[data-layout="arrows"] {
   grid-template-rows: repeat(2, auto);
@@ -66,9 +89,11 @@
 .button[data-heading="down"] {
   grid-area: down;
 }
-.button:active:not(:disabled) {
+.button:active:not(:disabled),
+.button[data-pressed="true"]:not(:disabled) {
   background: var(--ui-color-border);
-  transform: scale(0.97);
+  border-color: var(--ui-color-focus-ring);
+  transform: scale(0.95);
 }
 .button:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);
@@ -91,7 +116,8 @@
   .button {
     transition: none;
   }
-  .button:active:not(:disabled) {
+  .button:active:not(:disabled),
+  .button[data-pressed="true"]:not(:disabled) {
     transform: none;
   }
 }

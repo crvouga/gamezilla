@@ -1,4 +1,0 @@
-{
-  "summary": "At 320px, solving Two crates replaced the two-line steering hint with taller wrapped solved feedback. The centered board group grew and moved the direction pad from y=490 to y=486 while Undo stayed y=652. Reserve a row-height feedback region so solving preserves the player's input position.",
-  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/sokoban-overhaul-narrow/integration.checks.ts"
-}

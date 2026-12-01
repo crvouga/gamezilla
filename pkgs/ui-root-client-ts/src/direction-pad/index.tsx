@@ -1,8 +1,12 @@
+import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { For } from 'solid-js';
+import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { KeyHints } from '../key-hints/index';
+import { useHoverCapable } from '../media-query';
 import styles from './direction-pad.module.css';
+import { createHoldRepeat } from './hold-repeat';
 
 export type DirectionPadHeading = 'up' | 'right' | 'down' | 'left';
 
@@ -15,16 +19,33 @@ export type DirectionPadProps = {
     readonly left: string;
   };
   readonly disabled: boolean;
-  readonly onDirection: (heading: DirectionPadHeading) => void;
+  /** `repeated` is true for the steps a held press adds after its first. */
+  readonly onDirection: (
+    heading: DirectionPadHeading,
+    repeated: boolean
+  ) => void;
   /** The group's `data-testid`; each button is `${testId}-<heading>`. */
   readonly testId: string;
   /**
    * `lg` (default): 64px buttons, for steering in real time. `md`: 48px
    * buttons, for stepping a turn at a time beside other controls. `sm`:
    * 44px buttons, a thumb's pad that fits under a phone's board with the
-   * board in view (still a full touch target).
+   * board in view (still a full touch target). `xl`: fills the width it is
+   * given up to 304px, its buttons square and up to 96px, for a thumb that
+   * steers all game without looking down.
    */
-  readonly size?: 'sm' | 'md' | 'lg' | undefined;
+  readonly size?: 'sm' | 'md' | 'lg' | 'xl' | undefined;
+  /**
+   * Holding a button steps again every 150ms after a 360ms hold, on the
+   * injected timers; the first step still lands on the press.
+   */
+  readonly repeat?: boolean | undefined;
+  /**
+   * The word beside the keyboard's keys (`Move`). Names the arrow keys and
+   * W A S D under the pad on a device with a mouse or trackpad, and shows
+   * nothing on a touch-only device.
+   */
+  readonly keyHintLabel?: string | undefined;
   /**
    * `cross` (default): up over left and right beside an empty centre, down
    * below. `arrows`: the keyboard's arrow keys, up over left, down and
@@ -61,35 +82,55 @@ const ROTATION: Readonly<Record<DirectionPadHeading, number>> = {
   left: 270,
 };
 
+function useHold(pad: DirectionPadProps, fire: () => void) {
+  if (pad.repeat !== true) return undefined;
+  const hold = createHoldRepeat({ timers: useTimers(), fire });
+  onCleanup(hold.stop);
+  return hold;
+}
+
 function PadButton(props: {
   heading: DirectionPadHeading;
   pad: DirectionPadProps;
 }): JSX.Element {
   let pressed = false;
-  const fire = () => {
-    if (!props.pad.disabled && props.pad.concealed !== true)
-      props.pad.onDirection(props.heading);
+  const [held, setHeld] = createSignal(false);
+  const inert = () => props.pad.disabled || props.pad.concealed === true;
+  const fire = (repeated: boolean) => {
+    if (!inert()) props.pad.onDirection(props.heading, repeated);
+  };
+  // oxlint-disable-next-line solid/reactivity
+  const hold = useHold(props.pad, () => fire(true));
+  const release = () => {
+    hold?.stop();
+    setHeld(false);
   };
   return (
     <SdkButton
       type="button"
       class={styles['button']}
       data-heading={props.heading}
+      data-pressed={String(held())}
       data-testid={`${props.pad.testId}-${props.heading}`}
       aria-label={props.pad.labels[props.heading]}
-      disabled={props.pad.disabled || props.pad.concealed === true}
+      disabled={inert()}
       onPointerDown={(event) => {
         if (event.pointerType === 'mouse' && event.button !== 0) return;
         pressed = true;
-        fire();
+        setHeld(true);
+        fire(false);
+        hold?.start();
       }}
+      onPointerUp={release}
+      onPointerLeave={release}
       onPointerCancel={() => {
         pressed = false;
+        release();
       }}
       onClick={(event) => {
         const fromPointer = pressed && event.detail !== 0;
         pressed = false;
-        if (!fromPointer) fire();
+        if (!fromPointer) fire(false);
       }}
     >
       <svg class={styles['glyph']} viewBox="-12 -12 24 24" aria-hidden="true">
@@ -102,27 +143,51 @@ function PadButton(props: {
   );
 }
 
+const ARROW_KEYS = ['↑', '←', '↓', '→'] as const;
+const LETTER_KEYS = ['W', 'A', 'S', 'D'] as const;
+
+function PadKeyHints(props: { readonly label: string }): JSX.Element {
+  const keyboard = useHoverCapable();
+  return (
+    <Show when={keyboard()}>
+      <KeyHints
+        testId="direction-pad-keys"
+        hints={[
+          { keys: ARROW_KEYS, label: '' },
+          { keys: LETTER_KEYS, label: props.label },
+        ]}
+      />
+    </Show>
+  );
+}
+
 /**
  * Four large steering buttons for touch screens (`concealed`: their room
- * alone). A press steers on
- * pointer-down, without waiting for the click; keyboard and assistive
- * technology activation steer on click.
+ * alone). A press steers on pointer-down, without waiting for the click,
+ * and with `repeat` keeps steering while held; keyboard and assistive
+ * technology activation steer on click. `keyHintLabel` adds the keyboard's
+ * keys under the pad where a keyboard is likely.
  */
 export function DirectionPad(props: DirectionPadProps): JSX.Element {
   return (
-    <div
-      class={styles['pad']}
-      data-size={props.size ?? 'lg'}
-      data-layout={props.layout ?? 'cross'}
-      role="group"
-      data-disabled={String(props.disabled)}
-      data-concealed={String(props.concealed === true)}
-      {...dataAttrs({ component: 'DirectionPad', testid: props.testId })}
-      aria-hidden={props.concealed === true ? 'true' : undefined}
-    >
-      <For each={props.layout === 'arrows' ? ARROW_HEADINGS : HEADINGS}>
-        {(heading) => <PadButton heading={heading} pad={props} />}
-      </For>
+    <div class={styles['root']} data-size={props.size ?? 'lg'}>
+      <div
+        class={styles['pad']}
+        data-size={props.size ?? 'lg'}
+        data-layout={props.layout ?? 'cross'}
+        role="group"
+        data-disabled={String(props.disabled)}
+        data-concealed={String(props.concealed === true)}
+        {...dataAttrs({ component: 'DirectionPad', testid: props.testId })}
+        aria-hidden={props.concealed === true ? 'true' : undefined}
+      >
+        <For each={props.layout === 'arrows' ? ARROW_HEADINGS : HEADINGS}>
+          {(heading) => <PadButton heading={heading} pad={props} />}
+        </For>
+      </div>
+      <Show when={props.keyHintLabel}>
+        {(label) => <PadKeyHints label={label()} />}
+      </Show>
     </div>
   );
 }

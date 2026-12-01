@@ -115,12 +115,12 @@ test('the fifth queued direction reports the limit without promising it was save
     'ArrowRight',
   ])
     fireEvent.keyDown(board, { key });
-  expect(view.getByTestId('sokoban-saving').textContent).toContain(
+  expect(screen.getByTestId('sokoban-saving').textContent).toContain(
     'Not added: four moves waiting.'
   );
   setDisabled(false);
   flush();
-  expect(view.queryByTestId('sokoban-saving')).toBeNull();
+  expect(screen.queryByTestId('sokoban-saving')).toBeNull();
   expect(view.getByTestId('sokoban-counts').getAttribute('data-moves')).toBe(
     '4'
   );
@@ -266,11 +266,11 @@ test('on a phone the board follows its tools, then the size a closed row, the no
 
 // regression: sokoban-direction-text-row
 // regression: sokoban-phone-puzzle-too-tall
-test('on a phone the moves are a spatial pad of named icon buttons', () => {
+test('the moves are a large spatial pad of named icon buttons', () => {
   const { view, actions } = player();
   const pad = view.getByTestId('sokoban-move');
   expect(pad.getAttribute('data-component')).toBe('DirectionPad');
-  expect(pad.getAttribute('data-size')).toBe('sm');
+  expect(pad.getAttribute('data-size')).toBe('xl');
   for (const [heading, name] of [
     ['up', 'Move up'],
     ['left', 'Move left'],
@@ -340,18 +340,6 @@ test('changing from a close maximum board to a small board restores every square
   expect(view.queryByRole('button', { name: 'Show whole board' })).toBeNull();
 });
 
-// regression: sokoban-counts-split-on-narrow-phone
-test('on a narrow phone each count keeps its label beside its number', () => {
-  const { view } = player();
-  const counts = view.getByTestId('sokoban-counts');
-  expect(counts.textContent).toBe('Moves 0Pushes 0');
-  expect(counts.querySelectorAll('.block')).toHaveLength(2);
-  const unbroken = [
-    ...counts.querySelectorAll('.whitespace-nowrap, .block'),
-  ].map((part) => part.textContent);
-  expect(unbroken).toEqual(['Moves 0', 'Pushes 0']);
-});
-
 // regression: sokoban-feedback-moves-controls
 test('a blocked move is told in the alerts over the screen, never in the page above the controls', () => {
   const { board } = player();
@@ -381,69 +369,11 @@ test('the close view says how many crates and open goals are out of view', () =>
   const outside = view.getByTestId('sokoban-outside-view');
   expect(outside.getAttribute('data-crates')).toBe('34');
   expect(outside.getAttribute('data-goals')).toBe('34');
-  expect(outside.textContent).toBe(
-    'Close view follows the worker. Out of view: 34 crates and 34 open goals.'
-  );
-});
-
-// regression: sokoban-solved-card-hides-board
-test('solving leaves the board uncovered and offers the way on once, beside the pad', () => {
-  const { view, board } = player();
-  fireEvent.keyDown(board, { key: 'ArrowRight' });
-  fireEvent.keyDown(board, { key: 'ArrowRight' });
-  const solved = view.getByTestId('sokoban-solved');
-  const row = view.getByTestId('sokoban-move').parentElement;
-  expect(row?.contains(solved)).toBe(true);
-  expect(board.parentElement?.contains(solved)).toBe(false);
-  expect(view.getAllByRole('button', { name: 'More puzzles' })).toHaveLength(1);
-  expect(view.queryByText('Keep playing or choose another puzzle.')).toBeNull();
-});
-
-// regression: sokoban-solved-name-hides-label
-test('the solved action is named by the words it shows', () => {
-  const { view, board } = player();
-  fireEvent.keyDown(board, { key: 'ArrowRight' });
-  fireEvent.keyDown(board, { key: 'ArrowRight' });
-  const action = view.getByRole('button', { name: 'More puzzles' });
-  expect(action.getAttribute('aria-label')).toBeNull();
-  expect(action.textContent).toContain('More puzzles');
-});
-
-// regression: sokoban-solved-repeats-shell-way-on
-test('when the screen offers a way on, solving says so once and adds none of its own', () => {
-  const start = sokobanPuzzleContent.rules.initial(CORRIDOR);
-  if (!start.accepted) throw new Error('corridor refused');
-  const [state, setState] = createSignal(start.state);
-  const view = render(() => (
-    <SokobanPlayer
-      definition={CORRIDOR}
-      state={state()}
-      disabled={false}
-      context={{ kind: 'pack', shellOffersWayOn: true }}
-      onAction={(action) => {
-        const change = sokobanPuzzleContent.rules.apply(
-          CORRIDOR,
-          state(),
-          action
-        );
-        if (change.accepted) setState(change.state);
-      }}
-      onReturnToLibrary={() => {
-        throw new Error('The screen offers the way on');
-      }}
-    />
-  ));
-  const board = view.getByTestId('sokoban-board');
-  fireEvent.keyDown(board, { key: 'ArrowRight' });
-  fireEvent.keyDown(board, { key: 'ArrowRight' });
-  expect(view.getByTestId('sokoban-solved').textContent).toContain(
-    'Solved: all crates on goals.'
-  );
-  expect(view.queryByRole('button', { name: 'More puzzles' })).toBeNull();
+  expect(outside.textContent).toBe('Out of view: 34 crates · 34 open goals');
 });
 
 // regression: sokoban-close-view-caption-announces-every-move
-test('the close view caption is read on demand, not announced on every move', () => {
+test('the close view chip is read on demand, not announced on every move', () => {
   const start = sokobanPuzzleContent.rules.initial(DENSE_MAXIMUM_BOARD);
   if (!start.accepted) throw new Error('Fixture board refused');
   const view = render(() => (
@@ -459,4 +389,28 @@ test('the close view caption is read on demand, not announced on every move', ()
   const caption = view.getByTestId('sokoban-outside-view');
   expect(caption.getAttribute('role')).toBeNull();
   expect(caption.closest('[aria-live]')).toBeNull();
+});
+
+test('the player shows no counts, hints or solved text, only the board and its pad', () => {
+  const { view, board } = player();
+  const words = (): string => view.container.textContent ?? '';
+  expect(words()).not.toMatch(
+    /Moves \d|Pushes \d|Swipe, tap|arrow keys, W A S D|Solved:|Saving your move/
+  );
+  fireEvent.keyDown(board, { key: 'ArrowRight' });
+  fireEvent.keyDown(board, { key: 'ArrowRight' });
+  expect(words()).not.toMatch(
+    /Moves \d|Pushes \d|Swipe, tap|arrow keys, W A S D|Solved:|Saving your move/
+  );
+  expect(view.queryByRole('button', { name: 'More puzzles' })).toBeNull();
+});
+
+test('a close view keeps its switch and chip over the board, never beside it', () => {
+  const { view, board } = player(390, MAXIMUM_BOARD);
+  const switchButton = view.getByRole('button', { name: 'Look closer' });
+  expect(board.contains(switchButton)).toBe(true);
+  fireEvent.click(switchButton);
+  expect(board.contains(view.getByTestId('sokoban-outside-view'))).toBe(true);
+  fireEvent.click(view.getByRole('button', { name: 'Show whole board' }));
+  expect(view.queryByTestId('sokoban-outside-view')).toBeNull();
 });
