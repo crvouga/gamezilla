@@ -56,7 +56,7 @@ export function SeatOptionsToggle(props: {
         data-open={String(props.state.open())}
         aria-hidden="true"
       >
-        <ChevronDownIcon size={16} />
+        <ChevronDownIcon size="sm" />
       </span>
     </SdkButton>
   );

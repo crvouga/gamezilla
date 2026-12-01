@@ -12,6 +12,7 @@ import {
 } from 'solid-js';
 import { Button } from '../button/index';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';
 import { InfoIcon, TriangleAlertIcon, XIcon } from '../icons';
 
@@ -235,7 +236,10 @@ function BannerToneIcon(props: { tone: DismissibleBannerTone }): JSX.Element {
   const ToneIcon = dynamic(() => TONE[props.tone].icon);
   return (
     <Show when={TONE[props.tone].icon}>
-      <ToneIcon size={iconSize.md} color={TONE[props.tone].iconColor} />
+      <ToneIcon
+        size={iconPixels(iconSize.md)}
+        color={TONE[props.tone].iconColor}
+      />
     </Show>
   );
 }
@@ -267,7 +271,7 @@ function DismissibleBannerFrame(
           tooltip="none"
           dataSet={{ component: 'DismissibleBannerDismiss' }}
         >
-          <XIcon size={iconSize.md} color="icon" />
+          <XIcon size="md" />
         </IconButton>
       </div>
     </div>

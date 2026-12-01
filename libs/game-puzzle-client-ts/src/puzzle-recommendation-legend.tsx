@@ -58,7 +58,7 @@ export function PuzzleRecommendationLegend(props: {
                   testId="chess-puzzle-recommendation-clear"
                   onPress={props.onClearMine}
                 >
-                  <XIcon size={12} color="textSecondary" />
+                  <XIcon size="xs" tone="secondary" />
                 </Pressable>
               </Show>
             </StackHorizontal>

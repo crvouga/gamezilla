@@ -19,6 +19,29 @@ export const ICON_BUTTON_AVATAR_BORDER_WIDTH = 2;
 
 export const ICON_BUTTON_MIN_HIT_TARGET = 44;
 
+export const ICON_BUTTON_SIZES = {
+  xs: 28,
+  sm: 32,
+  md: 40,
+  lg: 44,
+} as const;
+
+export type IconButtonSize = keyof typeof ICON_BUTTON_SIZES;
+
+declare const buttonPixelBrand: unique symbol;
+
+export type IconButtonPixels = number & { readonly [buttonPixelBrand]: true };
+
+export function iconButtonPixels(value: number): IconButtonPixels {
+  return value as IconButtonPixels;
+}
+
+function iconButtonEdge(
+  size: IconButtonSize | IconButtonPixels | undefined
+): number {
+  return typeof size === 'number' ? size : ICON_BUTTON_SIZES[size ?? 'md'];
+}
+
 export const ICON_BUTTON_TOOLTIP_FLASH_MS = 1200;
 
 export function iconButtonAvatarContentSize(size: number): number {
@@ -42,8 +65,8 @@ export type IconButtonProps = {
   tooltipPlacement?: TooltipPlacement | undefined;
   /** Keep the label visible outside scroll and clipping containers. */
   tooltipFloating?: boolean | undefined;
-  /** Visual disc diameter in pixels. Defaults to 40. */
-  size?: number | undefined;
+  /** Visual disc diameter: a named step. Defaults to `md` (40). */
+  size?: IconButtonSize | IconButtonPixels | undefined;
   /** Color token for the plate behind the icon. Default: no plate. */
   background?: ColorTokenName | undefined;
   variant?: IconButtonVariant | undefined;
@@ -115,7 +138,7 @@ function IconButtonFace(
   const timers = useTimers();
   const tooltip = useTooltipTrigger();
   const label = children(() => props.label);
-  const size = (): number => props.size ?? 40;
+  const size = (): number => iconButtonEdge(props.size);
   const isAvatar = (): boolean => props.variant === 'avatar';
   const isFaces = (): boolean => props.variant === 'faces';
   const paintedIcon = (): boolean =>

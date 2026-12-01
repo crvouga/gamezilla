@@ -36,7 +36,7 @@ export type WindowManagerWindowProps = {
   readonly rect: WindowRect;
 };
 
-const CONTROL_SIZE = 26;
+const CONTROL_SIZE = 'xs';
 
 export function windowFrameStyle(rect: WindowRect): JSX.CSSProperties {
   const half = WINDOW_GAP / 2;
@@ -90,8 +90,8 @@ function WindowControls(props: { readonly windowId: string }): JSX.Element {
             )
           }
         >
-          <Show when={maximized()} fallback={<Maximize2Icon size={14} />}>
-            <Minimize2Icon size={14} />
+          <Show when={maximized()} fallback={<Maximize2Icon size="sm" />}>
+            <Minimize2Icon size="sm" />
           </Show>
         </IconButton>
       </Show>

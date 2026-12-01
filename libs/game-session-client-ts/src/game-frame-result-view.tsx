@@ -10,7 +10,7 @@ import { createMemo } from 'solid-js';
 import { FrameHolderAvatar } from './game-frame-people';
 import type { FramePeople, FrameResult } from './game-frame-view-types';
 
-const STANDING_AVATAR_SIZE = 32;
+const STANDING_AVATAR_SIZE = 'sm';
 
 /**
  * Final standings below the board or in its rail: every player in finishing

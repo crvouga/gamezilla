@@ -21,7 +21,7 @@ export default function FileTriggerExample(): JSX.Element {
           >
             {(open) => (
               <IconButton label="Attach screenshot" onClick={open}>
-                <PaperclipIcon size={18} />
+                <PaperclipIcon size="md" />
               </IconButton>
             )}
           </FileTrigger>

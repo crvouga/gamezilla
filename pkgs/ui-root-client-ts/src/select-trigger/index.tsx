@@ -8,6 +8,7 @@ import type {
 } from '@pkgs/ui-root-shared-ts/select-types';
 import type { JSX } from '@solidjs/web';
 import { omit, Show } from 'solid-js';
+import { iconPixels } from '../create-icon/index';
 import { ChevronDownIcon } from '../icons';
 import { SelectParts } from '../picker-parts';
 
@@ -89,7 +90,7 @@ export function SelectTrigger<T extends SelectValue>(
       >
         {props.selected?.label ?? props.placeholder}
       </p>
-      <ChevronDownIcon size={compact() ? 16 : 20} color="icon" />
+      <ChevronDownIcon size={iconPixels(compact() ? 16 : 20)} />
     </SelectParts.Trigger>
   );
 }

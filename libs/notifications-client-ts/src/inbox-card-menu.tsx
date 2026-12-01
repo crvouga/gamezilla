@@ -4,8 +4,8 @@ import { ArchiveIcon, EllipsisIcon } from '@pkgs/ui-root-client-ts/icons';
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import type { JSX } from '@solidjs/web';
 
-const MENU_DISC_SIZE = 32;
-const MENU_WIDTH = 200;
+const MENU_DISC_SIZE = 'sm';
+const MENU_WIDTH = 'sm';
 
 /**
  * The card's "…" menu at its top trailing corner, holding Archive (set

@@ -43,9 +43,9 @@ export default function StatusDotExample(): JSX.Element {
         </ExampleSection>
         <ExampleSection title="size: 6 (in a tag), 10 (default), 16">
           <StackHorizontal gap="sm" align="center">
-            <StatusDot status="online" size={6} />
+            <StatusDot status="online" size="xs" />
             <StatusDot status="online" />
-            <StatusDot status="online" size={16} />
+            <StatusDot status="online" size="lg" />
           </StackHorizontal>
         </ExampleSection>
       </StackVertical>

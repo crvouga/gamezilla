@@ -49,8 +49,8 @@ export type ContentPackItemRowProps = {
   readonly onRemove: () => void;
 };
 
-const MENU_DISC_SIZE = 32;
-const MENU_WIDTH = 220;
+const MENU_DISC_SIZE = 'sm';
+const MENU_WIDTH = 'md';
 
 function PackRowMenu(props: ContentPackItemRowProps): JSX.Element {
   const { t } = useLingui();
@@ -176,7 +176,7 @@ function Candidates(props: ContentPackEditorViewProps): JSX.Element {
                 caption={candidate()?.caption || undefined}
                 aria-label={t`Add ${candidate()?.title ?? ''} to the pack`}
                 hideChevron
-                trailing={<PlusIcon size={20} color="icon" />}
+                trailing={<PlusIcon size="md" />}
                 disabled={props.addDisabled}
                 onClick={() => props.onAdd(id)}
               />

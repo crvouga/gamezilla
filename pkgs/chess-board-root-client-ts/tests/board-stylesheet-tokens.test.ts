@@ -54,7 +54,7 @@ test('open keyboard help floats over the board in a short landscape window', () 
     landscape
   )?.[1];
   expect(rule).toContain('position: absolute');
-  expect(rule).toContain('var(--ui-color-surface)');
+  expect(rule).toContain('var(--ui-finish-surface)');
   expect(landscape).toMatch(
     /guidanceRow > p:first-child\s*\{[^}]*display: none/
   );

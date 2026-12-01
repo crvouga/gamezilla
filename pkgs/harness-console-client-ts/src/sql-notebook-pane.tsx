@@ -258,7 +258,7 @@ function NotebookCells(props: {
 }): JSX.Element {
   const cellIds = createMemo(() => props.doc().cells.map((c) => c.id));
   return (
-    <ScrollView grow tone="background" gap="md" padding="sm">
+    <ScrollView grow kind="canvas" gap="md" padding="sm">
       <For each={cellIds()}>
         {(id) => {
           const cell = () =>

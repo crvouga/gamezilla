@@ -8,7 +8,7 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 
-const ROW_ICON_SIZE = 18;
+const ROW_ICON_SIZE = 'md';
 
 export function SearchRecentQueries(props: {
   readonly queries: readonly string[];
@@ -36,9 +36,7 @@ export function SearchRecentQueries(props: {
             {(query) => (
               <MenuRow
                 title={query}
-                leading={
-                  <HistoryIcon size={ROW_ICON_SIZE} color="textSecondary" />
-                }
+                leading={<HistoryIcon size={ROW_ICON_SIZE} tone="secondary" />}
                 onClick={() => props.onSelect(query)}
                 dataSet={{ sensitive: 'true' }}
               />

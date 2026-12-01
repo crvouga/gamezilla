@@ -66,11 +66,8 @@ export function PuzzleGameLogRow(props: PuzzleGameLogRowProps): JSX.Element {
       dataSet={{ testid: `chess-game-log-row-${props.entry.puzzleId}` }}
       onClick={props.onClick}
       leading={
-        <Show
-          when={solved()}
-          fallback={<XIcon size={20} color="destructive" />}
-        >
-          <CircleCheckIcon size={20} color="success" />
+        <Show when={solved()} fallback={<XIcon size="md" tone="destructive" />}>
+          <CircleCheckIcon size="md" tone="success" />
         </Show>
       }
       title={

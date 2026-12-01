@@ -1,11 +1,12 @@
 import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import type { JSX } from '@solidjs/web';
 
 import { useSpaceHostMembershipDisplay } from './use-space-host-membership-display';
 
 export type SpaceHostAvatarProps = {
   spaceId: string;
-  size: number;
+  size: AvatarSizeName;
   vividBackdrop?: boolean;
 };
 

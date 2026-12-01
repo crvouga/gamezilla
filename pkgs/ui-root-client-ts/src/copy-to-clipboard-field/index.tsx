@@ -9,7 +9,7 @@ import { createEffect, createSignal, Show } from 'solid-js';
 import { CircleCheckIcon, CopyIcon } from '../icons';
 
 export const DEFAULT_COPIED_RESET_MS = 2000;
-const ICON_SIZE = 22;
+const ICON_SIZE = 'lg';
 
 export type ClipboardCopy = (text: string) => Promise<void>;
 
@@ -105,11 +105,8 @@ export function CopyToClipboardField(
           </p>
         </div>
         <div class="box items-center justify-center">
-          <Show
-            when={copied()}
-            fallback={<CopyIcon size={ICON_SIZE} color="icon" />}
-          >
-            <CircleCheckIcon size={ICON_SIZE} color="tint" />
+          <Show when={copied()} fallback={<CopyIcon size={ICON_SIZE} />}>
+            <CircleCheckIcon size={ICON_SIZE} tone="tint" />
           </Show>
         </div>
       </SdkButton>

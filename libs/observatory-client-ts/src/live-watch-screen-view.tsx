@@ -66,7 +66,7 @@ function WatchedHeader(props: {
           avatarConfig={parseAvatarConfig(props.entry.avatarConfig)}
           seedFallback={props.entry.accountId}
           name={props.entry.username}
-          size={48}
+          size="lg"
         />
         <StackVertical gap="xs" grow shrink>
           <H2 size="subtitle">

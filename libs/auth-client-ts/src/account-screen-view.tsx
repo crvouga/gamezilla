@@ -22,7 +22,7 @@ import {
   SignOutEverywhereRow,
 } from './sign-out-everywhere';
 
-const ROW_ICON_SIZE = 20;
+const ROW_ICON_SIZE = 'md';
 
 export type AccountScreenViewProps = {
   /** A provider session is on this device; a guest sees only sign-in. */
@@ -66,7 +66,7 @@ function AccountDangerZone(props: {
     >
       <MenuRow
         title={t`Delete account`}
-        leading={<Trash2Icon size={ROW_ICON_SIZE} color="destructive" />}
+        leading={<Trash2Icon size={ROW_ICON_SIZE} tone="destructive" />}
         tone="destructive"
         onClick={() => props.onOpenDeletion()}
         hideChevron
@@ -132,7 +132,7 @@ export function AccountScreenView(props: AccountScreenViewProps): JSX.Element {
           <MenuRow
             title={t`Export your data`}
             caption={t`Download a personal-data export`}
-            leading={<DatabaseIcon size={ROW_ICON_SIZE} color="icon" />}
+            leading={<DatabaseIcon size={ROW_ICON_SIZE} />}
             onClick={() => props.onOpenPrivacy()}
             dataSet={{ testid: 'account-privacy' }}
           />

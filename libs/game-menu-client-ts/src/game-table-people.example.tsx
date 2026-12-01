@@ -6,6 +6,7 @@ import {
   ROBIN,
 } from '@libs/spaces-client-ts/spaces-story.example';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import type { JSX } from '@solidjs/web';
 
 export const STORY_TABLE_PEOPLE = {
@@ -21,7 +22,7 @@ export function storyTableName(side: GameSide): string {
 
 export function StoryTableAvatar(props: {
   readonly side: GameSide;
-  readonly size: number;
+  readonly size: AvatarSizeName;
 }): JSX.Element {
   return (
     <SpacePersonAvatar

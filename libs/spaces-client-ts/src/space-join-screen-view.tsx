@@ -103,7 +103,7 @@ function JoinGuestsLine(props: {
   );
 }
 
-const JOIN_FACE_SIZE = 32;
+const JOIN_FACE_SIZE = 'sm';
 const JOIN_FACES_SHOWN = 5;
 
 function SpaceJoinWhoIsHere(props: {
@@ -195,7 +195,7 @@ function SpaceJoinInvitation(props: {
         </StackHorizontal>
         <StackHorizontal align="start" gap="xs">
           <Show when={props.space.host} keyed>
-            {(host) => <SpacePersonAvatar person={host} size={20} />}
+            {(host) => <SpacePersonAvatar person={host} size="xs" />}
           </Show>
           <StackVertical grow shrink>
             <P variant="caption" lines={2}>

@@ -55,7 +55,7 @@ function NavButton(props: {
           height: cssPx(NAV_VISUAL_SIZE),
         }}
       >
-        <NavIcon size={18} />
+        <NavIcon size="md" />
       </div>
     </SdkButton>
   );

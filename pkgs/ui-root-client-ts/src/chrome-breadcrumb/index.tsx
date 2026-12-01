@@ -28,7 +28,7 @@ const SIZE: Readonly<Record<ChromeBreadcrumbSize, string>> = {
   subtitle: 'textSubtitle',
 };
 
-const SEPARATOR_SIZE = 18;
+const SEPARATOR_SIZE = 'md';
 
 function CrumbBody(props: {
   crumb: ChromeCrumb;
@@ -94,10 +94,7 @@ export function ChromeBreadcrumb(props: ChromeBreadcrumbProps): JSX.Element {
             >
               <Show when={index() > 0}>
                 <span class="box shrink-0" aria-hidden="true">
-                  <ChevronRightIcon
-                    size={SEPARATOR_SIZE}
-                    color="textSecondary"
-                  />
+                  <ChevronRightIcon size={SEPARATOR_SIZE} tone="secondary" />
                 </span>
               </Show>
               <Show

@@ -267,8 +267,8 @@ describe('IconButton family', () => {
   test('IconButton is a ≥44px button named by its label with a tooltip', () => {
     const onClick = mock();
     renderUi(() => (
-      <IconButton label="Settings" size={32} onClick={onClick}>
-        <SettingsIcon size={16} />
+      <IconButton label="Settings" size="sm" onClick={onClick}>
+        <SettingsIcon size="sm" />
       </IconButton>
     ));
     const el = screen.getByRole('button', { name: 'Settings' });
@@ -285,7 +285,7 @@ describe('IconButton family', () => {
     const onClick = mock();
     renderUi(() => (
       <IconButton label="Muted" tooltip="none" disabled onClick={onClick}>
-        <SettingsIcon size={16} />
+        <SettingsIcon size="sm" />
       </IconButton>
     ));
     expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
@@ -297,7 +297,7 @@ describe('IconButton family', () => {
 
   test('avatar variant keeps the disc at `size` with ring padding', () => {
     renderUi(() => (
-      <IconButton label="Me" variant="avatar" size={40} tooltip="none">
+      <IconButton label="Me" variant="avatar" size="md" tooltip="none">
         <span style={{ width: `${iconButtonAvatarContentSize(40)}px` }} />
       </IconButton>
     ));

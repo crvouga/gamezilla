@@ -19,7 +19,7 @@ import {
   SingleActionPill,
 } from './friend-action-pill-buttons';
 
-const STATUS_ICON_SIZE = 16;
+const STATUS_ICON_SIZE = 'sm';
 
 type WrapMutation = (fn: () => Promise<void>) => () => Promise<void>;
 
@@ -33,7 +33,7 @@ function RelationshipStatus(props: {
   return (
     <StackHorizontal align="center" gap="xs" testId={props.testId}>
       <Show when={props.intent === 'success'}>
-        <CheckIcon size={STATUS_ICON_SIZE} color="success" />
+        <CheckIcon size={STATUS_ICON_SIZE} tone="success" />
       </Show>
       <Text
         variant="label"

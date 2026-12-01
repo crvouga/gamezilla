@@ -133,9 +133,11 @@ read them and never write a shadow, gradient or lift of their own; a drawn
 gradient is an `SvgFinish`, which departs from its tone by the lighting.
 
 A screen says what a thing is: `Surface kind="canvas | panel | well | frame |
-mark"`, `Pressable shape="control | card | chip | round"`, `Pane card`. It
+mark"`, `Pressable shape="control | card | chip | round"`, `Pane card`, and
+`kind="canvas | panel | well"` on a `Toolbar`, `Pane` or `ScrollView`. It
 never says a radius, border or fill (`design-composition.ts` rejects `radius`,
-`border` and a fill `tone` on `Surface` in product packages, and a product
+`border` and a fill `tone` on `Surface`, `Toolbar`, `Pane`, `ScrollView` and
+`VirtualList` in product packages, and a product
 package owns no image, font or stylesheet beyond viewport layout).
 
 `theme-substitution.test.tsx` proves it with a test-only flat theme that
@@ -147,10 +149,27 @@ the same structure under both themes, so no component branches on the
 aesthetic. `flat-theme.ts` and `css-resolution.ts` are the whole mechanism; a
 real second theme is another map of the same names.
 
-Known boundary: the chess board still derives its colors from a
-`BoardTheme` object (an option its spec defines), so a runtime override of the
-palette variables does not repaint it; retiring that option is a `spec:`
-change followed by turning `board-theme.ts` into token references.
+Sizes are named steps, never pixels. An icon is `size="xs | sm | md | lg | xl |
+2xl | 3xl"` with a `tone` and `bold`; an `Avatar` is `xs | sm | md | lg | xl |
+2xl`; a `StatusDot` is `xs | sm | md | lg`; an `IconButton` is `xs | sm | md |
+lg`; a `Skeleton` is a `size` on the avatar scale or a `height` of `caption |
+text | label | title | control | row | media`; an `OverflowMenuButton` is `width="sm
+| md | lg"`. The types refuse a number, and `iconPixels` / `avatarPixels` /
+`iconButtonPixels` / `statusDotPixels` / `skeletonPixels` exist for the design
+system's own computed sizes (a product package may not import them). Outside the
+design system, `design-boundary.test.ts` refuses a raw color, font face or
+shadow in any package; each standalone surface (the fatal-error overlay,
+operator reports, brand marks) is a named entry with its reason.
+
+The same proof runs in a real browser over every story: `verifyStoryScenario`
+applies the flat contract to the page (`tests/storybook/flat-theme-check.ts`,
+values from `flat-values.ts`, shared with the DOM test) and fails a story in
+which anything still casts a shadow or drops one.
+
+The chess board's colors are palette tokens too: `defaultBoardTheme()` holds
+`var(--ui-color-*)` references, so a palette override repaints it. The
+`theme` option its spec defines stays a caller's choice of colors, like a
+player's color, and only that choice is literal.
 
 ### Illustrations and controls
 

@@ -30,9 +30,9 @@ import {
 } from './notification-action-button';
 import { displayNotification } from './notification-display';
 
-const LEADING_SIZE = 40;
+const LEADING_SIZE = 'md';
 
-const UNREAD_DOT_SIZE = 8;
+const UNREAD_DOT_SIZE = 'sm';
 
 function cardState(unread: boolean): ComponentDataSet {
   return { 'inbox-state': unread ? 'waiting' : 'opened' };

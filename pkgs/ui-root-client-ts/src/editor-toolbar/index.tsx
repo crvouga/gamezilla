@@ -52,7 +52,7 @@ export function EditorToolbar(props: {
           return (
             <IconButton
               label={format.label}
-              size={28}
+              size="xs"
               disabled={props.disabled}
               tooltip="default"
               tooltipFloating
@@ -60,43 +60,43 @@ export function EditorToolbar(props: {
               dataSet={{ testid: `editor-${format.id}` }}
               onClick={() => props.run(format.command)}
             >
-              <FormatIcon size={16} />
+              <FormatIcon size="sm" />
             </IconButton>
           );
         }}
       </For>
       <IconButton
         label="Insert link"
-        size={28}
+        size="xs"
         disabled={props.disabled}
         tooltip="default"
         tooltipFloating
         tooltipPlacement="top"
         onClick={props.link}
       >
-        <LinkIcon size={16} />
+        <LinkIcon size="sm" />
       </IconButton>
       <IconButton
         label="Undo (⌘/Ctrl+Z)"
-        size={28}
+        size="xs"
         disabled={props.disabled}
         tooltip="default"
         tooltipFloating
         tooltipPlacement="top"
         onClick={() => props.run(undo)}
       >
-        <UndoIcon size={16} />
+        <UndoIcon size="sm" />
       </IconButton>
       <IconButton
         label="Redo (⌘/Ctrl+Shift+Z)"
-        size={28}
+        size="xs"
         disabled={props.disabled}
         tooltip="default"
         tooltipFloating
         tooltipPlacement="top"
         onClick={() => props.run(redo)}
       >
-        <RedoIcon size={16} />
+        <RedoIcon size="sm" />
       </IconButton>
     </div>
   );

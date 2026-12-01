@@ -5,7 +5,7 @@ import { FrameChoiceRow, type FrameChoices } from './game-frame-choice';
 import { FramePersonAvatar, FramePersonName } from './game-frame-people';
 import type { FrameInvitee, FramePeople } from './game-frame-view-types';
 
-const PERSON_AVATAR_SIZE = 48;
+const PERSON_AVATAR_SIZE = 'lg';
 
 /**
  * One person of the space to play, as Play a Friend lists them: their

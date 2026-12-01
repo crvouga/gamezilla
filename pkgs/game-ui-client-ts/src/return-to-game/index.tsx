@@ -57,7 +57,7 @@ export function ReturnToGame(props: ReturnToGameProps): JSX.Element {
     <Button
       title={props.action}
       onClick={() => props.onReturn()}
-      startIcon={<PlayIcon size={16} />}
+      startIcon={<PlayIcon size="sm" />}
       intent="primary"
       variant="solid"
       size={row() ? 'sm' : inline() ? 'lg' : 'md'}

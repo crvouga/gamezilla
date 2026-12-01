@@ -1,6 +1,7 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { iconPixels } from '@pkgs/ui-root-client-ts/create-icon';
 import { VictoryArt } from '@pkgs/ui-root-client-ts/illustration';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -68,7 +69,7 @@ export type GameStandingsProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const STANDING_AVATAR_SIZE = 32;
+const STANDING_AVATAR_SIZE = 'sm';
 
 function StandingScore(props: {
   score: string;
@@ -120,7 +121,7 @@ function StandingRow(props: {
         >
           {props.row.ordinal ?? formatOrdinal(props.row.place, i18n().locale)}
           <Show when={winner()}>
-            <VictoryArt size={STANDING_TROPHY_SIZE} />
+            <VictoryArt size={iconPixels(STANDING_TROPHY_SIZE)} />
           </Show>
         </span>
         <span class="box shrink-0" aria-hidden="true">

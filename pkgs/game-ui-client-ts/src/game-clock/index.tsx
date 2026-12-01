@@ -5,7 +5,7 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import styles from '../game-ui.module.css';
 
-const LOW_MARK_SIZE = 16;
+const LOW_MARK_SIZE = 'sm';
 
 /**
  * A seat's time, sized to sit at the far edge of a `GamePlayerBar`. The seat

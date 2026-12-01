@@ -9,6 +9,7 @@ import {
 } from '@pkgs/game-ui-client-ts/game-player-bar';
 import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -118,7 +119,7 @@ export function storyCommands(): MultiplayerGameCommands {
 
 function StoryAvatar(props: {
   readonly who: 'alice' | 'bob';
-  readonly size: number;
+  readonly size: AvatarSizeName;
 }): JSX.Element {
   return (
     <SpacePersonAvatar

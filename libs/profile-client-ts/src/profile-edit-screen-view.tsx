@@ -40,7 +40,7 @@ function IdentityChoices(props: ProfileEditScreenViewProps): JSX.Element {
         value={
           <Switch>
             <Match when={props.status === 'loading'}>
-              <Skeleton width={64} height={16} />
+              <Skeleton width="30%" height="text" />
             </Match>
             <Match when={props.status === 'ready' && props.identity}>
               {(person) => (
@@ -64,7 +64,7 @@ function IdentityChoices(props: ProfileEditScreenViewProps): JSX.Element {
         value={
           <Switch>
             <Match when={props.status === 'loading'}>
-              <Skeleton width={40} height={40} shape="circle" />
+              <Skeleton size="md" shape="circle" />
             </Match>
             <Match when={props.status === 'ready' && props.identity}>
               {(person) => (
@@ -72,7 +72,7 @@ function IdentityChoices(props: ProfileEditScreenViewProps): JSX.Element {
                   <DeviceAvatar
                     avatarConfig={person().avatarConfig}
                     seedFallback={person().profileId}
-                    size={40}
+                    size="md"
                   />
                 </ProfileAvatarFigure>
               )}

@@ -120,7 +120,7 @@ export function DataTableToolbar<K extends string>(props: {
                 onChangeText={(value) => search().onChange(value)}
                 aria-label={search().label}
                 placeholder={search().placeholder}
-                startAdornment={<SearchIcon size={18} color="icon" />}
+                startAdornment={<SearchIcon size="md" />}
                 dataSet={testIdSet(search().testId)}
               />
             </div>

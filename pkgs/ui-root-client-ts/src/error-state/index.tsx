@@ -3,7 +3,6 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { cssGap, cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-import { iconSize } from '@pkgs/ui-root-shared-ts/sizes';
 import { dynamic, type JSX } from '@solidjs/web';
 import { type Accessor, createEffect, createSignal, Show } from 'solid-js';
 import { Button } from '../button/index';
@@ -305,7 +304,7 @@ function ErrorStateCompact(props: ErrorStateProps): JSX.Element {
       role="alert"
     >
       <div class="box h-6 shrink-0 justify-center">
-        <StateIcon size={iconSize.md} color="destructive" />
+        <StateIcon size="md" tone="destructive" />
       </div>
       <div class="box flex-1 min-w-0 gap-1">
         <p class="text textBodyBold text-destructive">{props.title}</p>
@@ -380,7 +379,7 @@ function BandMessage(props: ErrorStateProps): JSX.Element {
         overflow: 'hidden',
       }}
     >
-      <StateIcon size={iconSize.md} color="destructive" />
+      <StateIcon size="md" tone="destructive" />
       <p class="text textBodyBold text-center line-clamp-2 w-full">
         {props.title}
       </p>

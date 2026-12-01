@@ -50,7 +50,7 @@ export function FriendRequestNotificationCard(
 
   const leading = () =>
     profile().userId.length > 0 ? (
-      <FriendProfileAvatar profile={profile()} size={40} />
+      <FriendProfileAvatar profile={profile()} size="md" />
     ) : undefined;
 
   return (

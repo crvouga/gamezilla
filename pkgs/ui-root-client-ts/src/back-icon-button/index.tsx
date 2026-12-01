@@ -2,7 +2,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { IconButton } from '../icon-button/index';
+import { IconButton, iconButtonPixels } from '../icon-button/index';
 import { ChevronLeftIcon } from '../icons';
 
 export type BackIconButtonProps = {
@@ -17,7 +17,7 @@ export type BackIconButtonProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const ICON_SIZE = 20;
+const ICON_SIZE = 'md';
 
 /**
  * `BackIconButton` -- icon button rendering a left chevron: a 20px outline
@@ -38,14 +38,14 @@ export function BackIconButton(props: BackIconButtonProps): JSX.Element {
   const label = (): string => props.label ?? t`Back`;
   return (
     <IconButton
-      size={size()}
+      size={iconButtonPixels(size())}
       background={props.background}
       onClick={() => props.onClick()}
       label={label()}
       aria-label={label()}
       dataSet={{ component: 'BackIconButton', ...props.dataSet }}
     >
-      <ChevronLeftIcon size={ICON_SIZE} color="text" />
+      <ChevronLeftIcon size={ICON_SIZE} tone="default" />
     </IconButton>
   );
 }

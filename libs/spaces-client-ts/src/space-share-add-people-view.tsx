@@ -93,7 +93,7 @@ export function SpaceShareAddPeopleView(
       label: person.name,
       searchText: person.searchText,
       dataSet: { testid: Handles.spaceAddPerson(person.id) },
-      preview: <SpacePersonAvatar person={person} size={32} />,
+      preview: <SpacePersonAvatar person={person} size="sm" />,
     }))
   );
   const emptyMessage = (): JSX.Element | undefined =>

@@ -6,6 +6,7 @@ import { resolveColor } from '@pkgs/ui-root-shared-ts/resolve-color';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { AnimatedSpeakerWaves } from '../animated-speaker-waves/index';
+import { iconPixels } from '../create-icon/index';
 import { Volume2Icon, VolumeXIcon } from '../icons';
 import { useThemeTokens } from '../theme-context/index';
 
@@ -81,9 +82,11 @@ export function SoundIndicator(props: SoundIndicatorProps): JSX.Element {
         fallback={
           <Show
             when={muted()}
-            fallback={<Volume2Icon size={size()} color={iconColor()} />}
+            fallback={
+              <Volume2Icon size={iconPixels(size())} color={iconColor()} />
+            }
           >
-            <VolumeXIcon size={size()} color={iconColor()} />
+            <VolumeXIcon size={iconPixels(size())} color={iconColor()} />
           </Show>
         }
       >

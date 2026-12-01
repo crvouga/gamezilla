@@ -5,6 +5,7 @@ import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { Match, Show, Switch } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from '../icons';
 import { LinkHost } from '../link-host';
 import type { TextLines } from '../text-classes';
@@ -84,13 +85,13 @@ function MenuRowChevron(props: {
   return (
     <Switch>
       <Match when={props.expanded === undefined}>
-        <ChevronRightIcon size={20} color={color()} />
+        <ChevronRightIcon size="md" color={color()} />
       </Match>
       <Match when={props.expanded === true}>
-        <ChevronUpIcon size={20} color={color()} />
+        <ChevronUpIcon size="md" color={color()} />
       </Match>
       <Match when={props.expanded === false}>
-        <ChevronDownIcon size={20} color={color()} />
+        <ChevronDownIcon size="md" color={color()} />
       </Match>
     </Switch>
   );
@@ -403,7 +404,7 @@ export function MenuRowActionMark(props: MenuRowActionMarkProps): JSX.Element {
       aria-hidden="true"
       {...dataAttrs({ component: 'MenuRowActionMark', ...props.dataSet })}
     >
-      <Glyph size={20} />
+      <Glyph size={iconPixels(20)} />
     </span>
   );
 }

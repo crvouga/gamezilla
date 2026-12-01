@@ -6,12 +6,17 @@ import { resolveColor } from '@pkgs/ui-root-shared-ts/resolve-color';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo, For, children as resolveChildren, Show } from 'solid-js';
+import {
+  type AvatarPixels,
+  type AvatarSizeName,
+  avatarSizePx,
+} from '../avatar/index';
 import { formatCompactNumber } from '../compact-number';
 import { useThemeTokens } from '../theme-context/index';
 
 export type AvatarGroupProps = {
-  /** Avatar diameter in px; used for slot size and default overlap. */
-  size?: number | undefined;
+  /** Avatar diameter: a named step; sets slot size and default overlap. */
+  size?: AvatarPixels | AvatarSizeName | undefined;
   /**
    * Horizontal overlap in px; defaults to a quarter of `size`, so each face
    * stays whole enough to recognise (eyes and glasses never collide).
@@ -33,7 +38,6 @@ export type AvatarGroupProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const DEFAULT_SIZE = 40;
 const DEFAULT_RING_WIDTH = 2;
 const DEFAULT_RING_COLOR = 'background';
 const SLOT_CLASS =
@@ -95,7 +99,7 @@ export function AvatarGroup(props: AvatarGroupProps): JSX.Element {
       .filter((node) => node !== null && node !== undefined && node !== false)
   );
   const metrics = createMemo((): RingMetrics => {
-    const size = props.size ?? DEFAULT_SIZE;
+    const size = avatarSizePx(props.size);
     const ringToken = props.ringColor ?? DEFAULT_RING_COLOR;
     return {
       size,

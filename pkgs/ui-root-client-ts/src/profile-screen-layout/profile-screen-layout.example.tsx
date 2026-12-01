@@ -16,7 +16,7 @@ export default function ProfileScreenLayoutExample(): JSX.Element {
         breadcrumbs={[{ name: 'Profile' }]}
         identity={
           <>
-            <Avatar size={96} />
+            <Avatar size="xl" />
             <p class="text textHeading">Alex</p>
             <p class="text textCaption">@alex</p>
           </>

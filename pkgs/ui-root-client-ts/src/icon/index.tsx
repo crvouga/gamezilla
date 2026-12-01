@@ -1,9 +1,7 @@
-import { iconSize } from '@pkgs/ui-root-shared-ts/sizes';
 import type {
   ColorTone,
   IconSizeToken,
 } from '@pkgs/ui-root-shared-ts/token-names';
-import { textToneColor } from '@pkgs/ui-root-shared-ts/tones';
 import { dynamic, type JSX } from '@solidjs/web';
 import type { IconComponent } from '../create-icon/index';
 
@@ -19,13 +17,6 @@ export type IconGlyphProps = {
   /** Accessible name. Unset, the icon is decorative. */
   label?: string | undefined;
 };
-
-const STROKE_BOLD = 2.5;
-
-function toneColor(tone: ColorTone | undefined): string | undefined {
-  if (tone === undefined) return undefined;
-  return tone === 'inherit' ? 'currentColor' : textToneColor[tone];
-}
 
 /**
  * `Icon` -- renders an icon component chosen at run time, at a token size
@@ -46,9 +37,9 @@ export function Icon(props: IconGlyphProps): JSX.Element {
   const Glyph = dynamic(() => props.icon);
   return (
     <Glyph
-      size={iconSize[props.size ?? 'md']}
-      color={toneColor(props.tone)}
-      strokeWidth={props.bold === true ? STROKE_BOLD : undefined}
+      size={props.size}
+      tone={props.tone}
+      bold={props.bold}
       label={props.label}
     />
   );

@@ -12,6 +12,8 @@ import {
 } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
+import { avatarPixels } from '../avatar/index';
+import { iconButtonPixels } from '../icon-button/index';
 
 const AVATAR_BUTTON_SIZE = 40;
 
@@ -39,41 +41,41 @@ export default function IconButtonExample(): JSX.Element {
         <Row label="Header controls: 40px disc, 20px Regular icon">
           <BackIconButton onClick={() => undefined} />
           <IconButton label="Notifications" onClick={() => undefined}>
-            <BellIcon size={20} color="text" />
+            <BellIcon size="md" tone="default" />
           </IconButton>
           <IconButton label="More" onClick={() => undefined}>
-            <EllipsisIcon size={20} color="text" />
+            <EllipsisIcon size="md" tone="default" />
           </IconButton>
           <CloseIconButton onClick={() => undefined} />
         </Row>
         <Row label="Secondary plate (surfaceMuted) at 32 / 40 / 48; each hit area is at least 44">
           <IconButton
             label="Settings"
-            size={32}
+            size="sm"
             background="surfaceMuted"
             onClick={() => undefined}
           >
-            <SettingsIcon size={16} color="text" />
+            <SettingsIcon size="sm" tone="default" />
           </IconButton>
           <IconButton
             label="Settings"
             background="surfaceMuted"
             onClick={() => undefined}
           >
-            <SettingsIcon size={20} color="text" />
+            <SettingsIcon size="md" tone="default" />
           </IconButton>
           <IconButton
             label="Settings"
-            size={48}
+            size="lg"
             background="surfaceMuted"
             onClick={() => undefined}
           >
-            <SettingsIcon size={24} color="text" />
+            <SettingsIcon size="lg" tone="default" />
           </IconButton>
         </Row>
         <Row label="Disabled">
           <IconButton label="Settings" disabled onClick={() => undefined}>
-            <SettingsIcon size={24} color="text" />
+            <SettingsIcon size="lg" tone="default" />
           </IconButton>
           <IconButton
             label="Settings"
@@ -81,7 +83,7 @@ export default function IconButtonExample(): JSX.Element {
             background="surfaceMuted"
             onClick={() => undefined}
           >
-            <SettingsIcon size={20} color="text" />
+            <SettingsIcon size="md" tone="default" />
           </IconButton>
         </Row>
         <Row label="Menu trigger (aria-haspopup, expanded)">
@@ -92,7 +94,7 @@ export default function IconButtonExample(): JSX.Element {
             tooltip="default"
             onClick={() => undefined}
           >
-            <EllipsisIcon size={20} color="text" />
+            <EllipsisIcon size="md" tone="default" />
           </IconButton>
         </Row>
         <Row label="Avatar trigger">
@@ -100,9 +102,13 @@ export default function IconButtonExample(): JSX.Element {
             variant="avatar"
             label="Account"
             onClick={() => undefined}
-            size={AVATAR_BUTTON_SIZE}
+            size={iconButtonPixels(AVATAR_BUTTON_SIZE)}
           >
-            <Avatar size={iconButtonAvatarContentSize(AVATAR_BUTTON_SIZE)} />
+            <Avatar
+              size={avatarPixels(
+                iconButtonAvatarContentSize(AVATAR_BUTTON_SIZE)
+              )}
+            />
           </IconButton>
         </Row>
       </div>
