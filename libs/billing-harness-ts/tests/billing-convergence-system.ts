@@ -1,0 +1,175 @@
+import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
+import { BillingApp } from '@libs/billing-server-ts/billing-app';
+import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
+import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
+import type {
+  HarnessBillingProvider,
+  HarnessBillingProviders,
+} from '@libs/harness-ts/billing';
+import {
+  harnessMembershipBilling,
+  openHarnessBillingProviders,
+} from '@libs/harness-ts/billing';
+import { createHarnessNet } from '@libs/harness-ts/net';
+import { HARNESS_NOTIFICATION_CHANNELS } from '@libs/harness-ts/notification-channels';
+import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
+import { createStripeMembershipBilling } from '@pkgs/billing-stripe-server-ts/stripe-membership';
+import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
+import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
+import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
+import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
+import type { NotificationGate } from '@pkgs/harness-root-shared-ts/notification-policy';
+import { createNotificationGate } from '@pkgs/harness-root-shared-ts/notification-policy';
+import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
+import { virtualTimeRuntime } from '@pkgs/harness-root-shared-ts/virtual-time-runtime';
+import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
+import { Hono } from 'hono';
+import {
+  appReconciles,
+  billingStep,
+  providerRecovers,
+  useNotificationPolicy,
+} from './billing-convergence-steps';
+import { type BillingWorld, MEMBER_ACCOUNT } from './billing-world';
+
+const APP_SERVER = 'server-a';
+
+type Settle = () => Promise<void>;
+
+const settlers = new WeakMap<Session, Settle>();
+
+async function pump(session: Session, ms: number): Promise<void> {
+  const scheduler = session.scheduler.underlying;
+  const settle = settlers.get(session) ?? (() => Promise.resolve());
+  const end = scheduler.clock.now() + Math.max(0, ms);
+  for (;;) {
+    await scheduler.runFor(0);
+    await settle();
+    const now = scheduler.clock.now();
+    const next = scheduler.nextDueAt();
+    if (next === null || next === undefined || next > end) break;
+    await scheduler.runFor(Math.max(0, next - now));
+  }
+  const left = end - scheduler.clock.now();
+  if (left > 0) await scheduler.runFor(left);
+}
+
+async function openDatabase(): Promise<SqlClient> {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  await reconcileSqliteSchema(
+    db,
+    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
+  );
+  return db;
+}
+
+function routesOf(world: {
+  readonly session: Session;
+  readonly db: SqlClient;
+  readonly notifications: NotificationGate;
+  readonly providers: HarnessBillingProviders;
+  readonly pushes: string[];
+}): Hono {
+  const billing = harnessMembershipBilling({
+    billing: world.providers,
+    net: createHarnessNet(),
+    from: APP_SERVER,
+    clock: world.session.ports.clock,
+  });
+  const routes = new BillingApp({
+    getSqlClient: () => world.db,
+    billing,
+    requireAuth: () =>
+      Promise.resolve({ accountId: MEMBER_ACCOUNT, deviceId: 'device' }),
+    createId: world.session.ports.createId,
+    clock: world.session.ports.clock,
+    log: createNoopLogger(),
+    notifyUser: (accountId) =>
+      world.notifications.notify(
+        HARNESS_NOTIFICATION_CHANNELS.serverPush,
+        (route) => {
+          if (route === 'configured') world.pushes.push(accountId);
+        }
+      ),
+  }).build();
+  return new Hono().route('/api', routes);
+}
+
+function observerOf(provider: HarnessBillingProvider): MembershipBilling {
+  return createStripeMembershipBilling({
+    provider: provider.id,
+    secretKey: provider.secretKey,
+    webhookSecret: provider.webhookSecret,
+    offer: provider.offer,
+    now: () => provider.now(),
+    transport: { origin: provider.origin, fetch: provider.fetch },
+  });
+}
+
+async function openBillingWorld(session: Session): Promise<BillingWorld> {
+  const db = await openDatabase();
+  const notifications = createNotificationGate({
+    timers: session.ports.timers,
+  });
+  const pushes: string[] = [];
+  const lifetime = { open: true };
+  const toApi = () => (input: RequestInfo | URL, init?: RequestInit) =>
+    lifetime.open
+      ? Promise.resolve(app.fetch(new Request(input, init)))
+      : Promise.resolve(new Response(null, { status: 503 }));
+  const providers = await openHarnessBillingProviders({
+    offer: PLUS_MEMBERSHIP_OFFER,
+    clock: session.ports.clock,
+    timers: session.ports.timers,
+    toApi,
+    notifications,
+  });
+  if (providers === null) throw new Error('billing world: no provider');
+  const app = routesOf({ session, db, notifications, providers, pushes });
+  const provider = providers.checkout();
+  settlers.set(session, () => providers.settled());
+  session.onDispose(async () => {
+    lifetime.open = false;
+    notifications.dispose();
+    await providers.dispose();
+    await db.disconnect();
+  });
+  return {
+    session,
+    db,
+    notifications,
+    providers,
+    provider,
+    observer: observerOf(provider),
+    app,
+    pushes,
+    answers: [],
+    paidSessions: [],
+  };
+}
+
+export const billingConvergenceSystem = defineSystem({
+  name: 'billing-convergence',
+  create: (session) => openBillingWorld(session),
+  runtimes: [
+    defineRuntime({
+      default: true,
+      name: 'virtual',
+      create: () =>
+        virtualTimeRuntime({
+          waitForIdle: (session) => pump(session, 0),
+          advanceTime: (session, ms) => pump(session, ms),
+        }),
+    }),
+  ],
+  actions: [
+    billingStep,
+    useNotificationPolicy,
+    providerRecovers,
+    appReconciles,
+  ],
+});
