@@ -98,7 +98,6 @@ test('reconnecting after the first Sokoban puzzle keeps Pack overview ahead of c
   expect(view.getByTestId('content-return-pack')).toBe(overview);
 });
 
-// regression: success-and-loading-states-bypass-state-components
 test('requested puzzles still arriving are the shared loading state, not caption text', () => {
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 757 }}>

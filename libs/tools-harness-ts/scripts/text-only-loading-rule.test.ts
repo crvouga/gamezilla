@@ -37,7 +37,6 @@ function diagnosedLines(source: string): number[] {
   }
 }
 
-// regression: success-and-loading-states-bypass-state-components
 test('a wait is never a line of caption text', () => {
   const lines = diagnosedLines(
     [
