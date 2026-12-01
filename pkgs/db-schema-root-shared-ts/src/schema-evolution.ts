@@ -164,12 +164,13 @@ function diffWarnings(prev: Snapshot, next: Snapshot): SchemaViolation[] {
   );
   for (const def of next.uniqueIndexes as readonly IndexDef[]) {
     if (prevUnique.has(indexKey(def, true))) continue;
+    if (!(def[0] in prev.tables)) continue;
     violations.push(
       retire(
         (def as readonly string[]).join(','),
         'unique-index-added',
-        `uniqueIndexes gained '${(def as readonly string[]).join(', ')}' — CREATE UNIQUE INDEX fails if existing rows already violate it`,
-        'warning'
+        `uniqueIndexes gained '${(def as readonly string[]).join(', ')}' on an existing table — existing rows and older application versions may violate it; introduce uniqueness with a new table`,
+        'fatal'
       )
     );
   }

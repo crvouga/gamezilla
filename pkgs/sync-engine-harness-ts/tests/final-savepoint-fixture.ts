@@ -46,8 +46,7 @@ export async function openFinalSavepoint(
   for (const schema of [syncEngineServerSchema, exampleAppSchema]) {
     if (raw instanceof SqlClientImplMockingbirdPostgres)
       await reconcilePostgresSchema(raw, schema, raw.dbScope);
-    else
-      await reconcileSqliteSchema(raw, schema, { ownership: 'declared-only' });
+    else await reconcileSqliteSchema(raw, schema);
   }
   const observed = observeFinalSavepointSql(raw);
   let id = 0;

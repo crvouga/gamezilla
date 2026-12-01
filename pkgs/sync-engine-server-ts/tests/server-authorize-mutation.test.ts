@@ -28,9 +28,7 @@ async function openHost(
 ) {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, syncEngineServerSchema);
   const ran: Array<{ readonly args: unknown; readonly env: MutationEnv }> = [];
   const ping = defineMutation<{ readonly n: number }>({
     name: 'ping',

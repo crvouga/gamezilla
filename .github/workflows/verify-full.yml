@@ -346,6 +346,10 @@ jobs:
       - name: Install pinned solver for model checks
         if: steps.browser.outputs.solver == 'true'
         run: mise install java http:apalache
+      - name: Install pinned toolchain for formal verification
+        if: steps.browser.outputs.formal == 'true'
+        working-directory: pkgs/db-schema-root-harness-ts
+        run: mise install --yes http:lean http:apalache java
       - name: Install renderer for browser tasks
         if: steps.browser.outputs.needed == 'true'
         timeout-minutes: 2

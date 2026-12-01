@@ -26,9 +26,7 @@ test('a live device checkpoint restores its actual database and rolls back a bad
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
-    await reconcileSqliteSchema(db, registerTables([PEOPLE]), {
-      ownership: 'declared-only',
-    });
+    await reconcileSqliteSchema(db, registerTables([PEOPLE]));
     await db.run(
       sql`INSERT INTO checkpoint_people (id, name) VALUES (${'alice'}, ${'Alice'})`
     );
@@ -77,9 +75,7 @@ test('a device checkpoint preserves its sixteen pending uploads', async () => {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
-    await reconcileSqliteSchema(db, registerTables([syncEngineMutations]), {
-      ownership: 'declared-only',
-    });
+    await reconcileSqliteSchema(db, registerTables([syncEngineMutations]));
     const ids = Array.from({ length: 16 }, (_, i) => `pending-${i}`);
     for (const [seq, id] of ids.entries()) {
       await db.run(sql`INSERT INTO sync_engine_mutations (id, client_id, seq, name, args)

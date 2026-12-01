@@ -40,14 +40,6 @@ const notesSlice = registerTables([
   }),
 ]);
 
-const profilesSlice = registerTables([
-  defineTable({
-    domain: 'profiles',
-    name: 'profiles',
-    columns: { handle: 'text' },
-  }),
-]);
-
 function addUnrelatedTables(db: Database, count: number): void {
   for (let i = 0; i < count; i++) {
     db.run(`CREATE TABLE other_${i} (id TEXT PRIMARY KEY, a TEXT, b TEXT)`);
@@ -64,11 +56,6 @@ function schemaSql(db: Database): unknown[] {
   return db
     .query(`SELECT type, name, sql FROM sqlite_master ORDER BY type, name`)
     .all();
-}
-
-function interruptRebuild(db: Database, table: string, ddl: string): void {
-  db.run(`ALTER TABLE ${table} RENAME TO _old_${table}`);
-  db.run(ddl);
 }
 
 describe('declared-only reconcile reads only what it owns', () => {
@@ -108,90 +95,5 @@ describe('declared-only reconcile reads only what it owns', () => {
     expect(rows(db, 'legacy-cache')).toEqual([{ k: 'a', v: 'kept' }]);
     expect(rows(db, 'notes')).toEqual([]);
     expect(rows(db, 'notes_tags')).toEqual([]);
-  });
-});
-
-describe('staged-rebuild recovery stays inside ownership', () => {
-  test('declared-only recovery leaves staging-shaped tables it does not own alone', async () => {
-    // regression: sqlite-recovery-renames-unowned-staging
-    const { db, client } = openSqlite();
-    db.run(`CREATE TABLE sessions (id TEXT PRIMARY KEY, who TEXT)`);
-    db.run(`INSERT INTO sessions VALUES ('live', 'current')`);
-    db.run(`CREATE TABLE _old_sessions (id TEXT PRIMARY KEY, who TEXT)`);
-    db.run(`INSERT INTO _old_sessions VALUES ('archived', 'previous')`);
-
-    await reconcileSqliteSchema(client, notesSlice);
-
-    expect(rows(db, 'sessions')).toEqual([{ id: 'live', who: 'current' }]);
-    expect(rows(db, '_old_sessions')).toEqual([
-      { id: 'archived', who: 'previous' },
-    ]);
-  });
-
-  test("each slice recovers its own interrupted rebuild, not another slice's", async () => {
-    // regression: sqlite-recovery-renames-unowned-staging
-    const { db, client } = openSqlite();
-    await reconcileSqliteSchema(client, notesSlice);
-    await reconcileSqliteSchema(client, profilesSlice);
-    db.run(`INSERT INTO notes (id, body) VALUES ('n1', 'milk')`);
-    db.run(`INSERT INTO profiles (id, handle) VALUES ('p1', 'ada')`);
-    interruptRebuild(
-      db,
-      'notes',
-      `CREATE TABLE notes (id TEXT PRIMARY KEY, body TEXT) STRICT`
-    );
-    interruptRebuild(
-      db,
-      'profiles',
-      `CREATE TABLE profiles (id TEXT PRIMARY KEY, handle TEXT) STRICT`
-    );
-
-    client.clear();
-    await reconcileSqliteSchema(client, notesSlice);
-
-    expect(rows(db, 'notes')).toMatchObject([{ id: 'n1', body: 'milk' }]);
-    expect(rows(db, 'profiles')).toEqual([]);
-    expect(rows(db, '_old_profiles')).toMatchObject([
-      { id: 'p1', handle: 'ada' },
-    ]);
-    expect(client.runCalls.filter((c) => c.sql.includes('profiles'))).toEqual(
-      []
-    );
-
-    await reconcileSqliteSchema(client, profilesSlice);
-
-    expect(rows(db, 'profiles')).toMatchObject([{ id: 'p1', handle: 'ada' }]);
-    expect(
-      db
-        .query(
-          `SELECT name FROM sqlite_master WHERE type = 'table' AND name GLOB '_old_*'`
-        )
-        .all()
-    ).toEqual([]);
-  });
-
-  test('whole-db still recovers every staging table and drops undeclared ones', async () => {
-    const { db, client } = openSqlite();
-    await reconcileSqliteSchema(client, notesSlice);
-    db.run(`INSERT INTO notes (id, body) VALUES ('n1', 'milk')`);
-    interruptRebuild(
-      db,
-      'notes',
-      `CREATE TABLE notes (id TEXT PRIMARY KEY, body TEXT) STRICT`
-    );
-    db.run(`CREATE TABLE scratch (id TEXT PRIMARY KEY)`);
-    db.run(`CREATE TABLE _old_scratch (id TEXT PRIMARY KEY)`);
-    addUnrelatedTables(db, 3);
-
-    await reconcileSqliteSchema(client, notesSlice, { ownership: 'whole-db' });
-
-    expect(rows(db, 'notes')).toMatchObject([{ id: 'n1', body: 'milk' }]);
-    expect(
-      db
-        .query(
-          `SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name`
-        )
-        .all()
-    ).toEqual([{ name: 'notes' }, { name: 'notes_tags' }]);
   });
 });

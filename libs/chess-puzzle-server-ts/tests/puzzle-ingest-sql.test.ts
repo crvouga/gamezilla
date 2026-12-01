@@ -34,9 +34,7 @@ let idSeq = 0;
 async function openDb(): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await reconcileSqliteSchema(db, registerTables([...GAME_PUZZLE_SUB.tables]), {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, registerTables([...GAME_PUZZLE_SUB.tables]));
   return db;
 }
 

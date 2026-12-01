@@ -6,7 +6,5 @@ import { entityStoreSchema } from './tables';
 export async function reconcileEntityStoreSqlite(
   client: SqlClient
 ): Promise<void> {
-  await reconcileSqliteSchema(client, entityStoreSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(client, entityStoreSchema);
 }

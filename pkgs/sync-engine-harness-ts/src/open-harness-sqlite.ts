@@ -19,12 +19,8 @@ export async function openHarnessSqliteServer(
   const base = new SqlClientImplBunSqlite(raw);
   await base.connect();
   const sqlClient = createSerialSqlClient(base);
-  await reconcileSqliteSchema(sqlClient, syncEngineServerSchema, {
-    ownership: 'declared-only',
-  });
-  await reconcileSqliteSchema(sqlClient, domain.domainSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(sqlClient, syncEngineServerSchema);
+  await reconcileSqliteSchema(sqlClient, domain.domainSchema);
   return {
     sqlClient,
     close: async () => {

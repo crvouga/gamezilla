@@ -36,9 +36,7 @@ export async function migrateToyKv(
     await client.run(raw('DROP TABLE IF EXISTS toy_kv'));
     state.expected.clear();
   }
-  await reconcileSqliteSchema(client, toyKvSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(client, toyKvSchema);
   await client.run(raw(`PRAGMA user_version = ${epoch * VERSION_STRIDE + 1}`));
   state.appliedEpoch = epoch;
 }

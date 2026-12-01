@@ -14,10 +14,7 @@ async function database() {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...GAME_PUZZLE_SUB.tables, ...PUZZLE_CATALOGUE_SUB.tables]),
-    {
-      ownership: 'declared-only',
-    }
+    registerTables([...GAME_PUZZLE_SUB.tables, ...PUZZLE_CATALOGUE_SUB.tables])
   );
   let id = 0;
   const wrapped = wrapMutationDb(db, {

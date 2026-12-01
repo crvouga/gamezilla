@@ -5297,6 +5297,28 @@
         "typescript": "catalog:",
       },
     },
+    "pkgs/db-schema-root-harness-ts": {
+      "name": "@pkgs/db-schema-root-harness-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/db-schema-postgres-shared-ts": "workspace:*",
+        "@pkgs/db-schema-root-shared-ts": "workspace:*",
+        "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
+        "@pkgs/harness-root-shared-ts": "workspace:*",
+        "@pkgs/os-server-ts": "workspace:*",
+        "@pkgs/property-shared-ts": "workspace:*",
+        "@pkgs/sql-client-root-shared-ts": "workspace:*",
+        "@pkgs/sql-client-sqlite-root-server-ts": "workspace:*",
+        "@pkgs/sql-root-shared-ts": "workspace:*",
+        "fast-check": "catalog:",
+      },
+      "devDependencies": {
+        "@pkgs/db-schema-postgres-server-ts": "workspace:*",
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "pkgs/db-schema-root-shared-ts": {
       "name": "@pkgs/db-schema-root-shared-ts",
       "version": "0.0.0",
@@ -9328,6 +9350,8 @@
     "@pkgs/db-schema-postgres-server-ts": ["@pkgs/db-schema-postgres-server-ts@workspace:pkgs/db-schema-postgres-server-ts"],
 
     "@pkgs/db-schema-postgres-shared-ts": ["@pkgs/db-schema-postgres-shared-ts@workspace:pkgs/db-schema-postgres-shared-ts"],
+
+    "@pkgs/db-schema-root-harness-ts": ["@pkgs/db-schema-root-harness-ts@workspace:pkgs/db-schema-root-harness-ts"],
 
     "@pkgs/db-schema-root-shared-ts": ["@pkgs/db-schema-root-shared-ts@workspace:pkgs/db-schema-root-shared-ts"],
 

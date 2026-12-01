@@ -1,16 +1,24 @@
-import type { ServerOperation } from '@pkgs/db-schema-root-shared-ts/operations';
+import { printBackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
+import type {
+  SealedPlan,
+  ServerOperation,
+} from '@pkgs/db-schema-root-shared-ts/operations';
 import { planServer } from '@pkgs/db-schema-root-shared-ts/plan-server';
-import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
+import { assertSealedPlan } from '@pkgs/db-schema-root-shared-ts/sealed-plan';
+import type {
+  IntrospectedCatalog,
+  ReadonlyDeclaredSchema,
+  Schema,
+} from '@pkgs/db-schema-root-shared-ts/types';
 import type {
   PostgresSqlClient,
   SqlClient,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { ident, raw } from '@pkgs/sql-root-shared-ts/sql';
 import {
-  advisoryLockSql,
-  advisoryUnlockSql,
   createSchemaSql,
   readPostgresCatalog,
+  reconcileLockSql,
 } from './catalog';
 import { emitServerOperation, isConcurrentlyUnsupportedError } from './emit';
 
@@ -28,20 +36,53 @@ export type PostgresDriver = {
 
 type IndexOp = Extract<
   ServerOperation,
-  { kind: 'create_index' | 'drop_index' }
+  { kind: 'create_index' | 'drop_invalid_index' }
 >;
 
-const TABLE_TX_KINDS = new Set<ServerOperation['kind']>([
-  'create_table',
-  'add_column',
-  'backfill',
-  'drop_not_null',
-  'widen_integer',
-  'drop_default',
-]);
+function isIndexOperation(op: ServerOperation): op is IndexOp {
+  return op.kind === 'create_index' || op.kind === 'drop_invalid_index';
+}
+
+function planFor(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog,
+  which: 'table' | 'index'
+): SealedPlan {
+  const plan = planServer(declared, catalog, { operations: which });
+  if (!plan.ok) {
+    const detail = plan.drift.map((d) => `${d.path}: ${d.message}`).join('\n');
+    throw new Error(`db-schema postgres reconcile drift:\n${detail}`);
+  }
+  return plan.plan;
+}
+
+async function runBatchedBackfill(
+  client: SqlClient,
+  op: Extract<ServerOperation, { kind: 'backfill' }>
+): Promise<void> {
+  const expression = raw(printBackfillExpression(op.expression, 'postgres'));
+  let cursor: string | null = null;
+  for (;;) {
+    const batch: readonly { id: string }[] =
+      cursor === null
+        ? await client.query<{ id: string }>(
+            sql`SELECT id FROM ${ident(op.table)} WHERE ${ident(op.column)} IS NULL ORDER BY id LIMIT ${BACKFILL_BATCH_ROWS}`
+          )
+        : await client.query<{ id: string }>(
+            sql`SELECT id FROM ${ident(op.table)} WHERE ${ident(op.column)} IS NULL AND id > ${cursor} ORDER BY id LIMIT ${BACKFILL_BATCH_ROWS}`
+          );
+    if (batch.length === 0) return;
+    const first = batch[0]!.id;
+    const last = batch[batch.length - 1]!.id;
+    await client.run(
+      sql`UPDATE ${ident(op.table)} SET ${ident(op.column)} = ${expression} WHERE id >= ${first} AND id <= ${last} AND ${ident(op.column)} IS NULL`
+    );
+    cursor = last;
+  }
+}
 
 async function runIndexOp(
-  client: PostgresSqlClient,
+  client: SqlClient,
   op: IndexOp,
   concurrently: boolean
 ): Promise<void> {
@@ -57,29 +98,34 @@ async function runIndexOp(
   }
 }
 
-async function runBatchedBackfill(
-  client: SqlClient,
-  table: string,
-  column: string,
-  expression: string
+export async function executeTablePlan(
+  tx: SqlClient,
+  plan: SealedPlan
 ): Promise<void> {
-  let cursor: string | null = null;
-  for (;;) {
-    const batch: readonly { id: string }[] =
-      cursor === null
-        ? await client.query<{ id: string }>(
-            sql`SELECT id FROM ${ident(table)} WHERE ${ident(column)} IS NULL ORDER BY id LIMIT ${BACKFILL_BATCH_ROWS}`
-          )
-        : await client.query<{ id: string }>(
-            sql`SELECT id FROM ${ident(table)} WHERE ${ident(column)} IS NULL AND id > ${cursor} ORDER BY id LIMIT ${BACKFILL_BATCH_ROWS}`
-          );
-    if (batch.length === 0) return;
-    const first = batch[0]!.id;
-    const last = batch[batch.length - 1]!.id;
-    await client.run(
-      sql`UPDATE ${ident(table)} SET ${ident(column)} = ${raw(expression)} WHERE id >= ${first} AND id <= ${last} AND ${ident(column)} IS NULL`
-    );
-    cursor = last;
+  assertSealedPlan(plan, 'postgres');
+  for (const op of plan.operations) {
+    if (isIndexOperation(op)) {
+      throw new Error(`db-schema refused plan: ${op.kind} outside index phase`);
+    }
+    if (op.kind === 'backfill') {
+      await runBatchedBackfill(tx, op);
+      continue;
+    }
+    await tx.run(emitServerOperation(op, { concurrently: false }));
+  }
+}
+
+export async function executeIndexPlan(
+  client: SqlClient,
+  plan: SealedPlan,
+  concurrently: boolean
+): Promise<void> {
+  assertSealedPlan(plan, 'postgres');
+  for (const op of plan.operations) {
+    if (!isIndexOperation(op)) {
+      throw new Error(`db-schema refused plan: ${op.kind} in index phase`);
+    }
+    await runIndexOp(client, op, concurrently);
   }
 }
 
@@ -91,72 +137,32 @@ export function postgres(
   const skipAdvisoryLock = options?.skipAdvisoryLock ?? false;
   const alreadyInTransaction = options?.alreadyInTransaction ?? false;
   const indexPhase = options?.indexPhase ?? 'inline';
-  const planSelection =
-    indexPhase === 'only' ? 'index' : indexPhase === 'skip' ? 'table' : 'all';
+  const declared = schema._declared;
+
+  const tablePhase = async (tx: SqlClient): Promise<void> => {
+    if (!skipAdvisoryLock) await tx.run(reconcileLockSql());
+    await tx.run(createSchemaSql(client.dbScope.schema));
+    const catalog = await readPostgresCatalog(
+      { query: (q) => tx.query(q), dbScope: client.dbScope },
+      declared
+    );
+    const plan = planFor(declared, catalog, 'table');
+    await executeTablePlan(tx, plan);
+  };
+
+  const indexesPhase = async (): Promise<void> => {
+    const catalog = await readPostgresCatalog(client, declared);
+    const plan = planFor(declared, catalog, 'index');
+    await executeIndexPlan(client, plan, !alreadyInTransaction);
+  };
 
   return {
     async reconcile(): Promise<void> {
-      const schemaName = client.dbScope.schema;
-      const declared = schema._declared;
-
-      if (!skipAdvisoryLock) {
-        await client.query(advisoryLockSql());
+      if (indexPhase !== 'only') {
+        if (alreadyInTransaction) await tablePhase(client);
+        else await client.transaction(tablePhase);
       }
-      try {
-        await client.run(createSchemaSql(schemaName));
-
-        const catalog = await readPostgresCatalog(client, declared);
-        const plan = planServer(declared, catalog, {
-          operations: planSelection,
-        });
-        if (!plan.ok) {
-          const detail = plan.drift
-            .map((d) => `${d.path}: ${d.message}`)
-            .join('\n');
-          throw new Error(`db-schema postgres reconcile drift:\n${detail}`);
-        }
-
-        const tableOps = plan.operations.filter((o) =>
-          TABLE_TX_KINDS.has(o.kind)
-        );
-        const indexOps = plan.operations.filter(
-          (o): o is IndexOp =>
-            o.kind === 'create_index' || o.kind === 'drop_index'
-        );
-
-        if (tableOps.length > 0) {
-          const runTableOps = async (tx: SqlClient): Promise<void> => {
-            for (const op of tableOps) {
-              if (op.kind === 'backfill') {
-                await runBatchedBackfill(
-                  tx,
-                  op.table,
-                  op.column,
-                  op.expression
-                );
-                continue;
-              }
-              await tx.run(emitServerOperation(op, { concurrently: false }));
-            }
-          };
-          if (alreadyInTransaction) {
-            await runTableOps(client);
-          } else {
-            await client.transaction(async (tx) => {
-              await runTableOps(tx);
-            });
-          }
-        }
-
-        const concurrently = !alreadyInTransaction;
-        for (const op of indexOps) {
-          await runIndexOp(client, op, concurrently);
-        }
-      } finally {
-        if (!skipAdvisoryLock) {
-          await client.query(advisoryUnlockSql());
-        }
-      }
+      if (indexPhase !== 'skip') await indexesPhase();
     },
   };
 }

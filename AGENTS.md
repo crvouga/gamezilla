@@ -442,6 +442,16 @@ test:max`: sidecars from `@pkgs/postgres-mockingbird-server-ts` and
   `reconcilePostgresSchema` / `reconcileSqliteSchema`. There is no migration
   class. Root `db:migrate` runs `libs/runtime-server-ts/scripts/migrate-cli.ts`. Seed
   data stays on `@pkgs/db-migrate-shared-ts` seeders.
+- **Reconciliation is closed and verified.** `@pkgs/db-schema-*` plans over a
+  fixed set of non-destructive operations and a driver executes only a sealed
+  plan (`sealPlan` / `assertSealedPlan`); there is no force flag, raw SQL entry
+  point, table rebuild or drop. Evidence, proofs, bounds and unverified items:
+  [`pkgs/db-schema-root-harness-ts/README.md`](pkgs/db-schema-root-harness-ts/README.md),
+  mapped in its `formal/assurance-case.json`. A new operation or engine needs the
+  Lean case, the conformance vectors, the assurance entry and a negative test in
+  the same change; `tests/repository-guards.test.ts` fails on schema-changing SQL
+  outside the approved emitters and `tests/assurance-case.test.ts` on missing
+  evidence. Never weaken them.
 - Tables are `defineTable` only — domain tables in a sub's
   `shared/schema/` (exported via `public/schema.ts`, registered in
   `@libs/runtime/root/app-schema`), framework tables (sync-engine, outbox, kv,

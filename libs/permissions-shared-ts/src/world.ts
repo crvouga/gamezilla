@@ -41,9 +41,7 @@ export async function openConformanceDb(
 ): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await reconcileSqliteSchema(db, registerTables(uniqueTables(tables)), {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, registerTables(uniqueTables(tables)));
   return db;
 }
 

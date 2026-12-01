@@ -1,0 +1,4 @@
+{
+  "summary": "A unique index could be added to a table that already held rows and was in use by older application versions, which may violate it. Uniqueness is now created only together with its table and refused otherwise.",
+  "regressionTest": "pkgs/db-schema-root-shared-ts/tests/planner.test.ts"
+}

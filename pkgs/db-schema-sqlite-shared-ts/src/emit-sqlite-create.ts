@@ -3,7 +3,6 @@ import type {
   IntrospectedCatalog,
   Schema,
 } from '@pkgs/db-schema-root-shared-ts/types';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { emitClientOperation } from './emit';
 
 export function emitSqliteCreateStatements(schema: Schema): readonly string[] {
@@ -12,22 +11,10 @@ export function emitSqliteCreateStatements(schema: Schema): readonly string[] {
     indexes: [],
     allTableNames: new Set(),
   };
-  const plan = planClient(schema._declared, emptyCatalog, {
-    ownership: 'declared-only',
-  });
+  const plan = planClient(schema._declared, emptyCatalog);
   if (!plan.ok) {
     const detail = plan.drift.map((d) => `${d.path}: ${d.message}`).join('\n');
     throw new Error(`emitSqliteCreateStatements drift:\n${detail}`);
   }
-  const out: string[] = [];
-  for (const op of plan.operations) {
-    for (const stmt of emitClientOperation(op, schema._declared)) {
-      out.push(sqlToText(stmt));
-    }
-  }
-  return out;
-}
-
-function sqlToText(stmt: Sql<unknown>): string {
-  return stmt.sql;
+  return plan.operations.map((op) => emitClientOperation(op).sql);
 }
