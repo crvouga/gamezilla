@@ -267,3 +267,67 @@ test('re-running a promotion that is already live still converges the schedule',
   expect(w.posts).toHaveLength(0);
   expect(w.puts).toEqual([[{ cron: '* * * * *' }]]);
 });
+
+// regression: promote-read-timeout-fails-release
+test('a transient timeout reading production or comparing commits does not fail the release', async () => {
+  const w = world({ relation: 'ahead' });
+  let readFailures = 1;
+  let relationFailures = 2;
+  const waits: number[] = [];
+  const ports: PromotePorts = {
+    ...w.ports,
+    call: async (method, path, body) => {
+      if (method === 'GET' && readFailures > 0) {
+        readFailures -= 1;
+        throw new DOMException('timeout', 'TimeoutError');
+      }
+      return w.ports.call(method, path, body);
+    },
+    relation: async (live, candidate) => {
+      if (relationFailures > 0) {
+        relationFailures -= 1;
+        throw new DOMException('timeout', 'TimeoutError');
+      }
+      return w.ports.relation(live, candidate);
+    },
+    sleep: async (ms) => {
+      waits.push(ms);
+    },
+  };
+  const outcome = await promote(ports, REQUEST);
+  expect(outcome).toEqual({ kind: 'promoted', from: OLD_VERSION });
+  expect(w.posts).toHaveLength(1);
+  expect(waits).toEqual([500, 500, 1000]);
+});
+
+test('reads that keep failing still fail the promotion without switching traffic', async () => {
+  const w = world({ relation: 'ahead' });
+  let attempts = 0;
+  const ports: PromotePorts = {
+    ...w.ports,
+    relation: async () => {
+      attempts += 1;
+      throw new DOMException('timeout', 'TimeoutError');
+    },
+  };
+  await expect(promote(ports, REQUEST)).rejects.toThrow('timeout');
+  expect(attempts).toBe(3);
+  expect(w.posts).toHaveLength(0);
+});
+
+test('the traffic switch is never retried', async () => {
+  const w = world({ relation: 'ahead' });
+  let posts = 0;
+  const ports: PromotePorts = {
+    ...w.ports,
+    call: async (method, path, body) => {
+      if (method === 'POST') {
+        posts += 1;
+        throw new DOMException('timeout', 'TimeoutError');
+      }
+      return w.ports.call(method, path, body);
+    },
+  };
+  await expect(promote(ports, REQUEST)).rejects.toThrow('timeout');
+  expect(posts).toBe(1);
+});

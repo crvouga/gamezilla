@@ -7465,6 +7465,7 @@
       "devDependencies": {
         "@pkgs/fs-server-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-web-client-ts": "workspace:*",
+        "@pkgs/vite-workspace-resolver-server-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "typescript": "catalog:",
