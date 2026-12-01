@@ -1,0 +1,108 @@
+import { endpointOwners } from './numberlink-path-validation';
+import {
+  type Cell,
+  cellKey,
+  inBounds,
+  type NumberlinkAction,
+  type NumberlinkDefinition,
+  type NumberlinkPath,
+  type NumberlinkState,
+  sameCell,
+} from './numberlink-types';
+
+export type DrawingOutcome =
+  | 'unchanged'
+  | 'extended'
+  | 'backtracked'
+  | 'blocked';
+
+export type DrawingMove = {
+  readonly drawing: NumberlinkAction;
+  readonly outcome: DrawingOutcome;
+};
+
+function adjacent(a: Cell, b: Cell): boolean {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+}
+
+export function startNumberlinkDrawing(
+  definition: NumberlinkDefinition,
+  state: NumberlinkState,
+  at: Cell
+): NumberlinkAction | null {
+  const endpointPair = definition.pairs.find((pair) =>
+    pair.endpoints.some((endpoint) => sameCell(endpoint, at))
+  );
+  if (endpointPair !== undefined)
+    return { pairId: endpointPair.id, cells: [at] };
+  const owner = state.paths.find((path) =>
+    path.cells.some((cell) => sameCell(cell, at))
+  );
+  if (owner === undefined) return null;
+  const index = owner.cells.findIndex((cell) => sameCell(cell, at));
+  return { pairId: owner.pairId, cells: owner.cells.slice(0, index + 1) };
+}
+
+export function drawingReachedMatch(
+  definition: NumberlinkDefinition,
+  drawing: NumberlinkAction
+): boolean {
+  const last = drawing.cells.at(-1);
+  const pair = definition.pairs.find((entry) => entry.id === drawing.pairId);
+  return (
+    last !== undefined &&
+    drawing.cells.length > 1 &&
+    pair?.endpoints.some((endpoint) => sameCell(endpoint, last)) === true
+  );
+}
+
+export function extendNumberlinkDrawing(
+  definition: NumberlinkDefinition,
+  drawing: NumberlinkAction,
+  to: Cell
+): DrawingMove {
+  const unchanged: DrawingMove = { drawing, outcome: 'unchanged' };
+  const last = drawing.cells.at(-1);
+  if (last === undefined || !inBounds(definition, to) || sameCell(last, to))
+    return unchanged;
+  const visited = drawing.cells.findIndex((cell) => sameCell(cell, to));
+  if (visited >= 0)
+    return {
+      drawing: { ...drawing, cells: drawing.cells.slice(0, visited + 1) },
+      outcome: 'backtracked',
+    };
+  if (!adjacent(last, to)) return unchanged;
+  const owner = endpointOwners(definition).get(cellKey(to));
+  if (owner !== undefined && owner !== drawing.pairId)
+    return { drawing, outcome: 'blocked' };
+  if (drawingReachedMatch(definition, drawing)) return unchanged;
+  return {
+    drawing: { ...drawing, cells: [...drawing.cells, to] },
+    outcome: 'extended',
+  };
+}
+
+function sharedPrefix(a: readonly Cell[], b: readonly Cell[]): number {
+  let length = 0;
+  while (
+    length < a.length &&
+    length < b.length &&
+    sameCell(a[length]!, b[length]!)
+  )
+    length++;
+  return length;
+}
+
+export function severedTails(
+  before: NumberlinkState,
+  after: NumberlinkState
+): readonly NumberlinkPath[] {
+  return before.paths.flatMap((path): readonly NumberlinkPath[] => {
+    const next = after.paths.find((entry) => entry.pairId === path.pairId);
+    const kept = sharedPrefix(path.cells, next?.cells ?? []);
+    if (kept >= path.cells.length) return [];
+    return [
+      { pairId: path.pairId, cells: path.cells.slice(Math.max(kept - 1, 0)) },
+    ];
+  });
+}

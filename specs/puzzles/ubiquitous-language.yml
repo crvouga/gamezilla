@@ -112,7 +112,10 @@ terms:
     forms: [attempts, saved attempt, saved attempts]
     published: true
   - term: start a puzzle
-    definition: Begin an attempt at an available edition, independently or through a pack.
+    definition: >-
+      Begin an attempt at an available edition, independently or through a
+      pack. Starting again resumes the unfinished attempt, or begins a fresh
+      one when the latest attempt is complete.
     forms: [starts the puzzle, starts a puzzle, started the puzzle]
   - term: resume
     definition: Return to a saved attempt at its kept position and edition, even after closing the app or a later publication.

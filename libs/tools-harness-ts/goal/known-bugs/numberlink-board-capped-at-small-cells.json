@@ -1,0 +1,4 @@
+{
+  "summary": "The Numberlink board stopped growing at 80px a cell, so a phone in landscape or a wide screen showed a small board in a big box. It now fills the width and height its container gives it, with square cells, centred.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/path-grid-input.contract.test.tsx"
+}

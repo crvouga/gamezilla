@@ -40,19 +40,30 @@ The publisher describes joining matching numbers without crossing, filling the b
 | --- | --- | --- |
 | Find the matching endpoint | Keep the same legible label at both endpoints after a path covers them. Several publishers keep digits visible on connected paths. | Use `DenseBoardHalfDrawn`, where all twenty pairs share the same blue hue. Assert that each pair exposes two endpoints with its own label. Capture both themes at phone width with a path joined. |
 | Trace and correct one path | Give the loose end a distinct shape. Keep saved paths visually distinct from the active stroke when adjacent routes turn. Flow Free’s loose end gives the player a precise cell to look for. | In `RecoverWithPointer`, capture the active tip before cancellation and the board afterward. Assert that the loose end disappears, the previously saved route stays intact, and a new attempt can start. Use `DenseBoardHalfDrawn` to compare adjacent same-color routes. |
-| Recognize completion without color | Put a written result near the grid. Distinguish a connected pair from a solved puzzle. Connect Numbers shows pair count and coverage separately, while ConnectLine names the win. | In `CompleteWithKeyboard`, assert that the final connection announces completion once. Include two fixtures with the same uncovered cells and all pairs connected. Assert a win for endpoint-only coverage and an unfinished result for full-board coverage. |
+| Recognize completion without color | Show a written result. Distinguish a connected pair from a solved puzzle. Connect Numbers shows pair count and coverage separately, while ConnectLine names the win. The screen shell owns both the counts and the completion result, so the board itself carries no text. | In `CompleteWithKeyboard`, assert that every endpoint reads connected. Include two fixtures with the same uncovered cells and all pairs connected. Assert a win for endpoint-only coverage and an unfinished result for full-board coverage. |
 
 These are proposed checks for the hosted stories. The coverage fixtures follow the two completion rules in the [Numberlink spec](../../../specs/numberlink/complete-and-edit.feature). Existing story entry points are in the [player stories](../src/numberlink-player.stories.tsx).
+
+## Flow Free's board, as shown in the catalog screenshot
+
+The [Flow Free level 4 screenshot](../../../docs/competitor-ui-catalog/flow-free-play-puzzle-1.png) shows an empty 8 × 8 board. The grid runs edge to edge across the phone's width. Its figures (flows, moves, best, pipe) sit in one fixed row above the grid, and the screenshot carries no instruction text. A still image shows no gesture behavior. The decisions below about cutting, leaving the board and backtracking follow the publisher's written rules and our own choices, not observed timing.
 
 ## Decisions for this board
 
 - Keep digits or words visible at both ends. Assign the cable stitch by pair order so adjacent pairs can share a hue and still have different route markings. The six stitch patterns repeat on large boards, so the endpoint labels carry the full pair identity.
 - Keep the hollow loose-end ring during correction. On pickup, the two matching terminals compress briefly and gain an outline. The ring disappears once the route joins its matching terminal. Reduced motion keeps the outline and terminal fill.
 - Magnify the puzzle inside its own frame. Numberlink is turn-based and each path stays provisional until release. A second finger discards that provisional path and takes over the board view. Saved paths stay in place. Two fingers can pan; at magnification one pointer can pan from empty space or continue a route from its loose end.
+- Drawing through another pair's path cuts it back to the part still attached to the endpoint it started from, as the publisher of Connect Numbers describes. This is specified in [draw paths](../../../specs/numberlink/draw-paths.feature). Another pair's endpoint still stops a stroke, and a stroke that stops against it stays valid.
+- Nothing is saved until release. While a finger drags, the board previews the stroke and shows each cut pipe's retracting part as a dotted ghost. One release is one action and one undo step. Backtracking over the stroke shortens it, reaching the matching endpoint stops it, and starting on any cell of a saved path resumes it from that cell.
+- Leaving the board does not cancel a stroke. The pointer stays captured and its position is clamped to the nearest edge cell, so only release saves it. Fast drags are walked cell by cell, and a pointer grazing a cell border stays in its cell until it is clearly inside the next one. Escape or a second finger discards the stroke.
+- The player adds no text around the board: no progress line, hint, instruction, error or solved notice. A refused step flashes the cell itself, which changes no layout. The shell shows the counts and the completion result.
+- The board fills the width and height its container gives it with square cells, centred, and a one-finger drag never scrolls the page.
 - Retain the two existing completion conditions. The comparison suggests keeping both pair count and coverage available. Changes to the surrounding results and controls belong to the stage.
 
 
 ## Verification record
+
+The records below predate the 2026-12-01 input change: leaving the board no longer cancels a stroke, and the surrounding text is gone. The current behavior is checked by the Numberlink input harness and the hosted `CutThroughWithPointer` and `RecoverWithPointer` stories.
 
 On 2026-11-25, the hosted DrawPaths recovery cases passed at 390 × 844 and 1440 × 1024. The captures show a shortened path and a joined pair. The separate 20 × 20 phone run exhausted its 30-second budget on the tenth route, so that revision has no final dense-board phone timing. Board-only screenshots, clips and timing notes (PR #577, comment 7159437003)
 

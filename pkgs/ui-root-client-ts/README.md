@@ -345,7 +345,10 @@ glyph contrast threshold against the canvas. They identify
 game pieces, never application actions. Labels identify every endpoint;
 unfinished paths are dashed and connected endpoints have a double outline.
 The consumer supplies rules, accessible cell names and callbacks. The surface
-owns pointer capture, crossed-cell sampling and stable keyboard cell buttons.
+owns pointer capture that survives leaving the board (samples clamp to the
+nearest edge cell), crossed-cell sampling, ghosted retracting lines, a cell
+flash for refused steps and stable keyboard cell buttons. It fills the box its
+container gives it with square cells.
 Its explorer example shows every color, connected and unfinished paths, and
 disabled controls; the UI harness checks input and focus contracts.
 
