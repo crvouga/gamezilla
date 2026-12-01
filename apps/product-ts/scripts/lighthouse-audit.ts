@@ -1,0 +1,229 @@
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { extname, join, normalize, resolve, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { findChrome } from '@pkgs/ui-testing-bun-webview-server-ts/test-browser';
+
+const CATEGORIES = [
+  'performance',
+  'accessibility',
+  'best-practices',
+  'seo',
+] as const;
+
+const FLOOR = 90;
+
+const MIME: Readonly<Record<string, string>> = {
+  '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.txt': 'text/plain; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.webmanifest': 'application/manifest+json',
+  '.webp': 'image/webp',
+};
+
+const ROBOTS = 'User-agent: *\nAllow: /\n';
+
+function contentType(path: string): string {
+  return MIME[extname(path)] ?? 'application/octet-stream';
+}
+
+function acceptsGzip(request: IncomingMessage): boolean {
+  return String(request.headers['accept-encoding'] ?? '').includes('gzip');
+}
+
+function compressible(type: string): boolean {
+  return (
+    type.startsWith('text/') ||
+    type.includes('javascript') ||
+    type.includes('json') ||
+    type.includes('xml') ||
+    type.includes('wasm')
+  );
+}
+
+function send(
+  response: ServerResponse,
+  status: number,
+  body: string | Buffer,
+  type: string,
+  extra: Readonly<Record<string, string>> = {}
+): void {
+  response.writeHead(status, {
+    'content-type': type,
+    'cross-origin-opener-policy': 'same-origin',
+    'cross-origin-embedder-policy': 'require-corp',
+    ...extra,
+  });
+  response.end(body);
+}
+
+function sendFile(
+  request: IncomingMessage,
+  response: ServerResponse,
+  file: string
+): void {
+  const type = contentType(file);
+  const body = readFileSync(file);
+  const hashed = file.includes(`${sep}assets${sep}`);
+  const headers: Record<string, string> = {
+    'cache-control': hashed
+      ? 'public, max-age=31536000, immutable'
+      : 'no-store',
+  };
+  if (compressible(type) && acceptsGzip(request)) {
+    headers['content-encoding'] = 'gzip';
+    headers['vary'] = 'accept-encoding';
+    send(response, 200, gzipSync(body), type, headers);
+    return;
+  }
+  send(response, 200, body, type, headers);
+}
+
+export function startDistServer(dist: string): Promise<{
+  readonly url: string;
+  readonly close: () => Promise<void>;
+}> {
+  const root = resolve(dist);
+  const server = createServer((request, response) => {
+    const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
+    if (path === '/robots.txt') {
+      send(response, 200, ROBOTS, 'text/plain; charset=utf-8');
+      return;
+    }
+    const relative = normalize(decodeURIComponent(path)).replace(
+      /^(\.\.(\/|\\|$))+/,
+      ''
+    );
+    const file = join(root, relative === '' ? 'index.html' : relative);
+    const inside = (candidate: string): boolean =>
+      candidate === root || candidate.startsWith(`${root}${sep}`);
+    const target =
+      inside(file) && existsSync(file) && statSync(file).isFile()
+        ? file
+        : join(root, 'index.html');
+    if (!inside(target) || !existsSync(target)) {
+      send(response, 404, 'missing', 'text/plain; charset=utf-8');
+      return;
+    }
+    sendFile(request, response, target);
+  });
+  return new Promise((ready, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      if (address === null || typeof address === 'string') {
+        reject(new Error('dist server has no port'));
+        return;
+      }
+      ready({
+        url: `http://127.0.0.1:${String(address.port)}/`,
+        close: () =>
+          new Promise((done, fail) => {
+            server.close((error) => (error ? fail(error) : done()));
+          }),
+      });
+    });
+  });
+}
+
+type LighthouseReport = {
+  readonly categories?: Readonly<
+    Record<string, { readonly score?: number | null }>
+  >;
+};
+
+export function categoryScores(
+  report: LighthouseReport
+): Record<(typeof CATEGORIES)[number], number> {
+  const scores = {} as Record<(typeof CATEGORIES)[number], number>;
+  for (const category of CATEGORIES) {
+    const score = report.categories?.[category]?.score;
+    if (typeof score !== 'number')
+      throw new Error(`Lighthouse report has no ${category} score`);
+    scores[category] = Math.round(score * 100);
+  }
+  return scores;
+}
+
+export function lighthouseFailures(
+  scores: Readonly<Record<string, number>>,
+  floor = FLOOR
+): readonly string[] {
+  return CATEGORIES.filter((category) => (scores[category] ?? 0) < floor).map(
+    (category) => `${category} ${String(scores[category])} is below ${String(floor)}`
+  );
+}
+
+function chromePath(): string {
+  const explicit = process.env['BUN_CHROME_PATH'];
+  if (explicit !== undefined && explicit !== '') return explicit;
+  const found = findChrome();
+  if (found !== null) return found;
+  const testing = process.env['CHROME_FOR_TESTING'];
+  if (testing !== undefined && testing !== '') return testing;
+  throw new Error(
+    'Lighthouse needs Chrome. Set BUN_CHROME_PATH or install chrome-for-testing.'
+  );
+}
+
+async function runLighthouse(url: string, out: string): Promise<void> {
+  const chrome = chromePath();
+  const args = [
+    url,
+    '--quiet',
+    '--chrome-flags=--headless=new --no-sandbox --disable-gpu',
+    `--output-path=${out}`,
+    '--output=json',
+    '--only-categories=performance,accessibility,best-practices,seo',
+    '--form-factor=mobile',
+    '--screenEmulation.mobile',
+    '--preset=perf',
+  ];
+  await new Promise<void>((ready, reject) => {
+    const child = spawn('npx', ['--yes', 'lighthouse@12.8.2', ...args], {
+      stdio: 'inherit',
+      env: { ...process.env, CHROME_PATH: chrome },
+    });
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      if (code === 0) ready();
+      else reject(new Error(`lighthouse exited ${String(code)}`));
+    });
+  });
+}
+
+export async function auditDist(dist: string): Promise<{
+  readonly scores: Record<(typeof CATEGORIES)[number], number>;
+  readonly failures: readonly string[];
+}> {
+  const site = await startDistServer(dist);
+  const out = join(dist, 'lighthouse.json');
+  try {
+    await runLighthouse(site.url, out);
+  } finally {
+    await site.close();
+  }
+  const scores = categoryScores(
+    JSON.parse(readFileSync(out, 'utf8')) as LighthouseReport
+  );
+  return { scores, failures: lighthouseFailures(scores) };
+}
+
+if (import.meta.main) {
+  const dist = resolve(import.meta.dirname, '../dist');
+  const result = await auditDist(dist);
+  for (const [category, score] of Object.entries(result.scores)) {
+    console.log(`${category} ${String(score)}`);
+  }
+  if (result.failures.length > 0) {
+    console.error(result.failures.join('\n'));
+    process.exit(1);
+  }
+}

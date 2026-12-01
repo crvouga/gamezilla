@@ -127,8 +127,8 @@
 .appBarLive {
   display: flex;
   justify-content: flex-end;
+  flex: 0 1 auto;
   min-width: 0;
-  padding-block-start: var(--ui-space-md);
 }
 
 .appBarAccount {
@@ -272,15 +272,32 @@
   color: var(--ui-color-text-secondary);
 }
 
+.livePill[data-placement="bar"] {
+  min-height: var(--ui-control-size-sm);
+}
+.livePill[data-placement="bar"] .pillExpand {
+  display: none;
+}
+.livePill[data-placement="bar"] .pillTitle {
+  min-width: var(--ui-space-2xl);
+}
+
 .livePill[data-placement="dock"] {
-  align-self: flex-end;
+  position: absolute;
+  inset-inline-end: var(--ui-space-sm);
+  bottom: calc(100% + var(--ui-space-xs));
   justify-content: flex-start;
+  max-width: calc(100% - var(--ui-space-lg));
+  background-color: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+  box-shadow: var(--ui-elev-bar);
 }
 .livePill[data-placement="dock"] .pillExpand {
   margin-inline-start: auto;
 }
 
 .tabBarDock {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-sm);

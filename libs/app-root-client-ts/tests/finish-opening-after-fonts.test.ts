@@ -6,8 +6,9 @@ const flush = async () => {
 };
 
 // regression: startup-font-handoff-shift
-test('an already-resolved fonts.ready does not reveal before explicit faces load', async () => {
-  const held = Promise.withResolvers<FontFace[]>();
+test('an already-resolved fonts.ready does not reveal before the body face loads', async () => {
+  const body = Promise.withResolvers<FontFace[]>();
+  const display = Promise.withResolvers<FontFace[]>();
   const requested: string[] = [];
   let revealed = false;
   const stop = finishOpeningAfterFonts({
@@ -15,7 +16,7 @@ test('an already-resolved fonts.ready does not reveal before explicit faces load
       ready: Promise.resolve(document.fonts),
       load: (font) => {
         requested.push(font);
-        return held.promise;
+        return font.includes('Fredoka') ? display.promise : body.promise;
       },
     },
     finish: () => {
@@ -28,9 +29,10 @@ test('an already-resolved fonts.ready does not reveal before explicit faces load
     new Set(['400', '600', '700'])
   );
   expect(requested.some((font) => font.includes('Fredoka'))).toBe(true);
-  held.resolve([]);
+  body.resolve([]);
   await flush();
   expect(revealed).toBe(true);
+  display.resolve([]);
   stop?.();
 });
 

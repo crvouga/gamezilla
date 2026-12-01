@@ -71,7 +71,10 @@ export const SelectSearch: Story = {
   },
 };
 
-/** The running space stays above the phone navigation, with a separate hit area. */
+/**
+ * The running space floats above the phone navigation without taking room in
+ * the layout, so the bar and the page above it stay where they were.
+ */
 export const LiveSpace: Story = {
   render: (args) => (
     <AppTabBarView
@@ -87,4 +90,11 @@ export const LiveSpace: Story = {
       }
     />
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pill = await canvas.findByRole('button', {
+      name: 'Return to Chess, your turn',
+    });
+    await expect(getComputedStyle(pill).position).toBe('absolute');
+  },
 };

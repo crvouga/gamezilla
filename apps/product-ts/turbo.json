@@ -313,6 +313,13 @@
       "persistent": true,
       "cache": false
     },
+    "lighthouse": {
+      "dependsOn": ["build"],
+      "inputs": ["scripts/lighthouse-audit.ts", "dist/**"],
+      "outputs": ["dist/lighthouse.json"],
+      "cache": false,
+      "outputLogs": "full"
+    },
     "verify:worker-retirement": {
       "dependsOn": ["@apps/product-ts#build"],
       "inputs": ["scripts/verify-worker-retirement.ts", "public/sw.js"],

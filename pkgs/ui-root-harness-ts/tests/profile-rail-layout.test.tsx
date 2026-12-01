@@ -45,12 +45,12 @@ function ruleIn(css: string, query: string, selector: string): string {
 }
 
 const DESKTOP = '(min-width: 56rem)';
-const TABLET = '(min-width: 40rem) and (max-width: 55.99rem)';
+const WIDE_CARD = '(min-width: 40rem)';
+const HERO = '.profile[data-rail="true"] > .profileAside > .identity';
 
 // regression: profile-desktop-ragged-columns
-// regression: profile-header-band-mostly-empty
 // regression: profile-desktop-l-shaped-gap
-test('a desktop profile with a rail is an identity header over a flexible main column and a rail wide enough for one-line captions', () => {
+test('a desktop profile with a rail is an identity card over a flexible main column and a rail wide enough for one-line captions', () => {
   const css = readFileSync(LAYOUTS_CSS, 'utf8');
   const grid = ruleIn(css, DESKTOP, '  .profile[data-rail="true"]');
   expect(grid).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) 23rem;/);
@@ -58,28 +58,18 @@ test('a desktop profile with a rail is an identity header over a flexible main c
   expect(
     ruleIn(css, DESKTOP, '  .profile[data-rail="true"] > .profileAside')
   ).toMatch(/grid-column:\s*1 \/ -1;/);
-  const header = ruleIn(
-    css,
-    DESKTOP,
-    '  .profile[data-rail="true"] > .profileAside > .identity'
-  );
-  expect(header).toMatch(/flex-direction:\s*row;/);
-  expect(header).toMatch(/border:\s*0;/);
-  expect(header).toMatch(/background:\s*transparent;/);
-  expect(header).toMatch(/padding:\s*0;/);
-  const words = ruleIn(
-    css,
-    DESKTOP,
-    '  .profile[data-rail="true"] > .profileAside > .identity > .identityText'
-  );
-  expect(words).toMatch(/flex:\s*0 1 auto;/);
-  expect(
-    ruleIn(
-      css,
-      TABLET,
-      '  .profile[data-rail="true"] > .profileAside > .identity'
-    )
-  ).toMatch(/flex-direction:\s*row;/);
+});
+
+// regression: profile-header-band-mostly-empty
+test('the identity is one framed card with a banner, on every size, and a row of picture, words and actions where it is wide enough', () => {
+  const css = readFileSync(LAYOUTS_CSS, 'utf8');
+  const card = rule(css, HERO);
+  expect(card).toMatch(/border:\s*1px solid var\(--ui-color-border\);/);
+  expect(card).toMatch(/border-radius:\s*var\(--ui-radius-card\);/);
+  expect(card).toMatch(/overflow:\s*hidden;/);
+  expect(rule(css, `${HERO}::before`)).toMatch(/background-image:/);
+  const wide = ruleIn(css, WIDE_CARD, `  ${HERO}`);
+  expect(wide).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\) auto;/);
 });
 
 test('a profile with a rail draws its identity apart from the picture and the rail after the main sections', () => {
@@ -108,10 +98,5 @@ test('on desktop the identity spans the columns under it', () => {
     '  .profile[data-rail="true"] > .profileAside'
   );
   expect(aside).toMatch(/grid-column:\s*1 \/ -1;/);
-  const body = ruleIn(
-    css,
-    DESKTOP,
-    '  .profile[data-rail="true"] > .profileAside > .identity'
-  );
-  expect(body).not.toContain('fit-content');
+  expect(rule(css, HERO)).not.toContain('fit-content');
 });

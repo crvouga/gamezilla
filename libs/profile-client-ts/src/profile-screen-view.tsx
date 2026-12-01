@@ -3,15 +3,15 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SettingsArt, ThemeArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
 import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
@@ -111,7 +111,8 @@ function StandInNoticeView(props: { readonly alias: string }): JSX.Element {
   );
 }
 
-const AVATAR_SIZE = 64;
+const COMPACT_AVATAR_SIZE = 64;
+const WIDE_AVATAR_SIZE = 96;
 
 function useJoinedLabel(joinedAt: () => string | null): () => string | null {
   const { i18n } = useLingui();
@@ -161,12 +162,14 @@ function ProfileFacts(props: {
 }
 
 /**
- * The player's identity and shortcuts lead into their stats, recent matches
- * and friends' live rooms. Opponent standings and social destinations share
- * the desktop rail and follow the match record on smaller screens.
+ * The player's identity card (picture, name, facts and shortcuts) leads into
+ * their stats, recent matches and friends' live rooms. Opponent standings and
+ * social destinations share the desktop rail and follow the match record on
+ * smaller screens.
  */
 export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
   const { t } = useLingui();
+  const layout = useLayoutMode();
   return (
     <ProfileScreenLayout
       screenId="profile"
@@ -176,7 +179,7 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
           <DeviceAvatar
             avatarConfig={props.identity?.avatarConfig ?? null}
             seedFallback={props.identity?.profileId ?? 'pending'}
-            size={AVATAR_SIZE}
+            size={layout() === 'wide' ? WIDE_AVATAR_SIZE : COMPACT_AVATAR_SIZE}
             vividBackdrop={false}
           />
         </ProfileAvatarFigure>
@@ -205,15 +208,24 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
         </>
       }
       identityActions={
-        <Button
-          title={t`Edit profile`}
-          intent="neutral"
-          variant="outline"
-          size="sm"
-          icon={SquarePenIcon}
-          onClick={() => props.onEditProfile()}
-          dataSet={{ testid: Handles.profileEdit }}
-        />
+        <StackHorizontal wrap gap="sm">
+          <Button
+            title={t`Edit profile`}
+            intent="neutral"
+            variant="outline"
+            icon={SquarePenIcon}
+            onClick={() => props.onEditProfile()}
+            dataSet={{ testid: Handles.profileEdit }}
+          />
+          <Button
+            title={t`Change avatar`}
+            dataSet={{ testid: 'profile-change-avatar' }}
+            icon={ThemeArt}
+            intent="neutral"
+            variant="ghost"
+            onClick={props.onChangeAvatar}
+          />
+        </StackHorizontal>
       }
       rail={
         <>
@@ -231,21 +243,6 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
         </>
       }
     >
-      <StackVertical gap="sm">
-        <H2 size="navigationTitle">
-          <Trans>Quick actions</Trans>
-        </H2>
-        <StackHorizontal wrap gap="sm">
-          <Button
-            title={t`Change avatar`}
-            dataSet={{ testid: 'profile-change-avatar' }}
-            icon={ThemeArt}
-            intent="neutral"
-            variant="outline"
-            onClick={props.onChangeAvatar}
-          />
-        </StackHorizontal>
-      </StackVertical>
       {props.matchActivity}
       {props.friendsPlaying}
     </ProfileScreenLayout>

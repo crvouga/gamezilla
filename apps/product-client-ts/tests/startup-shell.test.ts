@@ -37,8 +37,10 @@ test('the opening document draws nothing the app could move, and keeps the app h
   );
   const shell = doc.querySelector('[data-startup-shell]');
   expect(shell).not.toBeNull();
-  expect(shell?.children).toHaveLength(0);
-  expect(shell?.textContent?.trim()).toBe('');
+  expect(shell?.children).toHaveLength(1);
+  expect(shell?.querySelector('h1.startup-shell-name')?.textContent).toBe(
+    '%BRAND_NAME%'
+  );
   expect(doc.querySelectorAll('body script:not([type="module"])')).toHaveLength(
     0
   );
