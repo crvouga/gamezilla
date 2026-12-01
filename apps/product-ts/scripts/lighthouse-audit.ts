@@ -193,6 +193,8 @@ type LighthouseItem = {
   readonly group?: string;
   readonly groupLabel?: string;
   readonly wastedBytes?: number;
+  readonly description?: string;
+  readonly sourceLocation?: { readonly url?: string; readonly line?: number };
 };
 
 const METRIC_AUDITS = [
@@ -207,6 +209,7 @@ const METRIC_AUDITS = [
 const DIAGNOSTIC_LIMIT = 12;
 const REQUEST_LIMIT = 150;
 const COST_LIMIT = 10;
+const BUSY_WINDOW_MS = 1_000;
 
 type Audits = Readonly<Record<string, LighthouseAudit>>;
 
@@ -245,6 +248,31 @@ function mainThreadLines(audits: Audits): readonly string[] {
     .sort((a, b) => (b.duration ?? 0) - (a.duration ?? 0))
     .slice(0, COST_LIMIT * 2)
     .map(mainThreadLine);
+}
+
+function busyLines(audits: Audits): readonly string[] {
+  const busy = new Map<number, number>();
+  for (const task of audits['main-thread-tasks']?.details?.items ?? []) {
+    const start = task.startTime ?? 0;
+    if (start < 0) continue;
+    const window = Math.floor(start / BUSY_WINDOW_MS);
+    busy.set(window, (busy.get(window) ?? 0) + (task.duration ?? 0));
+  }
+  return [...busy]
+    .sort(([a], [b]) => a - b)
+    .map(
+      ([window, ms]) =>
+        `busy ${String(window)}-${String(window + 1)} s ${String(Math.round(ms))} ms`
+    );
+}
+
+function consoleLines(audits: Audits): readonly string[] {
+  return (audits['errors-in-console']?.details?.items ?? [])
+    .slice(0, COST_LIMIT)
+    .map(
+      (item) =>
+        `console ${shortUrl(item.sourceLocation?.url)}:${String(item.sourceLocation?.line ?? 0)} ${(item.description ?? '').slice(0, 160)}`
+    );
 }
 
 function recordLines(audits: Audits, id: string): readonly string[] {
@@ -376,6 +404,8 @@ export function performanceDiagnostics(
     ...recordLines(audits, 'metrics'),
     ...recordLines(audits, 'diagnostics'),
     ...mainThreadLines(audits),
+    ...busyLines(audits),
+    ...consoleLines(audits),
     ...requestLines(audits),
   ];
 }
