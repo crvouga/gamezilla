@@ -1,4 +1,5 @@
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
+import type { GameActionItem } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type {
@@ -7,7 +8,6 @@ import type {
   GameFrameBoardSession,
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { GameActionItem } from '@pkgs/ui-root-client-ts/game-action-bar';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,

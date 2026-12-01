@@ -5,11 +5,11 @@ import {
   BattleshipTargetHeader,
   BattleshipTargetLayout,
   BattleshipWholeBoard,
-} from '@pkgs/ui-root-client-ts/battleship-target-layout';
+} from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
 import {
   CellGridBoard,
   type CellGridCell,
-} from '@pkgs/ui-root-client-ts/cell-grid-board';
+} from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';

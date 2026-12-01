@@ -2,31 +2,16 @@ import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { Badge } from '../badge/index';
+import { SquareStackIcon } from '../icons';
 import { PreviewThumbnail } from '../preview-thumbnail/index';
-import { TileBoard } from '../tile-board/index';
 import { PreviewCard, PreviewCardGrid } from './index';
-
-const TILES = [
-  ...['solid', 'solid', 'solid', 'solid'],
-  ...['solid', 'open', 'open', 'solid'],
-  ...['solid', 'open', 'open', 'solid'],
-  ...['solid', 'solid', 'solid', 'solid'],
-].map((terrain, index) => ({
-  terrain: terrain as 'solid' | 'open',
-  marked: index === 6,
-  label: `Tile ${index + 1}`,
-}));
 
 function Board(props: { id: string }): JSX.Element {
   return (
-    <TileBoard
-      label="A small board"
-      testId={`example-card-board-${props.id}`}
-      columns={4}
-      rows={4}
-      tiles={TILES}
-      pieces={[{ id: 'walker', column: 1, row: 2, glyph: '☻', tone: 'actor' }]}
-      disabled
+    <SquareStackIcon
+      size={64}
+      color="icon"
+      data-testid={`example-card-board-${props.id}`}
     />
   );
 }

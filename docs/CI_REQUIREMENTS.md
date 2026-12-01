@@ -85,7 +85,7 @@ Every job requests `runs-on: ubuntu-24.04` (a standard GitHub-hosted Ubuntu imag
 
 PR shard packing budgets 90 seconds for work outside the verify step. Across 84 successful shards in Verify PR runs 45725646755, 45727933258, 45728804638, 45729186538 and 45732080361, the five per-run medians ranged from 90 to 103.5 seconds. Measure job start to completion minus the verify step duration. Queue wait is measured separately, from job creation to start. The repository variable `VERIFY_SHARD_SETUP_SECONDS` overrides the packing estimate when runner setup changes.
 
-Setup installs everything else from `mise.toml`, Chrome for Testing included (`http:chrome-for-testing`), and never installs the laptop-only coding-agent tools (`MISE_DISABLE_TOOLS`). The Chrome sandbox's AppArmor knob is opened with the hosted image's passwordless `sudo`. The visual-quality model (351 MB, too large for the remote cache) downloads in every job that judges UI quality, because no runner keeps a disk between jobs.
+Setup installs everything else from `mise.toml`, Chrome for Testing included (`http:chrome-for-testing`), and never installs the laptop-only coding-agent tools (`MISE_DISABLE_TOOLS`). The Chrome sandbox's AppArmor knob is opened with the hosted image's passwordless `sudo`.
 
 Checks that need another host are not run in CI, and are listed here so a change never brings them back silently:
 

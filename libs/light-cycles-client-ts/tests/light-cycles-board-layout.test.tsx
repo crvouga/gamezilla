@@ -6,8 +6,8 @@ import { lightCyclesConfig } from '@libs/light-cycles-shared-ts/light-cycles-con
 import { lightCyclesPositionCodec } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import { initialLightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { GameSeatSwatch } from '@pkgs/ui-root-client-ts/game-seat-swatch';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
 
@@ -130,7 +130,7 @@ test("phone: the pad is the arrow keys' T and the riders' heads are drawn larger
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../../pkgs/ui-root-client-ts/src/direction-pad/direction-pad.module.css'
+      '../../../pkgs/game-board-ui-client-ts/src/direction-pad/direction-pad.module.css'
     ),
     'utf8'
   );
@@ -148,7 +148,7 @@ test('the arena has one frame: its walls, flush with the column', () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../../pkgs/ui-root-client-ts/src/trail-arena/trail-arena.module.css'
+      '../../../pkgs/game-ui-client-ts/src/trail-arena-parts/trail-arena.module.css'
     ),
     'utf8'
   );
@@ -174,7 +174,7 @@ test("a trail paint's swatch matches its rider's trail token", () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../../pkgs/ui-root-client-ts/src/trail-arena/trail-arena.module.css'
+      '../../../pkgs/game-ui-client-ts/src/trail-arena-parts/trail-arena.module.css'
     ),
     'utf8'
   );

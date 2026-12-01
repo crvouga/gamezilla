@@ -1,14 +1,14 @@
 import { WORD_TILES_SEATS } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
 import { t } from '@lingui/core/macro';
+import type { WordTileBoardCell } from '@pkgs/game-board-ui-client-ts/word-tile-board';
+import {
+  WordTileBlankContext,
+  WordTileLetterChoices,
+} from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import type { WordTileBoardCell } from '@pkgs/ui-root-client-ts/word-tile-board';
-import {
-  WordTileBlankContext,
-  WordTileLetterChoices,
-} from '@pkgs/ui-root-client-ts/word-tile-workbench';
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
 import type { WordTilesPreview } from './word-tiles-preview';

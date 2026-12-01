@@ -1,5 +1,5 @@
-import { CellGridBoard } from '@pkgs/ui-root-client-ts/cell-grid-board';
-import { GameChoiceGrid } from '@pkgs/ui-root-client-ts/game-choice-grid';
+import { CellGridBoard } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
+import { GameChoiceGrid } from '@pkgs/game-ui-client-ts/game-choice-grid';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { expect, userEvent, within } from 'storybook/test';

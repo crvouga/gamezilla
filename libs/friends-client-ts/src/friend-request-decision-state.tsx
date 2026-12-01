@@ -1,6 +1,6 @@
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
-import { createHeldValue } from '@pkgs/ui-root-client-ts/held-value';
+import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import type { JSX } from '@solidjs/web';
 import {
   createContext,

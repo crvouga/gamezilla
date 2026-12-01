@@ -1,14 +1,14 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
+import { GameResultOverlay } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
-import { FixedGameSession } from '@pkgs/ui-root-client-ts/game-session-layout';
-import { GameResultOverlay } from '@pkgs/ui-root-client-ts/game-stage-overlay';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { Text } from '@pkgs/ui-root-client-ts/text';

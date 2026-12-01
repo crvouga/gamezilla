@@ -2,6 +2,7 @@ import {
   type PackPuzzleProgress,
   packProgress,
 } from '@libs/game-puzzle-shared-ts/pack-progress';
+import { PuzzleGrid } from '@pkgs/game-board-ui-client-ts/puzzle-grid';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
@@ -9,7 +10,6 @@ import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { PuzzleGrid } from '@pkgs/ui-root-client-ts/puzzle-grid';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';

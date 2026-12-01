@@ -6,6 +6,10 @@ import {
   type PongState,
 } from '@libs/pong-shared-ts/pong-state';
 import { t } from '@lingui/core/macro';
+import {
+  type CourtSide,
+  PaddleCourt,
+} from '@pkgs/game-board-ui-client-ts/paddle-court';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { GameFrameSeat } from '@pkgs/turn-game-shared-ts/game-frame';
 import type {
@@ -19,10 +23,6 @@ import {
 import { useOptionalRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { useHoverCapable } from '@pkgs/ui-root-client-ts/media-query';
-import {
-  type CourtSide,
-  PaddleCourt,
-} from '@pkgs/ui-root-client-ts/paddle-court';
 import { RangeControl } from '@pkgs/ui-root-client-ts/range-control';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';

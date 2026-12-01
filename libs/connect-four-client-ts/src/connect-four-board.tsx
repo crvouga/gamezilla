@@ -5,7 +5,7 @@ import {
   ROWS,
 } from '@libs/connect-four-shared-ts/connect-four';
 import { t } from '@lingui/core/macro';
-import { DiscDropBoard } from '@pkgs/ui-root-client-ts/disc-drop-board';
+import { DiscDropBoard } from '@pkgs/game-board-ui-client-ts/disc-drop-board';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 

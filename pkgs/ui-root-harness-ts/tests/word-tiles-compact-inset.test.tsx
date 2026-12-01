@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
 import { cleanup, screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
 

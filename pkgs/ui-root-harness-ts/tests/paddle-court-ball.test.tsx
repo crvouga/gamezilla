@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { PaddleCourt } from '@pkgs/ui-root-client-ts/paddle-court';
+import { PaddleCourt } from '@pkgs/game-board-ui-client-ts/paddle-court';
 import { mustQuery, renderUi } from './render';
 
 // regression: pong-ball-drawn-size-breaks-court-reads

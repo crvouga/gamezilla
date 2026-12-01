@@ -17,7 +17,7 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type {
   SpaceRole,
   SpacePerson as SpaceShellPerson,
-} from '@pkgs/ui-root-client-ts/space-types';
+} from '@pkgs/space-ui-client-ts/space-types';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';

@@ -1,7 +1,7 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { SpaceShell } from '@pkgs/space-ui-client-ts/space-shell';
 import { useSetAppFrameHeader } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import { SpaceShell } from '@pkgs/ui-root-client-ts/space-shell';
 import type { JSX } from '@solidjs/web';
 import { Loading, Show } from 'solid-js';
 import { SpaceScreenNotice, useSpaceScreenChrome } from './space-screen-chrome';

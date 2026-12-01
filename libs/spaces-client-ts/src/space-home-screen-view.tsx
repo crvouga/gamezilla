@@ -2,13 +2,13 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import {
   GAME_TILE_MOTIFS,
   type GameTileMotif,
-} from '@pkgs/ui-root-client-ts/game-tile';
+} from '@pkgs/game-ui-client-ts/game-tile';
 import {
   SpaceLauncher,
   type SpaceLauncherGame,
-} from '@pkgs/ui-root-client-ts/space-launcher';
-import { SpaceStageTemplate } from '@pkgs/ui-root-client-ts/space-stage-template';
-import type { SpacePerson } from '@pkgs/ui-root-client-ts/space-types';
+} from '@pkgs/space-ui-client-ts/space-launcher';
+import { SpaceStageTemplate } from '@pkgs/space-ui-client-ts/space-stage-template';
+import type { SpacePerson } from '@pkgs/space-ui-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 import { SpaceOffer } from './space-offer-context';

@@ -1,7 +1,7 @@
 # Connect Four board review
 
 This run covers the production Connect Four presentation and
-`pkgs/ui-root-client-ts/src/disc-drop-board`. Product behavior remains defined in
+`pkgs/game-board-ui-client-ts/src/disc-drop-board`. Product behavior remains defined in
 [`specs/connect-four`](../../specs/connect-four/); automated UI evidence follows
 [the Storybook workflow](../../pkgs/ui-root-harness-ts/README.md#agent-workflow).
 

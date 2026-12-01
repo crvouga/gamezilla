@@ -13,6 +13,7 @@
     "ci:spec-ownership": "bun run scripts/verify-spec-ownership.ts",
     "ci:specs": "bun run scripts/verify-specs.ts",
     "ci:syncpack": "cd ../.. && syncpack lint --dependency-types prod,dev",
+    "ci:technology-footprint": "bun run scripts/verify-technology-footprint.ts",
     "ci:workspace-lifecycle": "bun run scripts/sync-workspace-lifecycle.ts --check",
     "configure:brand": "bun run scripts/generate-brand-artifacts.ts",
     "configure:brand-policy": "bun run scripts/verify-brand-policy.ts",

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { PaddleCourt } from '@pkgs/ui-root-client-ts/paddle-court';
+import { PaddleCourt } from '@pkgs/game-board-ui-client-ts/paddle-court';
 import { cleanup } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import { renderUi } from './render';

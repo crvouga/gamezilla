@@ -16,7 +16,7 @@ import { useMultiplayerPlaces } from '@libs/game-matchmaking-client-ts/use-multi
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';

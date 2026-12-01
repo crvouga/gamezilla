@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
+import type { CellGridCell } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import type { GameFrameAction } from '@pkgs/turn-game-shared-ts/game-frame';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import type { CellGridCell } from '@pkgs/ui-root-client-ts/cell-grid-board';
 import type { FocusTarget } from '@pkgs/ui-root-client-ts/focus';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
