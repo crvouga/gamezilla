@@ -5,6 +5,17 @@ import type { GamePositionRules } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 
 const FIND_AN_OPPONENT = Handles.gameChoice('multiplayer');
+const SPACE_STAGE_WAIT_MS = 5_000;
+
+async function awaitSpaceStage(driver: Driver): Promise<void> {
+  const loading = driver.get(Handles.spaceLoading);
+  if (!(await loading.isVisible())) return;
+  try {
+    await loading.wait('hidden', { timeoutMs: SPACE_STAGE_WAIT_MS });
+  } catch {
+    return;
+  }
+}
 
 export async function openMultiplayer(
   driver: Driver,
@@ -12,6 +23,7 @@ export async function openMultiplayer(
   random: () => number,
   preferred: readonly string[] = []
 ): Promise<void> {
+  await awaitSpaceStage(driver);
   if (await driver.get(FIND_AN_OPPONENT).isVisible()) {
     await driver.get(FIND_AN_OPPONENT).tap();
     return;

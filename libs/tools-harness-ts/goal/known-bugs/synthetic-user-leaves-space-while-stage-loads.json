@@ -1,0 +1,4 @@
+{
+  "summary": "Since a space's stage waits for its room to answer before showing the game menu, a Synthetic User that checked for the menu without waiting found none, abandoned the space it had just opened and opened another, so a long-waiting user ended spaces instead of answering a person from one. Wait for the space's loading stage to clear before looking for the menu.",
+  "regressionTest": "libs/synthetic-population-harness-ts/tests/long-wait-answers-person.test.ts"
+}

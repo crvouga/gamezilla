@@ -13,6 +13,7 @@ import { DEFAULT_SYNTHETIC_POPULATION_CONFIG } from '@libs/synthetic-population-
 import { openHarness } from './open-synthetic-population-harness';
 
 // regression: synthetic-user-room-session-not-renewed
+// regression: synthetic-user-leaves-space-while-stage-loads
 test('a Synthetic User that has waited in its space for longer than its Worker Lease answers a person from that space', async () => {
   await using run = await openHarness({ mode: 'fast' });
   await run.apply(givenSyntheticGameChoice, 'Cedar');
