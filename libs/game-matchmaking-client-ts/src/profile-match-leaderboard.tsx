@@ -1,18 +1,20 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { matchLeaderboard } from '@libs/game-matchmaking-shared-ts/profile-match-queries';
-import { useCan } from '@libs/permissions-client-ts/use-can';
+import { useDecisionRead } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { AccountAutomationBadge } from '@libs/profile-client-ts/account-automation-badge';
 import { useProfileColumn } from '@libs/profile-client-ts/use-profile-column';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import type { JSX } from '@solidjs/web';
-import { createMemo, Show } from 'solid-js';
+import { createMemo, Match, Show, Switch } from 'solid-js';
 import {
   type MatchLeaderboardState,
   ProfileMatchLeaderboardView,
 } from './profile-match-leaderboard-view';
-import { matchRegion } from './profile-match-region';
+import { MatchLeaderboardSectionPlaceholder } from './profile-match-placeholders';
 import { useProfileMatchGame } from './use-profile-match-game';
 import { useShownName } from './use-shown-name';
 
@@ -22,7 +24,10 @@ function Opponent(props: { readonly person: string }): JSX.Element {
   return (
     <>
       {name()}{' '}
-      <Show when={!kind.isLoading()}>
+      <Show
+        when={!kind.isLoading()}
+        fallback={<AbsentWhilePending reason="trailing" />}
+      >
         <AccountAutomationBadge
           profileId={props.person}
           isBot={kind.value() === 'synthetic'}
@@ -42,7 +47,7 @@ export function SyncedMatchLeaderboard(props: {
   const describeGame = useProfileMatchGame();
   const state = createMemo(
     (): MatchLeaderboardState =>
-      matchRegion(board(), (result) => ({
+      queryRegion(board(), (result) => ({
         entries: result.overall.entries,
         games: result.games.map((game) => ({
           id: game.id,
@@ -63,11 +68,16 @@ export function SyncedMatchLeaderboard(props: {
 
 /** Only the matched games the current person can see contribute to their board. */
 export function ProfileMatchLeaderboard(): JSX.Element {
-  const allowed = useCan(PERMISSION.matchmakingView);
+  const permission = useDecisionRead(PERMISSION.matchmakingView);
   const myId = useMyId();
   return (
-    <Show when={allowed() && myId() !== ''}>
-      <SyncedMatchLeaderboard userId={myId()} />
-    </Show>
+    <Switch>
+      <Match when={permission.isLoading()}>
+        <MatchLeaderboardSectionPlaceholder />
+      </Match>
+      <Match when={permission.decision().allowed && myId() !== ''}>
+        <SyncedMatchLeaderboard userId={myId()} />
+      </Match>
+    </Switch>
   );
 }

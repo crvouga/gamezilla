@@ -48,6 +48,7 @@ function recordingHost(): {
     showsPuzzleAnswers: false,
     open: async () => undefined,
     openAndChooseSettings: unused,
+    reopenEachScreen: unused,
     openPeer: async () => undefined,
     peerDevice: {
       spaceLink: unused,

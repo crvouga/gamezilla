@@ -1,0 +1,4 @@
+{
+  "summary": "On reload the Profile screen painted without its Match stats and Recent match activity cards and with the leaderboard card empty while the local database was read, then every section popped in and moved the page. The reading state now draws both cards at their final structure, and the permission wait draws the same placeholders.",
+  "regressionTest": "libs/game-matchmaking-client-ts/tests/profile-match-activity-view.test.tsx"
+}

@@ -27,7 +27,10 @@ export function FindOpponentOffer(props: {
     return hosts() ? 'seek' : 'watch';
   };
   return (
-    <Show when={!isLoading()}>
+    <Show
+      when={!isLoading()}
+      fallback={<Text variant="inherit">{props.children}</Text>}
+    >
       <Text
         variant="inherit"
         testId={FIND_OPPONENT_OFFER}

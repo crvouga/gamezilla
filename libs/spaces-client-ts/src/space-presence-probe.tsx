@@ -1,4 +1,5 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { SpacePresenceMarkers } from './space-presence-markers';
@@ -21,7 +22,10 @@ function OpenSpacePresenceMarkers(props: {
   const presence = useOpenSpacePresence(() => props.spaceId);
   const myId = useMyId();
   return (
-    <Show when={!presence.isLoading()}>
+    <Show
+      when={!presence.isLoading()}
+      fallback={<AbsentWhilePending reason="invisible" />}
+    >
       <SpacePresenceMarkers
         activity={presence.ownActivity()}
         people={presence.people().map((person) => person.id)}

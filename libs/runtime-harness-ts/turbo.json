@@ -67,6 +67,7 @@
     "src": {
       "dependsOn": [
         "@libs/account-privacy-harness-ts#src",
+        "@libs/app-root-client-ts#src",
         "@libs/app-root-shared-ts#src",
         "@libs/battleship-harness-ts#src",
         "@libs/billing-harness-ts#src",
@@ -90,6 +91,7 @@
         "@libs/search-harness-ts#src",
         "@libs/sokoban-harness-ts#src",
         "@libs/spaces-harness-ts#src",
+        "@libs/sub-client-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@pkgs/chess-board-core-shared-ts#src",
         "@pkgs/gherkin-shared-ts#src",
