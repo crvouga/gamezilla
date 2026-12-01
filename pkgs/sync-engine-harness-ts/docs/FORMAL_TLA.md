@@ -55,7 +55,7 @@ mutation eventually has a client-held outcome or was forgotten) and
 | `protocol-liveness-mutant-nofairness` | same, no fairness | Must fail: shows the liveness result is not vacuous |
 | `protocol-mutant-*` | minimal | Each removes one safety mechanism and must violate the named property |
 | `protocol-witness-*` | minimal | Reachability witnesses (rejection, forgotten work, unknown outcome occur), so invariants are not satisfied by never reaching those states |
-| `protocol-nightly-*` | larger (2 clients and 2 mutations, 3 faults, version changes) | Run by `formal-nightly` in the nightly coverage suite |
+| `protocol-nightly-*` | larger (2 mutations per client, 3 faults, watermark with message loss) | Run by `formal-nightly` in the nightly coverage suite |
 
 Mutants: age-based verdict expiry (`ttl`) and dropping verdicts without a
 per-client sequence guard (`naivewatermark`) both re-apply a mutation
@@ -81,6 +81,8 @@ upserting over a tombstone (`NoResurrection`).
    modelled as `forgotten`.
 
 ## Limitations
+
+- Two clients with version changes, deploys and revocation together, and liveness for two clients, were tried and did not finish within the nightly limits (25 minutes, 3 GB); they are not claimed. Interference between clients is checked with loss and another writer only.
 
 - One data cell and at most two clients, two mutations each: interactions
   between rows, query scopes and authorization are not modelled.

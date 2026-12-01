@@ -248,27 +248,6 @@
   ],
   "nightly": [
     {
-      "id": "nightly-safety-two-clients-deploy",
-      "config": "protocol-nightly-safety.cfg",
-      "kind": "safety",
-      "properties": [
-        "TypeOK",
-        "NoSilentLoss",
-        "AtMostOnceEffect",
-        "NoResurrection",
-        "NoPhantomConfirmation",
-        "UnknownOnlyAfterRestore",
-        "VerdictStability",
-        "DuplicateHarmless",
-        "PendingDurable",
-        "NoStaleRegression",
-        "FailClosedVersion",
-        "AuthExpiryPreservesWork",
-        "StorageFullRefusal"
-      ],
-      "expect": "pass"
-    },
-    {
       "id": "nightly-watermark-three-mutations",
       "config": "protocol-nightly-watermark.cfg",
       "kind": "safety",
@@ -334,13 +313,6 @@
     {
       "id": "nightly-liveness-batches",
       "config": "protocol-nightly-liveness.cfg",
-      "kind": "liveness",
-      "properties": ["TypeOK", "LiveResolved", "LiveConverged"],
-      "expect": "pass"
-    },
-    {
-      "id": "nightly-liveness-two-clients",
-      "config": "protocol-nightly-liveness-clients.cfg",
       "kind": "liveness",
       "properties": ["TypeOK", "LiveResolved", "LiveConverged"],
       "expect": "pass"
