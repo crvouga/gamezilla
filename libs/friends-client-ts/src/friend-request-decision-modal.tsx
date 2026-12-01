@@ -213,7 +213,7 @@ export function FriendRequestDecisionModal(
       <ModalBody>
         <StackVertical align="center" gap="sm">
           <Show when={profile().userId.length > 0}>
-            <FriendProfileAvatar profile={profile()} size={64} />
+            <FriendProfileAvatar profile={profile()} size="lg" />
           </Show>
           <P variant="bodyBold" align="center">
             {title()}

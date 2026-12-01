@@ -109,7 +109,7 @@ test('on a phone the picture is small, beside the name, not a hero', () => {
     '[data-component="ProfileIdentity"] [data-component="Avatar"]'
   ) as HTMLElement | null;
   expect(avatar).not.toBeNull();
-  expect(avatar?.style.width).toBe('64px');
+  expect(avatar?.style.width).toBe('56px');
 });
 
 test('on a desktop the picture is large, overlapping the identity banner', () => {

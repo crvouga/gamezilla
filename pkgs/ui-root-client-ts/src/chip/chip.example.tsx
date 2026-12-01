@@ -49,8 +49,8 @@ export default function ChipExample(): JSX.Element {
         </div>
 
         <div class="box flex-row flex-wrap gap-2">
-          <Chip label="5 min" startIcon={<ClockIcon size={16} />} />
-          <Chip label="10 min" selected startIcon={<ClockIcon size={16} />} />
+          <Chip label="5 min" startIcon={<ClockIcon size="sm" />} />
+          <Chip label="10 min" selected startIcon={<ClockIcon size="sm" />} />
         </div>
       </div>
     </ExampleRoot>

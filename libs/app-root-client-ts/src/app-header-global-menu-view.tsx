@@ -1,6 +1,7 @@
 import type { GlobalMenuIdentity } from '@libs/app-env-client-ts/global-menu-identity-context';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import {
   SettingsIcon,
@@ -18,9 +19,9 @@ import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo } from 'solid-js';
 
-const CONNECTIVITY_DOT_SIZE = 14;
-const TRIGGER_AVATAR_SIZE = 32;
-const HEADER_AVATAR_SIZE = 40;
+const CONNECTIVITY_DOT_SIZE = 'lg';
+const TRIGGER_AVATAR_SIZE = 'sm';
+const HEADER_AVATAR_SIZE = 'md';
 
 import { useConnectivityStatusLabel } from './connection-copy';
 
@@ -88,11 +89,16 @@ function useGlobalMenuActions(
   ]);
 }
 
-function DefaultAccountFace(props: { readonly size: number }): JSX.Element {
+function DefaultAccountFace(props: {
+  readonly size: AvatarSizeName;
+}): JSX.Element {
   return <Avatar size={props.size} you />;
 }
 
-function accountFace(identity: GlobalMenuIdentity, size: number): JSX.Element {
+function accountFace(
+  identity: GlobalMenuIdentity,
+  size: AvatarSizeName
+): JSX.Element {
   const render = identity.avatar;
   if (render === null) return <DefaultAccountFace size={size} />;
   return render(size);

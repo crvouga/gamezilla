@@ -62,7 +62,7 @@ describe('Image', () => {
         src="/board.png"
         alt="The board after move 32"
         ratio="4:3"
-        radius="card"
+        shape="card"
         size="md"
         testId="pic"
       />

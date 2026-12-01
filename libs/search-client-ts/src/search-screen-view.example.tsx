@@ -65,7 +65,7 @@ function StoryRelationPill(props: { readonly username: string }): JSX.Element {
       </Match>
       <Match when={relation() === 'friends'}>
         <StackHorizontal align="center" gap="xs">
-          <CheckIcon size={16} color="success" />
+          <CheckIcon size="sm" tone="success" />
           <Text variant="label" tone="success">
             Friends
           </Text>
@@ -106,7 +106,7 @@ export function StoryUserRow(props: {
         avatarConfig={parseAvatarConfig(props.user.avatarConfig)}
         seedFallback={props.user.userId}
         name={props.user.username}
-        size={44}
+        size="md"
       />
       <StackVertical grow shrink gap="xs">
         <Show
@@ -152,7 +152,7 @@ function StoryRequesterRow(props: {
           avatarConfig={parseAvatarConfig(props.person.avatarConfig)}
           seedFallback={props.person.userId}
           name={props.person.username}
-          size={32}
+          size="sm"
         />
       }
       title={`@${props.person.username}`}

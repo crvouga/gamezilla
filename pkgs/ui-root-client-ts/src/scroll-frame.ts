@@ -3,7 +3,12 @@ import type { SurfaceTone } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';
 import type { ContentEdgePadding } from './content-edge-padding/index';
 import { resolveFlushEdgeStyles } from './content-edge-padding/index';
-import { flexItemClass, spaced, surfaceClass } from './layout-classes';
+import {
+  flexItemClass,
+  type RegionKind,
+  regionClass,
+  spaced,
+} from './layout-classes';
 import type { FlexItemProps } from './layout-props';
 
 export type ScrollMaxHeight = 'sm' | 'md' | 'lg';
@@ -19,7 +24,9 @@ export type ScrollRole =
 export type ScrollFrameProps = FlexItemProps & {
   /** Cap the scroller height; it scrolls past it. */
   maxHeight?: ScrollMaxHeight | undefined;
-  /** Fill the scroller with a surface role. Default transparent. */
+  /** What the scroller is: the `canvas` it sits on, a `panel` or a `well`. Default transparent. */
+  kind?: RegionKind | undefined;
+  /** Fill role. Design-system internals only; screens choose a `kind`. */
   tone?: SurfaceTone | undefined;
   /**
    * When inside a padded shell, cancel edge padding so the scrollbar is flush.
@@ -55,7 +62,7 @@ export function scrollFrameClass(frame: ScrollFrameProps): string {
   return spaced([
     flexItemClass(frame),
     frame.maxHeight === undefined ? undefined : MAX_HEIGHT[frame.maxHeight],
-    frame.tone === undefined ? undefined : surfaceClass(frame.tone),
+    regionClass(frame.kind, frame.tone),
   ]);
 }
 

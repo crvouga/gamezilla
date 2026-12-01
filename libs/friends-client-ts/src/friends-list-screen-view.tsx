@@ -81,7 +81,7 @@ function FriendsEmptyState(props: { onFindFriends: () => void }): JSX.Element {
   );
 }
 
-const ROW_AVATAR_SIZE = 40;
+const ROW_AVATAR_SIZE = 'md';
 const ROW_ESTIMATE = 56;
 
 function FriendsListRow(props: {

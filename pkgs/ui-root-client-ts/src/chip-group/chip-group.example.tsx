@@ -28,9 +28,9 @@ function SingleBlock(): JSX.Element {
   const [value, setValue] = createSignal<Intensity>('mid');
   const [clock, setClock] = createSignal<Clock>('5');
   const clocks: readonly ChipGroupOption<Clock>[] = [
-    { key: '3', label: '3 min', icon: <ClockIcon size={16} /> },
-    { key: '5', label: '5 min', icon: <ClockIcon size={16} /> },
-    { key: '10', label: '10 min', icon: <ClockIcon size={16} /> },
+    { key: '3', label: '3 min', icon: <ClockIcon size="sm" /> },
+    { key: '5', label: '5 min', icon: <ClockIcon size="sm" /> },
+    { key: '10', label: '10 min', icon: <ClockIcon size="sm" /> },
   ];
   return (
     <div class="box gap-4">

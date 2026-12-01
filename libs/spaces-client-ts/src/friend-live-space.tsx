@@ -12,7 +12,7 @@ import { useFriendLiveSpace } from './use-friend-live-space';
 import { useLiveSpaceTitles } from './use-live-space-titles';
 import { useIsSpaceOpenLocally } from './use-open-space-session-ids';
 
-const STATUS_DOT_SIZE = 8;
+const STATUS_DOT_SIZE = 'sm';
 
 export type FriendLiveSpaceSummary = {
   readonly hosting: boolean;

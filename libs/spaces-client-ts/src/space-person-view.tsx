@@ -1,6 +1,7 @@
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { NameText } from '@pkgs/ui-root-client-ts/name-text';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -20,7 +21,7 @@ export type SpacePerson = {
 /** A person's avatar; nothing when the person is not known yet. */
 export function SpacePersonAvatar(props: {
   readonly person: SpacePerson | null;
-  readonly size: number;
+  readonly size: AvatarSizeName;
   readonly vividBackdrop?: boolean | undefined;
 }): JSX.Element {
   return (

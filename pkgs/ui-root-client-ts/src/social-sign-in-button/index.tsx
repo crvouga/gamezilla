@@ -80,7 +80,7 @@ function LeadingSlot(props: {
     >
       <Show
         when={props.loading}
-        fallback={<BrandIcon name={props.spec.brandIcon} size={ICON_SIZE} />}
+        fallback={<BrandIcon name={props.spec.brandIcon} size="md" />}
       >
         <Spinner decorative size="sm" color="current" />
       </Show>

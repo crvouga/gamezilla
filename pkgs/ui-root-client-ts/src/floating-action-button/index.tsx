@@ -9,7 +9,7 @@ import type { IconComponent } from '../create-icon/index';
 import { PlusIcon } from '../icons';
 import { Spinner } from '../spinner/index';
 
-const FAB_ICON_SIZE = 24;
+const FAB_ICON_SIZE = 'lg';
 
 export type FloatingActionButtonProps = {
   onClick?: (() => void) | undefined;

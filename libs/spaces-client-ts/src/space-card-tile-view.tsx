@@ -20,8 +20,8 @@ import {
 import { SpaceMarkView } from './space-mark';
 import { SpacePersonAvatar } from './space-person-view';
 
-const HOST_FACE_SIZE = 20;
-const GUEST_AVATAR_SIZE = 24;
+const HOST_FACE_SIZE = 'xs';
+const GUEST_AVATAR_SIZE = 'xs';
 const GUEST_AVATAR_MAX_VISIBLE = 5;
 
 function SpaceTileGuests(props: {

@@ -41,7 +41,7 @@ export function GameDisclosure(props: {
           data-open={String(open())}
           aria-hidden="true"
         >
-          <ChevronDownIcon size={18} />
+          <ChevronDownIcon size="md" />
         </span>
       </CollapsibleTrigger>
       <CollapsiblePanel class={`${styles['disclosureBody']} disclosurePanel`}>

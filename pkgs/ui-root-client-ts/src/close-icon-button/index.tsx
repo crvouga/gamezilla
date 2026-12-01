@@ -2,7 +2,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { IconButton } from '../icon-button/index';
+import { IconButton, iconButtonPixels } from '../icon-button/index';
 import { XIcon } from '../icons';
 
 export type CloseIconButtonProps = {
@@ -17,7 +17,7 @@ export type CloseIconButtonProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const ICON_SIZE = 20;
+const ICON_SIZE = 'md';
 
 /**
  * `CloseIconButton` -- circular icon button rendering an X.
@@ -39,7 +39,7 @@ export function CloseIconButton(props: CloseIconButtonProps): JSX.Element {
   const label = (): string => props.label ?? t`Close`;
   return (
     <IconButton
-      size={size()}
+      size={iconButtonPixels(size())}
       background={props.background}
       onClick={() => props.onClick()}
       label={label()}
@@ -47,7 +47,7 @@ export function CloseIconButton(props: CloseIconButtonProps): JSX.Element {
       tooltip="none"
       dataSet={{ component: 'CloseIconButton', ...props.dataSet }}
     >
-      <XIcon size={ICON_SIZE} color="text" />
+      <XIcon size={ICON_SIZE} tone="default" />
     </IconButton>
   );
 }

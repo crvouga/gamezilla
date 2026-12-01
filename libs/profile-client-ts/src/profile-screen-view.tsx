@@ -89,7 +89,7 @@ function ProfileName(
       }
     >
       <Match when={props.status === 'loading'}>
-        <Skeleton width="40%" height={28} />
+        <Skeleton width="40%" height="title" />
       </Match>
       <Match when={props.status === 'failed'}>
         <ErrorState
@@ -115,9 +115,9 @@ function StandInNoticeView(props: { readonly alias: string }): JSX.Element {
   );
 }
 
-const EDIT_BADGE_ICON_SIZE = 14;
-const COMPACT_AVATAR_SIZE = 64;
-const WIDE_AVATAR_SIZE = 96;
+const EDIT_BADGE_ICON_SIZE = 'sm';
+const COMPACT_AVATAR_SIZE = 'lg';
+const WIDE_AVATAR_SIZE = 'xl';
 
 function useJoinedLabel(joinedAt: () => string | null): () => string | null {
   const { i18n } = useLingui();

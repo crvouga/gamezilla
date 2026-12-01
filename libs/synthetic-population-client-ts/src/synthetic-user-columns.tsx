@@ -16,7 +16,7 @@ export type DirectoryUser = SyntheticPopulationDirectoryPage['users'][number];
 function UserCell(props: { user: DirectoryUser }): JSX.Element {
   return (
     <StackHorizontal gap="sm" align="center">
-      <SyntheticUserAvatar user={props.user} size={32} />
+      <SyntheticUserAvatar user={props.user} size="sm" />
       <P variant="rowTitle" wrap="break">
         {props.user.username}
       </P>

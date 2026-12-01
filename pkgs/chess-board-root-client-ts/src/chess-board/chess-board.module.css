@@ -413,7 +413,8 @@
     padding: var(--ui-space-2) var(--ui-space-3);
     border: 1px solid var(--ui-color-border);
     border-radius: var(--ui-radius-sm);
-    background: var(--ui-color-surface);
+    background: var(--ui-finish-surface);
+    box-shadow: var(--ui-elev-card);
   }
 }
 

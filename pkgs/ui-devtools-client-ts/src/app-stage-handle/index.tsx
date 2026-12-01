@@ -186,7 +186,7 @@ export function AppStageHandle(props: AppStageHandleProps): JSX.Element {
       onPointerCancel={gesture.onPointerCancel}
       onKeyDown={onKeyDown}
     >
-      <ArrowLeftRightIcon size={18} color="icon" />
+      <ArrowLeftRightIcon size="md" />
     </StageSwitcher>
   );
 }

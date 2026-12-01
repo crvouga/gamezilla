@@ -56,7 +56,7 @@ export function PuzzleGrid(props: PuzzleGridProps): JSX.Element {
             >
               <Show when={tile().state === 'solved'}>
                 <span class={styles['check']} aria-hidden="true">
-                  <CheckIcon size={16} color="currentColor" strokeWidth={3} />
+                  <CheckIcon size="sm" tone="inherit" bold />
                 </span>
               </Show>
               <span class={styles['number']} aria-hidden="true">

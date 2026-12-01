@@ -103,6 +103,35 @@ export function surfaceClass(tone: SurfaceTone): string {
   return SURFACE[tone];
 }
 
+export type CornerShape = 'control' | 'card' | 'chip' | 'round';
+
+const SHAPE_RADIUS: Readonly<Record<CornerShape, RadiusToken>> = {
+  control: 'control',
+  card: 'card',
+  chip: 'sm',
+  round: 'full',
+};
+
+export function shapeClass(shape: CornerShape | undefined): string {
+  return shape === undefined ? '' : RADIUS[SHAPE_RADIUS[shape]];
+}
+
+export type RegionKind = 'canvas' | 'panel' | 'well';
+
+const REGION: Readonly<Record<RegionKind, SurfaceTone>> = {
+  canvas: 'background',
+  panel: 'surface',
+  well: 'muted',
+};
+
+export function regionClass(
+  kind: RegionKind | undefined,
+  tone: SurfaceTone | undefined
+): string | undefined {
+  const resolved = kind === undefined ? tone : REGION[kind];
+  return resolved === undefined ? undefined : SURFACE[resolved];
+}
+
 export function flexItemClass(item: FlexItemProps): string {
   return spaced([
     item.grow === true ? 'flex-1' : undefined,

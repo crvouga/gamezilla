@@ -21,7 +21,7 @@ import trophyImage from '../../assets/fluent-emoji/trophy.webp?inline';
 import videoGameImage from '../../assets/fluent-emoji/video-game.webp?inline';
 import wastebasketImage from '../../assets/fluent-emoji/wastebasket.webp?inline';
 import wrappedGiftImage from '../../assets/fluent-emoji/wrapped-gift.webp?inline';
-import type { IconProps } from '../create-icon/index';
+import { type IconProps, iconEdge } from '../create-icon/index';
 
 function illustration(src: string) {
   return function Illustration(
@@ -35,8 +35,8 @@ function illustration(src: string) {
         data-icon-family="artwork"
         alt=""
         aria-hidden="true"
-        width={props.size ?? 32}
-        height={props.size ?? 32}
+        width={iconEdge(props.size ?? 'xl')}
+        height={iconEdge(props.size ?? 'xl')}
         class="shrink-0"
       />
     );

@@ -13,8 +13,8 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, Show } from 'solid-js';
 
-const STATUS_DOT_SIZE = 12;
-const BUTTON_ICON_SIZE = 16;
+const STATUS_DOT_SIZE = 'lg';
+const BUTTON_ICON_SIZE = 'sm';
 
 export function connectionDotStatus(
   connection: SyncEngineStatus['connection'],

@@ -224,6 +224,40 @@ describe('composition: what a screen may say about appearance', () => {
     expect(hits('const a = <P tone="secondary" />;')).toEqual([]);
   });
 
+  test('a fill tone is refused on every region component, a kind is not', () => {
+    for (const name of ['Toolbar', 'Pane', 'ScrollView', 'VirtualList']) {
+      expect(hits(`const a = <${name} tone="surface" />;`)).toHaveLength(1);
+      expect(hits(`const a = <${name} kind="panel" />;`)).toEqual([]);
+    }
+    expect(hits('const a = <Notice tone="error" />;')).toEqual([]);
+  });
+
+  test('an icon is sized by a step and inked by a tone, never by pixels or a color', () => {
+    expect(hits('const a = <SearchIcon color="icon" />;')).toHaveLength(1);
+    expect(hits('const a = <row.Icon strokeWidth={3} />;')).toHaveLength(1);
+    expect(hits('const a = <PuzzleArt color="x" />;')).toHaveLength(1);
+    expect(
+      hits('const a = <SearchIcon size="sm" tone="secondary" bold />;')
+    ).toEqual([]);
+    expect(
+      hits("import { iconPixels } from '@pkgs/ui-root-client-ts/create-icon';")
+    ).toHaveLength(1);
+    expect(hits('const a = <Notice color="x" />;')).toEqual([]);
+  });
+
+  test('a pixel dimension is refused on any component, a named step is not', () => {
+    expect(hits('const a = <Avatar size={40} />;')).toHaveLength(1);
+    expect(hits('const a = <Skeleton height={28} />;')).toHaveLength(1);
+    expect(hits('const a = <IconButton size={44} />;')).toHaveLength(1);
+    expect(hits('const a = <Avatar size="md" />;')).toEqual([]);
+    expect(hits('const a = <Skeleton height="title" width="60%" />;')).toEqual(
+      []
+    );
+    expect(
+      hits("import { avatarPixels } from '@pkgs/ui-root-client-ts/avatar';")
+    ).toHaveLength(1);
+  });
+
   test('what it is, not what it looks like, passes', () => {
     expect(
       hits(

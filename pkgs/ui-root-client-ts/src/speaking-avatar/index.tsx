@@ -7,6 +7,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { type Accessor, createMemo, omit, Show, untrack } from 'solid-js';
+import { iconPixels } from '../create-icon/index';
 import { AutomationArt } from '../illustration/index';
 import type { SoundIndicatorState } from '../sound-indicator/index';
 import { SoundIndicator } from '../sound-indicator/index';
@@ -97,7 +98,7 @@ function AvatarHead(props: {
       aria-label={props.muted ? t`Unmute coach` : t`Mute coach`}
       data-testid={props.testId}
     >
-      <AutomationArt size={props.size} />
+      <AutomationArt size={iconPixels(props.size)} />
       <div class="box absolute right-0 bottom-0">
         <SoundIndicator
           state={props.indicator}
@@ -183,7 +184,7 @@ export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
           when={createSpeech !== undefined}
           fallback={
             <div class="box self-center">
-              <AutomationArt size={size()} />
+              <AutomationArt size={iconPixels(size())} />
             </div>
           }
         >

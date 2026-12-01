@@ -118,7 +118,7 @@ function DailyReturnCard(
       title={title()}
       turn={turn()}
       leading={
-        <UserProfileAvatar profileId={props.match.playerId || null} size={48} />
+        <UserProfileAvatar profileId={props.match.playerId || null} size="lg" />
       }
       caption={[
         props.match.figures,

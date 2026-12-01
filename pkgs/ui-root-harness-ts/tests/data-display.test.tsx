@@ -53,7 +53,7 @@ describe('StatusDot', () => {
         <StatusDot
           status="offline"
           label="Offline"
-          size={12}
+          size="lg"
           dataSet={{ component: 'DotB' }}
         />
       </>
@@ -71,7 +71,7 @@ describe('StatusDot', () => {
 
 describe('Avatar', () => {
   test('names the avatar by alt and draws the uri as its face', () => {
-    renderUi(() => <Avatar uri="https://x/y.png" alt="Ada" size={40} />);
+    renderUi(() => <Avatar uri="https://x/y.png" alt="Ada" size="md" />);
     const root = byComponent('Avatar');
     expect(screen.getByRole('img', { name: 'Ada' })).toBe(root);
     const img = root.querySelector('img');
@@ -129,7 +129,7 @@ describe('Avatar placeholder', () => {
   test('nobody yet is a filled head and shoulders on the default plate', () => {
     renderUi(() => (
       <>
-        <Avatar size={48} dataSet={{ component: 'AvNobody' }} />
+        <Avatar size="lg" dataSet={{ component: 'AvNobody' }} />
         <Avatar initials="AB" dataSet={{ component: 'AvSomebody' }} />
       </>
     ));
@@ -151,7 +151,7 @@ describe('Avatar placeholder', () => {
 describe('AvatarGroup', () => {
   test('caps visible avatars and renders the overflow pill', () => {
     renderUi(() => (
-      <AvatarGroup maxVisible={2} size={24}>
+      <AvatarGroup maxVisible={2} size="xs">
         <Avatar initials="A" />
         <Avatar initials="B" />
         <Avatar initials="C" />
@@ -181,14 +181,14 @@ describe('AvatarHero', () => {
     const onClick = mock();
     renderUi(() => (
       <AvatarHero
-        size={96}
+        size="xl"
         action={{
           onClick,
           icon: <span>✎</span>,
           label: 'Edit avatar' as never,
         }}
       >
-        <Avatar initials="Z" size={96} />
+        <Avatar initials="Z" size="xl" />
       </AvatarHero>
     ));
     const button = screen.getByRole('button', { name: 'Edit avatar' });

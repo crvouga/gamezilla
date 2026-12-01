@@ -1,6 +1,7 @@
 import { AccountAutomationBadge } from '@libs/profile-client-ts/account-automation-badge';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
@@ -12,7 +13,7 @@ import { AvailabilityBadge, useActivityLabel } from './synthetic-user-labels';
 /** The face beside a Synthetic User's name: its persona's avatar. */
 export function SyntheticUserAvatar(props: {
   user: Pick<SyntheticUserDetail, 'id' | 'username' | 'persona'>;
-  size: number;
+  size: AvatarSizeName;
 }): JSX.Element {
   return (
     <DeviceAvatar

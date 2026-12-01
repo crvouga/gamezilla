@@ -28,7 +28,7 @@ describe('profile avatar', () => {
       <I18nProvider i18n={i18n}>
         <ThemeProvider>
           <ProfileAvatarFigure>
-            <DeviceAvatar avatarConfig={null} seedFallback="alice" size={96} />
+            <DeviceAvatar avatarConfig={null} seedFallback="alice" size="xl" />
           </ProfileAvatarFigure>
         </ThemeProvider>
       </I18nProvider>

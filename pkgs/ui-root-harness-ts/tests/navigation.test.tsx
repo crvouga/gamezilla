@@ -182,7 +182,7 @@ describe('brand + providers', () => {
   // regression: google-brand-desaturated
   test('BrandIcon preserves the official full-color vendor artwork', () => {
     renderUi(() => (
-      <BrandIcon name="google" size={20} dataSet={{ testid: 'g' }} />
+      <BrandIcon name="google" size="md" dataSet={{ testid: 'g' }} />
     ));
     const wrapper = screen.getByTestId('g');
     const image = wrapper.querySelector('img');

@@ -34,7 +34,7 @@ export default function ImageExample(): JSX.Element {
                   alt={`A ${ratio} picture`}
                   ratio={ratio}
                   size="md"
-                  radius="control"
+                  shape="control"
                 />
                 <P variant="footnote">{ratio}</P>
               </StackVertical>
@@ -52,7 +52,7 @@ export default function ImageExample(): JSX.Element {
                 ratio="square"
                 fit={fit}
                 size="md"
-                radius="card"
+                shape="card"
               />
             )}
           </For>
@@ -67,7 +67,7 @@ export default function ImageExample(): JSX.Element {
                 alt={`Picture, ${size}`}
                 ratio="square"
                 size={size}
-                radius="full"
+                shape="round"
               />
             )}
           </For>
@@ -78,7 +78,7 @@ export default function ImageExample(): JSX.Element {
           src={PICTURE}
           alt="A wide picture"
           ratio="16:9"
-          radius="card"
+          shape="card"
           loading="eager"
         />
       </ExampleSection>
@@ -88,7 +88,7 @@ export default function ImageExample(): JSX.Element {
           alt="A picture that did not load"
           ratio="4:3"
           size="md"
-          radius="control"
+          shape="control"
         />
       </ExampleSection>
     </ExampleRoot>

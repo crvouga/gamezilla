@@ -3,7 +3,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
 import type { IconComponent } from '../create-icon/index';
-import { IconButton } from '../icon-button/index';
+import { IconButton, iconButtonPixels } from '../icon-button/index';
 import { ListChecksIcon } from '../icons';
 import { useCommandPalette } from '../use-command-palette';
 
@@ -29,14 +29,14 @@ export function CommandPaletteTrigger(
   const TriggerIcon = dynamic(() => props.icon ?? ListChecksIcon);
   return (
     <IconButton
-      size={props.size ?? 40}
+      size={iconButtonPixels(props.size ?? 40)}
       label={props['aria-label'] ?? t`Open command palette`}
       onClick={() => palette.toggle()}
       aria-haspopup="dialog"
       aria-expanded={palette.isOpen()}
       dataSet={{ component: 'CommandPaletteTrigger', ...props.dataSet }}
     >
-      <TriggerIcon size={22} color="icon" />
+      <TriggerIcon size="lg" />
     </IconButton>
   );
 }

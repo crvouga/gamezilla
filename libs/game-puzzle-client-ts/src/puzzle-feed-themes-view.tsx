@@ -80,7 +80,7 @@ export function PuzzleFeedThemesView(
           aria-label={t`Search themes…`}
           autocorrect="off"
           autocapitalize="none"
-          startAdornment={<SearchIcon size={18} />}
+          startAdornment={<SearchIcon size="md" />}
           dataSet={{ testid: Handles.chessPuzzleFeedThemeSearch }}
         />
         <ChosenCount count={chosen().length} />

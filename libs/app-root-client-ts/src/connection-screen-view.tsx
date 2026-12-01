@@ -19,8 +19,8 @@ import {
   type DiagnosticsSectionProps,
 } from './diagnostics-section';
 
-const STATUS_DOT_SIZE = 12;
-const BUTTON_ICON_SIZE = 16;
+const STATUS_DOT_SIZE = 'lg';
+const BUTTON_ICON_SIZE = 'sm';
 
 function dotOf(cause: ConnectionCause): StatusDotStatus {
   if (cause === 'connected') return 'online';
@@ -89,7 +89,7 @@ export function ConnectionScreenView(
         />
         <MenuRow
           title={t`Check again`}
-          leading={<RefreshCwIcon size={BUTTON_ICON_SIZE} color="icon" />}
+          leading={<RefreshCwIcon size={BUTTON_ICON_SIZE} />}
           disabled={props.cause === 'workingOffline'}
           onClick={props.onCheckAgain}
           hideChevron

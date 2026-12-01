@@ -222,15 +222,15 @@ describe('Spinner', () => {
 
 describe('Skeleton', () => {
   test('Skeleton is decorative and sized', () => {
-    renderUi(() => <Skeleton width={120} height={12} />);
+    renderUi(() => <Skeleton width="40%" height="caption" />);
     const el = mustQuery('[data-component="Skeleton"]');
     expect(el).toHaveAttribute('aria-hidden', 'true');
-    expect(cssOf(el)).toContain('width:120px');
+    expect(cssOf(el)).toContain('width:40%');
     expect(el).toHaveClass('skeleton', 'bg-surface-muted', 'rounded-sm');
   });
 
   test('Skeleton shape picks a radius token, never a length', () => {
-    renderUi(() => <Skeleton width={48} height={48} shape="circle" />);
+    renderUi(() => <Skeleton size="lg" shape="circle" />);
     const el = mustQuery('[data-component="Skeleton"]');
     expect(el).toHaveClass('rounded-full');
     expect(cssOf(el)).not.toContain('border-radius');

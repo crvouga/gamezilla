@@ -50,7 +50,7 @@ function CellAvatar(props: {
   return (
     <Avatar
       kind={kind()}
-      size={48}
+      size="lg"
       you={props.person.you}
       initials={props.person.initials}
       tintKey={props.person.tintKey}
@@ -168,10 +168,10 @@ function InviteCell(props: { onInvite: () => void }): JSX.Element {
     >
       <span class={styles['face']}>
         <span class="box" aria-hidden="true">
-          <Avatar kind="emptySeat" size={48} />
+          <Avatar kind="emptySeat" size="lg" />
         </span>
         <span class={styles['plus']} aria-hidden="true">
-          <PlusIcon size={22} color="textSecondary" />
+          <PlusIcon size="lg" tone="secondary" />
         </span>
       </span>
       <span class={`text textCaption ${styles['name']}`} data-quiet="true">

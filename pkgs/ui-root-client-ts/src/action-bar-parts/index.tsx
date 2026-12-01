@@ -12,7 +12,8 @@ import type {
 } from '../action-bar-logic';
 import { actionBarGlyphSize, isActionBarAvatarItem } from '../action-bar-logic';
 import { Button } from '../button/index';
-import { IconButton } from '../icon-button/index';
+import { iconPixels } from '../create-icon/index';
+import { IconButton, iconButtonPixels } from '../icon-button/index';
 import { EllipsisIcon } from '../icons';
 
 export type ActionBarOverflowTriggerSpec =
@@ -41,7 +42,7 @@ function ActionBarAvatarItemButton(props: {
       fallback={
         <IconButton
           variant={props.item.plate === 'faces' ? 'faces' : 'avatar'}
-          size={props.buttonSize}
+          size={iconButtonPixels(props.buttonSize)}
           label={props.item.label}
           onClick={onClick}
           tooltip="hover"
@@ -88,7 +89,7 @@ export function ActionBarOverflowTrigger(props: {
   const slotWidth = (): number => props.slotWidth ?? props.buttonSize;
   const iconSize = (): number => actionBarGlyphSize(props.buttonSize);
   const menuIcon = (): JSX.Element => (
-    <EllipsisIcon size={iconSize()} color="icon" />
+    <EllipsisIcon size={iconPixels(iconSize())} />
   );
   return (
     <div
@@ -99,7 +100,7 @@ export function ActionBarOverflowTrigger(props: {
       <Switch
         fallback={
           <IconButton
-            size={props.buttonSize}
+            size={iconButtonPixels(props.buttonSize)}
             onClick={props.onOpen}
             label={moreLabel()}
             tooltip="hover"
@@ -115,7 +116,7 @@ export function ActionBarOverflowTrigger(props: {
           {(trigger) => (
             <IconButton
               variant="avatar"
-              size={props.buttonSize}
+              size={iconButtonPixels(props.buttonSize)}
               onClick={props.onOpen}
               label={trigger().label}
               aria-label={trigger().label}

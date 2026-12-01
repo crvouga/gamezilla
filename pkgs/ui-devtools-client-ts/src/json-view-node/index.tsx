@@ -209,7 +209,7 @@ function Chevron(props: {
         class={`box w-4 h-5 items-center justify-center ${styles['chevron'] ?? ''}`}
         data-expanded={props.expanded ? 'true' : 'false'}
       >
-        <ChevronRightIcon size={10} />
+        <ChevronRightIcon size="xs" />
       </div>
     </Show>
   );
@@ -287,7 +287,7 @@ function CopyValueButton(props: {
         void props.copy(stringifyForCopy(props.value));
       }}
     >
-      <CopyIcon size={12} />
+      <CopyIcon size="xs" />
     </SdkButton>
   );
 }

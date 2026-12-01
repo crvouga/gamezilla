@@ -5,7 +5,8 @@ import { ActionBarLabeledControl } from '../action-bar-labeled-control/index';
 import type { ActionBarIconItem } from '../action-bar-logic';
 import { actionBarGlyphSize } from '../action-bar-logic';
 import type { IconComponent } from '../create-icon/index';
-import { IconButton } from '../icon-button/index';
+import { iconPixels } from '../create-icon/index';
+import { IconButton, iconButtonPixels } from '../icon-button/index';
 import { CircleCheckIcon } from '../icons';
 
 export const ACTION_BAR_FEEDBACK_RESET_MS = 2000;
@@ -78,7 +79,7 @@ export function ActionBarIconButton(
   const glyph = (): JSX.Element => (
     <div class="box items-center justify-center">
       <Glyph
-        size={actionBarGlyphSize(props.buttonSize)}
+        size={iconPixels(actionBarGlyphSize(props.buttonSize))}
         color={presentation().color}
       />
     </div>
@@ -89,7 +90,7 @@ export function ActionBarIconButton(
       when={props.showInlineLabel}
       fallback={
         <IconButton
-          size={props.buttonSize}
+          size={iconButtonPixels(props.buttonSize)}
           label={presentation().tooltipLabel}
           onClick={onClick}
           tooltip="hover"

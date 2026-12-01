@@ -1,5 +1,6 @@
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { List, ListItem } from '@pkgs/ui-root-client-ts/list';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -24,7 +25,7 @@ export type PresenceRosterRow = {
 export type PresenceRosterListProps = {
   rows: readonly PresenceRosterRow[];
   colorForParticipant: (participantId: string) => string;
-  renderAvatar: (actor: RoomActor, size: number) => JSX.Element;
+  renderAvatar: (actor: RoomActor, size: AvatarSizeName) => JSX.Element;
   dataSet?: ComponentDataSet;
 };
 
@@ -48,11 +49,11 @@ export function PresenceRosterList(
                   size={40}
                   borderWidth={2}
                 >
-                  {props.renderAvatar(row.client, 36)}
+                  {props.renderAvatar(row.client, 'sm')}
                 </ParticipantColorRing>
                 <StatusDot
                   status={row.idle === true ? 'warning' : 'online'}
-                  size={8}
+                  size="sm"
                 />
               </div>
             }
