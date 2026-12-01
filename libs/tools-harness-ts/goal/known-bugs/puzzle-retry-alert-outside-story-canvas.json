@@ -1,0 +1,4 @@
+{
+  "summary": "A failed puzzle move is raised as a floating alert with its Retry, outside the story's own canvas, but the Retry-change story still looked for the button inside the canvas and never found it. The story now looks in the whole page, and a test pins that the Retry sits in the alerts, outside the stage, and asks to save again.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/puzzle-solved-celebration.test.tsx"
+}
