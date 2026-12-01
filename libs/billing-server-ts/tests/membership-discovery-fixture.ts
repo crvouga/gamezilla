@@ -1,7 +1,10 @@
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
 import { registerCheckoutSettlement } from '@libs/billing-server-ts/checkout-settlement-consumer';
 import type { DiscoveryLimits } from '@libs/billing-server-ts/membership-discovery-consumer';
-import { registerMembershipDiscovery } from '@libs/billing-server-ts/membership-discovery-consumer';
+import {
+  DISCOVERY_LIMITS,
+  registerMembershipDiscovery,
+} from '@libs/billing-server-ts/membership-discovery-consumer';
 import { registerMembershipRecheck } from '@libs/billing-server-ts/membership-recheck-consumer';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import type {
@@ -48,6 +51,8 @@ export class ScriptedProvider implements MembershipBilling {
   readonly subscriptions = new Map<string, ProviderSubscription>();
   readonly reads: string[] = [];
   readonly refunded: string[] = [];
+  readonly paymentReads: string[] = [];
+  readonly unreadableCustomers = new Set<string>();
   payments: MembershipPayment[] = [];
   down = false;
   pause: Promise<void> = Promise.resolve();
@@ -121,8 +126,13 @@ export class ScriptedProvider implements MembershipBilling {
     return live === undefined ? null : this.changeOf(live);
   }
 
-  async readPayments(): Promise<readonly MembershipPayment[]> {
+  async readPayments(
+    customerId: string
+  ): Promise<readonly MembershipPayment[]> {
     this.reachable();
+    this.paymentReads.push(customerId);
+    if (this.unreadableCustomers.has(customerId))
+      throw new Error(`stub provider: ${customerId} unreadable`);
     return this.payments;
   }
 
@@ -169,7 +179,10 @@ function crashingClient(db: SqlClient, crashAt: { remaining: number }) {
 }
 
 export async function openDiscoveryWorld(
-  options: { readonly limits?: DiscoveryLimits; readonly seed?: number } = {}
+  options: {
+    readonly limits?: Partial<DiscoveryLimits>;
+    readonly seed?: number;
+  } = {}
 ) {
   const db = SqlClientImplBunSqlite.open(':memory:');
   await db.connect();
@@ -186,7 +199,10 @@ export async function openDiscoveryWorld(
     checkout: provider.provider,
   });
   const registry = new OutboxConsumerRegistry();
-  registerMembershipDiscovery(registry, providers, options.limits);
+  registerMembershipDiscovery(registry, providers, {
+    ...DISCOVERY_LIMITS,
+    ...options.limits,
+  });
   registerCheckoutSettlement(registry, providers);
   registerMembershipRecheck(registry, providers);
   await syncOutboxSubscriptions(db, { clock, registry });
@@ -249,6 +265,24 @@ export async function openDiscoveryWorld(
         }>`SELECT user_id FROM auth_external_accounts WHERE provider = ${'billing:stub'} AND external_id = ${customerId}`
       );
       return rows[0]?.user_id ?? null;
+    },
+    async closeAccount(closure: {
+      readonly accountId: string;
+      readonly customerId: string;
+      readonly subscriptionId: string;
+      readonly confirmedAtMs: number;
+    }) {
+      await db.run(
+        sql`INSERT INTO billing_account_closures (id, account_id, provider, subscription_id, customer_id, confirmed_at, cancellation_status) VALUES (${`stub:${closure.subscriptionId}`}, ${closure.accountId}, ${'stub'}, ${closure.subscriptionId}, ${closure.customerId}, ${new Date(closure.confirmedAtMs).toISOString()}, ${'complete'})`
+      );
+    },
+    async evidence(): Promise<readonly string[]> {
+      const rows = await db.query(
+        sql<{
+          payment_id: string;
+        }>`SELECT payment_id FROM billing_payment_evidence ORDER BY payment_id`
+      );
+      return rows.map((row) => row.payment_id);
     },
     async progress() {
       const rows = await db.query(

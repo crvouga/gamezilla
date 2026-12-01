@@ -1,5 +1,5 @@
 {
-  "release": 27,
+  "release": 28,
   "snapshot": {
     "tables": {
       "auth_account_devices": {
@@ -36,6 +36,7 @@
         "cancellation_status": "text",
         "confirmed_at": "timestamp",
         "customer_id": "text",
+        "payments_checked_at": "timestamp",
         "provider": "text",
         "subscription_id": "text"
       },
