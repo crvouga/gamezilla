@@ -25,6 +25,7 @@ html {
 .startup-shell {
   align-items: center;
   display: flex;
+  flex-direction: column;
   font-family: var(
     --ui-font-sans,
     "Nunito Sans Variable",
@@ -32,6 +33,7 @@ html {
     sans-serif
   );
   font-size: var(--ui-text-body-size);
+  gap: var(--ui-space-md);
   justify-content: center;
   line-height: var(--ui-text-body-leading);
   inset: 0;
@@ -40,18 +42,38 @@ html {
   position: fixed;
 }
 
+.startup-shell-logo {
+  display: grid;
+  height: 96px;
+  width: 96px;
+}
+
+.startup-shell-logo svg {
+  height: 100%;
+  width: 100%;
+}
+
 .startup-shell-name {
   font-size: var(--ui-font-size-xl);
   font-weight: var(--ui-font-weight-bold);
   margin: 0;
 }
 
+.startup-shell .activity-socket {
+  background-image: var(--ui-finish-slot);
+  border-radius: var(--ui-radius-full);
+  box-shadow: var(--ui-elev-slot);
+  display: grid;
+  margin-top: var(--ui-space-md);
+}
+
+.startup-shell .activity-indicator {
+  animation: startup-shell-step 1000ms steps(8, end) infinite;
+  color: var(--ui-color-tint);
+}
+
+.startup-shell-slow,
 .startup-shell-failed {
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-md);
-  justify-content: center;
   text-align: center;
 }
 
@@ -70,6 +92,7 @@ html {
 
 .startup-shell-guidance {
   color: var(--ui-color-text-secondary);
+  max-width: min(480px, calc(100vw - 32px));
 }
 
 .startup-shell-detail {
@@ -95,4 +118,16 @@ html {
 
 .startup-shell-reload:active {
   box-shadow: var(--ui-elev-button-pressed);
+}
+
+@keyframes startup-shell-step {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup-shell .activity-indicator {
+    animation: none;
+  }
 }
