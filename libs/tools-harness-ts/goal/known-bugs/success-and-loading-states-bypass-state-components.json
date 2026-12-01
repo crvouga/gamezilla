@@ -1,0 +1,4 @@
+{
+  "summary": "The bug report's \"Thank you\" confirmation was a green Notice banner above a Done button, and a puzzle screen's wait read as a bare line of caption text, while every other success and wait in the app used SuccessState and LoadingState. Success now has one block (SuccessState, with a check on a button for lightweight actions), Notice no longer has a success tone, and the lint rejects a wait written as caption text.",
+  "regressionTest": "pkgs/feedback-client-ts/tests/bug-report-form-example.test.tsx"
+}

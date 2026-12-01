@@ -1540,6 +1540,15 @@
       ]
     },
     {
+      "path": "./libs/tools-harness-ts/biome-plugins/no-text-only-loading.grit",
+      "includes": [
+        "**/apps/**/src/**/*.tsx",
+        "**/libs/**/src/**/*.tsx",
+        "**/pkgs/**/src/**/*.tsx",
+        "!**/*.stories.tsx"
+      ]
+    },
+    {
       "path": "./libs/tools-harness-ts/biome-plugins/observability-no-raw-attributes.grit",
       "includes": [
         "**/apps/**/src/**/*.{ts,tsx}",

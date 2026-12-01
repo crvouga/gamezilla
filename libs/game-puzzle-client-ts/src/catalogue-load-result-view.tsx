@@ -4,6 +4,7 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
@@ -33,32 +34,34 @@ function ResultStatus(props: { job: CatalogueLoadJob }): JSX.Element {
       aria-atomic
       testId="puzzle-load-status"
     >
-      <Notice
-        tone={
-          props.job.status === 'finished'
-            ? 'success'
-            : props.job.status === 'failed'
+      <Show
+        when={props.job.status !== 'finished'}
+        fallback={
+          <SuccessState variant="compact" title={<Trans>Finished</Trans>} />
+        }
+      >
+        <Notice
+          tone={
+            props.job.status === 'failed'
               ? 'error'
               : props.job.status === 'adding'
                 ? 'info'
                 : 'neutral'
-        }
-      >
-        <Switch>
-          <Match when={props.job.status === 'adding'}>
-            <Trans>Adding puzzles</Trans>
-          </Match>
-          <Match when={props.job.status === 'finished'}>
-            <Trans>Finished</Trans>
-          </Match>
-          <Match when={props.job.status === 'failed'}>
-            <Trans>Failed</Trans>
-          </Match>
-          <Match when={props.job.status === 'stopped'}>
-            <Trans>Stopped</Trans>
-          </Match>
-        </Switch>
-      </Notice>
+          }
+        >
+          <Switch>
+            <Match when={props.job.status === 'adding'}>
+              <Trans>Adding puzzles</Trans>
+            </Match>
+            <Match when={props.job.status === 'failed'}>
+              <Trans>Failed</Trans>
+            </Match>
+            <Match when={props.job.status === 'stopped'}>
+              <Trans>Stopped</Trans>
+            </Match>
+          </Switch>
+        </Notice>
+      </Show>
     </StackVertical>
   );
 }
