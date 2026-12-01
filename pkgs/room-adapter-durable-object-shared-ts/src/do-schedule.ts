@@ -39,7 +39,10 @@ function isPendingSchedule(v: unknown): v is PendingSchedule {
 export class DoAlarmHub {
   private readonly earliestByModule = new Map<string, number | null>();
 
-  constructor(private readonly storage: DurableObjectKvStorage) {}
+  constructor(
+    private readonly storage: DurableObjectKvStorage,
+    private readonly moduleNames: readonly RoomModuleName[]
+  ) {}
 
   async setModuleEarliest(
     moduleName: string,
@@ -49,7 +52,23 @@ export class DoAlarmHub {
     await this.rearm();
   }
 
+  private async readUnloadedModules(): Promise<void> {
+    for (const moduleName of this.moduleNames) {
+      if (this.earliestByModule.has(String(moduleName))) continue;
+      const persisted = await loadPendingSchedules(this.storage, moduleName);
+      this.earliestByModule.set(
+        String(moduleName),
+        persisted.reduce<number | null>(
+          (earliest, entry) =>
+            earliest === null || entry.at < earliest ? entry.at : earliest,
+          null
+        )
+      );
+    }
+  }
+
   private async rearm(): Promise<void> {
+    await this.readUnloadedModules();
     let earliest: number | null = null;
     for (const at of this.earliestByModule.values()) {
       if (at === null) continue;

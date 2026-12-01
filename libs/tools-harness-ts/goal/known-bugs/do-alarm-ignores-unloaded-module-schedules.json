@@ -1,0 +1,4 @@
+{
+  "summary": "A Durable Object hosting more than one room module set its single alarm from the modules loaded in that instance only, so after a restart a module that armed a later wake (or cancelled its last one) pushed back or deleted the alarm another, not yet loaded module still needed for its saved deadline.",
+  "regressionTest": "pkgs/room-adapter-durable-object-harness-ts/tests/alarm-hub.test.ts"
+}
