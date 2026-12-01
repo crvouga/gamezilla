@@ -1,0 +1,4 @@
+{
+  "summary": "When startup stalled without failing, the opening splash showed only the product name with no action, so people had to reload by hand to get unstuck.",
+  "regressionTest": "libs/app-root-client-ts/tests/startup-stall.test.ts"
+}

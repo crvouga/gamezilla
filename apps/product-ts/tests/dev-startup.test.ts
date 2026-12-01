@@ -44,7 +44,7 @@ describe('development client startup', () => {
       expect(html).not.toContain('startup-shell-caption');
       expect(html).toContain('--ui-color-background:var(--ui-color-bg)');
       expect(html).toContain(`--ui-color-bg:${COLOR_PALETTE.background}`);
-      expect(html).not.toContain('animation:');
+      expect(html).toContain('1000ms steps(8, end) infinite');
     }
   });
 

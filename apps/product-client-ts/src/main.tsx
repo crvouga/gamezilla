@@ -1,4 +1,4 @@
-import { monotonicClock } from '@pkgs/clock-shared-ts/wall';
+import { monotonicClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 
 // @io-wall-ok
 
@@ -49,7 +49,7 @@ window.addEventListener('pagehide', () => {
 root.replaceChildren();
 const dispose = renderApplication(
   () => (
-    <BrowserOpening root={root}>
+    <BrowserOpening root={root} timers={wallTimers}>
       <client.App />
     </BrowserOpening>
   ),

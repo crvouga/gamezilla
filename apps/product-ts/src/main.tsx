@@ -10,7 +10,7 @@ import { APP_SUB_CLIENTS } from '@libs/runtime-client-ts/app-sub-clients';
 import { APP } from '@libs/runtime-shared-ts/app-subs';
 import { wallSpaceRoomTransport } from '@libs/spaces-client-ts/wall-room-transport';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
-import { monotonicClock } from '@pkgs/clock-shared-ts/wall';
+import { monotonicClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import '@pkgs/tailwind-shared-ts/tailwind.css';
 import '@pkgs/ui-root-client-ts/fonts';
 import '@pkgs/ui-root-client-ts/tokens.css';
@@ -57,7 +57,7 @@ function AppBoot(): JSX.Element {
 root.replaceChildren();
 const dispose = renderApplication(
   () => (
-    <BrowserOpening root={root}>
+    <BrowserOpening root={root} timers={wallTimers}>
       <AppBoot />
     </BrowserOpening>
   ),
