@@ -6,6 +6,7 @@ import {
 } from '@libs/spaces-client-ts/spaces-nav-context';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
+import { useNavigationState } from '@pkgs/ui-root-client-ts/app-router';
 import { dynamic, type JSX } from '@solidjs/web';
 import { type Accessor, createMemo, untrack } from 'solid-js';
 import {
@@ -87,7 +88,11 @@ export function GameSettingsScreen(props: {
   onBack: () => void;
 }): JSX.Element {
   const tree = untrack(() => gameSettingsTree(props.settings));
-  const nav = useScreenPlace(tree.places, () => 'open' as const);
+  const nav = useScreenPlace(
+    tree.places,
+    () => 'open' as const,
+    useNavigationState('game-settings-place')
+  );
   const can = useSettingsPermissions(tree);
   const choices = useGameChoicesName();
   const node = createMemo(() => gameSettingsNodeShown(tree, nav.place(), can));
