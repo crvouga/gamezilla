@@ -397,9 +397,11 @@ The rules are enforced, so the easy path is the right one:
 - `palette-contrast.test.ts` fails a palette that drops below AA;
   `theme-artifacts.test.ts` fails a theme that drifts from the tokens; each
   app's `startup-shell.test.ts` checks its first paint against the tokens.
-  The product's opening document paints only the canvas: the app stays hidden
-  until its first route has settled and its fonts have loaded, then appears in
-  one frame, so nothing drawn before it can shift.
+  The product's opening document paints the canvas, the brand mark, the name
+  and the activity indicator as one fixed overlay: the app stays hidden until
+  its first route has settled and its fonts have loaded (or a slow font has
+  waited 2.5 seconds), then replaces the overlay in one frame, so nothing drawn
+  before it can shift. A startup that stalls offers Reload after 8 seconds.
 
 ## A new screen
 

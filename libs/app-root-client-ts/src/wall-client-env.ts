@@ -50,6 +50,7 @@ import {
 import type { OfflineNetworkController } from './offline-network-controller';
 import { createOfflineHttp, offlineNetworkError } from './offline-network-http';
 import { setOriginAvailability } from './origin-availability-for-env';
+import { type StartupStallWatch, watchStartupStall } from './startup-stall';
 import { webDevicePorts } from './test-device-ports';
 import { createWallOpenAuthSession } from './wall-open-auth-session';
 
@@ -74,6 +75,12 @@ function readBrowserOrigin(): string | undefined {
   if (loc === undefined || typeof loc.origin !== 'string') return undefined;
   const origin = loc.origin.trim();
   return origin.length > 0 ? origin : undefined;
+}
+
+export function watchStartupStallOnWall(
+  watch: Omit<StartupStallWatch, 'timers'>
+): void {
+  watchStartupStall({ ...watch, timers: wallTimers });
 }
 
 export const wallCreateId = (): string => crypto.randomUUID();

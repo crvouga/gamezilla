@@ -1,0 +1,4 @@
+{
+  "summary": "A font download that never answered kept the opening splash on screen forever, because the reveal waited on every face with no limit.",
+  "regressionTest": "libs/app-root-client-ts/tests/finish-opening-after-fonts.test.ts"
+}

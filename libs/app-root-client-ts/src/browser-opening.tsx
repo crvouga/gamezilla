@@ -1,3 +1,4 @@
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { JSX } from '@solidjs/web';
 import {
   createContext,
@@ -21,14 +22,16 @@ export const useBrowserOpening = (): Opening | null =>
 
 /**
  * The document shows only the app's canvas. The app stays hidden until its
- * first route or recovery has settled and the faces it asks for have answered,
- * then appears in one frame: no interim layout is ever drawn, so nothing can shift.
+ * first route or recovery has settled and the faces it asks for have answered
+ * (or a slow font download has used up its wait), then appears in one frame: no interim layout is ever drawn, so nothing can shift.
  */
 export function BrowserOpening(props: {
   readonly root: HTMLElement;
+  readonly timers: Timers;
   readonly children: JSX.Element;
 }): JSX.Element {
   const root = untrack(() => props.root);
+  const timers = untrack(() => props.timers);
   let opening = root.ownerDocument.querySelector<HTMLElement>(
     '[data-startup-shell]'
   );
@@ -57,6 +60,7 @@ export function BrowserOpening(props: {
             ? undefined
             : finishOpeningAfterFonts({
                 fonts: document.fonts,
+                timers,
                 finish: reveal,
               }),
         quietActivity: () => !interactions.signal.aborted,
