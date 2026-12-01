@@ -1,0 +1,4 @@
+{
+  "summary": "A single 10 s timeout on one read-only call during promotion (the GitHub commit comparison or a Cloudflare deployments read) aborted the whole release at the promote job; the version stayed unpromoted until the next push to main. Reads on the promotion path now retry up to three attempts with a short wait. The traffic switch is never retried.",
+  "regressionTest": "libs/infra-server-ts/tests/promote.test.ts"
+}
