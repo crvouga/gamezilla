@@ -189,6 +189,8 @@ type LighthouseItem = {
   readonly scriptParseCompile?: number;
   readonly duration?: number;
   readonly startTime?: number;
+  readonly group?: string;
+  readonly groupLabel?: string;
   readonly wastedBytes?: number;
 };
 
@@ -232,6 +234,17 @@ function scriptLine(item: LighthouseItem): string {
 
 function taskLine(item: LighthouseItem): string {
   return `long-task ${shortUrl(item.url)} ${String(Math.round(item.duration ?? 0))} ms at ${String(Math.round(item.startTime ?? 0))} ms`;
+}
+
+function mainThreadLine(item: LighthouseItem): string {
+  return `main-thread ${item.groupLabel ?? item.group ?? 'task'} ${String(Math.round(item.duration ?? 0))} ms at ${String(Math.round(item.startTime ?? 0))} ms`;
+}
+
+function mainThreadLines(audits: Audits): readonly string[] {
+  return [...(audits['main-thread-tasks']?.details?.items ?? [])]
+    .sort((a, b) => (b.duration ?? 0) - (a.duration ?? 0))
+    .slice(0, COST_LIMIT * 2)
+    .map(mainThreadLine);
 }
 
 function requestLines(audits: Audits): readonly string[] {
@@ -353,6 +366,7 @@ export function performanceDiagnostics(
     ...(audits['long-tasks']?.details?.items ?? [])
       .slice(0, COST_LIMIT)
       .map(taskLine),
+    ...mainThreadLines(audits),
     ...requestLines(audits),
   ];
 }
