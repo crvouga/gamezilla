@@ -76,12 +76,12 @@ export function playerFixture() {
   });
   board.setPointerCapture = () => {};
   board.releasePointerCapture = () => {};
-  const pointer = (type: string, index: number) =>
+  const pointerAt = (type: string, x: number, y: number) =>
     fireEvent(
       board,
       new PointerEvent(type, {
-        clientX: (index % 3) * 80 + 40,
-        clientY: Math.floor(index / 3) * 80 + 40,
+        clientX: x,
+        clientY: y,
         pointerId: 1,
         button: 0,
         isPrimary: true,
@@ -89,10 +89,13 @@ export function playerFixture() {
         cancelable: true,
       })
     );
+  const pointer = (type: string, index: number) =>
+    pointerAt(type, (index % 3) * 80 + 40, Math.floor(index / 3) * 80 + 40);
   return {
     view,
     board,
     pointer,
+    pointerAt,
     state,
     setState: settled(setState),
     actions,

@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { PathGridBoard } from '@pkgs/game-board-ui-client-ts/path-grid-board';
 import PathGridBoardExample from '@pkgs/game-board-ui-client-ts/path-grid-board/path-grid-board.example';
-import { pathGridSegment } from '@pkgs/game-board-ui-client-ts/path-grid-pointer';
+import {
+  pathGridClamp,
+  pathGridSegment,
+  pathGridSettle,
+} from '@pkgs/game-board-ui-client-ts/path-grid-pointer';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { fireEvent } from '@solidjs/testing-library';
 import fc from 'fast-check';
@@ -218,8 +222,8 @@ test('the explorer renders every path color and its disabled state', () => {
   view.unmount();
 });
 
-// regression: numberlink-board-oversized
-test('a square is at most 80px, so a small grid never fills a wide column', () => {
+// regression: numberlink-board-capped-at-small-cells
+test('the board fills the box its container gives it, with no per-cell cap', () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
@@ -228,9 +232,111 @@ test('a square is at most 80px, so a small grid never fills a wide column', () =
     'utf8'
   );
   const board = css.slice(css.indexOf('.board {'));
-  expect(board.slice(0, board.indexOf('aspect-ratio'))).toMatch(
-    /width: min\(100%, calc\(var\(--path-columns\) \* 80px\)\);/
+  const rule = board.slice(0, board.indexOf('touch-action'));
+  expect(rule).toMatch(/\n  width: 100%;/);
+  expect(rule).toMatch(/margin-inline: auto;/);
+  expect(rule).toMatch(
+    /aspect-ratio: var\(--path-columns\) \/ var\(--path-rows\);/
   );
+  expect(rule).not.toMatch(/\d+px\)/);
+});
+
+test('a captured stroke survives leaving the board: samples clamp to the nearest edge cell and release commits', () => {
+  const f = fixture();
+  f.pointer('pointerdown', 40, 40);
+  f.pointer('pointermove', 600, 40);
+  f.pointer('pointermove', 700, -300);
+  f.pointer('pointerup', 700, -300);
+  expect(f.log).toEqual([
+    'capture:1',
+    'start:0',
+    'move:1',
+    'move:2',
+    'release:1',
+    'end',
+  ]);
+  f.view.unmount();
+});
+
+test('a release outside the board still ends the stroke when the browser gave no capture', () => {
+  const f = fixture();
+  f.pointer('pointerdown', 40, 40);
+  f.pointer('pointermove', 120, 40);
+  document.dispatchEvent(
+    new PointerEvent('pointerup', {
+      pointerId: 1,
+      clientX: 900,
+      clientY: 900,
+      bubbles: true,
+      isPrimary: true,
+    })
+  );
+  expect(f.log.at(-1)).toBe('end');
+  f.view.unmount();
+});
+
+test('Escape anywhere cancels the stroke once, and the release afterwards commits nothing', () => {
+  const f = fixture();
+  f.pointer('pointerdown', 40, 40);
+  f.pointer('pointermove', 120, 40);
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  f.pointer('pointerup', 120, 40);
+  expect(f.log).toEqual([
+    'capture:1',
+    'start:0',
+    'move:1',
+    'release:1',
+    'cancel',
+  ]);
+  f.view.unmount();
+});
+
+test('settling a sample never leaves the grid and keeps a hand that grazes a border in its cell', () => {
+  assertProperty(
+    'path-grid-settle',
+    fc.property(
+      fc.integer({ min: 1, max: 20 }),
+      fc.integer({ min: 1, max: 20 }),
+      fc.tuple(
+        fc.double({ min: -50, max: 50, noNaN: true }),
+        fc.double({ min: -50, max: 50, noNaN: true }),
+        fc.double({ min: 0, max: 0.999, noNaN: true }),
+        fc.double({ min: 0, max: 0.999, noNaN: true })
+      ),
+      (columns, rows, [x, y, fx, fy]) => {
+        const grid = { columns, rows };
+        const from = pathGridClamp({ x: fx * columns, y: fy * rows }, grid);
+        const settled = pathGridSettle(from, { x, y }, grid);
+        expect(settled.x).toBeGreaterThanOrEqual(0);
+        expect(settled.y).toBeGreaterThanOrEqual(0);
+        expect(settled.x).toBeLessThan(columns);
+        expect(settled.y).toBeLessThan(rows);
+        const route = pathGridSegment(from, settled, grid);
+        let previous = Math.floor(from.y) * columns + Math.floor(from.x);
+        for (const cell of route) {
+          expect(
+            Math.abs((cell % columns) - (previous % columns)) +
+              Math.abs(
+                Math.floor(cell / columns) - Math.floor(previous / columns)
+              )
+          ).toBe(1);
+          previous = cell;
+        }
+        expect(previous).toBe(
+          Math.floor(settled.y) * columns + Math.floor(settled.x)
+        );
+      }
+    )
+  );
+  const grazing = pathGridSettle(
+    { x: 1.5, y: 0.5 },
+    { x: 2.1, y: 0.5 },
+    {
+      columns: 3,
+      rows: 1,
+    }
+  );
+  expect(Math.floor(grazing.x)).toBe(1);
 });
 
 // regression: puzzle-board-keys-need-a-click

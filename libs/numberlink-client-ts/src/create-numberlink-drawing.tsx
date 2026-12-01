@@ -1,3 +1,8 @@
+import {
+  extendNumberlinkDrawing,
+  severedTails,
+  startNumberlinkDrawing,
+} from '@libs/numberlink-shared-ts/numberlink-drawing';
 import { applyNumberlinkAction } from '@libs/numberlink-shared-ts/numberlink-state';
 import type {
   Cell,
@@ -6,8 +11,6 @@ import type {
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
 import { sameCell } from '@libs/numberlink-shared-ts/numberlink-types';
-import type { PathGridTraceCancellation } from '@pkgs/game-board-ui-client-ts/path-grid-board';
-import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   type Accessor,
   createEffect,
@@ -21,6 +24,10 @@ type DrawingPorts = {
   readonly disabled: Accessor<boolean>;
   readonly onAction: (action: NumberlinkAction) => void;
 };
+
+function cellAt(index: number, width: number): Cell {
+  return { x: index % width, y: Math.floor(index / width) };
+}
 
 function pairAt(
   definition: NumberlinkDefinition,
@@ -36,189 +43,120 @@ function pairAt(
   );
 }
 
-function cellAt(index: number, width: number): Cell {
-  return { x: index % width, y: Math.floor(index / width) };
-}
-
-function initialDrawing(
-  ports: DrawingPorts,
-  at: Cell
-): NumberlinkAction | null {
-  const pairId = pairAt(ports.definition(), ports.state(), at);
-  if (pairId === undefined) return null;
-  const endpoint = ports
-    .definition()
-    .pairs.some(
-      (pair) =>
-        pair.id === pairId && pair.endpoints.some((end) => sameCell(end, at))
-    );
-  const path = ports.state().paths.find((entry) => entry.pairId === pairId);
-  const end = path?.cells.findIndex((entry) => sameCell(entry, at)) ?? -1;
+function createRejection() {
+  const [rejected, setRejected] = createSignal<{
+    readonly cell: number;
+    readonly count: number;
+  } | null>(null);
   return {
-    pairId,
-    cells: endpoint || path === undefined ? [at] : path.cells.slice(0, end + 1),
+    rejected,
+    reject: (cell: number): void => {
+      setRejected((previous) => ({ cell, count: (previous?.count ?? 0) + 1 }));
+    },
   };
 }
 
-function createDrawingKey(
-  ports: DrawingPorts,
-  drawing: {
-    readonly cancel: () => void;
-    readonly escape: () => void;
-    readonly clearError: () => void;
-  }
-) {
-  const reset = (): void => {
-    drawing.cancel();
-    drawing.clearError();
+function createGesture(ports: DrawingPorts) {
+  let current: NumberlinkAction | null = null;
+  const [shown, setShown] = createSignal<NumberlinkAction | null>(null);
+  const set = (action: NumberlinkAction | null): void => {
+    current = action;
+    setShown(action);
   };
-  return (name: string, index: number): boolean => {
-    if (name === 'Escape') {
-      drawing.escape();
-      drawing.clearError();
-      return true;
-    }
-    if (name !== 'Backspace' && name !== 'Delete') return false;
-    const id = pairAt(
+  const preview = createMemo(() => {
+    const action = shown();
+    if (action === null) return ports.state();
+    const next = applyNumberlinkAction(
       ports.definition(),
       ports.state(),
-      cellAt(index, ports.definition().width)
+      action
     );
-    reset();
-    if (id !== undefined && !ports.disabled())
-      ports.onAction({ pairId: id, cells: [] });
-    return true;
-  };
-}
-
-function checkDrawing(ports: DrawingPorts, action: NumberlinkAction) {
-  return applyNumberlinkAction(ports.definition(), ports.state(), action);
-}
-
-function createDrawingFeedback(
-  gesture: Accessor<NumberlinkAction | null>,
-  cancel: () => void
-) {
-  const { t } = useLingui();
-  const [feedback, setFeedback] = createSignal<string | null>(null);
-  const cancelExplained = (explain: boolean): void => {
-    const wasDrawing = gesture() !== null;
-    cancel();
-    if (wasDrawing && explain)
-      setFeedback(
-        t`Drawing canceled. Saved paths are unchanged. Start again from an endpoint.`
-      );
-  };
-  const cancelTrace = (reason: PathGridTraceCancellation): void =>
-    cancelExplained(reason !== 'stationary');
-  return {
-    feedback,
-    cancelTrace,
-    escape: () => cancelExplained(true),
-    clear: () => setFeedback(null),
-  };
-}
-
-function cancelOnNewInput(ports: DrawingPorts, cancel: () => void): void {
+    return next.valid ? next.value : ports.state();
+  });
+  const severed = createMemo(() =>
+    shown() === null ? [] : severedTails(ports.state(), preview())
+  );
   createEffect(
     () => [ports.definition(), ports.state(), ports.disabled()] as const,
     () => {
-      cancel();
+      set(null);
     }
   );
-}
-
-function createGesture() {
-  const [shown, setShown] = createSignal<{
-    action: NumberlinkAction;
-    preview: NumberlinkState;
-  } | null>(null);
-  let last: NumberlinkAction | null = null;
-  return {
-    shown,
-    last: () => last,
-    clear: (): void => {
-      last = null;
-      setShown(null);
-    },
-    set: (action: NumberlinkAction, preview: NumberlinkState): void => {
-      last = action;
-      setShown({ action, preview });
-    },
-  };
+  return { current: () => current, shown, set, preview, severed };
 }
 
 export function createNumberlinkDrawing(ports: DrawingPorts) {
-  const { t } = useLingui();
-  const drawing = createGesture();
-  const [error, setError] = createSignal<string | null>(null);
-  let refused = false;
+  const drawing = createGesture(ports);
+  const rejection = createRejection();
   const cell = (index: number): Cell => cellAt(index, ports.definition().width);
   const cancel = (): void => {
-    drawing.clear();
-    refused = false;
+    drawing.set(null);
   };
-  const status = createDrawingFeedback(drawing.last, cancel);
-  cancelOnNewInput(ports, cancel);
-  const preview = createMemo(() => drawing.shown()?.preview ?? ports.state());
   const begin = (index: number): void => {
     if (ports.disabled()) return;
-    const action = initialDrawing(ports, cell(index));
-    if (action === null) {
-      setError(t`Start at a matching endpoint or an existing path.`);
-      return;
-    }
-    refused = false;
-    setError(null);
-    status.clear();
-    const next = checkDrawing(ports, action);
-    drawing.set(action, next.valid ? next.value : ports.state());
+    const action = startNumberlinkDrawing(
+      ports.definition(),
+      ports.state(),
+      cell(index)
+    );
+    if (action === null) rejection.reject(index);
+    drawing.set(action);
   };
   const extend = (index: number): void => {
-    const current = drawing.last();
+    const current = drawing.current();
     if (current === null || ports.disabled()) return;
-    const at = cell(index);
-    const visited = current.cells.findIndex((entry) => sameCell(entry, at));
-    const cells =
-      visited < 0
-        ? [...current.cells, at]
-        : current.cells.slice(0, visited + 1);
-    const action = { pairId: current.pairId, cells };
-    const next = checkDrawing(ports, action);
-    refused = !next.valid;
-    setError(
-      next.valid ? null : (next.issues[0]?.message ?? t`Draw the path again.`)
+    const move = extendNumberlinkDrawing(
+      ports.definition(),
+      current,
+      cell(index)
     );
-    if (next.valid) drawing.set(action, next.value);
+    if (move.outcome === 'blocked') rejection.reject(index);
+    if (move.outcome !== 'unchanged' && move.outcome !== 'blocked')
+      drawing.set(move.drawing);
   };
   const finish = (): void => {
-    const action = drawing.last();
-    if (action !== null && !refused && !ports.disabled())
-      ports.onAction(action);
+    const action = drawing.current();
     cancel();
+    if (action === null || action.cells.length < 2 || ports.disabled()) return;
+    const next = applyNumberlinkAction(
+      ports.definition(),
+      ports.state(),
+      action
+    );
+    if (
+      next.valid &&
+      JSON.stringify(next.value) !== JSON.stringify(ports.state())
+    )
+      ports.onAction(action);
   };
   const activate = (index: number): void => {
-    if (drawing.last() === null) begin(index);
+    if (drawing.current() === null) begin(index);
     else {
       extend(index);
       finish();
     }
   };
-  const key = createDrawingKey(ports, {
-    cancel,
-    escape: status.escape,
-    clearError: () => setError(null),
-  });
+  const key = (name: string, index: number): boolean => {
+    if (name === 'Escape') {
+      cancel();
+      return true;
+    }
+    if (name !== 'Backspace' && name !== 'Delete') return false;
+    const id = pairAt(ports.definition(), ports.state(), cell(index));
+    cancel();
+    if (id !== undefined && !ports.disabled())
+      ports.onAction({ pairId: id, cells: [] });
+    return true;
+  };
   return {
-    gesture: () => drawing.shown()?.action ?? null,
-    error,
-    feedback: status.feedback,
-    preview,
+    gesture: drawing.shown,
+    preview: drawing.preview,
+    severed: drawing.severed,
+    rejected: () => rejection.rejected() ?? undefined,
     begin,
     extend,
     finish,
     cancel,
-    cancelTrace: status.cancelTrace,
     activate,
     key,
   };

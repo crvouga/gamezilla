@@ -1,6 +1,7 @@
 import { connectedPairs } from '@libs/numberlink-shared-ts/numberlink-state';
 import type {
   NumberlinkDefinition,
+  NumberlinkPath,
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
 import {
@@ -15,6 +16,7 @@ type NumberlinkBoardProps = Pick<
   PathGridBoardProps,
   | 'disabled'
   | 'selectedCell'
+  | 'rejected'
   | 'onActivate'
   | 'onNavigate'
   | 'onCellKey'
@@ -25,8 +27,8 @@ type NumberlinkBoardProps = Pick<
 > & {
   readonly definition: NumberlinkDefinition;
   readonly state: NumberlinkState;
-  /** The pair whose path is being drawn and not yet saved. */
   readonly drawingPair?: string | undefined;
+  readonly severed?: readonly NumberlinkPath[] | undefined;
 };
 
 function sameMembers(a: ReadonlySet<string>, b: ReadonlySet<string>) {
@@ -89,6 +91,54 @@ function createCellLabels(
   };
 }
 
+function createLines(
+  props: NumberlinkBoardProps,
+  connected: () => ReadonlySet<string>
+) {
+  const pairStyles = createMemo(
+    () =>
+      new Map(
+        props.definition.pairs.map((pair, index) => [
+          pair.id,
+          { tone: pair.color, stitch: index % 6 },
+        ])
+      )
+  );
+  const ghostLines = createMemo(() =>
+    (props.severed ?? []).map((path) => {
+      const style = pairStyles().get(path.pairId);
+      if (!style) throw new Error('A severed path must name an endpoint pair');
+      return {
+        id: `${path.pairId}-severed`,
+        ...style,
+        connected: false,
+        ghost: true,
+        cells: path.cells.map(
+          (cell) => cell.y * props.definition.width + cell.x
+        ),
+      };
+    })
+  );
+  const lines = createMemo(() => [
+    ...ghostLines(),
+    ...props.state.paths.map((path) => {
+      const style = pairStyles().get(path.pairId);
+      if (!style)
+        throw new Error('A validated path must name an endpoint pair');
+      return {
+        id: path.pairId,
+        ...style,
+        connected: connected().has(path.pairId),
+        provisional: path.pairId === props.drawingPair,
+        cells: path.cells.map(
+          (cell) => cell.y * props.definition.width + cell.x
+        ),
+      };
+    }),
+  ]);
+  return lines;
+}
+
 export function NumberlinkBoard(props: NumberlinkBoardProps): JSX.Element {
   const { t } = useLingui();
   const connected = createMemo(
@@ -106,31 +156,7 @@ export function NumberlinkBoard(props: NumberlinkBoardProps): JSX.Element {
       }))
     )
   );
-  const pairStyles = createMemo(
-    () =>
-      new Map(
-        props.definition.pairs.map((pair, index) => [
-          pair.id,
-          { tone: pair.color, stitch: index % 6 },
-        ])
-      )
-  );
-  const lines = createMemo(() =>
-    props.state.paths.map((path) => {
-      const style = pairStyles().get(path.pairId);
-      if (!style)
-        throw new Error('A validated path must name an endpoint pair');
-      return {
-        id: path.pairId,
-        ...style,
-        connected: connected().has(path.pairId),
-        provisional: path.pairId === props.drawingPair,
-        cells: path.cells.map(
-          (cell) => cell.y * props.definition.width + cell.x
-        ),
-      };
-    })
-  );
+  const lines = createLines(props, connected);
   const label = createCellLabels(props, connected);
   return (
     <PathGridBoard
@@ -144,6 +170,7 @@ export function NumberlinkBoard(props: NumberlinkBoardProps): JSX.Element {
       cellLabel={label}
       disabled={props.disabled}
       selectedCell={props.selectedCell}
+      rejected={props.rejected}
       onActivate={props.onActivate}
       onNavigate={props.onNavigate}
       onCellKey={props.onCellKey}
