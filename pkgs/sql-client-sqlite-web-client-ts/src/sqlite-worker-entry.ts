@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import {
   isOpfsSahPoolSupported,
   OpfsSahPoolBackend,

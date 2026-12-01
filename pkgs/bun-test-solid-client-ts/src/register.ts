@@ -1,4 +1,4 @@
-// @io-wall-ok filesystem process environment build
+// @io-wall-ok filesystem process environment build dynamic
 
 import {
   mkdirSync,

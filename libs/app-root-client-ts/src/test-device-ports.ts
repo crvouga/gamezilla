@@ -1,4 +1,4 @@
-// @io-wall-ok build
+// @io-wall-ok build dynamic
 import {
   controllableWebMotionPreference,
   wallWebMotionPreference,

@@ -1,4 +1,4 @@
-// @io-wall-ok clock timers
+// @io-wall-ok clock timers dynamic
 
 import type {
   PerfListener,

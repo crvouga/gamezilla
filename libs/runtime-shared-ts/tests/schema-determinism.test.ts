@@ -26,7 +26,9 @@ function clientStatements(): readonly string[] {
   const plan = planClient(appSchema._declared, EMPTY);
   if (!plan.ok) throw new Error('the declared schema does not plan');
   return plan.operations.flatMap((operation) =>
-    [emitClientOperation(operation)].flat().map((statement) => statement.sql)
+    emitClientOperation(operation, appSchema._declared).map(
+      (statement) => statement.sql
+    )
   );
 }
 

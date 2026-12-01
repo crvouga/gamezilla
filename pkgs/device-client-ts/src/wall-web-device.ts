@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import type { ClipboardPort } from '@pkgs/device-shared-ts/clipboard';
 import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
 import {

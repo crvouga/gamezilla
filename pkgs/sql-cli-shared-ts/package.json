@@ -26,6 +26,7 @@
   "category": "isomorphic",
   "language": "typescript",
   "wallModules": {
+    "src/attach-to-global.ts": "Attaches the SQL CLI helpers to the global object for the browser console.",
     "src/create-sql-cli.ts": "Wires the SQL CLI to the process output printer.",
     "src/print-result.ts": "Prints query results to the process output streams."
   }

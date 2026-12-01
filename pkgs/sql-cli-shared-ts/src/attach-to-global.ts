@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import type { SqlCliFn } from './types';
 
 export type AttachToGlobalConfig = {

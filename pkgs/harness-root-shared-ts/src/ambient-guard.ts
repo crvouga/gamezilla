@@ -32,7 +32,10 @@ const TRAPPED: readonly Member[] = [
 
 type Host = Record<string, Record<string, unknown> | undefined>;
 
-function ownerOf(host: Host, name: string): Record<string, unknown> | undefined {
+function ownerOf(
+  host: Host,
+  name: string
+): Record<string, unknown> | undefined {
   return name === 'globalThis'
     ? (host as unknown as Record<string, unknown>)
     : host[name];

@@ -1,4 +1,4 @@
-// @io-wall-ok storage
+// @io-wall-ok storage dynamic
 type StorageEntry = {
   readonly map: Map<string, string>;
 };

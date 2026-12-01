@@ -1,4 +1,4 @@
-// @io-wall-ok platform
+// @io-wall-ok platform dynamic
 function normString(v: unknown): string | null {
   if (v === null || v === undefined) return null;
   if (typeof v === 'string') {

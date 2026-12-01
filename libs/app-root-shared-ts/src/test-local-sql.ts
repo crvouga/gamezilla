@@ -1,4 +1,4 @@
-// @io-wall-ok build
+// @io-wall-ok build dynamic
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { dumpData, loadData } from '@pkgs/sql-client-root-shared-ts/port';
 import {

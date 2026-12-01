@@ -21,6 +21,11 @@ export type CapabilityUse = {
 type SourceFile = { readonly path: string; readonly text: string };
 
 const MAX_ALIAS_DEPTH = 8;
+const BROWSER_HOSTS: ReadonlySet<string> = new Set([
+  'window',
+  'self',
+  'frames',
+]);
 
 function moduleRoot(specifier: string): string {
   const bare = specifier.replace(/^node:/, '');
@@ -381,6 +386,7 @@ function isExported(declaration: ts.VariableDeclaration): boolean {
 }
 
 function isHandedAround(node: ts.Expression): boolean {
+  if (ts.isIdentifier(node) && BROWSER_HOSTS.has(node.text)) return false;
   const parent = wrapperParent(node);
   if (ts.isVariableDeclaration(parent)) return isExported(parent);
   if (ts.isTypeOfExpression(parent)) return false;

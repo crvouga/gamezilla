@@ -1,4 +1,4 @@
-// @io-wall-ok platform
+// @io-wall-ok platform dynamic
 import { ensureDeviceMutation } from '@libs/auth-shared-ts/ensure-device-mutation';
 import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 
