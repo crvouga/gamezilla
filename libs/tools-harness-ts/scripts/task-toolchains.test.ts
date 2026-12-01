@@ -12,6 +12,14 @@ test('a task that needs a pinned toolchain is paired with it, and nothing else i
       (e) => e.directory
     )
   ).toEqual(['pkgs/db-schema-root-harness-ts']);
+  expect(
+    toolchainsFor(['@pkgs/room-formal-harness-ts#test']).map((e) => e.directory)
+  ).toEqual(['pkgs/room-formal-harness-ts']);
+  expect(
+    toolchainsFor(['@pkgs/room-formal-harness-ts#formal-nightly']).map(
+      (e) => e.tools
+    )
+  ).toEqual([['http:apalache', 'java']]);
 });
 
 test('every toolchain directory pins its tools', () => {

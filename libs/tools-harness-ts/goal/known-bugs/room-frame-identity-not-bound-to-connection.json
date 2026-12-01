@@ -1,0 +1,4 @@
+{
+  "summary": "handleClientMessage accepted the acting identity as a separate argument from the identity the connection registered with, so a host bug could attribute a frame to another person. The server now refuses a frame whose identity differs from its connection's.",
+  "regressionTest": "pkgs/room-root-harness-ts/tests/room-authority-hardening.test.ts"
+}

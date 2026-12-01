@@ -43,12 +43,12 @@ export async function processRoomCommand(args: {
   if (conn === undefined) return;
   const send = conn.send;
   const commandId = args.parsed.id;
-  if (refuseConnectionCommand(conn, args.connections, commandId)) return;
   const prior = await args.storage.getDedupOutcome(args.topic, commandId);
-  if (prior !== null) {
+  if (prior !== null && conn.view.mode !== 'presence') {
     sendDedupReplay(send, commandId, prior, args.view(conn));
     return;
   }
+  if (refuseConnectionCommand(conn, args.connections, commandId)) return;
   if (!isMessageEnvelope(args.parsed.payload)) {
     await args.reject(
       commandId,
