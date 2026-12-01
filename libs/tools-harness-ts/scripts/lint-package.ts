@@ -333,9 +333,14 @@ function toolchainOk(
 
 async function lintPackage(pkg: string): Promise<boolean> {
   const files = listFiles(['--', pkg]);
-  const language = readJson<{ language?: string }>(
-    `${pkg}/package.json`
-  ).language;
+  const manifest = readJson<{
+    language?: string;
+    scripts?: Record<string, string>;
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+    specDomains?: readonly string[];
+  }>(`${pkg}/package.json`);
+  const language = manifest.language;
   const tools = externalTools(pkg, language, files ?? []);
   const pkgFiles = (files ?? []).map((path) => path.slice(pkg.length + 1));
   const read = (path: string) => ({
@@ -347,12 +352,6 @@ async function lintPackage(pkg: string): Promise<boolean> {
     .map(read);
   const sources = modules.filter(({ path }) => /\.tsx?$/.test(path));
   const stylesheets = pkgFiles.filter((path) => /\.css$/.test(path)).map(read);
-  const manifest = readJson<{
-    scripts?: Record<string, string>;
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-    specDomains?: readonly string[];
-  }>(`${pkg}/package.json`);
   const scripts = manifest.scripts ?? {};
   const project = tcProject(scripts['tc']);
   const results = [
