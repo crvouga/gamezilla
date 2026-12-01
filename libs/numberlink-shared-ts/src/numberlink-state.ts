@@ -3,6 +3,7 @@ import { validateNumberlinkDefinition } from './numberlink-definition';
 import { endpointOwners, pathIssues } from './numberlink-path-validation';
 import {
   accept,
+  cellKey,
   type NumberlinkAction,
   type NumberlinkDefinition,
   type NumberlinkIssue,
@@ -118,6 +119,21 @@ export function numberlinkComplete(
   );
 }
 
+export function cutPaths(
+  paths: readonly NumberlinkPath[],
+  action: NumberlinkAction
+): readonly NumberlinkPath[] {
+  const drawn = new Set(action.cells.map(cellKey));
+  return paths.flatMap((path): readonly NumberlinkPath[] => {
+    if (path.pairId === action.pairId) return [];
+    const cut = path.cells.findIndex((cell) => drawn.has(cellKey(cell)));
+    if (cut < 0) return [path];
+    return cut > 1
+      ? [{ pairId: path.pairId, cells: path.cells.slice(0, cut) }]
+      : [];
+  });
+}
+
 export function applyNumberlinkAction(
   definition: NumberlinkDefinition,
   state: NumberlinkState,
@@ -132,9 +148,7 @@ export function applyNumberlinkAction(
         { code: 'unknown_pair', message: 'Choose a pair on this board.' },
       ],
     };
-  const remaining = current.value.paths.filter(
-    (path) => path.pairId !== action.pairId
-  );
+  const remaining = cutPaths(current.value.paths, action);
   const paths: readonly NumberlinkPath[] =
     action.cells.length === 0
       ? remaining

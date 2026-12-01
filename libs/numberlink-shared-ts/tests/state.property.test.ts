@@ -53,7 +53,7 @@ test('known row tilings conserve cells, survive codecs and accept either endpoin
   );
 });
 
-test('arbitrary gestures preserve the input and every accepted path invariant', () => {
+test('arbitrary gestures preserve the input, keep the board valid and only shorten other paths', () => {
   const cell = fc.record({
     x: fc.integer({ min: -1, max: 3 }),
     y: fc.integer({ min: -1, max: 2 }),
@@ -69,25 +69,29 @@ test('arbitrary gestures preserve the input and every accepted path invariant', 
       });
       expect(JSON.stringify(state)).toBe(before);
       if (!result.valid) return;
-      expect(
-        result.value.paths.find((path) => path.pairId === 'second')
-      ).toEqual(state.paths[0]);
+      expect(validateNumberlinkState(TWO_ROWS, result.value).valid).toBe(true);
+      const other = result.value.paths.find((path) => path.pairId === 'second');
+      if (other !== undefined)
+        expect(other.cells).toEqual(
+          state.paths[0]!.cells.slice(0, other.cells.length)
+        );
       const path = result.value.paths.find((entry) => entry.pairId === 'first');
       if (path === undefined) {
         expect(cells).toEqual([]);
         return;
       }
-      expect(path.cells[0]).toEqual(expect.objectContaining({ y: 0 }));
+      expect(path.cells).toEqual(cells);
       expect([0, 2]).toContain(path.cells[0]!.x);
+      expect(path.cells[0]!.y).toBe(0);
       expect(
         new Set(path.cells.map((point) => `${point.x}:${point.y}`)).size
       ).toBe(path.cells.length);
       path.cells.forEach((point, index) => {
-        expect(point.y).toBe(0);
-        expect(point.x).toBeGreaterThanOrEqual(0);
-        expect(point.x).toBeLessThan(3);
         if (index > 0)
-          expect(Math.abs(point.x - path.cells[index - 1]!.x)).toBe(1);
+          expect(
+            Math.abs(point.x - path.cells[index - 1]!.x) +
+              Math.abs(point.y - path.cells[index - 1]!.y)
+          ).toBe(1);
       });
     })
   );

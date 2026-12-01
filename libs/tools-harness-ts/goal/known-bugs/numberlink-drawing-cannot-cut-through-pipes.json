@@ -1,0 +1,4 @@
+{
+  "summary": "Drawing a Numberlink path across another pair's path was refused, so a stroke that touched any other pipe was thrown away. Drawing through a path now cuts it back to the part still attached to its start, as in Flow Free, in one action.",
+  "regressionTest": "libs/numberlink-shared-ts/tests/cut-through.property.test.ts"
+}
