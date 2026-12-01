@@ -224,8 +224,7 @@ function requestLine(item: LighthouseItem): string {
 
 function isHashedScript(item: LighthouseItem): boolean {
   return (
-    item.statusCode === 200 &&
-    /^\/assets\/[^/]+\.js$/.test(shortUrl(item.url))
+    item.statusCode === 200 && /^\/assets\/[^/]+\.js$/.test(shortUrl(item.url))
   );
 }
 

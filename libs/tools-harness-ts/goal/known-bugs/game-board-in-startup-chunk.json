@@ -1,0 +1,4 @@
+{
+  "summary": "Pong's frame imported a status helper from its court view, so the court, its sliders and the shared UI they pull in shipped in the chunk every person downloads before the app opens (startup closure 2.9 MB decoded, 1.06 MB gzip); the helper now lives in its own module and the Release bundle budget measures the whole startup closure.",
+  "regressionTest": "apps/product-ts/scripts/bundle-budget.test.ts"
+}
