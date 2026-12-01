@@ -30,7 +30,7 @@ Feature: Draw Numberlink paths
       Then Alice is told to join neighboring Numberlink cells horizontally or vertically
       And the Numberlink paths are unchanged
 
-  Rule: A path never revisits a cell, overlaps another path, or passes another pair's endpoint
+  Rule: A path never revisits a cell or passes another pair's endpoint
 
     Scenario: A path can stop before reaching its matching endpoint
       Given Alice has the Numberlink puzzle "Two rows"
@@ -41,7 +41,7 @@ Feature: Draw Numberlink paths
     Scenario: A path cannot revisit its own cell
       Given Alice has the Numberlink puzzle "Two rows"
       When Alice draws Numberlink pair "1" through "A1 B1 A1"
-      Then Alice is told Numberlink paths cannot cross or overlap
+      Then Alice is told a Numberlink path cannot revisit a cell
       And the Numberlink paths are unchanged
 
     Scenario: Another pair's endpoint refuses a path
@@ -50,11 +50,34 @@ Feature: Draw Numberlink paths
       Then Alice is told that Numberlink endpoint belongs to another pair
       And the Numberlink paths are unchanged
 
-    Scenario: A path cannot cross another path between endpoints
+  Rule: Drawing through another path cuts it back to the part still attached to its start
+
+    Scenario: A path drawn through another path cuts it
+      Given Alice has the Numberlink puzzle "Long crossing"
+      And Alice has drawn Numberlink pair "1" through "A2 B2 C2 D2 E2"
+      When Alice draws Numberlink pair "2" through "C1 C2 C3"
+      Then Numberlink pair "2" is connected
+      And Numberlink pair "1" has the path "A2 B2"
+      And Numberlink is unfinished
+
+    Scenario: A cut path keeps the part attached to the endpoint it started from
+      Given Alice has the Numberlink puzzle "Long crossing"
+      And Alice has drawn Numberlink pair "1" through "E2 D2 C2 B2 A2"
+      When Alice draws Numberlink pair "2" through "C1 C2 C3"
+      Then Numberlink pair "1" has the path "E2 D2"
+
+    Scenario: A cut that keeps only the endpoint removes the path
       Given Alice has the Numberlink puzzle "Crossing"
       And Alice has drawn Numberlink pair "1" through "A2 B2 C2"
       When Alice draws Numberlink pair "2" through "B1 B2 B3"
-      Then Alice is told Numberlink paths cannot cross or overlap
+      Then Numberlink pair "2" is connected
+      And Numberlink pair "1" has no path
+
+    Scenario: A refused drawing cuts nothing
+      Given Alice has the Numberlink puzzle "Long crossing"
+      And Alice has drawn Numberlink pair "1" through "A2 B2 C2 D2 E2"
+      When Alice draws Numberlink pair "2" through "C1 C2 B2 A2"
+      Then Alice is told that Numberlink endpoint belongs to another pair
       And the Numberlink paths are unchanged
 
   Rule: Reaching the matching endpoint ends a path
