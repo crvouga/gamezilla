@@ -1,0 +1,33 @@
+{"synthetic": false,
+ "schemaVersion": "2025-09-10",
+ "outputs":
+ {"o": ["06f0d00cc3fe3965.olean"],
+  "m": false,
+  "i": "433913a9b869477b.ilean",
+  "c": "553263451685487e.c"},
+ "log":
+ [{"message":
+   ".> LEAN_PATH=/home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/lib/lean /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/.cache/toolchains/lean/bin/lean /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/DbSchema/Compat.lean -o /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/lib/lean/DbSchema/Compat.olean -i /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/lib/lean/DbSchema/Compat.ilean -c /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/ir/DbSchema/Compat.c --setup /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/ir/DbSchema/Compat.setup.json --json",
+   "level": "trace"}],
+ "inputs":
+ [["deps",
+   [["DbSchemaFormal/DbSchema:extraDep",
+     [["@DbSchemaFormal:extraDep", "00000000000006bb"]]],
+    ["imports",
+     [["DbSchema.Model transitive imports (legacy)", "00000000000006bb"],
+      ["DbSchema.Model:importAllArts", "016bcc60b5bf2231"]]]]],
+  ["libs",
+   [["import dynlibs", "00000000000006bb"],
+    ["package external libraries", "00000000000006bb"],
+    ["module dynlibs", "00000000000006bb"],
+    ["module plugins", "00000000000006bb"]]],
+  ["Lean 4.36.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+   "bd5dd4b1191d6a49"],
+  ["/home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/DbSchema/Compat.lean",
+   "6bc42289a18e4026"],
+  ["options", "00000000000006bb"],
+  ["isModule: false", "feefd2a0d3a1847e"],
+  ["Module.name: DbSchema.Compat", "f6f669512136aa88"],
+  ["Package.id?: (some DbSchemaFormal)", "7c2cf829c2923d3f"],
+  ["Module.leanArgs: #[]", "00000000000006bb"]],
+ "depHash": "7a0a21f13248a9ac"}

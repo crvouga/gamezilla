@@ -1,0 +1,33 @@
+{"synthetic": false,
+ "schemaVersion": "2025-09-10",
+ "outputs":
+ {"o": ["7cf7c08e0846ce00.olean"],
+  "m": false,
+  "i": "bc5ce889efbf1422.ilean",
+  "c": "e69752437e697d6b.c"},
+ "log":
+ [{"message":
+   ".> LEAN_PATH=/home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/lib/lean /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/.cache/toolchains/lean/bin/lean /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/DbSchema/Converge.lean -o /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/lib/lean/DbSchema/Converge.olean -i /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/lib/lean/DbSchema/Converge.ilean -c /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/ir/DbSchema/Converge.c --setup /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/ir/DbSchema/Converge.setup.json --json",
+   "level": "trace"}],
+ "inputs":
+ [["deps",
+   [["DbSchemaFormal/DbSchema:extraDep",
+     [["@DbSchemaFormal:extraDep", "00000000000006bb"]]],
+    ["imports",
+     [["DbSchema.Plan transitive imports (legacy)", "9be5efd85de6a658"],
+      ["DbSchema.Plan:importAllArts", "9396c3dc2fd4dfae"]]]]],
+  ["libs",
+   [["import dynlibs", "00000000000006bb"],
+    ["package external libraries", "00000000000006bb"],
+    ["module dynlibs", "00000000000006bb"],
+    ["module plugins", "00000000000006bb"]]],
+  ["Lean 4.36.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+   "bd5dd4b1191d6a49"],
+  ["/home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/DbSchema/Converge.lean",
+   "84c094dede389c72"],
+  ["options", "00000000000006bb"],
+  ["isModule: false", "feefd2a0d3a1847e"],
+  ["Module.name: DbSchema.Converge", "e83cd23dfa019aa4"],
+  ["Package.id?: (some DbSchemaFormal)", "7c2cf829c2923d3f"],
+  ["Module.leanArgs: #[]", "00000000000006bb"]],
+ "depHash": "999fb77a8b5c6ddf"}

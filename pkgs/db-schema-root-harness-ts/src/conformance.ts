@@ -1,0 +1,357 @@
+import { printBackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
+import type { BackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
+import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
+import { fingerprintForIndexDef } from '@pkgs/db-schema-root-shared-ts/index-fingerprint';
+import type { ServerOperation } from '@pkgs/db-schema-root-shared-ts/operations';
+import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
+import type {
+  ColumnType,
+  IntrospectedCatalog,
+  IntrospectedColumn,
+  IntrospectedIndex,
+  ReadonlyDeclaredSchema,
+} from '@pkgs/db-schema-root-shared-ts/types';
+
+export const NAMES = [
+  'id',
+  'created_at',
+  'updated_at',
+  'deleted_at',
+  'alpha',
+  'beta',
+  'gamma',
+  'delta',
+] as const;
+
+export const TABLE = 'notes';
+
+export type ExprJson =
+  | { readonly k: 'const'; readonly v: number }
+  | { readonly k: 'col'; readonly c: number }
+  | { readonly k: 'app1'; readonly f: string; readonly e: ExprJson }
+  | {
+      readonly k: 'app2';
+      readonly f: string;
+      readonly a: ExprJson;
+      readonly b: ExprJson;
+    };
+
+export type ColJson = {
+  readonly name: number;
+  readonly ty: ColumnType;
+  readonly nullable: boolean;
+  readonly narrow: boolean;
+  readonly hasDefault: boolean;
+};
+
+export type OpJson =
+  | {
+      readonly op: 'create_table';
+      readonly t: number;
+      readonly cols: readonly (readonly [number, string])[];
+      readonly uniques: readonly (readonly number[])[];
+    }
+  | {
+      readonly op: 'add_column';
+      readonly t: number;
+      readonly c: number;
+      readonly ty: string;
+    }
+  | {
+      readonly op: 'backfill';
+      readonly t: number;
+      readonly c: number;
+      readonly e: ExprJson;
+    }
+  | {
+      readonly op: 'create_index' | 'drop_invalid_index';
+      readonly t: number;
+      readonly cols: readonly number[];
+    }
+  | {
+      readonly op: 'drop_not_null' | 'widen_integer' | 'drop_default';
+      readonly t: number;
+      readonly c: number;
+    };
+
+export type ResultJson =
+  | { readonly drift: true }
+  | {
+      readonly ops: readonly OpJson[];
+      readonly run?: boolean;
+      readonly satisfied?: boolean;
+      readonly post?: readonly string[];
+      readonly postUniques?: readonly (readonly number[])[];
+      readonly postIndexes?: readonly string[];
+    };
+
+export type VectorInput = {
+  readonly declCols: readonly {
+    readonly name: number;
+    readonly ty: ColumnType;
+    readonly fill: ExprJson | null;
+  }[];
+  readonly retired: readonly (readonly [number, ColumnType])[];
+  readonly uniques: readonly (readonly number[])[];
+  readonly indexes: readonly (readonly number[])[];
+  readonly table: null | {
+    readonly cols: readonly ColJson[];
+    readonly uniques: readonly (readonly number[])[];
+  };
+  readonly dbIndexes: readonly {
+    readonly cols: readonly number[];
+    readonly valid: boolean;
+  }[];
+};
+
+export type Vector = {
+  readonly input: VectorInput;
+  readonly all: ResultJson;
+  readonly table: ResultJson;
+  readonly index: ResultJson;
+};
+
+export type VectorFile = {
+  readonly universe: number;
+  readonly table: number;
+  readonly vectors: readonly Vector[];
+};
+
+export function nameOf(index: number): string {
+  const name = NAMES[index];
+  if (name === undefined) throw new Error(`no column ${String(index)}`);
+  return name;
+}
+
+export function indexOfName(name: string): number {
+  const index = NAMES.indexOf(name as (typeof NAMES)[number]);
+  if (index < 0) throw new Error(`no column named ${name}`);
+  return index;
+}
+
+export function exprSql(expr: ExprJson): string {
+  switch (expr.k) {
+    case 'const':
+      return String(expr.v);
+    case 'col':
+      return nameOf(expr.c);
+    case 'app1':
+      return `${expr.f}(${exprSql(expr.e)})`;
+    case 'app2':
+      return expr.f === 'concat'
+        ? `(${exprSql(expr.a)} || ${exprSql(expr.b)})`
+        : `${expr.f}(${exprSql(expr.a)}, ${exprSql(expr.b)})`;
+  }
+}
+
+export function exprJson(expr: BackfillExpression): ExprJson {
+  switch (expr.kind) {
+    case 'integer':
+      return { k: 'const', v: expr.value };
+    case 'column':
+      return { k: 'col', c: indexOfName(expr.name) };
+    case 'call': {
+      const [first, second] = expr.args;
+      if (expr.fn === 'coalesce' && first !== undefined && second !== undefined)
+        return {
+          k: 'app2',
+          f: 'coalesce',
+          a: exprJson(first),
+          b: exprJson(second),
+        };
+      if (first === undefined) throw new Error('call without arguments');
+      return { k: 'app1', f: expr.fn, e: exprJson(first) };
+    }
+    case 'concat': {
+      const [first, second] = expr.parts;
+      if (first === undefined || second === undefined)
+        throw new Error('concat needs two parts');
+      return { k: 'app2', f: 'concat', a: exprJson(first), b: exprJson(second) };
+    }
+    default:
+      throw new Error(`expression ${expr.kind} is outside the modelled fragment`);
+  }
+}
+
+export function declaredFromInput(input: VectorInput): ReadonlyDeclaredSchema {
+  const columns: Record<
+    string,
+    ColumnType | { type: ColumnType; backfill?: { sql: string } }
+  > = {};
+  for (const col of input.declCols) {
+    columns[nameOf(col.name)] =
+      col.fill === null
+        ? col.ty
+        : { type: col.ty, backfill: { sql: exprSql(col.fill) } };
+  }
+  const names = (def: readonly number[]) => def.map(nameOf);
+  const table = defineTable({
+    domain: TABLE,
+    name: TABLE,
+    columns,
+    indexes: input.indexes.map(names),
+    uniqueIndexes: input.uniques.map(names),
+    retiredColumns: input.retired.map(([name, type]) => ({
+      name: nameOf(name),
+      type,
+      note: 'retired',
+    })),
+  });
+  return registerTables([table])._declared;
+}
+
+const PG_PHYSICAL: Readonly<Record<string, string>> = {
+  text: 'text',
+  integer: 'bigint',
+  json: 'jsonb',
+  timestamp: 'timestamptz',
+};
+
+function physicalFor(col: ColJson): string {
+  if (col.ty === 'integer' && col.narrow) return 'int4';
+  return PG_PHYSICAL[col.ty] ?? col.ty;
+}
+
+export function catalogFromInput(input: VectorInput): IntrospectedCatalog {
+  const indexes: IntrospectedIndex[] = [];
+  for (const ix of input.dbIndexes) {
+    indexes.push({
+      name: fingerprintForIndexDef([TABLE, ...ix.cols.map(nameOf)], false),
+      table: TABLE,
+      columns: ix.cols.map(nameOf),
+      ...(ix.valid ? {} : { invalid: true }),
+    });
+  }
+  if (input.table === null) {
+    return { tables: new Map(), indexes, allTableNames: new Set() };
+  }
+  for (const unique of input.table.uniques) {
+    indexes.push({
+      name: fingerprintForIndexDef([TABLE, ...unique.map(nameOf)], true),
+      table: TABLE,
+      columns: unique.map(nameOf),
+    });
+  }
+  const columns: IntrospectedColumn[] = input.table.cols.map((col) => ({
+    name: nameOf(col.name),
+    type: col.ty,
+    physical: physicalFor(col),
+    nullable: col.nullable,
+    isPrimaryKey: col.name === 0,
+    columnDefault: col.hasDefault ? 'now()' : null,
+  }));
+  return {
+    tables: new Map([[TABLE, { name: TABLE, columns }]]),
+    indexes,
+    allTableNames: new Set([TABLE]),
+  };
+}
+
+export function canonicalOps(
+  operations: readonly ServerOperation[],
+  indexKeys: ReadonlyMap<string, readonly number[]>
+): readonly OpJson[] {
+  const out: OpJson[] = [];
+  const t = 100;
+  for (const op of operations) {
+    switch (op.kind) {
+      case 'create_table':
+        out.push({
+          op: 'create_table',
+          t,
+          cols: op.columns
+            .map((c) => [indexOfName(c.name), c.type] as const)
+            .sort((a, b) => a[0] - b[0]),
+          uniques: [],
+        });
+        break;
+      case 'create_unique_index': {
+        const last = out.at(-1);
+        if (last === undefined || last.op !== 'create_table')
+          throw new Error('unique index outside a created table');
+        out[out.length - 1] = {
+          ...last,
+          uniques: [...last.uniques, op.columns.map(indexOfName)],
+        };
+        break;
+      }
+      case 'add_column':
+        out.push({
+          op: 'add_column',
+          t,
+          c: indexOfName(op.column),
+          ty: op.type,
+        });
+        break;
+      case 'backfill':
+        out.push({
+          op: 'backfill',
+          t,
+          c: indexOfName(op.column),
+          e: exprJson(op.expression),
+        });
+        break;
+      case 'create_index':
+        out.push({ op: 'create_index', t, cols: op.columns.map(indexOfName) });
+        break;
+      case 'drop_invalid_index': {
+        const cols = indexKeys.get(op.name);
+        if (cols === undefined) throw new Error(`unknown index ${op.name}`);
+        out.push({ op: 'drop_invalid_index', t, cols });
+        break;
+      }
+      case 'drop_not_null':
+      case 'widen_integer':
+      case 'drop_default':
+        out.push({ op: op.kind, t, c: indexOfName(op.column) });
+        break;
+    }
+  }
+  return out;
+}
+
+export function indexKeysOf(
+  input: VectorInput
+): ReadonlyMap<string, readonly number[]> {
+  const keys = new Map<string, readonly number[]>();
+  for (const ix of input.dbIndexes) {
+    keys.set(
+      fingerprintForIndexDef([TABLE, ...ix.cols.map(nameOf)], false),
+      ix.cols
+    );
+  }
+  return keys;
+}
+
+export function postColumn(col: IntrospectedColumn | undefined): string {
+  if (col === undefined) return '-';
+  const physical = col.physical.toLowerCase();
+  const narrow = physical === 'int2' || physical === 'int4';
+  const def = col.columnDefault == null || col.columnDefault === '' ? '-' : 'd';
+  return `${String(col.type)}:${col.nullable ? 'n' : 'r'}${narrow ? 'w' : '-'}${def}`;
+}
+
+export function postColumns(catalog: IntrospectedCatalog): readonly string[] {
+  const table = catalog.tables.get(TABLE);
+  return NAMES.map((name) =>
+    postColumn(table?.columns.find((c) => c.name === name))
+  );
+}
+
+export function postIndexSummary(catalog: IntrospectedCatalog): {
+  readonly uniques: readonly (readonly number[])[];
+  readonly plain: readonly string[];
+} {
+  const uniques: (readonly number[])[] = [];
+  const plain: string[] = [];
+  for (const ix of catalog.indexes) {
+    const cols = ix.columns.map(indexOfName);
+    if (ix.name.startsWith('ux_')) uniques.push(cols);
+    else plain.push(`${ix.invalid === true ? 'i' : 'v'}:${cols.join(',')}`);
+  }
+  return { uniques, plain };
+}
+
+export function describeExpression(expr: BackfillExpression): string {
+  return printBackfillExpression(expr, 'postgres');
+}

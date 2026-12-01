@@ -122,6 +122,26 @@ function missingTableDrift(
     }));
 }
 
+function missingIndexColumnDrift(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog
+): DriftError[] {
+  const drift: DriftError[] = [];
+  for (const def of declared.indexes) {
+    const existing = catalog.tables.get(def[0]);
+    if (existing === undefined) continue;
+    for (const column of def.slice(1)) {
+      if (findColumn(existing, column) !== undefined) continue;
+      drift.push({
+        path: `${def[0]}.${column}`,
+        message:
+          'index column is missing — the table phase must complete before the index phase',
+      });
+    }
+  }
+  return drift;
+}
+
 function planIndexOperations(
   declared: ReadonlyDeclaredSchema,
   catalog: IntrospectedCatalog
@@ -185,22 +205,6 @@ function planExistingTableColumns(
   return [...adds, ...backfills];
 }
 
-function planColumnAdds(
-  declared: ReadonlyDeclaredSchema,
-  catalog: IntrospectedCatalog
-): ServerOperation[] {
-  const ops: ServerOperation[] = [];
-  for (const tableName of Object.keys(declared.tables)) {
-    const existing = catalog.tables.get(tableName);
-    if (!existing) {
-      ops.push(...createTableWithUniques(declared, tableName));
-      continue;
-    }
-    ops.push(...planExistingTableColumns(declared, tableName, existing));
-  }
-  return ops;
-}
-
 const DROP_DEFAULT_COLUMNS: ReadonlySet<string> = new Set([
   'id',
   'created_at',
@@ -209,12 +213,11 @@ const DROP_DEFAULT_COLUMNS: ReadonlySet<string> = new Set([
 
 function planRepairs(
   classified: ClassifiedDelta,
-  declared: ReadonlyDeclaredSchema,
-  catalog: IntrospectedCatalog
+  tableName: string
 ): ServerOperation[] {
   const ops: ServerOperation[] = [];
   for (const delta of classified.columnDeltas) {
-    if (delta.kind !== 'repair') continue;
+    if (delta.kind !== 'repair' || delta.table !== tableName) continue;
     const table = asSchemaIdent(delta.table);
     const column = asSchemaIdent(delta.column);
     if (delta.reason === 'widen integer') {
@@ -225,20 +228,39 @@ function planRepairs(
       ops.push({ kind: 'drop_not_null', table, column });
     }
   }
-  for (const tableName of Object.keys(declared.tables)) {
-    const existing = catalog.tables.get(tableName);
-    if (!existing) continue;
-    for (const col of existing.columns) {
-      if (!DROP_DEFAULT_COLUMNS.has(col.name)) continue;
-      if (col.columnDefault == null || col.columnDefault === '') continue;
-      ops.push({
-        kind: 'drop_default',
-        table: asSchemaIdent(tableName),
-        column: asSchemaIdent(col.name),
-      });
-    }
+  return ops;
+}
+
+function planDefaultDrops(
+  tableName: string,
+  existing: IntrospectedTable
+): ServerOperation[] {
+  const ops: ServerOperation[] = [];
+  for (const col of existing.columns) {
+    if (!DROP_DEFAULT_COLUMNS.has(col.name)) continue;
+    if (col.columnDefault == null || col.columnDefault === '') continue;
+    ops.push({
+      kind: 'drop_default',
+      table: asSchemaIdent(tableName),
+      column: asSchemaIdent(col.name),
+    });
   }
   return ops;
+}
+
+function planTableOperations(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog,
+  classified: ClassifiedDelta,
+  tableName: string
+): ServerOperation[] {
+  const existing = catalog.tables.get(tableName);
+  if (!existing) return createTableWithUniques(declared, tableName);
+  return [
+    ...planRepairs(classified, tableName),
+    ...planDefaultDrops(tableName, existing),
+    ...planExistingTableColumns(declared, tableName, existing),
+  ];
 }
 
 function planCore(
@@ -255,16 +277,20 @@ function planCore(
   const drift = [
     ...classified.drift,
     ...uniqueIndexDrift(declared, catalog),
-    ...(which === 'index' ? missingTableDrift(declared, catalog) : []),
+    ...(which === 'index'
+      ? [
+          ...missingTableDrift(declared, catalog),
+          ...missingIndexColumnDrift(declared, catalog),
+        ]
+      : []),
   ];
   if (drift.length > 0) return { ok: false, drift };
   const tableOps =
     which === 'index'
       ? []
-      : [
-          ...planRepairs(classified, declared, catalog),
-          ...planColumnAdds(declared, catalog),
-        ];
+      : Object.keys(declared.tables).flatMap((tableName) =>
+          planTableOperations(declared, catalog, classified, tableName)
+        );
   const indexOps =
     which === 'table' ? [] : planIndexOperations(declared, catalog);
   return { ok: true, operations: [...tableOps, ...indexOps] };

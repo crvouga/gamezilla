@@ -1,0 +1,33 @@
+{"synthetic": false,
+ "schemaVersion": "2025-09-10",
+ "outputs":
+ {"o": ["2bf6464c98dbb52c.olean"],
+  "m": false,
+  "i": "6782bc62442fa58b.ilean",
+  "c": "a738d02cb6b660fa.c"},
+ "log":
+ [{"message":
+   ".> LEAN_PATH=/home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/lib/lean /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/.cache/toolchains/lean/bin/lean /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/DbSchema/Step.lean -o /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/lib/lean/DbSchema/Step.olean -i /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/lib/lean/DbSchema/Step.ilean -c /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/ir/DbSchema/Step.c --setup /home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/ir/DbSchema/Step.setup.json --json",
+   "level": "trace"}],
+ "inputs":
+ [["deps",
+   [["DbSchemaFormal/DbSchema:extraDep",
+     [["@DbSchemaFormal:extraDep", "00000000000006bb"]]],
+    ["imports",
+     [["DbSchema.Compat transitive imports (legacy)", "28a470b6a19fab75"],
+      ["DbSchema.Compat:importAllArts", "881cecf7f2d165d0"]]]]],
+  ["libs",
+   [["import dynlibs", "00000000000006bb"],
+    ["package external libraries", "00000000000006bb"],
+    ["module dynlibs", "00000000000006bb"],
+    ["module plugins", "00000000000006bb"]]],
+  ["Lean 4.36.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+   "bd5dd4b1191d6a49"],
+  ["/home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/DbSchema/Step.lean",
+   "6f83cf5d25bd8d50"],
+  ["options", "00000000000006bb"],
+  ["isModule: false", "feefd2a0d3a1847e"],
+  ["Module.name: DbSchema.Step", "67962e58cbc818e0"],
+  ["Package.id?: (some DbSchemaFormal)", "7c2cf829c2923d3f"],
+  ["Module.leanArgs: #[]", "00000000000006bb"]],
+ "depHash": "5e5825bfeba5bd42"}

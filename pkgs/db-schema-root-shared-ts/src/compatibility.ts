@@ -160,30 +160,39 @@ function classifyRetiredColumn(args: {
   out.retiredExtras.push({ table: tableName, column: col.name });
   const declared: DeclaredColumn = { type: retired.type };
   if (!logicalTypeMatch(retired.type, col.physical, mode, declared)) {
-    if (isLosslessIntegerWiden(declared, col.physical, mode)) {
+    if (!isLosslessIntegerWiden(declared, col.physical, mode)) {
+      const wanted = expectedPhysicalOf(retired.type, mode, declared);
+      out.drift.push({
+        path: `${tableName}.${col.name}`,
+        message: `retired column changed shape: expected '${retired.type}' (${wanted}), found '${String(col.type)}' (${col.physical}) — old clients still read it`,
+      });
       out.columnDeltas.push({
         table: tableName,
         column: col.name,
-        kind: 'repair',
-        reason: 'widen integer',
-        declared,
+        kind: 'forbidden',
+        reason: 'retired column shape changed',
         existing: col,
       });
       return;
     }
-    const wanted = expectedPhysicalOf(retired.type, mode, declared);
-    out.drift.push({
-      path: `${tableName}.${col.name}`,
-      message: `retired column changed shape: expected '${retired.type}' (${wanted}), found '${String(col.type)}' (${col.physical}) — old clients still read it`,
-    });
     out.columnDeltas.push({
       table: tableName,
       column: col.name,
-      kind: 'forbidden',
-      reason: 'retired column shape changed',
+      kind: 'repair',
+      reason: 'widen integer',
+      declared,
       existing: col,
     });
-    return;
+  }
+  if (mode === 'postgres' && !col.nullable && !col.isPrimaryKey) {
+    out.columnDeltas.push({
+      table: tableName,
+      column: col.name,
+      kind: 'repair',
+      reason: 'drop not null',
+      declared,
+      existing: col,
+    });
   }
 }
 

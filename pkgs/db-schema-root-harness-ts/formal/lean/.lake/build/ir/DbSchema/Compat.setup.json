@@ -1,0 +1,9 @@
+{"plugins": [],
+ "package": "DbSchemaFormal",
+ "options": {},
+ "name": "DbSchema.Compat",
+ "isModule": false,
+ "importArts":
+ {"DbSchema.Model":
+  [["/home/chrisvouga/.t3/worktrees/gamezilla/t3-179c25c0-f8862d6e404f8da3/pkgs/db-schema-root-harness-ts/formal/lean/.lake/build/lib/lean/DbSchema/Model.olean"]]},
+ "dynlibs": []}
