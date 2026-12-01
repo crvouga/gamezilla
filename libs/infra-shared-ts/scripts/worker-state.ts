@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network environment
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { WorkerState } from '@libs/infra-shared-ts/worker-state';
 

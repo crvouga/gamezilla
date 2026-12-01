@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { setDomWindow } from '@pkgs/bun-test-solid-client-ts/register';
 import type { GameAutomation } from '@pkgs/turn-game-shared-ts/game-automation';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';

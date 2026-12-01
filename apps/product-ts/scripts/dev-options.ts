@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok environment
 import { parseStackOptions } from './stack-options';
 
 export function devStackOptions() {

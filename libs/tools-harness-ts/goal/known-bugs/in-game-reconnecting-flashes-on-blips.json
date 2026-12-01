@@ -1,0 +1,4 @@
+{
+  "summary": "Pong and Light Cycles said Reconnecting, and held their controls, the instant a game connection dropped or was still opening, then cleared again. They now say it only once the connection has stayed lost for a few seconds.",
+  "regressionTest": "libs/game-session-client-ts/tests/settled-connection-loss.test.tsx"
+}

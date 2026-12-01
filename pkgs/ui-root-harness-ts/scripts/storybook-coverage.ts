@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
@@ -243,9 +243,13 @@ for (const story of stories) {
 }
 for (const ref of references) {
   if (isStorybookSource(ref.path)) continue;
-  if (ref.originalModule.includes('/ui-root-client-ts/src/'))
+  const internalPackage =
+    /\/(ui-root|game-ui|game-board-ui|space-ui)-client-ts\/src\//.exec(
+      ref.originalModule
+    )?.[1];
+  if (internalPackage !== undefined)
     errors.push(
-      `${ref.path}: use the supported public @pkgs/ui-root-client-ts module exports`
+      `${ref.path}: use the supported public @pkgs/${internalPackage}-client-ts module exports`
     );
   if (
     /^@pkgs\/(ui-root|ui-catalog|ui-devtools|chess-board-root|assistant|collab-ui|feedback)-client-ts\/[^/]+\//.test(

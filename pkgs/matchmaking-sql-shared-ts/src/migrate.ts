@@ -96,9 +96,7 @@ async function applyMatchmakingSchema(sqlClient: SqlClient): Promise<void> {
     );
     return;
   }
-  await reconcileSqliteSchema(engine, matchmakingSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(engine, matchmakingSchema);
 }
 
 async function upsertSchemaFingerprint(

@@ -2,9 +2,14 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
+export type SpaceHostUsername = {
+  readonly username: Accessor<string | null>;
+  readonly isLoading: Accessor<boolean>;
+};
+
 export function useSpaceHostUsername(
   spaceId: string | Accessor<string>
-): Accessor<string | null> {
+): SpaceHostUsername {
   const resolveId = (): string =>
     typeof spaceId === 'string' ? spaceId : spaceId();
   const enabled = createMemo(() => resolveId().length > 0);
@@ -19,9 +24,13 @@ export function useSpaceHostUsername(
       LIMIT 1
     `
   );
-  return createMemo(() => {
-    if (!enabled()) return null;
-    const username = query.rows()[0]?.username ?? null;
-    return username !== null && username.length > 0 ? username : null;
+  const username = createMemo(() => {
+    if (!enabled() || query.isLoading()) return null;
+    const name = query.rows()[0]?.username ?? null;
+    return name !== null && name.length > 0 ? name : null;
   });
+  return {
+    username,
+    isLoading: createMemo(() => enabled() && query.isLoading()),
+  };
 }

@@ -1,8 +1,17 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const SRC = join(import.meta.dirname, '../../ui-root-client-ts/src');
+const UI_SOURCE_ROOTS = [
+  'ui-root-client-ts',
+  'game-ui-client-ts',
+  'game-board-ui-client-ts',
+  'space-ui-client-ts',
+].map((name) => join(import.meta.dirname, '../../' + name + '/src'));
+const uiPath = (file: string): string =>
+  UI_SOURCE_ROOTS.map((dir) => join(dir, file)).find((path) =>
+    existsSync(path)
+  ) ?? join(UI_SOURCE_ROOTS[0] ?? '', file);
 
 function clampAfter(css: string, from: string, property: string): string {
   const start = css.indexOf(property, css.indexOf(from));
@@ -18,8 +27,8 @@ function clampAfter(css: string, from: string, property: string): string {
 
 // regression: board-measure-mismatch
 test("a square puzzle board takes a game board's measure", () => {
-  const game = readFileSync(join(SRC, 'game-ui.module.css'), 'utf8');
-  const puzzle = readFileSync(join(SRC, 'screen-layouts.module.css'), 'utf8');
+  const game = readFileSync(uiPath('game-ui.module.css'), 'utf8');
+  const puzzle = readFileSync(uiPath('screen-layouts.module.css'), 'utf8');
   const gameMeasure = clampAfter(
     game,
     '@container game-column (min-width: 880px)',

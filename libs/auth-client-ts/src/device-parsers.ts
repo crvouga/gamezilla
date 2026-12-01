@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 export const EM_DASH = '\u2014';
 
 export function parseTrimmedStringAttr(raw: unknown): string | null {

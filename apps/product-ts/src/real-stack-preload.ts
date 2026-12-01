@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { afterAll } from 'bun:test';
 import { registerRealStackBooter } from '@libs/harness-ts/real-stack';
 

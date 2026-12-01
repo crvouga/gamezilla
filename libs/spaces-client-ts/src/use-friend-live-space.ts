@@ -14,9 +14,14 @@ type FriendLiveSpaceRow = {
   readonly host_member_id: string | null;
 };
 
+export type FriendLiveSpaceRead = {
+  readonly live: Accessor<FriendLiveSpace | null>;
+  readonly isLoading: Accessor<boolean>;
+};
+
 export function useFriendLiveSpace(
   friendUserId: string | Accessor<string>
-): Accessor<FriendLiveSpace | null> {
+): FriendLiveSpaceRead {
   const friend = (): string =>
     typeof friendUserId === 'string' ? friendUserId : friendUserId();
   const query = createQuery(() => {
@@ -49,8 +54,9 @@ export function useFriendLiveSpace(
       current.host_member_id === friend()
     );
   });
-  return createMemo((): FriendLiveSpace | null => {
+  const live = createMemo((): FriendLiveSpace | null => {
     const id = spaceId();
     return id === null ? null : { spaceId: id, hosting: hosting() };
   });
+  return { live, isLoading: query.isLoading };
 }

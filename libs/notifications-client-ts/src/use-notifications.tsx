@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import type {
   Notification,
   NotificationFilter,
@@ -5,6 +6,7 @@ import type {
 import { inboxListSql } from '@libs/notifications-shared-ts/notifications-queries';
 import {
   buildNotificationSections,
+  type CalendarDay,
   NEEDS_YOU_SECTION_KEY,
 } from '@libs/notifications-shared-ts/notifications-sections';
 import { clientRowToInteraction } from '@libs/notifications-shared-ts/row-mapper';
@@ -13,6 +15,15 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 import { useNotificationsShell } from './notifications-provider-registry';
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+const localCalendarDay: CalendarDay = (epochMs) => {
+  const date = new Date(epochMs);
+  return Math.floor(
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY
+  );
+};
 
 export function useNotifications(options?: {
   readonly filter?: NotificationFilter | undefined;
@@ -43,7 +54,12 @@ export function useNotifications(options?: {
     rows().map((row) => clientRowToInteraction({ ...row }))
   );
   const sections = createMemo(() =>
-    buildNotificationSections(interactions(), clock.now, sectionTitle)
+    buildNotificationSections(
+      interactions(),
+      clock.now,
+      localCalendarDay,
+      sectionTitle
+    )
   );
   return {
     interactions,

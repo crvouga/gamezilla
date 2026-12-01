@@ -1,0 +1,4 @@
+{
+  "summary": "The sync engine's periodic query refresh kept firing while the platform reported the device offline, so an app left open for weeks without signal kept attempting requests (battery, retry amplification and a reconnect storm). Refreshing now waits for the online event, which wakes every query.",
+  "regressionTest": "pkgs/sync-engine-harness-ts/tests/offline-quiet.test.ts"
+}

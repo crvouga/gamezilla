@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 const NPM_CLIS: Readonly<Record<string, string>> = {
   wrangler: 'wrangler',
 };

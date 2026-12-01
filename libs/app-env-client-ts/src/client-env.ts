@@ -18,6 +18,7 @@ import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import type { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import type { AudioPlaybackPort } from '@pkgs/sounds-shared-ts/ports';
+import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import type { OpenExternalUrl } from '@pkgs/ui-root-client-ts/external-url';
 import type { CreateId, Random } from '@pkgs/uuid-shared-ts/create-id';
 import type { ClientPubSubArgs } from './create-client-pubsub';
@@ -60,6 +61,7 @@ export type ClientEnv = {
   readonly secureStorage: SecureStorageStore;
   readonly room: CreateRoomTransport;
   readonly network: NetworkStatePort;
+  readonly lifecycle: AppLifecycle;
   readonly clipboard: ClipboardPort;
   readonly haptics: HapticsPort;
   readonly audio: AudioPlaybackPort;

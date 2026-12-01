@@ -1,7 +1,4 @@
-import {
-  gameSessionTerminal,
-  type PlayMode,
-} from '@libs/game-session-shared-ts/game-session-state';
+import type { PlayMode } from '@libs/game-session-shared-ts/game-session-state';
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
 import { UserUsername } from '@libs/profile-client-ts/user-username';
@@ -20,7 +17,11 @@ import {
   useFrameBoard,
 } from './game-frame-play';
 import { useFrameResult } from './game-frame-result';
-import type { FramePeople, FramePhase } from './game-frame-view-types';
+import type {
+  FrameConnection,
+  FramePeople,
+  FramePhase,
+} from './game-frame-view-types';
 import { useFrameWatcherCount } from './game-frame-watchers';
 import { GameSessionBack } from './game-session-back';
 import { useRefusalText } from './game-session-error';
@@ -32,6 +33,7 @@ import { GameSessionTest } from './game-session-test';
 import { PlayBotsScreenView } from './play-bots-screen-view';
 import { PlayFriendScreenView } from './play-friend-screen-view';
 import { SessionDenial } from './session-screen-view';
+import { createLossAfterFirstConnection } from './settled-connection-loss';
 import {
   useFrameBoardState,
   useFrameNext,
@@ -118,15 +120,11 @@ function returnFromGameSession(
   backFromBoard: FrameProps['onBackFromBoard']
 ) {
   return (): void => {
-    if (model.current() === null || model.current()?.status === 'configuring')
-      model.back();
+    const game = model.current();
+    if (game === null) model.back();
+    else if (game.status === 'configuring') void model.leaveSetup();
     else backFromBoard(model.underWay() || !model.connected());
   };
-}
-
-function finishedOtherMode(props: FrameProps): boolean {
-  const game = props.model.current();
-  return game !== null && gameSessionTerminal(game) && game.mode !== props.mode;
 }
 
 function useFrameEntry(model: FrameProps['model']) {
@@ -157,11 +155,13 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
   const boardState = useFrameBoardState(model, review, board);
   const shown = useFramePresentationFacts(model);
   const other = useOtherGame(model, shown.name);
-  const previousMode = () => finishedOtherMode(props);
-  const mode = () =>
-    previousMode() ? props.mode : (model.current()?.mode ?? props.mode);
-  const Screen = dynamic(() => views[mode()]);
+  const Screen = dynamic(() => views[model.current()?.mode ?? props.mode]);
   const leave = returnFromGameSession(model, props.onBackFromBoard);
+  const connectionLost = createLossAfterFirstConnection(
+    () => frameConnection(model) !== 'online'
+  );
+  const connection = (): FrameConnection =>
+    connectionLost() ? frameConnection(model) : 'online';
   return (
     <>
       <GameSessionBack
@@ -176,7 +176,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
         title={shown.name() ?? props.title}
         goal={shown.goal()}
         otherGame={other.notice()}
-        phase={previousMode() ? 'none' : place.phase()}
+        phase={place.phase()}
         place={place.place()}
         onOpen={place.open}
         onClose={() => {
@@ -184,7 +184,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
         }}
         viewerSide={model.mySide()}
         watchers={watchers()}
-        connection={frameConnection(model)}
+        connection={connection()}
         error={refusal(model.error(), model.current()?.fen)}
         stopped={model.simulation.error()}
         onReopen={() => model.simulation.restart()}
@@ -245,6 +245,7 @@ export function WiredPlayScreen(
 
 function RoomPlayScreen(props: PlayScreenProps & WiredPlay): JSX.Element {
   const model = useGameSessionScreen(
+    props.mode,
     props.onBack,
     () => props.gameId,
     props.onHistory

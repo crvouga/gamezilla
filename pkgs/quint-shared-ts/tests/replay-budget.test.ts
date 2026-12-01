@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random
 import { describe, expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { ItfTrace } from '@pkgs/quint-shared-ts/itf';

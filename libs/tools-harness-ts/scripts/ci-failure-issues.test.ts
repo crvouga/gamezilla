@@ -107,6 +107,7 @@ test('completion reporting covers all important workflows without running failed
     'Release',
     'Infra',
     'Health',
+    'CI Watchdog',
   ]);
   expect(script).not.toContain('exec(');
 });

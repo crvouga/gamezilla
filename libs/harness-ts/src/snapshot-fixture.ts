@@ -1,3 +1,4 @@
+// @io-wall-ok filesystem process
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveIdentityPlaceholders } from '@libs/product-identity-shared-ts/identity-placeholders';

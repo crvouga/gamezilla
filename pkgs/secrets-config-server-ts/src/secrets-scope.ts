@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import { join } from 'node:path';
 import { readUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';

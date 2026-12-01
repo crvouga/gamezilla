@@ -104,7 +104,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHARED_CREATED_AT: ${{ inputs.created-at }}
-          STAGE_SECONDS: "${{ inputs.profile == 'nightly' && 2340 || inputs.require-main && github.job != 'verify-end' && 240 || github.workflow == 'Release' && 480 || 600 }}"
+          STAGE_SECONDS: '2340'
         run: |
           set -euo pipefail
           if [[ -n "${SHARED_CREATED_AT:-}" ]]; then
@@ -346,6 +346,10 @@ jobs:
       - name: Install pinned solver for model checks
         if: steps.browser.outputs.solver == 'true'
         run: mise install java http:apalache
+      - name: Install pinned toolchain for formal verification
+        if: steps.browser.outputs.formal == 'true'
+        working-directory: pkgs/db-schema-root-harness-ts
+        run: mise install --yes http:lean http:apalache java
       - name: Install renderer for browser tasks
         if: steps.browser.outputs.needed == 'true'
         timeout-minutes: 2

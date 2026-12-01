@@ -1,10 +1,10 @@
 import { t } from '@lingui/core/macro';
+import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameActionBar } from '@pkgs/ui-root-client-ts/game-action-bar';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
-import { FixedGameSession } from '@pkgs/ui-root-client-ts/game-session-layout';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { FrameMovesCard } from './game-frame-moves-view';

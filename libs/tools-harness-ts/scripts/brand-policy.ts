@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import type { ProductIdentity } from '@libs/product-identity-shared-ts/product-identity';
 
 export const IDENTITY_DIR = 'libs/product-identity/';

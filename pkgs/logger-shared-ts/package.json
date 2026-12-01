@@ -21,5 +21,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/logger.ts": "Process-wide log event bridge shared across module copies."
+  }
 }

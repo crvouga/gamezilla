@@ -19,6 +19,7 @@ import {
   newGameSession,
 } from '@libs/game-session-shared-ts/game-session-state';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import { GameStandings } from '@pkgs/game-ui-client-ts/game-result';
 import {
   standingsByScore,
   standingsFromWinner,
@@ -27,7 +28,6 @@ import {
   GAME_SIDES,
   type GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
-import { GameStandings } from '@pkgs/ui-root-client-ts/game-result';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';

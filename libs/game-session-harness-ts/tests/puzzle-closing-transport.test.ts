@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import { expect, test } from 'bun:test';
 import { puzzleClosingTransport } from '@libs/game-session-harness-ts/puzzle-closing-transport';
 import type { ProductHarness } from '@libs/harness-ts/harness';

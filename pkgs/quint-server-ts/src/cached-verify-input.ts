@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { join } from 'node:path';
 import { newIdGenerator, parsePhase1fromText } from '@informalsystems/quint';
 import { cacheValueParameters } from './cache-value-parameters';

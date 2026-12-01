@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 import { resolve } from 'node:path';
 import { bugReportTitle } from '@pkgs/feedback-shared-ts/bug-report';
 import type { BugReport } from '@pkgs/feedback-shared-ts/types';

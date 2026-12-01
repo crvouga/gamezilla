@@ -4,19 +4,6 @@ resource "cloudflare_r2_bucket_lifecycle" "state" {
 
   rules = [
     {
-      id      = "expire-state-backups"
-      enabled = true
-      conditions = {
-        prefix = "backups/"
-      }
-      delete_objects_transition = {
-        condition = {
-          type    = "Age"
-          max_age = 14 * 86400
-        }
-      }
-    },
-    {
       id      = "abort-incomplete-multipart-uploads"
       enabled = true
       conditions = {
@@ -26,6 +13,19 @@ resource "cloudflare_r2_bucket_lifecycle" "state" {
         condition = {
           type    = "Age"
           max_age = 7 * 86400
+        }
+      }
+    },
+    {
+      id      = "expire-state-backups"
+      enabled = true
+      conditions = {
+        prefix = "backups/"
+      }
+      delete_objects_transition = {
+        condition = {
+          type    = "Age"
+          max_age = 14 * 86400
         }
       }
     },

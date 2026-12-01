@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { relative, resolve } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 

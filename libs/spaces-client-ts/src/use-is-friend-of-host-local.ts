@@ -8,11 +8,16 @@ function readId(id: IdLike): string | null {
   return typeof id === 'function' ? id() : id;
 }
 
+export type FriendOfHostLocalRead = {
+  readonly isFriend: Accessor<boolean>;
+  readonly isLoading: Accessor<boolean>;
+};
+
 export function useIsFriendOfHostLocal(
   hostAccountId: IdLike,
   hostMemberId: IdLike,
   viewerAccountId: IdLike
-): Accessor<boolean> {
+): FriendOfHostLocalRead {
   const enabled = createMemo(() => {
     const viewer = readId(viewerAccountId);
     const hostAccount = readId(hostAccountId);
@@ -51,5 +56,8 @@ export function useIsFriendOfHostLocal(
       LIMIT 1
     `;
   });
-  return createMemo(() => enabled() && query.rows().length > 0);
+  return {
+    isFriend: createMemo(() => enabled() && query.rows().length > 0),
+    isLoading: query.isLoading,
+  };
 }

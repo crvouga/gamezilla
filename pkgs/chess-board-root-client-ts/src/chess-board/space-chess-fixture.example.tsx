@@ -2,6 +2,11 @@ import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { BoardMotionProvider } from '@pkgs/chess-board-root-client-ts/board-motion-context';
 import { AudioPlaybackProvider } from '@pkgs/sounds-client-ts/solid';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
+import {
+  spaceExampleChessSetup,
+  spaceExampleChessSide,
+  spaceExampleChessSideLook,
+} from '@pkgs/space-ui-client-ts/fixtures/space-example-chess';
 import type {
   SpaceGame,
   SpaceGameAction,
@@ -9,13 +14,8 @@ import type {
   SpaceGameSeat,
   SpacePerson,
   SpaceRole,
-} from '@pkgs/ui-root-client-ts/space-types';
+} from '@pkgs/space-ui-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
-import {
-  spaceExampleChessSetup,
-  spaceExampleChessSide,
-  spaceExampleChessSideLook,
-} from '../../../ui-root-client-ts/storybook/fixtures/space-example-chess';
 import { ChessBoard } from './index';
 
 type ChessMoment = {

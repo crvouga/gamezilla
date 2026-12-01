@@ -1,3 +1,4 @@
+// @io-wall-ok timers network
 const PREFIX = '/__emulators/';
 const ADMIN_PREFIX = '/__admin';
 const ANSWER_WITHIN_MS = 15000;

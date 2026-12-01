@@ -2,7 +2,7 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { NoteActivity } from '@libs/spaces-shared-ts/space-activity';
 import { isViewingSpaceClient } from '@libs/spaces-shared-ts/space-presence-client-id';
 import { useClock } from '@pkgs/clock-client-ts/solid';
-import { createHeldValue } from '@pkgs/ui-root-client-ts/held-value';
+import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import { RemoveSpacePersonModal } from './remove-space-person-modal';

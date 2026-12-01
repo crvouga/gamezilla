@@ -1,14 +1,23 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ChessBoardFrame } from '@pkgs/chess-board-root-client-ts/chess-board-frame';
 
 const SRC = join(import.meta.dirname, '../../chess-board-root-client-ts/src');
-const UI_SRC = join(import.meta.dirname, '../../ui-root-client-ts/src');
+const UI_SOURCE_ROOTS = [
+  'ui-root-client-ts',
+  'game-ui-client-ts',
+  'game-board-ui-client-ts',
+  'space-ui-client-ts',
+].map((name) => join(import.meta.dirname, '../../' + name + '/src'));
+const uiPath = (file: string): string =>
+  UI_SOURCE_ROOTS.map((dir) => join(dir, file)).find((path) =>
+    existsSync(path)
+  ) ?? join(UI_SOURCE_ROOTS[0] ?? '', file);
 const TOKENS = new Map(
   [
-    ...readFileSync(join(UI_SRC, 'tokens.css'), 'utf8').matchAll(
+    ...readFileSync(uiPath('tokens.css'), 'utf8').matchAll(
       /(--ui-[\w-]+):\s*([^;]+);/g
     ),
   ].map(([, name, value]) => [name, value?.trim()])
@@ -102,7 +111,7 @@ test('the frame marks its labels gutter, and the stage starts its seats past it'
   const gutter =
     px(playing, /grid-template-columns:\s*([^\s;]+) minmax\(0, 1fr\);/) +
     px(playing, /column-gap:\s*([^;]+);/);
-  const stage = resolved(join(UI_SRC, 'game-ui.module.css'));
+  const stage = resolved(uiPath('game-ui.module.css'));
   const rule = ruleAfter(
     stage,
     '.boardStage:not([data-preview="true"]):has([data-board-gutter="start"])'
@@ -136,7 +145,7 @@ test('wide, the ranks stand at the end, the squares under the title', () => {
       playing,
       /\.frame\[data-ranks="end"\] \{\s*grid-template-columns: minmax\(0, 1fr\) ([^;]+);/
     ) + px(playing, /column-gap:\s*([^;]+);/);
-  const stage = resolved(join(UI_SRC, 'game-ui.module.css'));
+  const stage = resolved(uiPath('game-ui.module.css'));
   const rule = ruleAfter(
     stage,
     '.boardStage:not([data-preview="true"]):has([data-board-gutter="end"])'

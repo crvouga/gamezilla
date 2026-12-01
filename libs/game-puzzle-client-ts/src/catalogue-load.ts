@@ -53,6 +53,7 @@ function useCatalogueLoad(offer: CatalogueSourceOffer): CatalogueLoad {
     decision: state.decision,
     online: () => state.connection.status().online,
     ready: state.ready,
+    loading: state.loading,
     pool: () => state.job()?.pool_rows ?? null,
     job,
     source,

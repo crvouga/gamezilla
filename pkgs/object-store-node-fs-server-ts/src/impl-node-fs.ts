@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import { dirname, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { NodeFs } from '@pkgs/object-store-node-fs-shared-ts/node-fs';

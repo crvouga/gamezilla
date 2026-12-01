@@ -1,9 +1,9 @@
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
+import { GameSearchStage } from '@pkgs/game-ui-client-ts/game-search-stage';
+import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GamePlayerBar } from '@pkgs/ui-root-client-ts/game-player-bar';
-import { GameSearchStage } from '@pkgs/ui-root-client-ts/game-search-stage';
-import type { GameTileMotif } from '@pkgs/ui-root-client-ts/game-tile';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';

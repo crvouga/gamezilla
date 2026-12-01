@@ -1,9 +1,9 @@
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
+import { GameLobbyScreen } from '@pkgs/game-ui-client-ts/game-lobby';
+import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
-import { GameLobbyScreen } from '@pkgs/ui-root-client-ts/game-lobby';
-import { GameActions } from '@pkgs/ui-root-client-ts/game-section';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';

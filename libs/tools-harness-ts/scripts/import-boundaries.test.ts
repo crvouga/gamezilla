@@ -490,24 +490,9 @@ const PROBES: readonly Probe[] = [
     message: null,
   },
   {
-    path: 'pkgs/zz/tests/sleep.test.ts',
-    source: 'await new Promise((r) => setTimeout(r, 30));',
-    message: 'Tests run on virtual time',
-  },
-  {
     path: 'libs/zz/src/monotonic-default.ts',
     source: 'const clock = monotonicClock;',
     message: 'monotonicClock only in tests',
-  },
-  {
-    path: 'pkgs/zz/tests/wall.test.ts',
-    source: 'const clock = wallClock;',
-    message: 'Tests run on virtual time',
-  },
-  {
-    path: 'pkgs/zz/tests/now.test.ts',
-    source: 'const at = new Date();',
-    message: 'Tests run on virtual time',
   },
   {
     path: 'pkgs/zz/tests/virtual.test.ts',

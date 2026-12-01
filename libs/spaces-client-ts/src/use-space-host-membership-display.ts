@@ -20,8 +20,17 @@ export function useSpaceHostMembershipDisplay(
   const myDeviceId = useMyDeviceId();
   const myId = useMyId();
   const host = createMemo(() => {
-    const deviceColumn = hostId();
-    let profileId = resolveSpaceHostProfileId(hostMemberId(), hostAccountId());
+    if (
+      hostMemberId.isLoading() ||
+      hostAccountId.isLoading() ||
+      hostId.isLoading()
+    )
+      return null;
+    const deviceColumn = hostId.value();
+    let profileId = resolveSpaceHostProfileId(
+      hostMemberId.value(),
+      hostAccountId.value()
+    );
     if (
       profileId === null &&
       deviceColumn !== null &&

@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import type { JSX } from '@solidjs/web';

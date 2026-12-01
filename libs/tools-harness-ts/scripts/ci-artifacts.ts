@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers filesystem process environment
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

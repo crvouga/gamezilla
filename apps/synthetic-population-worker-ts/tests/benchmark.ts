@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { fileURLToPath } from 'node:url';
 import { disposeDomWindow } from '@pkgs/bun-test-solid-client-ts/register';
 import { processLifecycle } from '@pkgs/os-server-ts/process-lifecycle';

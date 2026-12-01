@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 20
     environment: production
     permissions:
-      actions: read # read workflow creation time
+      actions: write # sweep runs past their stage ceiling beside the scheduled watchdog
       contents: read
       id-token: write # read administration and encrypted-state credentials through OIDC
     concurrency:
@@ -100,6 +100,10 @@ jobs:
           secrets-environment: shared
           secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
           secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Sweep runs past their stage ceiling
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun libs/tools-harness-ts/scripts/ci-watchdog-cli.ts --sweep
       - name: Assert administration credential was injected from the secret store
         run: |
           if [ -z "${GITHUB_ADMIN_TOKEN:-}" ]; then
@@ -110,6 +114,8 @@ jobs:
         run: bunx turbo run @libs/infra-server-ts#drift:repository-policy
       - name: Detect alert delivery and probe configuration drift
         run: bunx turbo run @libs/infra-server-ts#drift:alerting
+      - name: Detect shared services drift through OpenTofu
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#drift:fleet
 
   health-cleanup:
     name: health:cleanup
@@ -253,7 +259,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 libs/tools-harness-ts/scripts/ci-duration.py
+        run: bun libs/tools-harness-ts/scripts/ci-duration.ts
 
       - name: Collect alert evidence
         if: ${{ !cancelled() }}

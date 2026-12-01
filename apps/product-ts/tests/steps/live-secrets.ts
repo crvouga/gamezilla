@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { expect } from 'bun:test';
 import { exportSecretsMapLive } from '@libs/secrets-server-ts/secrets-io';
 import type { LiveWorld } from './live-world';

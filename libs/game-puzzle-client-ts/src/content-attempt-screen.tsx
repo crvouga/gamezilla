@@ -16,6 +16,7 @@ import {
   useNextPuzzle,
 } from './content-attempt-next';
 import {
+  ContentAttemptReplay,
   ContentAttemptRestartConfirm,
   useContentAttemptRestart,
 } from './content-attempt-restart';
@@ -284,6 +285,7 @@ function AttemptBody(props: {
           <ContentAttemptNextButton attempt={props.attempt} complete />
         )
       }
+      replay={<ContentAttemptReplay tools={restart} />}
       controls={
         <ContentAttemptControls
           writer={writer}

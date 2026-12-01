@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 
 import { join } from 'node:path';
 import { readDevVarsDatabaseUrl } from '@libs/db-server-ts/dev-vars';

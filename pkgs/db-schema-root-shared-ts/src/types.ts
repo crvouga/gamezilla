@@ -1,5 +1,3 @@
-import type { DialectSql } from './dialect-sql';
-
 export type ColumnType =
   | 'uuid'
   | 'text'
@@ -72,9 +70,7 @@ export type PackagePrefixedIndexName = string & {
   readonly __brand: 'PackagePrefixedIndexName';
 };
 
-export type BackfillSpec =
-  | { readonly from: string }
-  | { readonly sql: DialectSql };
+export type BackfillSpec = { readonly from: string } | { readonly sql: string };
 
 export type DeclaredColumn = {
   readonly type: ColumnType;

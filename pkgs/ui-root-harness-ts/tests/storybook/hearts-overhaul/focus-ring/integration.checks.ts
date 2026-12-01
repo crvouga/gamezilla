@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { expect, type Locator, test } from '@playwright/test';
 import { openHearts } from '../evidence';
 

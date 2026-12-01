@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network filesystem process platform
 
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync } from 'node:fs';

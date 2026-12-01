@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok process
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import { ok, warn } from '@libs/secrets-server-ts/fmt';
 import {

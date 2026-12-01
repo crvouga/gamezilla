@@ -26,5 +26,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/websocket-transport.ts": "The browser WebSocket transport for a room connection."
+  }
 }

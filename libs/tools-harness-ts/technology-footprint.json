@@ -1,0 +1,70 @@
+{
+  "limits": {
+    "installedPackageMegabytes": 20
+  },
+  "sourceExceptions": {
+    "pkgs/dev-owner-server-ts/src/dev-owner-probe.c": "macOS has no /proc; a process's environment is readable only through sysctl, which TypeScript cannot call. Compiled on demand for laptop process ownership; never in CI"
+  },
+  "tools": {
+    "bun": "the one runtime, package manager and test runner",
+    "node": "runs the Node-shebang command lines of npm packages (oxlint, lingui, vite, wrangler, storybook)",
+    "gh": "GitHub API for workflows, merge and feedback",
+    "gitleaks": "secret scanning in Verify PR",
+    "actionlint": "workflow syntax checks in Verify PR",
+    "zizmor": "workflow security checks",
+    "duckdb": "queries retained observability traces",
+    "opentofu": "the only way infrastructure changes (Infra workflow)",
+    "conftest": "OpenTofu plan policy",
+    "tflint": "OpenTofu lint",
+    "ast-grep": "structural search and the comment check on non-TypeScript files",
+    "uv": "starts the Python agent tools below; laptop only, disabled in CI",
+    "java": "JVM for the Quint, Alloy and TLA+ model checkers; the sync-engine tests run TLC on it",
+    "http:lean": "Lean 4 proof checker (core library only, no Mathlib) for the sync-engine proofs; TypeScript cannot machine-check them",
+    "swift": "native iOS shell and clock package; macOS and Linux lazy install",
+    "pipx:graphifyy": "agent code graph; laptop only, disabled in CI",
+    "pipx:serena-agent": "agent language-server navigation; laptop only, disabled in CI",
+    "http:alloy": "Alloy relational model checker for product models",
+    "http:apalache": "Apalache symbolic model checker for Quint models; its bundled TLC checks the sync-engine protocol model",
+    "http:chrome-for-testing": "the one browser for browser verification",
+    "infisical": "the secrets backend client"
+  },
+  "databaseClients": {
+    "pg": "Postgres is the one server database",
+    "better-sqlite3": "SQLite is the one local database (tests and the dev stack)",
+    "@sqlite.org/sqlite-wasm": "SQLite in the browser for the local-first client",
+    "node-sql-parser": "derives write sets and wake topics from SQL"
+  },
+  "tofuProviders": {
+    "cloudflare/cloudflare": "Workers, Durable Objects, R2 and DNS: the one runtime platform",
+    "grafana/grafana": "dashboards, alerts and synthetic monitoring",
+    "hashicorp/http": "reads public endpoints during a plan",
+    "hashicorp/random": "generates resource suffixes",
+    "infisical/infisical": "secrets",
+    "integrations/github": "repository settings and rulesets",
+    "planetscale/planetscale": "the Postgres database"
+  },
+  "workerBindings": {
+    "assets": "static files of the product web app",
+    "durable_objects": "live rooms and the live-update hub",
+    "migrations": "Durable Object class migrations",
+    "observability": "Workers logs and traces",
+    "triggers": "cron triggers",
+    "vars": "public configuration"
+  },
+  "heavyPackages": {
+    "@cloudflare/workerd-*": "the Workers runtime that wrangler runs locally",
+    "node-sql-parser": "SQL AST for write sets and wake topics",
+    "ffmpeg-static": "encodes the evidence video of the app-opening measurement",
+    "@biomejs/cli-*": "formatter and linter",
+    "@crvouga/mockingbird-service-postgres": "in-process Postgres emulator for tests",
+    "@turbo/*": "task runner",
+    "@typescript/typescript-*": "native TypeScript compiler",
+    "better-sqlite3": "SQLite for tests and the dev stack",
+    "typescript": "TypeScript language service for lint and editors",
+    "@oxlint-tsgolint/*": "type-aware lint",
+    "storybook": "component catalogue",
+    "@rolldown/binding-*": "bundler of Vite",
+    "@img/sharp-libvips-*": "image processing",
+    "wrangler": "Worker build and deploy"
+  }
+}

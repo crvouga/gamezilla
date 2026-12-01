@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-// @io-wall-ok
+// @io-wall-ok process platform
 
 import {
   cancel,

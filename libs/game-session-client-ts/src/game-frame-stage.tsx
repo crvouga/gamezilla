@@ -1,6 +1,6 @@
-import { GameActionBar } from '@pkgs/ui-root-client-ts/game-action-bar';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
-import { GameTableSeats } from '@pkgs/ui-root-client-ts/game-table-seat';
+import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { GameTableSeats } from '@pkgs/game-ui-client-ts/game-table-seat';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';

@@ -1,6 +1,6 @@
 import { createBrowserNavigation } from '@libs/harness-ts/browser-navigation';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
-// @io-wall-ok
+// @io-wall-ok environment
 
 import { join } from 'node:path';
 import type { JourneyBrowser } from '@libs/runtime-harness-ts/journey-types';

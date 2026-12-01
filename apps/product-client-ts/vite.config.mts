@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok environment
 import { resolve } from 'node:path';
 import { brandHtmlPlugin } from '@libs/product-brand-shared-ts/brand-html';
 import { getConfig } from '@lingui/conf';

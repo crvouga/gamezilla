@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process environment
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { materializedIdentity } from './materialize-product-identity-input';

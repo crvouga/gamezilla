@@ -137,9 +137,7 @@ export async function openForegroundOutbox() {
     SqlClientImplBunSqlite.open(':memory:')
   );
   await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, syncEngineServerSchema);
   await reconcileOutbox(db);
   const { ports, seen, publications, failure } = deliveryPorts();
   const { clock, createId } = ports;

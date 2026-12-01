@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 
 import type { BunWebView } from './bun-webview-host';

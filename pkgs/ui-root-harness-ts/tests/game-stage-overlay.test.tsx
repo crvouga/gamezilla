@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { GameResultOverlay } from '@pkgs/ui-root-client-ts/game-stage-overlay';
-import GameStageOverlayExample from '@pkgs/ui-root-client-ts/game-stage-overlay/game-stage-overlay.example';
+import GameStageOverlayExample from '@pkgs/game-board-ui-client-ts/disc-drop-board/game-stage-overlay.example';
+import { GameResultOverlay } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { renderUi } from './render';
 
@@ -18,7 +18,7 @@ test('the standalone result example opens with a win', () => {
 const CSS = readFileSync(
   join(
     import.meta.dir,
-    '../../ui-root-client-ts/src/game-stage-overlay/game-stage-overlay.module.css'
+    '../../game-ui-client-ts/src/game-stage-overlay/game-stage-overlay.module.css'
   ),
   'utf8'
 );

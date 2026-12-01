@@ -130,6 +130,7 @@ const VERIFY_LEAVES = [
   '@libs/infra-server-ts#verify:repository-policy',
   '@libs/tools-harness-ts#ci:cache-hygiene',
   '@libs/tools-harness-ts#ci:package-names',
+  '@libs/tools-harness-ts#ci:technology-footprint',
   '@libs/tools-harness-ts#ci:goals',
   '@libs/tools-harness-ts#ci:specs',
   '@libs/tools-harness-ts#ci:conformance',
@@ -436,13 +437,18 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(tasks['@apps/product-ts#release:upload']?.dependsOn).toEqual([
       'build',
     ]);
-    expect(tasks['@apps/product-ts#deploy']?.dependsOn).toEqual([
+    expect(tasks['@apps/product-ts#release:prepare']?.dependsOn).toEqual([
       'release:upload',
+    ]);
+    expect(tasks['@apps/product-ts#release:data']?.dependsOn).toEqual([
       '@libs/runtime-server-ts#migrate:schema',
       '@libs/runtime-server-ts#migrate:packs',
       '@libs/chess-puzzle-server-ts#initialize:catalog',
       '@apps/product-api-ts#publish:permission-policy',
       '@libs/billing-server-ts#billing:sync',
+    ]);
+    expect(tasks['@apps/product-ts#deploy']?.dependsOn).toEqual([
+      'release:prepare',
     ]);
     expect(
       tasks['@apps/product-api-ts#publish:permission-policy']?.dependsOn
@@ -450,9 +456,12 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(tasks['@libs/runtime-server-ts#migrate:indexes']?.dependsOn).toEqual(
       ['migrate:schema']
     );
-    expect(tasks['@apps/product-ts#deploy']?.dependsOn).not.toContain(
+    expect(tasks['@apps/product-ts#release:data']?.dependsOn).not.toContain(
       '@libs/runtime-server-ts#migrate:indexes'
     );
+    expect(tasks['@libs/runtime-server-ts#release:claim']).toEqual({
+      cache: false,
+    });
 
     expect(tasks['@libs/runtime-server-ts#migrate:packs']?.dependsOn).toEqual([
       'migrate:schema',

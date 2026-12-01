@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe, { type Result } from 'axe-core';
 import { recordGeometry } from './geometry-evidence';

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 import { spawn, spawnSync } from 'node:child_process';
 import { cliClock } from '@libs/secrets-shared-ts/cli-io';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';

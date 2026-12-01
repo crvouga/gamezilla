@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { mustQuery, renderUi } from './render';
 
 test("a game screen's own next command sits in its title row, before the body", () => {

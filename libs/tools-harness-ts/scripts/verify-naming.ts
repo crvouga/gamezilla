@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok process
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 

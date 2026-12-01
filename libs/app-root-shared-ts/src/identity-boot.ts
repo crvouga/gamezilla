@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 import {
   DEVICE_ID_KEY,
   LAST_LOCAL_ACCOUNT_ID_KEY,

@@ -22,6 +22,7 @@ import {
   loadEarlierAttemptsThroughScreen,
   seedEqualTimeAttempts,
 } from './attempt-page-actions';
+import { ATTEMPT_REOPEN_ACTIONS } from './attempt-reopen-actions';
 import { playTwoStepsThroughScreen } from './attempt-screen-actions';
 import { AUTHORING_LIFECYCLE_ACTIONS } from './authoring-lifecycle-actions';
 import { BUILDER_ACTIONS, type BuilderSession } from './builder-session';
@@ -147,6 +148,7 @@ export const contentSystem = defineSystem<
     ...PUBLICATION_LIFECYCLE_ACTIONS,
     ...PACK_PUBLICATION_LIFECYCLE_ACTIONS,
     ...ATTEMPT_LIFECYCLE_ACTIONS,
+    ...ATTEMPT_REOPEN_ACTIONS,
     ...AUTHORING_LIFECYCLE_ACTIONS,
     ...PACK_AUTHORING_LIFECYCLE_ACTIONS,
     ...STALE_EDITOR_ACTIONS,

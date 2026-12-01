@@ -15,11 +15,13 @@ export function useSpacePerson(
   return createMemo(() => {
     const current = profileId();
     if (current === null || current.length === 0) return null;
+    if (username.isLoading() || avatarConfig.isLoading() || kind.isLoading())
+      return null;
     return {
       id: current,
-      name: usernameText(moderation(), username(), current),
-      avatarConfig: avatarConfig(),
-      bot: kind() === 'synthetic',
+      name: usernameText(moderation(), username.value(), current),
+      avatarConfig: avatarConfig.value(),
+      bot: kind.value() === 'synthetic',
     };
   });
 }

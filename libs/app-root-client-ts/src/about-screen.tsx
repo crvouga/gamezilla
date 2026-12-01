@@ -1,3 +1,4 @@
+// @io-wall-ok build
 import {
   APP_VERSION,
   getCommitDate,

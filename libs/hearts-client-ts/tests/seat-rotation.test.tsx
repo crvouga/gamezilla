@@ -2,13 +2,13 @@ import { afterEach, expect, test } from 'bun:test';
 import { HeartsBoard } from '@libs/hearts-client-ts/hearts-board';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import {
+  GameTableSeat,
+  GameTableSeats,
+} from '@pkgs/game-ui-client-ts/game-table-seat';
+import {
   GAME_SIDES,
   type GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
-import {
-  GameTableSeat,
-  GameTableSeats,
-} from '@pkgs/ui-root-client-ts/game-table-seat';
 import { cleanup } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import { byTestId, renderBoard } from './render';

@@ -1,0 +1,236 @@
+import {
+  type CiBudgets,
+  type StageMatch,
+  stageForJob,
+  stagesForFile,
+} from './ci-budgets';
+
+type Step = {
+  readonly id?: string;
+  readonly name?: string;
+  readonly uses?: string;
+  readonly 'continue-on-error'?: unknown;
+  readonly env?: Readonly<Record<string, unknown>>;
+};
+
+type Job = {
+  readonly name?: string;
+  readonly 'continue-on-error'?: unknown;
+  readonly if?: unknown;
+  readonly uses?: string;
+  readonly 'timeout-minutes'?: unknown;
+  readonly concurrency?: unknown;
+  readonly steps?: readonly Step[];
+};
+
+type Workflow = {
+  readonly concurrency?: unknown;
+  readonly jobs?: Readonly<Record<string, Job>>;
+};
+
+export type WorkflowSources = Readonly<Record<string, string>>;
+
+function parse(source: string): Workflow {
+  return (Bun.YAML.parse(source) ?? {}) as Workflow;
+}
+
+function numbersIn(value: unknown): number[] {
+  if (typeof value === 'number') return [value];
+  if (typeof value !== 'string') return [];
+  return [...value.matchAll(/(?:&&|\|\|)\s*(\d+)/g)].map((m) => Number(m[1]));
+}
+
+function timeoutMinutes(job: Job): number[] {
+  const value = job['timeout-minutes'];
+  const plain = typeof value === 'string' ? Number(value) : Number.NaN;
+  return Number.isInteger(plain) ? [plain] : numbersIn(value);
+}
+
+function concurrencyGroup(value: unknown): string | undefined {
+  if (typeof value === 'string') return value;
+  const group = (value as { group?: unknown } | undefined)?.group;
+  return typeof group === 'string' ? group : undefined;
+}
+
+function cancelsInProgress(value: unknown): boolean {
+  const flag = (value as { 'cancel-in-progress'?: unknown } | undefined)?.[
+    'cancel-in-progress'
+  ];
+  return flag === true || (typeof flag === 'string' && flag !== 'false');
+}
+
+const BEST_EFFORT_STEPS: ReadonlySet<string> = new Set([
+  'health.yml:Collect alert evidence',
+  'verify-full.yml:Build shared prerequisites and warm their cache',
+]);
+
+function bestEffortAllowed(file: string, step: Step): boolean {
+  return (
+    step.uses?.startsWith('actions/upload-artifact@') === true ||
+    BEST_EFFORT_STEPS.has(`${file}:${step.name ?? ''}`)
+  );
+}
+
+function maskedFailures(file: string, job: Job): string[] {
+  const own =
+    job['continue-on-error'] === undefined
+      ? []
+      : [`${file}: a job sets continue-on-error`];
+  const steps = (job.steps ?? [])
+    .filter(
+      (step) =>
+        step['continue-on-error'] !== undefined &&
+        step['continue-on-error'] !== false &&
+        !bestEffortAllowed(file, step)
+    )
+    .map(
+      (step) =>
+        `${file} step ${step.name ?? step.id ?? '?'}: continue-on-error can turn a failed or timed out step into a pass`
+    );
+  return [...own, ...steps];
+}
+
+function stageSecondsValues(job: Job): number[] {
+  return (job.steps ?? []).flatMap((step) => {
+    const value = step.env?.['STAGE_SECONDS'];
+    if (value === undefined) return [];
+    const plain = Number(value);
+    return Number.isInteger(plain) ? [plain] : numbersIn(value);
+  });
+}
+
+function hasAdmission(job: Job): boolean {
+  return (job.steps ?? []).some(
+    (step) => step.id === 'budget' || step.env?.['STAGE_SECONDS'] !== undefined
+  );
+}
+
+function jobViolations(
+  file: string,
+  id: string,
+  job: Job,
+  match: StageMatch
+): string[] {
+  const where = `${file} job ${id} (${match.name})`;
+  const problems: string[] = [];
+  const ceilingMinutes = match.stage.ceilingSeconds / 60;
+  if (job.uses === undefined) {
+    const minutes = timeoutMinutes(job);
+    if (minutes.length === 0)
+      problems.push(`${where}: declare timeout-minutes; the default is 360`);
+    for (const value of minutes)
+      if (value > ceilingMinutes)
+        problems.push(
+          `${where}: timeout-minutes ${String(value)} exceeds the ${String(ceilingMinutes)} minute stage ceiling`
+        );
+  }
+  const stop = match.stage.stopSeconds;
+  if (stop !== undefined && job.steps !== undefined) {
+    const short = timeoutMinutes(job).every((value) => value <= 1);
+    if (!hasAdmission(job) && !short)
+      problems.push(
+        `${where}: check the remaining stage time before doing work (a step with id budget and STAGE_SECONDS)`
+      );
+    for (const value of stageSecondsValues(job))
+      if (value !== stop)
+        problems.push(
+          `${where}: STAGE_SECONDS ${String(value)} differs from the stage stop of ${String(stop)}s in ci-budgets.json`
+        );
+  }
+  return problems;
+}
+
+function requiredCheckViolations(
+  budgets: CiBudgets,
+  file: string,
+  id: string,
+  job: Job
+): string[] {
+  const name = job.name ?? id;
+  if (budgets.requiredChecks[name] !== file) return [];
+  return job.if === undefined
+    ? []
+    : [
+        `${file} job ${id}: required check ${name} has an if condition; a skipped required check counts as a pass`,
+      ];
+}
+
+function concurrencyViolations(
+  budgets: CiBudgets,
+  file: string,
+  id: string,
+  job: Job
+): string[] {
+  const group = concurrencyGroup(job.concurrency);
+  const serialized = budgets.throughput.serializedJobs[id];
+  const where = `${file} job ${id}`;
+  if (serialized !== undefined) {
+    const problems: string[] = [];
+    if (group !== serialized.concurrencyGroup)
+      problems.push(
+        `${where}: must serialize in concurrency group ${serialized.concurrencyGroup}`
+      );
+    if (cancelsInProgress(job.concurrency))
+      problems.push(`${where}: a promotion in flight must never be cancelled`);
+    return problems;
+  }
+  const release = stageForJob(budgets, file, id)?.name === 'release';
+  if (release && group !== undefined && !/github\.(sha|run_id)/.test(group))
+    return [
+      `${where}: a release job outside the declared serialized section must not share a concurrency group across commits (${group}); only ${Object.keys(budgets.throughput.serializedJobs).join(', ')} serialize`,
+    ];
+  return [];
+}
+
+function fileViolations(
+  budgets: CiBudgets,
+  file: string,
+  workflow: Workflow
+): string[] {
+  const jobs = Object.entries(workflow.jobs ?? {});
+  const problems = jobs.flatMap(([id, job]) => {
+    const match = stageForJob(budgets, file, id);
+    if (match === undefined)
+      return [`${file} job ${id}: belongs to no CI stage in ci-budgets.json`];
+    return [
+      ...jobViolations(file, id, job, match),
+      ...requiredCheckViolations(budgets, file, id, job),
+      ...concurrencyViolations(budgets, file, id, job),
+    ];
+  });
+  problems.push(...jobs.flatMap(([, job]) => maskedFailures(file, job)));
+  const supersedes = stagesForFile(budgets, file).some(
+    ({ name }) => name === 'pr'
+  );
+  if (supersedes && !cancelsInProgress(workflow.concurrency))
+    problems.push(`${file}: a newer push must cancel the superseded run`);
+  return problems;
+}
+
+export function workflowBudgetViolations(
+  budgets: CiBudgets,
+  sources: WorkflowSources
+): string[] {
+  const files = Object.keys(sources);
+  const unbound = files
+    .filter((file) => stagesForFile(budgets, file).length === 0)
+    .map((file) => `${file}: belongs to no CI stage in ci-budgets.json`);
+  const bound = new Set(
+    Object.values(budgets.stages).flatMap((stage) =>
+      stage.workflows
+        .filter((binding) => binding.platform !== true)
+        .map((binding) => binding.file)
+    )
+  );
+  const missing = [...bound]
+    .filter((file) => !files.includes(file))
+    .map(
+      (file) => `${file}: ci-budgets.json names a workflow that does not exist`
+    );
+  const checked = files
+    .filter((file) => stagesForFile(budgets, file).length > 0)
+    .flatMap((file) =>
+      fileViolations(budgets, file, parse(sources[file] ?? ''))
+    );
+  return [...unbound, ...missing, ...checked];
+}

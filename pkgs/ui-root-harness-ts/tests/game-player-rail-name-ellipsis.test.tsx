@@ -4,13 +4,13 @@ import { join } from 'node:path';
 import {
   GamePlayerChip,
   GamePlayerRail,
-} from '@pkgs/ui-root-client-ts/game-player-rail';
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import { screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
 const RAIL_CSS = join(
   import.meta.dirname,
-  '../../ui-root-client-ts/src/game-player-rail/game-player-rail.module.css'
+  '../../game-ui-client-ts/src/game-player-rail/game-player-rail.module.css'
 );
 
 function rule(css: string, selector: string): string {

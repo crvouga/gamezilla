@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AuditSnapshot } from './audit-snapshot';

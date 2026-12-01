@@ -51,12 +51,8 @@ export function limitRooms(game: HarnessGame) {
 
 export function seedUnfinishedGames(game: HarnessGame) {
   return async (c: ServerCase) => {
-    await reconcileSqliteSchema(c.db, matchmakingSchema, {
-      ownership: 'declared-only',
-    });
-    await reconcileSqliteSchema(c.db, outboxSchema, {
-      ownership: 'declared-only',
-    });
+    await reconcileSqliteSchema(c.db, matchmakingSchema);
+    await reconcileSqliteSchema(c.db, outboxSchema);
     await c.db.run(sql`INSERT INTO spaces (id, host_id, host_member_id, host_account_id, ended_at, deleted_at)
       VALUES (${LIMIT_SPACE}, ${c.env.deviceId}, ${c.env.actorId}, ${c.env.accountId}, ${null}, ${null})`);
     for (let n = 0; n < countInput(c.input, GAME_SESSION_INPUT); n++)

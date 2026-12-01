@@ -1,8 +1,12 @@
 import ts from 'typescript';
+import { CAPABILITIES } from './determinism-catalog';
 import { isStorybookDocumentation } from './storybook-source-comments';
 
 const SOURCE_EXTENSION = /\.[cm]?[jt]sx?$/;
-const WALL_DIRECTIVE = /^\/\/ @(io-wall|api-wall|sql-vendor)-ok$/;
+const IO_WALL_DIRECTIVE = new RegExp(
+  `^// @io-wall-ok(?: (?:${CAPABILITIES.join('|')}))+$`
+);
+const WALL_DIRECTIVE = /^\/\/ @(?:api-wall|sql-vendor)-ok$/;
 const REGRESSION_ID = /^\/\/ regression: [a-z0-9]+(?:-[a-z0-9]+)*$/;
 const REFERENCE = /^\/\/\/ <reference (?:types|lib)="[\w@./-]+" \/>$/;
 const OXLINT_DIRECTIVE = /^\/\/ oxlint-disable-next-line [\w-]+\/[\w-]+$/;
@@ -20,7 +24,12 @@ function isRequiredDirective(
   comment: string,
   regressionTest: RegressionTest
 ): boolean {
-  if (WALL_DIRECTIVE.test(comment) || REFERENCE.test(comment)) return true;
+  if (
+    IO_WALL_DIRECTIVE.test(comment) ||
+    WALL_DIRECTIVE.test(comment) ||
+    REFERENCE.test(comment)
+  )
+    return true;
   if (
     comment === '// @durable-name' ||
     /^\/\* [@#]__PURE__ \*\/$/.test(comment)

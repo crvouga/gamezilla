@@ -28,6 +28,11 @@ export const MorePages: Story = {
   args: { more: { owned: false, attempts: true, published: false } },
 };
 
+/** Attempts are still arriving and none is here yet: a spinner, not the empty art. */
+export const Syncing: Story = {
+  args: { ...LIBRARY_STORY_EMPTY, syncing: true },
+};
+
 /** Pressing an attempt opens it at the move it was left. */
 export const OpenAttempt: Story = {
   play: async ({ args, canvasElement }) => {

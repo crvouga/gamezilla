@@ -28,5 +28,9 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/cli-io.ts": "CLI wall adapter: mints ids at the process entry point.",
+    "src/database-url-policy.ts": "Re-exports the database URL policy with its environment override read."
+  }
 }

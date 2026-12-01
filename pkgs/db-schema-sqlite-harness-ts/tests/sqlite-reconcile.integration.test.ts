@@ -67,47 +67,43 @@ describe('sqlite reconcile integration', () => {
     ).toBe(true);
   });
 
-  test('preserves undeclared local columns and drops ghost tables when whole-db owned', async () => {
+  test('preserves undeclared local columns and never drops undeclared tables', async () => {
     const { client } = openMemoryClient();
     await reconcileSqliteSchema(
       client,
       registerTables([
         defineTable({ domain: 'ghost', name: 'ghost', columns: {} }),
-      ]),
-      { ownership: 'declared-only' }
+      ])
     );
-    await sqlite(notesSchema({ body: 'text', extra: 'text' }), client, {
-      ownership: 'declared-only',
-    }).reconcile();
+    await sqlite(
+      notesSchema({ body: 'text', extra: 'text' }),
+      client
+    ).reconcile();
     await client.run(
       raw(`INSERT INTO notes (id, body, extra) VALUES ('1', 'hi', 'keep')`)
     );
 
-    await sqlite(notesSchema({ body: 'text' }), client, {
-      ownership: 'whole-db',
-    }).reconcile();
+    await sqlite(notesSchema({ body: 'text' }), client).reconcile();
 
     const row = await client.query<{ extra: string }>(
       raw(`SELECT extra FROM notes WHERE id = '1'`)
     );
     expect(row[0]?.extra).toBe('keep');
     const catalog = await readSqliteCatalog(client);
-    expect(catalog.allTableNames.has('ghost')).toBe(false);
+    expect(catalog.allTableNames.has('ghost')).toBe(true);
     expect(
       catalog.tables.get('notes')?.columns.some((c) => c.name === 'extra')
     ).toBe(true);
   });
 
-  test('tombstoned column is dropped by row-preserving rebuild and then converges', async () => {
+  test('tombstoned column keeps its column and data, then converges', async () => {
     const { client } = openMemoryClient();
     await sqlite(
       notesSchema({ body: 'text', old_field: 'text' }),
       client
     ).reconcile();
     await client.run(
-      raw(
-        `INSERT INTO notes (id, body, old_field) VALUES ('1', 'hi', 'remove')`
-      )
+      raw(`INSERT INTO notes (id, body, old_field) VALUES ('1', 'hi', 'keep')`)
     );
 
     const schema = notesSchema(
@@ -119,50 +115,50 @@ describe('sqlite reconcile integration', () => {
       }
     );
     await sqlite(schema, client).reconcile();
-    const catalog = await readSqliteCatalog(client);
-    expect(
-      catalog.tables.get('notes')?.columns.some((c) => c.name === 'old_field')
-    ).toBe(false);
-    const rows = await client.query<{ id: string; body: string }>(
-      raw(`SELECT id, body FROM notes`)
+    const rows = await client.query<{ body: string; old_field: string }>(
+      raw(`SELECT body, old_field FROM notes WHERE id = '1'`)
     );
-    expect(rows).toEqual([{ id: '1', body: 'hi' }]);
+    expect(rows).toEqual([{ body: 'hi', old_field: 'keep' }]);
 
     const recording = createRecordingSqlClient(client);
     await sqlite(schema, recording).reconcile();
     expect(recording.runCalls.length).toBe(0);
   });
 
-  test('preserves _meta and its value across a rebuild', async () => {
+  test('a failure after the first DDL statement leaves the database exactly as it was', async () => {
+    // regression: sqlite-reconcile-partial-schema-on-failure
     const { client } = openMemoryClient();
-    await sqlite(
-      notesSchema({ body: 'text', extra: 'text' }),
-      client
-    ).reconcile();
-    await client.run(raw(`ALTER TABLE notes ADD COLUMN _meta TEXT`));
-    await client.run(
-      raw(
-        `INSERT INTO notes (id, body, extra, _meta) VALUES ('1', 'hi', 'x', 'keep')`
+    await sqlite(notesSchema({ body: 'text' }), client).reconcile();
+    await client.run(raw(`INSERT INTO notes (id, body) VALUES ('1', 'hi')`));
+    const before = await readSqliteCatalog(client);
+
+    const transaction = client.transaction.bind(client);
+    client.transaction = (fn) =>
+      transaction((tx) => {
+        const run = tx.run.bind(tx);
+        let statements = 0;
+        tx.run = async (query) => {
+          statements += 1;
+          if (statements === 2) throw new Error('injected failure');
+          return run(query);
+        };
+        return fn(tx);
+      });
+
+    const grown = notesSchema({ body: 'text', title: 'text', detail: 'text' });
+    await expect(sqlite(grown, client).reconcile()).rejects.toThrow(
+      'injected failure'
+    );
+
+    const after = await readSqliteCatalog(client);
+    expect(after.tables.get('notes')?.columns).toEqual(
+      before.tables.get('notes')?.columns
+    );
+    expect(
+      await client.query(
+        raw<{ id: string; body: string }>(`SELECT id, body FROM notes`)
       )
-    );
-
-    const schema = notesSchema(
-      { body: 'text' },
-      { retiredColumns: [{ name: 'extra', type: 'text', note: 'removed' }] }
-    );
-    await sqlite(schema, client).reconcile();
-
-    const rows = await client.query<{ _meta: string }>(
-      raw(`SELECT _meta FROM notes`)
-    );
-    expect(rows[0]?._meta).toBe('keep');
-    const catalog = await readSqliteCatalog(client);
-    expect(
-      catalog.tables.get('notes')?.columns.some((c) => c.name === '_meta')
-    ).toBe(true);
-    expect(
-      catalog.tables.get('notes')?.columns.some((c) => c.name === 'extra')
-    ).toBe(false);
+    ).toEqual([{ id: '1', body: 'hi' }]);
   });
 
   test('uniqueIndexes emit a UNIQUE INDEX', async () => {
@@ -186,12 +182,9 @@ describe('sqlite reconcile integration', () => {
           name: 'sync_engine_mutations',
           columns: {},
         }),
-      ]),
-      { ownership: 'declared-only' }
+      ])
     );
-    await sqlite(notesSchema({ body: 'text' }), client, {
-      ownership: 'declared-only',
-    }).reconcile();
+    await sqlite(notesSchema({ body: 'text' }), client).reconcile();
     const catalog = await readSqliteCatalog(client);
     expect(catalog.allTableNames.has('sync_engine_mutations')).toBe(true);
     expect(catalog.allTableNames.has('notes')).toBe(true);

@@ -27,6 +27,7 @@ import type { HarnessHttpClient } from './http-bridge';
 export type HarnessAuthStatus =
   | 'valid'
   | 'expired'
+  | 'refreshUnavailable'
   | 'revoked'
   | 'upgrade_required';
 
@@ -100,13 +101,20 @@ export function withHarnessAuthRetry<T>(
     if (status === 'upgrade_required') {
       throw new SyncApiAuthError('upgrade_required');
     }
+    if (status === 'refreshUnavailable') {
+      throw new SyncApiAuthError('expired');
+    }
     if (status === 'expired') {
       auth.refreshExpired();
     }
     return fn();
   };
   return run().catch(async (error) => {
-    if (error instanceof SyncApiAuthError && error.reason === 'expired') {
+    if (
+      error instanceof SyncApiAuthError &&
+      error.reason === 'expired' &&
+      auth.getStatus() !== 'refreshUnavailable'
+    ) {
       auth.refreshExpired();
       return fn();
     }

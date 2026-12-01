@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { fileURLToPath } from 'node:url';
 import { superviseDev } from '@pkgs/dev-owner-server-ts/dev-owner-supervisor';
 

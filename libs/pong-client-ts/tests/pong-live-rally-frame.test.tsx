@@ -1,3 +1,4 @@
+// @io-wall-ok clock
 import { expect, spyOn, test } from 'bun:test';
 import meta, { LiveRally } from '@libs/pong-client-ts/pong-board-view.stories';
 import { loadAllAvatarStyles } from '@libs/profile-shared-ts/dicebear-styles';

@@ -69,9 +69,7 @@ test('a refusal committed during a verdict read never turns the refused move int
 test('the refusal of a command with no device writes is available while unrelated reads are held', async () => {
   const db = SqlClientImplBunSqlite.openMemory();
   await ensureFrameworkSchema(db);
-  await reconcileSqliteSchema(db, exampleAppSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, exampleAppSchema);
   const { createId } = createHarnessIds('refused-command');
   const command = {
     ...pendingNote,

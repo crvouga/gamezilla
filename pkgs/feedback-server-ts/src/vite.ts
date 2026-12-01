@@ -1,4 +1,3 @@
-// @io-wall-ok
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';

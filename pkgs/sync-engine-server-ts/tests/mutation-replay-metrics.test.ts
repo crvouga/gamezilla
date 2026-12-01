@@ -64,9 +64,7 @@ test('every replay is counted by what became of it, and a failure is the server 
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
-    await reconcileSqliteSchema(db, syncEngineServerSchema, {
-      ownership: 'declared-only',
-    });
+    await reconcileSqliteSchema(db, syncEngineServerSchema);
     let ids = 0;
     const save = defineMutation({
       name: 'save',
@@ -153,9 +151,7 @@ test('a write saved after the server retried a lost race is counted once, as sav
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
-    await reconcileSqliteSchema(db, syncEngineServerSchema, {
-      ownership: 'declared-only',
-    });
+    await reconcileSqliteSchema(db, syncEngineServerSchema);
     let ids = 0;
     let races = 0;
     const save = defineMutation({

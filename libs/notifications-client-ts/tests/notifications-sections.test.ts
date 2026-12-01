@@ -4,6 +4,7 @@ import {
   buildNotificationSections,
   NEEDS_YOU_SECTION_KEY,
   notificationNeedsYou,
+  utcCalendarDay,
 } from '@libs/notifications-shared-ts/notifications-sections';
 
 const NOW_MS = Date.parse('2023-11-14T22:00:00.000Z');
@@ -99,7 +100,8 @@ describe('buildNotificationSections', () => {
         }),
         item('note-earlier', { createdAt: '2023-11-01T09:00:00.000Z' }),
       ],
-      now
+      now,
+      utcCalendarDay
     );
     expect(
       sections.map((section) => [
@@ -116,7 +118,11 @@ describe('buildNotificationSections', () => {
   });
 
   test('with nothing pending there is no Needs you group', () => {
-    const sections = buildNotificationSections([item('update')], now);
+    const sections = buildNotificationSections(
+      [item('update')],
+      now,
+      utcCalendarDay
+    );
     expect(sections.map((section) => section.key)).toEqual(['today']);
   });
 
@@ -135,7 +141,8 @@ describe('buildNotificationSections', () => {
         waiting('request-25m', 10, '2023-11-14T21:48:00.000Z'),
         waiting('low-on-time-9h', 20, '2023-11-14T13:10:00.000Z'),
       ],
-      now
+      now,
+      utcCalendarDay
     );
     expect(sections[0]?.items.map((entry) => entry.id)).toEqual([
       'low-on-time-9h',

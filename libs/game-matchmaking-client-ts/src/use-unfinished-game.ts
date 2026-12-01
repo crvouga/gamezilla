@@ -49,7 +49,10 @@ type MatchedRow = Pick<
   | 'blue_id'
 >;
 
-export function useUnfinishedGame(): Accessor<UnfinishedGame | null> {
+export function useUnfinishedGame(): {
+  readonly game: Accessor<UnfinishedGame | null>;
+  readonly isLoading: Accessor<boolean>;
+} {
   const myId = useMyId();
   const rules = useTurnGames();
   const presentation = useGamePresentation();
@@ -95,8 +98,11 @@ export function useUnfinishedGame(): Accessor<UnfinishedGame | null> {
           : null,
     };
   }
-  return createMemo((): UnfinishedGame | null => {
-    if (myId().length === 0) return null;
+  const isLoading = createMemo(
+    () => myId().length > 0 && (seats.isLoading() || matched.isLoading())
+  );
+  const game = createMemo((): UnfinishedGame | null => {
+    if (myId().length === 0 || isLoading()) return null;
     const seat = seats.rows()[0];
     if (seat !== undefined)
       return {
@@ -115,4 +121,5 @@ export function useUnfinishedGame(): Accessor<UnfinishedGame | null> {
       href: multiplayerLinkRoute(gameId),
     };
   });
+  return { game, isLoading };
 }

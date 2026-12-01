@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 import { join } from 'node:path';
 import { REPO_SECRETS_ENVS } from '@libs/secrets-shared-ts/secrets-envs';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';

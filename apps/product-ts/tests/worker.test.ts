@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import { describe, expect, test } from 'bun:test';
 import type { AppWorkerEnv } from '@apps/product-ts/worker';
 import worker, {

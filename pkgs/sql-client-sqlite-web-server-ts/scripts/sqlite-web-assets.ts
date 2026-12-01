@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem
 import {
   copyFileSync,
   existsSync,
@@ -10,8 +10,11 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
-import * as esbuild from 'esbuild';
-import type { Plugin } from 'vite';
+import {
+  DEFAULT_WORKSPACE_SCOPES,
+  workspaceExportsResolver,
+} from '@pkgs/vite-workspace-resolver-server-ts/vite-workspace-resolver';
+import { build, type Plugin } from 'vite';
 
 const WORKER_BUNDLES = [
   { entry: 'db-host-shared-worker.ts', out: 'db-host-shared-worker.js' },
@@ -23,7 +26,10 @@ const WORKER_COPIES = [
   { from: 'sql-host.html', out: 'sql-host.html' },
 ] as const;
 
+const UNUSED_LIBRARY_WORKER_DIR = 'assets';
+
 const STALE_WORKER_FILES = [
+  UNUSED_LIBRARY_WORKER_DIR,
   'sqlite-worker-entry.js',
   'worker',
   'worker.js',
@@ -93,17 +99,33 @@ export async function buildSqlWorkers(
 
   await Promise.all(
     WORKER_BUNDLES.map((bundle) =>
-      esbuild.build({
-        entryPoints: [join(src, bundle.entry)],
-        outfile: join(outDir, bundle.out),
-        bundle: true,
-        platform: 'browser',
-        target: ['es2022'],
-        format: 'esm',
+      build({
+        configFile: false,
         logLevel: 'silent',
+        publicDir: false,
+        plugins: [
+          workspaceExportsResolver({
+            repoRoot,
+            scopes: DEFAULT_WORKSPACE_SCOPES,
+          }),
+        ],
+        build: {
+          outDir,
+          emptyOutDir: false,
+          copyPublicDir: false,
+          target: 'es2022',
+          minify: false,
+          lib: {
+            entry: join(src, bundle.entry),
+            formats: ['es'],
+            fileName: () => bundle.out,
+          },
+        },
       })
     )
   );
+
+  removeTree(join(outDir, UNUSED_LIBRARY_WORKER_DIR));
 
   for (const copy of WORKER_COPIES) {
     copyFileSync(join(src, copy.from), join(outDir, copy.out));

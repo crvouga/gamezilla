@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { appSchema } from '@libs/runtime-shared-ts/app-schema';
 import { assertEvolvable } from '@pkgs/db-schema-root-shared-ts/schema-evolution';
 import { readBaselineSnapshot, readSnapshotFile } from './schema-snapshot-file';

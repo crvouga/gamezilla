@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import { useClientConfig } from '@libs/app-config-client-ts/use-client-config';
 import { useCurrentUser } from '@libs/auth-client-ts/use-current-user';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
@@ -65,7 +66,10 @@ function useBillingView(
       graceMs: config().billing_grace_period_ms,
       confirmedAtMs: engine.status().lastSyncedAtMs,
       online: engine.status().online,
-      loading: membership.loading() || !checkoutReturn.ready(),
+      loading:
+        membership.loading() ||
+        currentUser.isLoading ||
+        !checkoutReturn.ready(),
       checkoutReturnedAtMs: checkoutReturn.returnedAtMs(),
     }),
     billingViewChangesAtMs

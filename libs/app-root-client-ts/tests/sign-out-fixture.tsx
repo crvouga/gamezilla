@@ -13,6 +13,7 @@ import { createInhouseAuthClient } from '@pkgs/auth-inhouse-client-ts/create-inh
 import { createBearerTokenStore } from '@pkgs/auth-inhouse-shared-ts/bearer-token-store';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { AppLifecycleProvider } from '@pkgs/device-client-ts/solid';
 import { HttpClientProvider } from '@pkgs/http-client-client-ts/solid';
 import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
@@ -22,6 +23,7 @@ import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { createInMemorySecureStorage } from '@pkgs/secure-storage-root-shared-ts/impl-memory';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
+import { alwaysOnLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { render } from '@solidjs/testing-library';
 
@@ -92,23 +94,25 @@ export async function signOutFixture(options: {
   }
   const view = render(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <IdProvider createId={() => GUEST_ID} random={() => 0.5}>
-        <LoggerProvider value={createNoopLogger()}>
-          <HttpClientProvider value={{ fetch }}>
-            <SecureStorageStoreProvider value={store}>
-              <ConfigServiceProvider
-                value={{ getApiUrl: () => 'http://localhost' }}
-              >
-                <AuthClientProvider port={port}>
-                  <AuthBridge>
-                    <Probe />
-                  </AuthBridge>
-                </AuthClientProvider>
-              </ConfigServiceProvider>
-            </SecureStorageStoreProvider>
-          </HttpClientProvider>
-        </LoggerProvider>
-      </IdProvider>
+      <AppLifecycleProvider value={alwaysOnLifecycle()}>
+        <IdProvider createId={() => GUEST_ID} random={() => 0.5}>
+          <LoggerProvider value={createNoopLogger()}>
+            <HttpClientProvider value={{ fetch }}>
+              <SecureStorageStoreProvider value={store}>
+                <ConfigServiceProvider
+                  value={{ getApiUrl: () => 'http://localhost' }}
+                >
+                  <AuthClientProvider port={port}>
+                    <AuthBridge>
+                      <Probe />
+                    </AuthBridge>
+                  </AuthClientProvider>
+                </ConfigServiceProvider>
+              </SecureStorageStoreProvider>
+            </HttpClientProvider>
+          </LoggerProvider>
+        </IdProvider>
+      </AppLifecycleProvider>
     </ClockProvider>
   ));
   return {

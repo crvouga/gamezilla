@@ -162,8 +162,11 @@ function usePuzzlePlayerModel(args: {
   const ratingDeviation = createMemo(() => entity.ratingDeviation);
   const themes = createMemo(() => entity.themes);
   const interactions = createMemo(() => entity.interactions);
-  const interactionsReady = createMemo(() => entity.interactionsReady);
-  const allInteractions = usePuzzleAllInteractions();
+  const interactionsReady = createMemo(
+    () => entity.interactionsReady && !entity.isLoading
+  );
+  const allInteractionsRead = usePuzzleAllInteractions();
+  const allInteractions = allInteractionsRead.rows;
   const startedAtMs = useSpaceRoomSelector(PuzzlePlayAttr.startedAtMs.from);
   const endedAtMs = useSpaceRoomSelector(PuzzlePlayAttr.endedAtMs.from);
   const hostIdentity = useSpaceRoomSelector(PuzzlePlayAttr.hostIdentity.from);
@@ -198,6 +201,7 @@ function usePuzzlePlayerModel(args: {
     themes,
     interactions,
     allInteractions,
+    allInteractionsLoading: allInteractionsRead.isLoading,
     movesStr,
     initialPosition: fen,
     displayPosition: solver.displayPosition,
@@ -236,6 +240,7 @@ function usePuzzlePlayerUi(args: {
     puzzleId: args.m.puzzleId,
     interactions: args.m.interactions,
     allInteractions: args.m.allInteractions,
+    loading: args.m.allInteractionsLoading,
     status: args.m.status,
   });
   const controls = usePuzzlePlayerControls({

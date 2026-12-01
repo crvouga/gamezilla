@@ -13,8 +13,10 @@ import { useCan, useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { createLiveRead } from '@pkgs/async-root-client-ts/live-read';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
-import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { useParams } from '@solidjs/router';
+import {
+  useLocalSearchParams,
+  useRouter,
+} from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo } from 'solid-js';
 import {
@@ -63,10 +65,10 @@ function useLiveWatch(sessionId: () => string) {
 }
 
 function LiveWatchContent(): JSX.Element {
-  const params = useParams();
+  const params = useLocalSearchParams();
   const router = useRouter();
   const control = useCan(PERMISSION.syntheticPopulationControl);
-  const watch = useLiveWatch(() => params['sessionId'] ?? '');
+  const watch = useLiveWatch(() => params()['sessionId'] ?? '');
   return (
     <LiveWatchScreenView
       state={watch.state()}

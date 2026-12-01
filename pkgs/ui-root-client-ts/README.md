@@ -104,6 +104,11 @@ for metal, plastic and faces. A new board motif uses its playing colors and
 a recognizable arrangement of pieces. Review it at 40 px, in the cover grid,
 and centered above the game menu title at 112 px on phones and 128 px on desktop.
 
+Every `GameTile` is drawn the same way: a rounded body in the board's frame
+color, the playing surface set inside it, matte flat fills, one rim light at
+the upper left and a contact shadow under each piece. No gloss gradients, so
+no icon is shinier than its board.
+
 Compare a new layout with the reviewed release-build captures for
 [phone](https://github.com/user-attachments/assets/d0d5aa95-d69a-4c91-a14f-751834244598)
 and [desktop](https://github.com/user-attachments/assets/2fb011c3-9507-4733-a475-7334ff94e2d2)
@@ -257,7 +262,7 @@ protocol. Import each from its matching kebab-case module export.
 | --- | --- | --- |
 | `SpaceStageTemplate` + `SpaceLauncher` | The space's row 1, its people row and a page in the stage; the launcher is the page while a game is chosen | The space's game choice |
 | `MainMenuScreen` | Intro, one destination panel, helper and footer | A game's own menu (`GameMenuScreen`) |
-| `GameScreen` + `GameSessionLayout` | Intro, title row, notices, setup, play stage, status, actions, optional record rail and watching footer (`docs/GAME_UI.md`) | Custom and matchmaking games |
+| `GameScreen` + `GameSessionLayout` | Intro, title row, notices, setup, play stage, status, actions, optional record rail and watching footer ([`@pkgs/game-ui-client-ts` `docs/GAME_UI.md`](../game-ui-client-ts/docs/GAME_UI.md)) | Custom and matchmaking games |
 | `GameSetupPanel` | Choices, primary commands, secondary options | Create a game session, find an opponent |
 | `PuzzleScreen` | Fixed feed / coaching, fitted board, legend, timeline, actions and overlay | Puzzle play |
 | `GameReviewScreen` | Review stage, timeline, actions and optional record rail | Puzzle review |
@@ -340,7 +345,10 @@ glyph contrast threshold against the canvas. They identify
 game pieces, never application actions. Labels identify every endpoint;
 unfinished paths are dashed and connected endpoints have a double outline.
 The consumer supplies rules, accessible cell names and callbacks. The surface
-owns pointer capture, crossed-cell sampling and stable keyboard cell buttons.
+owns pointer capture that survives leaving the board (samples clamp to the
+nearest edge cell), crossed-cell sampling, ghosted retracting lines, a cell
+flash for refused steps and stable keyboard cell buttons. It fills the box its
+container gives it with square cells.
 Its explorer example shows every color, connected and unfinished paths, and
 disabled controls; the UI harness checks input and focus contracts.
 

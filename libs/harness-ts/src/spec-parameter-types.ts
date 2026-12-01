@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem dynamic
 import type { ParameterTypeSpec } from '@pkgs/gherkin-shared-ts/registry';
 
 type Entry = { readonly PARAMETER_TYPES: readonly ParameterTypeSpec[] };

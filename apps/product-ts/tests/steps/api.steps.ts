@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers network
 
 import { expect } from 'bun:test';
 import { resolve4, resolve6 } from 'node:dns/promises';

@@ -3,7 +3,7 @@ import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render'
 import {
   WordTileBoard,
   type WordTileBoardCell,
-} from '@pkgs/ui-root-client-ts/word-tile-board';
+} from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 

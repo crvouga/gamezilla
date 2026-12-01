@@ -1,3 +1,4 @@
+// @io-wall-ok clock
 import { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import type {

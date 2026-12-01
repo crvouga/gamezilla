@@ -1,17 +1,20 @@
 import type { Notification, NotificationSection } from './notification';
 
-function startOfLocalDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-function sectionKeyForDate(iso: string, now: () => number): string {
-  const date = new Date(iso);
-  if (!Number.isFinite(date.getTime())) return 'earlier';
-  const today = startOfLocalDay(new Date(now()));
-  const day = startOfLocalDay(date);
-  const diffDays = Math.floor(
-    (today.getTime() - day.getTime()) / (24 * 60 * 60 * 1000)
-  );
+export type CalendarDay = (epochMs: number) => number;
+
+export const utcCalendarDay: CalendarDay = (epochMs) =>
+  Math.floor(epochMs / DAY_MS);
+
+function sectionKeyForDate(
+  iso: string,
+  now: () => number,
+  calendarDay: CalendarDay
+): string {
+  const created = Date.parse(iso);
+  if (!Number.isFinite(created)) return 'earlier';
+  const diffDays = calendarDay(now()) - calendarDay(created);
   if (diffDays <= 0) return 'today';
   if (diffDays === 1) return 'yesterday';
   if (diffDays < 7) return 'this_week';
@@ -53,13 +56,14 @@ export function compareNeedsYou(a: Notification, b: Notification): number {
 export function buildNotificationSections(
   items: readonly Notification[],
   now: () => number,
+  calendarDay: CalendarDay,
   titleForKey: (key: string) => string = (key) => SECTION_TITLES[key] ?? key
 ): readonly NotificationSection[] {
   const buckets = new Map<string, Notification[]>();
   for (const item of items) {
     const key = notificationNeedsYou(item)
       ? NEEDS_YOU_SECTION_KEY
-      : sectionKeyForDate(item.createdAt, now);
+      : sectionKeyForDate(item.createdAt, now, calendarDay);
     const list = buckets.get(key) ?? [];
     list.push(item);
     buckets.set(key, list);

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 import { execFileSync } from 'node:child_process';
 
 export const SECRETS_RANGE_ENV = 'VERIFY_SECRETS_RANGE';

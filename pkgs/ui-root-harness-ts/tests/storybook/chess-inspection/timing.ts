@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import type { Page, TestInfo } from '@playwright/test';
 
 export async function recordNavigation(page: Page, info: TestInfo) {

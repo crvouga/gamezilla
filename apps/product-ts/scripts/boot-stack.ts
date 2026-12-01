@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers random network filesystem environment
 
 import type { ChildProcess } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';

@@ -1,3 +1,4 @@
+// @io-wall-ok random filesystem environment
 import type { StackIdpOrigins } from './stack-idp-accounts';
 
 export type StackAddresses = {

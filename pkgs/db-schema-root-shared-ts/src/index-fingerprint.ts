@@ -62,7 +62,3 @@ export function asPhysicalIdent(name: string): PhysicalIdent {
   }
   return name as PhysicalIdent;
 }
-
-export function rebuildOldTableIdent(table: string): PhysicalIdent {
-  return asPhysicalIdent(`_old_${table}`);
-}

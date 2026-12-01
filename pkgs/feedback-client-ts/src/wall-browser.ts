@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import type { BrowserPort, EditCommand } from './ports';
 
 const SEARCH = 'https://duckduckgo.com/?q=';

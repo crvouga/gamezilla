@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { processLifecycle } from '@pkgs/os-server-ts/process-lifecycle';
 import { workerWallPorts } from '../src/wall-io';
 

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 import { fileURLToPath } from 'node:url';
 import { createGlobalHttpClient } from '@pkgs/http-client-shared-ts/global';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';

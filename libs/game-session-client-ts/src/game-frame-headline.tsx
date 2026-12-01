@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
+import { formatOrdinal } from '@pkgs/game-ui-client-ts/game-ordinal';
 import type { GameStanding } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { formatOrdinal } from '@pkgs/ui-root-client-ts/game-ordinal';
 import { sideNames } from './side-names';
 
 export type FrameHeadline =

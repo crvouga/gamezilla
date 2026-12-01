@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok filesystem process environment
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireReleaseWorkflow } from '@libs/infra-server-ts/release-context';
@@ -59,6 +59,10 @@ async function checkBuiltWeb(commitHash: string): Promise<void> {
   const apiUrl = `https://${activeEnvFile().hosts.api}`;
   assertDistBuiltFor(join(productDir, 'dist'), commitHash);
   writeDistHeaders();
+  await runAsync('bun', ['run', 'verify:bundle-budget'], {
+    cwd: productDir,
+    label: 'product-worker: web bundle budget gate',
+  });
   await runAsync(
     'bun',
     ['run', 'verify:live-dist', '--', `--expected-origin=${apiUrl}`],

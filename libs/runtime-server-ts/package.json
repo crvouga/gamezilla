@@ -16,6 +16,7 @@
     "migrate:indexes": "bun run scripts/migrate-cli.ts --phase=indexes",
     "migrate:packs": "bun run scripts/migrate-cli.ts --phase=packs",
     "migrate:schema": "bun run scripts/migrate-cli.ts --wait --phase=schema",
+    "release:claim": "bun run scripts/release-claim.ts",
     "schema:snapshot": "bun run scripts/schema-snapshot.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
     "test": "bun test --path-ignore-patterns='**/*.contract.test.ts' tests",

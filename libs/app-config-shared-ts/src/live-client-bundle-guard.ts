@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import { isLocalApiOrigin } from '@libs/auth-shared-ts/local-api-origin';
 import { brandOrigin } from '@libs/product-identity-shared-ts/brand-hosts';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';

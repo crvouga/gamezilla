@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok environment
 import type { GrafanaRestore } from '@libs/infra-shared-ts/grafana-restore';
 import {
   grafanaRestoreAccountArgs,

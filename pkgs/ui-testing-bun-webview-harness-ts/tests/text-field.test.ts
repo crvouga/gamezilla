@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers
 // regression: webview-input-wrapper-noop
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';

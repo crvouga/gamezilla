@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import type { ConnectionBill, DatabaseLinkSummary } from './database-link';
 
 export const PRODUCTION_DATABASE = {

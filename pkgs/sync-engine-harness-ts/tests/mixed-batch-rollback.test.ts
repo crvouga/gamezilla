@@ -17,7 +17,7 @@ test('a refused mutation rolls back its writes without discarding the other batc
   await db.connect();
   try {
     for (const schema of [syncEngineServerSchema, exampleAppSchema])
-      await reconcileSqliteSchema(db, schema, { ownership: 'declared-only' });
+      await reconcileSqliteSchema(db, schema);
     let id = 0;
     const committed: string[][] = [];
     const app = createSyncApp({

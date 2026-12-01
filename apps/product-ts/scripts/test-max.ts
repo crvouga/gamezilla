@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers network process environment
 import { runSpecSuites } from './spec-suites';
 
 process.env['HARNESS_MODE'] = 'real';

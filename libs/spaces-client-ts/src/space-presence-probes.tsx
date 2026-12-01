@@ -11,7 +11,7 @@ import type { RoomActor, RoomState } from '@pkgs/room-root-shared-ts/types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 
 import { useSpaceOpenRoomEntries } from './space-open-rooms-store';
 import { SpaceProbe } from './space-probe';
@@ -104,6 +104,7 @@ export function SpacePresenceProbes(): JSX.Element {
 
   const reading = createMemo(() => {
     revision();
+    if (hosts.isLoading()) return null;
     const hostOf = new Map(
       hosts.rows().map((row) => [row.id, row.host_member_id])
     );
@@ -123,13 +124,17 @@ export function SpacePresenceProbes(): JSX.Element {
   });
 
   return (
-    <>
-      <SpaceProbe testId={Handles.spacePresencePeople}>
-        {reading().people}
-      </SpaceProbe>
-      <SpaceProbe testId={Handles.spacePresenceIdle}>
-        {reading().idle}
-      </SpaceProbe>
-    </>
+    <Show when={reading()}>
+      {(read) => (
+        <>
+          <SpaceProbe testId={Handles.spacePresencePeople}>
+            {read().people}
+          </SpaceProbe>
+          <SpaceProbe testId={Handles.spacePresenceIdle}>
+            {read().idle}
+          </SpaceProbe>
+        </>
+      )}
+    </Show>
   );
 }

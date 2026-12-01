@@ -1,9 +1,9 @@
 import { offeredMatchChoices } from '@libs/game-matchmaking-shared-ts/match-choice';
 import type { ProfileFinishedMatch } from '@libs/game-matchmaking-shared-ts/profile-finished-matches';
 import { useGamesRegistry } from '@libs/spaces-client-ts/games-registry-context';
+import { GAME_TILE_MOTIFS } from '@pkgs/game-ui-client-ts/game-tile';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { GAME_TILE_MOTIFS } from '@pkgs/ui-root-client-ts/game-tile';
 
 export function useProfileMatchGame() {
   const rules = useTurnGames();

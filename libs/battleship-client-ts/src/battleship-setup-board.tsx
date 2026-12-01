@@ -5,12 +5,12 @@ import {
 } from '@libs/battleship-shared-ts/battleship-board';
 import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
-import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
-import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   type GameChoice,
   GameChoiceGrid,
-} from '@pkgs/ui-root-client-ts/game-choice-grid';
+} from '@pkgs/game-ui-client-ts/game-choice-grid';
+import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { createMediaQuery } from '@pkgs/ui-root-client-ts/media-query';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';

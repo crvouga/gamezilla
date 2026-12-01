@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process environment dynamic
 import { readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
