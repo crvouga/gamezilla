@@ -1,5 +1,7 @@
-import { readAttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
-import { chooseAttemptOpening } from '@libs/game-puzzle-shared-ts/attempt-opening';
+import {
+  chooseAttemptOpening,
+  readAttemptLibrary,
+} from '@libs/game-puzzle-shared-ts/attempt-library';
 import { readContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { startAttemptFor } from './attempt-actions';
