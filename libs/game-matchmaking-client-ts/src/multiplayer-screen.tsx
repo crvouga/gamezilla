@@ -11,6 +11,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useGameGoal } from '@pkgs/turn-game-client-ts/turn-games-context';
+import { SkeletonContent } from '@pkgs/ui-root-client-ts/skeleton';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import type { MatchedGamesLeftView } from './matchmaking-home-view';
@@ -139,23 +140,25 @@ function MatchBoard(
   const settled = () => !hand.isLoading() && !props.setup.isLoading();
   const live = (): OwnBoard => ({ ...props.view, earlier: () => null });
   return (
-    <Show when={settled() && props.data.game()}>
+    <Show when={props.data.game()}>
       {(game) => (
-        <MultiplayerBoard
-          ownSetup={props.setup.own()}
-          ownHand={hand.hand()}
-          game={game()}
-          room={props.data.room()}
-          myId={props.data.myId()}
-          connected={sync.status().online}
-          moving={props.controls.moving()}
-          syncKey={props.controls.boardSync()}
-          view={props.reviewing ? props.view : live()}
-          information={props.information}
-          preparation={props.preparation}
-          onBoardLine={props.onBoardLine}
-          onMove={props.controls.play}
-        />
+        <Show when={settled()} fallback={<SkeletonContent variant="board" />}>
+          <MultiplayerBoard
+            ownSetup={props.setup.own()}
+            ownHand={hand.hand()}
+            game={game()}
+            room={props.data.room()}
+            myId={props.data.myId()}
+            connected={sync.status().online}
+            moving={props.controls.moving()}
+            syncKey={props.controls.boardSync()}
+            view={props.reviewing ? props.view : live()}
+            information={props.information}
+            preparation={props.preparation}
+            onBoardLine={props.onBoardLine}
+            onMove={props.controls.play}
+          />
+        </Show>
       )}
     </Show>
   );

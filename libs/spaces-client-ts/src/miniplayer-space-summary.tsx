@@ -1,4 +1,5 @@
 import { Plural } from '@pkgs/lingui-solid-client-ts/macro';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -37,7 +38,10 @@ export function MiniplayerSpaceSummary(
               numberOfLines={1}
             />
           </StackVertical>
-          <Show when={!presence.isLoading() && count() > 0}>
+          <Show
+            when={!presence.isLoading() && count() > 0}
+            fallback={<AbsentWhilePending reason="unknown-until-arrival" />}
+          >
             <StackVertical>
               <P variant="caption" lines={1}>
                 <Plural

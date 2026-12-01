@@ -22,6 +22,17 @@ export type OpeningResult =
       readonly layoutShift: number;
     };
 
+export type ScreenOpening = {
+  readonly path: string;
+  readonly layoutShift: number;
+  readonly moved: readonly string[];
+  readonly settled: boolean;
+};
+
+export type ScreensOpening =
+  | { readonly kind: 'simulated'; readonly screens: readonly string[] }
+  | { readonly kind: 'browser'; readonly openings: readonly ScreenOpening[] };
+
 export type JourneyGestures = (ui: Driver) => Promise<void>;
 
 export type JourneyPeerDevice = {
@@ -40,6 +51,7 @@ export type JourneyHost = {
   readonly showsPuzzleAnswers: boolean;
   open(access: JourneyAccess): Promise<void>;
   openAndChooseSettings(): Promise<OpeningResult>;
+  reopenEachScreen(): Promise<ScreensOpening>;
   openPeer(access: JourneyAccess): Promise<void>;
   readonly peerDevice: JourneyPeerDevice;
   act(name: string, gestures: JourneyGestures): Promise<void>;
@@ -67,6 +79,7 @@ export function spaceLinkFromLocation(location: string): string {
 export type JourneyWorld = {
   readonly journey: JourneyHost;
   opening?: OpeningResult;
+  screens?: ScreensOpening;
 };
 
 export function journeyDevice(

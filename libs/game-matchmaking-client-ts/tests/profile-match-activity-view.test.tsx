@@ -41,3 +41,18 @@ test('an empty match record shows zero and explains where to find an opponent', 
   ).toContain('Find an opponent in a space');
   expect(view.queryByTestId('profile-match-activity-feed')).toBeNull();
 });
+
+// regression: layout-shift-profile-match-reading
+test('while the local database is still being read the cards keep their place', () => {
+  const { container } = renderWithI18n(() => (
+    <ProfileMatchActivityView
+      state={{ kind: 'reading' }}
+      onRetry={() => undefined}
+    />
+  ));
+  const view = within(container);
+  expect(view.getByText('Match stats')).toBeDefined();
+  expect(view.getByText('Recent match activity')).toBeDefined();
+  expect(view.getByText('Finished')).toBeDefined();
+  expect(view.queryByTestId('profile-matches-finished')).toBeNull();
+});

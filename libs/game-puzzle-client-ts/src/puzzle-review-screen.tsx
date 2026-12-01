@@ -18,7 +18,10 @@ import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { useReviewPuzzleEntity } from './puzzle-play-queries';
 import { PuzzleReviewBoard } from './puzzle-review-board';
-import { PuzzleReviewScreenView } from './puzzle-review-screen-view';
+import {
+  PuzzleReviewScreenView,
+  type PuzzleReviewStatus,
+} from './puzzle-review-screen-view';
 import { PUZZLE_SCREEN } from './puzzle-screens';
 import { usePuzzleHistory } from './use-puzzle-history';
 import type { PuzzleReviewCursor } from './use-puzzle-review-board';
@@ -37,23 +40,25 @@ export function PuzzleReviewBody(props: {
     () => history.gameLog().find((e) => e.puzzleId === props.puzzleId) ?? null
   );
   const hasPuzzle = () => entity.fen.length > 0 && entity.movesStr.length > 0;
+  const status = (): PuzzleReviewStatus => {
+    if (entity.isLoading || history.loading()) return 'loading';
+    return hasPuzzle() ? 'ready' : 'unavailable';
+  };
   return (
-    <Show when={!entity.isLoading && !history.loading()}>
-      <PuzzleReviewScreenView
-        status={hasPuzzle() ? 'ready' : 'unavailable'}
-        outcome={entry()?.outcome ?? null}
-        puzzleRating={entity.rating}
-        nested={props.nested}
-        onBackToLog={props.onBackToLog}
-        board={
-          <PuzzleReviewBoard
-            fen={entity.fen}
-            moves={entity.movesStr}
-            cursor={props.cursor}
-          />
-        }
-      />
-    </Show>
+    <PuzzleReviewScreenView
+      status={status()}
+      outcome={entry()?.outcome ?? null}
+      puzzleRating={entity.rating}
+      nested={props.nested}
+      onBackToLog={props.onBackToLog}
+      board={
+        <PuzzleReviewBoard
+          fen={entity.fen}
+          moves={entity.movesStr}
+          cursor={props.cursor}
+        />
+      }
+    />
   );
 }
 

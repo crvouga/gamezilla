@@ -23,6 +23,7 @@ import {
 import { designProfile, designVocabularyViolations } from './design-vocabulary';
 import { determinismLintViolations } from './determinism-lint';
 import { isSourceOf } from './languages';
+import { layoutStabilityViolations } from './layout-stability';
 import { macrosOutsideCatalog } from './lingui-scope';
 import { notificationIndependenceViolations } from './notification-independence';
 import { packageBoundaryViolations } from './package-boundaries';
@@ -172,6 +173,19 @@ function unsettledQueriesOk(
     pkg,
     'a screen must never draw before the local database has answered (libs/tools-harness-ts/scripts/unsettled-queries.ts)',
     unsettledQueryViolations(
+      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
+    )
+  );
+}
+
+function layoutStabilityOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'a region must hold its place while its data is pending — nothing on screen may move when it settles (libs/tools-harness-ts/scripts/layout-stability.ts)',
+    layoutStabilityViolations(
       sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
     )
   );
@@ -400,6 +414,7 @@ async function lintPackage(pkg: string): Promise<boolean> {
       )
     ),
     unsettledQueriesOk(pkg, sources),
+    layoutStabilityOk(pkg, [...sources, ...stylesheets]),
     notificationIndependenceOk(pkg, sources),
     unusedDependenciesOk(pkg, language, files === null ? null : pkgFiles),
     toolchainOk(pkg, files, sources),

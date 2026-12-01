@@ -6,6 +6,7 @@ import {
   useScreenPlace,
 } from '@pkgs/turn-game-client-ts/use-screen-place';
 import { useNavigationState } from '@pkgs/ui-root-client-ts/app-router';
+import { SkeletonContent } from '@pkgs/ui-root-client-ts/skeleton';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
 import {
@@ -149,7 +150,10 @@ export function CatalogueLoadScreen(
           />
         )}
       </Show>
-      <Show when={!load.loading()}>
+      <Show
+        when={!load.loading()}
+        fallback={<SkeletonContent variant="rows" />}
+      >
         <CatalogueLoadScreenView
           frame={frame()}
           copy={props.client.copy}

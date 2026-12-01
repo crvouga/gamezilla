@@ -1,6 +1,7 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { usePublishLiveSpace } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
@@ -84,7 +85,10 @@ export function SpaceMiniplayer(): JSX.Element {
   );
 
   return (
-    <Show when={paintReady() && mode().mode !== 'hidden'}>
+    <Show
+      when={paintReady() && mode().mode !== 'hidden'}
+      fallback={<AbsentWhilePending reason="floating" />}
+    >
       <Show when={layout() === 'wide'} fallback={pill('dock')}>
         <PublishToAppBar pill={pill('bar')} />
       </Show>
