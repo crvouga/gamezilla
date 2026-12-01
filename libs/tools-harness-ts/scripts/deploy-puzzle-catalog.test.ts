@@ -17,7 +17,10 @@ test('Release initializes the puzzle catalog after migration and before shipping
   expect(initialize?.dependsOn).toContain(
     '@libs/runtime-server-ts#migrate:schema'
   );
-  expect(tasks['@apps/product-ts#deploy']?.dependsOn).toContain(
+  expect(tasks['@apps/product-ts#release:data']?.dependsOn).toContain(
+    '@libs/chess-puzzle-server-ts#initialize:catalog'
+  );
+  expect(tasks['@apps/product-ts#release:prepare']?.dependsOn).not.toContain(
     '@libs/chess-puzzle-server-ts#initialize:catalog'
   );
   const { scripts } = JSON.parse(

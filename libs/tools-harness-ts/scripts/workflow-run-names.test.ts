@@ -9,6 +9,7 @@ const SEPARATOR = ' · ';
 const TRIGGER_LABELS: Record<string, string> = {
   workflow_run: 'completed',
   pull_request: "format('pr #{0}', github.event.pull_request.number)",
+  pull_request_target: "format('pr #{0}', github.event.pull_request.number)",
   push: "'push'",
   schedule: "'schedule'",
   workflow_dispatch: "'manual'",
@@ -41,11 +42,19 @@ const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
   'infra.yml': { name: 'Infra', jobs: 'infra' },
   'health.yml': { name: 'Health', jobs: 'health' },
   'populate.yml': { name: 'Populate', jobs: 'populate' },
+  'ci-watchdog.yml': { name: 'CI Watchdog', jobs: 'ci-watchdog' },
+  'ci-budget-guard.yml': { name: 'CI Budget Guard', jobs: 'budget' },
 };
 
 const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
   'deploy.yml': {
-    'deploy-prd': 'Release production',
+    'release-build': 'Build and upload release',
+    'release-promote': 'Promote release',
+    'release-promote-migration':
+      'Promote release with Durable Object migration',
+    'release-data': 'Publish release data',
+    'release-indexes': 'Reconcile workload indexes',
+    'release-recover': 'Recover production',
     'deploy-rollback': 'Roll production back',
   },
   'infra.yml': {

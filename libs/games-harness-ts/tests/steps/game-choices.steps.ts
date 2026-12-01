@@ -7,6 +7,7 @@ import {
   SHARED_GAME_CHOICES,
   showsGameScreen,
 } from '@libs/game-session-harness-ts/game-navigation';
+import { actorUi } from '@libs/harness-ts/actor-ui';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import {
@@ -63,9 +64,33 @@ When(
     await w.s.apply(openGameChoice, actor, 'vs-human');
   }
 );
+When('{actor} opens the setup for playing a bot', async (w, actor: string) => {
+  await w.s.apply(openGameChoice, actor, 'vs-bot');
+});
 When("{actor} goes back to the game's choices", async (w, actor: string) => {
   await w.s.apply(goBackInGame, actor);
 });
+Then(
+  '{actor} is offered a game against a bot with no table being set up',
+  async (w, actor: string) => {
+    const shown = await w.s.until(
+      async (s) => {
+        const ui = await actorUi(s, actor);
+        return {
+          botEntry: await ui.get('play-bots-mode').isVisible(),
+          friendTable: await ui.get('game-session-mode').isVisible(),
+          friendEntry: await ui.get('play-friend-mode').isVisible(),
+        };
+      },
+      { pred: (seen) => seen.botEntry }
+    );
+    expect(shown).toEqual({
+      botEntry: true,
+      friendTable: false,
+      friendEntry: false,
+    });
+  }
+);
 Then(
   '{actor} is shown the setup for playing a friend within {int} seconds',
   async (w, actor: string, seconds: number) => {

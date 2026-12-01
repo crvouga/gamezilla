@@ -7,3 +7,9 @@
 /pkgs/secret-provider-server-ts/ @crvouga
 /.gitleaks.toml                  @crvouga
 /LICENSE                         @crvouga
+/libs/tools-harness-ts/ci-budgets.json @crvouga
+/libs/tools-harness-ts/scripts/ci-budget*.ts @crvouga
+/libs/tools-harness-ts/scripts/ci-watchdog*.ts @crvouga
+/libs/tools-harness-ts/scripts/deployment-capacity*.ts @crvouga
+/libs/tools-harness-ts/scripts/workflow-budget-policy*.ts @crvouga
+/docs/CI_BUDGETS.md @crvouga

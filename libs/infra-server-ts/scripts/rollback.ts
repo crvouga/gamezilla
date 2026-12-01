@@ -1,7 +1,12 @@
 // @io-wall-ok
 import { appendFileSync, readFileSync } from 'node:fs';
 import { requireReleaseWorkflow } from '../src/release-context.ts';
-import { SMOKE_PROBE_TIMEOUT_MS, smokeCheck } from '../src/release-health.ts';
+import {
+  RECOVERY_SMOKE_POLICY,
+  ROLLBACK_READ_TIMEOUT_MS,
+  ROLLBACK_SWITCH_TIMEOUT_MS,
+  smokeCheck,
+} from '../src/release-health.ts';
 
 const API = 'https://api.cloudflare.com/client/v4';
 const VERSION_ID =
@@ -18,7 +23,7 @@ export type Deployment = {
 };
 
 export type CloudflareCall = (
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT',
   path: string,
   body?: unknown
 ) => Promise<unknown>;
@@ -113,14 +118,16 @@ export function productTargets(
   };
 }
 
-function required(name: string): string {
+export function required(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) throw new Error(`${name} is required`);
   return value;
 }
 
-function cloudflare(token: string): CloudflareCall {
+export function cloudflare(token: string): CloudflareCall {
   return async (method, path, body) => {
+    const timeout =
+      method === 'GET' ? ROLLBACK_READ_TIMEOUT_MS : ROLLBACK_SWITCH_TIMEOUT_MS;
     const response = await fetch(`${API}${path}`, {
       method,
       headers: {
@@ -128,7 +135,7 @@ function cloudflare(token: string): CloudflareCall {
         'content-type': 'application/json',
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(timeout),
     });
     const json = (await response.json().catch(() => ({}))) as {
       success?: boolean;
@@ -144,10 +151,13 @@ function cloudflare(token: string): CloudflareCall {
   };
 }
 
-async function healthy(url: string): Promise<boolean> {
+export async function healthy(
+  url: string,
+  timeoutMs: number
+): Promise<boolean> {
   try {
     const response = await fetch(url, {
-      signal: AbortSignal.timeout(SMOKE_PROBE_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     const body = (await response.json()) as { status?: unknown };
     return response.status === 200 && body.status === 'ok';
@@ -185,7 +195,8 @@ async function main(): Promise<void> {
       probe: healthy,
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     },
-    healthUrls
+    healthUrls,
+    RECOVERY_SMOKE_POLICY
   );
   for (const url of healthUrls) {
     lines.push(`- ${url}: ${failed.includes(url) ? 'NOT ok' : 'ok'}`);

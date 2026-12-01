@@ -6,12 +6,29 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
-WORKFLOW_DURATION_SECONDS = {
-    "Verify PR": ("verify-pr.yml", 60, 120),
-    "Health": ("health.yml", 1800, 2400),
-    "Release": ("deploy.yml", 300, 600),
-    "Verify Nightly": ("verify-nightly.yml", 1800, 2700),
-}
+HEADROOM_WARNING_FRACTION = 0.8
+
+
+def load_budgets():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ci-budgets.json")
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)["stages"]
+
+
+def duration_table():
+    stages = load_budgets()
+    names = {"pr": "Verify PR", "health": "Health", "release": "Release", "nightly": "Verify Nightly"}
+    return {
+        label: (
+            stages[stage]["workflows"][0]["file"],
+            stages[stage]["targetSeconds"]["max"],
+            stages[stage]["ceilingSeconds"],
+        )
+        for stage, label in names.items()
+    }
+
+
+WORKFLOW_DURATION_SECONDS = duration_table()
 
 def eligible(stage, run):
     if stage == "Verify PR":
@@ -59,6 +76,10 @@ def report(stage, runs, now):
         for percentile in (50, 95, 99):
             rank = math.ceil(passed * percentile / 100)
             print(f"{stage} successful p{percentile}: {successful_seconds[rank - 1]:.0f}s (n={passed})")
+        print(f"{stage} successful max: {successful_seconds[-1]:.0f}s (n={passed})")
+        p95 = successful_seconds[math.ceil(passed * 95 / 100) - 1]
+        if p95 > ceiling * HEADROOM_WARNING_FRACTION:
+            print(f"::warning::{stage} p95 {p95:.0f}s is above {HEADROOM_WARNING_FRACTION:.0%} of its {ceiling}s ceiling; remove the bottleneck before it breaches")
     print(f"{stage}: {passed} successful, {failed} failed, {cancelled} cancelled, "
           f"{skipped} skipped, {incomplete} incomplete, {over_target} at or above "
           f"{target}s target, {len(missed)} over {ceiling}s ceiling")

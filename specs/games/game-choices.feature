@@ -22,3 +22,13 @@ Feature: A game's choices
       Given Alice has opened the setup for playing a friend in the space Bob joined
       When Alice goes back to the game's choices
       Then Bob is shown the game's choices within 15 seconds
+
+  Rule: Each choice starts on its own, so leaving one leaves nothing of it in another
+    No counter-example: a choice never shows what was being set up in another choice.
+
+    @regression:play-friends-setup-leaks-into-bots
+    Scenario: Playing a bot after leaving a friend's table starts with no table
+      Given Alice is setting up a game session
+      When Alice goes back to the game's choices
+      And Alice opens the setup for playing a bot
+      Then Alice is offered a game against a bot with no table being set up
