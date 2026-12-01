@@ -14,7 +14,7 @@ export type DeliveryCandidate = {
 
 type ReconcileScope = Pick<
   DrainOutboxDeps,
-  'clock' | 'registry' | 'eventIds' | 'causationIds'
+  'clock' | 'registry' | 'eventIds' | 'causationIds' | 'reconcileSinceMs'
 >;
 
 export function reconciledEvents(scope: ReconcileScope) {
@@ -29,14 +29,16 @@ export function reconciledEvents(scope: ReconcileScope) {
   if (scope.eventIds !== undefined || scope.causationIds !== undefined)
     return join(scoped, ' ');
   const since = new Date(
-    scope.clock.now() - OUTBOX_RECONCILIATION_WINDOW_MS
+    scope.reconcileSinceMs ??
+      scope.clock.now() - OUTBOX_RECONCILIATION_WINDOW_MS
   ).toISOString();
   return sql`AND e.created_at >= ${since}`;
 }
 
 export async function findMissingDeliveries(
   db: SqlTx,
-  deps: ReconcileScope
+  deps: ReconcileScope,
+  limit = DELIVERIES_PER_CONSUMER_PER_PASS * deps.registry.all().length
 ): Promise<readonly DeliveryCandidate[]> {
   const consumers = deps.registry.all();
   if (consumers.length === 0) return [];
@@ -62,8 +64,15 @@ export async function findMissingDeliveries(
             AND d.consumer_id = s.consumer_id
             AND d.deleted_at IS NULL
        )
-     LIMIT ${DELIVERIES_PER_CONSUMER_PER_PASS * consumers.length}
+     LIMIT ${limit}
   `);
+}
+
+export async function hasMissingDeliveries(
+  db: SqlTx,
+  deps: ReconcileScope
+): Promise<boolean> {
+  return (await findMissingDeliveries(db, deps, 1)).length > 0;
 }
 
 export async function insertDeliveries(
