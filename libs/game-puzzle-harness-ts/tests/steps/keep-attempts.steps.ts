@@ -5,7 +5,6 @@ import {
   restartContentAttempt,
   startStandaloneAttempt,
 } from '@libs/game-puzzle-harness-ts/attempt-actions';
-import { startPuzzleAgain } from '@libs/game-puzzle-harness-ts/attempt-reopen-actions';
 import { arrangePersonalAttempt } from '@libs/game-puzzle-harness-ts/attempt-fixtures';
 import {
   currentAttemptView,
@@ -13,6 +12,7 @@ import {
   ordinaryAttemptTitles,
   ordinaryCompletionTitles,
 } from '@libs/game-puzzle-harness-ts/attempt-observations';
+import { startPuzzleAgain } from '@libs/game-puzzle-harness-ts/attempt-reopen-actions';
 import { playTwoStepsThroughScreen } from '@libs/game-puzzle-harness-ts/attempt-screen-actions';
 import {
   contentDiscoverable,

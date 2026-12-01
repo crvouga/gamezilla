@@ -309,3 +309,37 @@
     min-height: calc(52px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+@container game-column (min-width: 56rem) {
+  .fixed[data-puzzle-attempt] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: var(--ui-space-4);
+    padding-inline: var(--ui-space-4);
+  }
+  .fixed[data-puzzle-attempt] > .stage {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .fixed[data-puzzle-attempt] > .commands {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    margin: 0;
+    padding: var(--ui-space-md);
+    overflow: visible;
+  }
+  .fixed[data-puzzle-attempt] > .commands > * {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .fixed[data-puzzle-attempt] > .commands [data-component="GameActionBar"] > * {
+    flex: none;
+    min-width: 0;
+    justify-content: center;
+  }
+  .fixed[data-puzzle-attempt] > .commands :is(button) {
+    width: 100%;
+  }
+}

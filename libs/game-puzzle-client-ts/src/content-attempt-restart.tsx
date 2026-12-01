@@ -54,6 +54,21 @@ export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
       const id = created();
       if (id !== null) game.open({ kind: 'attempt', attemptId: id });
     },
+    playAgain: async (): Promise<void> => {
+      const args: RestartRequest = {
+        earlierAttemptId: attempt().id,
+        attemptId: createId(),
+        positionId: createId(),
+      };
+      setRequest(args);
+      try {
+        await restart();
+      } catch {
+        return;
+      }
+      setRequest(null);
+      game.open({ kind: 'attempt', attemptId: args.attemptId });
+    },
   };
 }
 
@@ -79,7 +94,7 @@ export function ContentAttemptRestart(props: {
           title={t`Restart`}
           intent="neutral"
           variant="outline"
-          size="sm"
+          size="md"
           disabled={props.disabled}
           onClick={() => props.tools.ask()}
           dataSet={{ testid: 'content-restart' }}
@@ -90,11 +105,33 @@ export function ContentAttemptRestart(props: {
         title={t`Open restarted attempt`}
         intent="neutral"
         variant="outline"
-        size="sm"
+        size="md"
         onClick={() => props.tools.open()}
         dataSet={{ testid: 'content-open-restart' }}
       />
     </Show>
+  );
+}
+
+/**
+ * Once solved, the way to play the puzzle again from the start, with no
+ * confirm: nothing is lost. A restart that could not be saved leaves the
+ * restart confirm open, with its retry.
+ */
+export function ContentAttemptReplay(props: {
+  tools: ContentAttemptRestartTools;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Button
+      title={t`Play again`}
+      intent="neutral"
+      variant="outline"
+      onClick={() => {
+        void props.tools.playAgain();
+      }}
+      dataSet={{ testid: 'content-play-again' }}
+    />
   );
 }
 

@@ -8,9 +8,10 @@ import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
 import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
 import { FixedGameSession } from '@pkgs/ui-root-client-ts/game-session-layout';
+import { GameResultCard } from '@pkgs/ui-root-client-ts/game-stage-overlay';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import {
@@ -76,6 +77,8 @@ export type PuzzlePackStageScreenViewProps = {
   readonly player?: JSX.Element;
   /** `attempt`: undo / redo and restart. */
   readonly controls?: JSX.Element;
+  /** `attempt`: once solved, begin the puzzle again from the start. */
+  readonly replay?: JSX.Element;
   /**
    * `attempt`: once solved, straight onto the pack's next unfinished
    * puzzle; the bar's one filled command when set.
@@ -134,36 +137,10 @@ function AttemptAlerts(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-function AttemptRule(props: PuzzlePackStageScreenViewProps): JSX.Element {
-  return (
-    <Show when={props.attempt.description}>
-      <P variant="caption" tone="secondary" testId="puzzle-attempt-rule">
-        {props.attempt.description}
-      </P>
-    </Show>
-  );
-}
-
-function AttemptFiguresLine(
-  props: PuzzlePackStageScreenViewProps
-): JSX.Element {
-  return (
-    <Show
-      when={
-        props.figuresPlacement !== 'board' && (props.figures?.length ?? 0) > 0
-      }
-    >
-      <P
-        variant="caption"
-        tone="secondary"
-        testId="puzzle-attempt-status-figures"
-      >
-        {(props.figures ?? [])
-          .map((figure) => `${figure.label} ${figure.value}`)
-          .join(' · ')}
-      </P>
-    </Show>
-  );
+function figuresText(props: PuzzlePackStageScreenViewProps): string {
+  return (props.figures ?? [])
+    .map((figure) => `${figure.label} ${figure.value}`)
+    .join(' · ');
 }
 
 function AttemptFacts(props: PuzzlePackStageScreenViewProps): JSX.Element {
@@ -179,7 +156,34 @@ function AttemptFacts(props: PuzzlePackStageScreenViewProps): JSX.Element {
           />
         )}
       </Show>
+      <Show when={figuresText(props) !== ''}>
+        <Text
+          variant="label"
+          tone="secondary"
+          wrap="nowrap"
+          numeral
+          testId="puzzle-attempt-status-figures"
+        >
+          {figuresText(props)}
+        </Text>
+      </Show>
+      <ContentAttemptSaveStatus {...props} announceOnly />
     </>
+  );
+}
+
+function SolvedCard(props: PuzzlePackStageScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <GameResultCard
+      tone="won"
+      eyebrow={t`Solved`}
+      title={t`Puzzle solved!`}
+      caption={figuresText(props) === '' ? undefined : figuresText(props)}
+      live
+      titleDataSet={{ testid: 'puzzle-solved-title' }}
+      dataSet={{ testid: 'puzzle-solved' }}
+    />
   );
 }
 
@@ -191,7 +195,7 @@ function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
       title={lead() ? t`Solved: what next` : t`Progress`}
       intent={lead() ? 'primary' : 'neutral'}
       variant={lead() ? 'solid' : 'outline'}
-      size="sm"
+      size="md"
       onClick={() => props.onOpen({ screen: 'progress' })}
       dataSet={{
         testid: 'content-open-progress',
@@ -244,27 +248,30 @@ function AttemptStage(props: PuzzlePackStageScreenViewProps): JSX.Element {
     >
       <FixedGameSession
         dataSet={{ 'puzzle-attempt': 'true' }}
-        status={
-          <>
-            <AttemptRule {...props} />
-            <AttemptFiguresLine {...props} />
-            <ContentAttemptSaveStatus {...props} quietWhenSaved />
-          </>
+        notices={<AttemptAlerts {...props} />}
+        sheet={
+          <Show when={props.complete && !props.unopenable}>
+            <SolvedCard {...props} />
+          </Show>
         }
         actions={
-          <>
-            {props.controls}
-            <OpenProgress {...props} />
+          <Show
+            when={props.complete}
+            fallback={
+              <>
+                {props.controls}
+                <OpenProgress {...props} />
+              </>
+            }
+          >
             {props.next}
-          </>
+            {props.replay}
+            <OpenProgress {...props} />
+          </Show>
         }
       >
         {(information) => (
-          <GameBoardStage
-            information={information}
-            others={<AttemptAlerts {...props} />}
-            workspace
-          >
+          <GameBoardStage information={information} workspace>
             <Show when={!props.unopenable} fallback={<Unopenable {...props} />}>
               {props.player}
               {props.support}

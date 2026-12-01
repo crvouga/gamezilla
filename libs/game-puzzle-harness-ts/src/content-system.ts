@@ -18,11 +18,11 @@ import type {
 import { ATTEMPT_ACTIONS } from './attempt-actions';
 import { ATTEMPT_FIXTURES } from './attempt-fixtures';
 import { ATTEMPT_LIFECYCLE_ACTIONS } from './attempt-lifecycle-actions';
-import { ATTEMPT_REOPEN_ACTIONS } from './attempt-reopen-actions';
 import {
   loadEarlierAttemptsThroughScreen,
   seedEqualTimeAttempts,
 } from './attempt-page-actions';
+import { ATTEMPT_REOPEN_ACTIONS } from './attempt-reopen-actions';
 import { playTwoStepsThroughScreen } from './attempt-screen-actions';
 import { AUTHORING_LIFECYCLE_ACTIONS } from './authoring-lifecycle-actions';
 import { BUILDER_ACTIONS, type BuilderSession } from './builder-session';
