@@ -92,8 +92,8 @@ The on-demand visual gate is outside the required full verification, as
 documented in [`README.md`](../../../README.md#correctness-machinery).
 Its partial scoring produced 601 below-threshold results among 2,863 completed
 image results. These are experimental model preferences, not 601 confirmed
-product defects or a complete visual verdict; the detector's measured limits
-are in [`EVALUATION.md`](../../../pkgs/ui-quality-check-server-ts/EVALUATION.md).
+product defects or a complete visual verdict. The detector has since been
+removed from the repository.
 
 The complete local product scenarios above use the in-process host. The
 [`harness host contract`](../../../libs/harness-ts/README.md#hosts) states that

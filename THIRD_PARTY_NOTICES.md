@@ -17,7 +17,7 @@ vendored: each keeps its license in its own package (`node_modules`).
 | [Microsoft Fluent UI System Icons Regular](https://github.com/microsoft/fluentui-system-icons) (MIT, npm 1.1.347) | [Icon license](pkgs/ui-root-client-ts/assets/fluent-icons/LICENSE) |
 | Sound effects (CC0 1.0) | [`pkgs/sounds-shared-ts/docs/LICENSES.md`](pkgs/sounds-shared-ts/docs/LICENSES.md) |
 | Chess piece artwork (Colin M.L. Burnett) | [`pkgs/chess-board-root-harness-ts/docs/PIECE_LICENSES.md`](pkgs/chess-board-root-harness-ts/docs/PIECE_LICENSES.md) |
-| UIClip-derived model assets, ONNX Runtime, Sharp, FFmpeg | [`pkgs/ui-quality-check-server-ts/NOTICE.md`](pkgs/ui-quality-check-server-ts/NOTICE.md), [`MODEL.md`](pkgs/ui-quality-check-server-ts/MODEL.md) |
+| Sharp, FFmpeg (`ffmpeg-static`) | Upstream licenses and notices ship in the installed npm packages; `ffmpeg-static` supplies an independently built FFmpeg executable under its own license, which the repository does not modify |
 | Tsunagi Numberlink levels (MIT) | [Numberlink puzzle sources](libs/numberlink-shared-ts/docs/NUMBERLINK_SOURCES.md) |
 | DeepMind Boxoban levels (Apache-2.0) | [Sokoban puzzle sources](libs/sokoban-shared-ts/docs/SOKOBAN_SOURCES.md) |
 | ENABLE word list (public domain) | [`libs/word-tiles-shared-ts/docs/WORD_TILES.md`](libs/word-tiles-shared-ts/docs/WORD_TILES.md) |
@@ -63,14 +63,6 @@ Copyright (c) 2024 Next Level Builder (permission notice below).
 `.agents/skills/ast-grep*/`, from <https://github.com/ast-grep/agent-skill>.
 Upstream publishes no license file; its README states that the skill
 "follows ast-grep's MIT license for any included documentation or examples".
-
-## OpenAI CLIP
-
-The UIClip model assets in `pkgs/ui-quality-check-server-ts/assets/` derive
-from OpenAI CLIP's architecture and tokenizer, <https://github.com/openai/CLIP>.
-MIT License, Copyright (c) 2021 OpenAI (permission notice below). UIClip
-itself is MIT licensed according to its model card; see that package's
-`NOTICE.md`.
 
 ## MIT License permission notice
 

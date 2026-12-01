@@ -546,12 +546,6 @@
       "@pkgs/ui-devtools-shared-ts/*": [
         "../../pkgs/ui-devtools-shared-ts/src/*"
       ],
-      "@pkgs/ui-quality-check-server-ts/*": [
-        "../../pkgs/ui-quality-check-server-ts/src/*"
-      ],
-      "@pkgs/ui-quality-check-shared-ts/*": [
-        "../../pkgs/ui-quality-check-shared-ts/src/*"
-      ],
       "@pkgs/ui-root-shared-ts/*": ["../../pkgs/ui-root-shared-ts/src/*"],
       "@pkgs/ui-testing-bun-webview-server-ts/*": [
         "../../pkgs/ui-testing-bun-webview-server-ts/src/*"
