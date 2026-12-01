@@ -252,7 +252,7 @@ jobs:
       group: release-data
       cancel-in-progress: false
     permissions:
-      contents: read # compare this commit with main and check it out
+      contents: read
       actions: read # read the workflow creation time
       id-token: write # mint the OIDC token the secret store trusts
     env:
