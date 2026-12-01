@@ -98,7 +98,6 @@ export const FirstVisit: Story = {
     const edit = page.getByRole('button', { name: 'Edit profile' });
     const avatar = page.getByRole('button', { name: 'Change avatar' });
     await expect(avatar).toBeEnabled();
-    // regression: profile-actions-displace-match-record
     await expect(
       page.queryByRole('heading', { name: 'Quick actions' })
     ).toBeNull();
