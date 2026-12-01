@@ -288,6 +288,24 @@ describe('the watchdog run', () => {
     }
   });
 
+  // regression: watchdog-flags-platform-managed-runs
+  test('a run GitHub refuses to cancel is reported and does not fail the watchdog', () => {
+    const result = runWatchdog({
+      budgets: BUDGETS,
+      gh: (args) => {
+        if (args.some((arg) => arg.endsWith('/cancel')))
+          throw new Error(
+            'Cannot cancel a workflow run that is completed (HTTP 409)'
+          );
+        return args.includes('status=queued') ? JSON.stringify(run()) : '';
+      },
+      repo: 'o/r',
+      nowSeconds: START + 130,
+    });
+    expect(result.failed).toBe(false);
+    expect(result.report).toContain('GitHub refuses to cancel this run');
+  });
+
   test('the command line cancels through the real gh interface', () => {
     const dir = mkdtempSync(join(tmpdir(), 'watchdog-'));
     try {
