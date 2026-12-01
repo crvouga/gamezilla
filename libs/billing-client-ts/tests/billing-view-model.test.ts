@@ -457,7 +457,6 @@ describe('billing view: asking the payment provider', () => {
 
   for (const kind of KINDS) {
     test(`a signed-in account with ${kind} ${ASKING.has(kind) ? 'asks' : 'does not ask'}`, () => {
-      // regression: billing-subscribed-shows-free
       const view = buildBillingView(inputFor('account', kind, true, true));
       expect(view.askProvider).toBe(ASKING.has(kind));
     });

@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 import { refreshMembership } from '@libs/billing-client-ts/refresh-membership';
 
 test('a membership the provider confirms is read into the app', async () => {
-  // regression: billing-subscribed-shows-free
   let refreshed = 0;
   const confirmed = await refreshMembership({
     ask: async () => true,
