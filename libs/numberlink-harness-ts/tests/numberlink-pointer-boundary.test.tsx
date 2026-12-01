@@ -48,7 +48,6 @@ test('leaving the board keeps the trace and clamps it to the nearest edge cell',
   }
 });
 
-// regression: numberlink-blocked-cell-discards-stroke
 test('pressing against another pair endpoint flashes that cell and the stroke still saves', () => {
   const f = playerFixture();
   try {
@@ -69,7 +68,6 @@ test('pressing against another pair endpoint flashes that cell and the stroke st
   }
 });
 
-// regression: numberlink-drawing-cannot-cut-through-pipes
 test('dragging across a saved pipe previews it retracting and one release cuts it', () => {
   const f = playerFixture();
   try {

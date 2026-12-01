@@ -241,7 +241,6 @@ test('the board fills the box its container gives it, with no per-cell cap', () 
   expect(rule).not.toMatch(/\d+px\)/);
 });
 
-// regression: numberlink-leaving-board-cancels-trace
 test('a captured stroke survives leaving the board: samples clamp to the nearest edge cell and release commits', () => {
   const f = fixture();
   f.pointer('pointerdown', 40, 40);

@@ -39,7 +39,6 @@ test(`storybook integration: numberlink-recovery stationary tap dark`, async ({
   await expectConnectedPairs(page, 1);
 });
 
-// regression: numberlink-leaving-board-cancels-trace
 test(`storybook integration: numberlink-recovery leaving the board keeps drawing dark`, async ({
   page,
 }, info) => {
