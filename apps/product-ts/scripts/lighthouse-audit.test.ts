@@ -82,6 +82,29 @@ test('a failing performance audit reports its metrics and what each slow audit c
           displayValue: 'Potential savings of 800 KiB',
           details: { overallSavingsMs: 1200.4 },
         },
+        'bootup-time': {
+          score: 1,
+          details: {
+            items: [
+              { url: 'Unattributable', total: 12.6 },
+              { url: 'http://127.0.0.1:1/assets/main-a.js?x=1', total: 800 },
+            ],
+          },
+        },
+        'network-requests': {
+          score: 1,
+          details: {
+            items: [
+              {
+                url: 'http://127.0.0.1:1/api/query',
+                statusCode: 200,
+                transferSize: 512,
+                networkRequestTime: 10.4,
+                networkEndTime: 90.2,
+              },
+            ],
+          },
+        },
         'uses-text-compression': { score: 1, displayValue: 'fine' },
         'no-display-value': { score: 0 },
       },
@@ -90,5 +113,8 @@ test('a failing performance audit reports its metrics and what each slow audit c
     'largest-contentful-paint 6.1 s',
     'total-blocking-time 900 ms',
     'unused-javascript Potential savings of 800 KiB saves 1200 ms',
+    'bootup-time Unattributable 13',
+    'bootup-time /assets/main-a.js?x=1 800',
+    'request 200 /api/query 512 B at 10-90 ms',
   ]);
 });

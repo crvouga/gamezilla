@@ -204,7 +204,7 @@ const COST_LIMIT = 10;
 type Audits = Readonly<Record<string, LighthouseAudit>>;
 
 function shortUrl(url: string | undefined): string {
-  if (url === undefined) return 'unknown';
+  if (url === undefined || !URL.canParse(url)) return url ?? 'unknown';
   const parsed = new URL(url);
   return `${parsed.pathname}${parsed.search}`.slice(0, 90);
 }
