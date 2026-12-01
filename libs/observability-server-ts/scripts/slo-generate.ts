@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok filesystem locale
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';

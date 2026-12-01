@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers filesystem process environment platform
 import { type ChildProcess, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -29,6 +30,7 @@ import { describeRunningTasks } from './running-tasks';
 import { SECRETS_RANGE_ENV, secretsScanRange } from './secrets-scan-range';
 import { solverSlots } from './solver-slots';
 import { MAX_SPEC_PARTS } from './spec-packages';
+import { installTaskToolchains } from './task-toolchains';
 import { captureTurboDryRun } from './turbo-dry-run';
 import type { RunPlan } from './turbo-preflight';
 import {
@@ -86,6 +88,7 @@ export const MAIN_VERIFY_TASKS = [
   '@libs/infra-server-ts#verify:repository-policy',
   '@libs/tools-harness-ts#ci:cache-hygiene',
   '@libs/tools-harness-ts#ci:package-names',
+  '@libs/tools-harness-ts#ci:technology-footprint',
   '@libs/tools-harness-ts#ci:goals',
   '@libs/tools-harness-ts#ci:specs',
   '@libs/tools-harness-ts#ci:conformance',
@@ -471,6 +474,13 @@ async function main(): Promise<void> {
   if (plan !== null && plan.remoteHits.length > 0) {
     await timed('prefetch', () => prefetchRemoteHits(plan, REPO_ROOT, env));
   }
+  if (plan !== null)
+    await timed('toolchains', () =>
+      installTaskToolchains(
+        plan.toExecute.map((task) => task.taskId),
+        REPO_ROOT
+      )
+    );
   const runArgs = turboRunArgs(fullRunArgs, plan, restore);
   const flags = turboCiFlags(cache, TURBO_LOG_ORDER, ui);
 

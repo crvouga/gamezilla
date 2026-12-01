@@ -17,8 +17,7 @@ test('a failed result write leaves no half-finished attempt and retry counts onc
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES])),
-    { ownership: 'declared-only' }
+    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES]))
   );
   let id = 0;
   let interrupt: 'before' | 'inside' | 'none' = 'before';

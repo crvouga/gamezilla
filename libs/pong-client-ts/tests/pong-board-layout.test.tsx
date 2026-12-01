@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PongBoardView } from '@libs/pong-client-ts/pong-board-view';
 import { pongConfig } from '@libs/pong-shared-ts/pong-config';
@@ -113,10 +113,19 @@ test('the court draws no score over the play; a listener hears it', () => {
   expect(screen.getByTestId('pong-score-left').textContent).toBe('Left 0');
 });
 
-const UI_SRC = join(import.meta.dirname, '../../../pkgs/ui-root-client-ts/src');
+const UI_SOURCE_ROOTS = [
+  'ui-root-client-ts',
+  'game-ui-client-ts',
+  'game-board-ui-client-ts',
+  'space-ui-client-ts',
+].map((name) => join(import.meta.dirname, '../../../pkgs/' + name + '/src'));
+const uiPath = (file: string): string =>
+  UI_SOURCE_ROOTS.map((dir) => join(dir, file)).find((path) =>
+    existsSync(path)
+  ) ?? join(UI_SOURCE_ROOTS[0] ?? '', file);
 
 function rule(file: string, selector: string): string {
-  const css = readFileSync(join(UI_SRC, file), 'utf8');
+  const css = readFileSync(uiPath(file), 'utf8');
   const open = css.indexOf('{', css.indexOf(`${selector} {`));
   return css.slice(open + 1, css.indexOf('}', open));
 }
@@ -221,7 +230,7 @@ test("the drag lane shows only while the court is touched or the paddle's slider
   const lane = rule('paddle-court/paddle-court.module.css', '.lane');
   expect(lane).toMatch(/opacity:\s*0;/);
   const css = readFileSync(
-    join(UI_SRC, 'paddle-court/paddle-court.module.css'),
+    uiPath('paddle-court/paddle-court.module.css'),
     'utf8'
   );
   expect(css).toMatch(

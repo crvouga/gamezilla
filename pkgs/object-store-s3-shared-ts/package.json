@@ -25,5 +25,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/cli-io.ts": "CLI wall adapter: mints ids at the process entry point."
+  }
 }

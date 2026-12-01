@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process
 import { createIsolatedBrowserProcess } from '@pkgs/ui-testing-bun-webview-server-ts/wall-io';
 export type ActorBrowserStorage = {
   reopenPath?: string;

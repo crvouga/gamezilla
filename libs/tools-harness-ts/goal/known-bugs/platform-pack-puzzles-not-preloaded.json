@@ -1,0 +1,4 @@
+{
+  "summary": "Opening a platform pack such as Garden plots from Play puzzles showed a loading spinner before its puzzle grid, because the pack list subscribed only to the pack rows and fetched a pack's puzzles on open. The pack list now subscribes to every platform pack's puzzles, pack items and completions as soon as the packs arrive.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/content-platform-pack-preload.test.ts"
+}

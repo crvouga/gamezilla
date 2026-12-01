@@ -8,12 +8,12 @@ import {
 import { profileAvatarSvg } from '@libs/profile-shared-ts/profile-dicebear';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import type { SpacePersonCapability } from '@pkgs/ui-root-client-ts/space-person-actions';
-import type { SpaceShellTestIds } from '@pkgs/ui-root-client-ts/space-shell';
+import type { SpacePersonCapability } from '@pkgs/space-ui-client-ts/space-person-actions';
+import type { SpaceShellTestIds } from '@pkgs/space-ui-client-ts/space-shell';
 import type {
   SpaceRole,
   SpacePerson as SpaceShellPerson,
-} from '@pkgs/ui-root-client-ts/space-types';
+} from '@pkgs/space-ui-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,

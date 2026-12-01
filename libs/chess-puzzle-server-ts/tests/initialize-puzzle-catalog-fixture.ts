@@ -19,8 +19,7 @@ beforeAll(async () => {
   try {
     await reconcileSqliteSchema(
       db,
-      registerTables([...GAME_PUZZLE_SUB.tables, syncEngineTopicSeq]),
-      { ownership: 'declared-only' }
+      registerTables([...GAME_PUZZLE_SUB.tables, syncEngineTopicSeq])
     );
     emptyCatalog = await db.exportDatabaseBytes();
   } finally {

@@ -8,6 +8,7 @@ export const PR_TASKS: readonly string[] = [
   'test:unit:2',
   '@libs/tools-harness-ts#verify:secrets',
   '@libs/tools-harness-ts#verify:actionlint',
+  '@libs/tools-harness-ts#ci:technology-footprint',
 ];
 
 export function ciStageTasks(

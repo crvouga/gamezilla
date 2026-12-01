@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok filesystem process environment
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireReleaseWorkflow } from '@libs/infra-server-ts/release-context';
@@ -14,7 +14,7 @@ const PHASE_TASKS = {
   build: ['@apps/product-ts#release:prepare'],
   claim: ['@libs/runtime-server-ts#release:claim'],
   data: ['@apps/product-ts#release:data'],
-  indexes: ['@libs/runtime-server-ts#migrate:indexes'],
+  indexes: ['@libs/runtime-server-ts#migrate:indexes', '--only'],
   full: ['@apps/product-ts#deploy', '@libs/runtime-server-ts#migrate:indexes'],
 } as const;
 

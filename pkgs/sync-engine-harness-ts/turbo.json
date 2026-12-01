@@ -36,6 +36,12 @@
     },
     "fault-evidence": {
       "cache": false
+    },
+    "formal-nightly": {
+      "cache": false
+    },
+    "mutation-evidence": {
+      "cache": false
     }
   }
 }

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers platform
 export type OpeningControls = {
   readonly settings: string;
   readonly menu: string;

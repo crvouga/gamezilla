@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { assertNonProdDatabaseUrlForTooling } from '@libs/db-server-ts/database-url-policy-tooling';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { activeEnvFile } from '@libs/infra-server-ts/worker-deploy';

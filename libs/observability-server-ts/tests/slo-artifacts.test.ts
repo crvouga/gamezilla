@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { describe, expect, test } from 'bun:test';
 import { ENVIRONMENT_PLACEHOLDER } from '@libs/observability-server-ts/alert-links';
 import type { AlertRule } from '@libs/observability-server-ts/alert-rule';

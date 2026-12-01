@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random network environment
 import { GITHUB_REPOSITORY } from '@libs/infra-shared-ts/global';
 import { probeIssueWrite } from './feedback-secrets';
 import type { SecretInput } from './secret';

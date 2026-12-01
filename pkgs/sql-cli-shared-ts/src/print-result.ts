@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import type { SqlCliResult } from './types';
 
 export function printSqlCliResult(result: SqlCliResult): void {

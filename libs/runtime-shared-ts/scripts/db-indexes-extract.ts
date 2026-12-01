@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 
 import { APP_QUERIES } from '@libs/runtime-shared-ts/app-queries';
 import { renderPlanMarkdown } from '@pkgs/db-indexes-root-shared-ts/render';

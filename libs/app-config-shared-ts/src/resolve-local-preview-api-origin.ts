@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import { createScriptSecretStore } from '@pkgs/secret-store-shared-ts/create-script-secret-store';
 
 import { DEFAULT_LOCAL_PREVIEW_API_ORIGIN } from './local-preview-api-origin';

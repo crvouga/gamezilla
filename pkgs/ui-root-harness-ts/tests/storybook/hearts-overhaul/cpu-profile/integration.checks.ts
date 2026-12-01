@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { test } from '@playwright/test';
 import { attachHeartsText } from '../attachments';
 import { HEARTS_TIMING_CONDITIONS, openHearts } from '../evidence';

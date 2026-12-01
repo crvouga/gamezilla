@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 import { spawnSync } from 'node:child_process';
 import {
   CHROME_FOR_TESTING_TOOL,

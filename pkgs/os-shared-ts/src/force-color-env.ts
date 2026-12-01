@@ -1,3 +1,4 @@
+// @io-wall-ok process environment
 export function withForcedColorEnv(
   base: NodeJS.ProcessEnv = process.env
 ): NodeJS.ProcessEnv {

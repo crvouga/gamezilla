@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { Database } from 'bun:sqlite';
 
 import type { StripeServerOptions } from '@crvouga/mockingbird-service-stripe/server';

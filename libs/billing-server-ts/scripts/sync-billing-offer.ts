@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 import { syncBillingOffer } from '@libs/billing-shared-ts/sync-billing-offer';
 import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
 import { envFile } from '@libs/infra-shared-ts/envs';

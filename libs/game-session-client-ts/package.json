@@ -32,6 +32,8 @@
     "@lingui/core": "catalog:",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
+    "@pkgs/game-board-ui-client-ts": "workspace:*",
+    "@pkgs/game-ui-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/logger-client-ts": "workspace:*",
     "@pkgs/room-root-client-ts": "workspace:*",

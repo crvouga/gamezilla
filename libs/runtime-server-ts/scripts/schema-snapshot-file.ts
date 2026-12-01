@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process environment
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Snapshot } from '@pkgs/db-schema-root-shared-ts/types';

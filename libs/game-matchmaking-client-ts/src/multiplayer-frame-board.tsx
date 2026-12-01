@@ -1,7 +1,7 @@
 import { frameActionItems } from '@libs/game-session-client-ts/game-frame-play';
+import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
 import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
-import { GameActionBar } from '@pkgs/ui-root-client-ts/game-action-bar';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createEffect, createMemo, onCleanup, Show, untrack } from 'solid-js';

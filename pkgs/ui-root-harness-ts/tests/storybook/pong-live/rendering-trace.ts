@@ -1,4 +1,3 @@
-// @io-wall-ok
 import type { CDPSession, Page } from '@playwright/test';
 
 async function readTrace(cdp: CDPSession): Promise<string> {

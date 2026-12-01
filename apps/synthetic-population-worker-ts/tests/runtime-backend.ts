@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers network
 import { workerWallPorts } from '@apps/synthetic-population-worker-ts/wall-io';
 import { createWorkerRpc } from '@apps/synthetic-population-worker-ts/worker-rpc';
 import {

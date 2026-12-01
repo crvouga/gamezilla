@@ -25,10 +25,11 @@ function usePuzzleShownRatingChange(
     derivePuzzleRatingChange({
       puzzleId: puzzleId(),
       interactions: interactions.rows(),
-      ratingEvents: events(),
+      ratingEvents: events.events(),
     })
   );
   return () => {
+    if (events.isLoading() || !interactions.ready()) return null;
     const current = change();
     if (current.kind === 'unrated') return 'unrated';
     return current.kind === 'rated' ? current.delta : null;

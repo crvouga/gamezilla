@@ -29,8 +29,8 @@ export function useConnectedSpaceRoster(): Accessor<readonly RoomActor[]> {
   const myId = useMyId();
   const clientId = useSpaceRoomClientId();
   const people = createMemo(() => {
-    const hostId = host();
-    if (hostId === null) return [];
+    const hostId = host.value();
+    if (host.isLoading() || hostId === null) return [];
     if (!connected() || !synced()) {
       const client = clientId();
       return hostId === myId() && client !== null

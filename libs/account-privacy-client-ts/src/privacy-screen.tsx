@@ -1,6 +1,6 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { useParams } from '@solidjs/router';
+import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { usePrivacyActionAccess } from './privacy-action-access';
 import { PrivacyScreenView } from './privacy-screen-view';
@@ -16,7 +16,7 @@ import { useOptionalDenialView } from './use-optional-denial-view';
  * mutations and the permission system.
  */
 export function PrivacyScreen(): JSX.Element {
-  const params = useParams();
+  const params = useLocalSearchParams();
   const myId = useMyId();
   const privacy = useAccountPrivacy();
   const exportAccess = usePrivacyActionAccess(
@@ -30,7 +30,7 @@ export function PrivacyScreen(): JSX.Element {
   const exportChoice = useExportChoice(privacy.row);
   const download = useExportDownload(
     privacy.row,
-    () => params['accountId'] ?? myId()
+    () => params()['accountId'] ?? myId()
   );
   const deletion = useAccountDeletion();
   const deletionDenial = useOptionalDenialView(
@@ -48,7 +48,7 @@ export function PrivacyScreen(): JSX.Element {
   };
   return (
     <PrivacyScreenView
-      status={privacy.isLoading() ? 'loading' : 'ready'}
+      status={privacy.isLoading() || deletion.isLoading() ? 'loading' : 'ready'}
       row={privacy.row()}
       exportPhase={exportChoice.phase()}
       exportAccess={exportAccess()}

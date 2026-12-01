@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 export type NormalizedShortcut = {
   keys: string[];
 };

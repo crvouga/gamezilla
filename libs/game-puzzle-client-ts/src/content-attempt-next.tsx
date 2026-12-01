@@ -57,7 +57,7 @@ export function ContentAttemptNextButton(props: {
           aria-label={t`Next puzzle: ${item().title}`}
           intent="primary"
           variant="solid"
-          size="sm"
+          size="md"
           disabled={player.starting() !== null}
           onClick={() =>
             player.play(item().revisionId, props.attempt.pack_revision_id)

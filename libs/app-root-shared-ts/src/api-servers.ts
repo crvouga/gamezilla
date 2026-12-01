@@ -1,3 +1,4 @@
+// @io-wall-ok build
 import { DEFAULT_LOCAL_PREVIEW_API_ORIGIN } from '@libs/app-config-shared-ts/local-preview-api-origin';
 import { apiHost } from '@libs/product-identity-shared-ts/brand-hosts';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';

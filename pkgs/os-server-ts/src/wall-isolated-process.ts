@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import type { IsolatedWorker } from './wall-isolated-worker';

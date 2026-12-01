@@ -3,7 +3,5 @@ import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcil
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 
 export async function reconcileIdpSqlite(client: SqlClient): Promise<void> {
-  await reconcileSqliteSchema(client, idpSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(client, idpSchema);
 }

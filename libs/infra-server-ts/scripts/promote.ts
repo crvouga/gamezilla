@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers network filesystem environment
 import { appendFileSync, readFileSync } from 'node:fs';
 import {
   COMMIT_SHA,
@@ -9,6 +9,7 @@ import {
   parseCrons,
   parseRelation,
   promotionMessage,
+  retryRead,
   rollbackMessage,
   sameCrons,
 } from '../src/promotion.ts';
@@ -134,11 +135,24 @@ function validate(request: PromoteRequest): void {
   }
 }
 
+function withReadRetries(ports: PromotePorts): PromotePorts {
+  return {
+    ...ports,
+    call: (method, path, body) =>
+      method === 'GET'
+        ? retryRead(() => ports.call(method, path, body), ports.sleep)
+        : ports.call(method, path, body),
+    relation: (liveCommit, candidate) =>
+      retryRead(() => ports.relation(liveCommit, candidate), ports.sleep),
+  };
+}
+
 export async function promote(
-  ports: PromotePorts,
+  unguarded: PromotePorts,
   request: PromoteRequest
 ): Promise<PromoteOutcome> {
   validate(request);
+  const ports = withReadRetries(unguarded);
   const live = await readLive(ports, request);
   if (live.versionId === request.versionId) {
     await syncSchedules(ports, request);
@@ -195,7 +209,7 @@ async function githubRelation(
         authorization: `Bearer ${required('GITHUB_TOKEN')}`,
         accept: 'application/vnd.github+json',
       },
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(5_000),
     }
   );
   if (!response.ok) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok filesystem process
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SPEC_PARAMETER_TYPES } from '@libs/harness-ts/spec-parameter-types';

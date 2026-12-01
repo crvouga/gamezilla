@@ -1,3 +1,4 @@
+// @io-wall-ok process environment
 import { spawnSync } from 'node:child_process';
 import { INFISICAL_CLI_BIN } from '@pkgs/secret-provider-shared-ts/defaults';
 import {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok process
 import { join } from 'node:path';
 import { tofuLayout } from '@libs/infra-server-ts/tofu-layout';
 

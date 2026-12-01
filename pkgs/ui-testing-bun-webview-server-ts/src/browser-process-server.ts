@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 import type {
   Driver,
   DriverNode,

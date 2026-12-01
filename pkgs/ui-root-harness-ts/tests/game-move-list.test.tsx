@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import {
   GameMoveList,
   type GameMoveListEntry,
-} from '@pkgs/ui-root-client-ts/game-move-list';
+} from '@pkgs/game-ui-client-ts/game-move-list';
 import { fireEvent, screen, within } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 import { renderUi } from './render';
@@ -179,7 +179,7 @@ describe('GameMoveList', () => {
     const css = readFileSync(
       join(
         import.meta.dirname,
-        '../../ui-root-client-ts/src/game-move-list/game-move-list.module.css'
+        '../../game-ui-client-ts/src/game-move-list/game-move-list.module.css'
       ),
       'utf8'
     );
@@ -202,7 +202,7 @@ describe('GameMoveList', () => {
     const css = readFileSync(
       join(
         import.meta.dirname,
-        '../../ui-root-client-ts/src/game-move-list/game-move-list.module.css'
+        '../../game-ui-client-ts/src/game-move-list/game-move-list.module.css'
       ),
       'utf8'
     );
@@ -217,7 +217,7 @@ describe('GameMoveList', () => {
     const css = readFileSync(
       join(
         import.meta.dirname,
-        '../../ui-root-client-ts/src/game-move-list/game-move-list.module.css'
+        '../../game-ui-client-ts/src/game-move-list/game-move-list.module.css'
       ),
       'utf8'
     );

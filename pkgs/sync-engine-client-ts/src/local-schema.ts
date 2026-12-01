@@ -46,16 +46,14 @@ async function backfillLocalMutationColumns(db: SqlClient): Promise<void> {
 }
 
 export async function ensureFrameworkSchema(db: SqlClient): Promise<void> {
-  await reconcileSqliteSchema(db, syncEngineLocalSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, syncEngineLocalSchema);
   await backfillLocalMutationColumns(db);
 }
 
 const queueSchema = registerTables([syncEngineMutations]);
 
 export async function markPendingForCacheReplay(db: SqlClient): Promise<void> {
-  await reconcileSqliteSchema(db, queueSchema, { ownership: 'declared-only' });
+  await reconcileSqliteSchema(db, queueSchema);
   await db.run(sql`UPDATE sync_engine_mutations SET cache_replay_required = 1
     WHERE deleted_at IS NULL AND cache_replay_required IS NULL`);
 }

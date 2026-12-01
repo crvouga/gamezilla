@@ -7,23 +7,23 @@ import {
 } from '@libs/battleship-shared-ts/battleship-position';
 import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
-import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
-import {
-  type GameSide,
-  requireTwoPlayerSide,
-} from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   BattleshipTargetHeader,
   BattleshipWholeBoard,
-} from '@pkgs/ui-root-client-ts/battleship-target-layout';
-import { Button } from '@pkgs/ui-root-client-ts/button';
+} from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
 import {
   CellGridBoard,
   type CellGridCell,
   CellGridLegend,
   type CellGridLegendItem,
-} from '@pkgs/ui-root-client-ts/cell-grid-board';
-import { useGameBoardPreview } from '@pkgs/ui-root-client-ts/game-board-stage';
+} from '@pkgs/game-board-ui-client-ts/cell-grid-board';
+import { useGameBoardPreview } from '@pkgs/game-ui-client-ts/game-board-stage';
+import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
+import {
+  type GameSide,
+  requireTwoPlayerSide,
+} from '@pkgs/turn-game-shared-ts/game-rules';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { PairedPanels } from '@pkgs/ui-root-client-ts/paired-panels';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';

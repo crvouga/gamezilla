@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import type { HarnessEmulator } from '@libs/harness-ts/emulators';
 import type {
   ProductHarnessEmulator,

@@ -1,4 +1,3 @@
-// @io-wall-ok
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';

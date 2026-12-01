@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { FEATURE_VARIANTS_PATH } from '@libs/harness-ts/feature-variants';

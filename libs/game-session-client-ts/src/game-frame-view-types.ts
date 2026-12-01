@@ -1,3 +1,13 @@
+import type { GameActionItem } from '@pkgs/game-ui-client-ts/game-action-bar';
+import type {
+  GamePlayerState,
+  GameSeatStat,
+} from '@pkgs/game-ui-client-ts/game-player-parts';
+import type { GameSeatLook } from '@pkgs/game-ui-client-ts/game-seat-swatch';
+import type {
+  GameTurnPillEmphasis,
+  GameTurnPillTone,
+} from '@pkgs/game-ui-client-ts/game-turn-pill';
 import type {
   GameFrameCompactInset,
   GameFrameSeatLayout,
@@ -8,16 +18,6 @@ import type {
   BotDifficulty,
   GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { GameActionItem } from '@pkgs/ui-root-client-ts/game-action-bar';
-import type {
-  GamePlayerState,
-  GameSeatStat,
-} from '@pkgs/ui-root-client-ts/game-player-parts';
-import type { GameSeatLook } from '@pkgs/ui-root-client-ts/game-seat-swatch';
-import type {
-  GameTurnPillEmphasis,
-  GameTurnPillTone,
-} from '@pkgs/ui-root-client-ts/game-turn-pill';
 import type { JSX } from '@solidjs/web';
 import type { FrameStartReason } from './game-frame-start-reason';
 

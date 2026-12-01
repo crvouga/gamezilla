@@ -113,7 +113,7 @@ describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
     expect(tableRemoved[0]!.path).toBe('beta');
   });
 
-  test('a new unique index is a warning, not a refusal', () => {
+  test('a unique index on an existing table is refused', () => {
     const prev = snap({ tables: { alpha: { a: 'text' } } });
     const next = snap({
       tables: { alpha: { a: 'text' } },
@@ -122,10 +122,18 @@ describe('diffSnapshots / assertEvolvable over hand-built snapshots', () => {
 
     const violations = diffSnapshots(prev, next);
     expect(ruleNames(violations)).toEqual(['unique-index-added']);
-    expect(violations[0]!.severity).toBe('warning');
+    expect(violations[0]!.severity).toBe('fatal');
+    expect(() => assertEvolvable(prev, next)).toThrow('unique-index-added');
+  });
 
-    const warnings = assertEvolvable(prev, next);
-    expect(ruleNames(warnings)).toEqual(['unique-index-added']);
+  test('a unique index on a table created by the same change is accepted', () => {
+    const prev = snap({ tables: { alpha: { a: 'text' } } });
+    const next = snap({
+      tables: { alpha: { a: 'text' }, beta: { b: 'text' } },
+      uniqueIndexes: [['beta', 'b']],
+    });
+
+    expect(diffSnapshots(prev, next)).toEqual([]);
   });
 
   test('gaining a physical override is a warning, not a refusal', () => {

@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
 import { contrastDiagnostic } from './contrast-diagnostic';

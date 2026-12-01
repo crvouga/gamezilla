@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { readFile } from 'node:fs/promises';
 import {
   type Browser,

@@ -1,3 +1,4 @@
+// @io-wall-ok timers
 import { expect, type Page, test } from '@playwright/test';
 
 // regression: space-management-stories-document-examples

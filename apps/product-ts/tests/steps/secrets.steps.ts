@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { expect } from 'bun:test';
 import { SECRETS } from '@libs/secrets-server-ts/registry';
 import { validateSecretOrError } from '@libs/secrets-shared-ts/secret';

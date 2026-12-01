@@ -22,5 +22,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/sound-engine.ts": "Reads the reduced-motion media query the sound engine honours."
+  }
 }

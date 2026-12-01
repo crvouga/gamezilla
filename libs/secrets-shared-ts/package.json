@@ -28,5 +28,20 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/api-url.ts": "Secret tooling: resolves the API origin from the secrets environment.",
+    "src/auth-secrets.ts": "Secret tooling: loads auth secrets from the process environment.",
+    "src/cf-account-id.ts": "Reads the Cloudflare account variable for secret tooling.",
+    "src/cf-api-token.ts": "Secret tooling: loads the Cloudflare API token from the process environment.",
+    "src/cli-io.ts": "CLI wall adapter: mints ids at the process entry point.",
+    "src/cloudflare.ts": "Reads the Cloudflare credentials variables for secret tooling.",
+    "src/feedback-secrets.ts": "Secret tooling: loads feedback secrets from the process environment.",
+    "src/hyperdrive-id.ts": "Secret tooling: loads the Hyperdrive id from the process environment.",
+    "src/infra-secrets.ts": "Secret tooling: loads infrastructure secrets from the process environment.",
+    "src/secret.ts": "Reads which secrets environment the process runs in.",
+    "src/shared-data-credentials.ts": "Secret tooling: loads shared data credentials from the process environment.",
+    "src/tts-secrets.ts": "Secret tooling: loads text-to-speech secrets from the process environment.",
+    "src/turbo-token.ts": "Secret tooling: loads the Turbo token from the process environment."
+  }
 }

@@ -1,3 +1,4 @@
+// @io-wall-ok process environment
 import { spawnSync } from 'node:child_process';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { which } from '@pkgs/os-server-ts/command';

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { compileCssModule } from '@pkgs/bun-test-solid-client-ts/css-module';

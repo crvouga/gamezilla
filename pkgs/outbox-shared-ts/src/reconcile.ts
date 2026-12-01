@@ -8,9 +8,7 @@ import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-
 import { outboxSchema } from './tables';
 
 export async function reconcileOutbox(sqlClient: SqlClient): Promise<void> {
-  await reconcileSqliteSchema(sqlClient, outboxSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(sqlClient, outboxSchema);
 }
 
 export type ReconcileOutboxPostgresOptions = {

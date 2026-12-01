@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 export type Platform = 'darwin' | 'linux' | 'win32';
 
 export function currentPlatform(): Platform {

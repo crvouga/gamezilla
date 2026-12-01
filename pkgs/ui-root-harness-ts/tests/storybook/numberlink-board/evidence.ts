@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { writeFile } from 'node:fs/promises';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
@@ -26,6 +24,24 @@ export async function openStory(
   });
 }
 
+const CELLS = '[data-testid^="numberlink-board-cell-"]';
+
+export async function expectConnectedPairs(page: Page, pairs: number) {
+  await expect(page.locator(`${CELLS}[data-connected="true"]`)).toHaveCount(
+    pairs * 2
+  );
+}
+
+export async function expectCoveredCells(
+  page: Page,
+  covered: number,
+  total: number
+) {
+  await expect(page.locator(`${CELLS}[aria-label$=": empty"]`)).toHaveCount(
+    total - covered
+  );
+}
+
 export async function attachJson(info: TestInfo, name: string, value: unknown) {
   const path = info.outputPath(`${name}.json`);
   await writeFile(path, JSON.stringify(value, null, 2));
@@ -47,7 +63,6 @@ export async function capture(page: Page, info: TestInfo, name: string) {
   const geometry = await page.evaluate(() => {
     const selectors = [
       '[data-testid="numberlink-board"]',
-      '[data-testid="numberlink-progress"]',
       '[data-testid="puzzle-attempt-panel"]',
       '[data-testid="puzzle-attempt-figures"]',
     ];

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process dynamic
 
 import { existsSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';

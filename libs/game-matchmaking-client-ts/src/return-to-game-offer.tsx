@@ -4,13 +4,13 @@ import { SHARED_MATCHMAKING_SCREEN } from '@libs/game-matchmaking-shared-ts/mult
 import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import { useGameScreen } from '@libs/spaces-client-ts/use-game-screen';
-import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
-import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import {
   ReturnToGame,
   type ReturnToGamePlacement,
-} from '@pkgs/ui-root-client-ts/return-to-game';
+} from '@pkgs/game-ui-client-ts/return-to-game';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
+import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo, createSignal, Show } from 'solid-js';
@@ -105,10 +105,12 @@ function DailyReturnCard(
 ): JSX.Element {
   const { t } = useLingui();
   const name = useShownName(() => props.match.playerId);
-  const turn = () =>
-    props.match.myTurn ? t`Your move` : t`Waiting for ${name()}`;
+  const turn = () => {
+    if (props.match.myTurn) return t`Your move`;
+    return name() ? t`Waiting for ${name()}` : '';
+  };
   const title = () =>
-    props.match.playerId
+    props.match.playerId && name()
       ? t`${props.match.game} with ${name()}`
       : props.match.game;
   return (
@@ -154,7 +156,7 @@ function useReturn(
  * way back to their unfinished game, on every device of theirs.
  */
 export function ReturnToGameDock(): JSX.Element {
-  const game = useUnfinishedGame();
+  const { game } = useUnfinishedGame();
   const seek = useRefusedSeek();
   const onReturn = useReturn(game, seek.hear, 'tabs');
   return (
@@ -178,7 +180,7 @@ export function ReturnToGameDock(): JSX.Element {
  * seeking). A seek refused for the game is told even on its board.
  */
 export function ReturnToGameInSpace(): JSX.Element {
-  const game = useUnfinishedGame();
+  const { game } = useUnfinishedGame();
   const seek = useRefusedSeek();
   const onReturn = useReturn(game, seek.hear, 'space');
   const spaceId = useSpaceRoomSessionId();

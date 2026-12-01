@@ -21,8 +21,7 @@ async function openCatalog(csv: string) {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...GAME_PUZZLE_SUB.tables, syncEngineTopicSeq]),
-    { ownership: 'declared-only' }
+    registerTables([...GAME_PUZZLE_SUB.tables, syncEngineTopicSeq])
   );
   const store = new ObjectStoreImplInMemory();
   await writeUtf8(store, CHESS_PUZZLES_LOAD_FILE_RELATIVE, csv);

@@ -29,9 +29,7 @@ type Receipt = {
 async function openReceipts(receipts: readonly Receipt[]): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, syncEngineServerSchema);
   let events = 0;
   for (const r of receipts) {
     const at = new Date(T + r.at * 1_000).toISOString();

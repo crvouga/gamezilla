@@ -10,12 +10,12 @@ import {
 } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { frameSwatch } from '@libs/game-session-client-ts/game-frame-look';
 import { useClipboard } from '@pkgs/device-client-ts/solid';
+import type { GameSeatLook } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import {
   useGamePresentation,
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { GameSeatLook } from '@pkgs/ui-root-client-ts/game-seat-swatch';
 import { type Accessor, createMemo } from 'solid-js';
 import type {
   MultiplayerConfirm,

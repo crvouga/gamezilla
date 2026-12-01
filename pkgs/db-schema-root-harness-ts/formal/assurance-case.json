@@ -1,0 +1,816 @@
+{
+  "version": 1,
+  "invariants": [
+    {
+      "id": "ATOMICITY",
+      "area": "atomicity",
+      "statement": "A reconcile either applies its whole table phase or leaves the catalog unchanged; no partial schema is observable, and an ambiguous commit is safe to retry.",
+      "claim": "bounded-model-checking",
+      "evidence": [
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "AtomicVisibility",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "ApplyOnce",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-postgres-shared-ts/src/driver.ts",
+          "symbol": "client.transaction",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-sqlite-shared-ts/src/driver.ts",
+          "symbol": "client.transaction",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/db-schema-root-harness-ts/tests/fault-sweep.test.ts",
+          "name": "never leaves a half-applied table phase",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/db-schema-root-harness-ts/tests/fault-sweep.test.ts",
+          "name": "an ambiguous commit is safe to retry",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/db-schema-root-harness-ts/tests/dst.test.ts",
+          "name": "hold every safety property across faults",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "mutation",
+          "file": "pkgs/db-schema-root-harness-ts/tests/mutation.test.ts",
+          "name": "removing a safety check makes verification fail",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/db-schema-sqlite-harness-ts/tests/sqlite-reconcile.integration.test.ts",
+          "name": "a failure after the first DDL statement leaves the database exactly as it was",
+          "classification": "empirical"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-TX-DDL",
+          "classification": "external-assumption"
+        }
+      ],
+      "limitations": [
+        "Postgres index builds run outside the transaction (CREATE INDEX CONCURRENTLY cannot run inside one), so atomicity is per phase: tables and unique indexes are atomic, plain indexes are idempotent and non-semantic.",
+        "Atomicity rests on the engine's transactional DDL (A-TX-DDL)."
+      ]
+    },
+    {
+      "id": "BACKWARD-COMPATIBILITY",
+      "area": "backward compatibility",
+      "statement": "Every accepted plan keeps every supported older application able to read and write: columns keep their type, new columns are nullable, nothing a supported application used is removed.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.step_refines",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.run_refines",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.supports_of_refines",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.run_supports",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "test",
+          "role": "differential",
+          "file": "pkgs/db-schema-root-harness-ts/tests/conformance.test.ts",
+          "name": "production planner against the Lean reference",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "property",
+          "file": "pkgs/db-schema-root-harness-ts/tests/properties.test.ts",
+          "name": "monotone: nothing a supported application relied on is lost or retyped",
+          "classification": "empirical"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-ABSTRACTION",
+          "classification": "external-assumption"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-DRIVER-VALUES",
+          "classification": "external-assumption"
+        }
+      ],
+      "limitations": [
+        "The proof is about the model: an application is its set of (column, type) uses plus the NOT NULL rule on columns it does not know; value-level semantics of a driver are an assumption (A-DRIVER-VALUES).",
+        "Index performance and query plans are outside the compatibility relation."
+      ]
+    },
+    {
+      "id": "DATA-PRESERVATION",
+      "area": "data preservation",
+      "statement": "Reconciliation never deletes, truncates, overwrites or reinterprets an existing cell, row or table; backfill fills only NULL cells of columns added by the same plan.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.run_preserves_cells",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.run_keeps_tables",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.run_keeps_columns",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.refines_addColumn",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "CellsMonotone",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/db-schema-root-harness-ts/tests/dst.test.ts",
+          "name": "hold every safety property across faults",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/db-schema-root-harness-ts/tests/executor-conformance.test.ts",
+          "name": "every plan Lean accepts reaches the Lean catalog when executed",
+          "classification": "empirical"
+        }
+      ],
+      "limitations": [
+        "Row identity is modelled by position; the model has no deletion operation at all."
+      ]
+    },
+    {
+      "id": "IDEMPOTENCY",
+      "area": "idempotency",
+      "statement": "Reconciling an already reconciled database produces an empty plan; repeating a reconcile has no additional effect.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.plan_idempotent",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-root-shared-ts/src/plan-server.ts",
+          "symbol": "executing it would not reach the declared schema",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "property",
+          "file": "pkgs/db-schema-root-harness-ts/tests/properties.test.ts",
+          "name": "idempotent and convergent",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/db-schema-root-harness-ts/tests/fault-sweep.test.ts",
+          "name": "an ambiguous commit is safe to retry",
+          "classification": "empirical"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "ApplyOnce",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        }
+      ],
+      "limitations": [
+        "The Lean theorem proves that a database satisfying the declaration yields the empty plan; that every executed plan reaches such a database is established at runtime by the convergence check and by the vectors, not by a universal proof."
+      ]
+    },
+    {
+      "id": "DETERMINISM",
+      "area": "determinism",
+      "statement": "Equivalent inputs produce equivalent plans; plans do not depend on incidental ordering.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.planTables_swap",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.planTables_none_swap",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "test",
+          "role": "property",
+          "file": "pkgs/db-schema-root-harness-ts/tests/properties.test.ts",
+          "name": "deterministic: the same input always produces the same plan",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "property",
+          "file": "pkgs/db-schema-root-harness-ts/tests/properties.test.ts",
+          "name": "order-insensitive",
+          "classification": "empirical"
+        }
+      ],
+      "limitations": [
+        "Equivalence is block-level permutation of per-table plans; semantic commutation of the blocks is tested, not proved."
+      ]
+    },
+    {
+      "id": "CONCURRENCY",
+      "area": "concurrency",
+      "statement": "Concurrent reconcilers serialize or fail without side effects; stale plans cannot violate compatibility; the advisory lock gives exclusion and safety does not depend on it.",
+      "claim": "bounded-model-checking",
+      "evidence": [
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "ExclusiveLock",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "LockedStable",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "unlocked-read",
+          "name": "AllDeployedSupported",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "unlocked-read",
+          "name": "ApplyOnce",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-postgres-shared-ts/src/catalog.ts",
+          "symbol": "pg_advisory_xact_lock",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-root-shared-ts/src/sealed-plan.ts",
+          "symbol": "assertSealedPlan",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-ADVISORY-LOCK",
+          "classification": "external-assumption"
+        },
+        {
+          "kind": "unverified",
+          "note": "contention between real concurrent database connections",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "Concurrency is checked in the TLA+ model; no test drives two real connections against one engine (unverified: contention between real concurrent database connections)."
+      ]
+    },
+    {
+      "id": "CONVERGENCE",
+      "area": "convergence",
+      "statement": "A valid reconcile request converges to the declared schema without oscillating, under stated fairness; success implies the declaration holds.",
+      "claim": "bounded-model-checking",
+      "evidence": [
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "Converges",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "differential",
+          "file": "pkgs/db-schema-root-harness-ts/tests/conformance.test.ts",
+          "name": "every vector plan Lean accepts also runs to a state that satisfies the schema",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "property",
+          "file": "pkgs/db-schema-root-harness-ts/tests/properties.test.ts",
+          "name": "idempotent and convergent",
+          "classification": "empirical"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-root-shared-ts/src/plan-server.ts",
+          "symbol": "executing it would not reach the declared schema",
+          "classification": "runtime-enforced"
+        }
+      ],
+      "limitations": [
+        "Liveness holds under weak fairness with at most two crashes; unbounded fairness is an assumption."
+      ]
+    },
+    {
+      "id": "FAIL-CLOSED",
+      "area": "fail-closed",
+      "statement": "Unknown operations, unsupported capabilities, ambiguous or drifted schemas and unverifiable transformations are rejected before any statement runs; drift never triggers repair beyond the closed set.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.plan_rejects_unknown_column",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.plan_rejects_type_change",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.plan_rejects_retired_type_change",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.plan_rejects_unique_on_existing_table",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.plan_rejects_nullable_id",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-root-shared-ts/src/simulate-plan.ts",
+          "symbol": "does not permit",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-root-shared-ts/src/sealed-plan.ts",
+          "symbol": "db-schema refused plan",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts",
+          "name": "dangerous schema changes are rejected before any statement exists",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts",
+          "name": "a plan cannot be sealed unless every operation is provably safe",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "mutation",
+          "file": "pkgs/db-schema-root-harness-ts/tests/mutation.test.ts",
+          "name": "removing a safety check makes verification fail",
+          "classification": "empirical"
+        }
+      ],
+      "limitations": [
+        "Rejection of schema drift is proved for the modelled drifts (unknown column, type change, retired shape, unique on existing table, nullable key); other drifts are covered by the differential vectors."
+      ]
+    },
+    {
+      "id": "NO-DOWNGRADE",
+      "area": "concurrency",
+      "statement": "An older build never alters, removes or retypes anything a newer schema established, and cannot drop a newer build's indexes.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.older_never_downgrades",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.satisfies_supports",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.Evolves.trans",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.plan_never_drops_valid_index",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "NoDowngrade",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutation",
+          "config": "mutation-destructive",
+          "name": "ColsMonotone",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/db-schema-root-harness-ts/tests/dst.test.ts",
+          "name": "hold every safety property across faults",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "mutation",
+          "file": "pkgs/db-schema-root-harness-ts/tests/mutation.test.ts",
+          "name": "removing a safety check makes verification fail",
+          "classification": "empirical"
+        }
+      ],
+      "limitations": [
+        "Downgrade protection of columns relies on the fail-closed rejection of undeclared columns."
+      ]
+    },
+    {
+      "id": "ROLLBACK-WITHOUT-DATABASE-ROLLBACK",
+      "area": "continuous deployment",
+      "statement": "A deployment rollback needs no database rollback: every previously deployed build stays supported by every later schema.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.satisfies_supports",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.run_supports",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "AllDeployedSupported",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutation",
+          "config": "mutation-unguarded-deploy",
+          "name": "AllDeployedSupported",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/db-schema-root-harness-ts/tests/dst.test.ts",
+          "name": "hold every safety property across faults",
+          "classification": "empirical"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-DEPLOY-ORDER",
+          "classification": "external-assumption"
+        }
+      ],
+      "limitations": [
+        "Release must reconcile before a version takes traffic; the model shows the property fails without that ordering, and the ordering itself is enforced by the release workflow, outside this proof (A-DEPLOY-ORDER)."
+      ]
+    },
+    {
+      "id": "UNSAFE-OPERATIONS-UNREPRESENTABLE",
+      "area": "unrepresentable by construction",
+      "statement": "There is no way to express a table or column drop, rename, type change, valid-index drop, uniqueness on an existing table or arbitrary SQL through the reconciliation interfaces.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.plan_never_drops_valid_index",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "DbSchema.unique_indexes_only_on_new_tables",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-root-shared-ts/src/sealed-plan.ts",
+          "symbol": "assertSealedPlan",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-root-shared-ts/src/backfill-expression.ts",
+          "symbol": "parseBackfillExpression",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/db-schema-postgres-shared-ts/src/emit.ts",
+          "symbol": "assertPhysicalPostgres",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts",
+          "name": "backfill expressions cannot express arbitrary SQL",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/db-schema-root-harness-ts/tests/repository-guards.test.ts",
+          "name": "no source outside the approved emitters writes schema-changing SQL",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "mutation",
+          "file": "pkgs/db-schema-root-harness-ts/tests/mutation.test.ts",
+          "name": "removing a safety check makes verification fail",
+          "classification": "empirical"
+        }
+      ],
+      "limitations": [
+        "The emitters that turn a closed operation into SQL text are part of the trusted computing base."
+      ]
+    },
+    {
+      "id": "CROSS-DATABASE",
+      "area": "cross-database",
+      "statement": "Each database reconciles atomically on its own; offline clients can always sync after schema evolution; no guarantee is claimed across independently connected client and server databases.",
+      "claim": "bounded-model-checking",
+      "evidence": [
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "QueuedSyncable",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "config": "safe",
+          "name": "ClientColsMonotone",
+          "bounds": "Reconcilers {r1,r2}; versions 1-3; columns {a,b,c}; rows {w1,w2}; at most 2 crashes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "unverified",
+          "note": "global atomicity across independent client and server databases",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "There is no global atomicity across client and server databases and none is claimed (unverified: global atomicity across independent client and server databases); only per-database atomicity and monotone compatibility are verified."
+      ]
+    },
+    {
+      "id": "ENGINE-SEMANTICS",
+      "area": "engine semantics",
+      "statement": "The facts about each engine that the safety argument uses (transactional DDL, STRICT typing, NULL-distinct unique indexes, nullable ADD COLUMN) hold on the supported engines.",
+      "claim": "empirical",
+      "evidence": [
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/db-schema-root-harness-ts/tests/engine-semantics.test.ts",
+          "name": "DDL is transactional, so a failed plan leaves no partial schema",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/db-schema-root-harness-ts/tests/engine-semantics.test.ts",
+          "name": "NULLs are distinct in a unique index",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/db-schema-root-harness-ts/tests/executor-conformance.test.ts",
+          "name": "every plan Lean accepts reaches the Lean catalog when executed",
+          "classification": "empirical"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-PG-EMULATOR",
+          "classification": "external-assumption"
+        },
+        {
+          "kind": "unverified",
+          "note": "behaviour of a real PostgreSQL server",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "SQLite is exercised as the real engine through bun:sqlite; PostgreSQL is exercised through the in-repo emulator only because the repository provides no real PostgreSQL to tests (unverified: behaviour of a real PostgreSQL server)."
+      ]
+    }
+  ],
+  "operations": [
+    {
+      "kind": "create_table",
+      "leanOp": "createTable",
+      "engines": ["postgres", "sqlite"],
+      "tests": [
+        "pkgs/db-schema-root-harness-ts/tests/conformance.test.ts",
+        "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts"
+      ]
+    },
+    {
+      "kind": "create_unique_index",
+      "leanOp": "createTable",
+      "engines": ["postgres", "sqlite"],
+      "tests": [
+        "pkgs/db-schema-root-harness-ts/tests/conformance.test.ts",
+        "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts"
+      ]
+    },
+    {
+      "kind": "add_column",
+      "leanOp": "addColumn",
+      "engines": ["postgres", "sqlite"],
+      "tests": [
+        "pkgs/db-schema-root-harness-ts/tests/conformance.test.ts",
+        "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts"
+      ]
+    },
+    {
+      "kind": "backfill",
+      "leanOp": "backfill",
+      "engines": ["postgres", "sqlite"],
+      "tests": [
+        "pkgs/db-schema-root-harness-ts/tests/conformance.test.ts",
+        "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts"
+      ]
+    },
+    {
+      "kind": "create_index",
+      "leanOp": "createIndex",
+      "engines": ["postgres", "sqlite"],
+      "tests": [
+        "pkgs/db-schema-root-harness-ts/tests/conformance.test.ts",
+        "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts"
+      ]
+    },
+    {
+      "kind": "drop_invalid_index",
+      "leanOp": "dropInvalidIndex",
+      "engines": ["postgres"],
+      "tests": [
+        "pkgs/db-schema-root-harness-ts/tests/conformance.test.ts",
+        "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts"
+      ]
+    },
+    {
+      "kind": "drop_not_null",
+      "leanOp": "dropNotNull",
+      "engines": ["postgres"],
+      "tests": [
+        "pkgs/db-schema-root-harness-ts/tests/conformance.test.ts",
+        "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts"
+      ]
+    },
+    {
+      "kind": "widen_integer",
+      "leanOp": "widenInteger",
+      "engines": ["postgres"],
+      "tests": [
+        "pkgs/db-schema-root-harness-ts/tests/conformance.test.ts",
+        "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts"
+      ]
+    },
+    {
+      "kind": "drop_default",
+      "leanOp": "dropDefault",
+      "engines": ["postgres"],
+      "tests": [
+        "pkgs/db-schema-root-harness-ts/tests/conformance.test.ts",
+        "pkgs/db-schema-root-harness-ts/tests/negative-space.test.ts"
+      ]
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-TX-DDL",
+      "statement": "PostgreSQL and SQLite execute DDL transactionally: a failed or rolled-back transaction leaves no schema change."
+    },
+    {
+      "id": "A-ADVISORY-LOCK",
+      "statement": "pg_advisory_xact_lock gives mutual exclusion between transactions and is released when the transaction ends, including on connection loss."
+    },
+    {
+      "id": "A-DRIVER-VALUES",
+      "statement": "Drivers decode int2, int4 and int8 columns holding the same integer to the same application value."
+    },
+    {
+      "id": "A-ABSTRACTION",
+      "statement": "The Lean model abstracts identifiers to a bounded set of names and values to opaque tokens; conformance of the production planner to it is established by differential testing, not proof."
+    },
+    {
+      "id": "A-DEPLOY-ORDER",
+      "statement": "Release migrates the schema before a version takes traffic and never re-runs a migration on rollback."
+    },
+    {
+      "id": "A-PG-EMULATOR",
+      "statement": "The in-repo PostgreSQL emulator agrees with PostgreSQL on the statements the reconcilers issue."
+    }
+  ],
+  "trustedComputingBase": [
+    "Lean 4.36 kernel, elaborator and core library",
+    "TLC (tlc2 bundled in the pinned Apalache distribution) and the JVM",
+    "Bun runtime and TypeScript compiler",
+    "The SQL emitters in pkgs/db-schema-postgres-shared-ts/src/emit.ts and pkgs/db-schema-sqlite-shared-ts/src/emit.ts",
+    "PostgreSQL and SQLite engines and their drivers",
+    "The assurance-case checker (src/assurance-case.ts) and the verification runners"
+  ],
+  "refinement": [
+    {
+      "from": "Lean specification (formal/lean)",
+      "to": "production planner (planServer, planClient)",
+      "mechanism": "160 Lean-generated vectors compared operation-for-operation and state-for-state, for the table, index and full selections",
+      "classification": "empirical"
+    },
+    {
+      "from": "Lean specification (formal/lean)",
+      "to": "production simulation (simulatePlan)",
+      "mechanism": "post-state of every accepted vector compared column-for-column",
+      "classification": "empirical"
+    },
+    {
+      "from": "Lean specification (formal/lean)",
+      "to": "production executor and Postgres emitter",
+      "mechanism": "every accepted vector materialised in the emulated engine, reconciled by the production driver and introspected",
+      "classification": "empirical"
+    },
+    {
+      "from": "TLA+ protocol (formal/tla)",
+      "to": "production drivers",
+      "mechanism": "action-by-action correspondence documented in formal/README.md and exercised by fault sweeps and deterministic simulation",
+      "classification": "unverified"
+    }
+  ]
+}

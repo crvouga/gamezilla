@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';
 import { createSecretAdminStore } from '@pkgs/secret-provider-server-ts/create-secret-admin-store';

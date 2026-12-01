@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import { holdTTY } from './workflow-remote';
 
 const hold = holdTTY();

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok random
 import { i18n } from '@libs/app-root-shared-ts/i18n';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { createGlobalHttpClient } from '@pkgs/http-client-shared-ts/global';

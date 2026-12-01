@@ -1,3 +1,4 @@
+// @io-wall-ok filesystem
 export const GATE_TEST_SCRIPTS = [
   'test',
   'test:contract',

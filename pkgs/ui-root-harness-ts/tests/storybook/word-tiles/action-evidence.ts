@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import { type Page, test } from '@playwright/test';
 import { markEvidencePhase } from './evidence';
 

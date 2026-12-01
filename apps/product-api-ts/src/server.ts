@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import '@libs/app-root-server-ts/install-native-als';
 
 import type { ApiWorkerEnv } from '@libs/app-root-shared-ts/env';

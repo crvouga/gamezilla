@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem
 import { rmSync } from 'node:fs';
 import {
   isLocked,

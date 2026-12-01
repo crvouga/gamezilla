@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'bun:test';
 import {
   PuzzlePacksHomeScreenView,
   type PuzzlePacksHomeScreenViewProps,
@@ -7,6 +7,25 @@ import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+
+const observers: {
+  callback: (entries: { isIntersecting: boolean }[]) => void;
+}[] = [];
+
+class RecordingObserver {
+  constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+    observers.push({ callback });
+  }
+  observe(): void {}
+  disconnect(): void {}
+}
+
+beforeEach(() => {
+  Object.defineProperty(globalThis, 'IntersectionObserver', {
+    configurable: true,
+    value: RecordingObserver,
+  });
+});
 
 afterEach(cleanup);
 
@@ -64,6 +83,7 @@ const VIEW: PuzzlePacksHomeScreenViewProps = {
     },
   ],
   more: { owned: false, attempts: false, published: false },
+  syncing: false,
   onOpenEdition: none,
   onPlay: none,
   onOpenDraft: none,
@@ -262,7 +282,7 @@ test('every list says when it is empty', () => {
   }
 });
 
-test('each list loads its own next page', () => {
+test('each list ends in a spinner that loads its own next page', () => {
   const asked: string[] = [];
   const paged = {
     more: { owned: true, attempts: true, published: true },
@@ -271,23 +291,82 @@ test('each list loads its own next page', () => {
     onMorePublished: () => asked.push('published'),
   };
   const labels: Record<(typeof PLACES)[number], string> = {
-    packs: 'Load more published puzzles and packs',
-    creations: 'Load more of your drafts and publications',
-    playtests: 'Load earlier attempts',
-    history: 'Load earlier attempts',
+    packs: 'Loading more puzzles and packs',
+    creations: 'Loading more of your drafts and publications',
+    playtests: 'Loading earlier attempts',
+    history: 'Loading earlier attempts',
   };
   for (const place of PLACES) {
     renderPlace(place, paged);
-    const buttons = screen
-      .getAllByRole('button')
-      .filter((button) => /^Load /.test(button.textContent ?? ''));
-    expect(buttons.map((button) => button.textContent)).toEqual([
-      labels[place],
-    ]);
-    fireEvent.click(buttons[0] as HTMLElement);
+    const spinners = screen.getAllByRole('status');
+    expect(
+      spinners.map((spinner) => spinner.getAttribute('aria-label'))
+    ).toEqual([labels[place]]);
+    expect(
+      screen
+        .queryAllByRole('button')
+        .filter((button) => /^Load /.test(button.textContent ?? ''))
+    ).toEqual([]);
+    for (const observer of observers)
+      observer.callback([{ isIntersecting: true }]);
+    observers.length = 0;
     cleanup();
   }
   expect(asked).toEqual(['published', 'owned', 'attempts', 'attempts']);
+});
+
+test('a list at its last page has no spinner under it', () => {
+  for (const place of PLACES) {
+    renderPlace(place, { syncing: false });
+    expect(screen.queryAllByRole('status')).toEqual([]);
+    cleanup();
+  }
+});
+
+// regression: pack-list-empty-art-while-loading-more
+test('the empty art never shows under a list that has rows or is still loading', () => {
+  const art = 'No published puzzles yet';
+  renderPlace('packs', { published: [], syncing: true });
+  expect(screen.queryByText(art)).toBeNull();
+  expect(screen.getByRole('status')).toBeTruthy();
+  cleanup();
+  renderPlace('packs', {
+    published: [],
+    more: { owned: false, attempts: false, published: true },
+  });
+  expect(screen.queryByText(art)).toBeNull();
+  cleanup();
+  renderPlace('packs', { published: [], syncing: false });
+  expect(screen.queryByTestId('content-bundled-bundled-1')).not.toBeNull();
+  expect(screen.queryByText(art)).toBeNull();
+  expect(document.querySelector('[data-component="EmptyState"]')).toBeNull();
+  cleanup();
+  renderPlace('packs', { published: [], bundledPacks: [] });
+  expect(screen.queryByText(art)).not.toBeNull();
+});
+
+test('every list still loading shows a spinner, not its empty state', () => {
+  const empty = {
+    bundledPacks: [],
+    drafts: [],
+    attempts: [],
+    playtests: [],
+    published: [],
+    syncing: true,
+  };
+  const states = [
+    'No published puzzles yet',
+    'Nothing built yet',
+    'No playtests yet',
+    'Nothing played yet',
+  ];
+  for (const place of PLACES) {
+    renderPlace(place, empty);
+    for (const text of states)
+      expect(document.body.textContent).not.toContain(text);
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    cleanup();
+  }
 });
 
 // regression: library-creation-before-continue

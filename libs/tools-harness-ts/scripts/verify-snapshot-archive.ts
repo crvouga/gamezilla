@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 import { execFile } from 'node:child_process';
 import { basename, dirname, join } from 'node:path';
 import { promisify } from 'node:util';

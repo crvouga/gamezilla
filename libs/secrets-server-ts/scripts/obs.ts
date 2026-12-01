@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 import { envFile, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
 import { exportSecretsMap } from '@libs/secrets-server-ts/secrets-io';
 import {

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network environment
 
 import { join } from 'node:path';
 import { runLocalMigrate } from '@apps/product-api-ts/scripts/run-local-postgres-migrate';

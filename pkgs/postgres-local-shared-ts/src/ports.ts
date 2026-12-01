@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 export const POSTGRES_PORT = Number(process.env['POSTGRES_PORT'] ?? 15_432);
 
 export const POSTGRES_USER = 'postgres';

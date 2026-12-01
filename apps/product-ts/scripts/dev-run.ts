@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers filesystem process environment
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 export function syncOwnerLockName(dbName: string): string {
   return `sync-owner:${dbName}`;
 }

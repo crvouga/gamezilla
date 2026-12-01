@@ -1,3 +1,4 @@
+// @io-wall-ok storage
 import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Keyword } from '@pkgs/keyword-shared-ts/keyword';

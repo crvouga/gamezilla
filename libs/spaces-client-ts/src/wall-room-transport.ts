@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import type { CreateRoomTransport } from '@libs/app-env-client-ts/client-env';
 import { apiUrlToRoomWebSocketUrl } from '@libs/spaces-shared-ts/space-room-url';
 import { WebSocketRoomTransport } from '@pkgs/room-adapter-web-shared-ts/websocket-transport';

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok process
 
 import { closureProblems } from '@pkgs/conformance-shared-ts/closure';
 

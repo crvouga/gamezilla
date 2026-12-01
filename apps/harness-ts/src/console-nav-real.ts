@@ -1,4 +1,3 @@
-// @io-wall-ok
 import type { ConsoleNavState } from './console-nav';
 
 export type ConsoleNavHistoryMode = 'push' | 'replace';

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem locale
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { capture } from '@pkgs/os-server-ts/command';

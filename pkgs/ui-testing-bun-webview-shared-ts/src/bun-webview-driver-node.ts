@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers platform
 
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { controlIsEnabled } from '@pkgs/ui-testing-root-shared-ts/control-is-enabled';
@@ -239,7 +239,13 @@ export class BunWebviewDriverNode implements DriverNode {
             const selectors = paths.map(cssPath);
             const view = await this.host.resolveView(selectors.join(', '));
             return (
-              (await view.evaluate(visibilityScript(selectors, state))) === true
+              (await view.evaluate(
+                visibilityScript(
+                  selectors,
+                  state,
+                  this.host.drawnBoxes === true
+                )
+              )) === true
             );
           }
           if (isWaitTextCondition(state)) {
@@ -272,7 +278,11 @@ export class BunWebviewDriverNode implements DriverNode {
   }
 
   async isVisible(): Promise<boolean> {
-    const expression = visibilityScript([cssPath(this.path)]);
+    const expression = visibilityScript(
+      [cssPath(this.path)],
+      'visible',
+      this.host.drawnBoxes === true
+    );
     if (this.host.readVisibility) return this.host.readVisibility(expression);
     return (await (await this.view()).evaluate(expression)) === true;
   }

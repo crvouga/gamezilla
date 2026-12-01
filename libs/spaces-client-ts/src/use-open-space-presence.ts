@@ -19,8 +19,12 @@ import { type PresencePerson, presencePeople } from './presence-people';
 import { useSpaceOpenRoomEntry } from './space-open-rooms-store';
 import { useOwnSpaceActivity } from './use-own-space-activity';
 
-export type OpenSpacePresence = {
+export type OpenSpacePeople = {
   readonly people: Accessor<readonly PresencePerson[]>;
+  readonly isLoading: Accessor<boolean>;
+};
+
+export type OpenSpacePresence = OpenSpacePeople & {
   readonly idle: Accessor<ReadonlySet<string>>;
   readonly ownActivity: Accessor<string>;
   readonly ownIdle: Accessor<boolean>;
@@ -47,29 +51,39 @@ function useOpenSpaceRoom(spaceId: Accessor<string>) {
       RoomMetaAttr.isSynced.from(snapshot()) &&
       online()
   );
+  const hostId = createMemo(() =>
+    host.isLoading() ? null : (host.rows()[0]?.host_member_id ?? null)
+  );
   const people = createMemo(() =>
     presencePeople({
       roster: roster(),
-      hostId: host.rows()[0]?.host_member_id ?? null,
+      hostId: hostId(),
       seated: new Set(Object.keys(SpaceMembersRoomAttr.seats.from(snapshot()))),
       connected: live(),
       selfId: myId(),
       selfClientId: entry()?.clientId ?? null,
     })
   );
-  return { entry, roster, snapshot, live, people, online };
+  return {
+    entry,
+    roster,
+    snapshot,
+    live,
+    people,
+    online,
+    isLoading: host.isLoading,
+  };
 }
 
-export function useOpenSpacePeople(
-  spaceId: Accessor<string>
-): Accessor<readonly PresencePerson[]> {
-  return useOpenSpaceRoom(spaceId).people;
+export function useOpenSpacePeople(spaceId: Accessor<string>): OpenSpacePeople {
+  const { people, isLoading } = useOpenSpaceRoom(spaceId);
+  return { people, isLoading };
 }
 
 export function useOpenSpacePresence(
   spaceId: Accessor<string>
 ): OpenSpacePresence {
-  const { entry, roster, snapshot, live, people, online } =
+  const { entry, roster, snapshot, live, people, online, isLoading } =
     useOpenSpaceRoom(spaceId);
   const myId = useMyId();
   const activity = createMemo(() =>
@@ -104,5 +118,5 @@ export function useOpenSpacePresence(
     roster().some((actor) => actor.id === myId())
       ? idle().has(myId())
       : own.idle();
-  return { people, idle, ownActivity, ownIdle };
+  return { people, isLoading, idle, ownActivity, ownIdle };
 }

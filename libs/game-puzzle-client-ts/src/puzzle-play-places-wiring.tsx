@@ -8,6 +8,7 @@ import {
   type ScreenPlaceNavigation,
   useScreenPlace,
 } from '@pkgs/turn-game-client-ts/use-screen-place';
+import { useNavigationState } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo } from 'solid-js';
 import {
@@ -59,7 +60,11 @@ export function usePuzzlePlayPlaces(args: {
   readonly leave: () => void;
   readonly onFeedConfigApplied: () => void;
 }): PuzzlePlayPlacesWiring {
-  const nav = useScreenPlace(PUZZLE_PLAY_PLACES, args.stage);
+  const nav = useScreenPlace(
+    PUZZLE_PLAY_PLACES,
+    args.stage,
+    useNavigationState('puzzle-play-place')
+  );
   const editing = createMemo(() => isPuzzleFeedPlace(nav.place()));
   const feed = usePuzzleFeedSettings({
     editing,

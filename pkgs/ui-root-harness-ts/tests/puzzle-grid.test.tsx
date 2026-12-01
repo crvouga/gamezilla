@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
-import { PuzzleGrid } from '@pkgs/ui-root-client-ts/puzzle-grid';
+import { PuzzleGrid } from '@pkgs/game-board-ui-client-ts/puzzle-grid';
 import PuzzleGridExample, {
   sequenceTiles,
-} from '@pkgs/ui-root-client-ts/puzzle-grid/puzzle-grid.example';
+} from '@pkgs/game-board-ui-client-ts/puzzle-grid/puzzle-grid.example';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
 

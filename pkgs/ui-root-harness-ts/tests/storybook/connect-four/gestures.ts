@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { writeFile } from 'node:fs/promises';
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { openBoard } from './capture';

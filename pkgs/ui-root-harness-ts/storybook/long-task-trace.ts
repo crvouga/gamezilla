@@ -1,4 +1,3 @@
-// @io-wall-ok
 import type { CDPSession } from '@playwright/test';
 
 export type TraceEvent = {

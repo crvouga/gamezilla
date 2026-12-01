@@ -1,3 +1,4 @@
+// @io-wall-ok filesystem
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { SpecFeature } from '@pkgs/gherkin-shared-ts/parse';

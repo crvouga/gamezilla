@@ -1,5 +1,4 @@
-// @io-wall-ok
-
+// @io-wall-ok dynamic
 import type { ClipboardPort } from '@pkgs/device-shared-ts/clipboard';
 import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
 import {
@@ -15,6 +14,7 @@ type BrowserGlobals = {
   navigator?: {
     onLine?: boolean;
     connection?: { type?: string };
+    userAgent?: string;
     vibrate?: (pattern: number | readonly number[]) => boolean;
     clipboard?: { writeText(text: string): Promise<void> };
   };
@@ -81,4 +81,11 @@ export function wallWebClipboard(): ClipboardPort {
       return clipboard.writeText(text);
     },
   };
+}
+
+export function wallWebUserAgent(): string | null {
+  const agent = browser().navigator?.userAgent;
+  return typeof agent === 'string' && agent.trim().length > 0
+    ? agent.trim()
+    : null;
 }

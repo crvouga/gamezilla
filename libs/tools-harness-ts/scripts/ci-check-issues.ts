@@ -1,4 +1,3 @@
-// @io-wall-ok
 import {
   closeFailureIssue,
   createFailureIssue,

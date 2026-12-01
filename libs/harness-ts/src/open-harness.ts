@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';

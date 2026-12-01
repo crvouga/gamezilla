@@ -47,7 +47,7 @@ function FriendsListContainer(): JSX.Element {
   const navigation = useFriendsListNavigation();
   const live = useLiveSpacesByPerson();
   const ordered = createMemo(() =>
-    liveFriendsFirst(friendsState.friends(), live())
+    liveFriendsFirst(friendsState.friends(), live.byPerson())
   );
   const rooms = usePlayingRooms(friendsState.friends);
   const roomOf = createMemo(() => roomsByFriend(rooms()));
@@ -59,7 +59,7 @@ function FriendsListContainer(): JSX.Element {
     waiting() ? <FriendRequestsAside /> : undefined
   );
   const status = () => {
-    if (friendsState.isLoading()) return 'loading';
+    if (friendsState.isLoading() || live.isLoading()) return 'loading';
     return firstSyncError() ? 'failed' : 'ready';
   };
   return (
@@ -76,7 +76,7 @@ function FriendsListContainer(): JSX.Element {
           )}
         </Show>
       )}
-      playing={(friend) => live().has(friend.userId)}
+      playing={(friend) => live.byPerson().has(friend.userId)}
       friendTrailing={(friend) => (
         <FriendLiveSpaceJoin
           hostAccountId={friend.userId}

@@ -1,6 +1,6 @@
 import { monotonicClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 
-// @io-wall-ok
+// @io-wall-ok clock network
 
 import { bootBrowserObservability } from '@libs/app-root-client-ts/boot-browser-observability';
 import { BrowserOpening } from '@libs/app-root-client-ts/browser-opening';

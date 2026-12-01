@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { TestInfo } from '@playwright/test';
 

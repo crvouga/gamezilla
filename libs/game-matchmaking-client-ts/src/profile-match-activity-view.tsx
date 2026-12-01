@@ -1,13 +1,14 @@
+// @io-wall-ok locale
+import { GameStat } from '@pkgs/game-ui-client-ts/game-stat';
+import {
+  GameTile,
+  type GameTileMotif,
+} from '@pkgs/game-ui-client-ts/game-tile';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Card } from '@pkgs/ui-root-client-ts/card';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { GameStat } from '@pkgs/ui-root-client-ts/game-stat';
-import {
-  GameTile,
-  type GameTileMotif,
-} from '@pkgs/ui-root-client-ts/game-tile';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';

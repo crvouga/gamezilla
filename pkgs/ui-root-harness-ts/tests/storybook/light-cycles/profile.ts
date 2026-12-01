@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers network
 import type { CDPSession, Page, TestInfo } from '@playwright/test';
 import { logEvidence } from './summary';
 

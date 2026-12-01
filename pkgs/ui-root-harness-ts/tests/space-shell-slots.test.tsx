@@ -3,20 +3,20 @@ import {
   SpaceActionBar,
   SpaceInGameTemplate,
   spaceActionBarSplit,
-} from '@pkgs/ui-root-client-ts/space-in-game-template';
-import { SpacePeopleRow } from '@pkgs/ui-root-client-ts/space-people-row';
-import { SPACE_PERSON_CAPABILITIES } from '@pkgs/ui-root-client-ts/space-person-actions';
-import { SpacePeople } from '@pkgs/ui-root-client-ts/space-person-menu/space-people';
-import { SpaceSetupTemplate } from '@pkgs/ui-root-client-ts/space-setup-template';
-import { SpaceShell } from '@pkgs/ui-root-client-ts/space-shell';
-import { SpaceStageTemplate } from '@pkgs/ui-root-client-ts/space-stage-template';
+} from '@pkgs/space-ui-client-ts/space-in-game-template';
+import { SpacePeopleRow } from '@pkgs/space-ui-client-ts/space-people-row';
+import { SPACE_PERSON_CAPABILITIES } from '@pkgs/space-ui-client-ts/space-person-actions';
+import { SpacePeople } from '@pkgs/space-ui-client-ts/space-person-menu/space-people';
+import { SpaceSetupTemplate } from '@pkgs/space-ui-client-ts/space-setup-template';
+import { SpaceShell } from '@pkgs/space-ui-client-ts/space-shell';
+import { SpaceStageTemplate } from '@pkgs/space-ui-client-ts/space-stage-template';
 import type {
   SpaceGame,
   SpaceGameAction,
   SpaceGamePlay,
   SpacePerson,
   SpaceRole,
-} from '@pkgs/ui-root-client-ts/space-types';
+} from '@pkgs/space-ui-client-ts/space-types';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';

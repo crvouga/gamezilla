@@ -1,3 +1,4 @@
+// @io-wall-ok environment build
 // @ts-check
 const path = require('node:path');
 const { getConfig } = require('@lingui/conf');

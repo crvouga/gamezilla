@@ -13,6 +13,7 @@
     "ci:spec-ownership": "bun run scripts/verify-spec-ownership.ts",
     "ci:specs": "bun run scripts/verify-specs.ts",
     "ci:syncpack": "cd ../.. && syncpack lint --dependency-types prod,dev",
+    "ci:technology-footprint": "bun run scripts/verify-technology-footprint.ts",
     "ci:workspace-lifecycle": "bun run scripts/sync-workspace-lifecycle.ts --check",
     "configure:brand": "bun run scripts/generate-brand-artifacts.ts",
     "configure:brand-policy": "bun run scripts/verify-brand-policy.ts",
@@ -60,9 +61,11 @@
     "@pkgs/property-shared-ts": "workspace:*",
     "@pkgs/quint-server-ts": "workspace:*",
     "@pkgs/quint-shared-ts": "workspace:*",
+    "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/ui-root-shared-ts": "workspace:*",
     "@pkgs/ui-testing-bun-webview-server-ts": "workspace:*",
     "@solidjs/web": "catalog:",
+    "@typescript/native": "catalog:",
     "fast-check": "catalog:",
     "postcss": "8.5.31",
     "resolve-pkg-maps": "catalog:",
@@ -72,5 +75,36 @@
     "yaml": "2.9.1"
   },
   "category": "harness",
-  "language": "typescript"
+  "language": "typescript",
+  "externalDeclarations": {
+    "scripts/ci-budget-guard-cli.ts": {
+      "reads": [
+        "filesystem",
+        "process",
+        "environment"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    },
+    "scripts/ci-budget-guard.ts": {
+      "reads": [
+        "locale"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    },
+    "scripts/ci-budgets-fixture.ts": {
+      "reads": [
+        "filesystem"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    },
+    "scripts/ci-watchdog-cli.ts": {
+      "reads": [
+        "clock",
+        "filesystem",
+        "process",
+        "environment"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    }
+  }
 }

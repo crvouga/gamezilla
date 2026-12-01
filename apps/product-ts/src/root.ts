@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network build storage
 
 import {
   showBrowserStartupFailure,

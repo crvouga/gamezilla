@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok process environment
 
 import {
   ciWorkflowResultRequest,

@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import { actorHtml, nodeText, visible } from '@libs/harness-ts/observations';

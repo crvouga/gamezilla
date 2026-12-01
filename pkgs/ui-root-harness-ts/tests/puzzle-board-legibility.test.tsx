@@ -1,16 +1,25 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PathGridBoard } from '@pkgs/ui-root-client-ts/path-grid-board';
-import { TileBoard } from '@pkgs/ui-root-client-ts/tile-board';
+import { PathGridBoard } from '@pkgs/game-board-ui-client-ts/path-grid-board';
+import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
 import { renderUi } from './render';
 
-const UI_SRC = join(import.meta.dirname, '../../ui-root-client-ts/src');
+const UI_SOURCE_ROOTS = [
+  'ui-root-client-ts',
+  'game-ui-client-ts',
+  'game-board-ui-client-ts',
+  'space-ui-client-ts',
+].map((name) => join(import.meta.dirname, '../../' + name + '/src'));
+const uiPath = (file: string): string =>
+  UI_SOURCE_ROOTS.map((dir) => join(dir, file)).find((path) =>
+    existsSync(path)
+  ) ?? join(UI_SOURCE_ROOTS[0] ?? '', file);
 
 function rule(file: string, selector: string): string {
-  const css = readFileSync(join(UI_SRC, file), 'utf8');
+  const css = readFileSync(uiPath(file), 'utf8');
   const start = css.indexOf(`${selector} {`);
   if (start < 0) throw new Error(`no rule ${selector}`);
   const open = css.indexOf('{', start);
@@ -43,10 +52,7 @@ function contrast(a: string, b: string): number {
 }
 
 function boardColor(variable: string): string {
-  const css = readFileSync(
-    join(UI_SRC, 'tile-board/tile-board.module.css'),
-    'utf8'
-  );
+  const css = readFileSync(uiPath('tile-board/tile-board.module.css'), 'utf8');
   const token = declared(css, variable.replace(/^var\((.+)\)$/, '$1'));
   const name = /--ui-color-game-(sokoban-[a-z-]+)/.exec(token)?.[1];
   if (name === undefined) throw new Error(token);
@@ -138,7 +144,7 @@ describe('Sokoban walls', () => {
       expect(wall).not.toContain('repeating-');
       if (file.startsWith('tile-board/')) {
         const finish = declared(
-          readFileSync(join(UI_SRC, 'tokens.css'), 'utf8'),
+          readFileSync(uiPath('tokens.css'), 'utf8'),
           '--ui-finish-piece'
         );
         expect(finish.match(/radial-gradient/g)).toHaveLength(3);

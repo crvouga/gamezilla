@@ -110,4 +110,23 @@ describe('public API: defineMutation + wrapMutationDb', () => {
     `);
     expect(live).toEqual([{ body: 'keep-me' }]);
   });
+
+  test('mutation SQL that mints time, ids or randomness throws NONDETERMINISTIC_SQL and writes nothing', async () => {
+    const db = SqlClientImplMockingbirdSqlite.open();
+    await db.connect();
+    await migrateLocalSchema(db, exampleLocalSchema);
+    const env = testEnv();
+    const wrapped = wrapMutationDb(db, env);
+    const minted = [
+      sql`UPDATE notes SET title = ${'t'}, updated_at = CURRENT_TIMESTAMP WHERE id = ${'n1'}`,
+      sql`UPDATE notes SET title = ${'t'}, updated_at = datetime('now', '+1 day') WHERE id = ${'n1'}`,
+      sql`SELECT now()`,
+    ];
+    for (const query of minted)
+      await expect(wrapped.tx.run(query)).rejects.toMatchObject({
+        code: 'NONDETERMINISTIC_SQL',
+      } satisfies Partial<MutationError>);
+    const rows = await db.query(sql<{ id: string }>`SELECT id FROM notes`);
+    expect(rows).toEqual([]);
+  });
 });

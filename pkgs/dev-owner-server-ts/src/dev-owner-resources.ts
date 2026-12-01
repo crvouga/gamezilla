@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 import { execFileSync } from 'node:child_process';
 import {
   type OwnerBoot,

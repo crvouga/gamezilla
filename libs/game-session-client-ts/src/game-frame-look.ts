@@ -1,5 +1,5 @@
+import type { GameSeatLook } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import type { GameSeatLook as FrameSeatLook } from '@pkgs/turn-game-shared-ts/game-frame';
-import type { GameSeatLook } from '@pkgs/ui-root-client-ts/game-seat-swatch';
 
 export function frameSwatch(look: FrameSeatLook): GameSeatLook {
   if (look.color === undefined) return { mark: look.mark };

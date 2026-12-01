@@ -1,0 +1,4 @@
+{
+  "summary": "A reconcile of an older build dropped every package-owned index it did not declare, including valid and unique indexes created by a newer build, so a stale or rolled-back release could silently remove uniqueness. Reconcile now drops only invalid concurrent builds.",
+  "regressionTest": "pkgs/db-schema-postgres-shared-ts/tests/index-reconcile.test.ts"
+}

@@ -1,4 +1,5 @@
 import type { AttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
+import { isBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
 import type { ContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
 import { CONTENT_PAGE_SIZE } from '@libs/game-puzzle-shared-ts/content-query-scope';
@@ -26,13 +27,20 @@ function batches(name: string, ids: readonly string[], key = 'ids'): Plan {
   return requests;
 }
 
-function selectedRoots(selection: Selection) {
+function selectedRoots(selection: Selection, withPlatformPacks: boolean) {
   const view = selection.subject;
   const attempt =
     view.kind === 'attempt'
       ? selection.play.attempts.find((entry) => entry.id === view.attemptId)
       : undefined;
-  const rootIds =
+  const platformPackIds = withPlatformPacks
+    ? selection.content.revisions
+        .filter(
+          (edition) => edition.kind === 'pack' && isBundledContent(edition.id)
+        )
+        .map((edition) => edition.id)
+    : [];
+  const openedIds =
     view.kind === 'edition'
       ? [
           view.revisionId,
@@ -46,6 +54,7 @@ function selectedRoots(selection: Selection) {
               ? []
               : [attempt.pack_revision_id]),
           ];
+  const rootIds = [...new Set([...openedIds, ...platformPackIds])];
   const document =
     view.kind === 'builder'
       ? selection.content.documents.find(
@@ -68,9 +77,9 @@ function selectedRoots(selection: Selection) {
   return { attempt, rootIds, items };
 }
 
-export function contentSubscriptionPlan(selection: Selection): Plan {
+function planFor(selection: Selection, withPlatformPacks: boolean): Plan {
   const { gameId, subject: view, pages } = selection;
-  const roots = selectedRoots(selection);
+  const roots = selectedRoots(selection, withPlatformPacks);
   const requests: Plan = [
     { name: 'puzzleContentPlatformPacks', params: { gameId } },
     ...pages.published.cursors().map((cursor) => ({
@@ -143,4 +152,17 @@ export function contentSubscriptionPlan(selection: Selection): Plan {
       }
     );
   return requests;
+}
+
+export function contentSubscriptionPlan(selection: Selection): Plan {
+  return planFor(selection, false);
+}
+
+export function contentPreloadPlan(selection: Selection): Plan {
+  const needed = new Set(
+    contentSubscriptionPlan(selection).map((request) => JSON.stringify(request))
+  );
+  return planFor(selection, true).filter(
+    (request) => !needed.has(JSON.stringify(request))
+  );
 }

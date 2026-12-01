@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem environment
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';

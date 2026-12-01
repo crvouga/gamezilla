@@ -9,7 +9,7 @@ import { t } from '@lingui/core/macro';
 import type {
   CellGridCell,
   CellGridEdge,
-} from '@pkgs/ui-root-client-ts/cell-grid-board';
+} from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 
 export type QuoridorTool = 'move' | 'h' | 'v';
 const IDENTITIES = ['one', 'two', 'three', 'four'] as const;

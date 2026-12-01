@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
 import { resourceFromAttributes } from '@opentelemetry/resources';

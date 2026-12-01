@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import type {
   Sqlite3Static,
   WasmDatabase,

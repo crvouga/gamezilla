@@ -1,3 +1,4 @@
+// @io-wall-ok process environment
 import { spawn, spawnSync } from 'node:child_process';
 import { platform } from 'node:os';
 import { basename } from 'node:path';

@@ -6,10 +6,16 @@ import type { Accessor } from 'solid-js';
 export function useMultiplayerHand(
   game: Accessor<MultiplayerGame | null>,
   myId: Accessor<string>
-): Accessor<string | null> {
+): {
+  readonly hand: Accessor<string | null>;
+  readonly isLoading: Accessor<boolean>;
+} {
   const own = createQuery(
     () => sql<{ hand: string }>`SELECT hand FROM chess_multiplayer_hands
     WHERE game_id = ${game()?.id ?? ''} AND owner_id = ${myId()} AND deleted_at IS NULL`
   );
-  return () => own.rows()[0]?.hand ?? null;
+  return {
+    hand: () => (own.isLoading() ? null : (own.rows()[0]?.hand ?? null)),
+    isLoading: own.isLoading,
+  };
 }

@@ -1,0 +1,359 @@
+import { definePrimitive } from '@ui-sdk/core';
+import { createParts } from '@ui-sdk/solid/primitive';
+export type PathGridTone =
+  | 'red'
+  | 'orange'
+  | 'yellow'
+  | 'green'
+  | 'blue'
+  | 'purple';
+
+export type PathGridEndpoint = {
+  readonly cell: number;
+  readonly tracing?: boolean | undefined;
+  readonly label: string;
+  readonly tone: PathGridTone;
+  readonly connected: boolean;
+};
+
+export type PathGridLine = {
+  readonly stitch?: number;
+  readonly id: string;
+  readonly cells: readonly number[];
+  readonly tone: PathGridTone;
+  readonly connected: boolean;
+  readonly provisional?: boolean | undefined;
+  readonly ghost?: boolean | undefined;
+};
+
+export type PathGridTraceCancellation = 'interrupted' | 'stationary';
+
+export type PathGridRejection = {
+  readonly cell: number;
+  readonly count: number;
+};
+
+export type PathGridBoardProps = {
+  readonly columns: number;
+  readonly rows: number;
+  readonly label: string;
+  readonly testId: string;
+  readonly endpoints: readonly PathGridEndpoint[];
+  readonly lines: readonly PathGridLine[];
+  readonly cellLabel: (index: number) => string;
+  /** The endpoint chosen for editing; marked independently of pair color and focus. */
+  readonly selectedCell?: number | undefined;
+  readonly rejected?: PathGridRejection | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly describedBy?: string | undefined;
+  readonly navigationHint?: string;
+  readonly onActivate?: ((index: number) => void) | undefined;
+  readonly onNavigate?: ((index: number) => void) | undefined;
+  readonly onCellKey?: ((key: string, index: number) => boolean) | undefined;
+  readonly onTraceStart?: ((index: number) => void) | undefined;
+  readonly onTraceMove?: ((index: number) => void) | undefined;
+  readonly onTraceEnd?: (() => void) | undefined;
+  readonly onTraceCancel?:
+    | ((reason: PathGridTraceCancellation) => void)
+    | undefined;
+};
+
+type Point = { readonly x: number; readonly y: number };
+type Grid = { readonly columns: number; readonly rows: number };
+
+export function pathGridSegment(from: Point, to: Point, grid: Grid): number[] {
+  let x = Math.floor(from.x);
+  let y = Math.floor(from.y);
+  const endX = Math.floor(to.x);
+  const endY = Math.floor(to.y);
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const sx = Math.sign(dx);
+  const sy = Math.sign(dy);
+  const stepX = dx === 0 ? Infinity : Math.abs(1 / dx);
+  const stepY = dy === 0 ? Infinity : Math.abs(1 / dy);
+  let crossX =
+    dx === 0 ? Infinity : (sx > 0 ? x + 1 - from.x : from.x - x) / Math.abs(dx);
+  let crossY =
+    dy === 0 ? Infinity : (sy > 0 ? y + 1 - from.y : from.y - y) / Math.abs(dy);
+  const cells: number[] = [];
+  for (
+    let n = 0;
+    n < grid.columns + grid.rows && (x !== endX || y !== endY);
+    n++
+  ) {
+    if (crossX <= crossY) {
+      x += sx;
+      crossX += stepX;
+    } else {
+      y += sy;
+      crossY += stepY;
+    }
+    if (x < 0 || y < 0 || x >= grid.columns || y >= grid.rows) break;
+    cells.push(y * grid.columns + x);
+  }
+  return cells;
+}
+
+const EDGE = 1e-6;
+const SETTLE_MARGIN = 0.2;
+
+const clamp = (value: number, low: number, high: number): number =>
+  Math.max(low, Math.min(value, high));
+
+export function pathGridClamp(point: Point, grid: Grid): Point {
+  return {
+    x: clamp(point.x, 0, grid.columns - EDGE),
+    y: clamp(point.y, 0, grid.rows - EDGE),
+  };
+}
+
+function settleAxis(from: number, to: number): number {
+  const cell = Math.floor(from);
+  const withinMargin =
+    to >= cell - SETTLE_MARGIN && to < cell + 1 + SETTLE_MARGIN;
+  return withinMargin ? clamp(to, cell, cell + 1 - EDGE) : to;
+}
+
+export function pathGridSettle(from: Point, to: Point, grid: Grid): Point {
+  const inside = pathGridClamp(to, grid);
+  return {
+    x: settleAxis(from.x, inside.x),
+    y: settleAxis(from.y, inside.y),
+  };
+}
+
+function rawGridPoint(
+  event: PointerEvent,
+  box: DOMRect | undefined,
+  grid: Grid
+) {
+  if (box === undefined || box.width <= 0 || box.height <= 0) return null;
+  return {
+    x: ((event.clientX - box.left) / box.width) * grid.columns,
+    y: ((event.clientY - box.top) / box.height) * grid.rows,
+  };
+}
+
+function gridPoint(
+  event: PointerEvent,
+  box: DOMRect | undefined,
+  grid: Grid
+): Point | null {
+  const point = rawGridPoint(event, box, grid);
+  if (point === null) return null;
+  return point.x >= 0 &&
+    point.y >= 0 &&
+    point.x < grid.columns &&
+    point.y < grid.rows
+    ? point
+    : null;
+}
+
+function coalescedSamples(
+  event: Partial<Pick<PointerEvent, 'getCoalescedEvents'>>
+) {
+  return event.getCoalescedEvents?.() ?? [];
+}
+
+function focusStart(
+  root: HTMLElement | undefined,
+  start: Point,
+  columns: number
+) {
+  const index = Math.floor(start.y) * columns + Math.floor(start.x);
+  root
+    ?.querySelector<HTMLButtonElement>(`[data-cell="${index}"]`)
+    ?.focus({ preventScroll: true });
+  return index;
+}
+
+export function capturePointer(
+  element: Element | undefined,
+  pointer: number
+): void {
+  try {
+    element?.setPointerCapture(pointer);
+  } catch {}
+}
+
+function releasePointer(element: Element | undefined, pointer: number): void {
+  try {
+    element?.releasePointerCapture(pointer);
+  } catch {}
+}
+
+function canStart(event: PointerEvent, props: PathGridBoardProps) {
+  return props.disabled !== true && event.button === 0 && event.isPrimary;
+}
+
+function listenForEscape(
+  root: HTMLElement | undefined,
+  onEscape: () => void
+): () => void {
+  const document = root?.ownerDocument;
+  if (document === undefined) return () => undefined;
+  const listener = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') onEscape();
+  };
+  document.addEventListener('keydown', listener, true);
+  return () => document.removeEventListener('keydown', listener, true);
+}
+
+export function createPathGridPointer(
+  props: PathGridBoardProps,
+  element: () => HTMLDivElement | undefined,
+  bounds: (clip: DOMRect) => DOMRect
+) {
+  let active: number | null = null;
+  const capturedPointer = (): number | null => active;
+  let previous: Point | null = null;
+  let traced = false;
+  let stopEscape = (): void => undefined;
+  const cancel = (
+    reason: PathGridTraceCancellation = 'interrupted',
+    keepCapture = false
+  ): void => {
+    if (active === null && !keepCapture) return;
+    const pointer = active;
+    active = null;
+    stopEscape();
+    if (!keepCapture && pointer !== null) releasePointer(element(), pointer);
+    props.onTraceCancel?.(reason);
+  };
+  const traceSample = (sample: PointerEvent, box: DOMRect): void => {
+    const raw = rawGridPoint(sample, box, props);
+    if (raw === null || previous === null) return;
+    const next = pathGridSettle(previous, raw, props);
+    for (const cell of pathGridSegment(previous, next, props)) {
+      traced = true;
+      props.onTraceMove?.(cell);
+    }
+    previous = next;
+  };
+  const move = (event: PointerEvent): void => {
+    if (active !== event.pointerId || props.disabled === true) return;
+    event.preventDefault();
+    const clip = element()?.getBoundingClientRect();
+    if (!clip) return;
+    const box = bounds(clip);
+    for (const sample of [...coalescedSamples(event), event]) {
+      if (capturedPointer() === null) return;
+      traceSample(sample, box);
+    }
+  };
+  return {
+    cancel,
+    owns: (pointer: number): boolean => active === pointer,
+    down(event: PointerEvent): void {
+      if (
+        active !== null ||
+        props.onTraceStart === undefined ||
+        !canStart(event, props)
+      )
+        return;
+      const clip = element()?.getBoundingClientRect();
+      const start = gridPoint(event, clip && bounds(clip), props);
+      if (start === null) return;
+      event.preventDefault();
+      active = event.pointerId;
+      previous = start;
+      traced = false;
+      stopEscape = listenForEscape(element(), () => cancel('interrupted'));
+      capturePointer(element(), event.pointerId);
+      const index = focusStart(element(), start, props.columns);
+      props.onTraceStart(index);
+    },
+    move,
+    up(event: PointerEvent): void {
+      if (active !== event.pointerId) return;
+      move(event);
+      const pointer = capturedPointer();
+      if (pointer === null) return;
+      if (!traced) {
+        cancel('stationary');
+        return;
+      }
+      active = null;
+      stopEscape();
+      releasePointer(element(), pointer);
+      if (props.disabled !== true) props.onTraceEnd?.();
+    },
+    lost(event: PointerEvent): void {
+      if (active === event.pointerId) cancel();
+    },
+  };
+}
+
+function traceState(options: { board: PathGridBoardProps }) {
+  return {
+    disabled: options.board.disabled === true,
+    available: !!options.board.onTraceStart,
+  };
+}
+
+function pathCells(board: PathGridBoardProps) {
+  return Array.from({ length: board.rows * board.columns }, (_, index) => ({
+    value: String(index),
+    label: board.cellLabel(index),
+    index,
+  }));
+}
+
+const trace = definePrimitive({
+  name: 'path-grid',
+  options: { board: 'value' },
+  state: traceState,
+  sync: traceState,
+  api: (context) => {
+    function writable() {
+      const board = context.options().board;
+      if (board.disabled || !board.onTraceStart)
+        throw new Error('This path is read-only.');
+      return board;
+    }
+    function index(board: PathGridBoardProps, value: unknown) {
+      const cell = pathCells(board).find(
+        (cell) =>
+          cell.value === value || cell.index === value || cell.label === value
+      );
+      if (!cell) throw new Error('Choose a cell on the current board.');
+      return cell.index;
+    }
+    return {
+      cells: () => pathCells(context.options().board),
+      beginPath(value: unknown) {
+        const board = writable();
+        board.onTraceStart?.(index(board, value));
+      },
+      extendPath(value: unknown) {
+        const board = writable();
+        board.onTraceMove?.(index(board, value));
+      },
+      finishPath() {
+        writable().onTraceEnd?.();
+      },
+      cancelPath() {
+        writable().onTraceCancel?.('interrupted');
+      },
+      clearPathAt(value: unknown) {
+        const board = writable();
+        if (!board.onCellKey?.('Delete', index(board, value)))
+          throw new Error('This board does not clear paths.');
+      },
+    };
+  },
+  agent: {
+    actions: [
+      'beginPath',
+      'extendPath',
+      'finishPath',
+      'cancelPath',
+      'clearPathAt',
+    ],
+    items: (api) => api.cells(),
+    shown: (state) => state.available,
+  },
+  slots: (slot) => ({ root: slot({}) }),
+});
+export const { Root: TraceSurface } = createParts(trace, { root: 'div' });

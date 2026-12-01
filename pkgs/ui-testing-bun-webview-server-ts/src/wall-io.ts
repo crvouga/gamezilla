@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { createIsolatedProcess } from '@pkgs/os-server-ts/wall-isolated-process';
 import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';

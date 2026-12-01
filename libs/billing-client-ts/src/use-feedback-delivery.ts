@@ -12,7 +12,7 @@ export function useFeedbackDelivery(subscriptionId: Accessor<string>) {
     shareCancellationFeedbackMutation.name,
     () => ({ subscriptionId: subscriptionId() })
   );
-  const choice = createQuery(
+  const { rows, isLoading: choiceLoading } = createQuery(
     () => sql<{ args: string }>`
     SELECT args FROM sync_engine_mutations WHERE id = ${feedback()?.mutationId ?? ''}
   `
@@ -21,7 +21,7 @@ export function useFeedbackDelivery(subscriptionId: Accessor<string>) {
     if (feedback()?.status !== 'rejected') return null;
     try {
       const value = cancellationFeedbackArgsSchema.safeParse(
-        JSON.parse(choice.rows()[0]?.args ?? 'null')
+        JSON.parse(rows()[0]?.args ?? 'null')
       );
       return value.success
         ? { reason: value.data.reason, comment: value.data.comment }
@@ -30,5 +30,12 @@ export function useFeedbackDelivery(subscriptionId: Accessor<string>) {
       return null;
     }
   });
-  return { status: () => feedback()?.status ?? null, rejectedAnswer };
+  const isLoading = () =>
+    feedback() === undefined ||
+    (feedback()?.status === 'rejected' && choiceLoading());
+  return {
+    status: () => feedback()?.status ?? null,
+    rejectedAnswer,
+    isLoading,
+  };
 }

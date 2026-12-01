@@ -13,6 +13,7 @@ CI duration and deployment throughput are correctness properties of this reposit
 | `nightly` | Verify Nightly, Verify Full | 15–30 min | 60 min | 45 min | 39 min |
 | `health` | Health | 5–30 min | | 40 min | 39 min |
 | `reporting` | CI Failure Issues, CI Watchdog, CI Budget Guard | | | 2 min | |
+| `scanning` | GitHub-managed CodeQL and Dependabot runs | 1–30 min | | 60 min | |
 | `infra` | Infra (apply and restore drill) | 1–10 min | | 30 min | |
 | `operations` | Populate (resumable data load) | | | 350 min | |
 
@@ -31,7 +32,7 @@ Duration is wall-clock from workflow creation to the final verdict. Queueing, pr
 | Watchdog | `ci-watchdog.yml` runs every five minutes, finds every queued, waiting or running run older than its ceiling, cancels it (`force-cancel` two minutes later) and writes a diagnosis naming the queue, job or step that consumed the time | A run that never reached a runner, a stalled runner, a hung job |
 | Static policy | [`workflow-budget-policy.ts`](../libs/tools-harness-ts/scripts/workflow-budget-policy.ts) fails the test suite for a workflow outside every stage, a job without a timeout or above its ceiling, a stop that differs from the budget file, a missing admission check, `continue-on-error` that could turn a failure into a pass, a skippable required check, a pull request workflow that does not cancel superseded runs, and a release job that serializes outside the declared section | Drift in any workflow |
 | Budget guard | Required check `budget:guard` (`ci-budget-guard.yml`) runs from the base branch and reads the pull request through the API only. It fails a pull request that loosens a budget, edits budget enforcement, removes a required check, or leaves a workflow outside the policy | An agent or person editing the budget, the tests or the workflow that enforces them |
-| Health | `ci-duration.py` reports p50, p95, p99 and maximum of successful runs beside failures, cancellations and incomplete runs, fails on any run over its ceiling and warns when p95 passes 80% of the ceiling | A trend toward a ceiling, before the ceiling |
+| Health | `ci-duration.ts` reports p50, p95, p99 and maximum of successful runs beside failures, cancellations and incomplete runs, fails on any run over its ceiling and warns when p95 passes 80% of the ceiling | A trend toward a ceiling, before the ceiling |
 
 A cancelled, timed-out, skipped or incomplete required check is never a pass: `verify:end` and `budget:guard` have no job-level `if` (a skipped required check counts as success on GitHub), Verify PR cancels only superseded runs, and the main ruleset requires both checks with no bypass actor.
 
@@ -72,6 +73,7 @@ The pipeline must sustain at least 500 successful production deployments a day w
 ## Limits of the platform
 
 - GitHub schedules cron on a best-effort basis; a five-minute watchdog can run late. Health also sweeps for overdue runs (`ci-watchdog-cli.ts --sweep`), as does every Release's index job, so a run is cancelled within about one Release or one cron cycle, whichever comes first. The in-job admission check, `timeout-minutes` and the closing step do not depend on any of it, and a cancelled or pending run cannot merge.
+- GitHub can leave a run it owns stuck in `queued` and answer every cancel with HTTP 409 (a CodeQL run has sat queued since 2026-11-21). The watchdog reports such a run on every pass without failing, and cancels it the moment GitHub allows.
 - Before its first job starts, a run executes no code of ours. A run waiting for a runner is only observable and cancellable from outside: that is the watchdog's job.
 - `pull_request_target` is allowed for exactly one workflow, the guard, which checks out the base branch only and never runs pull request code (`workflow-pinning.test.ts`). It is the only mechanism a pull request cannot edit; everything else a pull request can change is also covered by the guard's comparison.
 - A signature proves possession of the administrator's key, not intent: if an agent could use that key it could authorize. Keep the signing key off agent machines (a hardware key or a separate account).

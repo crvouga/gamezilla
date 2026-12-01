@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock filesystem process environment
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';

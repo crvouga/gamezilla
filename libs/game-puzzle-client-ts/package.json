@@ -33,6 +33,8 @@
     "@pkgs/collab-root-shared-ts": "workspace:*",
     "@pkgs/device-client-ts": "workspace:*",
     "@pkgs/feedback-shared-ts": "workspace:*",
+    "@pkgs/game-board-ui-client-ts": "workspace:*",
+    "@pkgs/game-ui-client-ts": "workspace:*",
     "@pkgs/http-client-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/logger-client-ts": "workspace:*",

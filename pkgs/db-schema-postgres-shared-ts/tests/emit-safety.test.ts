@@ -42,24 +42,29 @@ const operations: readonly ServerOperation[] = [
     kind: 'backfill',
     table: asSchemaIdent('notes'),
     column: asSchemaIdent('detail'),
-    expression: `coalesce("body", '')`,
+    expression: {
+      kind: 'call',
+      fn: 'coalesce',
+      args: [
+        { kind: 'column', name: 'body' },
+        { kind: 'text', value: "it's" },
+      ],
+    },
   },
   {
     kind: 'create_index',
     name: fingerprintForIndexDef(['notes', 'body'], false),
     table: asSchemaIdent('notes'),
     columns: [asSchemaIdent('body')],
-    unique: false,
   },
   {
-    kind: 'create_index',
+    kind: 'create_unique_index',
     name: fingerprintForIndexDef(['notes', 'detail'], true),
     table: asSchemaIdent('notes'),
     columns: [asSchemaIdent('detail')],
-    unique: true,
   },
   {
-    kind: 'drop_index',
+    kind: 'drop_invalid_index',
     name: fingerprintForIndexDef(['notes', 'legacy'], false),
   },
   {
@@ -96,7 +101,7 @@ describe('postgres server emit safety', () => {
 
   test('index DDL switches CONCURRENTLY with the form', () => {
     const create = operations.find((op) => op.kind === 'create_index');
-    const drop = operations.find((op) => op.kind === 'drop_index');
+    const drop = operations.find((op) => op.kind === 'drop_invalid_index');
     expect(create).toBeDefined();
     expect(drop).toBeDefined();
     if (create === undefined || drop === undefined) return;
@@ -111,5 +116,43 @@ describe('postgres server emit safety', () => {
     expect(emitServerOperation(drop, { concurrently: false }).sql).not.toMatch(
       /CONCURRENTLY/i
     );
+  });
+
+  test('a unique index is never built concurrently or idempotently', () => {
+    const unique = operations.find((op) => op.kind === 'create_unique_index');
+    if (unique === undefined) throw new Error('expected a unique index');
+    expect(emitServerOperation(unique).sql).toBe(
+      emitServerOperation(unique, { concurrently: false }).sql
+    );
+    expect(emitServerOperation(unique).sql).not.toMatch(
+      /CONCURRENTLY|IF NOT EXISTS/i
+    );
+  });
+
+  test('table and column DDL carries no IF NOT EXISTS that could mask drift', () => {
+    for (const op of operations) {
+      if (op.kind !== 'create_table' && op.kind !== 'add_column') continue;
+      expect(emitServerOperation(op).sql).not.toMatch(/IF NOT EXISTS/i);
+    }
+  });
+
+  test('a backfill prints from the closed expression, quoting text safely', () => {
+    const backfill = operations.find((op) => op.kind === 'backfill');
+    if (backfill === undefined) throw new Error('expected a backfill');
+    expect(emitServerOperation(backfill).sql).toContain(
+      `coalesce("body", 'it''s')`
+    );
+  });
+
+  test('a physical type outside the allowlist cannot reach DDL', () => {
+    expect(() =>
+      emitServerOperation({
+        kind: 'add_column',
+        table: asSchemaIdent('notes'),
+        column: asSchemaIdent('detail'),
+        type: 'text',
+        physicalPostgres: 'text); DROP TABLE notes; --',
+      })
+    ).toThrow('not allowlisted');
   });
 });

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem
 
 import { test } from 'bun:test';
 import { readFileSync } from 'node:fs';

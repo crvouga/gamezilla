@@ -1,19 +1,19 @@
 import { t } from '@lingui/core/macro';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import {
+  GAME_PLAYER_COMPACT_AVATAR_SIZE,
+  GamePlayerBar,
+} from '@pkgs/game-ui-client-ts/game-player-bar';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import {
+  type GameSeatLook,
+  GameSeatSwatch,
+} from '@pkgs/game-ui-client-ts/game-seat-swatch';
+import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
-import {
-  GAME_PLAYER_COMPACT_AVATAR_SIZE,
-  GamePlayerBar,
-} from '@pkgs/ui-root-client-ts/game-player-bar';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
-import {
-  type GameSeatLook,
-  GameSeatSwatch,
-} from '@pkgs/ui-root-client-ts/game-seat-swatch';
-import { FixedGameSession } from '@pkgs/ui-root-client-ts/game-session-layout';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
   ArrowLeftIcon,

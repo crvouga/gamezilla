@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok build
 
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { bootBrowserBugReports } from '@pkgs/feedback-client-ts/wall';

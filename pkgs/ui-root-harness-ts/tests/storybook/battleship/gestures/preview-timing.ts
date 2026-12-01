@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import type { Locator, TestInfo } from '@playwright/test';
 
 export async function observePreview(grid: Locator) {

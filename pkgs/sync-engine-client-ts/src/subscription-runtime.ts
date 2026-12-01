@@ -243,7 +243,8 @@ export class SubscriptionRuntime {
   }
 
   wakeAll(): void {
-    if (!this.running || !this.foregrounded) return;
+    if (!this.running || !this.foregrounded || !this.lifecycle.isOnline())
+      return;
     this.enqueue('all');
   }
 
@@ -257,7 +258,8 @@ export class SubscriptionRuntime {
   }
 
   wakeAllAndDrain(): Promise<void> {
-    if (!this.running || !this.foregrounded) return Promise.resolve();
+    if (!this.running || !this.foregrounded || !this.lifecycle.isOnline())
+      return Promise.resolve();
     this.enqueue('all');
     if (this.pending === null && !this.inFlight) return Promise.resolve();
     const after = this.sweepsDone + (this.inFlight ? 2 : 1);

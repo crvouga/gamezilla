@@ -1,4 +1,10 @@
-import { type Accessor, createMemo, createSignal, untrack } from 'solid-js';
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+  untrack,
+} from 'solid-js';
 import {
   type OpenedPlace,
   placeBehind,
@@ -14,17 +20,60 @@ export type ScreenPlaceNavigation<Place extends ScreenPlace> = {
   readonly home: () => void;
 };
 
+export type ScreenPlaceStore = {
+  readonly value: Accessor<string | undefined>;
+  readonly set: (value: string | undefined) => void;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function decodeOpened<Stage extends string, Place extends ScreenPlace>(
+  text: string | undefined
+): OpenedPlace<Stage, Place> | null {
+  if (text === undefined) return null;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isRecord(parsed) &&
+      typeof parsed['stage'] === 'string' &&
+      isRecord(parsed['place']) &&
+      typeof parsed['place']['screen'] === 'string'
+      ? (parsed as OpenedPlace<Stage, Place>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function useScreenPlace<Stage extends string, Place extends ScreenPlace>(
   places: ScreenPlaces<Stage, Place>,
-  stage: Accessor<Stage>
+  stage: Accessor<Stage>,
+  store?: ScreenPlaceStore
 ): ScreenPlaceNavigation<Place> {
   const current = createMemo(stage);
-  const [opened, setOpened] = createSignal<OpenedPlace<Stage, Place> | null>(
+  const [remembered, remember] = createSignal<OpenedPlace<Stage, Place> | null>(
     () => {
       current();
       return null;
     }
   );
+  const stored = createMemo(() => decodeOpened<Stage, Place>(store?.value()));
+  const opened = (): OpenedPlace<Stage, Place> | null =>
+    store === undefined ? remembered() : stored();
+  const setOpened = (next: OpenedPlace<Stage, Place> | null): void => {
+    if (store === undefined) remember(next);
+    else store.set(next === null ? undefined : JSON.stringify(next));
+  };
+  if (store !== undefined)
+    createEffect(current, (now, before) => {
+      if (
+        before !== undefined &&
+        before !== now &&
+        untrack(stored)?.stage === before
+      )
+        store.set(undefined);
+    });
   const place = createMemo(() => placeIn(places, current(), opened()));
   const standing = () => untrack(() => ({ stage: current(), place: place() }));
   return {

@@ -132,9 +132,7 @@ export async function restartServerImpl(
   const queryRegistry = opts?.queryRegistry ?? k.domain.queryRegistry;
 
   if (existingDb !== undefined && opts?.localSchema !== undefined) {
-    await reconcileSqliteSchema(existingDb, opts.localSchema.domainSchema, {
-      ownership: 'declared-only',
-    });
+    await reconcileSqliteSchema(existingDb, opts.localSchema.domainSchema);
     (k as { domain: BootedHarnessKernel['domain'] }).domain = {
       ...k.domain,
       localSchema,

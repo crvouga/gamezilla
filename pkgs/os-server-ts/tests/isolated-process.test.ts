@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { expect, test } from 'bun:test';
 import { createIsolatedProcess } from '@pkgs/os-server-ts/wall-isolated-process';
 

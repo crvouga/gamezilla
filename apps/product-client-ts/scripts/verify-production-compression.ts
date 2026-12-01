@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok network process environment
 import { webOrigin } from '@libs/product-identity-shared-ts/brand-hosts';
 
 const DEFAULT_ORIGIN = webOrigin();

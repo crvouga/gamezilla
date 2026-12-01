@@ -1,4 +1,5 @@
 import type { DialectCaps } from './dialect-caps';
+import { fingerprintForIndexDef } from './index-fingerprint';
 import { normalizePgPhysical, PG_TYPE_SQL, sqlitePhysicalOf } from './type-map';
 import type {
   ColumnType,
@@ -15,12 +16,7 @@ import {
   MANAGED_IMPLICIT_COLUMNS,
 } from './types';
 
-export type DeltaKind =
-  | 'additive'
-  | 'expand'
-  | 'contract_client'
-  | 'forbidden'
-  | 'repair';
+export type DeltaKind = 'additive' | 'expand' | 'forbidden' | 'repair';
 
 export type ClassifiedColumnDelta = {
   readonly table: string;
@@ -157,47 +153,47 @@ function classifyRetiredColumn(args: {
   tableName: string;
   col: IntrospectedColumn;
   retired: RetiredColumn;
-  caps: DialectCaps;
   mode: 'postgres' | 'sqlite';
   out: MutableClassified;
 }): void {
-  const { tableName, col, retired, caps, mode, out } = args;
+  const { tableName, col, retired, mode, out } = args;
   out.retiredExtras.push({ table: tableName, column: col.name });
   const declared: DeclaredColumn = { type: retired.type };
   if (!logicalTypeMatch(retired.type, col.physical, mode, declared)) {
-    if (isLosslessIntegerWiden(declared, col.physical, mode)) {
+    if (!isLosslessIntegerWiden(declared, col.physical, mode)) {
+      const wanted = expectedPhysicalOf(retired.type, mode, declared);
+      out.drift.push({
+        path: `${tableName}.${col.name}`,
+        message: `retired column changed shape: expected '${retired.type}' (${wanted}), found '${String(col.type)}' (${col.physical}) — old clients still read it`,
+      });
       out.columnDeltas.push({
         table: tableName,
         column: col.name,
-        kind: 'repair',
-        reason: 'widen integer',
-        declared,
+        kind: 'forbidden',
+        reason: 'retired column shape changed',
         existing: col,
       });
       return;
     }
-    const wanted = expectedPhysicalOf(retired.type, mode, declared);
-    out.drift.push({
-      path: `${tableName}.${col.name}`,
-      message: `retired column changed shape: expected '${retired.type}' (${wanted}), found '${String(col.type)}' (${col.physical}) — old clients still read it`,
-    });
     out.columnDeltas.push({
       table: tableName,
       column: col.name,
-      kind: 'forbidden',
-      reason: 'retired column shape changed',
+      kind: 'repair',
+      reason: 'widen integer',
+      declared,
       existing: col,
     });
-    return;
   }
-  if (!caps.dropRetired) return;
-  out.columnDeltas.push({
-    table: tableName,
-    column: col.name,
-    kind: 'contract_client',
-    reason: 'retired column may be dropped on the client',
-    existing: col,
-  });
+  if (mode === 'postgres' && !col.nullable && !col.isPrimaryKey) {
+    out.columnDeltas.push({
+      table: tableName,
+      column: col.name,
+      kind: 'repair',
+      reason: 'drop not null',
+      declared,
+      existing: col,
+    });
+  }
 }
 
 function classifyExtraColumn(args: {
@@ -211,10 +207,10 @@ function classifyExtraColumn(args: {
   const { tableName, col, declared, caps, mode, out } = args;
   const retired = retiredColumnsForTable(declared, tableName).get(col.name);
   if (retired !== undefined) {
-    classifyRetiredColumn({ tableName, col, retired, caps, mode, out });
+    classifyRetiredColumn({ tableName, col, retired, mode, out });
     return;
   }
-  if (caps.dropRetired) {
+  if (caps.undeclaredColumns === 'preserve') {
     out.preservedExtras.push({ table: tableName, column: col.name });
     return;
   }
@@ -392,4 +388,24 @@ export function classifyDelta(args: {
     classifyMissingColumns({ tableName, existing, desired, out });
   }
   return out;
+}
+
+export function uniqueIndexDrift(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog
+): DriftError[] {
+  const drift: DriftError[] = [];
+  for (const def of declared.uniqueIndexes) {
+    if (!catalog.tables.has(def[0])) continue;
+    const name = fingerprintForIndexDef(def, true);
+    if (catalog.indexes.some((ix) => ix.name === name && ix.invalid !== true)) {
+      continue;
+    }
+    drift.push({
+      path: `${def[0]}.${def.slice(1).join(',')}`,
+      message:
+        'unique index is missing or invalid on an existing table — uniqueness can only be introduced with the table, because existing rows and older application versions may violate it',
+    });
+  }
+  return drift;
 }

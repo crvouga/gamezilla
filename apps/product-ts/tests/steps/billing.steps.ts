@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { expect } from 'bun:test';
 import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
 import { SECRETS } from '@libs/secrets-server-ts/registry';

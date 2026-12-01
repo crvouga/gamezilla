@@ -1,0 +1,5 @@
+name = "syncproofs"
+defaultTargets = ["syncproofs"]
+
+[[lean_lib]]
+name = "syncproofs"

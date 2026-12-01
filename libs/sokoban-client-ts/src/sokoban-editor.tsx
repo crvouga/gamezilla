@@ -5,16 +5,16 @@ import {
   sameCell,
   squareName,
 } from '@libs/sokoban-shared-ts/sokoban-types';
-import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   CellGridBoard,
   type CellGridCell,
-} from '@pkgs/ui-root-client-ts/cell-grid-board';
+} from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import {
   CellGridPalette,
   type CellGridPaletteItem,
-} from '@pkgs/ui-root-client-ts/cell-grid-palette';
+} from '@pkgs/game-board-ui-client-ts/cell-grid-palette';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
