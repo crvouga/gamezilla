@@ -53,12 +53,21 @@ describe('GameSessionLayout fixed stage', () => {
     ).toEqual(['stage', 'controls']);
   });
 
-  test('the status band and the line of moves are there before anything fills them', () => {
+  test('the line of moves is there before anything fills it, and the status band only once there is a status', () => {
     renderUi(stage());
     expect(
       document.querySelector('[data-component="GameStageStatus"]')
-    ).not.toBeNull();
+    ).toBeNull();
     expect(mustQuery('[data-game-slot="history"]')).toBeTruthy();
+  });
+
+  test('a status gives the stage its band', () => {
+    renderUi(stage({ status: <p data-testid="status">{'Your move'}</p> }));
+    expect(
+      mustQuery('[data-component="GameStageStatus"]').contains(
+        screen.getByTestId('status')
+      )
+    ).toBe(true);
   });
 
   test('the outcome is a dialog with the commands in it, and the bar keeps its height', () => {

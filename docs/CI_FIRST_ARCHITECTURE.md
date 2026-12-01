@@ -109,7 +109,8 @@ complete verification, under a second, cached) fails on:
 - an installed package over 20 MB that is not listed with a reason.
 
 Every failure says what to do. The policy file is the justification record; adding to it is
-the explicit approval. The existing `language-boundaries`, `package-names`,
+the explicit approval. The one-tool-per-responsibility rule and its measurements are in
+[`TOOLCHAIN.md`](TOOLCHAIN.md); this gate covers languages, services and package weight. The existing `language-boundaries`, `package-names`,
 `cache-hygiene` and `deps:cycles` gates cover package boundaries, hubs and cycles.
 
 ## Decisions

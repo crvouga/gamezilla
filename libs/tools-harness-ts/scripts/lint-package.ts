@@ -39,6 +39,11 @@ import {
 } from './task-runner-policy';
 import { tcProject, tcScopeViolations } from './tc-scope';
 import { testScriptViolations } from './test-scripts';
+import {
+  packageToolchainViolations,
+  rootToolchainViolations,
+  type ToolchainManifest,
+} from './toolchain-policy';
 import { readTurboTasks } from './turbo-config';
 import { unsettledQueryViolations } from './unsettled-queries';
 import { unusedWorkspaceDependencies } from './unused-dependencies';
@@ -307,11 +312,35 @@ function unusedDependenciesOk(
   );
 }
 
+function toolchainOk(
+  pkg: string,
+  files: readonly string[] | null,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'toolchain policy — one canonical tool per responsibility (libs/tools-harness-ts/scripts/toolchain-policy.ts)',
+    packageToolchainViolations({
+      manifest: readJson<ToolchainManifest>(`${pkg}/package.json`),
+      paths: files ?? [],
+      sources: sources.map((source) => ({
+        path: `${pkg}/${source.path}`,
+        text: source.text,
+      })),
+    })
+  );
+}
+
 async function lintPackage(pkg: string): Promise<boolean> {
   const files = listFiles(['--', pkg]);
-  const language = readJson<{ language?: string }>(
-    `${pkg}/package.json`
-  ).language;
+  const manifest = readJson<{
+    language?: string;
+    scripts?: Record<string, string>;
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+    specDomains?: readonly string[];
+  }>(`${pkg}/package.json`);
+  const language = manifest.language;
   const tools = externalTools(pkg, language, files ?? []);
   const pkgFiles = (files ?? []).map((path) => path.slice(pkg.length + 1));
   const read = (path: string) => ({
@@ -323,12 +352,6 @@ async function lintPackage(pkg: string): Promise<boolean> {
     .map(read);
   const sources = modules.filter(({ path }) => /\.tsx?$/.test(path));
   const stylesheets = pkgFiles.filter((path) => /\.css$/.test(path)).map(read);
-  const manifest = readJson<{
-    scripts?: Record<string, string>;
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-    specDomains?: readonly string[];
-  }>(`${pkg}/package.json`);
   const scripts = manifest.scripts ?? {};
   const project = tcProject(scripts['tc']);
   const results = [
@@ -343,6 +366,7 @@ async function lintPackage(pkg: string): Promise<boolean> {
     ),
     unsettledQueriesOk(pkg, sources),
     unusedDependenciesOk(pkg, language, files === null ? null : pkgFiles),
+    toolchainOk(pkg, files, sources),
     clean(
       pkg,
       "every TypeScript file is type-checked by the package's `tc`",
@@ -387,6 +411,32 @@ async function lintPackage(pkg: string): Promise<boolean> {
 const TASK_RUNNER_RULE =
   'Turborepo is the only task runner (libs/tools-harness-ts/scripts/task-runner-policy.ts)';
 
+const COMMAND_FILE =
+  /^(\.github\/(workflows|actions)\/.+\.ya?ml|mise-tasks\/[^/]+|libs\/tools-harness-ts\/workspace\/[^/]+\.sh)$/;
+
+function rootToolchainOk(files: readonly string[]): boolean {
+  const mise = Bun.TOML.parse(
+    readFileSync(join(REPO_ROOT, 'mise.toml'), 'utf8')
+  ) as {
+    tools?: Record<string, unknown>;
+  };
+  const text = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
+  return clean(
+    '(root)',
+    'toolchain policy — one canonical tool per responsibility (libs/tools-harness-ts/scripts/toolchain-policy.ts)',
+    rootToolchainViolations({
+      manifest: readJson<ToolchainManifest>('package.json'),
+      miseTools: mise.tools ?? {},
+      biomeSchema: readJson<{ $schema?: string }>('biome.json').$schema ?? '',
+      turboSchema: readJson<{ $schema?: string }>('turbo.json').$schema ?? '',
+      paths: files,
+      commandFiles: files
+        .filter((path) => COMMAND_FILE.test(path))
+        .map((path) => ({ path, text: text(path) })),
+    })
+  );
+}
+
 function lintRoot(): Promise<boolean> {
   const all = listFiles([]);
   if (all === null) return Promise.resolve(false);
@@ -398,6 +448,7 @@ function lintRoot(): Promise<boolean> {
   const rules = [
     namingOk(files),
     wordsOk('(root)', files),
+    rootToolchainOk(files),
     clean('(root)', TASK_RUNNER_RULE, [
       ...rootScriptViolations({ scripts, tasks }),
       ...taskCachingViolations(tasks),
