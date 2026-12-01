@@ -5,11 +5,11 @@ import { ModerationProvider } from '@libs/moderation-client-ts/moderation-contex
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { ProfileScreenView } from '@libs/profile-client-ts/profile-screen-view';
 import {
+  STORY_IDENTITY,
   StoryFriendsActions,
   StoryFriendsCount,
   StoryFriendsPlaying,
   StoryFriendsStats,
-  STORY_IDENTITY,
 } from '@libs/profile-client-ts/profile-story.example';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
