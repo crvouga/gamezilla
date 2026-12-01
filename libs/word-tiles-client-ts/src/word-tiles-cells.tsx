@@ -13,11 +13,11 @@ import {
   tileSymbol,
 } from '@libs/word-tiles-shared-ts/word-tiles-tiles';
 import { t } from '@lingui/core/macro';
-import type { TileRackTile } from '@pkgs/ui-root-client-ts/tile-rack';
+import type { TileRackTile } from '@pkgs/game-board-ui-client-ts/tile-rack';
 import type {
   WordTileBoardCell,
   WordTileSquare,
-} from '@pkgs/ui-root-client-ts/word-tile-board';
+} from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import type { Candidate } from './word-tiles-candidate';
 
 export const COLUMN_LABELS = 'abcdefghijklmno'.split('');

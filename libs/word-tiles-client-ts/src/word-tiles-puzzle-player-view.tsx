@@ -13,11 +13,11 @@ import {
   type WordTilesPuzzle,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
 import { t } from '@lingui/core/macro';
+import { TileRack } from '@pkgs/game-board-ui-client-ts/tile-rack';
+import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
+import { WordTileWorkspace } from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { TileRack } from '@pkgs/ui-root-client-ts/tile-rack';
-import { WordTileBoard } from '@pkgs/ui-root-client-ts/word-tile-board';
-import { WordTileWorkspace } from '@pkgs/ui-root-client-ts/word-tile-workbench';
 import type { JSX } from '@solidjs/web';
 import {
   createEffect,

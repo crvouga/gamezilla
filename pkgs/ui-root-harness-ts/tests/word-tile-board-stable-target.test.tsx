@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
-import { WordTileBoard } from '@pkgs/ui-root-client-ts/word-tile-board';
+import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { fireEvent } from '@solidjs/testing-library';
 
 // regression: word-tiles-focus-moves-pointer-target

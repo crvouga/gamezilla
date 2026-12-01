@@ -1,0 +1,4 @@
+{
+  "summary": "Refreshing the page while a puzzle pack (Garden plots) was open returned to the Play puzzles list, because the puzzle screens' navigation lived in component memory. The opened pack, puzzle, draft or attempt and the place within it are now part of the navigation state kept in the address, so a refresh opens the same screen.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/content-trail-kept.test.ts"
+}

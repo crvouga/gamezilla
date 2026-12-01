@@ -15,6 +15,7 @@ results for identical inputs.
 | Affected unit tests | Run short source-only unit tests of the change. Overflow runs in Nightly. |
 | `verify:secrets` | A credential that reaches `main` has leaked. |
 | `verify:actionlint` | A workflow that does not parse cannot run Release, so nothing would report it. |
+| `ci:technology-footprint` | A new language, package manager, service or heavy package costs every later install and verification; it is cheapest to refuse before merge (cached, under a second). |
 | Changed source files | The [source comment check](../libs/tools-harness-ts/scripts/verify-source-comments.ts) and [configuration check](../libs/tools-harness-ts/scripts/config-comments.ts) enforce the repository’s comment policy before the affected package checks run. |
 
 Compliance gap: a pull request that breaks a check it skips can merge green and
@@ -172,8 +173,8 @@ The report checks the number of GitHub jobs, accounts for failures, and writes
 the observed timing and utilization percentiles under `.cache/pr-load-reports/`.
 
 ```sh
-python3 libs/tools-harness-ts/scripts/pr-load-report.py dispatch 10 --base origin/main
-python3 libs/tools-harness-ts/scripts/pr-load-report.py report RUN_ID 10
+bun libs/tools-harness-ts/scripts/pr-load-report.ts dispatch 10 --base origin/main
+bun libs/tools-harness-ts/scripts/pr-load-report.ts report RUN_ID 10
 ```
 
 For a load sweep, submit separate batches of 1, 10, 25, 50 and 100 distinct revisions.

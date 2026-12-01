@@ -1,8 +1,8 @@
 import { isShipId, SHIPS } from '@libs/battleship-shared-ts/battleship-board';
 import { t } from '@lingui/core/macro';
 import { BattleshipNavigableGrid } from '@pkgs/battleship-board-client-ts/navigable-grid';
-import { BattleshipPlacementLayout } from '@pkgs/ui-root-client-ts/battleship-placement-layout';
-import { BattleshipRegionOverview } from '@pkgs/ui-root-client-ts/battleship-target-layout';
+import { BattleshipPlacementLayout } from '@pkgs/game-board-ui-client-ts/battleship-placement-layout';
+import { BattleshipRegionOverview } from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { Stack, StackVertical } from '@pkgs/ui-root-client-ts/stack';

@@ -1,5 +1,5 @@
+import type { SpacePerson as SpaceShellPerson } from '@pkgs/space-ui-client-ts/space-types';
 import { avatarInitials } from '@pkgs/ui-root-client-ts/avatar';
-import type { SpacePerson as SpaceShellPerson } from '@pkgs/ui-root-client-ts/space-types';
 
 export type SpaceScreenFace = {
   readonly id: string;

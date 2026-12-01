@@ -20,6 +20,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
 import {
   useLocalSearchParams,
+  useNavigationState,
   useRouter,
 } from '@pkgs/ui-root-client-ts/app-router';
 import { FadeSwitch } from '@pkgs/ui-root-client-ts/fade-switch';
@@ -39,7 +40,11 @@ function GameChoices(props: {
   onBackToGames: () => void;
 }): JSX.Element {
   const { t } = useLingui();
-  const nav = useScreenPlace(GAME_MENU_PLACES, () => 'open' as const);
+  const nav = useScreenPlace(
+    GAME_MENU_PLACES,
+    () => 'open' as const,
+    useNavigationState('game-menu-place')
+  );
   const choices = createMemo(() =>
     gameChoices(props.game, props.offers).map((choice) => {
       const Title = choice.title;

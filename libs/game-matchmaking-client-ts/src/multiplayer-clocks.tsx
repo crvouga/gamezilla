@@ -11,8 +11,8 @@ import {
 import { isDailyTimeControl } from '@libs/game-matchmaking-shared-ts/time-control';
 import { t } from '@lingui/core/macro';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
+import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
-import { GameClock } from '@pkgs/ui-root-client-ts/game-clock';
 import type { JSX } from '@solidjs/web';
 import {
   clockLabel,

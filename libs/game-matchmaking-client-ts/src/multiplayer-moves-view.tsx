@@ -1,13 +1,13 @@
 import { t } from '@lingui/core/macro';
+import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
+import {
+  FixedGameSession,
+  StageDetails,
+} from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ArrowKeyGroup } from '@pkgs/ui-root-client-ts/arrow-key-group';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { CopyToClipboardField } from '@pkgs/ui-root-client-ts/copy-to-clipboard-field';
-import { GameActions } from '@pkgs/ui-root-client-ts/game-section';
-import {
-  FixedGameSession,
-  StageDetails,
-} from '@pkgs/ui-root-client-ts/game-session-layout';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,

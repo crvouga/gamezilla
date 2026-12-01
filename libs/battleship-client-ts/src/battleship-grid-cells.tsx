@@ -11,7 +11,7 @@ import {
 import { sunkShipCells } from '@libs/battleship-shared-ts/battleship-intel';
 import type { Shot } from '@libs/battleship-shared-ts/battleship-position';
 import { t } from '@lingui/core/macro';
-import type { CellGridCell } from '@pkgs/ui-root-client-ts/cell-grid-board';
+import type { CellGridCell } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import { type Accessor, createMemo } from 'solid-js';
 import { GLYPHS, shipName } from './battleship-copy';
 

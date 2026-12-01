@@ -12,14 +12,14 @@ import type {
   SokobanBoard,
   SokobanPosition,
 } from '@libs/sokoban-shared-ts/sokoban-types';
-import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   DirectionPad,
   PadPlayfield,
-} from '@pkgs/ui-root-client-ts/direction-pad';
+} from '@pkgs/game-board-ui-client-ts/direction-pad';
+import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
+import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { TileBoard } from '@pkgs/ui-root-client-ts/tile-board';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
 import { createSokobanSteering } from './create-sokoban-steering';

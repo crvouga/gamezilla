@@ -1,13 +1,13 @@
 import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
+import { PuzzleGrid } from '@pkgs/game-board-ui-client-ts/puzzle-grid';
+import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { PlusIcon, RedoIcon, UndoIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { PuzzleGrid } from '@pkgs/ui-root-client-ts/puzzle-grid';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { TileBoard } from '@pkgs/ui-root-client-ts/tile-board';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import {
