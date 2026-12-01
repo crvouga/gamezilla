@@ -1,0 +1,224 @@
+{
+  "requiredChecks": {
+    "verify:end": "verify-pr.yml",
+    "budget:guard": "ci-budget-guard.yml"
+  },
+  "mandatedMaxSeconds": {
+    "pr": 120,
+    "release": 300,
+    "nightly": 3600
+  },
+  "stages": {
+    "pr": {
+      "targetSeconds": {
+        "min": 30,
+        "max": 60
+      },
+      "ceilingSeconds": 120,
+      "stopSeconds": 110,
+      "cancelOnBreach": true,
+      "workflows": [
+        {
+          "file": "verify-pr.yml"
+        }
+      ]
+    },
+    "release": {
+      "targetSeconds": {
+        "min": 120,
+        "max": 180
+      },
+      "ceilingSeconds": 300,
+      "stopSeconds": 290,
+      "cancelOnBreach": true,
+      "minimumRemainingSeconds": {
+        "release-build": {
+          "beforeSetup": 150,
+          "beforeProduction": 100
+        },
+        "release-indexes": {
+          "beforeSetup": 100,
+          "beforeProduction": 40
+        },
+        "release-promote": {
+          "beforeSetup": 45,
+          "beforeProduction": 30
+        },
+        "release-promote-migration": {
+          "beforeSetup": 150,
+          "beforeProduction": 100
+        },
+        "release-data": {
+          "beforeSetup": 100,
+          "beforeProduction": 40
+        }
+      },
+      "workflows": [
+        {
+          "file": "deploy.yml",
+          "titles": ["Release · push", "Release · manual"],
+          "jobs": [
+            "release-build",
+            "release-data",
+            "release-indexes",
+            "release-promote",
+            "release-promote-migration"
+          ]
+        }
+      ],
+      "recoveryJobs": ["Recover production"]
+    },
+    "recovery": {
+      "targetSeconds": {
+        "min": 5,
+        "max": 60
+      },
+      "ceilingSeconds": 180,
+      "cancelOnBreach": true,
+      "workflows": [
+        {
+          "file": "deploy.yml",
+          "titles": ["Release · push", "Release · manual"],
+          "jobs": ["release-recover"]
+        }
+      ]
+    },
+    "rollback": {
+      "targetSeconds": {
+        "min": 30,
+        "max": 90
+      },
+      "ceilingSeconds": 180,
+      "cancelOnBreach": true,
+      "workflows": [
+        {
+          "file": "deploy.yml",
+          "titles": ["Release · rollback"],
+          "jobs": ["deploy-rollback"]
+        }
+      ]
+    },
+    "nightly": {
+      "targetSeconds": {
+        "min": 900,
+        "max": 1800
+      },
+      "ceilingSeconds": 2700,
+      "stopSeconds": 2340,
+      "cancelOnBreach": true,
+      "workflows": [
+        {
+          "file": "verify-nightly.yml"
+        },
+        {
+          "file": "verify-full.yml",
+          "reusable": true
+        }
+      ]
+    },
+    "health": {
+      "targetSeconds": {
+        "min": 300,
+        "max": 1800
+      },
+      "ceilingSeconds": 2400,
+      "stopSeconds": 2340,
+      "cancelOnBreach": true,
+      "workflows": [
+        {
+          "file": "health.yml"
+        }
+      ]
+    },
+    "reporting": {
+      "targetSeconds": {
+        "min": 5,
+        "max": 60
+      },
+      "ceilingSeconds": 120,
+      "cancelOnBreach": true,
+      "workflows": [
+        {
+          "file": "ci-failure-issues.yml"
+        },
+        {
+          "file": "ci-watchdog.yml"
+        },
+        {
+          "file": "ci-budget-guard.yml"
+        }
+      ]
+    },
+    "infra": {
+      "targetSeconds": {
+        "min": 60,
+        "max": 600
+      },
+      "ceilingSeconds": 1800,
+      "cancelOnBreach": true,
+      "forceCancel": false,
+      "workflows": [
+        {
+          "file": "infra.yml"
+        }
+      ]
+    },
+    "operations": {
+      "targetSeconds": {
+        "min": 60,
+        "max": 1800
+      },
+      "ceilingSeconds": 21000,
+      "cancelOnBreach": true,
+      "workflows": [
+        {
+          "file": "populate.yml"
+        }
+      ]
+    },
+    "scanning": {
+      "targetSeconds": {
+        "min": 60,
+        "max": 1800
+      },
+      "ceilingSeconds": 3600,
+      "cancelOnBreach": true,
+      "workflows": [
+        {
+          "file": "codeql",
+          "platform": true
+        },
+        {
+          "file": "dependabot-updates",
+          "platform": true
+        }
+      ]
+    }
+  },
+  "throughput": {
+    "requiredDeploymentsPerDay": 500,
+    "burstDeploymentsPerHour": 60,
+    "maxUtilization": 0.5,
+    "maxQueueWaitSeconds": 120,
+    "rollbackSeconds": 30,
+    "serializedJobs": {
+      "release-promote": {
+        "concurrencyGroup": "deploy-promote",
+        "budgetSeconds": 45
+      },
+      "release-promote-migration": {
+        "concurrencyGroup": "deploy-promote",
+        "budgetSeconds": 240,
+        "exceptional": true
+      },
+      "release-indexes": {
+        "concurrencyGroup": "release-indexes",
+        "budgetSeconds": 75
+      },
+      "release-data": {
+        "concurrencyGroup": "release-data",
+        "budgetSeconds": 80
+      }
+    }
+  }
+}

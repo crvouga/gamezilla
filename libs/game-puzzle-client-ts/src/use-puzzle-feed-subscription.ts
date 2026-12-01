@@ -29,7 +29,7 @@ export function usePuzzleFeedSubscription(
   const sync = useSyncEngineInstance();
   const { namespace } = usePuzzleGame();
   const scope = namespace === '' ? {} : { namespace };
-  const rating = useEffectivePuzzleRatingFor(config);
+  const { rating, isLoading } = useEffectivePuzzleRatingFor(config);
   const ranges = createMemo(() => puzzlePoolRangesForRating(rating()), {
     equals: (a, b) => rangesKey(a) === rangesKey(b),
   });
@@ -40,8 +40,10 @@ export function usePuzzleFeedSubscription(
     return false;
   });
   createEffect(
-    () => ({ bands: ranges(), nearest: nearestRating() }),
-    ({ bands, nearest }) => {
+    () => (isLoading() ? null : { bands: ranges(), nearest: nearestRating() }),
+    (settled) => {
+      if (settled === null) return;
+      const { bands, nearest } = settled;
       const handle = sync.subscribeQueries([
         ...bands.map((range) => ({
           name: POOL_QUERY_NAME,

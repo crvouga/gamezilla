@@ -39,7 +39,6 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
-    "esbuild": "catalog:",
     "fast-check": "catalog:",
     "typescript": "catalog:"
   },

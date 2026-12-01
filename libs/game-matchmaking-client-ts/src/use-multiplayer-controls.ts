@@ -94,7 +94,7 @@ function useMoves(
 
 function useUnfinishedGamesGate(data: MultiplayerData) {
   const gameSessions = useSpaceRoomSelector(GameSessionsAttr.from);
-  const unfinished = useUnfinishedGame();
+  const { game: unfinished, isLoading } = useUnfinishedGame();
   const unfinishedDecision = useUnfinishedGamesDecision(() => ({
     multiplayer:
       data.game()?.outcome === 'ongoing' || unfinished()?.kind === 'matched'
@@ -108,6 +108,7 @@ function useUnfinishedGamesGate(data: MultiplayerData) {
   }));
   return {
     decision: unfinishedDecision,
+    isLoading,
     returnInstead: (): UnfinishedGame | null =>
       unfinishedGamesOffer(unfinishedDecision()) === 'seek an opponent'
         ? null
@@ -139,6 +140,7 @@ export function useMultiplayerControls(data: MultiplayerData) {
     (mutation: Mutation<{ gameId: string; requestId: string }>) => () =>
       run(mutation, { gameId: data.game()?.id ?? 'no-game' });
   const begin = async (timeControl?: string) => {
+    if (unfinished.isLoading() || allowance.isLoading()) return;
     const decision = [
       beginDecision(),
       unfinishedDecision(),
@@ -166,6 +168,7 @@ export function useMultiplayerControls(data: MultiplayerData) {
     ...useMoves(data, run),
     returnInstead: unfinished.returnInstead,
     matchedGamesLeft: allowance.left,
+    loading: () => unfinished.isLoading() || allowance.isLoading(),
     begin,
     stop,
     chooseSetup: (setup: string) =>

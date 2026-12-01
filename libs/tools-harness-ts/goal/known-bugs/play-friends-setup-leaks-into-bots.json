@@ -1,0 +1,4 @@
+{
+  "summary": "Leaving a Play Friends table being set up left it in the space, so opening Play Bots next showed the friend table's setup instead of the bot game's own entry.",
+  "regressionTest": "libs/games-harness-ts/tests/game-session-recovery.test.ts"
+}

@@ -10,7 +10,6 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
-import * as esbuild from 'esbuild';
 import type { Plugin } from 'vite';
 
 const WORKER_BUNDLES = [
@@ -92,17 +91,17 @@ export async function buildSqlWorkers(
   }
 
   await Promise.all(
-    WORKER_BUNDLES.map((bundle) =>
-      esbuild.build({
-        entryPoints: [join(src, bundle.entry)],
-        outfile: join(outDir, bundle.out),
-        bundle: true,
-        platform: 'browser',
-        target: ['es2022'],
+    WORKER_BUNDLES.map(async (bundle) => {
+      const result = await Bun.build({
+        entrypoints: [join(src, bundle.entry)],
+        outdir: outDir,
+        naming: bundle.out,
+        target: 'browser',
         format: 'esm',
-        logLevel: 'silent',
-      })
-    )
+      });
+      if (!result.success)
+        throw new AggregateError(result.logs, `${bundle.entry} bundle failed`);
+    })
   );
 
   for (const copy of WORKER_COPIES) {

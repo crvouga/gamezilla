@@ -39,9 +39,14 @@ function Bar(): JSX.Element {
 function Opened(props: {
   readonly current: GameSession | null;
   readonly other: boolean;
+  readonly elsewhere?: GameSession | null;
 }): JSX.Element {
   const other = useOtherGame(
-    { current: () => props.current, otherGame: () => props.other },
+    {
+      current: () => props.current,
+      otherGame: () => props.other,
+      elsewhere: () => props.elsewhere ?? null,
+    },
     () => (props.current === null ? undefined : 'Connect Four')
   );
   return (
@@ -77,6 +82,7 @@ function mount(first: GameSession | null, other: boolean) {
   };
 }
 
+// regression: game-session-named-by-opened-game
 test('a game of another game names the bar and says why until it ends', () => {
   const view = mount(session('one', 'configuring'), true);
   expect(view.bar()).toBe('Connect Four');
@@ -124,12 +130,38 @@ test('the reason has a place on the lobby of either kind of game, with the Cance
   }
 });
 
+test('the reason has a place on the entry of either kind of game, before any game', () => {
+  for (const mode of ['vs-human', 'vs-bot'] as const) {
+    mountFrame(
+      () =>
+        frameProps({
+          phase: 'none',
+          place: { screen: 'home' },
+          status: null,
+          viewerSide: null,
+          play: FRAME_NO_PLAY,
+          record: null,
+          canCreate: true,
+          otherGame: <output data-testid="why" />,
+        }),
+      390,
+      mode
+    );
+    expect(screen.queryByTestId('why')).not.toBeNull();
+    cleanup();
+  }
+});
+
 function mountPlayed(
   mode: 'vs-human' | 'vs-bot',
   place: GameSessionPlace
 ): void {
   const other = useOtherGame(
-    { current: () => session('one', 'active'), otherGame: () => true },
+    {
+      current: () => session('one', 'active'),
+      otherGame: () => true,
+      elsewhere: () => null,
+    },
     () => 'Connect Four'
   );
   mountFrame(
@@ -166,4 +198,37 @@ test('while the game is played the reason never lies over the board: it waits in
     expect(notice?.querySelectorAll('button')).toHaveLength(1);
     cleanup();
   }
+});
+
+function mountElsewhere(elsewhere: GameSession | null) {
+  const time = createHarnessClock();
+  renderWithI18n(() => (
+    <ClockProvider clock={time.clock} timers={time.timers}>
+      <ThemeProvider>
+        <SpacesNavProvider>
+          <GameChoicesName name="Chess">
+            <Opened current={null} other={false} elsewhere={elsewhere} />
+          </GameChoicesName>
+        </SpacesNavProvider>
+      </ThemeProvider>
+    </ClockProvider>
+  ));
+  return () => screen.queryByTestId('game-session-elsewhere')?.textContent;
+}
+
+test('a table of the other kind that is still being set up is named, not shown, on this kind of game', () => {
+  const friends = {
+    ...session('one', 'configuring'),
+    mode: 'vs-human' as const,
+  };
+  const bots = { ...session('two', 'configuring'), mode: 'vs-bot' as const };
+  expect(mountElsewhere(friends)()).toBe(
+    'A table for playing a friend is still being set up in this space. It has to be finished or cancelled before a bot game can start.'
+  );
+  cleanup();
+  expect(mountElsewhere(bots)()).toBe(
+    'A bot game is still being set up in this space. It has to be finished or cancelled before a table for friends can open.'
+  );
+  cleanup();
+  expect(mountElsewhere(null)()).toBeUndefined();
 });

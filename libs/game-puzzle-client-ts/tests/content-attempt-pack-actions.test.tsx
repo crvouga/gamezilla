@@ -1,15 +1,15 @@
 import { afterEach, expect, test } from 'bun:test';
 import { PuzzlePackStageScreenView } from '@libs/game-puzzle-client-ts/puzzle-pack-stage-screen-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
+import { StageProviders } from './puzzle-stage-providers';
 
 afterEach(cleanup);
 
 test("a solved pack puzzle's way on sits in its pack card, not the command row", () => {
   const view = (place: 'attempt' | 'progress') =>
     renderWithI18n(() => (
-      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+      <StageProviders width={390}>
         <PuzzlePackStageScreenView
           status="ready"
           place={{ screen: place }}
@@ -35,7 +35,7 @@ test("a solved pack puzzle's way on sits in its pack card, not the command row",
           onRetryChange={() => undefined}
           onReturnToLibrary={() => undefined}
         />
-      </ThemeProvider>
+      </StageProviders>
     ));
   view('progress');
   const panel = screen.getByTestId('puzzle-attempt-panel');
@@ -47,4 +47,7 @@ test("a solved pack puzzle's way on sits in its pack card, not the command row",
     .getByTestId('controls')
     .closest('[data-component="GameActions"]');
   expect(row?.textContent).toBe('Undo Redo RestartSolved: what next');
+  expect(screen.getByTestId('puzzle-solved-title').textContent).toBe(
+    'Puzzle solved!'
+  );
 });

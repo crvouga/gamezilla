@@ -45,7 +45,7 @@ jobs:
     name: Repository policy and alerting
     if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     environment: production
     permissions:
       contents: read
@@ -89,7 +89,7 @@ jobs:
     name: Shared services
     if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write # mint the OIDC token the secret store trusts
@@ -121,7 +121,7 @@ jobs:
     needs: [infra-repository-policy, infra-fleet]
     if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     environment: production
     permissions:
       contents: read
@@ -156,7 +156,7 @@ jobs:
     name: Restore drill
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.restore-drill)
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 25
     environment: production
     permissions:
       contents: read

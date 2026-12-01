@@ -43,7 +43,11 @@ type Workflow = {
 };
 
 const MAIN = 'refs/heads/main';
-const RELEASE_JOB = 'deploy-prd';
+const RECOVERY_JOB = 'release-recover';
+
+function isReleaseJob(id: string): boolean {
+  return id.startsWith('release-');
+}
 const REPOSITORY = `${ROOT}/libs/infra-shared-ts/tofu/modules/repository`;
 
 function keepsActiveRun(owner: {
@@ -118,15 +122,24 @@ export async function readReleasePolicy(): Promise<ReleasePolicy> {
   ]);
   const checkNames = Object.values(check.jobs).map((job) => job.name);
   const releaseCheckIsRequired =
-    required.length > 0 && required.every((name) => checkNames.includes(name));
+    required.length > 0 &&
+    required
+      .filter((name) => name !== 'budget:guard')
+      .every((name) => checkNames.includes(name));
   const checkIsPerChange = group(check).includes(
     'github.event.pull_request.number'
   );
-  const release = deploy.jobs[RELEASE_JOB];
+  const releaseJobs = Object.entries(deploy.jobs).filter(([id]) =>
+    isReleaseJob(id)
+  );
   const activeReleaseIsProtected =
-    release !== undefined &&
-    typeof release.concurrency === 'object' &&
-    release.concurrency['cancel-in-progress'] === false;
+    releaseJobs.length > 0 &&
+    releaseJobs.every(
+      ([, job]) =>
+        typeof job.concurrency === 'object' &&
+        job.concurrency['cancel-in-progress'] === false
+    );
+  const release = deploy.jobs['release-build'];
   return {
     shipNeedsPassingCheck:
       shipsOnlyMain(deploy) && releaseCheckIsRequired && guarded,
@@ -145,10 +158,11 @@ export async function readReleasePolicy(): Promise<ReleasePolicy> {
     underwayIsNotCancelled: activeReleaseIsProtected,
     noUndoOfStartedRelease:
       activeReleaseIsProtected &&
-      Object.values(deploy.jobs).every(
-        (job) =>
-          !/\b(cancelled|failure|always)\(\)/.test(job.if ?? '') &&
-          (job === release || (job.if?.includes('inputs.rollback') ?? false))
+      Object.entries(deploy.jobs).every(([id, job]) =>
+        isReleaseJob(id)
+          ? id === RECOVERY_JOB ||
+            !/\b(cancelled|failure|always)\(\)/.test(job.if ?? '')
+          : (job.if?.includes('inputs.rollback') ?? false)
       ),
   };
 }

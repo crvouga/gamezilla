@@ -13,12 +13,15 @@ import { usePuzzleGame } from './puzzle-game-context';
 
 const RATING_EVENT_LIMIT = 5000;
 
-export function usePuzzleRatingEvents(): Accessor<
-  readonly PuzzleRatingEvent[]
-> {
+export type PuzzleRatingEventsRead = {
+  readonly events: Accessor<readonly PuzzleRatingEvent[]>;
+  readonly isLoading: Accessor<boolean>;
+};
+
+export function usePuzzleRatingEvents(): PuzzleRatingEventsRead {
   const myId = useMyId();
   const { namespace } = usePuzzleGame();
-  const { rows } = createQuery(
+  const { rows, isLoading } = createQuery(
     () => sql<PuzzleRatingEventSqlRow>`
       SELECT
         puzzle_id,
@@ -38,14 +41,21 @@ export function usePuzzleRatingEvents(): Accessor<
       LIMIT ${RATING_EVENT_LIMIT}
     `
   );
-  return createMemo(() => rows().map(ratingEventFromSql));
+  return {
+    events: createMemo(() => rows().map(ratingEventFromSql)),
+    isLoading: createMemo(() => myId().length > 0 && isLoading()),
+  };
 }
 
-export function useIsPuzzleAlreadyRated(
-  puzzleId: Accessor<string>
-): Accessor<boolean> {
-  const events = usePuzzleRatingEvents();
-  return createMemo(() =>
-    events().some((event) => event.puzzleId === puzzleId())
-  );
+export function useIsPuzzleAlreadyRated(puzzleId: Accessor<string>): {
+  readonly rated: Accessor<boolean>;
+  readonly isLoading: Accessor<boolean>;
+} {
+  const { events, isLoading } = usePuzzleRatingEvents();
+  return {
+    rated: createMemo(() =>
+      events().some((event) => event.puzzleId === puzzleId())
+    ),
+    isLoading,
+  };
 }

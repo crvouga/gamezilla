@@ -1,12 +1,13 @@
 import { expect } from 'bun:test';
 import { switchSpaceGame } from '@libs/game-session-harness-ts/game-navigation';
 import { createGameSessionIn } from '@libs/game-session-harness-ts/game-session-controls';
+import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import { gameSessionShownUnrated } from '@libs/game-session-harness-ts/game-session-reads';
 import { initialHarnessPosition } from '@libs/game-session-harness-ts/simulation-fixtures';
 import { Then, When } from '@libs/harness-ts/define';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { current, identityOf, toldOf } from './game-session-set-up-world';
-import { anotherGame, before, gameOf, hostOf, view } from './game-world';
+import { anotherGame, before, gameOf, hostOf } from './game-world';
 
 function spaceHostOf(w: HarnessWorld): string {
   return String(w.memo.get('spaceHost') ?? hostOf(w));
@@ -73,10 +74,14 @@ When(
     w.s.apply(switchSpaceGame, actor, anotherGame(w, 'vs-human').shared.id)
 );
 Then(
-  '{actor} sees the game she/he was setting up with its seats unchanged',
+  'the game session {actor} was setting up is cancelled',
   async (w, actor: string) => {
     const original = before(w).current;
     expect(original?.status).toBe('configuring');
-    expect((await view(w, actor)).current).toEqual(original);
+    await w.s.apply(switchSpaceGame, actor, gameOf(w).shared.id);
+    const seen = await w.s.until((s) => gameSessionView(s, actor), {
+      pred: (shown) => shown.current?.status === 'cancelled',
+    });
+    expect(seen.current?.id).toBe(original?.id);
   }
 );

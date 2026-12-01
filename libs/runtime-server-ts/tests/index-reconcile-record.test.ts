@@ -1,0 +1,121 @@
+import { expect, test } from 'bun:test';
+import {
+  INDEX_RECONCILE_MAX_AGE_MS,
+  type IndexReconcileStore,
+  indexReconcileDue,
+  reconcileIndexesWhenDue,
+} from '@libs/runtime-server-ts/index-reconcile-record';
+
+function memoryStore(): IndexReconcileStore {
+  let record: Record<string, unknown> | null = null;
+  return {
+    get: async () => record as never,
+    put: async (_key, value) => {
+      record = value;
+    },
+  };
+}
+
+const NOW = 1_000_000_000_000;
+
+test('an unrecorded workload is reconciled', () => {
+  expect(
+    indexReconcileDue({ recorded: undefined, fingerprint: 'a', nowMs: NOW })
+  ).toBe(true);
+});
+
+test('an unchanged workload is skipped until the record is a day old', () => {
+  const recorded = { fingerprint: 'a', at: NOW };
+  expect(
+    indexReconcileDue({ recorded, fingerprint: 'a', nowMs: NOW + 1000 })
+  ).toBe(false);
+  expect(
+    indexReconcileDue({
+      recorded,
+      fingerprint: 'a',
+      nowMs: NOW + INDEX_RECONCILE_MAX_AGE_MS,
+    })
+  ).toBe(true);
+});
+
+test('a changed workload or a record from the future is reconciled', () => {
+  expect(
+    indexReconcileDue({
+      recorded: { fingerprint: 'a', at: NOW },
+      fingerprint: 'b',
+      nowMs: NOW + 1,
+    })
+  ).toBe(true);
+  expect(
+    indexReconcileDue({
+      recorded: { fingerprint: 'a', at: NOW + 5 },
+      fingerprint: 'a',
+      nowMs: NOW,
+    })
+  ).toBe(true);
+});
+
+test('a failed reconcile records nothing, so the next release tries again', async () => {
+  const store = memoryStore();
+  await expect(
+    reconcileIndexesWhenDue({
+      store,
+      fingerprint: 'a',
+      nowMs: NOW,
+      reconcile: async () => {
+        throw new Error('stuck');
+      },
+    })
+  ).rejects.toThrow('stuck');
+  let calls = 0;
+  const outcome = await reconcileIndexesWhenDue({
+    store,
+    fingerprint: 'a',
+    nowMs: NOW + 1,
+    reconcile: async () => {
+      calls += 1;
+    },
+  });
+  expect([outcome, calls]).toEqual(['reconciled', 1]);
+});
+
+type Release = { fingerprint: string; advance: number };
+
+function everyHistory(length: number): readonly (readonly Release[])[] {
+  const releases: Release[] = [];
+  for (const fingerprint of ['a', 'b'])
+    for (const advance of [0, 3_600_000, INDEX_RECONCILE_MAX_AGE_MS])
+      releases.push({ fingerprint, advance });
+  if (length === 0) return [[]];
+  return everyHistory(length - 1).flatMap((rest) =>
+    releases.map((release) => [release, ...rest])
+  );
+}
+
+test('reconciling runs at most once per workload and day in every release history', async () => {
+  for (let length = 1; length <= 4; length += 1) {
+    for (const history of everyHistory(length)) {
+      const store = memoryStore();
+      let clock = NOW;
+      const runs: { fingerprint: string; at: number }[] = [];
+      for (const release of history) {
+        clock += release.advance;
+        await reconcileIndexesWhenDue({
+          store,
+          fingerprint: release.fingerprint,
+          nowMs: clock,
+          reconcile: async () => {
+            runs.push({ fingerprint: release.fingerprint, at: clock });
+          },
+        });
+      }
+      runs.forEach((run, index) => {
+        const previous = runs[index - 1];
+        if (previous?.fingerprint === run.fingerprint)
+          expect(run.at - previous.at).toBeGreaterThanOrEqual(
+            INDEX_RECONCILE_MAX_AGE_MS
+          );
+      });
+    }
+  }
+});

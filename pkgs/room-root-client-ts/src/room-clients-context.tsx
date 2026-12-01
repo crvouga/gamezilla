@@ -29,7 +29,7 @@ export type AnyRoomClient = RoomReadable<
 
 export type RoomClientRegistry = ReadonlyMap<string, AnyRoomClient>;
 
-const EMPTY_REGISTRY: RoomClientRegistry = new Map();
+const EMPTY_REGISTRY: ReadonlyMap<string, AnyRoomClient> = new Map();
 
 const RoomClientsContext = createContext<Accessor<RoomClientRegistry>>(
   () => EMPTY_REGISTRY

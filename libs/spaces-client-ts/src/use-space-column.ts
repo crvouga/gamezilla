@@ -37,19 +37,24 @@ function spaceRowByIdSql(spaceId: string): Sql<SpaceColumnRow> {
   `;
 }
 
+export type SpaceColumn = {
+  readonly value: Accessor<string | null>;
+  readonly isLoading: Accessor<boolean>;
+};
+
 export function useSpaceColumn(
   spaceId: string | Accessor<string>,
   field: SpaceFieldColumn
-): Accessor<string | null> {
+): SpaceColumn {
   const resolveId = (): string =>
     typeof spaceId === 'string' ? spaceId : spaceId();
   const query = createQuery(() => spaceRowByIdSql(resolveId()));
   const row = createMemo(() => query.rows()[0] ?? null);
-  return createMemo(() => {
+  const value = createMemo(() => {
     const current = row();
     if (current === null) return null;
-    const value = current[field];
-    if (typeof value !== 'string') return null;
-    return value;
+    const column = current[field];
+    return typeof column === 'string' ? column : null;
   });
+  return { value, isLoading: query.isLoading };
 }

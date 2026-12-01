@@ -16,7 +16,7 @@ export function AccountAutomationLabel(props: {
   return (
     <AccountAutomationBadge
       profileId={props.profileId}
-      isBot={kind() === 'synthetic'}
+      isBot={!kind.isLoading() && kind.value() === 'synthetic'}
     />
   );
 }

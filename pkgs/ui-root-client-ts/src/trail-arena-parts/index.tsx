@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { createMemo, createUniqueId, For, Match, Show, Switch } from 'solid-js';
-import { IconFrame, IconRim, IconWell, SCRIM } from '../game-tile/icon-parts';
+import { IconFrame, IconRim, IconWell, SCRIM } from '../game-tile/board-art';
 import styles from '../trail-arena/trail-arena.module.css';
 import { headingRotation, type TrailShape } from '../trail-arena-geometry';
 import type {

@@ -139,21 +139,14 @@ function StarterPacks(props: { view: View }): JSX.Element {
 function PublishedPacks(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   const ids = () => props.view.published.map((entry) => entry.id);
+  const nothingToShow = () =>
+    props.view.bundledPacks.length === 0 &&
+    props.view.published.length === 0 &&
+    !props.view.more.published &&
+    !props.view.syncing;
   return (
     <StackVertical gap="md" dataSet={{ testid: 'content-library-browse' }}>
-      <Show
-        when={props.view.published.length > 0}
-        fallback={
-          <Show when={!props.view.more.published}>
-            <EmptyState
-              icon={BooksArt}
-              variant="compact"
-              title={t`No published puzzles yet`}
-              body={t`Puzzles and packs other people publish appear here.`}
-            />
-          </Show>
-        }
-      >
+      <Show when={props.view.published.length > 0}>
         <MenuSection title={<Trans>From other players</Trans>}>
           <For each={ids()}>
             {(id) => {
@@ -175,13 +168,23 @@ function PublishedPacks(props: { view: View }): JSX.Element {
           </For>
         </MenuSection>
       </Show>
+      <Show when={nothingToShow()}>
+        <EmptyState
+          icon={BooksArt}
+          variant="compact"
+          title={t`No published puzzles yet`}
+          body={t`Puzzles and packs other people publish appear here.`}
+        />
+      </Show>
       <ContentLoadMore
         testId="content-more-published"
         page={{
           hasMore: () => props.view.more.published,
           more: () => props.view.onMorePublished(),
         }}
-        label={t`Load more published puzzles and packs`}
+        loadedCount={props.view.published.length}
+        syncing={props.view.syncing}
+        label={t`Loading more puzzles and packs`}
       />
     </StackVertical>
   );
