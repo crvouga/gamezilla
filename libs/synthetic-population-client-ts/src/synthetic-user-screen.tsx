@@ -6,8 +6,10 @@ import {
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useCan, useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { useParams } from '@solidjs/router';
+import {
+  useLocalSearchParams,
+  useRouter,
+} from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import {
   type SyntheticUserDestination,
@@ -24,9 +26,9 @@ const DESTINATIONS: Readonly<
 };
 
 function SyntheticUserContent(): JSX.Element {
-  const params = useParams();
+  const params = useLocalSearchParams();
   const router = useRouter();
-  const id = () => params['id'] ?? '';
+  const id = () => params()['id'] ?? '';
   const user = useSyntheticUser(id);
   const control = useCan(PERMISSION.syntheticPopulationControl);
   const replay = useCan(PERMISSION.syntheticPopulationReplay);

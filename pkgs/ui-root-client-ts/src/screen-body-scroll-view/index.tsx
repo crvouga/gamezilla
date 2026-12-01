@@ -27,6 +27,7 @@ export function ScreenBodyScrollView(
       <ScrollView
         {...props}
         grow
+        restorePosition
         dataSet={{ component: 'ScreenBodyScrollView', ...props.dataSet }}
       >
         {props.children}
