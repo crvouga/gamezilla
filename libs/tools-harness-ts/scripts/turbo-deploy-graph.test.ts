@@ -62,7 +62,7 @@ test('slow spec suites split into independently cached parts that all gate Verif
   expectSpecParts('libs/friends-harness-ts', 19, ['friends', 'spaces']);
   expectSpecParts('pkgs/sync-engine-harness-ts', 4, ['sync-engine']);
   // regression: chess-spec-task-budget
-  expectSpecParts('libs/chess-root-harness-ts', 13, ['chess']);
+  expectSpecParts('libs/chess-root-harness-ts', 10, ['chess']);
   // regression: games-spec-parts-exceed-capacity-pole
   expectSpecParts('libs/games-harness-ts', 164, ['games']);
 });
