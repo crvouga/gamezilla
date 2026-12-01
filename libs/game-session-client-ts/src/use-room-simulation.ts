@@ -19,6 +19,7 @@ import {
   untrack,
 } from 'solid-js';
 import { connectRoomSimulation } from './room-simulation-session';
+import { createSettledConnectionLoss } from './settled-connection-loss';
 
 export function useRoomSimulation(
   current: Accessor<GameSession | null>,
@@ -86,7 +87,7 @@ export function useRoomSimulation(
   });
   const controls = useSimulationControls(() => connection, sides, {
     paused,
-    stale,
+    stale: createSettledConnectionLoss(stale),
     elsewhere,
   });
   return {

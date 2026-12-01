@@ -4,6 +4,7 @@ import {
   multiplayerOwner,
   multiplayerSides,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
+import { createSettledConnectionLoss } from '@libs/game-session-client-ts/settled-connection-loss';
 import {
   connectSimulationPresentation,
   type SimulationPresentation,
@@ -107,8 +108,9 @@ export function useMatchedSimulation(
           (side) => multiplayerOwner(current(), side) === myId()
         )
   );
+  const stale = createSettledConnectionLoss(() => shown().stale || !online());
   const controls = createMemo<GameSimulationControls>(() =>
-    matchedControls(sides(), shown(), online(), () => replica)
+    matchedControls(sides(), shown(), stale(), () => replica)
   );
   return {
     active: () => key() !== '',
@@ -120,13 +122,13 @@ export function useMatchedSimulation(
 function matchedControls(
   sides: GameSimulationControls['sides'],
   shown: SimulationPresentation,
-  online: boolean,
+  stale: boolean,
   replica: () => SimulationReplica | null
 ): GameSimulationControls {
   return {
     sides,
     paused: shown.paused,
-    stale: shown.stale || !online,
+    stale,
     onInput: (side, input) => {
       if (sides.includes(side)) replica()?.control(side, input);
     },
