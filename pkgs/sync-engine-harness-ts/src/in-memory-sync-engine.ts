@@ -6,7 +6,6 @@ import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/i
 import { assertSqlIdentifier } from '@pkgs/sql-root-shared-ts/assert-sql-identifier';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
-
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
 import type { MutationFeedback } from '@pkgs/sync-engine-client-ts/mutation-status';
 import type { WatchSqlHandle } from '@pkgs/sync-engine-client-ts/shared-watch-registry';
@@ -19,6 +18,8 @@ import type {
 } from '@pkgs/sync-engine-client-ts/sync-status';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import type { WriteRefusal } from '@pkgs/sync-engine-client-ts/write-outcome-reads';
+import { describeQuery } from '@pkgs/sync-engine-snapshots-client-ts/describe-query';
+import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 
 function createStatusStore(): {
   readonly status: SyncStatusSubscription;
@@ -168,6 +169,34 @@ export async function createInMemorySyncEngine(
     db,
     watch: <T extends Record<string, unknown>>(query: Sql<T>) =>
       watchRegistry.watch(query),
+    openQuery: (def, params) => {
+      const read = describeQuery(def).read;
+      const absent: QueryState<never> = {
+        availability: 'not_downloaded',
+        sync: { kind: 'synced' },
+      };
+      if (read === null)
+        return { getSnapshot: () => absent, subscribe: () => () => undefined };
+      const rows = watchRegistry.watch(read(params));
+      return {
+        getSnapshot: () =>
+          rows.getHydrated()
+            ? {
+                availability: 'available',
+                value: rows.getSnapshot(),
+                freshness: {
+                  validatedAtMs: 0,
+                  ageMs: 0,
+                  sourceAsOfMs: null,
+                  status: 'fresh',
+                },
+                sync: { kind: 'synced' },
+                pendingWrites: 0,
+              }
+            : { availability: 'reading' },
+        subscribe: rows.subscribe,
+      } as never;
+    },
     connect: async () => {
       await db.connect();
       setStatus({

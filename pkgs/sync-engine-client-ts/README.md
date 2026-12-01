@@ -93,3 +93,42 @@ existing nightly performance group. The ordinary harness tests verify the same
 regression gates; wall-clock percentiles are reported observations on the runner,
 not flaky per-test deadlines. Observe `sync.work.notify` for post-commit listener
 work and the existing main-thread-stall events for browser blocking.
+
+## Query state and result snapshots
+
+`createQuery(definition, params)` and `SyncEngine.openQuery(definition, params)`
+return a discriminated `QueryState` (availability, value, freshness,
+synchronization). The design, state contract, retention, authorization and
+protocol rules are in the [sync engine design document](../sync-engine-server-ts/README.md#result-snapshots);
+this section only maps the modules.
+
+The state derivation, snapshot store and observer live in the narrow package
+`@pkgs/sync-engine-snapshots-client-ts` (split out of this package to keep its
+hub size within the cache-hygiene limit); this package keeps the subscription
+runtime, merge and transport.
+
+- `@pkgs/sync-engine-snapshots-client-ts/query-snapshots`: the
+  `sync_engine_query_snapshots` row, its writers and the integrity check
+  (`storedResultIsIntact`) behind every conditional request.
+- `merge.ts` (here): `applyResultSnapshot` (one transaction: stale checks,
+  upsert, scope bookkeeping, eviction) and `denyScope`, beside the entity merge.
+- `@pkgs/sync-engine-snapshots-client-ts/result-retention`: `chooseEvictions`
+  (pure) and the bounded eviction that never touches pending mutations.
+- `@pkgs/sync-engine-snapshots-client-ts/scope-activity`: per-scope refreshing /
+  retry / failure, fed by the subscription runtime and read by the derivation.
+- `@pkgs/sync-engine-snapshots-client-ts/query-state` (pure derivation of
+  `QueryState`) and `query-observer` (the shared per-scope observer that owns
+  the subscription, the local watches and the period / staleness timers on the
+  injected clock).
+- `createLocalSyncEngine({ queryRegistry })` carries the contracts the sweep
+  validates snapshots against. It is independent of `push`: a tab that does not
+  own the sync lease has no push options but still needs the registry.
+
+Local-read and live-update behaviour is asserted on the deterministic harness
+(`@pkgs/sync-engine-harness-ts#test`, `result-latency.test.ts`): a persisted
+result is available from SQLite after 18 microtask turns with the virtual clock
+unmoved and no network answer, and a push reaches the displayed value after 69
+turns (including the in-process refetch) with no virtual time passing. These
+are in-process counts of event-loop turns, not network or device latency, and
+they make no claim about production percentiles; the nightly performance group
+owns those.

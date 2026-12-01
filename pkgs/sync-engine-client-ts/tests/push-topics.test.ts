@@ -19,6 +19,7 @@ test('push subscribes only to the topics the person can be granted', async () =>
     env: { now: () => new Date(0) },
   } as unknown as MergeApplierDeps;
   const runtime = new SubscriptionRuntime({
+    actorId: () => 'actor',
     db,
     postQueries: async (batch) =>
       batch.map(() => ({ status: 'not_modified' as const })),

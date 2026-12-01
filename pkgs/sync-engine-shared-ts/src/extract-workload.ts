@@ -8,9 +8,19 @@ import type {
   WorkloadStatement,
 } from '@pkgs/db-indexes-root-shared-ts/types';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import { classify } from './classify';
+import { classify, selectSourceTables } from './classify';
 import { resolveQueryStubParams } from './define-query';
-import type { QueryCtx, QueryDef, QueryRegistry } from './queries-types';
+import type { QueryContract, QueryCtx, QueryRegistry } from './queries-types';
+import { isResultQuery } from './queries-types';
+
+export type WorkloadRunners = Readonly<
+  Record<
+    string,
+    {
+      readonly run: (ctx: QueryCtx, params: unknown) => Promise<unknown>;
+    }
+  >
+>;
 
 export type EnvFixture = {
   readonly actorId: string;
@@ -26,8 +36,36 @@ const DEFAULT_ENV: EnvFixture = {
   isAnon: false,
 };
 
-async function stubParams(query: QueryDef<unknown>): Promise<unknown> {
+async function stubParams(query: QueryContract): Promise<unknown> {
   return resolveQueryStubParams(query);
+}
+
+type WorkloadTarget = {
+  readonly run: (ctx: QueryCtx, params: unknown) => Promise<unknown>;
+  readonly hydrates: (captured: readonly Sql<unknown>[]) => readonly string[];
+};
+
+function workloadTarget(
+  query: QueryContract,
+  runners: WorkloadRunners | undefined
+): WorkloadTarget | null {
+  if (!isResultQuery(query)) {
+    return {
+      run: (ctx, params) => query.run(ctx, params),
+      hydrates: () => query.hydrates,
+    };
+  }
+  const runner = runners?.[query.name];
+  if (runner === undefined) return null;
+  return {
+    run: (ctx, params) => runner.run(ctx, params),
+    hydrates: (captured) => [
+      ...new Set([
+        ...query.sources,
+        ...captured.flatMap((statement) => selectSourceTables(statement) ?? []),
+      ]),
+    ],
+  };
 }
 
 function capturingCtx(env: EnvFixture): {
@@ -59,7 +97,8 @@ function fingerprintsOf(captured: readonly Sql<unknown>[]): string[] {
 
 export async function extractWorkload(
   registry: QueryRegistry,
-  envFixtures?: readonly EnvFixture[]
+  envFixtures?: readonly EnvFixture[],
+  runners?: WorkloadRunners
 ): Promise<WorkloadManifest> {
   assert.ok(registry !== undefined, 'registry required');
   const fixtures =
@@ -75,6 +114,8 @@ export async function extractWorkload(
     const name = names[ni]!;
     const query = registry[name];
     assert.ok(query !== undefined, `query ${name} missing`);
+    const target = workloadTarget(query, runners);
+    if (target === null) continue;
     const params = await stubParams(query);
 
     const runs: {
@@ -83,7 +124,7 @@ export async function extractWorkload(
     }[] = [];
     for (let fi = 0; fi < fixtures.length; fi++) {
       const { ctx, captured } = capturingCtx(fixtures[fi]!);
-      await query.run(ctx, params);
+      await target.run(ctx, params);
       runs.push({ fps: fingerprintsOf(captured), captured });
     }
 
@@ -133,14 +174,15 @@ export async function extractWorkload(
       );
     }
 
+    const hydrates = target.hydrates(primary.captured);
     assert.ok(
-      query.hydrates.length > 0,
+      hydrates.length > 0,
       `extractWorkload: query "${name}" hydrates empty after run`
     );
 
     queries.push({
       name,
-      hydrates: [...query.hydrates],
+      hydrates: [...hydrates],
       statements,
     });
   }
@@ -150,9 +192,10 @@ export async function extractWorkload(
 
 export async function extractQueryTables(
   registry: QueryRegistry,
-  envFixtures?: readonly EnvFixture[]
+  envFixtures?: readonly EnvFixture[],
+  runners?: WorkloadRunners
 ): Promise<ReadonlyMap<string, readonly string[]>> {
-  const manifest = await extractWorkload(registry, envFixtures);
+  const manifest = await extractWorkload(registry, envFixtures, runners);
   const out = new Map<string, readonly string[]>();
   for (const query of manifest.queries) {
     const tables = new Set<string>(query.hydrates);
@@ -174,6 +217,7 @@ export type AssertQueryRegistryIndexableOpts = {
   readonly schemaIndexes: readonly SchemaIndex[];
   readonly catalogTables: ReadonlySet<string>;
   readonly envFixtures?: readonly EnvFixture[];
+  readonly runners?: WorkloadRunners;
 };
 
 export async function assertQueryRegistryIndexable(
@@ -184,7 +228,11 @@ export async function assertQueryRegistryIndexable(
   assert.ok(opts !== undefined, 'opts required');
   assert.ok(Array.isArray(opts.schemaIndexes), 'schemaIndexes array');
   assert.ok(opts.catalogTables !== undefined, 'catalogTables required');
-  const manifest = await extractWorkload(registry, opts.envFixtures);
+  const manifest = await extractWorkload(
+    registry,
+    opts.envFixtures,
+    opts.runners
+  );
   assertIndexableWorkload({
     manifest,
     schemaIndexes: opts.schemaIndexes,

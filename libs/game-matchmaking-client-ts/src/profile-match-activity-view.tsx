@@ -11,12 +11,14 @@ import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
-import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { SkeletonContent } from '@pkgs/ui-root-client-ts/skeleton';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import type { MatchRegion } from './profile-match-region';
+import { SavedResultsCaption } from './saved-results-caption';
 
 export type MatchActivityEntry = {
   readonly game: string;
@@ -24,15 +26,13 @@ export type MatchActivityEntry = {
   readonly result: 'won' | 'lost' | 'draw';
   readonly started: string;
 };
-export type MatchActivityState =
-  | { readonly kind: 'loading' | 'failed' }
-  | {
-      readonly kind: 'ready';
-      readonly finished: number;
-      readonly won: number;
-      readonly drawn: number;
-      readonly recent: readonly MatchActivityEntry[];
-    };
+export type MatchActivityValues = {
+  readonly finished: number;
+  readonly won: number;
+  readonly drawn: number;
+  readonly recent: readonly MatchActivityEntry[];
+};
+export type MatchActivityState = MatchRegion<MatchActivityValues>;
 
 function MatchActivityRow(props: {
   readonly entry: MatchActivityEntry;
@@ -74,6 +74,7 @@ function MatchRecord(props: {
 }): JSX.Element {
   return (
     <StackVertical gap="lg">
+      <SavedResultsCaption notice={props.state.notice} />
       <Card>
         <H2 size="subtitle">
           <Trans>Match stats</Trans>
@@ -81,17 +82,17 @@ function MatchRecord(props: {
         <Grid columns={3} gap="sm">
           <GameStat
             label={<Trans>Finished</Trans>}
-            value={props.state.finished}
+            value={props.state.values.finished}
             dataSet={{ testid: 'profile-matches-finished' }}
           />
           <GameStat
             label={<Trans>Wins</Trans>}
-            value={props.state.won}
+            value={props.state.values.won}
             dataSet={{ testid: 'profile-matches-won' }}
           />
           <GameStat
             label={<Trans>Draws</Trans>}
-            value={props.state.drawn}
+            value={props.state.values.drawn}
             dataSet={{ testid: 'profile-matches-drawn' }}
           />
         </Grid>
@@ -101,7 +102,7 @@ function MatchRecord(props: {
           <Trans>Recent match activity</Trans>
         </H2>
         <Show
-          when={props.state.recent.length > 0}
+          when={props.state.values.recent.length > 0}
           fallback={
             <EmptyState
               align="start"
@@ -118,11 +119,63 @@ function MatchRecord(props: {
           }
         >
           <MenuList dataSet={{ testid: 'profile-match-activity-feed' }}>
-            <For each={props.state.recent}>
+            <For each={props.state.values.recent}>
               {(entry) => <MatchActivityRow entry={entry} />}
             </For>
           </MenuList>
         </Show>
+      </Card>
+    </StackVertical>
+  );
+}
+
+function MatchRecordPending(props: {
+  readonly sync: 'downloading' | 'offline' | 'failed';
+  readonly onRetry: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StackVertical gap="lg">
+      <Card>
+        <H2 size="subtitle">
+          <Trans>Match stats</Trans>
+        </H2>
+        <Switch
+          fallback={
+            <SkeletonContent
+              variant="rows"
+              count={1}
+              label={t`Downloading your match results`}
+            />
+          }
+        >
+          <Match when={props.sync === 'offline'}>
+            <ErrorState
+              variant="compact"
+              title={
+                <Trans>Your match results aren’t on this device yet</Trans>
+              }
+              body={
+                <Trans>Reconnect and they will download automatically.</Trans>
+              }
+              retry={{ onClick: props.onRetry }}
+            />
+          </Match>
+          <Match when={props.sync === 'failed'}>
+            <ErrorState
+              variant="compact"
+              title={<Trans>Match results couldn’t load</Trans>}
+              body={<Trans>Try again to download your results.</Trans>}
+              retry={{ onClick: props.onRetry }}
+            />
+          </Match>
+        </Switch>
+      </Card>
+      <Card>
+        <H2 size="subtitle">
+          <Trans>Recent match activity</Trans>
+        </H2>
+        <SkeletonContent variant="rows" count={2} />
       </Card>
     </StackVertical>
   );
@@ -133,21 +186,23 @@ export function ProfileMatchActivityView(props: {
   readonly state: MatchActivityState;
   readonly onRetry: () => void;
 }): JSX.Element {
+  const pending = () =>
+    props.state.kind === 'not_downloaded' ? props.state : undefined;
   const ready = () => (props.state.kind === 'ready' ? props.state : undefined);
   return (
     <Switch>
-      <Match when={props.state.kind === 'loading'}>
-        <LoadingState
-          variant="compact"
-          caption={<Trans>Loading match activity</Trans>}
-        />
+      <Match when={pending()}>
+        {(state) => (
+          <MatchRecordPending sync={state().sync} onRetry={props.onRetry} />
+        )}
       </Match>
-      <Match when={props.state.kind === 'failed'}>
-        <ErrorState
+      <Match when={props.state.kind === 'denied'}>
+        <EmptyState
+          align="start"
           variant="compact"
-          title={<Trans>Match activity couldn’t load</Trans>}
-          body={<Trans>Reconnect and try again to see your results.</Trans>}
-          retry={{ onClick: props.onRetry }}
+          title={<Trans>Match results are unavailable</Trans>}
+          body={<Trans>This account can’t see match results right now.</Trans>}
+          dataSet={{ testid: 'profile-match-activity-denied' }}
         />
       </Match>
       <Match when={ready()}>

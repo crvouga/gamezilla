@@ -69,6 +69,9 @@ export async function bootHarnessServer(args: {
     localSchema: domain.localSchema,
     mutationRegistry: domain.mutationRegistry,
     queryRegistry: domain.queryRegistry,
+    ...(domain.queryRunners === undefined
+      ? {}
+      : { queryRunners: domain.queryRunners }),
     faults: boundaryFaults,
     ...(domain.topicMap !== undefined ? { topicMap: domain.topicMap } : {}),
   });

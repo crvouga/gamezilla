@@ -1,7 +1,10 @@
 createSyncApp
 CreateSyncAppDeps
+implementQuery
 isAuthErrorBody
 notifyChannels
 NotifyChannelsOptions
 pruneMutationArtifacts
+QueryImplementation
+ResultQueryContractViolation
 SyncAppAuth

@@ -210,7 +210,7 @@ test('clients without the scoped-error capability retain the existing failure en
   try {
     const response = await fixture.app.request('https://test/query', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-sync-protocol': '3' },
+      headers: { 'content-type': 'application/json', 'x-sync-protocol': '4' },
       body: JSON.stringify({ queries: [{ name: 'lookup', params: {} }] }),
     });
     expect(response.status).toBe(500);

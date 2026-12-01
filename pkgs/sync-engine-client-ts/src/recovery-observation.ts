@@ -161,3 +161,15 @@ function retainRecoveryScopes(run: Recovery | null, scopes: readonly string[]) {
     run?.originalScopes.delete(scope);
   }
 }
+
+export function bindRecoveryScopes(
+  runtime: {
+    readonly onSubscriptionsChange: (listener: () => void) => () => void;
+    readonly listActive: () => readonly { readonly scope: string }[];
+  },
+  recovery: { readonly retainScopes: (scopes: readonly string[]) => void }
+): void {
+  runtime.onSubscriptionsChange(() =>
+    recovery.retainScopes(runtime.listActive().map((entry) => entry.scope))
+  );
+}

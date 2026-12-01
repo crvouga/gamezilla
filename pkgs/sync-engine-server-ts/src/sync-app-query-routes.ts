@@ -1,5 +1,6 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { RetryableQueryError } from '@pkgs/sync-engine-shared-ts/define-query';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
 
@@ -19,6 +20,7 @@ import { assertSyncProtocol } from './sync-protocol-gate';
 type RunQueryDeps = {
   readonly db: SqlClient;
   readonly registry: QueryRegistry;
+  readonly runners?: ResultRunnerRegistry;
   readonly auth: SyncAppAuth & { readonly now: () => Date };
   readonly nextCheckpoint: () => string;
   readonly strictQueryLimits?: boolean;
@@ -32,6 +34,8 @@ async function runOne(deps: RunQueryDeps, body: QueryBatchItem) {
       params: body.params,
       ...(body.lastHash !== undefined ? { lastHash: body.lastHash } : {}),
       ...(body.checkpoint !== undefined ? { checkpoint: body.checkpoint } : {}),
+      ...(body.version !== undefined ? { version: body.version } : {}),
+      ...(body.period !== undefined ? { period: body.period } : {}),
     });
   } catch (error) {
     if (
@@ -53,6 +57,7 @@ export type MountQueryRoutesDeps = {
   ) => Promise<SyncAppAuth | AuthErrorBody>;
   readonly getSql: () => SqlClient;
   readonly queries: QueryRegistry;
+  readonly runners?: ResultRunnerRegistry;
   readonly nextCheckpoint: () => string;
   readonly now: () => number;
   readonly strictQueryLimits?: boolean;
@@ -79,6 +84,7 @@ export function mountQueryRoutes(
     const runDeps: RunQueryDeps = {
       db,
       registry: deps.queries,
+      ...(deps.runners === undefined ? {} : { runners: deps.runners }),
       auth: { ...auth, now },
       nextCheckpoint: deps.nextCheckpoint,
       ...(deps.strictQueryLimits === true ? { strictQueryLimits: true } : {}),

@@ -2,6 +2,7 @@ import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import type { QueryChannelsCtx } from './push-payload';
+import type { ResultQueryDef } from './result-query';
 import type { QueryRow } from './v2';
 
 export const DEFAULT_QUERY_LIMIT = 2000;
@@ -35,7 +36,16 @@ type QueryEntryChannel<P> = {
   bivarianceHack(params: P, ctx: QueryChannelsCtx): Topic[];
 }['bivarianceHack'];
 
-export type QueryDef<P = unknown> = {
+type QueryRead<P, Row extends Record<string, unknown>> = {
+  bivarianceHack(params: P): Sql<Row>;
+}['bivarianceHack'];
+
+export type QueryDef<
+  P = unknown,
+  Row extends Record<string, unknown> = Record<string, unknown>,
+> = {
+  readonly storage: 'entities';
+  readonly authority: 'server';
   readonly name: string;
   readonly run: QueryRun<P>;
   readonly limit?: number;
@@ -46,13 +56,50 @@ export type QueryDef<P = unknown> = {
   readonly allowAnon?: boolean;
   readonly entryChannel?: QueryEntryChannel<P> | false;
   readonly hydrates: readonly string[];
+  readonly read?: QueryRead<P, Row>;
 };
 
-export type QueryDefInput<P = unknown> = Omit<
-  QueryDef<P>,
-  'hydrates' | 'limitIsDefault'
+export type QueryDefInput<
+  P = unknown,
+  Row extends Record<string, unknown> = Record<string, unknown>,
+> = Omit<
+  QueryDef<P, Row>,
+  'hydrates' | 'limitIsDefault' | 'storage' | 'authority'
 > & {
   readonly run: QueryRun<P>;
 };
 
-export type QueryRegistry = Readonly<Record<string, QueryDef<unknown>>>;
+export type ReadableQueryDef<
+  P = unknown,
+  Row extends Record<string, unknown> = Record<string, unknown>,
+> = QueryDef<P, Row> & { readonly read: QueryRead<P, Row> };
+
+export type QueryContract =
+  | QueryDef<unknown>
+  | ResultQueryDef<string, unknown, unknown>;
+
+export type QueryRegistry = Readonly<Record<string, QueryContract>>;
+
+export function isResultQuery(
+  def: QueryContract
+): def is ResultQueryDef<string, unknown, unknown> {
+  return def.storage === 'result';
+}
+
+export type ObservableQuery =
+  | ReadableQueryDef<unknown, Record<string, unknown>>
+  | ResultQueryDef<string, unknown, unknown>;
+
+export type QueryParams<D> =
+  D extends ResultQueryDef<string, infer P, unknown>
+    ? P
+    : D extends ReadableQueryDef<infer P, Record<string, unknown>>
+      ? P
+      : never;
+
+export type QueryValue<D> =
+  D extends ResultQueryDef<string, unknown, infer R>
+    ? R
+    : D extends ReadableQueryDef<unknown, infer Row>
+      ? readonly Row[]
+      : never;

@@ -47,3 +47,19 @@ test('tests, stories and the primitive itself are not product reads', () => {
   ])
     expect(unsettledQueryViolations([{ path, text }])).toEqual([]);
 });
+
+test('a query read through its definition is accepted: reading is a state of its result', () => {
+  expect(
+    unsettledQueryViolations(
+      hook('const record = createQuery(matchRecord, () => ({ userId: id() }));')
+    )
+  ).toEqual([]);
+});
+
+test('a definition-less accessor is still judged even when its first token is a name', () => {
+  expect(
+    unsettledQueryViolations(
+      hook('const rows = createQuery(() => sql`select 1`);')
+    )
+  ).toHaveLength(1);
+});

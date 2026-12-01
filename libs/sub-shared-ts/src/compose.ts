@@ -13,7 +13,7 @@ import type {
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { queryRegistry } from '@pkgs/sync-engine-shared-ts/queries-registry';
 import type {
-  QueryDef,
+  QueryContract,
   QueryRegistry,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type {
@@ -105,7 +105,7 @@ function collectTopicMap(
 }
 
 function collectQueries(subs: readonly SubManifest[]): QueryRegistry {
-  const all: QueryDef<unknown>[] = [];
+  const all: QueryContract[] = [];
   for (const sub of subs) {
     all.push(...sub.queries);
   }
