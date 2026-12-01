@@ -11,7 +11,6 @@ import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { PuzzleGrid } from '@pkgs/ui-root-client-ts/puzzle-grid';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
@@ -97,14 +96,12 @@ export function ContentPackOverview(props: {
           <StackVertical gap="lg">
             <P
               role="status"
+              variant="caption"
+              tone="secondary"
               dataSet={{ testid: 'content-pack-progress' }}
-            >{t`${pack().completedCount} of ${pack().total} puzzles completed`}</P>
-            <Show when={pack().complete}>
-              <SuccessState
-                title={t`Pack completed`}
-                body={t`Every puzzle is completed. You can revisit any of them.`}
-              />
-            </Show>
+            >
+              {t`${pack().completedCount} of ${pack().total} puzzles completed`}
+            </P>
             <Show when={pack().next}>
               {(next) => (
                 <Button

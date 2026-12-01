@@ -7,6 +7,7 @@ import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
+import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type {
@@ -45,10 +46,14 @@ function completionSaved(props: PuzzlePackStageScreenViewProps): boolean {
 
 /** Where the last change stands: saved, or still being saved. */
 export function ContentAttemptSaveStatus(
-  props: PuzzlePackStageScreenViewProps
+  props: PuzzlePackStageScreenViewProps & {
+    readonly quietWhenSaved?: boolean | undefined;
+  }
 ): JSX.Element {
   const { t } = useLingui();
-  return (
+  const settled = () =>
+    props.quietWhenSaved === true && !props.saving && !props.changeError;
+  const line = (
     <P
       role="status"
       variant="caption"
@@ -61,6 +66,11 @@ export function ContentAttemptSaveStatus(
           ? t`Your previous position is still saved on this device.`
           : t`Progress saved on this device.`}
     </P>
+  );
+  return (
+    <Show when={settled()} fallback={line}>
+      <VisuallyHidden>{line}</VisuallyHidden>
+    </Show>
   );
 }
 
@@ -98,6 +108,17 @@ function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
       dataSet={{ testid: 'puzzle-attempt-panel' }}
     >
       <Show when={props.pack}>{(pack) => <PackTrack pack={pack()} />}</Show>
+      <Show when={props.attempt.difficulty}>
+        {(difficulty) => (
+          <P
+            variant="caption"
+            tone="secondary"
+            testId="puzzle-attempt-difficulty"
+          >
+            {difficulty()}
+          </P>
+        )}
+      </Show>
       <Show when={(props.pack ?? null) !== null || props.playtest}>
         <StackHorizontal
           gap="sm"

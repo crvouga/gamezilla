@@ -525,3 +525,16 @@ test('difficulty tags take distinct tints that climb with how hard', () => {
   );
   expect(intents).toEqual(['success', 'warning', 'destructive', 'info']);
 });
+
+test('a starter pack is a plain row: its name and how many are solved', () => {
+  renderPlace('packs', {});
+  const row = screen.getByTestId('content-bundled-bundled-1');
+  expect(row.querySelector('[data-testid="content-thumbnail"]')).toBe(null);
+  expect(row.querySelector('[data-testid="content-chip-kind"]')).toBe(null);
+  expect(row.querySelector('[data-testid="content-chip-difficulty"]')).toBe(
+    null
+  );
+  expect(row.textContent).toContain('Starter pack');
+  expect(row.textContent).toContain('2/5');
+  expect(screen.queryByText('Choose a pack, then a puzzle.')).toBeNull();
+});

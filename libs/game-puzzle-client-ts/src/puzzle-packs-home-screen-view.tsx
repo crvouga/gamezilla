@@ -118,15 +118,20 @@ function usePlaceTitle(props: PuzzlePacksHomeScreenViewProps): () => string {
     })[props.place.screen];
 }
 
-function usePlaceSubtitle(props: PuzzlePacksHomeScreenViewProps): () => string {
+function usePlaceSubtitle(
+  props: PuzzlePacksHomeScreenViewProps
+): () => string | undefined {
   const { t } = useLingui();
-  return () =>
-    ({
-      packs: t`Choose a pack, then a puzzle.`,
-      creations: t`Make your own puzzles and packs.`,
-      playtests: t`Practice runs of your own drafts.`,
-      history: t`What you solved and what you left unfinished.`,
-    })[props.place.screen];
+  return () => {
+    const screen = props.place.screen;
+    return screen === 'packs'
+      ? undefined
+      : {
+          creations: t`Make your own puzzles and packs.`,
+          playtests: t`Practice runs of your own drafts.`,
+          history: t`What you solved and what you left unfinished.`,
+        }[screen];
+  };
 }
 
 function LibraryNotices(props: PuzzlePacksHomeScreenViewProps): JSX.Element {
