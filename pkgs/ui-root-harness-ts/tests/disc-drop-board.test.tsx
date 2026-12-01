@@ -6,7 +6,7 @@ import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render'
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { DiscDropBoard } from '@pkgs/game-board-ui-client-ts/disc-drop-board';
-import GameArenaExample from '@pkgs/game-board-ui-client-ts/game-arena.example';
+import GameArenaExample from '@pkgs/game-board-ui-client-ts/disc-drop-board/game-arena.example';
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import GameArenaExample from '@pkgs/game-board-ui-client-ts/game-arena.example';
+import GameArenaExample from '@pkgs/game-board-ui-client-ts/disc-drop-board/game-arena.example';
 import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { GameCountdown } from '@pkgs/game-ui-client-ts/game-countdown';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';

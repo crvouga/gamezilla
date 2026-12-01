@@ -1,14 +1,14 @@
-import { GameResultOverlay } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import Example, {
   type GameStageOverlayExampleProps,
 } from './game-stage-overlay.example';
+import { DiscDropBoard } from './index';
 
 const meta = {
   id: 'product-game-stage-overlay',
   title: 'Organisms/Games/Shared/GameStageOverlay',
-  component: GameResultOverlay,
+  component: DiscDropBoard,
   tags: ['autodocs'],
   args: {
     tone: 'won',

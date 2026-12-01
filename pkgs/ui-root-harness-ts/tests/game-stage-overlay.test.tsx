@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import GameStageOverlayExample from '@pkgs/game-board-ui-client-ts/game-stage-overlay.example';
+import GameStageOverlayExample from '@pkgs/game-board-ui-client-ts/disc-drop-board/game-stage-overlay.example';
 import { GameResultOverlay } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { renderUi } from './render';

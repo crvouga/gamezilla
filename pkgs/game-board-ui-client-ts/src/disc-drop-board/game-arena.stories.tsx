@@ -1,13 +1,13 @@
-import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { useArgs } from 'storybook/preview-api';
 import { expect, fn, mocked, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import Example from './game-arena.example';
+import { DiscDropBoard } from './index';
 
 const meta = {
   id: 'product-game-arena',
   title: 'Organisms/Games/Shared/GameArena',
-  component: GameBoardStage,
+  component: DiscDropBoard,
   tags: ['autodocs'],
 } satisfies Meta;
 export default meta;

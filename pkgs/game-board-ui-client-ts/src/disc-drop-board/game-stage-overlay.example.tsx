@@ -7,7 +7,7 @@ import {
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ExampleRoot } from '@pkgs/ui-root-client-ts/fixtures/example-root';
 import type { JSX } from '@solidjs/web';
-import { DiscDropBoardExample } from '../storybook/fixtures/disc-drop-board-example';
+import { DiscDropBoardExample } from '../../storybook/fixtures/disc-drop-board-example';
 
 export type GameStageOverlayExampleProps = {
   tone?: GameResultOverlayProps['tone'];

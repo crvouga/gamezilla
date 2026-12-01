@@ -391,7 +391,7 @@ meta, conditional controls and native callback spies;
 production props and interaction payloads through controlled sibling stories. The
 [Banner](../ui-root-client-ts/src/dismissible-top-banner/dismissible-top-banner.stories.tsx)
 shows controlled visibility and the
-[GameArena](../game-ui-client-ts/src/game-board-stage/game-arena.stories.tsx)
+[GameArena](../game-board-ui-client-ts/src/disc-drop-board/game-arena.stories.tsx)
 shows primitive custom args for a nested composition and visible searching/
 cancellation states. MutationModal has named open, loading, success, error and
 recovery stories; its original launcher gallery remains available.

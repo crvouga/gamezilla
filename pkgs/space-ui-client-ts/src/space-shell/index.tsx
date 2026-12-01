@@ -1,6 +1,5 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { type BarAccent, BarSurface } from '@pkgs/ui-root-client-ts/app-bar';
-import barStyles from '@pkgs/ui-root-client-ts/app-bar/bar-surface.module.css';
 import {
   runShellTransition,
   useAppFrameGlobalStatus,
@@ -26,6 +25,7 @@ import { Show } from 'solid-js';
 import { spaceDataSet } from '../space-data-set';
 import type { SpacePersonCapability } from '../space-person-actions';
 import type { SpaceRole } from '../space-types';
+import barStyles from './space-shell.module.css';
 import styles from './space-shell.module.css';
 
 export type SpaceShellTestIds = {

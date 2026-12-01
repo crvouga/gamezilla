@@ -17,7 +17,7 @@ import { ExampleRoot } from '@pkgs/ui-root-client-ts/fixtures/example-root';
 import { ScreenIntro } from '@pkgs/ui-root-client-ts/screen-intro';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
-import { DiscDropBoardExample } from '../storybook/fixtures/disc-drop-board-example';
+import { DiscDropBoardExample } from '../../storybook/fixtures/disc-drop-board-example';
 
 const PACES = [
   { value: 'short', title: '2 min', detail: 'Quick round' },
