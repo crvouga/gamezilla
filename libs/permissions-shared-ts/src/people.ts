@@ -86,6 +86,7 @@ export function membershipRowsFor(
       status: 'active',
       current_period_end: new Date(nowMs + 30 * DAY_MS).toISOString(),
       cancel_at_period_end: 0,
+      confirmed_at: new Date(nowMs).toISOString(),
     },
   ];
 }

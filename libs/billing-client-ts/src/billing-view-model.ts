@@ -1,5 +1,7 @@
 import {
+  rowConfirmationChangesAtMs,
   rowGrantsMembership,
+  rowMembershipConfirmation,
   rowMembershipLapsesAtMs,
 } from '@libs/billing-shared-ts/governing-row';
 import type { MembershipRow } from '@libs/billing-shared-ts/membership-row';
@@ -29,7 +31,8 @@ export type BillingNotice =
   | 'incomplete'
   | 'offline'
   | 'confirming'
-  | 'unconfirmed';
+  | 'unconfirmed'
+  | 'unverified';
 
 export type BillingViewInput = {
   readonly canView: boolean;
@@ -135,14 +138,23 @@ const UNCONFIRMED_STATES: ReadonlySet<MembershipState> =
 
 function asksProvider(
   input: BillingViewInput,
-  state: MembershipState
+  state: MembershipState,
+  unverified: boolean
 ): boolean {
   return (
     input.canView &&
     input.canManage &&
     input.online &&
-    UNCONFIRMED_STATES.has(state)
+    (UNCONFIRMED_STATES.has(state) || unverified)
   );
+}
+
+function providerUnverified(
+  input: BillingViewInput,
+  row: MembershipRow | null
+): boolean {
+  const confirmation = rowMembershipConfirmation(row, input);
+  return confirmation === 'stale' || confirmation === 'unverified';
 }
 
 function primaryOf(
@@ -161,16 +173,23 @@ function primaryOf(
   return input.subscribeUnlockLabel === null ? 'none' : 'unlock';
 }
 
+type NoticeFacts = {
+  readonly state: MembershipState;
+  readonly primary: BillingPrimaryAction;
+  readonly checkout: CheckoutReturn;
+  readonly unverified: boolean;
+};
+
 function noticeOf(
   input: BillingViewInput,
-  state: MembershipState,
-  primary: BillingPrimaryAction,
-  checkout: CheckoutReturn
+  facts: NoticeFacts
 ): BillingNotice | null {
+  const { state, primary, checkout } = facts;
   if (!input.canView) return 'unavailable';
   if (checkout === 'confirming') return 'confirming';
   if (primary === 'subscribe' && !input.online) return 'offline';
   if (checkout === 'unconfirmed') return 'unconfirmed';
+  if (facts.unverified) return 'unverified';
   if (state === 'delinquent') return 'delinquent';
   if (state === 'incomplete') return 'incomplete';
   return null;
@@ -194,11 +213,12 @@ function confirmingEndsAtMs(input: BillingViewInput): number | null {
 
 export function billingViewChangesAtMs(input: BillingViewInput): number | null {
   const row = input.canManage ? input.row : null;
-  const lapsesAt = rowMembershipLapsesAtMs(row, input);
-  const confirmingEndsAt = confirmingEndsAtMs(input);
-  if (lapsesAt === null) return confirmingEndsAt;
-  if (confirmingEndsAt === null) return lapsesAt;
-  return Math.min(lapsesAt, confirmingEndsAt);
+  const changes = [
+    rowMembershipLapsesAtMs(row, input),
+    rowConfirmationChangesAtMs(row, input),
+    confirmingEndsAtMs(input),
+  ].filter((changeMs): changeMs is number => changeMs !== null);
+  return changes.length === 0 ? null : Math.min(...changes);
 }
 
 export function buildBillingView(input: BillingViewInput): BillingView {
@@ -209,6 +229,7 @@ export function buildBillingView(input: BillingViewInput): BillingView {
   const periodEndMs = NO_DATE.has(state) ? null : periodEndOf(row);
   const checkout = checkoutReturnOf(input, state);
   const primary = primaryOf(input, state, tier, checkout);
+  const unverified = !loading && providerUnverified(input, row);
   return {
     tier,
     state,
@@ -222,9 +243,9 @@ export function buildBillingView(input: BillingViewInput): BillingView {
     primary,
     unlockLabel: primary === 'unlock' ? input.subscribeUnlockLabel : null,
     manage: !loading && input.canView && input.canManage && input.hasCustomer,
-    checkAgain: checkout === 'unconfirmed',
-    askProvider: asksProvider(input, state),
-    notice: noticeOf(input, state, primary, checkout),
+    checkAgain: checkout === 'unconfirmed' || unverified,
+    askProvider: asksProvider(input, state, unverified),
+    notice: noticeOf(input, { state, primary, checkout, unverified }),
     showPricing: input.canView,
     creditCents: creditCentsOf(row),
   };

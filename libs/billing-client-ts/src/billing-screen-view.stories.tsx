@@ -44,6 +44,7 @@ function member(
       price_key: 'subscription_monthly',
       current_period_end: PERIOD_END,
       cancel_at_period_end: 0,
+      confirmed_at: null,
       ...patch,
     },
   });
@@ -131,6 +132,42 @@ export const Trialing: Story = { args: { view: member('trialing') } };
 /** A paying member: renewal date, current plan marked, portal to manage it. */
 export const Active: Story = { args: { view: member('active') } };
 
+/** The payment provider could not confirm the membership past its period end: paid access lasts through grace while the app keeps checking. */
+export const MembershipUnconfirmed: Story = {
+  args: {
+    view: buildBillingView({
+      ...ACCOUNT,
+      hasCustomer: true,
+      graceMs: 7 * DAY,
+      row: {
+        status: 'active',
+        price_key: 'subscription_monthly',
+        current_period_end: PAST_END,
+        cancel_at_period_end: 0,
+        confirmed_at: PAST_END,
+      },
+    }),
+  },
+};
+
+/** Grace ran out without a confirmation: paid access pauses, the membership is kept and nothing offers a second payment. */
+export const MembershipUnconfirmedPastGrace: Story = {
+  args: {
+    view: buildBillingView({
+      ...ACCOUNT,
+      hasCustomer: true,
+      graceMs: 2 * DAY,
+      row: {
+        status: 'active',
+        price_key: 'subscription_monthly',
+        current_period_end: PAST_END,
+        cancel_at_period_end: 0,
+        confirmed_at: PAST_END,
+      },
+    }),
+  },
+};
+
 /** Yearly credit left over from a plan change shows above the actions. */
 export const ActiveWithCredit: Story = {
   args: {
@@ -159,6 +196,7 @@ export const Canceling: Story = {
         price_key: 'subscription_monthly',
         current_period_end: PERIOD_END,
         cancel_at_period_end: 1,
+        confirmed_at: null,
       },
     }),
   },

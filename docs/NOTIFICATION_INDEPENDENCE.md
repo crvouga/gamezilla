@@ -59,9 +59,9 @@ How the rows behave:
    - So a provider outage keeps the last verified standing and can never revoke it permanently. PROVEN within the bounds of the TLA+ model and TESTED against the projection: `libs/billing-harness-ts/docs/RECONCILIATION_ASSURANCE.md`.
 2. **Time bounds.**
    - `delinquent` and `ended` grant until period end plus grace.
-   - `active` and `trialing` grant until a verified reading changes them. The re-check reads the provider a day after each period end, and a discovery full scan compares every live membership with its row at most every ten minutes per provider.
+   - `active` and `trialing` grant until the later of their period end and their last provider reading (`billing_subscriptions.confirmed_at`), plus grace. Every provider reading refreshes that time, so a verified reading always restores access at once. The re-check reads the provider a day after each period end, and a discovery full scan compares every live membership with its row at most every ten minutes per provider.
    - A device that has not synced for longer than grace shows free until it syncs again (`confirmedAtMs` is the last sync). This is temporary and is restored on reconnect: `libs/permissions-shared-ts/tests/plan.test.ts`, `pkgs/billing-root-shared-ts/tests/precedence.test.ts`, `specs/billing/billing-offline-grace.feature`.
-3. **Limit (Open gap 7, in progress):** the server passes `confirmedAtMs: nowMs`, so an `active` row that cannot be re-verified keeps granting with no time limit.
+3. **Stale entitlement (Open gap 7, FIXED here):** an `active` or `trialing` row the provider can no longer confirm stops granting after grace, through the permission decision, without being rewritten or deleted: `libs/billing-server-ts/tests/unverifiable-membership.test.ts` (`billing-stale-membership-grants-forever`), `specs/billing/unreachable-payment-provider.feature`, `libs/billing-server-ts/docs/MEMBERSHIP_RECONCILIATION.md`.
 
 ## Unavoidable provider limitations
 
@@ -101,6 +101,7 @@ How the rows behave:
 6. **Callback for a customer with no account link: closed for every checkout the app started (#1527).**
    - The callback still answers 200 and records nothing (`reconcileBillingCallback` returns `unlinked`). Discovery then owns the live membership through the account id the checkout tagged on the subscription (Stripe `stripe-start-checkout.ts` `metadata`, Paddle `custom_data` in `paddle-membership.ts`), links the customer and projects it: `membership-discovery.test.ts` ("is found and granted with every provider notification lost", linked and tagged cases).
    - Still unowned, by design: a subscription created outside the app's checkout, with neither link nor tag.
-7. **Unverifiable live membership keeps granting (in progress, branch `t3/harden-stale-membership-entitlement`).**
-   - Design: store a per-subscription `confirmed_at` (the last verified provider reading) and pass it as `confirmedAtMs` in `readAccess`. An unverifiable `active` row would then lapse after grace without being rewritten, and come back on the next verified reading.
+7. **Unverifiable live membership keeps granting: closed.**
+   - Every provider reading stores `billing_subscriptions.confirmed_at`. Past the later of that time and the period end, plus grace, paid access is denied; the next verified reading restores it. See "Stale entitlement" in `libs/billing-server-ts/docs/MEMBERSHIP_RECONCILIATION.md`.
+   - Residual: a row stored before the column existed starts its grace at its first unverifiable re-check; while every re-check fails outright it keeps the earlier unlimited behavior.
 8. **Durable Object alarm hub sees only loaded modules: closed (#1539).** `DoAlarmHub` takes the adapter's registered module names and reads the saved schedule rows of any module the instance has not loaded before choosing the alarm (`pkgs/room-adapter-durable-object-harness-ts/tests/alarm-hub.test.ts`).
