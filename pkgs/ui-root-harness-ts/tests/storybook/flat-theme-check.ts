@@ -13,9 +13,10 @@ function themeOwnedNames(page: Page): Promise<string[]> {
   return page.evaluate((pattern) => {
     const owned = new RegExp(pattern);
     const flatten = (rules: CSSRuleList): CSSRule[] =>
-      Array.from(rules).flatMap((rule) =>
-        'cssRules' in rule ? flatten(rule.cssRules as CSSRuleList) : [rule]
-      );
+      Array.from(rules).flatMap((rule) => [
+        ...(rule instanceof CSSStyleRule ? [rule] : []),
+        ...('cssRules' in rule ? flatten(rule.cssRules as CSSRuleList) : []),
+      ]);
     const declared = Array.from(document.styleSheets)
       .flatMap((sheet) => flatten(sheet.cssRules))
       .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
@@ -30,21 +31,26 @@ function paintedElements(
   theme: readonly (readonly [string, string])[]
 ): Promise<Painted[]> {
   return page.evaluate((entries) => {
-    for (const [name, value] of entries) {
-      document.documentElement.style.setProperty(name, value);
-    }
-    return Array.from(document.body.querySelectorAll('*')).map((element) => {
-      const style = getComputedStyle(element);
-      const component = element.getAttribute('data-component');
-      return {
-        label:
-          component === null
-            ? element.tagName.toLowerCase()
-            : `${element.tagName.toLowerCase()}[${component}]`,
-        shadow: style.boxShadow,
-        filter: style.filter,
-      };
-    });
+    const style = document.createElement('style');
+    style.textContent = `*, *::before, *::after { ${entries
+      .map(([name, value]) => `${name}: ${value} !important;`)
+      .join(' ')} }`;
+    document.head.append(style);
+    const chrome = '[class^="sb-"], [class*=" sb-"], #storybook-docs';
+    return Array.from(document.body.querySelectorAll('*'))
+      .filter((element) => element.closest(chrome) === null)
+      .map((element) => {
+        const computed = getComputedStyle(element);
+        const component = element.getAttribute('data-component');
+        return {
+          label:
+            component === null
+              ? element.tagName.toLowerCase()
+              : `${element.tagName.toLowerCase()}[${component}]`,
+          shadow: computed.boxShadow,
+          filter: computed.filter,
+        };
+      });
   }, theme);
 }
 
