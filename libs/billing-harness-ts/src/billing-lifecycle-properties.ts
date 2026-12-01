@@ -33,6 +33,7 @@ type Row = {
   readonly price_key: string | null;
   readonly current_period_end: string | null;
   readonly cancel_at_period_end: number | boolean | null;
+  readonly confirmed_at: string | null;
 };
 
 function flag(value: Row['cancel_at_period_end']): boolean {
@@ -58,7 +59,7 @@ function canonical(rows: readonly Row[]): readonly string[] {
 async function rowsIn(db: SqlTx, accountId: string): Promise<readonly Row[]> {
   return await db.query(sql<Row>`
     SELECT provider_subscription_id, status, price_key, current_period_end,
-      cancel_at_period_end
+      cancel_at_period_end, confirmed_at
     FROM billing_subscriptions
     WHERE account_id = ${accountId} AND deleted_at IS NULL`);
 }

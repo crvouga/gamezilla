@@ -13,6 +13,7 @@ export const billingSubscriptions = defineTable({
     cancel_at_period_end: 'boolean',
     canceled_at: 'timestamp',
     credit_cents: 'integer',
+    confirmed_at: 'timestamp',
   },
   indexes: ['account_id'],
   uniqueIndexes: [['provider', 'provider_subscription_id']],

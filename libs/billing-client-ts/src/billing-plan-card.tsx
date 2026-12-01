@@ -109,6 +109,13 @@ function PlanNotice(props: { readonly view: BillingView }): JSX.Element {
                 the payment provider confirms it.
               </Trans>
             </Match>
+            <Match when={notice() === 'unverified'}>
+              <Trans>
+                We couldn't confirm your membership with the payment provider
+                yet. We'll keep trying on our own. Your membership is kept, and
+                paid access comes back as soon as it's confirmed.
+              </Trans>
+            </Match>
             <Match when={notice() === 'unconfirmed'}>
               <Trans>
                 Your payment isn't confirmed yet, but it may have gone through.

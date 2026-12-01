@@ -1,5 +1,5 @@
 {
-  "release": 26,
+  "release": 27,
   "snapshot": {
     "tables": {
       "auth_account_devices": {
@@ -61,6 +61,7 @@
         "account_id": "text",
         "cancel_at_period_end": "boolean",
         "canceled_at": "timestamp",
+        "confirmed_at": "timestamp",
         "credit_cents": "integer",
         "current_period_end": "timestamp",
         "price_key": "text",

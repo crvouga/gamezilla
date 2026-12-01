@@ -62,7 +62,7 @@ export async function readAccess(
     readAccessConfig(db),
     signedIn
       ? db.query<SubscriptionRow>(sql<SubscriptionRow>`
-          SELECT status, current_period_end, cancel_at_period_end
+          SELECT status, current_period_end, cancel_at_period_end, confirmed_at
           FROM billing_subscriptions
           WHERE account_id = ${identity.accountId}
             AND deleted_at IS NULL

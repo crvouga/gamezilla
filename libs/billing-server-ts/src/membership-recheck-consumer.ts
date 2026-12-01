@@ -17,6 +17,7 @@ import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consu
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 
 import { projectMembershipChange } from './apply-membership-change';
+import { BillingSubscriptionRepository } from './billing-subscription-repository';
 
 type RecheckCtx = { readonly tx: SqlTx; readonly clock: Clock };
 
@@ -40,8 +41,12 @@ async function verifiedReading(
 async function checkAgainLater(
   ctx: RecheckCtx,
   target: MembershipRecheckTarget
-): Promise<void> {
+): Promise<readonly string[]> {
   const nowMs = ctx.clock.now();
+  const tracked = await new BillingSubscriptionRepository(
+    ctx.tx,
+    ctx.clock
+  ).trackUnconfirmed(target);
   await scheduleMembershipRecheckAt(ctx.tx, target, {
     atMs: nowMs + MEMBERSHIP_RECHECK_MIN_INTERVAL_MS,
     nowMs,
@@ -49,6 +54,7 @@ async function checkAgainLater(
   billingLog(ctx.clock).warn('billing membership unverifiable; kept as is', {
     provider: target.provider,
   });
+  return tracked;
 }
 
 export function registerMembershipRecheck(
@@ -67,8 +73,8 @@ export function registerMembershipRecheck(
         await provider.readMembership(payload.subscriptionId)
       );
       if (reading === null) {
-        await checkAgainLater(ctx, payload);
-        return;
+        const tracked = await checkAgainLater(ctx, payload);
+        return tracked.length === 0 ? undefined : { notifyUserIds: tracked };
       }
       const { change, accountId } = reading;
       const applied = await projectMembershipChange({

@@ -51,11 +51,25 @@ export function isMembershipLive(status: MembershipStatus | null): boolean {
   );
 }
 
+export type MembershipReading = MembershipStanding & {
+  readonly verifiedAtMs: number | null;
+};
+
 export type AccessMoment = {
   readonly nowMs: number;
   readonly graceMs: number;
   readonly confirmedAtMs: number | null;
 };
+
+export type MembershipConfirmation =
+  | 'unknown'
+  | 'confirmed'
+  | 'stale'
+  | 'unverified';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const MEMBERSHIP_CONFIRMATION_FRESH_MS = 2 * DAY_MS;
 
 export function paidAccessEndsAtMs(
   periodEndMs: number,
@@ -64,41 +78,82 @@ export function paidAccessEndsAtMs(
   return periodEndMs + graceMs;
 }
 
-function accessRunsOutAtMs(
-  standing: MembershipStanding,
+function isRenewing(status: MembershipStatus | null): boolean {
+  return status === 'active' || status === 'trialing';
+}
+
+function verifiedThroughMs(reading: MembershipReading): number | null {
+  if (!isRenewing(reading.status) || reading.verifiedAtMs === null) return null;
+  return Math.max(
+    reading.verifiedAtMs,
+    reading.periodEndMs ?? reading.verifiedAtMs
+  );
+}
+
+export function membershipConfirmation(
+  reading: MembershipReading,
+  at: AccessMoment
+): MembershipConfirmation {
+  if (reading.status === null) return 'unknown';
+  const through = verifiedThroughMs(reading);
+  if (through === null) return 'confirmed';
+  if (at.nowMs > through + at.graceMs) return 'unverified';
+  return at.nowMs > through + MEMBERSHIP_CONFIRMATION_FRESH_MS
+    ? 'stale'
+    : 'confirmed';
+}
+
+export function membershipConfirmationChangesAtMs(
+  reading: MembershipReading,
   at: AccessMoment
 ): number | null {
-  const unconfirmedAfter =
+  const through = verifiedThroughMs(reading);
+  if (through === null) return null;
+  const changes = [
+    through + MEMBERSHIP_CONFIRMATION_FRESH_MS + 1,
+    through + at.graceMs + 1,
+  ].filter((changeMs) => changeMs > at.nowMs);
+  return changes.length === 0 ? null : Math.min(...changes);
+}
+
+function earliest(times: readonly (number | null)[]): number | null {
+  const known = times.filter((time): time is number => time !== null);
+  return known.length === 0 ? null : Math.min(...known);
+}
+
+function accessRunsOutAtMs(
+  reading: MembershipReading,
+  at: AccessMoment
+): number | null {
+  const unsyncedAfter =
     at.confirmedAtMs === null ? null : at.confirmedAtMs + at.graceMs;
-  const live = standing.status === 'active' || standing.status === 'trialing';
+  const through = verifiedThroughMs(reading);
+  const unverifiedAfter = through === null ? null : through + at.graceMs;
   const periodAfter =
-    live || standing.periodEndMs === null
+    isRenewing(reading.status) || reading.periodEndMs === null
       ? null
-      : paidAccessEndsAtMs(standing.periodEndMs, at.graceMs);
-  if (unconfirmedAfter === null) return periodAfter;
-  if (periodAfter === null) return unconfirmedAfter;
-  return Math.min(unconfirmedAfter, periodAfter);
+      : paidAccessEndsAtMs(reading.periodEndMs, at.graceMs);
+  return earliest([unsyncedAfter, unverifiedAfter, periodAfter]);
 }
 
 export function membershipGrantsAccess(
-  standing: MembershipStanding,
+  reading: MembershipReading,
   at: AccessMoment
 ): boolean {
-  if (standing.status === null || standing.status === 'incomplete') {
+  if (reading.status === null || reading.status === 'incomplete') {
     return false;
   }
-  const live = standing.status === 'active' || standing.status === 'trialing';
-  if (!live && standing.periodEndMs === null) return false;
-  const runsOut = accessRunsOutAtMs(standing, at);
+  if (!isRenewing(reading.status) && reading.periodEndMs === null) return false;
+  const runsOut = accessRunsOutAtMs(reading, at);
   return runsOut === null || at.nowMs <= runsOut;
 }
 
 export function membershipAccessLapsesAtMs(
-  standing: MembershipStanding,
+  reading: MembershipReading,
   at: AccessMoment
 ): number | null {
-  if (!membershipGrantsAccess(standing, at)) return null;
-  const runsOut = accessRunsOutAtMs(standing, at);
+  if (!membershipGrantsAccess(reading, at)) return null;
+  const runsOut = accessRunsOutAtMs(reading, at);
   return runsOut === null ? null : runsOut + 1;
 }
 
