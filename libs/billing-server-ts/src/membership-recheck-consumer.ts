@@ -1,16 +1,21 @@
 import {
   MEMBERSHIP_RECHECK_MIN_INTERVAL_MS,
   type MembershipRecheckTarget,
+  membershipRecheckAtMs,
   membershipRecheckDue,
   scheduleMembershipRecheckAt,
 } from '@libs/billing-shared-ts/membership-recheck';
 import { recordPaymentEvidence } from '@libs/billing-shared-ts/payment-evidence';
-import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
+import type {
+  MembershipBilling,
+  MembershipStatus,
+} from '@pkgs/billing-root-shared-ts/membership';
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import type { OutboxConsumerCtx } from '@pkgs/outbox-shared-ts/types';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 
 import { transactWithin } from './apply-membership-change';
 import { BillingSubscriptionRepository } from './billing-subscription-repository';
@@ -28,7 +33,8 @@ function billingLog(clock: Clock) {
 
 async function checkAgainLater(
   ctx: OutboxConsumerCtx,
-  target: MembershipRecheckTarget
+  target: MembershipRecheckTarget,
+  reason: 'unverifiable' | 'provider_unavailable'
 ): Promise<readonly string[]> {
   const nowMs = ctx.clock.now();
   const tracked = await new BillingSubscriptionRepository(
@@ -39,10 +45,47 @@ async function checkAgainLater(
     atMs: nowMs + MEMBERSHIP_RECHECK_MIN_INTERVAL_MS,
     nowMs,
   });
-  billingLog(ctx.clock).warn('billing membership unverifiable; kept as is', {
+  billingLog(ctx.clock).warn('billing membership not rechecked; kept as is', {
     provider: target.provider,
+    reason,
   });
   return tracked;
+}
+
+function notifyTracked(
+  accountIds: readonly string[]
+): { readonly notifyUserIds: readonly string[] } | undefined {
+  return accountIds.length === 0 ? undefined : { notifyUserIds: accountIds };
+}
+
+async function scheduleSuccessorRecheck(
+  ctx: OutboxConsumerCtx,
+  target: MembershipRecheckTarget
+): Promise<void> {
+  const rows = await ctx.tx.query(sql<{
+    status: MembershipStatus;
+    current_period_end: string | Date | null;
+  }>`
+    SELECT status, current_period_end
+      FROM billing_subscriptions
+     WHERE id = ${`${target.provider}:${target.subscriptionId}`}
+       AND deleted_at IS NULL
+  `);
+  const row = rows[0];
+  if (row === undefined) return;
+  const nowMs = ctx.clock.now();
+  const atMs = membershipRecheckAtMs(
+    {
+      status: row.status,
+      periodEndMs:
+        row.current_period_end === null
+          ? null
+          : new Date(row.current_period_end).getTime(),
+    },
+    nowMs
+  );
+  if (atMs !== null)
+    await scheduleMembershipRecheckAt(ctx.tx, target, { atMs, nowMs });
 }
 
 async function recheck(
@@ -89,12 +132,18 @@ export function registerMembershipRecheck(
     on: membershipRecheckDue,
     handler: async (ctx, payload) => {
       const provider = providers?.byId.get(payload.provider);
-      if (provider === undefined) return;
+      if (provider === undefined) {
+        return notifyTracked(
+          await checkAgainLater(ctx, payload, 'provider_unavailable')
+        );
+      }
       const reconciliation = await recheck(ctx, provider, payload);
       if (reconciliation === null) {
-        const tracked = await checkAgainLater(ctx, payload);
-        return tracked.length === 0 ? undefined : { notifyUserIds: tracked };
+        return notifyTracked(
+          await checkAgainLater(ctx, payload, 'unverifiable')
+        );
       }
+      await scheduleSuccessorRecheck(ctx, payload);
       const accountIds = reconciledAccounts(reconciliation);
       return accountIds.length > 0 ? { notifyUserIds: accountIds } : undefined;
     },

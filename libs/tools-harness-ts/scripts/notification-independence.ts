@@ -1,6 +1,10 @@
 import { posix } from 'node:path';
 import { isNotificationShapedPath } from '@pkgs/notification-adapter-shared-ts/notification-paths';
 import ts from 'typescript';
+import {
+  consumerUnits,
+  outboxConsumerObligations,
+} from './outbox-consumer-obligations';
 import { isProductionSource } from './production-source';
 
 export type PolicySource = { readonly path: string; readonly text: string };
@@ -311,6 +315,31 @@ function governed(path: string): boolean {
 
 const RELEVANT = /defineNotificationRoute|defineInteractiveReturn|['"]hono['"]/;
 
+function consumerViolations(
+  sources: readonly PolicySource[]
+): readonly string[] {
+  const byPath = new Map(
+    sources
+      .filter((source) => governed(source.path))
+      .map((source) => [source.path, source] as const)
+  );
+  const units = consumerUnits((path) => {
+    const source = byPath.get(path);
+    return source === undefined ? null : parse(source);
+  });
+  return [...byPath.values()]
+    .filter(
+      (source) =>
+        /\bhandler\b/.test(source.text) && /\bon\s*:/.test(source.text)
+    )
+    .flatMap((source) => {
+      const unit = units.unit(source.path);
+      return unit === null
+        ? []
+        : located(unit.file, outboxConsumerObligations(source.path, units));
+    });
+}
+
 export function notificationIndependenceViolations(
   sources: readonly PolicySource[]
 ): readonly string[] {
@@ -322,12 +351,15 @@ export function notificationIndependenceViolations(
       .filter((file) => callsPortHelper(file, 'defineNotificationRoute'))
       .map((file) => file.fileName)
   );
-  return files.flatMap((file) =>
-    located(file, [
-      ...(adapters.has(file.fileName)
-        ? [...writeAccess(file), ...deferredObligations(file)]
-        : requestHandlerObligations(file)),
-      ...unportedNotificationRoutes(file, adapters),
-    ])
-  );
+  return [
+    ...files.flatMap((file) =>
+      located(file, [
+        ...(adapters.has(file.fileName)
+          ? [...writeAccess(file), ...deferredObligations(file)]
+          : requestHandlerObligations(file)),
+        ...unportedNotificationRoutes(file, adapters),
+      ])
+    ),
+    ...consumerViolations(sources),
+  ];
 }
