@@ -1,9 +1,11 @@
 import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
 import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
 import { MembershipRepository } from '@libs/billing-shared-ts/membership-repository';
+import { readBillingGracePeriodMs } from '@libs/permissions-shared-ts/read-access';
 import type {
   MembershipBilling,
   MembershipChange,
+  MembershipListPage,
 } from '@pkgs/billing-root-shared-ts/membership';
 import { transactWith } from './apply-membership-change';
 import { reconcileMembershipChange } from './reconcile-membership-change';
@@ -22,6 +24,8 @@ type ProviderReadings = {
   readonly live: Reading | null;
   readonly known: readonly Reading[];
 };
+
+const MEMBERSHIPS_PER_CUSTOMER_PAGE = 100;
 
 class ProviderUnavailable extends Error {}
 
@@ -79,7 +83,48 @@ async function readProvider(args: {
     );
     if (ownedBy(provider, customerId, change)) known.push({ change, readAtMs });
   }
-  return { live: ownLive, known };
+  const unrecorded = await readEndedMemberships({
+    ...args,
+    skip: new Set([
+      ...stored,
+      ...(ownLive === null ? [] : [ownLive.change.subscriptionId]),
+    ]),
+  });
+  return { live: ownLive, known: [...known, ...unrecorded] };
+}
+
+async function readEndedMemberships(args: {
+  readonly deps: BillingRouteDeps;
+  readonly provider: MembershipBilling;
+  readonly customerId: string;
+  readonly skip: ReadonlySet<string>;
+}): Promise<readonly Reading[]> {
+  const { deps, provider, customerId } = args;
+  const endedSinceMs =
+    deps.clock.now() - (await readBillingGracePeriodMs(deps.getSqlClient()));
+  const readings: Reading[] = [];
+  let cursor: string | null = null;
+  do {
+    const page: MembershipListPage = await fromProvider(deps, provider, () =>
+      provider.listMemberships({
+        cursor,
+        limit: MEMBERSHIPS_PER_CUSTOMER_PAGE,
+        endedSinceMs,
+        customerId,
+      })
+    );
+    for (const listing of page.memberships) {
+      if (args.skip.has(listing.subscriptionId)) continue;
+      const readAtMs = deps.clock.now();
+      const change = await fromProvider(deps, provider, () =>
+        provider.readMembership(listing.subscriptionId)
+      );
+      if (ownedBy(provider, customerId, change))
+        readings.push({ change, readAtMs });
+    }
+    cursor = page.cursor;
+  } while (cursor !== null);
+  return readings;
 }
 
 async function project(args: {

@@ -5,10 +5,8 @@ import {
 import { fn } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { CAT_AND_TOE } from './word-tiles-board-view.example';
-import {
-  initialWordTilesPuzzle,
-  WordTilesPuzzleEditorView,
-} from './word-tiles-puzzle-editor';
+import { WordTilesPuzzleEditorView } from './word-tiles-puzzle-editor';
+import { initialWordTilesPuzzle } from './word-tiles-puzzle-turn-status';
 
 const INITIAL = initialWordTilesPuzzle();
 const read = readPuzzle(INITIAL);

@@ -17,8 +17,10 @@ import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { wordTilesFrame } from './word-tiles-frame';
 import { wordTilesLesson } from './word-tiles-lesson';
 import { seatName } from './word-tiles-panels';
-import { initialWordTilesPuzzle } from './word-tiles-puzzle-editor';
-import { wordTilesPuzzleStatus } from './word-tiles-puzzle-player';
+import {
+  initialWordTilesPuzzle,
+  wordTilesPuzzleStatus,
+} from './word-tiles-puzzle-turn-status';
 
 const WordTilesBoard = deferredComponent(
   () => import('./word-tiles-board'),

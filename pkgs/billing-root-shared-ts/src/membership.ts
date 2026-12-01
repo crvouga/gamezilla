@@ -84,6 +84,8 @@ export type MembershipListing = {
 export type MembershipListRequest = {
   readonly cursor: string | null;
   readonly limit: number;
+  readonly endedSinceMs: number | null;
+  readonly customerId: string | null;
 };
 
 export type MembershipListPage = {
@@ -102,8 +104,6 @@ export interface MembershipBilling {
   openPortal(input: OpenPortalInput): Promise<{ readonly url: string }>;
   readCallback(input: ReadCallbackInput): Promise<CallbackResult>;
   readMembership(subscriptionId: string): Promise<MembershipChange | null>;
-  listLiveMemberships(
-    request: MembershipListRequest
-  ): Promise<MembershipListPage>;
+  listMemberships(request: MembershipListRequest): Promise<MembershipListPage>;
   readPaidCheckout(sessionId: string): Promise<PaidCheckout | null>;
 }

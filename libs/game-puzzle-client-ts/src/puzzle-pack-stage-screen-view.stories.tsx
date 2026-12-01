@@ -105,13 +105,14 @@ export const RetryChange: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
+    const alerts = within(canvasElement.ownerDocument.body);
     await expect(
       await canvas.findByTestId('content-position-save-status')
     ).toHaveTextContent(
       'Your previous position is still saved on this device.'
     );
     await userEvent.click(
-      await canvas.findByRole('button', { name: /retry/i })
+      await alerts.findByRole('button', { name: /retry/i })
     );
     await expect(args.onRetryChange).toHaveBeenCalled();
   },

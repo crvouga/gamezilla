@@ -3,10 +3,8 @@ import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo } from 'solid-js';
-import {
-  decodeLightCycles,
-  LightCyclesBoardView,
-} from './light-cycles-board-view';
+import { LightCyclesBoardView } from './light-cycles-board-view';
+import { decodeLightCycles } from './light-cycles-decode';
 
 /** The arena with its sounds: a crash, a round's start and its end. */
 export function LightCyclesBoard(props: GameBoardProps): JSX.Element {
