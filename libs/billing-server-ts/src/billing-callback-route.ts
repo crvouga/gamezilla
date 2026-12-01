@@ -85,6 +85,10 @@ async function handleBillingCallback(
   if (await settleIfClosed(sql, deps, result.customerId))
     return c.json({ received: true }, 200);
   if (accountId === null) {
+    log.warn('billing callback: no account is linked to the customer', {
+      provider: provider.provider,
+      kind: result.kind,
+    });
     return c.json({ received: true }, 200);
   }
   if (result.kind === 'payments') {

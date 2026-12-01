@@ -47,6 +47,7 @@ function stubProvider(current: () => MembershipChange | null) {
     refundPayment: async () => {},
     readCallback: async () => ({ kind: 'ignored' }),
     closeCheckouts: async () => null,
+    readLiveMembership: async () => null,
     readPayments: async () => [],
     readMembership: async (id) => {
       reads.push(id);

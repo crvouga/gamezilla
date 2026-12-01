@@ -41,6 +41,7 @@ import { plusWelcomeDue } from './plus-welcome-state';
 import { useConfirmCheckout } from './use-confirm-checkout';
 import { useManageSubscription } from './use-manage-subscription';
 import { useMyMembershipRow } from './use-my-membership-row';
+import { useProviderMembershipCheck } from './use-provider-membership-check';
 import { useSubscribe } from './use-subscribe';
 
 function useBillingView(
@@ -109,6 +110,7 @@ export function BillingScreen(): JSX.Element {
   const subscribeDecision = useDecision(PERMISSION.billingSubscribe);
   const checkoutReturn = useCheckoutReturnTracking();
   const view = useBillingView(subscribeDecision, checkoutReturn);
+  const checkWithProvider = useProviderMembershipCheck(view);
   const { i18n } = useLinguiRuntime();
   const subscribe = useSubscribe();
   const manage = useManageSubscription();
@@ -161,6 +163,7 @@ export function BillingScreen(): JSX.Element {
   const checkAgain = (): void => {
     checkoutReturn.mark(clock.now());
     void engine.refreshQueries();
+    void checkWithProvider();
   };
 
   return (
