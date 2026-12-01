@@ -47,6 +47,13 @@ export async function readPermissionPolicy(
   return policyOf(await readAccessConfig(db));
 }
 
+export async function readBillingGracePeriodMs(
+  db: AccessReader
+): Promise<number> {
+  return parseClientConfigRows(await readAccessConfig(db))
+    .billing_grace_period_ms;
+}
+
 export type AccessSnapshot = {
   readonly policy: PermissionPolicy<AppPolicyKey, AppLimit>;
   readonly facts: Facts;

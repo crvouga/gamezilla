@@ -59,6 +59,42 @@ describe('a paid membership the app never recorded', () => {
     }
   });
 
+  test('is found after it was cancelled, while its grace still runs, and left alone once the grace is over', async () => {
+    const w = await openDiscoveryWorld();
+    try {
+      await w.openAccount('acct-grace');
+      await w.linkCustomer('acct-grace', 'cus_grace');
+      await w.openAccount('acct-lapsed');
+      await w.linkCustomer('acct-lapsed', 'cus_lapsed');
+      w.provider.put({
+        id: 'sub_grace',
+        customerId: 'cus_grace',
+        accountId: 'acct-grace',
+        status: 'ended',
+        periodEndMs: DISCOVERY_NOW_MS - 2 * DAY_MS,
+      });
+      w.provider.put({
+        id: 'sub_lapsed',
+        customerId: 'cus_lapsed',
+        accountId: 'acct-lapsed',
+        status: 'ended',
+        periodEndMs: DISCOVERY_NOW_MS - 30 * DAY_MS,
+      });
+
+      await w.tick();
+
+      expect(await w.projections()).toEqual([
+        {
+          account_id: 'acct-grace',
+          provider_subscription_id: 'sub_grace',
+          status: 'ended',
+        },
+      ]);
+    } finally {
+      await w.db.disconnect();
+    }
+  });
+
   test('is never granted to an account that no longer exists', async () => {
     const w = await openDiscoveryWorld();
     try {
@@ -111,7 +147,7 @@ describe('a paid membership the app never recorded', () => {
     }
   });
 
-  test('refunded before anyone looked grants nothing', async () => {
+  test('ended past its grace before anyone looked grants nothing', async () => {
     const w = await openDiscoveryWorld();
     try {
       await w.openAccount('acct-r');
@@ -121,7 +157,7 @@ describe('a paid membership the app never recorded', () => {
         customerId: 'cus_r',
         accountId: 'acct-r',
         status: 'ended',
-        periodEndMs: DISCOVERY_NOW_MS,
+        periodEndMs: DISCOVERY_NOW_MS - 30 * DAY_MS,
       });
       await w.tick();
       expect(await w.projections()).toEqual([]);

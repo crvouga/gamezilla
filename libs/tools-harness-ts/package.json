@@ -76,7 +76,6 @@
     "yaml": "2.9.1"
   },
   "category": "harness",
-  "language": "typescript",
   "externalDeclarations": {
     "scripts/ci-budget-guard-cli.ts": {
       "reads": [
@@ -107,5 +106,6 @@
       ],
       "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
     }
-  }
+  },
+  "language": "typescript"
 }

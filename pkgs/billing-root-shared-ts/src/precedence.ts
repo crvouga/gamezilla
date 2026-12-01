@@ -51,6 +51,19 @@ export function isMembershipLive(status: MembershipStatus | null): boolean {
   );
 }
 
+export function isMembershipListed(
+  standing: MembershipStanding,
+  endedSinceMs: number | null
+): boolean {
+  if (isMembershipLive(standing.status)) return true;
+  return (
+    endedSinceMs !== null &&
+    standing.status === 'ended' &&
+    standing.periodEndMs !== null &&
+    standing.periodEndMs >= endedSinceMs
+  );
+}
+
 export type MembershipReading = MembershipStanding & {
   readonly verifiedAtMs: number | null;
 };

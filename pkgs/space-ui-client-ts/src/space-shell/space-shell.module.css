@@ -1,3 +1,41 @@
+.shell {
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ui-space-sm);
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  color: var(--ui-color-text);
+  view-transition-name: live-space;
+}
+
+.shell[data-layout="compact"] {
+  gap: var(--ui-space-xs);
+}
+.shell[data-layout="compact"] > :first-child {
+  padding: var(--ui-space-xs) var(--ui-space-xs) var(--ui-space-none);
+}
+.shell[data-layout="compact"] > :first-child > * {
+  min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.stage[data-scroll="fixed"] {
+  overflow: hidden;
+}
+
 .spaceBarFrame {
   container: space-bar / inline-size;
   width: 100%;

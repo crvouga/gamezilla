@@ -6,15 +6,21 @@ import type {
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { ScreenBaseAction } from '@pkgs/ui-root-client-ts/screen-base-types';
 import type { JSX } from '@solidjs/web';
-import { createMemo, Show } from 'solid-js';
+import { createMemo, Loading, Show } from 'solid-js';
 import type { InboxChoiceFailure } from './inbox-choice-failure';
 import { InboxChoiceFailureNotice } from './inbox-choice-failure-notice';
 import { NotificationsFilterBar } from './notifications-filter-bar';
-import { NotificationsList } from './notifications-list';
+
+const NotificationsList = deferredComponent(
+  () => import('./notifications-list'),
+  'NotificationsList'
+);
 
 export type NotificationsScreenViewProps = {
   /** The inbox under the current filter, grouped by day. */
@@ -79,12 +85,14 @@ function InboxView(props: NotificationsScreenViewProps): JSX.Element {
         </>
       }
     >
-      <NotificationsList
-        sections={props.sections}
-        isLoading={props.isLoading}
-        filter={props.filter}
-        renderCard={props.renderCard}
-      />
+      <Loading fallback={<LoadingState variant="compact" />}>
+        <NotificationsList
+          sections={props.sections}
+          isLoading={props.isLoading}
+          filter={props.filter}
+          renderCard={props.renderCard}
+        />
+      </Loading>
     </CollectionScreen>
   );
 }

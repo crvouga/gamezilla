@@ -24,7 +24,7 @@ export function BattleshipPlacementLayout(props: {
       <div class={styles['controls']}>{props.controls}</div>
       <div class={styles['commands']}>{props.commands}</div>
       <div class={styles['feedback']}>
-        <div class={styles['region']}>{props.region}</div>
+        <div>{props.region}</div>
         {props.feedback}
       </div>
       <div class={styles['working']}>{props.working}</div>
