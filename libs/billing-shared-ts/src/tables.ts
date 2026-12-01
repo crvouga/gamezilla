@@ -28,6 +28,7 @@ export const billingAccountClosures = defineTable({
     customer_id: 'text',
     confirmed_at: 'timestamp',
     cancellation_status: 'text',
+    payments_checked_at: 'timestamp',
   },
   uniqueIndexes: [['provider', 'subscription_id']],
   indexes: ['account_id'],

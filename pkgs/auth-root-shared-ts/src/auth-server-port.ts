@@ -5,7 +5,7 @@ import type { VerifiedSession } from './verified-session';
 export interface AuthServerPort {
   readonly provider: string;
   verifySessionToken(token: string): Promise<VerifiedSession | null>;
-  getUser(externalUserId: string): Promise<AuthUser | null>;
+  getUser(externalUserId: string, tx?: SqlTx): Promise<AuthUser | null>;
   deleteUser(externalUserId: string, tx: SqlTx): Promise<void>;
   isSyntheticMonitorCredential?(presented: string): Promise<boolean>;
 }

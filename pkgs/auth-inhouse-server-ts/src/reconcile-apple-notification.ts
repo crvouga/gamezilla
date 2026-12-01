@@ -1,4 +1,5 @@
 import { IDP_PROVIDER_APPLE } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
+import type { AfterUserChangeCommitted } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { Reconcile } from '@pkgs/notification-adapter-shared-ts/notification-route';
 import type { AppleNotification } from './apple-notifications';
 import type { CreateAuthAppDeps } from './create-auth-app-types';
@@ -7,7 +8,10 @@ import { IdpRepository } from './idp-repository';
 import { syncUserProfile } from './user-profile-sync';
 
 type ApplyResult =
-  | { readonly result: 'applied'; readonly changedUserId: string | null }
+  | {
+      readonly result: 'applied';
+      readonly afterCommit: AfterUserChangeCommitted | null;
+    }
   | { readonly result: 'replayed' | 'unknown_identity' };
 
 async function apply(
@@ -29,7 +33,7 @@ async function apply(
     if (identity === null) return { result: 'unknown_identity' };
     if (event.type === 'consent-revoked') {
       await users.deleteSessionsForUser(identity.userId);
-      return { result: 'applied', changedUserId: null };
+      return { result: 'applied', afterCommit: null };
     }
     if (event.type === 'account-delete') {
       await identities.removeIdentity(IDP_PROVIDER_APPLE, event.sub);
@@ -44,7 +48,9 @@ async function apply(
         event.type === 'email-enabled'
       );
     }
-    return { result: 'applied', changedUserId: identity.userId };
+    const afterCommit =
+      (await deps.onUserChanged?.(identity.userId, tx)) ?? null;
+    return { result: 'applied', afterCommit };
   });
 }
 
@@ -60,9 +66,7 @@ export function reconcileAppleNotification(
 ): ReconcileAppleNotification {
   return async (event) => {
     const applied = await apply(deps, event);
-    if (applied.result === 'applied' && applied.changedUserId !== null) {
-      await deps.onUserChanged?.(applied.changedUserId);
-    }
+    if (applied.result === 'applied') await applied.afterCommit?.();
     return applied.result;
   };
 }
