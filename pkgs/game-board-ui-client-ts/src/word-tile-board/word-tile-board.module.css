@@ -118,7 +118,7 @@
   border: 1px solid var(--ui-color-border);
   border-radius: 0;
   background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-canvas);
-  box-shadow: var(--ui-elev-slot);
+  box-shadow: var(--ui-elev-inset);
   color: var(--ui-color-text);
   cursor: pointer;
   touch-action: manipulation;
@@ -147,7 +147,7 @@
 .cell:focus-visible {
   outline: 2px solid var(--ui-color-board-card-ink);
   outline-offset: 0;
-  box-shadow: 0 0 0 4px var(--ui-color-board-card-face);
+  box-shadow: 0 0 0 var(--ui-ring-band) var(--ui-color-board-card-face);
   z-index: 1;
 }
 .letter {
@@ -297,7 +297,7 @@
 .cell[data-drop-target="true"] {
   outline: 2px dashed var(--ui-color-board-card-ink);
   outline-offset: -2px;
-  box-shadow: inset 0 0 0 var(--ui-space-1)
+  box-shadow: inset 0 0 0 var(--ui-ring-band)
     var(--ui-color-game-word-tiles-accent);
 }
 .letter[data-blank="true"] {

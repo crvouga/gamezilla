@@ -24,7 +24,8 @@
   padding: 0 var(--ui-space-1);
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface-muted);
+  background: var(--ui-finish-raised) var(--ui-color-surface-elevated);
+  box-shadow: var(--ui-elev-piece);
   color: var(--ui-color-text);
   font-family: var(--ui-font-sans);
   font-size: var(--ui-font-size-sm);

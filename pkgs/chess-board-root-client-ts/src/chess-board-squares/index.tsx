@@ -115,16 +115,13 @@ function CellHighlightBox(props: {
       transform: cellTransform(props.square, props.orientation()),
       opacity: String(opacity),
     };
-    if (ring()) {
-      return {
-        ...base,
-        'box-shadow': `inset 0 0 0 4px ${props.highlight.color}`,
-      };
-    }
-    return { ...base, 'background-color': props.highlight.color };
+    return { ...base, '--cell-highlight': props.highlight.color };
   };
   return (
-    <div class={`${styles['cell']} ${styles['highlight']}`} style={style()}>
+    <div
+      class={`${styles['cell']} ${styles['highlight']} ${ring() ? styles['highlightRing'] : styles['highlightFill']}`}
+      style={style()}
+    >
       <HtmlPaintToken
         kind="highlight"
         detail={ring() ? 'ring' : undefined}

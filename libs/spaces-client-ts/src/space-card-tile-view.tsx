@@ -82,10 +82,10 @@ export function SpaceCardTileView(props: {
 }): JSX.Element {
   const label = useSpaceCardLabel(() => props.space);
   return (
-    <Surface tone="surface" radius="card" border grow>
+    <Surface kind="panel" grow>
       <Pressable
         grow
-        radius="card"
+        shape="card"
         testId={spaceCardTestId(props.space)}
         onPress={() => props.onOpen()}
         aria-label={label()}

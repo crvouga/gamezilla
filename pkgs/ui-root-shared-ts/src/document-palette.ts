@@ -28,6 +28,18 @@ export function colorValue(name: ColorTokenName): string {
 
 const ACCENT = `var(--ui-accent, ${colorVar('primary')})`;
 
+export const LIGHTING = {
+  '--ui-lighting-crown': '1',
+  '--ui-lighting-shade': '1',
+} as const;
+
+export const FEEDBACK_MOTION = {
+  '--ui-motion-lift': 'translateY(-1px)',
+  '--ui-motion-press': 'translateY(3px)',
+  '--ui-motion-raise': 'translateY(-4px)',
+  '--ui-motion-nudge': 'scale(0.97)',
+} as const;
+
 export function materialVariables() {
   const v = colorVar;
   const vertical = (top: ColorTokenName, bottom: ColorTokenName) =>
@@ -36,14 +48,11 @@ export function materialVariables() {
     canvas: `radial-gradient(120% 90% at 18% 0%, ${v('surface')}, ${v('background')} 62%)`,
     surface: vertical('surfaceElevated', 'surface'),
     raised: vertical('surfaceOverlay', 'surfaceElevated'),
-    well: `linear-gradient(180deg, ${v('shadowInner')}, transparent 45%)`,
     'action-primary': vertical('primaryFace', 'primaryDeep'),
     'action-amber': vertical('amberTop', 'amberBottom'),
-    'action-secondary': vertical('surfaceOverlay', 'surfaceElevated'),
     'action-danger': vertical('coralTop', 'coral'),
     'action-success': vertical('mintTop', 'mint'),
     piece: `radial-gradient(circle at 30% 24%, ${v('highlight')}, transparent 22%), radial-gradient(circle at 36% 30%, ${v('sheen')}, transparent 64%), radial-gradient(circle at 50% 120%, ${v('shadowInner')}, transparent 62%)`,
-    tile: `linear-gradient(180deg, ${v('sheen')}, transparent 40%, transparent 70%, ${v('shadowInner')})`,
     slot: `linear-gradient(180deg, ${v('shadowInner')}, transparent 55%)`,
     gloss: `linear-gradient(180deg, ${v('highlight')}, transparent 55%)`,
     avatar: `linear-gradient(160deg, ${v('avatarTop')}, ${v('avatarBottom')})`,
@@ -70,6 +79,9 @@ export function materialVariables() {
     ),
     ['--ui-drop-piece', `drop-shadow(0 2px 2px ${v('shadowSoft')})`] as const,
     ['--ui-drop-lifted', `drop-shadow(0 10px 8px ${v('shadowSoft')})`] as const,
+    ['--ui-drop-halo', `drop-shadow(0 0 1px ${v('boardCardInk')})`] as const,
+    ...Object.entries(FEEDBACK_MOTION),
+    ...Object.entries(LIGHTING),
   ];
 }
 

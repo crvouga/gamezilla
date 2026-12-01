@@ -41,13 +41,7 @@ export type NodeWindowProps = {
 
 function NodeGone(props: { readonly title: string }): JSX.Element {
   return (
-    <Surface
-      tone="background"
-      grow
-      align="center"
-      justify="center"
-      padding="lg"
-    >
+    <Surface kind="canvas" grow align="center" justify="center" padding="lg">
       <EmptyState
         variant="compact"
         title="Not running"

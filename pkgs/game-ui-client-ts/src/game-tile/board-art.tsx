@@ -1,3 +1,4 @@
+import { SvgFinish } from '@pkgs/ui-root-client-ts/create-icon';
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, Show } from 'solid-js';
 export const SCRIM = 'var(--ui-color-on-tint-scrim)';
@@ -261,10 +262,15 @@ export function Fleet(): JSX.Element {
   return (
     <>
       <defs>
-        <linearGradient id={water} x2="0" y2="1">
-          <stop stop-color={gameColor('battleship', 'water-top')} />
-          <stop offset="1" stop-color={SEA_FLOOR} />
-        </linearGradient>
+        <SvgFinish
+          id={water}
+          tone={SEA_FLOOR}
+          shape={{ kind: 'linear', x2: '0', y2: '1' }}
+          stops={[
+            { at: 0, role: 'lit', color: gameColor('battleship', 'water-top') },
+            { at: 1, role: 'tone' },
+          ]}
+        />
       </defs>
       <IconFrame fill={gameColor('battleship', 'surface')} />
       <IconWell fill={`url(#${water})`} />

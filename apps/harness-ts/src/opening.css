@@ -28,7 +28,7 @@ html {
 .activity-socket {
   border-radius: var(--ui-radius-full);
   background-image: var(--ui-finish-slot);
-  box-shadow: var(--ui-elev-slot);
+  box-shadow: var(--ui-elev-inset);
   display: grid;
 }
 

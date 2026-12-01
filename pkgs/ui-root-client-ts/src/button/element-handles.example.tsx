@@ -47,7 +47,7 @@ function FocusExample(): JSX.Element {
         onChangeText={setName}
         label="Name"
       />
-      <Pressable focusTarget={region.target} padding="md" radius="control">
+      <Pressable focusTarget={region.target} padding="md" shape="control">
         <P variant="label">{'A pressable region'}</P>
       </Pressable>
       <StackHorizontal gap="sm">

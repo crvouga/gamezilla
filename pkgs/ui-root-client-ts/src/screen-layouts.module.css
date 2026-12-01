@@ -93,6 +93,8 @@
     border: 1px solid var(--ui-color-border);
     border-radius: var(--ui-radius-card);
     background: var(--ui-color-surface);
+    background-image: var(--ui-finish-surface);
+    box-shadow: var(--ui-elev-card);
   }
 }
 .profileRail {
@@ -127,6 +129,7 @@
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-card);
   background: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
   box-shadow: var(--ui-elev-card);
 }
 .profile[data-rail="true"] > .profileAside > .identity::before {
@@ -143,8 +146,7 @@
   grid-column: 1;
   grid-row: 1 / span 2;
   border-radius: var(--ui-radius-full);
-  background: var(--ui-color-surface);
-  box-shadow: 0 0 0 var(--ui-space-xs) var(--ui-color-surface);
+  box-shadow: 0 0 0 var(--ui-ring-band) var(--ui-color-surface);
 }
 .profile[data-rail="true"] > .profileAside > .identity > .identityText {
   grid-column: 2;
@@ -365,6 +367,8 @@
     border: 1px solid var(--ui-color-border);
     border-radius: var(--ui-radius-card);
     background: var(--ui-color-surface);
+    background-image: var(--ui-finish-surface);
+    box-shadow: var(--ui-elev-card);
   }
   .well {
     grid-area: well;

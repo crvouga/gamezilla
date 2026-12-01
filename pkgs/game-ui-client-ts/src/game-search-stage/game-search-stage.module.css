@@ -14,7 +14,7 @@
   min-width: 0;
   border-radius: var(--ui-radius-card);
   background: var(--ui-color-surface-muted);
-  background-image: var(--ui-finish-well);
+  background-image: var(--ui-finish-slot);
   box-shadow: var(--ui-elev-inset);
 }
 .headline {

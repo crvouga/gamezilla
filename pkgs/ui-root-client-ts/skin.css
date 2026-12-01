@@ -17,13 +17,13 @@
   }
 
   :where(.bg-surface-muted) {
-    background-image: var(--ui-finish-well);
+    background-image: var(--ui-finish-slot);
   }
 
   .wellTrack,
   [data-variant="pill"] > [role="tablist"] {
     background-image: var(--ui-finish-slot);
-    box-shadow: var(--ui-elev-slot);
+    box-shadow: var(--ui-elev-inset);
   }
 
   .artMount,
@@ -38,7 +38,7 @@
 
   .artMount.bg-surface {
     background-image: var(--ui-finish-slot);
-    box-shadow: var(--ui-elev-slot);
+    box-shadow: var(--ui-elev-inset);
   }
 
   .themeHost {
@@ -82,7 +82,7 @@
     padding-right: var(--ui-space-md);
     border-radius: var(--ui-radius-control);
     border: 1px solid var(--ui-color-outline);
-    background: var(--ui-finish-action-secondary) var(--ui-color-surface);
+    background: var(--ui-finish-raised) var(--ui-color-surface);
     box-shadow: var(--ui-elev-button);
     color: var(--ui-color-text);
     font-family: var(--ui-font-sans);
@@ -137,6 +137,10 @@
     font-variant-numeric: tabular-nums lining-nums;
   }
 
+  .badge[data-tone="solid"] {
+    box-shadow: var(--ui-elev-piece);
+  }
+
   .badge[data-size="sm"][data-tone="solid"] {
     border-radius: var(--ui-radius-full);
   }
@@ -158,12 +162,14 @@
   }
 
   .badge[data-intent="neutral"][data-tone="solid"] {
-    background: var(--ui-color-text);
+    background-color: var(--ui-color-text);
+    background-image: var(--ui-finish-piece);
     color: var(--ui-color-background);
   }
 
   .badge[data-intent="brand"][data-tone="solid"] {
-    background: var(--ui-color-tint-active);
+    background-color: var(--ui-color-tint-active);
+    background-image: var(--ui-finish-action-primary);
     color: var(--ui-color-on-primary);
   }
 
@@ -173,9 +179,9 @@
   }
 
   .badge[data-intent="reward"][data-tone="solid"] {
-    background: var(--ui-finish-piece) var(--ui-color-reward);
-    box-shadow: var(--ui-elev-piece);
-    color: var(--ui-color-on-primary);
+    background-color: var(--ui-color-reward);
+    background-image: var(--ui-finish-action-amber);
+    color: var(--ui-color-on-amber);
   }
 
   .badge[data-intent="success"][data-tone="subtle"] {
@@ -184,7 +190,8 @@
   }
 
   .badge[data-intent="success"][data-tone="solid"] {
-    background: var(--ui-color-success);
+    background-color: var(--ui-color-success);
+    background-image: var(--ui-finish-action-success);
     color: var(--ui-color-on-success);
   }
 
@@ -194,7 +201,8 @@
   }
 
   .badge[data-intent="warning"][data-tone="solid"] {
-    background: var(--ui-color-warning);
+    background-color: var(--ui-color-warning);
+    background-image: var(--ui-finish-action-amber);
     color: var(--ui-color-on-warning);
   }
 
@@ -204,7 +212,8 @@
   }
 
   .badge[data-intent="destructive"][data-tone="solid"] {
-    background: var(--ui-color-destructive-active);
+    background-color: var(--ui-color-destructive-active);
+    background-image: var(--ui-finish-action-danger);
     color: var(--ui-color-on-destructive);
   }
 
@@ -214,7 +223,8 @@
   }
 
   .badge[data-intent="info"][data-tone="solid"] {
-    background: var(--ui-color-info);
+    background-color: var(--ui-color-info);
+    background-image: var(--ui-finish-piece);
     color: var(--ui-color-on-info);
   }
 
@@ -256,7 +266,7 @@
   .checkboxBox {
     border: calc(var(--ui-space-hairline) * 2) solid var(--ui-color-outline);
     background: var(--ui-finish-slot) var(--ui-color-surface-muted);
-    box-shadow: var(--ui-elev-slot);
+    box-shadow: var(--ui-elev-inset);
     color: var(--ui-color-on-primary-soft);
     transition:
       background-color var(--ui-duration-fast) var(--ui-easing-standard),
@@ -305,17 +315,17 @@
 
   .statusDot[data-status="online"] {
     background-color: var(--ui-color-success);
-    box-shadow: 0 0 0 3px var(--ui-color-success-surface);
+    box-shadow: 0 0 0 var(--ui-ring-focus) var(--ui-color-success-surface);
   }
 
   .statusDot[data-status="offline"] {
     background: transparent;
-    box-shadow: inset 0 0 0 2px var(--ui-color-destructive);
+    box-shadow: inset 0 0 0 var(--ui-ring-edge) var(--ui-color-destructive);
   }
 
   .statusDot[data-status="warning"] {
     background-color: var(--ui-color-warning);
-    box-shadow: 0 0 0 3px var(--ui-color-warning-surface);
+    box-shadow: 0 0 0 var(--ui-ring-focus) var(--ui-color-warning-surface);
   }
 
   .statusDot[data-status="pending"] {
@@ -327,7 +337,7 @@
     position: absolute;
     inset: calc(var(--ui-space-hairline) * -3);
     border-radius: var(--ui-radius-full);
-    box-shadow: inset 0 0 0 3px var(--ui-color-info-surface);
+    box-shadow: inset 0 0 0 var(--ui-ring-focus) var(--ui-color-info-surface);
     animation: ui-breathe var(--ui-duration-breathe) var(--ui-easing-standard)
       infinite;
   }

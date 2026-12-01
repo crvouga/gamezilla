@@ -128,7 +128,6 @@
   --color-mint-lip: var(--ui-color-mint-lip);
   --color-sky: var(--ui-color-sky);
   --color-secondary-lip: var(--ui-color-secondary-lip);
-  --color-primary-halo: var(--ui-color-primary-halo);
   --color-avatar-top: var(--ui-color-avatar-top);
   --color-avatar-bottom: var(--ui-color-avatar-bottom);
   --color-text-muted: var(--ui-color-text-muted);
@@ -279,9 +278,4 @@
   --color-reward: var(--ui-color-reward);
   --color-reward-surface: var(--ui-color-reward-surface);
   --color-on-monogram: var(--ui-color-on-monogram);
-  --color-elevation-1: var(--ui-elevation-1);
-  --color-elevation-2: var(--ui-elevation-2);
-  --color-elevation-3: var(--ui-elevation-3);
-  --color-elevation-4: var(--ui-elevation-4);
-  --color-elevation-5: var(--ui-elevation-5);
 }

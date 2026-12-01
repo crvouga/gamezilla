@@ -182,7 +182,7 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
       avatar={
         <Pressable
           onPress={() => props.onChangeAvatar()}
-          radius="full"
+          shape="round"
           aria-label={t`Change avatar`}
           testId="profile-change-avatar"
         >
@@ -204,7 +204,7 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
               passThrough
               aria-hidden
             >
-              <Surface tone="elevated" radius="full" border padding="xs">
+              <Surface kind="frame" padding="xs">
                 <SquarePenIcon size={EDIT_BADGE_ICON_SIZE} />
               </Surface>
             </Layer>

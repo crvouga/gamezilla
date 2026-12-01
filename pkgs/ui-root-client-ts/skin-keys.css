@@ -64,7 +64,7 @@
   }
 
   :is(.btn, .fab)[data-face="neutral"] {
-    --ui-key-face: var(--ui-finish-action-secondary);
+    --ui-key-face: var(--ui-finish-raised);
     --ui-key-ink: var(--ui-color-text);
     --ui-lip: var(--ui-color-secondary-lip);
     background-color: var(--ui-color-surface-elevated);
@@ -106,7 +106,7 @@
           [data-face="danger"],
           [data-face="reward"]
         ) {
-        transform: translateY(calc(var(--ui-space-hairline) * -1));
+        transform: var(--ui-motion-lift);
       }
     }
 
@@ -117,7 +117,7 @@
         [data-face="reward"],
         [data-face^="feedback-"]
       ) {
-      transform: translateY(calc(var(--ui-space-hairline) * 3));
+      transform: var(--ui-motion-press);
     }
   }
 
@@ -240,7 +240,7 @@
   :where([data-bar]) .clickable.btn[data-face="neutral-outline"] {
     border-color: transparent;
     background-color: var(--ui-color-surface-elevated);
-    background-image: var(--ui-finish-action-secondary);
+    background-image: var(--ui-finish-raised);
     box-shadow: var(--ui-elev-button);
     --ui-lip: var(--ui-color-secondary-lip);
   }
@@ -254,12 +254,12 @@
     @media (hover: hover) and (pointer: fine) {
       :where([data-bar])
         .btn[data-face="neutral-outline"]:enabled:hover:not(:active) {
-        transform: translateY(calc(var(--ui-space-hairline) * -1));
+        transform: var(--ui-motion-lift);
       }
     }
 
     :where([data-bar]) .btn[data-face="neutral-outline"]:enabled:active {
-      transform: translateY(calc(var(--ui-space-hairline) * 3));
+      transform: var(--ui-motion-press);
     }
   }
 

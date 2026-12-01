@@ -1,4 +1,3 @@
-import type { ColorTokens } from './colors-types';
 import { readGroup, readNumber, readPx } from './design-tokens';
 import {
   font,
@@ -32,20 +31,3 @@ export const spaceRole = readGroup({ space }, space.role, readPx);
 export const opacity = readGroup({}, opacityTokens, readNumber);
 
 export type BorderRadiusKey = keyof typeof borderRadius;
-
-export type ElevationLevel = 0 | 1 | 2 | 3 | 4 | 5;
-
-export type ElevationStyle = {
-  backgroundColor?: string;
-};
-
-export function makeElevation(
-  colors: Pick<ColorTokens, 'surface' | 'surfaceElevated' | 'surfaceOverlay'>
-): (level: ElevationLevel) => ElevationStyle {
-  return (level) => {
-    if (level === 0) return {};
-    if (level <= 2) return { backgroundColor: colors.surface };
-    if (level <= 4) return { backgroundColor: colors.surfaceElevated };
-    return { backgroundColor: colors.surfaceOverlay };
-  };
-}

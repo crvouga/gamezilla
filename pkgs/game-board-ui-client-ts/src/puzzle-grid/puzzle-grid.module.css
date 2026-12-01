@@ -20,7 +20,8 @@
   padding: 0;
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface);
+  background: var(--ui-finish-raised) var(--ui-color-surface-elevated);
+  box-shadow: var(--ui-elev-button);
   color: var(--ui-color-text);
   font-size: var(--ui-font-size-lg);
   font-variant-numeric: tabular-nums;
@@ -33,11 +34,13 @@
 }
 .tile[data-state="solved"] {
   border-color: var(--ui-color-success);
-  background: var(--ui-color-success-surface);
+  background: var(--ui-finish-slot) var(--ui-color-success-surface);
+  box-shadow: var(--ui-elev-button-pressed);
 }
 .tile[data-state="current"] {
   border-color: var(--ui-color-tint-active);
-  background: var(--ui-color-tint-active);
+  background: var(--ui-finish-action-primary) var(--ui-color-tint-active);
+  box-shadow: var(--ui-elev-piece);
   color: var(--ui-color-on-primary);
 }
 .number {

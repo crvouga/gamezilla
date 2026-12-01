@@ -161,7 +161,7 @@ function CardHeadline(props: {
           direction="horizontal"
           align="start"
           grow
-          radius="control"
+          shape="control"
           onPress={open}
           testId={props.testId}
           dataSet={props.dataSet}

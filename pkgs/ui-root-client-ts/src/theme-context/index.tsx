@@ -2,20 +2,9 @@ import type { BreakpointName } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { getBreakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import type { ColorTokens } from '@pkgs/ui-root-shared-ts/colors-types';
-import {
-  CSS_VAR_COLORS,
-  cssVarElevation,
-} from '@pkgs/ui-root-shared-ts/css-vars';
+import { CSS_VAR_COLORS } from '@pkgs/ui-root-shared-ts/css-vars';
 import type { FontStacks } from '@pkgs/ui-root-shared-ts/fonts';
 import { fonts } from '@pkgs/ui-root-shared-ts/fonts';
-import type { MotionTokens } from '@pkgs/ui-root-shared-ts/motion';
-import { motion } from '@pkgs/ui-root-shared-ts/motion';
-import type {
-  ElevationLevel,
-  ElevationStyle,
-} from '@pkgs/ui-root-shared-ts/scale';
-import type { TextCasing } from '@pkgs/ui-root-shared-ts/text-casing';
-import { defaultTextCasing } from '@pkgs/ui-root-shared-ts/text-casing';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
@@ -37,9 +26,6 @@ export type ThemeTokens = {
   colors: ColorTokens;
   palette: ColorTokens;
   fonts: FontStacks;
-  textCasing: TextCasing;
-  motion: MotionTokens;
-  elevation: (level: ElevationLevel) => ElevationStyle;
 };
 
 export type ThemeLayoutValue = {
@@ -60,10 +46,6 @@ export type ThemeProviderProps = {
   reducedMotion?: boolean;
   /** Keep overlay roots transparent while retaining theme tokens. */
   transparent?: boolean;
-  /** Optional font stack overrides (merged onto defaults). Read once. */
-  fonts?: Partial<FontStacks>;
-  /** Overrides {@link defaultTextCasing} for all design-system `Text`. Read once. */
-  textCasing?: TextCasing;
   /**
    * Fixed host size for environments without layout (tests). When omitted the
    * host is measured with `ResizeObserver`.
@@ -71,18 +53,6 @@ export type ThemeProviderProps = {
   fixedLayout?: ThemeLayout;
   children: JSX.Element;
 };
-
-function themeFontStyle(
-  overrides: Partial<FontStacks> | undefined,
-  merged: FontStacks
-): JSX.CSSProperties | undefined {
-  if (overrides === undefined) return undefined;
-  return {
-    '--ui-font-sans': merged.sans,
-    '--ui-font-display': merged.display,
-    '--ui-font-mono': merged.mono,
-  };
-}
 
 function createHostLayout(
   host: () => HTMLElement | undefined,
@@ -114,22 +84,12 @@ function createHostLayout(
  * @summary Provide theme tokens and responsive layout context
  */
 export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
-  const fixed = untrack(() => ({
-    fonts: props.fonts,
-    textCasing: props.textCasing,
-    layout: props.fixedLayout,
-  }));
-  const mergedFonts: FontStacks = { ...fonts, ...fixed.fonts };
-  const fontStyle = themeFontStyle(fixed.fonts, mergedFonts);
-  const textCasing = fixed.textCasing ?? defaultTextCasing;
+  const fixed = untrack(() => ({ layout: props.fixedLayout }));
 
   const tokens: ThemeTokens = {
     colors: CSS_VAR_COLORS,
     palette: COLOR_PALETTE,
-    fonts: mergedFonts,
-    textCasing,
-    motion,
-    elevation: cssVarElevation,
+    fonts,
   };
 
   const [host, setHost] = createSignal<HTMLElement>();
@@ -154,7 +114,6 @@ export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
               props.reducedMotion === true ? 'true' : undefined
             }
             data-component="ThemeProvider"
-            style={fontStyle}
           >
             {props.children}
           </div>

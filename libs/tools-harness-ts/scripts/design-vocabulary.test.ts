@@ -105,7 +105,7 @@ describe('designVocabularyViolations', () => {
     ).toHaveLength(1);
     expect(
       hits(
-        '.cell { box-shadow: inset 0 0 0 2px var(--ui-color-focus-ring), var(--ui-elev-slot); }',
+        '.cell { box-shadow: inset 0 0 0 var(--ui-ring-edge) var(--ui-color-focus-ring), var(--ui-elev-inset); }',
         path
       )
     ).toEqual([]);

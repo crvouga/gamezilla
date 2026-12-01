@@ -28,7 +28,7 @@
   border: var(--ui-space-hairline) solid var(--ui-color-border);
   border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface);
-  background-image: var(--ui-finish-surface);
+  background-image: var(--ui-finish-raised);
   box-shadow: var(--ui-elev-button);
   color: var(--ui-color-text);
   text-align: start;
