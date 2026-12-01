@@ -104,6 +104,11 @@ for metal, plastic and faces. A new board motif uses its playing colors and
 a recognizable arrangement of pieces. Review it at 40 px, in the cover grid,
 and centered above the game menu title at 112 px on phones and 128 px on desktop.
 
+Every `GameTile` is drawn the same way: a rounded body in the board's frame
+color, the playing surface set inside it, matte flat fills, one rim light at
+the upper left and a contact shadow under each piece. No gloss gradients, so
+no icon is shinier than its board.
+
 Compare a new layout with the reviewed release-build captures for
 [phone](https://github.com/user-attachments/assets/d0d5aa95-d69a-4c91-a14f-751834244598)
 and [desktop](https://github.com/user-attachments/assets/2fb011c3-9507-4733-a475-7334ff94e2d2)
