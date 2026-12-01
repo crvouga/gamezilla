@@ -168,7 +168,8 @@ the same files (`companion-alerts.ts`):
   uses the app or not: when one goes quiet in production, the objectives it
   feeds are no longer judged, so it pushes and then pages
   (`evidence-freshness.ts`; Health 6 h / 12 h, minute probes 10 / 20 min,
-  broker 40 / 90 min, drain 10 / 20 min). A sliced source names the check or
+  broker 40 / 90 min, drain 10 / 20 min, membership reconciliation 30 min /
+  2 h). A sliced source names the check or
   probe that stopped. A check counts only once it has reported in the last
   3 days, so a check an environment never runs is not silence. With this, no
   alert means every scheduled objective was judged and kept. The catalog
@@ -333,21 +334,58 @@ lost, since pending deliveries resume when a drain succeeds.
 2. If it began with a deployment, ship a fix or a revert through Release.
 3. No data repair is needed.
 
-### Billing provider callbacks are being refused
+### Billing webhooks are being refused
 
 `billing_callbacks_total{app_outcome=~"unverified|failed"}` counted at least three
-refused provider callbacks in an hour. A failed signature answers 400, which the
-availability alert never counts. Payment and membership changes may not reach
-accounts. The provider retries refused deliveries, so they arrive once the cause is
-fixed.
+refused provider webhooks in an hour. A failed signature answers 400, which the
+availability alert never counts. This is a warning, never a page: reconciliation
+rechecks every membership with the provider on its own schedule, so memberships stay
+correct and only reach accounts at reconciliation speed instead of webhook speed.
 
 1. Compare outcomes: every callback `unverified` after a deployment or rotation
    means the deployed signing secret no longer matches the provider's webhook
-   endpoint (kept by `@libs/billing#billing:sync`); `failed` means processing threw,
-   so read its trace.
+   endpoint (kept by `@libs/billing#billing:sync`, which runs on every release);
+   `failed` means processing threw, so read its trace.
 2. A few `unverified` callbacks while `accepted` ones still arrive are strangers
    probing the endpoint; `unknown_provider` is counted and never alerts.
-3. Never turn signature checks off to let callbacks through.
+3. Never turn signature checks off to let callbacks through. To confirm nothing is
+   waiting, check `no-membership-change-waits-long` in `bun alerts`.
+
+### Billing webhooks are not arriving
+
+`billing_webhook_timeliness_total{app_outcome="missed"}` counted at least three
+provider changes in six hours that reconciliation found and no webhook delivered,
+and no webhook brought a change first. The provider's endpoint is missing, disabled
+or pointed elsewhere. A warning: reconciliation already applied every one of them.
+
+1. The next release's `billing:sync` recreates or re-enables the endpoint; nothing
+   else is needed for correctness.
+2. Confirm with `memberships-follow-the-payment-company`: it holds without webhooks.
+
+### Billing webhooks arrive after reconciliation
+
+Most webhooks in six hours (`billing_webhook_timeliness_total{app_outcome="late"}`
+outnumbering `first`) arrived after reconciliation had already applied their
+change. The provider is delivering slowly. Nothing is wrong locally and nothing
+needs repair; the alert clears as webhooks catch up.
+
+### Membership reconciliation backlog is growing
+
+`billing_reconciliation_backlog` stayed above 25 memberships for half an hour:
+rounds are not keeping up with the changes they find. Each round retries every
+waiting membership, so the backlog drains on its own once the cause passes.
+
+1. If `billing_provider_unavailable_seconds` is also high, the provider is down:
+   wait.
+2. Otherwise read the round's errors (`bun obs last --errors --window 1h --source
+   prod`) and the recovery objectives in `bun alerts`.
+
+### The billing provider is unreachable
+
+`billing_provider_unavailable_seconds` passed fifteen minutes. Reconciliation keeps
+retrying and catches up on its own once the provider answers; people keep the
+membership the app last confirmed. Nothing to do but confirm the provider's status
+page; the alert clears when it answers.
 
 ### An important CI workflow is failing on main
 

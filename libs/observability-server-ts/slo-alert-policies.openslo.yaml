@@ -25,6 +25,422 @@ spec:
 apiVersion: openslo/v1
 kind: AlertCondition
 metadata:
+  name: memberships-follow-the-payment-company-fast-burn-over-1h
+spec:
+  description: "The budget burns at 3.36x or more over the last 1h."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 3.36
+    lookbackWindow: "1h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-follow-the-payment-company-fast-burn-over-5m
+spec:
+  description: "The budget burns at 3.36x or more over the last 5m."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 3.36
+    lookbackWindow: "5m"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-follow-the-payment-company-slow-burn-over-6h
+spec:
+  description: "The budget burns at 1.4x or more over the last 6h."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1.4
+    lookbackWindow: "6h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-follow-the-payment-company-slow-burn-over-30m
+spec:
+  description: "The budget burns at 1.4x or more over the last 30m."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1.4
+    lookbackWindow: "30m"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-follow-the-payment-company-daily-burn-over-1d
+spec:
+  description: "The budget burns at 0.7x or more over the last 1d."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 0.7
+    lookbackWindow: "1d"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-follow-the-payment-company-daily-burn-over-2h
+spec:
+  description: "The budget burns at 0.7x or more over the last 2h."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 0.7
+    lookbackWindow: "2h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-follow-the-payment-company-budget-drift-over-3d
+spec:
+  description: "The budget burns at 1x or more over the last 3d."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1
+    lookbackWindow: "3d"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-follow-the-payment-company-budget-drift-over-6h
+spec:
+  description: "The budget burns at 1x or more over the last 6h."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1
+    lookbackWindow: "6h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: no-membership-change-waits-long-fast-burn-over-1h
+spec:
+  description: "The budget burns at 3.36x or more over the last 1h."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 3.36
+    lookbackWindow: "1h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: no-membership-change-waits-long-fast-burn-over-5m
+spec:
+  description: "The budget burns at 3.36x or more over the last 5m."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 3.36
+    lookbackWindow: "5m"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: no-membership-change-waits-long-slow-burn-over-6h
+spec:
+  description: "The budget burns at 1.4x or more over the last 6h."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1.4
+    lookbackWindow: "6h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: no-membership-change-waits-long-slow-burn-over-30m
+spec:
+  description: "The budget burns at 1.4x or more over the last 30m."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1.4
+    lookbackWindow: "30m"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: no-membership-change-waits-long-daily-burn-over-1d
+spec:
+  description: "The budget burns at 0.7x or more over the last 1d."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 0.7
+    lookbackWindow: "1d"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: no-membership-change-waits-long-daily-burn-over-2h
+spec:
+  description: "The budget burns at 0.7x or more over the last 2h."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 0.7
+    lookbackWindow: "2h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: no-membership-change-waits-long-budget-drift-over-3d
+spec:
+  description: "The budget burns at 1x or more over the last 3d."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1
+    lookbackWindow: "3d"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: no-membership-change-waits-long-budget-drift-over-6h
+spec:
+  description: "The budget burns at 1x or more over the last 6h."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1
+    lookbackWindow: "6h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-are-rechecked-regularly-fast-burn-over-1h
+spec:
+  description: "The budget burns at 3.36x or more over the last 1h."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 3.36
+    lookbackWindow: "1h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-are-rechecked-regularly-fast-burn-over-5m
+spec:
+  description: "The budget burns at 3.36x or more over the last 5m."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 3.36
+    lookbackWindow: "5m"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-are-rechecked-regularly-slow-burn-over-6h
+spec:
+  description: "The budget burns at 1.4x or more over the last 6h."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1.4
+    lookbackWindow: "6h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-are-rechecked-regularly-slow-burn-over-30m
+spec:
+  description: "The budget burns at 1.4x or more over the last 30m."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1.4
+    lookbackWindow: "30m"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-are-rechecked-regularly-daily-burn-over-1d
+spec:
+  description: "The budget burns at 0.7x or more over the last 1d."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 0.7
+    lookbackWindow: "1d"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-are-rechecked-regularly-daily-burn-over-2h
+spec:
+  description: "The budget burns at 0.7x or more over the last 2h."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 0.7
+    lookbackWindow: "2h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-are-rechecked-regularly-budget-drift-over-3d
+spec:
+  description: "The budget burns at 1x or more over the last 3d."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1
+    lookbackWindow: "3d"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: memberships-are-rechecked-regularly-budget-drift-over-6h
+spec:
+  description: "The budget burns at 1x or more over the last 6h."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1
+    lookbackWindow: "6h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: membership-rechecks-finish-fast-burn-over-1h
+spec:
+  description: "The budget burns at 3.36x or more over the last 1h."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 3.36
+    lookbackWindow: "1h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: membership-rechecks-finish-fast-burn-over-5m
+spec:
+  description: "The budget burns at 3.36x or more over the last 5m."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 3.36
+    lookbackWindow: "5m"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: membership-rechecks-finish-slow-burn-over-6h
+spec:
+  description: "The budget burns at 1.4x or more over the last 6h."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1.4
+    lookbackWindow: "6h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: membership-rechecks-finish-slow-burn-over-30m
+spec:
+  description: "The budget burns at 1.4x or more over the last 30m."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1.4
+    lookbackWindow: "30m"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: membership-rechecks-finish-daily-burn-over-1d
+spec:
+  description: "The budget burns at 0.7x or more over the last 1d."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 0.7
+    lookbackWindow: "1d"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: membership-rechecks-finish-daily-burn-over-2h
+spec:
+  description: "The budget burns at 0.7x or more over the last 2h."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 0.7
+    lookbackWindow: "2h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: membership-rechecks-finish-budget-drift-over-3d
+spec:
+  description: "The budget burns at 1x or more over the last 3d."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1
+    lookbackWindow: "3d"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: membership-rechecks-finish-budget-drift-over-6h
+spec:
+  description: "The budget burns at 1x or more over the last 6h."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1
+    lookbackWindow: "6h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
   name: payments-are-recorded-fast-burn-over-1h
 spec:
   description: "The budget burns at 3.36x or more over the last 1h."
@@ -1469,6 +1885,110 @@ apiVersion: openslo/v1
 kind: AlertCondition
 metadata:
   name: notices-go-out-promptly-budget-drift-over-6h
+spec:
+  description: "The budget burns at 1x or more over the last 6h."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1
+    lookbackWindow: "6h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: queued-work-never-sits-stuck-fast-burn-over-1h
+spec:
+  description: "The budget burns at 3.36x or more over the last 1h."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 3.36
+    lookbackWindow: "1h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: queued-work-never-sits-stuck-fast-burn-over-5m
+spec:
+  description: "The budget burns at 3.36x or more over the last 5m."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 3.36
+    lookbackWindow: "5m"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: queued-work-never-sits-stuck-slow-burn-over-6h
+spec:
+  description: "The budget burns at 1.4x or more over the last 6h."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1.4
+    lookbackWindow: "6h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: queued-work-never-sits-stuck-slow-burn-over-30m
+spec:
+  description: "The budget burns at 1.4x or more over the last 30m."
+  severity: page
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1.4
+    lookbackWindow: "30m"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: queued-work-never-sits-stuck-daily-burn-over-1d
+spec:
+  description: "The budget burns at 0.7x or more over the last 1d."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 0.7
+    lookbackWindow: "1d"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: queued-work-never-sits-stuck-daily-burn-over-2h
+spec:
+  description: "The budget burns at 0.7x or more over the last 2h."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 0.7
+    lookbackWindow: "2h"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: queued-work-never-sits-stuck-budget-drift-over-3d
+spec:
+  description: "The budget burns at 1x or more over the last 3d."
+  severity: ticket
+  condition:
+    kind: burnrate
+    op: gte
+    threshold: 1
+    lookbackWindow: "3d"
+---
+apiVersion: openslo/v1
+kind: AlertCondition
+metadata:
+  name: queued-work-never-sits-stuck-budget-drift-over-6h
 spec:
   description: "The budget burns at 1x or more over the last 6h."
   severity: ticket
@@ -6005,6 +6525,374 @@ spec:
 apiVersion: openslo/v1
 kind: AlertPolicy
 metadata:
+  name: memberships-follow-the-payment-company-fast-burn
+  displayName: "Memberships follow the payment company: fast-burn"
+  labels:
+    slo: memberships-follow-the-payment-company
+    severity: page
+    tier: "1"
+    route: page
+  annotations:
+    openslo-alerting/and-conditions: memberships-follow-the-payment-company-fast-burn-over-5m
+spec:
+  description: "page: Memberships follow the payment company is spending its error budget at a rate that ends it within hours: \"At least 99% meet this promise\" burns at 3.36x or more over 1h and over 5m."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: memberships-follow-the-payment-company-fast-burn-over-1h
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-page
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: memberships-follow-the-payment-company-slow-burn
+  displayName: "Memberships follow the payment company: slow-burn"
+  labels:
+    slo: memberships-follow-the-payment-company
+    severity: page
+    tier: "1"
+    route: page
+  annotations:
+    openslo-alerting/and-conditions: memberships-follow-the-payment-company-slow-burn-over-30m
+spec:
+  description: "page: Memberships follow the payment company is spending its error budget steadily enough to end it within days: \"At least 99% meet this promise\" burns at 1.4x or more over 6h and over 30m."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: memberships-follow-the-payment-company-slow-burn-over-6h
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-page
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: memberships-follow-the-payment-company-daily-burn
+  displayName: "Memberships follow the payment company: daily-burn"
+  labels:
+    slo: memberships-follow-the-payment-company
+    severity: ticket
+    tier: "1"
+    route: push
+  annotations:
+    openslo-alerting/and-conditions: memberships-follow-the-payment-company-daily-burn-over-2h
+spec:
+  description: "ticket: Memberships follow the payment company is spending its error budget fast enough to end it within the window: \"At least 99% meet this promise\" burns at 0.7x or more over 1d and over 2h."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: memberships-follow-the-payment-company-daily-burn-over-1d
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-push
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: memberships-follow-the-payment-company-budget-drift
+  displayName: "Memberships follow the payment company: budget-drift"
+  labels:
+    slo: memberships-follow-the-payment-company
+    severity: ticket
+    tier: "1"
+    route: push
+  annotations:
+    openslo-alerting/and-conditions: memberships-follow-the-payment-company-budget-drift-over-6h
+spec:
+  description: "ticket: Memberships follow the payment company is spending its error budget faster than the window renews it: \"At least 99% meet this promise\" burns at 1x or more over 3d and over 6h."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: memberships-follow-the-payment-company-budget-drift-over-3d
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-push
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: no-membership-change-waits-long-fast-burn
+  displayName: "No membership change waits long: fast-burn"
+  labels:
+    slo: no-membership-change-waits-long
+    severity: page
+    tier: "1"
+    route: page
+  annotations:
+    openslo-alerting/and-conditions: no-membership-change-waits-long-fast-burn-over-5m
+spec:
+  description: "page: No membership change waits long is spending its error budget at a rate that ends it within hours: \"At least 99.5% of minutes meet this promise\" burns at 3.36x or more over 1h and over 5m."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: no-membership-change-waits-long-fast-burn-over-1h
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-page
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: no-membership-change-waits-long-slow-burn
+  displayName: "No membership change waits long: slow-burn"
+  labels:
+    slo: no-membership-change-waits-long
+    severity: page
+    tier: "1"
+    route: page
+  annotations:
+    openslo-alerting/and-conditions: no-membership-change-waits-long-slow-burn-over-30m
+spec:
+  description: "page: No membership change waits long is spending its error budget steadily enough to end it within days: \"At least 99.5% of minutes meet this promise\" burns at 1.4x or more over 6h and over 30m."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: no-membership-change-waits-long-slow-burn-over-6h
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-page
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: no-membership-change-waits-long-daily-burn
+  displayName: "No membership change waits long: daily-burn"
+  labels:
+    slo: no-membership-change-waits-long
+    severity: ticket
+    tier: "1"
+    route: push
+  annotations:
+    openslo-alerting/and-conditions: no-membership-change-waits-long-daily-burn-over-2h
+spec:
+  description: "ticket: No membership change waits long is spending its error budget fast enough to end it within the window: \"At least 99.5% of minutes meet this promise\" burns at 0.7x or more over 1d and over 2h."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: no-membership-change-waits-long-daily-burn-over-1d
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-push
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: no-membership-change-waits-long-budget-drift
+  displayName: "No membership change waits long: budget-drift"
+  labels:
+    slo: no-membership-change-waits-long
+    severity: ticket
+    tier: "1"
+    route: push
+  annotations:
+    openslo-alerting/and-conditions: no-membership-change-waits-long-budget-drift-over-6h
+spec:
+  description: "ticket: No membership change waits long is spending its error budget faster than the window renews it: \"At least 99.5% of minutes meet this promise\" burns at 1x or more over 3d and over 6h."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: no-membership-change-waits-long-budget-drift-over-3d
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-push
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: memberships-are-rechecked-regularly-fast-burn
+  displayName: "Memberships are rechecked regularly: fast-burn"
+  labels:
+    slo: memberships-are-rechecked-regularly
+    severity: page
+    tier: "1"
+    route: page
+  annotations:
+    openslo-alerting/and-conditions: memberships-are-rechecked-regularly-fast-burn-over-5m
+spec:
+  description: "page: Memberships are rechecked regularly is spending its error budget at a rate that ends it within hours: \"At least 99.5% of minutes meet this promise\" burns at 3.36x or more over 1h and over 5m."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: memberships-are-rechecked-regularly-fast-burn-over-1h
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-page
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: memberships-are-rechecked-regularly-slow-burn
+  displayName: "Memberships are rechecked regularly: slow-burn"
+  labels:
+    slo: memberships-are-rechecked-regularly
+    severity: page
+    tier: "1"
+    route: page
+  annotations:
+    openslo-alerting/and-conditions: memberships-are-rechecked-regularly-slow-burn-over-30m
+spec:
+  description: "page: Memberships are rechecked regularly is spending its error budget steadily enough to end it within days: \"At least 99.5% of minutes meet this promise\" burns at 1.4x or more over 6h and over 30m."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: memberships-are-rechecked-regularly-slow-burn-over-6h
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-page
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: memberships-are-rechecked-regularly-daily-burn
+  displayName: "Memberships are rechecked regularly: daily-burn"
+  labels:
+    slo: memberships-are-rechecked-regularly
+    severity: ticket
+    tier: "1"
+    route: push
+  annotations:
+    openslo-alerting/and-conditions: memberships-are-rechecked-regularly-daily-burn-over-2h
+spec:
+  description: "ticket: Memberships are rechecked regularly is spending its error budget fast enough to end it within the window: \"At least 99.5% of minutes meet this promise\" burns at 0.7x or more over 1d and over 2h."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: memberships-are-rechecked-regularly-daily-burn-over-1d
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-push
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: memberships-are-rechecked-regularly-budget-drift
+  displayName: "Memberships are rechecked regularly: budget-drift"
+  labels:
+    slo: memberships-are-rechecked-regularly
+    severity: ticket
+    tier: "1"
+    route: push
+  annotations:
+    openslo-alerting/and-conditions: memberships-are-rechecked-regularly-budget-drift-over-6h
+spec:
+  description: "ticket: Memberships are rechecked regularly is spending its error budget faster than the window renews it: \"At least 99.5% of minutes meet this promise\" burns at 1x or more over 3d and over 6h."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: memberships-are-rechecked-regularly-budget-drift-over-3d
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-push
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: membership-rechecks-finish-fast-burn
+  displayName: "Membership rechecks finish: fast-burn"
+  labels:
+    slo: membership-rechecks-finish
+    severity: page
+    tier: "1"
+    route: page
+  annotations:
+    openslo-alerting/and-conditions: membership-rechecks-finish-fast-burn-over-5m
+spec:
+  description: "page: Membership rechecks finish is spending its error budget at a rate that ends it within hours: \"At least 99% meet this promise\" burns at 3.36x or more over 1h and over 5m."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: membership-rechecks-finish-fast-burn-over-1h
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-page
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: membership-rechecks-finish-slow-burn
+  displayName: "Membership rechecks finish: slow-burn"
+  labels:
+    slo: membership-rechecks-finish
+    severity: page
+    tier: "1"
+    route: page
+  annotations:
+    openslo-alerting/and-conditions: membership-rechecks-finish-slow-burn-over-30m
+spec:
+  description: "page: Membership rechecks finish is spending its error budget steadily enough to end it within days: \"At least 99% meet this promise\" burns at 1.4x or more over 6h and over 30m."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: membership-rechecks-finish-slow-burn-over-6h
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-page
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: membership-rechecks-finish-daily-burn
+  displayName: "Membership rechecks finish: daily-burn"
+  labels:
+    slo: membership-rechecks-finish
+    severity: ticket
+    tier: "1"
+    route: push
+  annotations:
+    openslo-alerting/and-conditions: membership-rechecks-finish-daily-burn-over-2h
+spec:
+  description: "ticket: Membership rechecks finish is spending its error budget fast enough to end it within the window: \"At least 99% meet this promise\" burns at 0.7x or more over 1d and over 2h."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: membership-rechecks-finish-daily-burn-over-1d
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-push
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: membership-rechecks-finish-budget-drift
+  displayName: "Membership rechecks finish: budget-drift"
+  labels:
+    slo: membership-rechecks-finish
+    severity: ticket
+    tier: "1"
+    route: push
+  annotations:
+    openslo-alerting/and-conditions: membership-rechecks-finish-budget-drift-over-6h
+spec:
+  description: "ticket: Membership rechecks finish is spending its error budget faster than the window renews it: \"At least 99% meet this promise\" burns at 1x or more over 3d and over 6h."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: membership-rechecks-finish-budget-drift-over-3d
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-push
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
   name: payments-are-recorded-fast-burn
   displayName: "Payments are recorded: fast-burn"
   labels:
@@ -7286,6 +8174,98 @@ spec:
   alertWhenBreaching: true
   conditions:
     - conditionRef: notices-go-out-promptly-budget-drift-over-3d
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-push
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: queued-work-never-sits-stuck-fast-burn
+  displayName: "Queued work never sits stuck: fast-burn"
+  labels:
+    slo: queued-work-never-sits-stuck
+    severity: page
+    tier: "1"
+    route: page
+  annotations:
+    openslo-alerting/and-conditions: queued-work-never-sits-stuck-fast-burn-over-5m
+spec:
+  description: "page: Queued work never sits stuck is spending its error budget at a rate that ends it within hours: \"At least 99.9% of minutes meet this promise\" burns at 3.36x or more over 1h and over 5m."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: queued-work-never-sits-stuck-fast-burn-over-1h
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-page
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: queued-work-never-sits-stuck-slow-burn
+  displayName: "Queued work never sits stuck: slow-burn"
+  labels:
+    slo: queued-work-never-sits-stuck
+    severity: page
+    tier: "1"
+    route: page
+  annotations:
+    openslo-alerting/and-conditions: queued-work-never-sits-stuck-slow-burn-over-30m
+spec:
+  description: "page: Queued work never sits stuck is spending its error budget steadily enough to end it within days: \"At least 99.9% of minutes meet this promise\" burns at 1.4x or more over 6h and over 30m."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: queued-work-never-sits-stuck-slow-burn-over-6h
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-page
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: queued-work-never-sits-stuck-daily-burn
+  displayName: "Queued work never sits stuck: daily-burn"
+  labels:
+    slo: queued-work-never-sits-stuck
+    severity: ticket
+    tier: "1"
+    route: push
+  annotations:
+    openslo-alerting/and-conditions: queued-work-never-sits-stuck-daily-burn-over-2h
+spec:
+  description: "ticket: Queued work never sits stuck is spending its error budget fast enough to end it within the window: \"At least 99.9% of minutes meet this promise\" burns at 0.7x or more over 1d and over 2h."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: queued-work-never-sits-stuck-daily-burn-over-1d
+  notificationTargets:
+    - targetRef: health-job-failure
+    - targetRef: grafana-irm-push
+---
+apiVersion: openslo/v1
+kind: AlertPolicy
+metadata:
+  name: queued-work-never-sits-stuck-budget-drift
+  displayName: "Queued work never sits stuck: budget-drift"
+  labels:
+    slo: queued-work-never-sits-stuck
+    severity: ticket
+    tier: "1"
+    route: push
+  annotations:
+    openslo-alerting/and-conditions: queued-work-never-sits-stuck-budget-drift-over-6h
+spec:
+  description: "ticket: Queued work never sits stuck is spending its error budget faster than the window renews it: \"At least 99.9% of minutes meet this promise\" burns at 1x or more over 3d and over 6h."
+  alertWhenNoData: false
+  alertWhenResolved: true
+  alertWhenBreaching: true
+  conditions:
+    - conditionRef: queued-work-never-sits-stuck-budget-drift-over-3d
   notificationTargets:
     - targetRef: health-job-failure
     - targetRef: grafana-irm-push
