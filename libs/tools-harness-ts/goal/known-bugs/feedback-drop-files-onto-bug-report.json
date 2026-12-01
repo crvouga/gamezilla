@@ -1,0 +1,4 @@
+{
+  "summary": "A bug report took only pictures, one at a time, from a chooser: files dragged onto it were ignored, and videos, logs and other files could not be added at all (issue 1552).",
+  "regressionTest": "pkgs/feedback-client-ts/tests/bug-report-form-example.test.tsx"
+}

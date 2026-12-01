@@ -1,11 +1,13 @@
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createDebugBuffer } from '@pkgs/feedback-shared-ts/debug-buffer';
 import type {
+  BugReportFiles,
   BugReportSubmission,
   ScreenshotFile,
 } from '@pkgs/feedback-shared-ts/types';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
-import { BugReportController, type ChosenPicture } from '../src/controller';
+import { BugReportController } from '../src/controller';
+import type { ChosenFile } from '../src/draft-files';
 import type { ScreenshotOptions } from '../src/ports';
 import type { SendOutcome } from '../src/sender';
 import { BugReportStorage } from '../src/storage';
@@ -21,13 +23,32 @@ export function settle(): Promise<void> {
 export function chosen(
   bytes: Uint8Array = PNG,
   read: () => Promise<Uint8Array> = () => Promise.resolve(bytes)
-): ChosenPicture {
-  return { contentType: 'image/png', size: bytes.byteLength, read };
+): ChosenFile {
+  return {
+    name: 'board.png',
+    contentType: 'image/png',
+    size: bytes.byteLength,
+    read,
+  };
+}
+
+const VIDEO = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70]);
+
+export function chosenVideo(
+  name = 'froze.mp4',
+  size = VIDEO.byteLength
+): ChosenFile {
+  return {
+    name,
+    contentType: 'video/mp4',
+    size,
+    read: () => Promise.resolve(VIDEO),
+  };
 }
 
 export type Sent = {
   readonly submission: BugReportSubmission;
-  readonly pictures: readonly ScreenshotFile[];
+  readonly files: BugReportFiles;
 };
 
 export function createDevice(store = new ObjectStoreImplInMemory()) {
@@ -47,8 +68,8 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
   const createId = (): string => `id-${++ids}-${clock.now()}`;
   const controller = new BugReportController({
     storage: new BugReportStorage(store, createId),
-    send(submission, pictures) {
-      sent.push({ submission, pictures });
+    send(submission, files) {
+      sent.push({ submission, files });
       if (world.unanswered) return new Promise<SendOutcome>(() => undefined);
       return Promise.resolve(world.answer);
     },

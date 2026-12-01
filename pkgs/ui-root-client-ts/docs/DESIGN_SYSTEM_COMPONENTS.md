@@ -111,7 +111,7 @@ under every component. They live in
 | BackIconButton / CloseIconButton | 🟡 |
 | FloatingActionButton | ✅ |
 | SocialSignInButton | ✅ |
-| FileTrigger | ✅ |
+| FileDropZone | ✅ |
 | Pressable (unstyled press target) | ✅ |
 | GameActionButton (async, double-submit safe) | 🟡 |
 

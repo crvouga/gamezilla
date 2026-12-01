@@ -1,0 +1,42 @@
+.zone {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--ui-radius-control);
+  outline: 2px dashed transparent;
+  outline-offset: var(--ui-space-1);
+  transition: outline-color var(--ui-duration-fast) var(--ui-easing-standard);
+}
+@media (prefers-reduced-motion: reduce) {
+  .zone {
+    transition: none;
+  }
+}
+.accepting {
+  outline-color: var(--ui-color-focus-ring);
+}
+.rejecting {
+  outline-color: var(--ui-color-destructive);
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ui-space-4);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-finish-raised) var(--ui-color-surface-elevated);
+  box-shadow: var(--ui-elev-piece);
+  pointer-events: none;
+}
+.overlayText {
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-sm);
+  font-weight: var(--ui-font-weight-semibold);
+  line-height: var(--ui-leading-sm);
+  text-align: center;
+}
+.rejecting .overlayText {
+  color: var(--ui-color-destructive);
+}

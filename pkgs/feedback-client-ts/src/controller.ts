@@ -2,20 +2,18 @@ import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import {
   isDescribed,
   MAX_DESCRIPTION_LENGTH,
-  MAX_SCREENSHOT_BYTES,
-  MAX_SCREENSHOTS,
   pictureType,
-  SCREENSHOT_TYPE,
 } from '@pkgs/feedback-shared-ts/bug-report';
 import type { DebugBuffer } from '@pkgs/feedback-shared-ts/debug-buffer';
 import { collectDiagnostics } from '@pkgs/feedback-shared-ts/diagnostics';
 import type {
   BugReportSubject,
-  DebugEvent,
   DiagnosticProvider,
   ScreenshotFile,
 } from '@pkgs/feedback-shared-ts/types';
+import { mergeEvents, withDeadline } from './controller-support';
 import type { BugReportNotice } from './copy';
+import { addToDraft, type ChosenFile } from './draft-files';
 import type { ConnectionPort, ScreenshotPort } from './ports';
 import type { SendBugReport, SendOutcome } from './sender';
 import type { BugReportStorage, Draft, KeptBugReport } from './storage';
@@ -35,15 +33,14 @@ export type BugReportState = {
     readonly id: string;
     readonly url: string | null;
   }[];
+  readonly attachments: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly size: number;
+  }[];
   readonly adding: number;
   readonly notice: BugReportNotice | null;
   readonly waiting: number;
-};
-
-export type ChosenPicture = {
-  readonly contentType: string;
-  readonly size: number;
-  read(): Promise<Uint8Array>;
 };
 
 export type BugReportControllerOptions = {
@@ -64,33 +61,17 @@ export const RETRY_MS = 60_000;
 export const MAX_RETRY_MS = 30 * 60_000;
 const LIMIT_RETRY_MS = 60 * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
-const MAX_KEPT_EVENTS = 300;
 
 const INITIAL: BugReportState = {
   open: false,
   phase: 'draft',
   description: '',
   screenshots: [],
+  attachments: [],
   adding: 0,
   notice: null,
   waiting: 0,
 };
-
-function withDeadline<T>(
-  work: Promise<T>,
-  timers: Timers,
-  ms: number,
-  late: T
-): Promise<T> {
-  return new Promise((resolve) => {
-    const handle = timers.setTimeout(() => resolve(late), ms);
-    const finish = (value: T): void => {
-      timers.clearTimeout(handle);
-      resolve(value);
-    };
-    work.then(finish, () => finish(late));
-  });
-}
 
 export class BugReportController {
   private current = INITIAL;
@@ -136,9 +117,18 @@ export class BugReportController {
     this.set({
       description: this.draft.description,
       screenshots: await this.views(),
+      attachments: this.attachmentViews(),
       waiting: (await storage.waitingIds()).length,
     });
     void this.flush();
+  }
+
+  private attachmentViews(): BugReportState['attachments'] {
+    return (this.draft?.attachments ?? []).map(({ id, name, size }) => ({
+      id,
+      name,
+      size,
+    }));
   }
 
   private async views(): Promise<BugReportState['screenshots']> {
@@ -210,6 +200,7 @@ export class BugReportController {
       const started =
         draft.description.trim() !== '' ||
         draft.screenshotRemoved === true ||
+        draft.attachments.length > 0 ||
         draft.screenshots.some((screenshot) => !screenshot.auto);
       const stale = started ? [] : draft.screenshots.map(({ id }) => id);
       if (!started) {
@@ -225,6 +216,7 @@ export class BugReportController {
         notice: null,
         description: draft.description,
         screenshots: started ? await this.views() : [],
+        attachments: this.attachmentViews(),
       });
       for (const id of stale) await this.options.storage.deletePicture(id);
       await this.options.storage.saveDraft(draft);
@@ -252,49 +244,57 @@ export class BugReportController {
     return this.enqueue(async () => {
       this.draft = await this.options.storage.clearDraft(draft);
       this.urls.clear();
-      this.set({ open: false, description: '', screenshots: [], notice: null });
+      this.set({
+        open: false,
+        description: '',
+        screenshots: [],
+        attachments: [],
+        notice: null,
+      });
     });
   };
 
-  readonly addPicture = (picture: ChosenPicture): Promise<void> => {
+  readonly addFiles = (files: readonly ChosenFile[]): Promise<void> => {
     const draft = this.draft;
-    if (!draft || this.current.phase !== 'draft') return Promise.resolve();
-    const refusal = this.refusal(picture);
-    if (refusal) {
-      this.set({ notice: refusal });
+    if (!draft || this.current.phase !== 'draft' || files.length === 0)
       return Promise.resolve();
-    }
-    this.set({ adding: this.current.adding + 1, notice: null });
+    this.set({ adding: this.current.adding + files.length, notice: null });
     return this.enqueue(async () => {
-      try {
-        if (this.draft !== draft) return;
-        const bytes = await picture.read();
-        const contentType = pictureType(bytes);
-        if (contentType === null) {
-          this.set({ notice: 'not-a-picture' });
-          return;
+      for (const file of files) {
+        try {
+          if (this.draft === draft) await this.addFile(draft, file);
+        } catch {
+          this.refuse('failed');
+        } finally {
+          this.set({ adding: this.current.adding - 1 });
         }
-        const id = this.options.createId();
-        await this.options.storage.putPicture(id, { contentType, bytes });
-        draft.screenshots.push({ id, contentType, auto: false });
-        await this.options.storage.saveDraft(draft);
-        this.set({ screenshots: await this.views() });
-      } catch {
-        this.set({ notice: 'failed' });
-      } finally {
-        this.set({ adding: this.current.adding - 1 });
       }
     });
   };
 
-  private refusal(picture: ChosenPicture): BugReportNotice | null {
-    if (!SCREENSHOT_TYPE.test(picture.contentType)) return 'not-a-picture';
-    if (
-      this.current.screenshots.length + this.current.adding >=
-      MAX_SCREENSHOTS
-    )
-      return 'too-many';
-    return picture.size > MAX_SCREENSHOT_BYTES ? 'too-large' : null;
+  private refuse(notice: BugReportNotice): void {
+    if (this.current.notice === null) this.set({ notice });
+  }
+
+  private async addFile(draft: Draft, file: ChosenFile): Promise<void> {
+    const outcome = await addToDraft(
+      {
+        storage: this.options.storage,
+        createId: this.options.createId,
+        capturing: this.capturing !== null,
+      },
+      draft,
+      file
+    );
+    if ('refused' in outcome) {
+      this.refuse(outcome.refused);
+      return;
+    }
+    this.set(
+      outcome.added === 'screenshot'
+        ? { screenshots: await this.views() }
+        : { attachments: this.attachmentViews() }
+    );
   }
 
   readonly removeScreenshot = (id: string): void => {
@@ -308,6 +308,17 @@ export class BugReportController {
     });
     void this.enqueue(async () => {
       await this.options.storage.deletePicture(id);
+      if (this.draft === draft) await this.options.storage.saveDraft(draft);
+    });
+  };
+
+  readonly removeAttachment = (id: string): void => {
+    const draft = this.draft;
+    if (!draft || this.current.phase !== 'draft') return;
+    draft.attachments = draft.attachments.filter((entry) => entry.id !== id);
+    this.set({ attachments: this.attachmentViews(), notice: null });
+    void this.enqueue(async () => {
+      await this.options.storage.deleteAttachment(id);
       if (this.draft === draft) await this.options.storage.saveDraft(draft);
     });
   };
@@ -333,6 +344,11 @@ export class BugReportController {
       const picture = await storage.readPicture(screenshot);
       if (picture) pictures.push(picture);
     }
+    const attachments = [];
+    for (const attachment of draft.attachments) {
+      const file = await storage.readAttachment(attachment);
+      if (file) attachments.push(file);
+    }
     return {
       submission: {
         schema: 'bug-report/v1',
@@ -350,7 +366,7 @@ export class BugReportController {
         },
         ...(draft.subject ? { subject: draft.subject } : {}),
       },
-      pictures,
+      files: { pictures, attachments },
     };
   }
 
@@ -378,7 +394,7 @@ export class BugReportController {
     const keptAs = await this.options.storage.keep(report).catch(() => null);
     if (keptAs === null) return { outcome: 'failed', keptAs };
     return {
-      outcome: await this.options.send(report.submission, report.pictures),
+      outcome: await this.options.send(report.submission, report.files),
       keptAs,
     };
   }
@@ -414,6 +430,7 @@ export class BugReportController {
       notice: outcome,
       description: '',
       screenshots: [],
+      attachments: [],
       waiting: (await storage.waitingIds()).length,
     });
     if (outcome === 'limit') this.retryMs = this.untilLimitStartsAgain();
@@ -453,9 +470,7 @@ export class BugReportController {
     for (const id of await storage.waitingIds()) {
       if (this.disposed || !connection.online()) break;
       const kept = await storage.readWaiting(id);
-      const outcome = kept
-        ? await send(kept.submission, kept.pictures)
-        : 'failed';
+      const outcome = kept ? await send(kept.submission, kept.files) : 'failed';
       if (outcome === 'limit') next = this.untilLimitStartsAgain();
       if (outcome === 'limit' || outcome === 'later') this.held = outcome;
       if (outcome === 'limit') break;
@@ -480,13 +495,4 @@ export class BugReportController {
     this.options.timers.clearTimeout(this.retry);
     this.listeners.clear();
   }
-}
-
-function mergeEvents(
-  kept: readonly DebugEvent[],
-  fresh: readonly DebugEvent[]
-): readonly DebugEvent[] {
-  const first = fresh[0]?.at;
-  const before = first ? kept.filter((event) => event.at < first) : kept;
-  return [...before, ...fresh].slice(-MAX_KEPT_EVENTS);
 }

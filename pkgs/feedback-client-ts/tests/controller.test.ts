@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { MAX_SCREENSHOTS } from '@pkgs/feedback-shared-ts/bug-report';
+import {
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS,
+  MAX_SCREENSHOTS,
+} from '@pkgs/feedback-shared-ts/bug-report';
 import { RETRY_MS, SCREENSHOT_DEADLINE_MS } from '../src/controller';
-import { chosen, createDevice, PNG, settle } from './support';
+import { chosen, chosenVideo, createDevice, PNG, settle } from './support';
 
 describe('pictures on a bug report', () => {
   // regression: feedback-concurrent-attachments
@@ -9,10 +13,10 @@ describe('pictures on a bug report', () => {
     const device = createDevice();
     await device.controller.open();
     const adding = [1, 2, 3, 4].map(() =>
-      device.controller.addPicture(chosen())
+      device.controller.addFiles([chosen()])
     );
-    expect(device.controller.state().notice).toBe('too-many');
     await Promise.all(adding);
+    expect(device.controller.state().notice).toBe('too-many');
     expect(device.controller.state().screenshots).toHaveLength(MAX_SCREENSHOTS);
     expect(device.controller.state().adding).toBe(0);
   });
@@ -26,24 +30,25 @@ describe('pictures on a bug report', () => {
     const slow = new Promise<Uint8Array>((resolve) => {
       finishReading = resolve;
     });
-    void device.controller.addPicture(chosen(PNG, () => slow));
+    void device.controller.addFiles([chosen(PNG, () => slow)]);
     const sending = device.controller.send();
     await settle();
     expect(device.sent).toHaveLength(0);
     finishReading(PNG);
     await sending;
-    expect(device.sent[0]?.pictures).toHaveLength(2);
+    expect(device.sent[0]?.files.pictures).toHaveLength(2);
     expect(device.controller.state().notice).toBe('sent');
   });
 
-  test('a file that only claims to be a picture is refused', async () => {
+  test('a file that only claims to be a picture is kept as an attachment, never a screenshot', async () => {
     const device = createDevice();
     await device.controller.open();
-    await device.controller.addPicture(
-      chosen(new TextEncoder().encode('<script>alert(1)</script>'))
-    );
-    expect(device.controller.state().notice).toBe('not-a-picture');
+    await device.controller.addFiles([
+      chosen(new TextEncoder().encode('<script>alert(1)</script>')),
+    ]);
+    expect(device.controller.state().notice).toBeNull();
     expect(device.controller.state().screenshots).toHaveLength(1);
+    expect(device.controller.state().attachments).toHaveLength(1);
   });
 
   // regression: bug-report-opens-only-after-its-screenshot
@@ -94,7 +99,7 @@ describe('pictures on a bug report', () => {
     expect(device.sent).toHaveLength(0);
     finish({ contentType: 'image/png', bytes: PNG });
     await sending;
-    expect(device.sent[0]?.pictures).toHaveLength(1);
+    expect(device.sent[0]?.files.pictures).toHaveLength(1);
   });
 });
 
@@ -139,7 +144,7 @@ describe('a bug report the team could not be reached for', () => {
     expect(device.controller.state().waiting).toBe(0);
     expect(device.sent).toHaveLength(2);
     expect(device.sent[1]?.submission.id).toBe(device.sent[0]?.submission.id);
-    expect(device.sent[1]?.pictures).toHaveLength(1);
+    expect(device.sent[1]?.files.pictures).toHaveLength(1);
   });
 
   // regression: feedback-reload-repeats-submission
@@ -287,7 +292,7 @@ describe('a draft', () => {
     const device = createDevice();
     await device.controller.open();
     device.controller.describe('Half a thought');
-    await device.controller.addPicture(chosen());
+    await device.controller.addFiles([chosen()]);
     await device.controller.discard();
     expect(device.controller.state()).toMatchObject({
       open: false,
@@ -361,5 +366,115 @@ describe('a bug report about one thing on the screen', () => {
     device.controller.describe('The board froze');
     await device.controller.send();
     expect('subject' in (device.sent[0]?.submission ?? {})).toBe(false);
+  });
+});
+
+describe('attachments on a bug report', () => {
+  test('files dropped together are all added, each by its kind', async () => {
+    const device = createDevice();
+    await device.controller.open();
+    await device.controller.addFiles([
+      chosen(),
+      chosenVideo(),
+      chosenVideo('log.txt'),
+    ]);
+    const state = device.controller.state();
+    expect(state.screenshots).toHaveLength(2);
+    expect(state.attachments.map((file) => file.name)).toEqual([
+      'froze.mp4',
+      'log.txt',
+    ]);
+    expect(state.notice).toBeNull();
+    expect(state.adding).toBe(0);
+  });
+
+  test('attachments added at once never pass the limit and the person is told what to do', async () => {
+    const device = createDevice();
+    await device.controller.open();
+    await device.controller.addFiles(
+      Array.from({ length: MAX_ATTACHMENTS + 2 }, () => chosenVideo())
+    );
+    expect(device.controller.state().attachments).toHaveLength(MAX_ATTACHMENTS);
+    expect(device.controller.state().notice).toBe('too-many-attachments');
+  });
+
+  test('a file over 5 MB is refused before it is read', async () => {
+    const device = createDevice();
+    await device.controller.open();
+    const read = () => Promise.reject(new Error('never read'));
+    await device.controller.addFiles([
+      { ...chosenVideo(), size: MAX_ATTACHMENT_BYTES + 1, read },
+    ]);
+    expect(device.controller.state().notice).toBe('attachment-too-large');
+    expect(device.controller.state().attachments).toHaveLength(0);
+  });
+
+  test('one refusal among dropped files is kept while the rest are added', async () => {
+    const device = createDevice();
+    await device.controller.open();
+    await device.controller.addFiles([
+      { ...chosenVideo('huge.mov'), size: MAX_ATTACHMENT_BYTES + 1 },
+      chosenVideo('small.mp4'),
+    ]);
+    expect(device.controller.state().notice).toBe('attachment-too-large');
+    expect(
+      device.controller.state().attachments.map((file) => file.name)
+    ).toEqual(['small.mp4']);
+  });
+
+  test('a file that cannot be read says the bug report could not take it', async () => {
+    const device = createDevice();
+    await device.controller.open();
+    await device.controller.addFiles([
+      { ...chosenVideo(), read: () => Promise.reject(new Error('gone')) },
+    ]);
+    expect(device.controller.state().notice).toBe('failed');
+    expect(device.controller.state().adding).toBe(0);
+  });
+
+  test('attachments survive reopening the app and reach the team with their names', async () => {
+    const device = createDevice();
+    await device.controller.open();
+    await device.controller.addFiles([chosenVideo('froze.mp4')]);
+    await device.controller.settled();
+    const reopened = createDevice(device.store);
+    await reopened.controller.ready;
+    expect(
+      reopened.controller.state().attachments.map((file) => file.name)
+    ).toEqual(['froze.mp4']);
+    await reopened.controller.open();
+    reopened.controller.describe('The board froze');
+    await reopened.controller.send();
+    const [attachment] = reopened.sent[0]?.files.attachments ?? [];
+    expect(attachment?.name).toBe('froze.mp4');
+    expect(attachment?.contentType).toBe('video/mp4');
+    expect(reopened.controller.state().attachments).toHaveLength(0);
+  });
+
+  test('a removed attachment is never sent', async () => {
+    const device = createDevice();
+    await device.controller.open();
+    await device.controller.addFiles([chosenVideo()]);
+    const [only] = device.controller.state().attachments;
+    device.controller.removeAttachment(only?.id ?? '');
+    device.controller.describe('The board froze');
+    await device.controller.send();
+    expect(device.sent[0]?.files.attachments).toHaveLength(0);
+  });
+
+  test('a bug report kept for later is sent with its attachments', async () => {
+    const device = createDevice();
+    device.answer = 'later';
+    await device.controller.open();
+    await device.controller.addFiles([chosenVideo('froze.mp4')]);
+    device.controller.describe('The board froze');
+    await device.controller.send();
+    device.answer = 'sent';
+    await device.controller.flush();
+    const [first, second] = device.sent;
+    expect(first?.files.attachments).toHaveLength(1);
+    expect(second?.files.attachments.map((file) => file.name)).toEqual([
+      'froze.mp4',
+    ]);
   });
 });

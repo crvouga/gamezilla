@@ -18,6 +18,8 @@ const SUBMISSION: BugReportSubmission = {
   debugInfo: { events: [], details: [] },
 };
 
+const NO_FILES = { pictures: [], attachments: [] };
+
 function sender(http: HttpClient) {
   const { clock, timers } = createHarnessClock();
   return {
@@ -37,15 +39,16 @@ describe('sending a bug report', () => {
         return new Promise(() => undefined);
       },
     });
-    const sending = send(SUBMISSION, [
-      { contentType: 'image/png', bytes: PNG },
-    ]);
+    const sending = send(SUBMISSION, {
+      pictures: [{ contentType: 'image/png', bytes: PNG }],
+      attachments: [],
+    });
     clock.advance(SEND_DEADLINE_MS);
     expect(await sending).toBe('later');
     expect(signal?.aborted).toBe(true);
   });
 
-  test('sends the report and its pictures without the person’s sign-in', async () => {
+  test('sends the report, its pictures and its attachments without the person’s sign-in', async () => {
     const requests: RequestInit[] = [];
     const { send } = sender({
       fetch(_input, init) {
@@ -54,13 +57,26 @@ describe('sending a bug report', () => {
       },
     });
     expect(
-      await send(SUBMISSION, [{ contentType: 'image/png', bytes: PNG }])
+      await send(SUBMISSION, {
+        pictures: [{ contentType: 'image/png', bytes: PNG }],
+        attachments: [
+          {
+            name: 'froze.mp4',
+            contentType: 'video/mp4',
+            bytes: new Uint8Array([1, 2, 3]),
+          },
+        ],
+      })
     ).toBe('sent');
     const request = requests[0];
     const form = request?.body as FormData;
     expect(request?.credentials).toBe('omit');
     expect(JSON.parse(form.get('report') as string)).toEqual(SUBMISSION);
     expect(form.getAll('screenshot')).toHaveLength(1);
+    const [attachment] = form.getAll('attachment');
+    expect(attachment).toBeInstanceOf(File);
+    expect((attachment as File).name).toBe('froze.mp4');
+    expect((attachment as File).type).toBe('video/mp4');
   });
 
   test.each([
@@ -76,14 +92,14 @@ describe('sending a bug report', () => {
     const { send } = sender({
       fetch: () => Promise.resolve(new Response(null, { status })),
     });
-    expect(await send(SUBMISSION, [])).toBe(outcome);
+    expect(await send(SUBMISSION, NO_FILES)).toBe(outcome);
   });
 
   test('a connection that breaks means later, never an error', async () => {
     const { send } = sender({
       fetch: () => Promise.reject(new TypeError('Failed to fetch')),
     });
-    expect(await send(SUBMISSION, [])).toBe('later');
+    expect(await send(SUBMISSION, NO_FILES)).toBe('later');
   });
 
   test.each([400, 409, 413, 415])(
@@ -92,7 +108,7 @@ describe('sending a bug report', () => {
       const { send } = sender({
         fetch: () => Promise.resolve(new Response(null, { status })),
       });
-      expect(await send(SUBMISSION, [])).toBe('failed');
+      expect(await send(SUBMISSION, NO_FILES)).toBe('failed');
     }
   );
 

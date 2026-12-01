@@ -21,6 +21,17 @@ export const fullScreenshots: BugReportState['screenshots'] = [
   { id: 'fourth', url: picture('sienna', 'Profile') },
 ];
 
+export const someAttachments: BugReportState['attachments'] = [
+  { id: 'video', name: 'board-froze.mp4', size: 3_400_000 },
+  { id: 'log', name: 'console.log', size: 12_000 },
+];
+
+export const fullAttachments: BugReportState['attachments'] = [
+  ...someAttachments,
+  { id: 'trace', name: 'trace.zip', size: 800_000 },
+  { id: 'notes', name: 'notes.pdf', size: 250_000 },
+];
+
 export function EditableBugReport(props: BugReportFormViewProps) {
   const [description, setDescription] = createSignal(
     untrack(() => props.description)

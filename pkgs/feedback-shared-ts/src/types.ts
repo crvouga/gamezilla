@@ -33,6 +33,24 @@ export type ScreenshotFile = {
   readonly bytes: Uint8Array;
 };
 
+export type AttachmentFile = {
+  readonly name: string;
+  readonly contentType: string;
+  readonly bytes: Uint8Array;
+};
+
+export type BugReportFiles = {
+  readonly pictures: readonly ScreenshotFile[];
+  readonly attachments: readonly AttachmentFile[];
+};
+
+export type Attachment = {
+  readonly name: string;
+  readonly contentType: string;
+  readonly size: number;
+  readonly url: string;
+};
+
 export type Screenshot = {
   readonly contentType: string;
   readonly size: number;
@@ -70,6 +88,7 @@ export type BugReportSubmission = {
 
 export type BugReport = BugReportSubmission & {
   readonly screenshots: readonly Screenshot[];
+  readonly attachments: readonly Attachment[];
 };
 
 export type CreatedIssue = {
