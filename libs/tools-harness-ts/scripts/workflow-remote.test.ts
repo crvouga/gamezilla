@@ -25,7 +25,12 @@ describe('WORKFLOW_DISPATCH', () => {
     const deploy = readFileSync(join(WORKFLOWS, 'deploy.yml'), 'utf8');
     expect(health).toContain('run: bun run health:local');
     expect(health).not.toContain('run: bun run health\n');
-    expect(deploy).toMatch(/^\s+run: (timeout .* )?bun run deploy:local$/m);
+    expect(deploy).toMatch(
+      /^\s+run: (timeout .* )?bun run deploy:local build$/m
+    );
+    expect(deploy).toMatch(
+      /^\s+run: (timeout .* )?bun run deploy:local full$/m
+    );
     expect(deploy).not.toContain('run: bun run deploy\n');
   });
 
@@ -44,9 +49,20 @@ describe('WORKFLOW_DISPATCH', () => {
     expect(Object.keys(deploy.on)).toEqual(['push', 'workflow_dispatch']);
     expect(deploy.on['push']).toEqual({ branches: ['main'] });
     expect(deploy.concurrency).toBeUndefined();
-    expect(Object.keys(deploy.jobs)).toEqual(['deploy-prd', 'deploy-rollback']);
-    expect(deploy.jobs['deploy-prd']!.concurrency).toEqual({
-      group: 'deploy-main',
+    expect(Object.keys(deploy.jobs)).toEqual([
+      'release-build',
+      'release-promote',
+      'release-promote-migration',
+      'release-indexes',
+      'release-recover',
+      'deploy-rollback',
+    ]);
+    expect(deploy.jobs['release-build']!.concurrency).toEqual({
+      group: 'release-build-${{ github.sha }}',
+      'cancel-in-progress': false,
+    });
+    expect(deploy.jobs['release-promote']!.concurrency).toEqual({
+      group: 'deploy-promote',
       'cancel-in-progress': false,
     });
     expect(deploy.jobs['deploy-rollback']!.concurrency).toEqual({
@@ -89,7 +105,7 @@ describe('WORKFLOW_DISPATCH', () => {
       default: false,
     });
     expect(inputs['version_id']).toMatchObject({ type: 'string', default: '' });
-    expect(deploy.jobs['deploy-prd']!.if).toContain('!inputs.rollback');
+    expect(deploy.jobs['release-build']!.if).toContain('!inputs.rollback');
     const rollback = deploy.jobs['deploy-rollback']!;
     expect(rollback.if).toBe(
       "github.ref == 'refs/heads/main' && inputs.rollback"

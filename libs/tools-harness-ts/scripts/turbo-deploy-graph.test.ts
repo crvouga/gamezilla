@@ -436,7 +436,7 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(tasks['@apps/product-ts#release:upload']?.dependsOn).toEqual([
       'build',
     ]);
-    expect(tasks['@apps/product-ts#deploy']?.dependsOn).toEqual([
+    expect(tasks['@apps/product-ts#release:prepare']?.dependsOn).toEqual([
       'release:upload',
       '@libs/runtime-server-ts#migrate:schema',
       '@libs/runtime-server-ts#migrate:packs',
@@ -444,13 +444,16 @@ describe('turbo verify/deploy graph invariants', () => {
       '@apps/product-api-ts#publish:permission-policy',
       '@libs/billing-server-ts#billing:sync',
     ]);
+    expect(tasks['@apps/product-ts#deploy']?.dependsOn).toEqual([
+      'release:prepare',
+    ]);
     expect(
       tasks['@apps/product-api-ts#publish:permission-policy']?.dependsOn
     ).toEqual(['@libs/runtime-server-ts#migrate:schema']);
     expect(tasks['@libs/runtime-server-ts#migrate:indexes']?.dependsOn).toEqual(
       ['migrate:schema']
     );
-    expect(tasks['@apps/product-ts#deploy']?.dependsOn).not.toContain(
+    expect(tasks['@apps/product-ts#release:prepare']?.dependsOn).not.toContain(
       '@libs/runtime-server-ts#migrate:indexes'
     );
 

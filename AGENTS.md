@@ -21,7 +21,7 @@ Keep living competitor research with its product area. Follow the [market resear
 
 - **Continuous delivery has no exceptions.** Follow [the mandatory practices and compliance audit](docs/CD_PRACTICES.md). Earlier accepted-risk stage decisions are not waivers. Unverified criteria remain noncompliant; never report full compliance from policy text or a subset of passing checks.
 
-- **P0: CI duration is a release requirement.** Follow the [hosted duration budgets](docs/CI_REQUIREMENTS.md#hosted-duration-budgets). Use successful creation-to-verdict p95 and report failures and cancellations alongside it. Evaluate wall-clock impact before changing a workflow, dependency or test. Keep checks first-party, affected, cached and fail-fast. Meet the [delivery requirements](docs/CD_PRACTICES.md) within those budgets; do not omit deployability checks to fit. Stop outstanding checks at the ceiling and record the incomplete verdict. Hold a change that risks a ceiling until it fits.
+- **P0: CI duration and deployment throughput are release requirements.** The budgets are `libs/tools-harness-ts/ci-budgets.json`, explained in [CI budgets](docs/CI_BUDGETS.md): PR 120 s, Release 300 s, Nightly 60 min maximum, and 500 successful production deployments a day. Never raise a budget, add a timeout exception, skip or weaken a required check, or edit budget enforcement to resolve a failure; the budget guard rejects it and only a repository administrator's `ci-budget-decision` label authorizes a change. A violation is a defect: fix the bottleneck. Follow the [hosted duration budgets](docs/CI_REQUIREMENTS.md#hosted-duration-budgets). Use successful creation-to-verdict p95 and report failures and cancellations alongside it. Evaluate wall-clock impact before changing a workflow, dependency or test. Keep checks first-party, affected, cached and fail-fast. Meet the [delivery requirements](docs/CD_PRACTICES.md) within those budgets; do not omit deployability checks to fit. Stop outstanding checks at the ceiling and record the incomplete verdict. Hold a change that risks a ceiling until it fits.
 
 
 - **We never test manually. Ever.** Automated verification under the [CI stage policy](docs/CI_STAGE_POLICY.md) is the release decision; nothing is verified by hand — no click-through, no QA pass, no "tested locally". Running the app is for building and debugging, never evidence; if you want to look at it to know a change works, write the missing verification, and if no verification can reach the behavior, change the product until one can. Exploratory tests are property- or model-based (`assertProperty` from `@pkgs/property-shared-ts` only; `fc.commands` models; `@pkgs/harness-root-shared-ts` systems; Quint models for product subs — no product random walks). Every bug found gets its literal failing input pinned as an example test marked `// regression: <bug-id>` plus its own file `libs/tools-harness-ts/goal/known-bugs/<bug-id>.json` (`summary`, `regressionTest`). No skipped / `.only` / `.todo` / `.if` / `.failing` tests, no `--pass-with-no-tests`, no retries. Tests run in-process on virtual time and are fast. Policy: [`README.md`](README.md#correctness-machinery).
@@ -276,7 +276,7 @@ Five workflows, one contract each. Details:
 | --- | --- | --- |
 | Verify PR (`verify-pr.yml`) | `bun verify` | On a pull request, the merge-blocking run of the affected PR checks defined in [CI stage policy](docs/CI_STAGE_POLICY.md). For the full gate on a branch, dispatch Verify Nightly with `group=gate`. Keeps no test report or artifact: a failure is read from the job log. |
 | Verify Nightly (`verify-nightly.yml`) | `bun verify-nightly` | Comprehensive verification and exploration on `main`, every night. Owns test reports, diagnostics and reproducibility. Never gates a merge or a deploy. |
-| Release (`deploy.yml`) | `bun deploy` | Continuous production release of the one Worker: build, migrate, upload a version, deploy it at 100%, smoke-check `/api/health` and roll back automatically on failure. Verifies nothing again: Verify PR is the gate. A `rollback` dispatch redeploys an earlier version (`wrangler versions deploy <id>@100%`). Newer pending commits supersede older pending releases; active releases finish. |
+| Release (`deploy.yml`) | `bun deploy` | Continuous production release of the one Worker in three stages: `release-build` (per-commit, concurrent: build, expand-only migrations, upload a version), `release-promote` (serialized, no workspace: ordered compare-and-switch of 100% of traffic through one Cloudflare call, smoke check, automatic rollback within 30 seconds on failure) and `release-recover` (rolls production back only when it does not answer ok after a failed release). Verifies nothing again: Verify PR is the gate. A `rollback` dispatch redeploys an earlier version. A commit older than the live one never overwrites it; newer pending promotions supersede older pending ones; active ones finish. |
 | Infra (`infra.yml`) | — | Applies the OpenTofu stacks on `main` when `libs/infra-shared-ts/tofu/**` or the plan policy change, or on dispatch: plan, policy, backup, apply. |
 | Health (`health.yml`) | `bun health` | Scheduled verification that production is available and correct. Releases nothing. |
 
@@ -321,8 +321,13 @@ Five workflows, one contract each. Details:
   leaf verifies and never touches the outside world, and its verdict never
   depends on the machine (never branch on `CI`). Make a slow task faster
   before raising its budget.
-- **Release follows `main`.** Pushes trigger release; a newer pending release
-  supersedes an older pending one without cancelling an active deployment.
+- **Release follows `main`.** Pushes trigger release; builds run concurrently
+  per commit and only the short `release-promote` job is serialized
+  (`deploy-promote`), so deployment capacity is bounded by that job, not by the
+  build. A promotion switches traffic only to a commit ahead of the live one
+  (GitHub compare against the live version's commit), so an older release can
+  never overwrite a newer one; a newer pending promotion supersedes an older
+  pending one without cancelling an active deployment.
   There is one environment, production (`{namespace}-prod`), and no dev. Release
   never waits for nightly and never re-verifies. Roll back with
   `gh workflow run deploy.yml -f rollback=true [-f version_id=<id>]`: one
@@ -333,7 +338,7 @@ Five workflows, one contract each. Details:
   on the verdict. `bun health:local` runs Health locally; `bun deploy:local`
   is the guarded Release workflow runner and refuses local execution before
   credentials or deployment tasks start.
-- **Five workflow entry points**: Verify PR, Verify Nightly, Release, Infra and Health. Prove a change to deploy, infra,
+- **Five workflow entry points**: Verify PR, Verify Nightly, Release, Infra and Health. CI Failure Issues, CI Watchdog and CI Budget Guard support them and belong to the `reporting` stage; every workflow file belongs to a stage in `ci-budgets.json`. Prove a change to deploy, infra,
   secrets, Workers or `health` with its unit tests and, where it reads live
   state, a Health dispatch on the branch (`gh workflow run health.yml --ref
   <branch>`), managed locally with the GitHub CLI. Release and Infra change
