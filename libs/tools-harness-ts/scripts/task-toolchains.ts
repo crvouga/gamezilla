@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { join } from 'node:path';
 import { capture } from '@pkgs/os-server-ts/command';
 

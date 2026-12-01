@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem environment
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { capture } from '@pkgs/os-server-ts/command';

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildLean, runVectorGenerator } from '../src/lean-proofs';
