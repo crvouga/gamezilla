@@ -14,6 +14,7 @@ function adapter(provider: string): MembershipBilling {
     cancelMembership: () =>
       Promise.reject(new Error('cancellation is outside this fixture')),
     closeCheckouts: async () => null,
+    readLiveMembership: async () => null,
     readPayments: () => Promise.resolve([]),
     refundPayment: () =>
       Promise.reject(new Error('refund is outside this fixture')),

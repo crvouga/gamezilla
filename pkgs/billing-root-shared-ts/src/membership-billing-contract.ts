@@ -238,6 +238,70 @@ function describeClosingCheckouts(
   });
 }
 
+function describeLiveMembership(
+  open: () => Promise<MembershipBillingContractHarness>
+): void {
+  test('a customer with a live membership reads it without any notification', async () => {
+    const harness = await open();
+    const first = await harness.billing.startCheckout(
+      checkoutInput('acct-1', null)
+    );
+    harness.setSubscription({
+      ...SUBSCRIPTION,
+      id: 'sub_paid_unannounced',
+      customerId: first.customerId,
+      situation: 'trialing',
+    });
+    expect(
+      await harness.billing.readLiveMembership(first.customerId)
+    ).toMatchObject({
+      provider: harness.billing.provider,
+      customerId: first.customerId,
+      subscriptionId: 'sub_paid_unannounced',
+      membership: CONTRACT_EXPECTED.trialing,
+    });
+  });
+
+  test('a customer whose membership ended reads none', async () => {
+    const harness = await open();
+    const first = await harness.billing.startCheckout(
+      checkoutInput('acct-1', null)
+    );
+    harness.setSubscription({
+      ...SUBSCRIPTION,
+      id: 'sub_over',
+      customerId: first.customerId,
+      situation: 'ended_at_period_end',
+    });
+    expect(
+      await harness.billing.readLiveMembership(first.customerId)
+    ).toBeNull();
+  });
+
+  test('reading a live membership leaves the open checkout in place', async () => {
+    const { billing } = await open();
+    const first = opened(
+      await billing.startCheckout(checkoutInput('acct-1', null))
+    );
+    expect(await billing.readLiveMembership(first.customerId)).toBeNull();
+    const again = opened(
+      await billing.startCheckout(checkoutInput('acct-1', first.customerId))
+    );
+    expect(again.url).toBe(first.url);
+  });
+
+  test('reading a live membership at an unreachable provider throws', async () => {
+    const harness = await open();
+    const first = await harness.billing.startCheckout(
+      checkoutInput('acct-1', null)
+    );
+    harness.setUnavailable(true);
+    await expect(
+      harness.billing.readLiveMembership(first.customerId)
+    ).rejects.toThrow();
+  });
+}
+
 const SUBSCRIPTION: ContractSubscription = {
   id: 'sub_contract',
   customerId: 'cus_contract',
@@ -468,6 +532,7 @@ export function describeMembershipBillingContract(
     describe('one checkout at a time', () => describeOneCheckout(open));
     describe('closing checkouts before a switch', () =>
       describeClosingCheckouts(open));
+    describe('reading a live membership', () => describeLiveMembership(open));
     describe('authenticity', () => describeAuthenticity(open));
     describe('projection', () =>
       describeProjection(open, options.unreachable ?? {}));

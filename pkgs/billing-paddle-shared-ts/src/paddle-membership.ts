@@ -302,6 +302,12 @@ export class PaddleMembershipBilling implements MembershipBilling {
 
   async closeCheckouts(customerId: string): Promise<MembershipChange | null> {
     await this.cancelCheckouts(await this.readyCheckouts(customerId));
+    return await this.readLiveMembership(customerId);
+  }
+
+  async readLiveMembership(
+    customerId: string
+  ): Promise<MembershipChange | null> {
     const live = await this.liveSubscription(customerId);
     return live === null ? null : this.changeOf(live, false);
   }

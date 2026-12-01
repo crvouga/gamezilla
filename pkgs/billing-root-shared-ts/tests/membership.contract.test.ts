@@ -111,6 +111,12 @@ class OtherProviderBilling implements MembershipBilling {
     return live === undefined ? null : this.changeOf(live, false);
   }
 
+  async readLiveMembership(holder: string): Promise<MembershipChange | null> {
+    if (this.world.down) throw new Error('other provider: 503');
+    const live = this.livePlan(holder);
+    return live === undefined ? null : this.changeOf(live, false);
+  }
+
   private livePlan(holder: string): Plan | undefined {
     return [...this.world.plans.values()].find(
       (plan) =>
