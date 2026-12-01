@@ -157,6 +157,7 @@ export const APPROVED_MISE_TOOLS: Readonly<Record<string, string>> = {
   'pipx:serena-agent': 'semantic code navigation',
   'http:alloy': 'relational model finder',
   'http:apalache': 'symbolic model checker',
+  'http:lean': 'machine-checked proofs',
   'http:chrome-for-testing': 'hosted browser verification',
   infisical: 'secret store',
 };
