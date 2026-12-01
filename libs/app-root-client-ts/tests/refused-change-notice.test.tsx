@@ -88,6 +88,7 @@ function renderNotices(engine: SyncEngine) {
                   'renameSpace',
                   'endSpace',
                   'leaveSpace',
+                  'createSpace',
                   'publishPuzzleContent',
                 ]}
               />
@@ -216,4 +217,28 @@ test('publication refusal details select safe local guidance without rendering r
   expect(notice?.textContent).not.toContain('private SQL');
   expect(notice?.textContent).not.toContain('untrusted issue text');
   expect(noticesIn('sync')).toHaveLength(0);
+});
+
+test('a new space refused because its id belongs to another account says so and what to do next', () => {
+  // regression: new-space-refusal-after-sign-in-says-nothing
+  const { engine } = refusalsEngine([
+    {
+      mutationId: 'create-after-sign-in',
+      mutationName: 'createSpace',
+      code: 'SPACE_TAKEN',
+      message: 'This space already belongs to another account.',
+      meta: null,
+    },
+  ]);
+  const { mutate } = renderNotices(engine);
+  const [notice] = noticesIn('space');
+  expect(notice?.textContent).toContain("Your new space wasn't created");
+  expect(notice?.textContent).toContain('before signing in');
+  expect(notice?.textContent).toContain('start a new space');
+  expect(notice?.textContent).not.toContain('Check the current details');
+  expect(noticesIn('sync')).toHaveLength(0);
+  dismiss(notice);
+  expect(mutate).toHaveBeenCalledWith(acknowledgeWriteRejectionMutation, {
+    mutationId: 'create-after-sign-in',
+  });
 });

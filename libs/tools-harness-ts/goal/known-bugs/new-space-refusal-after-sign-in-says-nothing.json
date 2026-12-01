@@ -1,0 +1,4 @@
+{
+  "summary": "A space started before signing in was refused after sign-in (its id belonged to the account used before), and the notice only said 'This request was not saved. Check the current details before trying again.' with no reason or next action. The refusal now says the space belongs to the account used before signing in and tells the person to dismiss the notice and start a new space.",
+  "regressionTest": "libs/app-root-client-ts/tests/refused-change-notice.test.tsx"
+}
