@@ -122,7 +122,7 @@ function LabeledGlyph(props: {
     <Pressable
       direction="vertical"
       align="center"
-      radius="control"
+      shape="control"
       onPress={() => props.onPress()}
       testId={props.testid}
     >

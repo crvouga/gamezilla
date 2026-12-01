@@ -99,7 +99,7 @@
 .button[data-pressed="true"]:not(:disabled) {
   border-color: var(--ui-color-focus-ring);
   box-shadow: var(--ui-elev-button-pressed);
-  transform: translateY(calc(var(--ui-space-hairline) * 3));
+  transform: var(--ui-motion-press);
 }
 .button:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);

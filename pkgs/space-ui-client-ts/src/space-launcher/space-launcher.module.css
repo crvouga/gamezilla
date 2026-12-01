@@ -62,11 +62,11 @@
 }
 @media (hover: hover) {
   .tile:not([aria-disabled="true"]):hover {
-    transform: translateY(calc(-1 * var(--ui-space-1)));
+    transform: var(--ui-motion-raise);
   }
 }
 .tile:not([aria-disabled="true"]):active {
-  transform: translateY(var(--ui-space-hairline));
+  transform: var(--ui-motion-press);
 }
 .tile:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);

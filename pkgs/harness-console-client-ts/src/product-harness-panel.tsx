@@ -37,7 +37,7 @@ function ViewSlot(props: {
 
 function NodePanel(props: { readonly children: JSX.Element }) {
   return (
-    <Surface tone="background" grow overflow="hidden">
+    <Surface kind="canvas" grow overflow="hidden">
       {props.children}
     </Surface>
   );
@@ -86,7 +86,7 @@ export function ClientProductHarnessPanel(props: {
   const productKey = () => `${props.actor.id}:${props.snapshotEpoch}`;
   return (
     <Surface
-      tone="surface"
+      kind="panel"
       grow
       overflow="hidden"
       dataSet={{ 'debugger-client': props.actor.address }}

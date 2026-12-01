@@ -107,7 +107,7 @@ export function SqlNotebookPane(props: {
 
 function NotebookStatus(props: { readonly children: JSX.Element }) {
   return (
-    <Surface tone="background" grow padding="2xl" gap="sm">
+    <Surface kind="canvas" grow padding="2xl" gap="sm">
       {props.children}
     </Surface>
   );
@@ -156,7 +156,7 @@ function ReadyNotebook(props: {
   });
 
   return (
-    <Surface tone="background" grow testId="sql-notebook">
+    <Surface kind="canvas" grow testId="sql-notebook">
       <SqlNotebookToolbar dialect={props.dialect} {...actions.toolbar} />
       <NotebookCells
         doc={props.doc}

@@ -3,6 +3,7 @@ import { literalViolations } from './design-literals';
 import {
   materialViolations,
   scriptedPaintViolations,
+  svgPaintViolations,
 } from './design-materials';
 
 export type DesignSource = { readonly path: string; readonly text: string };
@@ -76,6 +77,8 @@ function rulesFor(profile: DesignProfile): readonly Rule[] {
 }
 
 const COLOR_SOURCES = [
+  /^src\/board-theme\.ts$/,
+  /(^|\/)svg-finish\/index\.tsx$/,
   /(^|\/)tokens\.css$/,
   /(^|\/)brand-logos\/index\.tsx$/,
   /(^|\/)social-provider-config\/index\.tsx$/,
@@ -237,12 +240,7 @@ function materialIssue(
     }
   }
   if (/\bdrop-shadow\(/i.test(value)) {
-    const windowOutline =
-      file.path === 'src/word-tile-board/word-tile-overview.module.css' &&
-      selectorAt(code, offset) === '.window' &&
-      value === 'drop-shadow(0 0 1px var(--ui-color-board-card-ink))';
-    if (!windowOutline)
-      return 'local drop shadow — use a material elevation (`var(--ui-elev-*)`)';
+    return 'local drop shadow — use a theme drop (`var(--ui-drop-*)`)';
   }
   return undefined;
 }
@@ -307,6 +305,7 @@ export function designVocabularyViolations(
     }
     out.push(...scriptViolations(file, rules));
     out.push(...scriptedPaintViolations(file.path, file.text));
+    out.push(...svgPaintViolations(file.path, file.text));
     if (profile === 'product' && isProductMarkup(file.path)) {
       out.push(...compositionViolations(file));
     }
@@ -331,5 +330,7 @@ export function designProfile(pkg: string): DesignProfile | null {
   if (DESIGN_SYSTEM_PACKAGES.has(pkg)) return 'design-system';
   if (PRODUCT_PACKAGES.some((pattern) => pattern.test(pkg))) return 'product';
   if (/^pkgs\/[a-z0-9-]+-client-ts$/.test(pkg)) return 'component';
+  if (/^pkgs\/[a-z0-9-]*board[a-z0-9-]*-shared-ts$/.test(pkg))
+    return 'component';
   return null;
 }

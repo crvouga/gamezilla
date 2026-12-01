@@ -152,6 +152,25 @@ function paintIssues(rule: CssRule, profile: MaterialProfile): string[] {
     );
 }
 
+const FEEDBACK_SELECTOR =
+  /:(?:hover|active)\b|\[aria-(?:pressed|selected|current|checked)=|\[data-(?:pressed|selected|active)=/;
+const MOTION_TOKEN = /^(?:none|var\(--ui-motion-(?:lift|press|raise|nudge)\))$/;
+
+function feedbackIssues(rule: CssRule): string[] {
+  if (!FEEDBACK_SELECTOR.test(rule.selector)) return [];
+  return rule.declarations
+    .filter(
+      (declaration) =>
+        declaration.property === 'transform' &&
+        /translate|scale|rotate/.test(declaration.value) &&
+        !MOTION_TOKEN.test(declaration.value)
+    )
+    .map(
+      (declaration) =>
+        `${declaration.line}: interaction feedback "${declaration.value}" — a surface moves under a pointer only through the theme's \`var(--ui-motion-lift | press | raise | nudge)\``
+    );
+}
+
 export function materialViolations(
   path: string,
   source: string,
@@ -162,6 +181,7 @@ export function materialViolations(
     const issues = [
       ...pairingIssues(rule),
       ...paintIssues(rule, profile),
+      ...feedbackIssues(rule),
       ...(profile === 'design-system' ? plateIssues(rule) : []),
     ];
     for (const issue of issues) out.push(`${path}:${issue}`);
@@ -169,22 +189,72 @@ export function materialViolations(
   return out;
 }
 
-const SCRIPTED_PAINT =
-  /(?:['"](box-shadow|text-shadow|backdrop-filter|filter|background|background-image)['"]|\b(boxShadow|textShadow|backdropFilter|backgroundImage))\s*:\s*(.*)$/;
+const SCRIPTED_KEY =
+  /(?:^\s*|[{,]\s*)(?:['"]([a-z-]+)['"]|(boxShadow|textShadow|backdropFilter|backgroundImage|borderRadius|fontSize|fontWeight|fontFamily))\s*:\s*(.*)$/;
+const PAINT_KEYS = new Set([
+  'box-shadow',
+  'text-shadow',
+  'backdrop-filter',
+  'filter',
+  'background',
+  'background-image',
+  'boxShadow',
+  'textShadow',
+  'backdropFilter',
+  'backgroundImage',
+]);
+const GEOMETRY_KEYS = new Set([
+  'border-radius',
+  'border',
+  'outline',
+  'font-size',
+  'font-weight',
+  'font-family',
+  'borderRadius',
+  'fontSize',
+  'fontWeight',
+  'fontFamily',
+]);
 const RAW_LITERAL = /^[`'"](?!var\(|none['"`]|inherit['"`])/;
+const STATIC_LITERAL = /^(['"`])(?!var\()(?!none\1|inherit\1)[^$]*\1/;
+const SCRIPTED_PAINT_OWNERS = [/(^|\/)social-sign-in-button\/index\.tsx$/];
 
 export function scriptedPaintViolations(
   path: string,
   source: string
 ): string[] {
+  if (SCRIPTED_PAINT_OWNERS.some((owner) => owner.test(path))) return [];
   const out: string[] = [];
   const lines = source.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const match = SCRIPTED_PAINT.exec(lines[i] ?? '');
-    if (match === null) continue;
-    if (!RAW_LITERAL.test((match[3] ?? '').trim())) continue;
+    const match = SCRIPTED_KEY.exec(lines[i] ?? '');
+    const key = match?.[1] ?? match?.[2];
+    if (match === null || key === undefined) continue;
+    const value = (match[3] ?? '').trim();
+    const leaks = PAINT_KEYS.has(key)
+      ? RAW_LITERAL.test(value)
+      : GEOMETRY_KEYS.has(key) && STATIC_LITERAL.test(value);
+    if (!leaks) continue;
     out.push(
-      `${path}:${i + 1}: scripted "${match[1] ?? match[2]}" — surface paint is the design system's: set a custom property the stylesheet reads, or add a component variant`
+      `${path}:${i + 1}: scripted "${key}" — surface paint and geometry are the design system's: set a custom property the stylesheet reads, or add a component variant`
+    );
+  }
+  return out;
+}
+
+const SVG_PAINT =
+  /<(linearGradient|radialGradient|feDropShadow|feGaussianBlur|filter|stop)\b/;
+const SVG_FINISH_OWNER = /(^|\/)svg-finish\/index\.tsx$/;
+
+export function svgPaintViolations(path: string, source: string): string[] {
+  if (SVG_FINISH_OWNER.test(path)) return [];
+  const out: string[] = [];
+  const lines = source.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const match = SVG_PAINT.exec(lines[i] ?? '');
+    if (match === null) continue;
+    out.push(
+      `${path}:${i + 1}: drawn paint "<${match[1]}>" — a drawing takes its depth from the theme: use \`SvgFinish\` (@pkgs/ui-root-client-ts/svg-finish) for a gradient and a theme drop for a shadow`
     );
   }
   return out;

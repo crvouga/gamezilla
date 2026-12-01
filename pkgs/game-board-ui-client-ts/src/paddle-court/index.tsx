@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
+import { SvgFinish } from '@pkgs/ui-root-client-ts/svg-finish';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, For, Show } from 'solid-js';
@@ -360,19 +361,33 @@ function PieceFinishes(props: { readonly id: string }): JSX.Element {
     <defs>
       <For each={COLORS}>
         {(color) => (
-          <linearGradient id={`${props.id}-${color}`} x2="1" y2="0.25">
-            <stop stop-color="var(--ui-color-game-pong-ink)" />
-            <stop offset="0.2" stop-color={`var(--ui-color-${color})`} />
-            <stop offset="0.65" stop-color={`var(--ui-color-${color})`} />
-            <stop offset="1" stop-color="var(--ui-color-game-pong-canvas)" />
-          </linearGradient>
+          <SvgFinish
+            id={`${props.id}-${color}`}
+            tone={`var(--ui-color-${color})`}
+            shape={{ kind: 'linear', x2: '1', y2: '0.25' }}
+            stops={[
+              { at: 0, role: 'lit', color: 'var(--ui-color-game-pong-ink)' },
+              { at: 0.2, role: 'tone' },
+              { at: 0.65, role: 'tone' },
+              {
+                at: 1,
+                role: 'shade',
+                color: 'var(--ui-color-game-pong-canvas)',
+              },
+            ]}
+          />
         )}
       </For>
-      <radialGradient id={`${props.id}-ball`} cx="0.3" cy="0.25" r="0.8">
-        <stop stop-color="var(--ui-color-highlight)" />
-        <stop offset="0.5" stop-color="var(--ui-color-game-pong-ink)" />
-        <stop offset="1" stop-color="var(--ui-color-game-pong-muted)" />
-      </radialGradient>
+      <SvgFinish
+        id={`${props.id}-ball`}
+        tone="var(--ui-color-game-pong-ink)"
+        shape={{ kind: 'radial', cx: '0.3', cy: '0.25', r: '0.8' }}
+        stops={[
+          { at: 0, role: 'lit', color: 'var(--ui-color-highlight)' },
+          { at: 0.5, role: 'tone' },
+          { at: 1, role: 'shade', color: 'var(--ui-color-game-pong-muted)' },
+        ]}
+      />
     </defs>
   );
 }

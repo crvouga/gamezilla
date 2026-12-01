@@ -60,7 +60,7 @@ function WatchedHeader(props: {
   const { t } = useLingui();
   const labels = useLiveLabels();
   return (
-    <Surface tone="surface" radius="card" border padding="lg" gap="md">
+    <Surface kind="panel" padding="lg" gap="md">
       <StackHorizontal gap="md" align="center">
         <DeviceAvatar
           avatarConfig={parseAvatarConfig(props.entry.avatarConfig)}

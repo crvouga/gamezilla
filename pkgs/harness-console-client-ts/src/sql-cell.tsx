@@ -91,10 +91,8 @@ export function SqlCell(props: SqlCellRenderProps): JSX.Element {
   return (
     <Pane
       grow={false}
-      border
+      card
       focused={props.focused()}
-      tone="surface"
-      radius="control"
       dataSet={{ component: 'SqlCell' }}
     >
       <CellChrome

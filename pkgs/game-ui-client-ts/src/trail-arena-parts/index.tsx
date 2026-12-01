@@ -4,6 +4,7 @@ import {
   IconWell,
   SCRIM,
 } from '@pkgs/game-ui-client-ts/game-tile/board-art';
+import { SvgFinish } from '@pkgs/ui-root-client-ts/svg-finish';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createUniqueId, For, Match, Show, Switch } from 'solid-js';
 import { headingRotation, type TrailShape } from '../trail-arena-geometry';
@@ -252,53 +253,74 @@ export function ArenaOverlay(props: {
 export function TrailMaterial(props: { id: string }): JSX.Element {
   return (
     <>
-      <linearGradient id={`${props.id}-deck`} x2="85%" y2="100%">
-        <stop stop-color="var(--ui-color-game-light-cycles-surface)" />
-        <stop
-          offset="0.48"
-          stop-color="var(--ui-color-game-light-cycles-canvas)"
-        />
-        <stop
-          offset="1"
-          stop-color="var(--ui-color-game-light-cycles-canvas)"
-        />
-      </linearGradient>
-      <linearGradient id={`${props.id}-rim`} x2="70%" y2="100%">
-        <stop stop-color="var(--ui-color-game-light-cycles-muted)" />
-        <stop
-          offset="0.18"
-          stop-color="var(--ui-color-game-light-cycles-surface)"
-        />
-        <stop
-          offset="0.52"
-          stop-color="var(--ui-color-game-light-cycles-canvas)"
-        />
-        <stop
-          offset="1"
-          stop-color="var(--ui-color-game-light-cycles-surface)"
-        />
-      </linearGradient>
-      <linearGradient id={`${props.id}-bevel`} x2="0%" y2="100%">
-        <stop
-          stop-color="var(--ui-color-game-light-cycles-ink)"
-          stop-opacity="0.2"
-        />
-        <stop
-          offset="0.32"
-          stop-color="var(--ui-color-game-light-cycles-ink)"
-          stop-opacity="0"
-        />
-        <stop
-          offset="0.7"
-          stop-color="var(--ui-color-game-light-cycles-canvas)"
-          stop-opacity="0"
-        />
-        <stop
-          offset="1"
-          stop-color="var(--ui-color-game-light-cycles-canvas)"
-          stop-opacity="0.64"
-        />
-      </linearGradient>
+      <SvgFinish
+        id={`${props.id}-deck`}
+        tone="var(--ui-color-game-light-cycles-canvas)"
+        shape={{ kind: 'linear', x2: '85%', y2: '100%' }}
+        stops={[
+          {
+            at: 0,
+            role: 'lit',
+            color: 'var(--ui-color-game-light-cycles-surface)',
+          },
+          { at: 0.48, role: 'tone' },
+          { at: 1, role: 'tone' },
+        ]}
+      />
+      <SvgFinish
+        id={`${props.id}-rim`}
+        tone="var(--ui-color-game-light-cycles-canvas)"
+        shape={{ kind: 'linear', x2: '70%', y2: '100%' }}
+        stops={[
+          {
+            at: 0,
+            role: 'lit',
+            color: 'var(--ui-color-game-light-cycles-muted)',
+          },
+          {
+            at: 0.18,
+            role: 'lit',
+            color: 'var(--ui-color-game-light-cycles-surface)',
+          },
+          { at: 0.52, role: 'tone' },
+          {
+            at: 1,
+            role: 'lit',
+            color: 'var(--ui-color-game-light-cycles-surface)',
+          },
+        ]}
+      />
+      <SvgFinish
+        id={`${props.id}-bevel`}
+        tone="transparent"
+        shape={{ kind: 'linear', x2: '0%', y2: '100%' }}
+        stops={[
+          {
+            at: 0,
+            role: 'lit',
+            color: 'var(--ui-color-game-light-cycles-ink)',
+            opacity: 0.2,
+          },
+          {
+            at: 0.32,
+            role: 'lit',
+            color: 'var(--ui-color-game-light-cycles-ink)',
+            opacity: 0,
+          },
+          {
+            at: 0.7,
+            role: 'shade',
+            color: 'var(--ui-color-game-light-cycles-canvas)',
+            opacity: 0,
+          },
+          {
+            at: 1,
+            role: 'shade',
+            color: 'var(--ui-color-game-light-cycles-canvas)',
+            opacity: 0.64,
+          },
+        ]}
+      />
     </>
   );
 }

@@ -188,7 +188,7 @@ function SearchResults(props: {
 
 function SearchHowTo(): JSX.Element {
   return (
-    <Surface tone="surface" radius="card" border padding="lg" gap="sm">
+    <Surface kind="panel" padding="lg" gap="sm">
       <H2 size="label">
         <Trans>How to find people</Trans>
       </H2>

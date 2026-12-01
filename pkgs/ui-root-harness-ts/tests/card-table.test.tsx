@@ -196,7 +196,7 @@ test('a hand of thirteen cards lies in two rows of whole cards that never overla
   );
   expect(card).not.toMatch(/rotate|--fan/);
   const chosen = rule(sheet, 'button.card[aria-pressed="true"] {');
-  expect(chosen).toMatch(/translateY\(calc\(-1 \* var\(--ui-space-2\)\)\)/);
+  expect(chosen).toMatch(/transform:\s*var\(--ui-motion-raise\);/);
   expect(chosen).toMatch(/0 0 0 var\(--ui-ring-focus\) var\(--ui-color-tint\)/);
   expect(8 + 3).toBeLessThan(12);
   const one = (count: number): string[] => Array<string>(count).fill('hearts');

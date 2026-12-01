@@ -29,8 +29,10 @@ export type PaneProps = {
   onActivate?: (() => void) | undefined;
   /** Fill. Default `transparent`. */
   tone?: PaneTone | undefined;
-  /** Corner radius, for a pane that floats in a list (a notebook cell). */
+  /** Corner radius. Design-system internals only; a floating cell is a `card`. */
   radius?: RadiusToken | undefined;
+  /** A pane that floats in a list as its own card (a notebook cell). */
+  card?: boolean | undefined;
   /** Keep the pane mounted but out of the layout and the reading order. */
   hidden?: boolean | undefined;
   id?: string | undefined;
@@ -43,7 +45,9 @@ export type PaneProps = {
 
 function borderClass(pane: PaneProps): string | undefined {
   if (pane.focused === true) return 'border border-tint';
-  return pane.border === true ? 'border border-border' : undefined;
+  return pane.border === true || pane.card === true
+    ? 'border border-border'
+    : undefined;
 }
 
 function paneClass(pane: PaneProps): string {
@@ -51,8 +55,8 @@ function paneClass(pane: PaneProps): string {
     'box',
     pane.clip === false ? undefined : 'overflow-hidden',
     pane.grow === false ? undefined : 'flex-1',
-    surfaceClass(pane.tone ?? 'transparent'),
-    radiusClass(pane.radius),
+    surfaceClass(pane.card === true ? 'surface' : (pane.tone ?? 'transparent')),
+    radiusClass(pane.card === true ? 'control' : pane.radius),
     borderClass(pane),
     pane.hidden === true ? 'hidden' : undefined,
   ]);
