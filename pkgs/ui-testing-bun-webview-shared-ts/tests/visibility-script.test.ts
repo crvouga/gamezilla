@@ -32,3 +32,23 @@ test('transparent choice inputs require a visible label and ancestors', () => {
   window.document.querySelector('section')!.hidden = true;
   expect(visible()).toBe(false);
 });
+
+test('a browser journey sees an element with no drawn box as not visible', () => {
+  const window = new Window();
+  window.document.body.innerHTML = `<div id="board"></div><p id="boxless" style="display:contents">River</p>`;
+  const board = window.document.querySelector('#board')!;
+  const size = (width: number, height: number) => {
+    board.getBoundingClientRect = () =>
+      ({ width, height }) as ReturnType<typeof board.getBoundingClientRect>;
+  };
+  const seen = (selector: string, requireBox: boolean) =>
+    window.eval(visibilityScript([selector], 'visible', requireBox));
+  size(0, 0);
+  expect(seen('#board', false)).toBe(true);
+  expect(seen('#board', true)).toBe(false);
+  size(300, 0);
+  expect(seen('#board', true)).toBe(false);
+  size(300, 200);
+  expect(seen('#board', true)).toBe(true);
+  expect(seen('#boxless', true)).toBe(true);
+});
