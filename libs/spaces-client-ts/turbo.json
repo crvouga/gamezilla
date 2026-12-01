@@ -22,6 +22,8 @@
         "@pkgs/clock-shared-ts#src",
         "@pkgs/collab-root-shared-ts#src",
         "@pkgs/collab-ui-client-ts#src",
+        "@pkgs/device-client-ts#src",
+        "@pkgs/device-shared-ts#src",
         "@pkgs/http-client-client-ts#src",
         "@pkgs/kv-root-client-ts#src",
         "@pkgs/kv-root-shared-ts#src",

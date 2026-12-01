@@ -1,5 +1,6 @@
 import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-board-types';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { useOptionalHaptics } from '@pkgs/device-client-ts/solid';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { createBoardController } from '../chess-board-controller';
@@ -22,6 +23,7 @@ export function ChessBoard(props: ChessBoardProps): JSX.Element {
   const ctrl = createBoardController({
     props,
     timers,
+    haptics: useOptionalHaptics(),
   });
   const board = () => (
     <ChessBoardInspection fixed={props.size !== undefined} ctrl={ctrl}>
