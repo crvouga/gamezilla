@@ -61,7 +61,6 @@ export type FinishStopRole = 'tone' | 'lit' | 'shade';
 export type FinishStop = {
   readonly at: number;
   readonly role: FinishStopRole;
-  /** The lit or shaded color the stop departs toward; a `tone` stop is the tone itself. */
   readonly color?: string | undefined;
   readonly opacity?: number | undefined;
 };
@@ -76,9 +75,7 @@ export type SvgFinishShape =
     };
 
 export type SvgFinishProps = {
-  /** The gradient's id; paint with `fill="url(#id)"`. */
   readonly id: string;
-  /** The object's own color. Lit and shaded stops depart from it. */
   readonly tone: string;
   readonly shape: SvgFinishShape;
   readonly stops: readonly FinishStop[];
@@ -102,22 +99,6 @@ function stopStyle(stop: FinishStop, tone: string): JSX.CSSProperties {
   };
 }
 
-/**
- * `SvgFinish` -- the gradient of a drawn object, expressed as a tone with lit
- * and shaded stops. How far the finish departs from the tone is the theme's
- * lighting (`--ui-lighting-crown`, `--ui-lighting-shade`), so a drawing takes
- * its depth from the same model as every stylesheet and a flat theme paints
- * the tone. Drawing code never writes a gradient of its own.
- *
- * @example
- * ```tsx
- * <defs>
- *   <SvgFinish id="paddle" tone="var(--ui-color-player1)"
- *     shape={{ kind: 'linear', x2: '1', y2: '0.25' }}
- *     stops={[{ at: 0, role: 'lit', color: 'var(--ui-color-highlight)' }, { at: 1, role: 'tone' }]} />
- * </defs>
- * ```
- */
 export function SvgFinish(props: SvgFinishProps): JSX.Element {
   const body = () => (
     <For each={props.stops}>
