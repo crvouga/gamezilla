@@ -20,13 +20,13 @@ export function Walls(): JSX.Element {
         <radialGradient id={`${id}-light`} cx=".28" cy=".18" r=".8">
           <stop
             stop-color="var(--ui-color-game-quoridor-surface)"
-            stop-opacity=".8"
+            stop-opacity=".22"
           />
           <stop offset=".45" stop-color="currentColor" stop-opacity="0" />
           <stop
             offset="1"
             stop-color="var(--ui-color-game-quoridor-ink)"
-            stop-opacity=".6"
+            stop-opacity=".35"
           />
         </radialGradient>
       </defs>
@@ -403,7 +403,7 @@ function CourtPaints(props: { readonly id: string }): JSX.Element {
         <stop offset="1" stop-color="var(--ui-color-game-pong-canvas)" />
       </radialGradient>
       <linearGradient id={`${props.id}-shine`} x2="1" y2="1">
-        <stop stop-color="var(--ui-color-highlight)" stop-opacity="0.6" />
+        <stop stop-color="var(--ui-color-highlight)" stop-opacity="0.16" />
         <stop
           offset="0.48"
           stop-color="var(--ui-color-highlight)"
@@ -412,7 +412,7 @@ function CourtPaints(props: { readonly id: string }): JSX.Element {
         <stop
           offset="1"
           stop-color="var(--ui-color-game-pong-canvas)"
-          stop-opacity="0.65"
+          stop-opacity="0.4"
         />
       </linearGradient>
     </defs>

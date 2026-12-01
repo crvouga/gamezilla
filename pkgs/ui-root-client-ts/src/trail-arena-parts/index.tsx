@@ -276,7 +276,7 @@ export function TrailMaterial(props: { id: string }): JSX.Element {
       <linearGradient id={`${props.id}-bevel`} x2="0%" y2="100%">
         <stop
           stop-color="var(--ui-color-game-light-cycles-ink)"
-          stop-opacity="0.48"
+          stop-opacity="0.2"
         />
         <stop
           offset="0.32"

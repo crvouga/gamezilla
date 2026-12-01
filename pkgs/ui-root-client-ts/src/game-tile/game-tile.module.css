@@ -61,8 +61,8 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background-image: var(--ui-finish-piece);
-  box-shadow: var(--ui-elev-piece);
+  background-image: var(--ui-finish-tile);
+  box-shadow: var(--ui-elev-tile-edge);
   pointer-events: none;
 }
 .art {
@@ -84,6 +84,7 @@
 .socket {
   fill: none;
   stroke: var(--ui-color-highlight);
+  stroke-opacity: 0.3;
   stroke-linecap: round;
   stroke-width: 1.25;
 }
@@ -172,8 +173,8 @@
 }
 
 .tile[data-motif="fleet"] {
-  background: var(--ui-finish-piece) var(--tile-bg);
-  box-shadow: var(--ui-elev-piece);
+  background: var(--ui-finish-tile) var(--tile-bg);
+  box-shadow: var(--ui-elev-tile);
   border-radius: var(--ui-radius-card);
   overflow: hidden;
 }
@@ -203,8 +204,8 @@
   content: none;
 }
 .tile[data-motif="cards"] .miniature::after {
-  background: var(--ui-finish-gloss);
-  box-shadow: var(--ui-elev-bevel);
+  background: var(--ui-finish-tile);
+  box-shadow: var(--ui-elev-tile-edge);
 }
 .tile[data-motif="cards"] .art {
   background: var(--ui-finish-hearts-felt) var(--tile-bg);
@@ -237,7 +238,7 @@
   --tile-3: var(--ui-color-board-card-face);
   --tile-4: var(--ui-color-board-card-ink);
   background: var(--ui-color-board-dark);
-  box-shadow: var(--ui-elev-piece);
+  box-shadow: var(--ui-elev-tile);
   overflow: hidden;
   border-radius: var(--ui-radius-card);
 }
@@ -251,8 +252,8 @@
   display: none;
 }
 .tile[data-motif="checkered"] .miniature::after {
-  background-image: var(--ui-finish-piece);
-  box-shadow: var(--ui-elev-piece);
+  background-image: var(--ui-finish-tile);
+  box-shadow: var(--ui-elev-tile-edge);
 }
 
 .tile[data-motif="walls"] {
@@ -263,7 +264,7 @@
   height: 100%;
   transform: none;
   border-radius: 22%;
-  box-shadow: var(--ui-elev-piece);
+  box-shadow: var(--ui-elev-tile);
 }
 .tile[data-motif="walls"] .miniature::before {
   display: none;
@@ -271,7 +272,7 @@
 
 .tile[data-motif="discs"] {
   background: var(--ui-color-game-connect-four-canvas);
-  box-shadow: var(--ui-elev-piece);
+  box-shadow: var(--ui-elev-tile);
   overflow: hidden;
 }
 .tile[data-motif="discs"] .miniature {
@@ -289,7 +290,7 @@
 .tile[data-motif="crates"] {
   border-radius: 24%;
   background: var(--ui-color-game-sokoban-canvas);
-  box-shadow: var(--ui-elev-piece);
+  box-shadow: var(--ui-elev-tile);
 }
 .tile[data-motif="crates"] .miniature {
   height: 100%;
@@ -301,14 +302,14 @@
   display: none;
 }
 .tile[data-motif="crates"] .miniature::after {
-  background: var(--ui-finish-piece);
-  box-shadow: var(--ui-elev-bevel);
+  background: var(--ui-finish-tile);
+  box-shadow: var(--ui-elev-tile-edge);
 }
 
 .tile[data-motif="letters"] {
   border-radius: var(--ui-radius-card);
   background: var(--ui-finish-surface) var(--ui-color-game-word-tiles-canvas);
-  box-shadow: var(--ui-elev-piece);
+  box-shadow: var(--ui-elev-tile);
   overflow: hidden;
 }
 .tile[data-motif="letters"] .miniature {
@@ -323,7 +324,7 @@
 }
 .tile[data-motif="letters"] .miniature::after {
   background-image: none;
-  box-shadow: var(--ui-elev-piece);
+  box-shadow: var(--ui-elev-tile-edge);
 }
 
 .tile[data-motif="trails"] {
@@ -390,7 +391,7 @@
   fill: none;
   stroke: var(--ui-color-game-light-cycles-ink);
   stroke-width: 0.4;
-  stroke-opacity: 0.48;
+  stroke-opacity: 0.22;
   stroke-linecap: round;
 }
 .trailsVisor {
@@ -401,8 +402,8 @@
 }
 
 .tile[data-motif="paths"] {
-  background: var(--ui-finish-piece) var(--tile-bg);
-  box-shadow: var(--ui-elev-piece);
+  background: var(--ui-finish-tile) var(--tile-bg);
+  box-shadow: var(--ui-elev-tile);
   overflow: hidden;
 }
 .tile[data-motif="paths"] .miniature {
@@ -416,6 +417,6 @@
   content: none;
 }
 .tile[data-motif="paths"] .miniature::after {
-  background-image: var(--ui-finish-piece);
-  box-shadow: var(--ui-elev-bevel);
+  background-image: var(--ui-finish-tile);
+  box-shadow: var(--ui-elev-tile-edge);
 }
