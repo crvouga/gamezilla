@@ -1,10 +1,11 @@
 {
   "$schema": "https://v2-11-3.turborepo.dev/schema.json",
-  "extends": ["//"],
+  "extends": [
+    "//"
+  ],
   "tasks": {
     "src": {
       "dependsOn": [
-        "@pkgs/colors-shared-ts#src",
         "@pkgs/i18n-shared-ts#src",
         "@pkgs/message-shared-ts#src",
         "@pkgs/room-root-shared-ts#src"
