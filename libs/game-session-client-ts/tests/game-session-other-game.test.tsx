@@ -216,7 +216,6 @@ function mountElsewhere(elsewhere: GameSession | null) {
   return () => screen.queryByTestId('game-session-elsewhere')?.textContent;
 }
 
-// regression: play-friends-setup-leaks-into-bots
 test('a table of the other kind that is still being set up is named, not shown, on this kind of game', () => {
   const friends = {
     ...session('one', 'configuring'),
