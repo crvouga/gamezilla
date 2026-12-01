@@ -33,10 +33,7 @@ async function openDb(): Promise<SqlClient> {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES])),
-    {
-      ownership: 'declared-only',
-    }
+    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES]))
   );
   return db;
 }

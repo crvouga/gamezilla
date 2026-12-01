@@ -32,9 +32,7 @@ export async function conflictHost(
 ) {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, syncEngineServerSchema);
   let attempts = 0;
   let committed = 0;
   let ids = 0;

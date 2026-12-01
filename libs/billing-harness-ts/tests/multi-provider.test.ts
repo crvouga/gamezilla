@@ -223,8 +223,7 @@ async function openTwoProviders(): Promise<TwoProviders> {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES]),
-    { ownership: 'declared-only' }
+    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
   );
   const two = new TwoProviders(db);
   await two.stripe.seedPrices(

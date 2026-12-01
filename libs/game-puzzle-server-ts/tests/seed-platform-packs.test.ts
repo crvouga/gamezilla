@@ -59,8 +59,7 @@ async function withDb(run: (db: SqlClient) => Promise<void>): Promise<void> {
     await db.connect();
     await reconcileSqliteSchema(
       db,
-      registerTables([...CONTENT_TABLES, syncEngineTopicSeq]),
-      { ownership: 'declared-only' }
+      registerTables([...CONTENT_TABLES, syncEngineTopicSeq])
     );
     await run(db);
   } finally {

@@ -41,8 +41,7 @@ async function openDb(): Promise<SqlClient> {
       ...PERMISSIONS_TABLES,
       ...CLIENT_CONFIG_TABLES,
       billingSubscriptionsFixture,
-    ]),
-    { ownership: 'declared-only' }
+    ])
   );
   return db;
 }

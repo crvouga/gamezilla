@@ -5,7 +5,10 @@ import {
   POSTGRES_CAPS,
   SQLITE_CAPS,
 } from '@pkgs/db-schema-root-shared-ts/dialect-caps';
-import type { ClientOperation } from '@pkgs/db-schema-root-shared-ts/operations';
+import type {
+  ClientOperation,
+  ServerOperation,
+} from '@pkgs/db-schema-root-shared-ts/operations';
 import { planClient } from '@pkgs/db-schema-root-shared-ts/plan-client';
 import { planServer } from '@pkgs/db-schema-root-shared-ts/plan-server';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
@@ -111,7 +114,9 @@ function declared(
   return registerTables(tables)._declared;
 }
 
-function addedColumns(ops: readonly ClientOperation[]): string[] {
+function addedColumns(
+  ops: readonly (ClientOperation | ServerOperation)[]
+): string[] {
   return ops.flatMap((op) =>
     op.kind === 'add_column' ? [String(op.column)] : []
   );
@@ -165,14 +170,16 @@ describe('planClient — fresh create and additive columns', () => {
       }),
     ]);
     const existing = catalog({
-      tables: [table('alpha', 'sqlite', [{ name: 'a', type: 'text' }])],
+      tables: [
+        table('alpha', 'sqlite', [
+          { name: 'a', type: 'text' },
+          { name: 'old_c', type: 'text' },
+        ]),
+      ],
     });
 
     const result = planClient(schema, existing);
     if (!result.ok) throw new Error('expected client plan to succeed');
-    expect(result.operations.map((op) => op.kind)).not.toContain(
-      'rebuild_table'
-    );
     expect(addedColumns(result.operations)).toEqual(['b', 'c']);
 
     const backfills = result.operations.filter((op) => op.kind === 'backfill');
@@ -180,7 +187,28 @@ describe('planClient — fresh create and additive columns', () => {
     const backfill = backfills[0];
     if (backfill?.kind !== 'backfill') throw new Error('expected backfill');
     expect(String(backfill.column)).toBe('c');
-    expect(backfill.expression).toBe('"old_c"');
+    expect(backfill.expression).toEqual({ kind: 'column', name: 'old_c' });
+  });
+});
+
+describe('planClient — a rename whose source column never existed', () => {
+  test('copies nothing instead of reading an absent column', () => {
+    const schema = declared([
+      defineTable({
+        domain: 'alpha',
+        name: 'alpha',
+        columns: { c: { type: 'text', renamedFrom: 'old_c' } },
+        retiredColumns: [{ name: 'old_c', type: 'text', note: 'legacy c' }],
+      }),
+    ]);
+    const existing = catalog({
+      tables: [table('alpha', 'sqlite', [])],
+    });
+
+    const result = planClient(schema, existing);
+    if (!result.ok) throw new Error('expected client plan to succeed');
+    expect(addedColumns(result.operations)).toEqual(['c']);
+    expect(result.operations.some((op) => op.kind === 'backfill')).toBe(false);
   });
 });
 
@@ -272,8 +300,7 @@ describe('planServer — fail-closed drift on extra and retired columns', () => 
         domain: 'alpha',
         name: 'alpha',
         columns: { a: 'text', b: 'text', c: 'text' },
-        indexes: ['a'],
-        uniqueIndexes: ['b'],
+        indexes: ['a', 'b'],
       }),
     ]);
     const existing = catalog({
@@ -296,9 +323,6 @@ describe('planServer — fail-closed drift on extra and retired columns', () => 
       'create_index',
       'create_index',
     ]);
-    expect(
-      indexPlan.operations.map((op) => op.kind === 'create_index' && op.unique)
-    ).toEqual([false, true]);
 
     const allPlan = planServer(schema, existing);
     if (!allPlan.ok) throw new Error('expected full plan to succeed');
@@ -306,6 +330,34 @@ describe('planServer — fail-closed drift on extra and retired columns', () => 
     expect(
       allPlan.operations.filter((op) => op.kind === 'create_index')
     ).toHaveLength(2);
+  });
+
+  test('a unique index is created only together with its new table', () => {
+    const schema = declared([
+      defineTable({
+        domain: 'alpha',
+        name: 'alpha',
+        columns: { a: 'text' },
+        uniqueIndexes: ['a'],
+      }),
+    ]);
+
+    const fresh = planServer(schema, catalog({}));
+    if (!fresh.ok) throw new Error('expected a plan');
+    expect(fresh.operations.map((op) => op.kind)).toEqual([
+      'create_table',
+      'create_unique_index',
+    ]);
+
+    const populated = planServer(
+      schema,
+      catalog({
+        tables: [table('alpha', 'postgres', [{ name: 'a', type: 'text' }])],
+      })
+    );
+    expect(populated.ok).toBe(false);
+    if (populated.ok) throw new Error('expected drift');
+    expect(populated.drift[0]?.message).toContain('only be introduced');
   });
 });
 
@@ -338,7 +390,7 @@ describe('planClient — tolerant cache behaviour', () => {
     ]);
   });
 
-  test('a tombstoned column present locally forces a rebuild that drops it and preserves extras', () => {
+  test('a tombstoned column present locally is kept with its data', () => {
     const schema = declared([
       defineTable({
         domain: 'alpha',
@@ -361,25 +413,10 @@ describe('planClient — tolerant cache behaviour', () => {
 
     const result = planClient(schema, existing);
     if (!result.ok) throw new Error('expected client plan to succeed');
-    const rebuild = result.operations.find((op) => op.kind === 'rebuild_table');
-    if (rebuild?.kind !== 'rebuild_table') {
-      throw new Error('expected rebuild_table');
-    }
-    expect(rebuild.preserveExtras).toEqual({ mystery: 'INTEGER' });
-    expect(rebuild.copyColumns).not.toContain('gone');
-    expect(rebuild.copyColumns).toEqual(
-      expect.arrayContaining([
-        'id',
-        'created_at',
-        'updated_at',
-        'deleted_at',
-        'a',
-        'mystery',
-      ])
-    );
+    expect(result.operations).toEqual([]);
   });
 
-  test('ownership: whole-db drops undeclared tables, declared-only does not', () => {
+  test('undeclared tables are never dropped', () => {
     const schema = declared([
       defineTable({ domain: 'alpha', name: 'alpha', columns: { a: 'text' } }),
     ]);
@@ -388,20 +425,9 @@ describe('planClient — tolerant cache behaviour', () => {
       allTableNames: ['alpha', 'orphan'],
     });
 
-    const whole = planClient(schema, existing, { ownership: 'whole-db' });
-    if (!whole.ok) throw new Error('expected client plan to succeed');
-    const drop = whole.operations.find((op) => op.kind === 'drop_table');
-    if (drop?.kind !== 'drop_table') throw new Error('expected drop_table');
-    expect(String(drop.table)).toBe('orphan');
-    expect(
-      whole.operations.filter((op) => op.kind === 'drop_table')
-    ).toHaveLength(1);
-
-    const scoped = planClient(schema, existing, { ownership: 'declared-only' });
-    if (!scoped.ok) throw new Error('expected client plan to succeed');
-    expect(scoped.operations.some((op) => op.kind === 'drop_table')).toBe(
-      false
-    );
+    const result = planClient(schema, existing);
+    if (!result.ok) throw new Error('expected client plan to succeed');
+    expect(result.operations).toEqual([]);
   });
 });
 

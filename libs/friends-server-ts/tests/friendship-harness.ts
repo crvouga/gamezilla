@@ -29,8 +29,7 @@ export async function openFriendsDb(): Promise<SqlClient> {
       ...BILLING_TABLES,
       clientConfigFixture,
       ...OUTBOX_TABLES,
-    ]),
-    { ownership: 'declared-only' }
+    ])
   );
   return db;
 }

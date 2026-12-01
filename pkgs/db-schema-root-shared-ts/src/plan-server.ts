@@ -1,10 +1,11 @@
-import { resolveBackfillSql } from './backfill';
+import { resolveBackfill } from './backfill';
 import type { ClassifiedDelta } from './compatibility';
 import {
   classifyDelta,
   desiredColumns,
   findColumn,
   retiredColumnsOf,
+  uniqueIndexDrift,
 } from './compatibility';
 import { POSTGRES_CAPS } from './dialect-caps';
 import {
@@ -17,10 +18,13 @@ import type {
   PlanServerResult,
   ServerOperation,
 } from './operations';
+import { sealPlan } from './sealed-plan';
 import type {
   DeclaredColumn,
+  DriftError,
   IndexDef,
   IntrospectedCatalog,
+  IntrospectedTable,
   ReadonlyDeclaredSchema,
 } from './types';
 import {
@@ -31,6 +35,23 @@ import {
 export type PlanServerOptions = {
   readonly operations?: 'all' | 'table' | 'index';
 };
+
+type Selection = NonNullable<PlanServerOptions['operations']>;
+
+type CoreResult =
+  | { readonly ok: true; readonly operations: readonly ServerOperation[] }
+  | { readonly ok: false; readonly drift: readonly DriftError[] };
+
+function toCreateColumn(name: string, col: DeclaredColumn): CreateTableColumn {
+  return {
+    name: asSchemaIdent(name),
+    type: col.type,
+    isPrimaryKey: false,
+    ...(col.physicalPostgres !== undefined
+      ? { physicalPostgres: col.physicalPostgres }
+      : {}),
+  };
+}
 
 function createTableColumns(
   declared: ReadonlyDeclaredSchema,
@@ -58,62 +79,110 @@ function createTableColumns(
   return columns;
 }
 
-function toCreateColumn(name: string, col: DeclaredColumn): CreateTableColumn {
+function indexOperation(
+  def: IndexDef,
+  unique: boolean
+): Extract<ServerOperation, { kind: 'create_index' | 'create_unique_index' }> {
+  const [table, ...columns] = def;
   return {
-    name: asSchemaIdent(name),
-    type: col.type,
-    isPrimaryKey: false,
-    ...(col.physicalPostgres !== undefined
-      ? { physicalPostgres: col.physicalPostgres }
-      : {}),
-    ...(col.physicalSqlite !== undefined
-      ? { physicalSqlite: col.physicalSqlite }
-      : {}),
+    kind: unique ? 'create_unique_index' : 'create_index',
+    name: fingerprintForIndexDef(def, unique),
+    table: asSchemaIdent(table),
+    columns: columns.map((c) => asSchemaIdent(c)),
   };
 }
 
-export function planIndexOperations(
+function createTableWithUniques(
+  declared: ReadonlyDeclaredSchema,
+  tableName: string
+): ServerOperation[] {
+  const uniques = declared.uniqueIndexes
+    .filter((def) => def[0] === tableName)
+    .map((def) => indexOperation(def, true));
+  return [
+    {
+      kind: 'create_table',
+      table: asSchemaIdent(tableName),
+      columns: createTableColumns(declared, tableName),
+    },
+    ...uniques,
+  ];
+}
+
+function missingTableDrift(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog
+): DriftError[] {
+  return Object.keys(declared.tables)
+    .filter((name) => !catalog.tables.has(name))
+    .map((name) => ({
+      path: name,
+      message:
+        'table is missing — the table phase must complete before the index phase',
+    }));
+}
+
+function planIndexOperations(
   declared: ReadonlyDeclaredSchema,
   catalog: IntrospectedCatalog
 ): ServerOperation[] {
-  const creates: ServerOperation[] = [];
   const drops: ServerOperation[] = [];
-  const desiredIndexNames = new Set<string>();
-
-  const pushCreate = (def: IndexDef, unique: boolean): void => {
-    const name = fingerprintForIndexDef(def, unique);
-    desiredIndexNames.add(name);
-    if (catalog.indexes.some((ix) => ix.name === name && ix.invalid !== true)) {
-      return;
-    }
-    const [table, ...columns] = def;
-    creates.push({
-      kind: 'create_index',
-      name,
-      table: asSchemaIdent(table),
-      columns: columns.map((c) => asSchemaIdent(c)),
-      unique,
-    });
-  };
-
-  for (const def of declared.indexes) {
-    pushCreate(def, false);
-  }
-  for (const def of declared.uniqueIndexes) {
-    pushCreate(def, true);
-  }
-
+  const creates: ServerOperation[] = [];
+  const dropped = new Set<string>();
   for (const ix of catalog.indexes) {
     const branded = asPackageIndexName(ix.name);
-    if (!branded) continue;
-    if (ix.invalid === true) {
-      drops.push({ kind: 'drop_index', name: branded });
-      continue;
-    }
-    if (desiredIndexNames.has(branded)) continue;
-    drops.push({ kind: 'drop_index', name: branded });
+    if (branded === null || ix.invalid !== true) continue;
+    drops.push({ kind: 'drop_invalid_index', name: branded });
+    dropped.add(branded);
+  }
+  for (const def of declared.indexes) {
+    const op = indexOperation(def, false);
+    const present = catalog.indexes.some(
+      (ix) => ix.name === op.name && !dropped.has(ix.name)
+    );
+    if (!present) creates.push(op);
   }
   return [...drops, ...creates];
+}
+
+function planExistingTableColumns(
+  declared: ReadonlyDeclaredSchema,
+  tableName: string,
+  existing: IntrospectedTable
+): ServerOperation[] {
+  const adds: ServerOperation[] = [];
+  const backfills: ServerOperation[] = [];
+  for (const retired of retiredColumnsOf(declared, tableName)) {
+    if (findColumn(existing, retired.name)) continue;
+    adds.push({
+      kind: 'add_column',
+      table: asSchemaIdent(tableName),
+      column: asSchemaIdent(retired.name),
+      type: retired.type,
+    });
+  }
+  for (const [colName, col] of desiredColumns(declared, tableName)) {
+    if (findColumn(existing, colName)) continue;
+    adds.push({
+      kind: 'add_column',
+      table: asSchemaIdent(tableName),
+      column: asSchemaIdent(colName),
+      type: col.type,
+      ...(col.physicalPostgres !== undefined
+        ? { physicalPostgres: col.physicalPostgres }
+        : {}),
+    });
+    const expression = resolveBackfill(col);
+    if (expression !== null) {
+      backfills.push({
+        kind: 'backfill',
+        table: asSchemaIdent(tableName),
+        column: asSchemaIdent(colName),
+        expression,
+      });
+    }
+  }
+  return [...adds, ...backfills];
 }
 
 function planColumnAdds(
@@ -124,44 +193,10 @@ function planColumnAdds(
   for (const tableName of Object.keys(declared.tables)) {
     const existing = catalog.tables.get(tableName);
     if (!existing) {
-      ops.push({
-        kind: 'create_table',
-        table: asSchemaIdent(tableName),
-        columns: createTableColumns(declared, tableName),
-      });
+      ops.push(...createTableWithUniques(declared, tableName));
       continue;
     }
-    const desired = desiredColumns(declared, tableName);
-    for (const [colName, col] of desired) {
-      if (findColumn(existing, colName)) continue;
-      ops.push({
-        kind: 'add_column',
-        table: asSchemaIdent(tableName),
-        column: asSchemaIdent(colName),
-        type: col.type,
-        ...(col.physicalPostgres !== undefined
-          ? { physicalPostgres: col.physicalPostgres }
-          : {}),
-      });
-      const expr = resolveBackfillSql(col, 'postgres');
-      if (expr !== null) {
-        ops.push({
-          kind: 'backfill',
-          table: asSchemaIdent(tableName),
-          column: asSchemaIdent(colName),
-          expression: expr,
-        });
-      }
-    }
-    for (const retired of retiredColumnsOf(declared, tableName)) {
-      if (findColumn(existing, retired.name)) continue;
-      ops.push({
-        kind: 'add_column',
-        table: asSchemaIdent(tableName),
-        column: asSchemaIdent(retired.name),
-        type: retired.type,
-      });
-    }
+    ops.push(...planExistingTableColumns(declared, tableName, existing));
   }
   return ops;
 }
@@ -206,21 +241,23 @@ function planRepairs(
   return ops;
 }
 
-export function planServer(
+function planCore(
   declared: ReadonlyDeclaredSchema,
   catalog: IntrospectedCatalog,
-  options?: PlanServerOptions
-): PlanServerResult {
+  which: Selection
+): CoreResult {
   const classified = classifyDelta({
     declared,
     catalog,
     caps: POSTGRES_CAPS,
     mode: 'postgres',
   });
-  if (classified.drift.length > 0) {
-    return { ok: false, drift: classified.drift };
-  }
-  const which = options?.operations ?? 'all';
+  const drift = [
+    ...classified.drift,
+    ...uniqueIndexDrift(declared, catalog),
+    ...(which === 'index' ? missingTableDrift(declared, catalog) : []),
+  ];
+  if (drift.length > 0) return { ok: false, drift };
   const tableOps =
     which === 'index'
       ? []
@@ -228,9 +265,25 @@ export function planServer(
           ...planRepairs(classified, declared, catalog),
           ...planColumnAdds(declared, catalog),
         ];
-  const operations: ServerOperation[] = [
-    ...tableOps,
-    ...(which === 'table' ? [] : planIndexOperations(declared, catalog)),
-  ];
-  return { ok: true, operations };
+  const indexOps =
+    which === 'table' ? [] : planIndexOperations(declared, catalog);
+  return { ok: true, operations: [...tableOps, ...indexOps] };
+}
+
+export function planServer(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog,
+  options?: PlanServerOptions
+): PlanServerResult {
+  const which = options?.operations ?? 'all';
+  const core = planCore(declared, catalog, which);
+  if (!core.ok) return core;
+  const { plan, after } = sealPlan(core.operations, catalog, POSTGRES_CAPS);
+  const residual = planCore(declared, after, which);
+  if (!residual.ok || residual.operations.length > 0) {
+    throw new Error(
+      'db-schema refused plan: executing it would not reach the declared schema'
+    );
+  }
+  return { ok: true, operations: plan.operations, plan };
 }

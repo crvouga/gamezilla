@@ -1,7 +1,6 @@
 // @sql-vendor-ok
 import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
 import { readSqliteTableNames } from '@pkgs/db-schema-sqlite-shared-ts/catalog';
-import { dropSqliteTables } from '@pkgs/db-schema-sqlite-shared-ts/driver';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -10,6 +9,7 @@ import {
   FRAMEWORK_CACHE_TABLE_NAMES,
   FRAMEWORK_DURABLE_TABLE_NAMES,
 } from '@pkgs/sync-engine-shared-ts/framework-server-ddl';
+import { dropSqliteTables } from './drop-local-tables';
 import {
   ensureFrameworkSchema,
   markPendingForCacheReplay,
@@ -51,9 +51,7 @@ async function ensureDomainTables(
   schema: LocalDomainSchema
 ): Promise<void> {
   try {
-    await reconcileSqliteSchema(db, schema.domainSchema, {
-      ownership: 'declared-only',
-    });
+    await reconcileSqliteSchema(db, schema.domainSchema);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new Error(`ensureDomainTables/reconcile: ${detail}`, {

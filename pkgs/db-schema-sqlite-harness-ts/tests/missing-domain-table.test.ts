@@ -18,14 +18,19 @@ test('a membership table removed before index creation is reconciled again', asy
     }),
   ]);
   let removed = false;
-  const run = client.run.bind(client);
-  client.run = async (query) => {
-    if (!removed && query.sql.startsWith('CREATE INDEX')) {
-      removed = true;
-      await run(sql`DROP TABLE spaces_users`);
-    }
-    return run(query);
-  };
+  const transaction = client.transaction.bind(client);
+  client.transaction = (fn) =>
+    transaction((tx) => {
+      const run = tx.run.bind(tx);
+      tx.run = async (query) => {
+        if (!removed && query.sql.startsWith('CREATE INDEX')) {
+          removed = true;
+          await run(sql`DROP TABLE spaces_users`);
+        }
+        return run(query);
+      };
+      return fn(tx);
+    });
   try {
     await reconcileSqliteSchema(client, schema);
     expect(removed).toBe(true);

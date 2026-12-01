@@ -1,7 +1,9 @@
+import { printBackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
 import type {
   CreateTableColumn,
   ServerOperation,
 } from '@pkgs/db-schema-root-shared-ts/operations';
+import { assertPhysicalPostgres } from '@pkgs/db-schema-root-shared-ts/physical-types';
 import { PG_TYPE_SQL } from '@pkgs/db-schema-root-shared-ts/type-map';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { ident, join, raw } from '@pkgs/sql-root-shared-ts/sql';
@@ -11,7 +13,8 @@ function pgTypeOf(col: {
   physicalPostgres?: string;
 }): Sql<void> {
   if (col.physicalPostgres !== undefined) {
-    return raw(col.physicalPostgres);
+    assertPhysicalPostgres(col.physicalPostgres, 'physicalPostgres');
+    return raw(col.physicalPostgres.toLowerCase());
   }
   return raw(PG_TYPE_SQL[col.type]);
 }
@@ -32,24 +35,30 @@ export function emitServerOperation(
   switch (op.kind) {
     case 'create_table': {
       const cols = op.columns.map((c) => columnDdl(c));
-      return sql`CREATE TABLE IF NOT EXISTS ${ident(op.table)} (${join(cols, ', ')})`;
+      return sql`CREATE TABLE ${ident(op.table)} (${join(cols, ', ')})`;
     }
     case 'add_column': {
       const typeSql = pgTypeOf(op);
-      return sql`ALTER TABLE ${ident(op.table)} ADD COLUMN IF NOT EXISTS ${ident(op.column)} ${typeSql}`;
+      return sql`ALTER TABLE ${ident(op.table)} ADD COLUMN ${ident(op.column)} ${typeSql}`;
     }
     case 'backfill': {
-      return sql`UPDATE ${ident(op.table)} SET ${ident(op.column)} = ${raw(op.expression)} WHERE ${ident(op.column)} IS NULL`;
+      const expression = raw(
+        printBackfillExpression(op.expression, 'postgres')
+      );
+      return sql`UPDATE ${ident(op.table)} SET ${ident(op.column)} = ${expression} WHERE ${ident(op.column)} IS NULL`;
+    }
+    case 'create_unique_index': {
+      const cols = op.columns.map((c) => ident(c));
+      return sql`CREATE UNIQUE INDEX ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
     }
     case 'create_index': {
       const cols = op.columns.map((c) => ident(c));
-      const uniqueKw = op.unique ? raw('UNIQUE ') : raw('');
       if (concurrently) {
-        return sql`CREATE ${uniqueKw}INDEX CONCURRENTLY IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
+        return sql`CREATE INDEX CONCURRENTLY IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
       }
-      return sql`CREATE ${uniqueKw}INDEX IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
+      return sql`CREATE INDEX IF NOT EXISTS ${ident(op.name)} ON ${ident(op.table)} (${join(cols, ', ')})`;
     }
-    case 'drop_index': {
+    case 'drop_invalid_index': {
       if (concurrently) {
         return sql`DROP INDEX CONCURRENTLY IF EXISTS ${ident(op.name)}`;
       }

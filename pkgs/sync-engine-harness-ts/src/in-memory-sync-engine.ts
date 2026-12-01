@@ -64,9 +64,7 @@ async function migrateTables(
   db: SqlClient,
   schema: LocalDomainSchema
 ): Promise<void> {
-  await reconcileSqliteSchema(db, schema.domainSchema, {
-    ownership: 'declared-only',
-  });
+  await reconcileSqliteSchema(db, schema.domainSchema);
 }
 
 function createEventDrivenWatchSql(
