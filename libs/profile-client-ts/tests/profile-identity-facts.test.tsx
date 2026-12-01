@@ -128,3 +128,12 @@ test('the joined date is a quiet caption, not a stat beside the friends count', 
   expect(strip?.textContent ?? '').not.toContain('November 2023');
   expect(facts.textContent).toContain('Joined November 2023');
 });
+
+// regression: profile-change-avatar-button-cut-off
+test('the picture itself is the change-avatar control, with no separate button to clip', () => {
+  mountProfile(true);
+  const changes = screen.getAllByRole('button', { name: 'Change avatar' });
+  expect(changes).toHaveLength(1);
+  expect(changes[0]?.querySelector('[data-component="Avatar"]')).not.toBeNull();
+  expect(changes[0]?.textContent).toBe('');
+});

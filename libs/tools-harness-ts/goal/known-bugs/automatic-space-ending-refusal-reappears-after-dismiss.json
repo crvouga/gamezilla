@@ -1,0 +1,4 @@
+{
+  "summary": "The app ended a second space made on another device by itself; when that was refused (space not found) the repair brought the space back, the app tried again, and a warning no one asked for came back after every dismissal. Each space is now tried once and its refusal is put away for the person.",
+  "regressionTest": "libs/spaces-client-ts/tests/take-unattempted.test.ts"
+}
