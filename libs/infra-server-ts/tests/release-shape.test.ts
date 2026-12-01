@@ -21,6 +21,7 @@ type Job = {
     readonly uses?: string;
     readonly run?: string;
     readonly name?: string;
+    readonly 'continue-on-error'?: boolean;
   }[];
 };
 
@@ -194,4 +195,18 @@ test('a build reports whether its data was published', () => {
     'superseded'
   );
   expect(() => parseClaimRecord('{}')).toThrow('no outcome');
+});
+
+test('the watchdog sweep never lengthens the release: it follows the index reconcile, bounded and non-blocking', () => {
+  const steps = deploy.jobs['release-indexes']!.steps;
+  const reconcile = steps.findIndex((s) =>
+    s.run?.includes('deploy:local indexes')
+  );
+  const sweep = steps.findIndex((s) =>
+    s.run?.includes('ci-watchdog-cli.ts --sweep')
+  );
+  expect(reconcile).toBeGreaterThan(-1);
+  expect(sweep).toBeGreaterThan(reconcile);
+  expect(steps[sweep]!['continue-on-error']).toBe(true);
+  expect(steps[sweep]!.run).toMatch(/timeout (--kill-after=\d+ )?\d+ /);
 });
