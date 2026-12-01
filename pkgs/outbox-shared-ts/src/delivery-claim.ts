@@ -50,7 +50,7 @@ export async function leaseDueDeliveries(
             AND consumer_id IN (${join(consumerIds)})
             ${eventIds === undefined ? sql`` : sql`AND event_id IN (${join(eventIds)})`}
             ${causationIds === undefined ? sql`` : sql`AND event_id IN (SELECT id FROM outbox_events WHERE causation_id IN (${join(causationIds)}))`}
-          ORDER BY available_at ASC
+          ORDER BY available_at ASC, id ASC
           LIMIT ${limit}
        )
     RETURNING id, event_id, consumer_id, attempts, available_at
@@ -59,7 +59,9 @@ export async function leaseDueDeliveries(
     .map((row) => ({ ...row, claimed_until: claimedUntil }))
     .sort(
       (a, b) =>
-        new Date(a.available_at).getTime() - new Date(b.available_at).getTime()
+        new Date(a.available_at).getTime() -
+          new Date(b.available_at).getTime() ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
     );
 }
 
