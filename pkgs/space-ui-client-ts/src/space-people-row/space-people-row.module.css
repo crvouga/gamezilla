@@ -70,7 +70,7 @@
   border: 2px solid var(--ui-color-background);
   border-radius: var(--ui-radius-full);
   background: var(--ui-color-surface-muted);
-  background-image: var(--ui-finish-well);
+  background-image: var(--ui-finish-slot);
   color: var(--ui-color-icon);
 }
 .badge[data-slot="role"] {

@@ -62,7 +62,7 @@ html {
 .startup-shell .activity-socket {
   background-image: var(--ui-finish-slot);
   border-radius: var(--ui-radius-full);
-  box-shadow: var(--ui-elev-slot);
+  box-shadow: var(--ui-elev-inset);
   display: grid;
   margin-top: var(--ui-space-md);
 }

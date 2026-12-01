@@ -5,7 +5,7 @@ import { withDocumentPalette } from '@pkgs/ui-root-shared-ts/document-palette';
 // regression: startup-metrics-shift
 test('opening typography, radius and materials resolve before the application stylesheet arrives', () => {
   const css =
-    'button{background:var(--ui-finish-action-primary);box-shadow:var(--ui-elev-button)}aside{background:var(--ui-finish-slot);box-shadow:var(--ui-elev-slot)}h1{font-weight:var(--ui-text-display-weight);font-size:var(--ui-text-display-size,26px)}main{font-family:var(--ui-font-sans);line-height:var(--ui-text-body-leading,22px);border-radius:var(--ui-radius-control,12px)}';
+    'button{background:var(--ui-finish-action-primary);box-shadow:var(--ui-elev-button)}aside{background:var(--ui-finish-slot);box-shadow:var(--ui-elev-inset)}h1{font-weight:var(--ui-text-display-weight);font-size:var(--ui-text-display-size,26px)}main{font-family:var(--ui-font-sans);line-height:var(--ui-text-body-leading,22px);border-radius:var(--ui-radius-control,12px)}';
   const opening = withDocumentPalette(css);
   const full = renderTokensCss();
   const definitions = (source: string) =>
@@ -34,7 +34,7 @@ test('opening typography, radius and materials resolve before the application st
     '--ui-finish-action-primary',
     '--ui-elev-button',
     '--ui-finish-slot',
-    '--ui-elev-slot',
+    '--ui-elev-inset',
   ]) {
     expect(initial.has(name)).toBe(true);
     expect(initial.get(name)).toBe(resolve(final, name));

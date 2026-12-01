@@ -71,7 +71,7 @@
 [data-board-theme="warehouse"]
   [data-board-layer="terrain"]
   [data-marked="true"] {
-  box-shadow: inset 0 0 0 2px var(--ui-color-game-sokoban-two);
+  box-shadow: inset 0 0 0 var(--ui-ring-edge) var(--ui-color-game-sokoban-two);
 }
 
 [data-board-theme="warehouse"] [data-board-layer] {

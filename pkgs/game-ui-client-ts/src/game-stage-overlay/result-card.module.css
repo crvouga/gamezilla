@@ -64,7 +64,7 @@ section.docked[data-tone="lost"] {
 @media (hover: hover) and (pointer: fine) {
   .detailsToggle:hover {
     background: var(--ui-color-surface-muted);
-    background-image: var(--ui-finish-well);
+    background-image: var(--ui-finish-slot);
   }
 }
 .detailsToggle:active {

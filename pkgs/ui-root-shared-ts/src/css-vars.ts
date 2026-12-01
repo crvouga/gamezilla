@@ -25,7 +25,14 @@ import {
   spaceSize,
   spacing,
 } from './scale';
-import { barSize, controlSize, iconSize, maxWidth, toggleSize } from './sizes';
+import {
+  barSize,
+  controlSize,
+  iconSize,
+  maxWidth,
+  ringSize,
+  toggleSize,
+} from './sizes';
 import { textStyleCssLines } from './typography';
 
 export const CSS_VAR_COLORS: ColorTokens = Object.fromEntries(
@@ -118,6 +125,7 @@ function semanticScaleLines(): string[] {
     ...px('max-width', maxWidth),
     ...px('toggle', toggleSize),
     ...px('bar', barSize),
+    ...px('ring', ringSize),
     ...px('breakpoint', breakpoint),
     ...Object.entries(layer).map(
       ([key, value]) => `  --ui-layer-${key}: ${value};`

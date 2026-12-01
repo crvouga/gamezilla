@@ -80,7 +80,7 @@
   border: var(--ui-space-hairline) solid var(--ui-color-border);
   border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface);
-  background-image: var(--ui-finish-surface);
+  background-image: var(--ui-finish-raised);
   box-shadow: var(--ui-elev-button);
   cursor: pointer;
   transition:
@@ -107,7 +107,7 @@
 .choices:disabled .choice,
 .choices:disabled .choice[data-selected="true"] {
   background: var(--ui-color-surface-muted);
-  background-image: var(--ui-finish-well);
+  background-image: var(--ui-finish-slot);
   border-color: var(--ui-color-border);
   box-shadow: none;
   color: var(--ui-color-text-secondary);

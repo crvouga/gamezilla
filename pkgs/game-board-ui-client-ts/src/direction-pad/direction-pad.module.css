@@ -73,14 +73,15 @@
   padding: 0;
   border: var(--ui-space-hairline) solid var(--ui-color-outline);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface-muted);
+  background: var(--ui-finish-raised) var(--ui-color-surface-elevated);
+  box-shadow: var(--ui-elev-button);
   color: var(--ui-color-text);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background var(--ui-duration-fast) var(--ui-easing-standard),
-    transform var(--ui-duration-fast) var(--ui-easing-standard);
+    box-shadow var(--ui-duration-fast) var(--ui-easing-standard),
+    transform var(--ui-duration-fast) var(--ui-easing-spring);
 }
 .button[data-heading="up"] {
   grid-area: up;
@@ -96,9 +97,9 @@
 }
 .button:active:not(:disabled),
 .button[data-pressed="true"]:not(:disabled) {
-  background: var(--ui-color-border);
   border-color: var(--ui-color-focus-ring);
-  transform: scale(0.95);
+  box-shadow: var(--ui-elev-button-pressed);
+  transform: translateY(calc(var(--ui-space-hairline) * 3));
 }
 .button:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);

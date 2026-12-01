@@ -1,5 +1,6 @@
 import { compositionViolations } from './design-composition';
 import { literalViolations } from './design-literals';
+import { materialViolations, scriptedPaintViolations } from './design-materials';
 
 export type DesignSource = { readonly path: string; readonly text: string };
 
@@ -167,8 +168,9 @@ const GRADIENT = /(?:repeating-)?(?:linear|radial|conic)-gradient\(/i;
 const CANVAS_OWNERS = new Set(['html', 'html[data-app-shell]', '.themeHost']);
 const DEPTH = /^var\(--ui-(?:elev-[a-z-]+|shadow-float)\)$/;
 const RING =
-  /^(?:inset )?0 0 0 (?:\d+(?:px|vmax)|var\(--ui-space-[\w-]+\)) (?:var\(--[\w-]+\)|currentColor)$/;
+  /^(?:inset )?0 0 0 var\(--ui-ring-(?:hairline|edge|focus|band)\) (?:var\(--[\w-]+\)|currentColor)$/;
 const ACCENT_STRIPES = new Set([
+  '0 0 0 100vmax var(--ui-color-scrim)',
   'inset 4px 0 0 var(--ui-color-tint-active)',
   'inset 0 var(--ui-space-xs) var(--result-accent)',
   'inset 0 calc(-1 * var(--ui-space-1)) var(--ui-color-game-hearts-accent)',
@@ -228,7 +230,7 @@ function materialIssue(
           !(DEPTH.test(layer) || RING.test(layer) || ACCENT_STRIPES.has(layer))
       )
     ) {
-      return 'local surface shadow — use a material elevation (`var(--ui-elev-*)`)';
+      return 'local surface shadow — use a material elevation (`var(--ui-elev-*)`) or a ring at a width token (`0 0 0 var(--ui-ring-*) <color>`)';
     }
   }
   if (/\bdrop-shadow\(/i.test(value)) {
@@ -260,6 +262,7 @@ function stylesheetViolations(
     }
   }
   out.push(...literalViolations(file.path, code));
+  out.push(...materialViolations(file.path, code, profile === 'design-system' ? 'design-system' : 'component'));
   if (
     !/--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(elev|finish|drop)-[\w-]+\s*:/i.test(
       code
@@ -294,6 +297,7 @@ export function designVocabularyViolations(
       continue;
     }
     out.push(...scriptViolations(file, rules));
+    out.push(...scriptedPaintViolations(file.path, file.text));
     if (profile === 'product' && isProductMarkup(file.path)) {
       out.push(...compositionViolations(file));
     }

@@ -10,3 +10,5 @@ export const maxWidth = readGroup({}, size.maxWidth, readPx);
 export const toggleSize = readGroup({}, size.toggle, readPx);
 
 export const barSize = readGroup({}, size.bar, readPx);
+
+export const ringSize = readGroup({}, size.ring, readPx);

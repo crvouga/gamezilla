@@ -225,13 +225,13 @@
   padding: var(--ui-space-3) var(--ui-space-6);
   border: var(--ui-space-hairline) solid var(--ui-color-border);
   border-radius: var(--ui-radius-card);
-  background: var(--ui-color-surface-elevated);
+  background: var(--ui-finish-raised) var(--ui-color-surface-elevated);
+  box-shadow: var(--ui-elev-overlay);
   color: var(--ui-color-text);
   text-align: center;
 }
 .arena[data-dimmed="true"] .banner {
   border-color: var(--ui-color-outline);
-  box-shadow: var(--ui-shadow-float);
 }
 .arena[data-dimmed="true"] .detail {
   color: var(--ui-color-text);
@@ -310,7 +310,8 @@
   padding-inline: var(--ui-space-2);
   font: inherit;
   color: var(--ui-color-text);
-  background: var(--ui-color-surface);
+  background: var(--ui-finish-raised) var(--ui-color-surface-elevated);
+  box-shadow: var(--ui-elev-button);
   border: var(--ui-space-hairline) solid var(--ui-color-outline);
   border-radius: var(--ui-radius-control);
   position: absolute;

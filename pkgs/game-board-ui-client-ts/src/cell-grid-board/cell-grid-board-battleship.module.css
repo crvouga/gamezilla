@@ -23,7 +23,7 @@
 .board[data-board-theme="battleship"] .cell[data-tone="open"] {
   border-color: var(--ui-color-game-battleship-muted);
   background-color: var(--ui-color-game-battleship-water-top);
-  box-shadow: var(--ui-elev-slot);
+  box-shadow: var(--ui-elev-inset);
 }
 .board[data-board-theme="battleship"] .cell[data-tone="alert"],
 .legendMark[data-tone="alert"] {
@@ -113,8 +113,8 @@
 
 .board[data-board-theme="battleship"] .cell:focus-visible {
   box-shadow:
-    inset 0 0 0 3px var(--color-text),
-    inset 0 0 0 5px var(--color-background);
+    inset 0 0 0 var(--ui-ring-focus) var(--color-text),
+    inset 0 0 0 var(--ui-ring-band) var(--color-background);
   z-index: 2;
 }
 .board[data-board-theme="battleship"]

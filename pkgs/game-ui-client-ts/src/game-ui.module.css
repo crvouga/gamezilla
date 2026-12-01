@@ -258,16 +258,19 @@
   min-width: 76px;
   padding: var(--ui-space-2) var(--ui-space-3);
   border-radius: var(--ui-radius-md);
-  background: var(--ui-color-surface-muted);
+  background: var(--ui-finish-slot) var(--ui-color-surface-muted);
+  box-shadow: var(--ui-elev-inset);
 }
 .clock[data-active="true"] {
-  background: var(--ui-color-tint-active);
+  background: var(--ui-finish-action-primary) var(--ui-color-tint-active);
+  box-shadow: var(--ui-elev-piece);
 }
 .clock[data-active="true"] .clockValue {
   color: var(--ui-color-on-primary);
 }
 .clock[data-low="true"] {
-  background: var(--ui-color-destructive);
+  background: var(--ui-finish-action-danger) var(--ui-color-destructive);
+  box-shadow: var(--ui-elev-piece);
   --ui-on-icon: var(--ui-color-on-destructive);
 }
 .clock[data-low="true"] .clockValue {

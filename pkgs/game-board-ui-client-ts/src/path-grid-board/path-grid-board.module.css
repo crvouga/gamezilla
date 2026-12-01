@@ -61,7 +61,7 @@
   border-radius: var(--ui-radius-control);
   overflow: clip;
   background: var(--ui-finish-slot) var(--ui-color-background);
-  box-shadow: var(--ui-elev-slot), var(--ui-elev-card);
+  box-shadow: var(--ui-elev-inset), var(--ui-elev-card);
   color: var(--ui-color-text);
   touch-action: manipulation;
   user-select: none;
@@ -122,7 +122,7 @@
   z-index: 4;
   inset: 0;
   border: calc(3 * var(--ui-space-hairline)) solid var(--ui-color-focus-ring);
-  box-shadow: inset 0 0 0 var(--ui-space-hairline) var(--ui-color-background);
+  box-shadow: inset 0 0 0 var(--ui-ring-hairline) var(--ui-color-background);
   pointer-events: none;
 }
 .board[data-input="pointer"] .cell:focus-visible::before {

@@ -24,7 +24,8 @@
   padding: var(--ui-space-2);
   border-radius: var(--ui-radius-sheet);
   border: 1px solid var(--ui-color-border);
-  background: var(--ui-color-surface);
+  background: var(--ui-finish-slot) var(--ui-color-surface);
+  box-shadow: var(--ui-elev-inset);
   color: var(--ui-color-text);
 }
 .seat {
@@ -37,7 +38,8 @@
   padding: var(--ui-space-2) var(--ui-space-3);
   border-radius: var(--ui-radius-control);
   border: 2px solid transparent;
-  background: var(--ui-color-background);
+  background: var(--ui-finish-slot) var(--ui-color-background);
+  box-shadow: var(--ui-elev-inset);
 }
 .seat[data-player="true"] {
   container-type: inline-size;
@@ -171,7 +173,8 @@
   margin: 0;
   padding: var(--ui-space-2);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-background);
+  background: var(--ui-finish-slot) var(--ui-color-background);
+  box-shadow: var(--ui-elev-inset);
   text-align: center;
   color: var(--ui-color-text);
   font-size: var(--ui-font-size-sm);
@@ -341,14 +344,14 @@ button.card[data-refused="true"]:not([aria-pressed="true"]) {
   > button.card[data-refused="false"]:not([aria-pressed="true"]) {
   border-color: var(--ui-color-text);
   box-shadow:
-    0 0 0 1px var(--ui-color-text),
+    0 0 0 var(--ui-ring-hairline) var(--ui-color-text),
     var(--ui-shadow-float);
 }
 button.card[aria-pressed="true"] {
   z-index: 1;
   border-color: var(--ui-color-tint);
   box-shadow:
-    0 0 0 3px var(--ui-color-tint),
+    0 0 0 var(--ui-ring-focus) var(--ui-color-tint),
     var(--ui-shadow-float);
   transform: translateY(calc(-1 * var(--ui-space-2)));
 }

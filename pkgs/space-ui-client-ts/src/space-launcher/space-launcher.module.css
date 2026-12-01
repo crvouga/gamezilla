@@ -94,7 +94,7 @@
   width: 100%;
 }
 .tile[data-looking="true"] .art {
-  box-shadow: inset 0 0 0 1px var(--ui-color-tint);
+  box-shadow: inset 0 0 0 var(--ui-ring-hairline) var(--ui-color-tint);
 }
 .tile[data-dimmed="true"] .art {
   opacity: var(--ui-opacity-muted);

@@ -98,7 +98,8 @@
 }
 .status {
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface-muted);
+  background: var(--ui-finish-slot) var(--ui-color-surface-muted);
+  box-shadow: var(--ui-elev-inset);
   height: 32px;
   align-items: stretch;
 }

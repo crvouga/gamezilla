@@ -12,7 +12,7 @@
   inset: var(--ui-space-1);
   border-radius: var(--ui-radius-sheet);
   background: var(--ui-finish-hearts-felt) var(--ui-color-game-hearts-surface);
-  box-shadow: var(--ui-elev-slot);
+  box-shadow: var(--ui-elev-inset);
   border: 1px solid var(--ui-color-game-hearts-muted);
 }
 [data-hearts-table] section[data-position] {
@@ -108,5 +108,5 @@
 }
 [data-hearts-table] [data-pass-tray] {
   background: var(--ui-finish-slot) var(--ui-color-game-hearts-canvas);
-  box-shadow: var(--ui-elev-slot);
+  box-shadow: var(--ui-elev-inset);
 }

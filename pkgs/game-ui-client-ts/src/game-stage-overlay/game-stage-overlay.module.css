@@ -79,7 +79,7 @@
 @media (hover: hover) and (pointer: fine) {
   .dismiss:hover {
     background: var(--ui-color-surface-muted);
-    background-image: var(--ui-finish-well);
+    background-image: var(--ui-finish-slot);
     color: var(--ui-color-text);
   }
 }
