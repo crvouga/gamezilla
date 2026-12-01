@@ -113,7 +113,8 @@ export function useMultiplayerData(gameId: () => string) {
       return current !== null && multiplayerSideOf(current, myId()) !== null;
     },
     scopeLoading: () => spaces.isLoading() || games.isLoading(),
-    loading: () => searches.isLoading() || awaitingRoom(),
+    loading: () =>
+      searches.isLoading() || ratings.isLoading() || awaitingRoom(),
   };
 }
 

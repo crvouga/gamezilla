@@ -46,12 +46,15 @@ export function useSpaceJoinSnapshot(
   return createMemo(() =>
     resolveSpaceJoinSnapshot({
       enabled: resolveId().length > 0,
-      rowLoading: query.isLoading(),
+      rowLoading:
+        query.isLoading() ||
+        hasSpaceUser.isLoading() ||
+        isFriendOfHost.isLoading(),
       row: row(),
       linkAnswered: linkAnswered(),
       online: engine.status().online,
-      hasSpaceUser: hasSpaceUser(),
-      isFriendOfHost: isFriendOfHost(),
+      hasSpaceUser: hasSpaceUser.has(),
+      isFriendOfHost: isFriendOfHost.isFriend(),
       viewerAccountId: viewerAccountId(),
       viewerMemberId: viewerMemberId(),
       viewerDeviceId: viewerDeviceId(),

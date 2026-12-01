@@ -9,10 +9,15 @@ function readId(id: IdLike): string | null {
   return typeof id === 'function' ? id() : id;
 }
 
+export type SpaceUserLocalRead = {
+  readonly has: Accessor<boolean>;
+  readonly isLoading: Accessor<boolean>;
+};
+
 export function useHasSpaceUserLocal(
   spaceId: string | Accessor<string>,
   userId: IdLike
-): Accessor<boolean> {
+): SpaceUserLocalRead {
   const enabled = createMemo(() => {
     const id = readId(userId);
     return (
@@ -39,5 +44,8 @@ export function useHasSpaceUserLocal(
     `;
   });
   const row = createMemo(() => query.rows()[0] ?? null);
-  return createMemo(() => row() !== null);
+  return {
+    has: createMemo(() => row() !== null),
+    isLoading: query.isLoading,
+  };
 }

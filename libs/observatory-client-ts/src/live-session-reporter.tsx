@@ -1,6 +1,6 @@
 import { useConfigService } from '@libs/auth-client-ts/config-service-context';
 import { useClientRequestAuth } from '@libs/auth-client-ts/use-client-request-auth';
-import { useCurrentAccountId } from '@libs/auth-client-ts/use-current-account-id';
+import { useAccountIdRead } from '@libs/auth-client-ts/use-current-account-id';
 import { useDeviceId } from '@libs/auth-client-ts/use-device-id';
 import { clientAuthHeaders } from '@libs/auth-shared-ts/client-request-auth';
 import type { LiveHeartbeat } from '@libs/observatory-shared-ts/live-session';
@@ -18,18 +18,20 @@ import { createEffect, createSignal, onCleanup, untrack } from 'solid-js';
 import { createLiveReport } from './live-report-client';
 import { useLiveActivity } from './use-live-activity';
 
-function useWatchedHere(): () => boolean {
-  const accountId = useCurrentAccountId();
+function useWatchedHere(): () => boolean | null {
+  const account = useAccountIdRead();
   const deviceId = useDeviceId();
   const clock = useClock();
-  const watches = createQuery(
+  const { rows, isLoading } = createQuery(
     () => sql<{
       watched_until: string | null;
     }>`SELECT watched_until FROM population_live_watches
-      WHERE account_id = ${accountId() ?? ''} AND device_id = ${deviceId()} AND deleted_at IS NULL`
+      WHERE account_id = ${account.value() ?? ''} AND device_id = ${deviceId()} AND deleted_at IS NULL`
   );
   return () => {
-    const until = watches.rows()[0]?.watched_until;
+    if (!account.isHydrated() || deviceId().length === 0 || isLoading())
+      return null;
+    const until = rows()[0]?.watched_until;
     return until != null && new Date(until).getTime() > clock.now();
   };
 }
@@ -66,15 +68,17 @@ function useLiveSessionReport(): void {
     if (answer !== null) setWatched(answer.watched);
     beat = timers.setTimeout(() => void heartbeat(doing), LIVE_HEARTBEAT_MS);
   };
-  createEffect(activity, (doing) => void heartbeat(doing));
+  createEffect(activity, (doing) => {
+    if (doing !== null) void heartbeat(doing);
+  });
   createEffect(watchedHere, (here) => {
-    if (here) setWatched(true);
+    if (here === true) setWatched(true);
   });
   createEffect(watched, (on) => {
     if (!on) return;
     const id = timers.setInterval(() => {
       void report.frame(clock.now()).then((kept) => {
-        if (kept === false && !watchedHere()) setWatched(false);
+        if (kept === false && watchedHere() === false) setWatched(false);
       });
     }, LIVE_FRAME_INTERVAL_MS);
     void report.frame(clock.now());

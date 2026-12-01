@@ -15,8 +15,9 @@ export function useContentPackChoiceReady(
   );
   return () => {
     const pack = packRevisionId();
+    if (pack === null) return true;
+    if (editions.isLoading()) return false;
     return (
-      pack === null ||
       (decodePackDefinition(editions.rows()[0]?.definition ?? '')?.items.filter(
         (item) => item.revisionId === revisionId()
       ).length ?? 0) === 1

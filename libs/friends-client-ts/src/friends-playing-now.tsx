@@ -223,12 +223,14 @@ export function usePlayingRooms(
 ): Accessor<readonly PlayingRoom[]> {
   const router = useRouter();
   const live = useLiveSpacesByPerson();
-  const titles = useLiveSpaceTitles();
+  const liveTitles = useLiveSpaceTitles();
   const open = useOpenSpaceSessionIds();
   return createMemo(() => {
+    if (live.isLoading() || liveTitles.isLoading() || open.isLoading())
+      return [];
     const rooms = new Map<string, RoomFriend[]>();
-    for (const friend of liveFriendsFirst(friends(), live())) {
-      const space = live().get(friend.userId);
+    for (const friend of liveFriendsFirst(friends(), live.byPerson())) {
+      const space = live.byPerson().get(friend.userId);
       if (space === undefined) continue;
       const entries = rooms.get(space.spaceId) ?? [];
       entries.push({ friend, hosting: space.hosting });
@@ -237,7 +239,7 @@ export function usePlayingRooms(
     return [...rooms.entries()].map(
       ([spaceId, entries]): PlayingRoom => ({
         spaceId,
-        title: titles().get(spaceId) ?? null,
+        title: liveTitles.titles().get(spaceId) ?? null,
         friends: entries,
         action: open.spaceIds().includes(spaceId) ? 'open' : 'join',
         onJoin: () => openSpaceDetail(router, spaceId),

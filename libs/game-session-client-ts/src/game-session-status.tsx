@@ -135,14 +135,13 @@ export function useSeatName(
   const level = useBotLevel({ model, side });
   return () => {
     const game = model.current();
-    return game === null
-      ? ''
-      : participantName(
-          game,
-          side,
-          shownName(moderation(), name(), person()),
-          level()
-        );
+    if (game === null || name.isLoading()) return '';
+    return participantName(
+      game,
+      side,
+      shownName(moderation(), name.value(), person()),
+      level()
+    );
   };
 }
 
@@ -337,5 +336,8 @@ function statusTone(game: GameSession): GameTurnPillTone {
 export function usePersonName(person: () => string): () => string {
   const name = useProfileColumn(person, 'username');
   const moderation = useModeration();
-  return () => shownName(moderation(), name(), person()) ?? '';
+  return () => {
+    if (name.isLoading()) return '';
+    return shownName(moderation(), name.value(), person()) ?? '';
+  };
 }
