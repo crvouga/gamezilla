@@ -8,84 +8,46 @@ SQLite (client). Product code declares tables once via `defineTable` /
 ## Safety model
 
 ```
-desired catalog  +  introspected catalog
+declared schema  +  introspected catalog
         ↓
-  classifyDelta(caps, mode)
+   classifyDelta  (drift ⇒ refuse, zero statements)
         ↓
-   server: forbidden → throw, zero DDL
-   server: additive / expand → Operation plan
-   client: declare-shape only; undeclared columns are preserved
+   plan over a closed operation set
+        ↓
+   simulatePlan → sealPlan  (applicable, convergent, permitted by the engine)
+        ↓
+   execute the sealed plan in one transaction, under one advisory lock
 ```
 
-|Dialect|Policy|
-| --- | --- |
-|**Postgres**|Fail-closed. Never `DROP TABLE/COLUMN`, a general `ALTER TYPE`, or `RENAME`. Lossless repairs run in place: drop `NOT NULL` on a non-primary-key column, widen a declared `integer` stored as `int2` or `int4` to `bigint`, and drop a default on `id`, `created_at`, or `updated_at`. An extra column needs a `retiredColumns`/`retiredTables` tombstone or reconcile fails. Every tombstone must still exist with its frozen type — that is the proof an older client can still read it.|
-|**SQLite**|Client-tolerant. Undeclared columns are **preserved verbatim** (a stale or newer bundle never bricks and never loses local data). Tombstoned columns are dropped by a row-preserving rebuild. A declared-column type or nullability mismatch is drift.|
+The planners are pure. The only thing a driver will execute is a **sealed
+plan**: `sealPlan` replays every operation against a model of the catalog and
+refuses the plan unless each one is applicable and the result satisfies the
+declaration. There is no force flag, no raw SQL entry point and no way to
+construct a plan by hand (`assertSealedPlan`).
 
-`ownership: 'declared-only'` (**default** for SQLite) leaves undeclared tables alone so
-package-local infra schemas (sync-engine, outbox, …) can share the SQLite file
-via their own `reconcileSqliteSchema` passes.
-`whole-db` drops undeclared tables (test / wholly-owned DBs only).
+The operation set is closed and small:
 
-## Lifecycle recipes (expand / contract)
+|Operation|Postgres|SQLite|Why it is safe|
+| --- | --- | --- | --- |
+|`create_table`, `create_unique_index`|✓|✓|The table is new, so no older application or row can violate the constraint.|
+|`add_column`|✓|✓|Always nullable; older applications never write it.|
+|`backfill`|✓|✓|Only a column added by the same plan, only `NULL` cells, only a closed expression (`backfill-expression.ts`).|
+|`create_index`|✓|✓|Non-unique, fingerprint-named, performance only.|
+|`drop_invalid_index`|✓|—|Only a failed concurrent build; a valid index is never dropped.|
+|`drop_not_null`, `widen_integer`, `drop_default`|✓|—|Lossless relaxations of legacy Postgres shapes.|
 
-Never rename or change types in place on **either** dialect.
+Everything else — dropping or renaming tables and columns, changing a type,
+adding a NOT NULL column, changing defaults or collations, adding uniqueness to
+an existing table, rebuilding a table — is **unrepresentable**, not merely
+refused. Undeclared columns are drift on Postgres (an older build must never act
+on a newer schema) and are preserved on SQLite (a client keeps its data).
 
-### Retire a column
-
-1. Remove it from `columns`.
-2. Add a `retiredColumns` tombstone carrying its **frozen type**.
-3. Postgres: the column stays forever. SQLite: the next rebuild drops it.
-
-```ts
-defineTable({
-  domain: 'users',
-  name: 'users',
-  columns: {
-    display_name: { type: 'text', renamedFrom: 'name' },
-  },
-  retiredColumns: [
-    { name: 'name', type: 'text', note: 'renamed to display_name' },
-  ],
-});
-```
-
-Postgres: `ADD COLUMN` + idempotent, batched `UPDATE … WHERE new IS NULL` copy.
-SQLite: row-preserving rebuild with a copy alias; the tombstoned column is
-dropped.
-
-### Retire a table
-
-```ts
-registerTables(TABLES, {
-  retiredTables: [
-    { domain: 'notes', name: 'legacy_notes', note: 'superseded by notes' },
-  ],
-});
-```
-
-### Backfill
-
-```ts
-full_name: {
-  type: 'text',
-  backfill: { sql: "trim(coalesce(first_name,'') || ' ' || coalesce(last_name,''))" },
-  // or: backfill: { from: 'other_col' }
-}
-```
-
-SQL-only (deterministic). Rerun-safe (`WHERE col IS NULL`); Postgres runs it in
-bounded `id`-cursor batches (`BACKFILL_BATCH_ROWS`).
-
-### Type change
-
-Add a **new** column with `widenedFrom: 'old'` + backfill + retire `old`.
-A declared `integer` stored as `int2` or `int4` is the one in-place widen
-(`TYPE bigint`). Every other type change stays drift.
+Proofs, the protocol model, the assurance case and what is only tested:
+[`@pkgs/db-schema-root-harness-ts` formal README](../db-schema-root-harness-ts/README.md).
 
 ## Portable objects
 
-Supported: tables, columns, indexes, unique indexes.
+Supported: tables, columns, indexes, and unique indexes on tables the plan creates.
 
 **Out of scope** (reconcile does not emit them): checks, foreign keys,
 views, enums, generated columns, triggers, functions, extensions, partitions,
@@ -126,7 +88,7 @@ An older client must keep working. Every schema change therefore has to pass
 |`column-type-changed`|fatal|
 |`retired-column-type-changed`|fatal|
 |`retired-entry-removed` (tombstones are permanent)|fatal|
-|`unique-index-added` (may fail on duplicate legacy rows)|warning|
+|`unique-index-added` on a table that already existed (rows or older applications may violate it)|fatal|
 |`physical-override-added` (narrows portability)|warning|
 
 Two committed artifacts enforce it through package-owned Turbo tasks in the Verify workflow:
@@ -152,25 +114,25 @@ import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite';
 export const appSchema = registerTables([...TABLES]);
 ```
 
-**Postgres** — table DDL runs inside the advisory-locked reconcile transaction
-(`alreadyInTransaction: true`, `indexPhase: 'skip'`). A later
-`indexPhase: 'only'` pass builds every index with `CREATE INDEX CONCURRENTLY`
-and drops any invalid leftover from a previously failed build.
+**Postgres** — the lock, the catalog read, the plan and the table DDL all run in
+one transaction under `pg_advisory_xact_lock` (`reconcileLockSql`, the only lock
+key). With `alreadyInTransaction: true` the caller's transaction and lock are
+used. A later `indexPhase: 'only'` pass builds plain indexes with
+`CREATE INDEX CONCURRENTLY` (it cannot run inside a transaction) and drops only
+invalid leftovers of failed builds.
 
-**SQLite** — `reconcileSqliteSchema` with `ownership: 'declared-only'` for the
-shared client file. Rebuilds are bracketed with `PRAGMA foreign_keys = OFF` +
-`legacy_alter_table = ON`, and an interrupted rebuild is recovered from its
-`_old_<table>` staging table on the next boot.
+**SQLite** — `reconcileSqliteSchema` reads the catalog, plans and applies in one
+transaction, and only reads the tables the schema declares. Undeclared tables
+and columns, including tombstoned ones, are never touched.
 
 **Infra packages** (sync-engine, kv, outbox, …) use the same `defineTable` API with
 a package-local schema — never register those tables in product `appSchema`.
 Never author `CREATE TABLE` strings; Biome grit `no-raw-create-table` bans them
 outside `@pkgs/db-schema` emit.
 
-## Tests
+## Tests and verification
 
-Layers, invariants and backends: [`docs/TESTING.md`](docs/TESTING.md).
-
-Framework contract examples, package model tests, coverage and
-outstanding implementation obligations:
-[`docs/SAFETY_CONTRACT.md`](docs/SAFETY_CONTRACT.md).
+Unit, contract and behaviour pins live in each package's `tests/`. The formal
+model, the protocol model, conformance vectors, deterministic simulation, fault
+sweeps, mutation checks and the assurance case are in
+[`@pkgs/db-schema-root-harness-ts`](../db-schema-root-harness-ts/README.md).

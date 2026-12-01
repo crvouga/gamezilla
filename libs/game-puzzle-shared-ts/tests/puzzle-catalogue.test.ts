@@ -155,7 +155,7 @@ const TABLES = registerTables(
 async function openSqlite(): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await reconcileSqliteSchema(db, TABLES, { ownership: 'declared-only' });
+  await reconcileSqliteSchema(db, TABLES);
   return db;
 }
 

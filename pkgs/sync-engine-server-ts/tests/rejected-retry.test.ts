@@ -17,9 +17,7 @@ test('an identical retry retains the permanent rejection verdict', async () => {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
-    await reconcileSqliteSchema(db, syncEngineServerSchema, {
-      ownership: 'declared-only',
-    });
+    await reconcileSqliteSchema(db, syncEngineServerSchema);
     let runs = 0;
     let ids = 0;
     const deny = defineMutation({

@@ -12,7 +12,7 @@ export const spaces = defineTable({
     host_member_id: 'text',
     hosting_limit_reached: {
       type: 'boolean',
-      backfill: { sql: { sql: 'FALSE', sqlite: '0' } },
+      backfill: { sql: 'FALSE' },
     },
   },
 });
@@ -26,7 +26,7 @@ export const spacesUsers = defineTable({
     created_by_account_id: 'text',
     joined: {
       type: 'boolean',
-      backfill: { sql: { sql: 'TRUE', sqlite: '1' } },
+      backfill: { sql: 'TRUE' },
     },
     participation_revision: { type: 'integer', backfill: { sql: '0' } },
   },

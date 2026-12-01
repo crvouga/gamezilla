@@ -1,0 +1,4 @@
+{
+  "summary": "SQLite reconcile executed each planned statement outside any transaction, so a failure part-way left a half-applied schema. The whole reconcile now runs in one transaction.",
+  "regressionTest": "pkgs/db-schema-sqlite-harness-ts/tests/sqlite-reconcile.integration.test.ts"
+}

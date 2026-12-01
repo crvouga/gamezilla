@@ -103,6 +103,6 @@ describe('sqlite mixed schema versions', () => {
       ?.columns.map((column) => column.name);
     expect(names).toContain('body');
     expect(names).toContain('summary');
-    expect(names).not.toContain('title');
+    expect(names).toContain('title');
   });
 });

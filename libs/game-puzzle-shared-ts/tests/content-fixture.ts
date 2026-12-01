@@ -79,8 +79,7 @@ export async function withContentFixture(
       await db.connect();
       await reconcileSqliteSchema(
         db,
-        registerTables(uniqueTables(CONTENT_TABLES)),
-        { ownership: 'declared-only' }
+        registerTables(uniqueTables(CONTENT_TABLES))
       );
     }
     await run({

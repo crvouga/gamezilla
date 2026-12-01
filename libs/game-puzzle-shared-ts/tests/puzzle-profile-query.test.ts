@@ -36,10 +36,7 @@ test('the synced puzzle profile carries rating, deviation and volatility', async
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES])),
-    {
-      ownership: 'declared-only',
-    }
+    registerTables(uniqueTables([...BILLING_TABLES, ...PUZZLE_TABLES]))
   );
   const parsed = await ratePuzzleAttemptMutation.args['~standard'].validate({
     attemptKey: 'first-p1',

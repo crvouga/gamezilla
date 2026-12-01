@@ -22,8 +22,7 @@ export async function localAdminFixture() {
   await reconcileIdpSqlite(db);
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, ...OUTBOX_TABLES]),
-    { ownership: 'declared-only' }
+    registerTables([...AUTH_TABLES, ...OUTBOX_TABLES])
   );
   const ports = createHarnessAdapters({ seed: 71 });
   const providers = await localAdminProviders(ports.clock);

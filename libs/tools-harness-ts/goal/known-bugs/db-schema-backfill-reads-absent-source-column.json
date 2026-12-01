@@ -1,0 +1,4 @@
+{
+  "summary": "A renamed or backfilled column whose source column was absent from the table produced a backfill that read a column that does not exist, failing the whole reconcile. Planning now orders retired columns before backfills and a client skips a backfill whose source is absent.",
+  "regressionTest": "pkgs/db-schema-root-shared-ts/tests/planner.test.ts"
+}
