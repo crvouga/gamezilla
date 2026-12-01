@@ -1,11 +1,9 @@
 // @io-wall-ok
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { capture } from '@pkgs/os-server-ts/command';
-import { resolveApalache } from '@pkgs/quint-server-ts/apalache';
 
 const FORMAL_DIR = join(import.meta.dirname, '../formal');
 const LEAN_DIR = join(FORMAL_DIR, 'lean');
@@ -23,9 +21,25 @@ export const ALLOWED_LEAN_AXIOMS: ReadonlySet<string> = new Set([
 ]);
 
 function miseWhere(tool: string): string | null {
-  const result = capture('mise', ['where', tool], { cwd: LEAN_DIR });
+  const result = spawnSync('mise', ['where', tool], {
+    cwd: LEAN_DIR,
+    encoding: 'utf8',
+  });
   const path = result.stdout.trim();
   return result.status === 0 && path.length > 0 ? path : null;
+}
+
+function resolveApalache():
+  | { readonly home: string }
+  | { readonly error: string } {
+  const home = process.env['APALACHE_HOME'] ?? miseWhere('http:apalache');
+  const jar = home === null ? '' : join(home, 'lib', 'apalache.jar');
+  return home !== null && existsSync(jar)
+    ? { home }
+    : {
+        error:
+          'Apalache is not installed: run `mise install` at the repo root (mise.toml pins http:apalache and java)',
+      };
 }
 
 function leanEnv(): NodeJS.ProcessEnv {
@@ -70,34 +84,32 @@ export function parseLeanAxioms(
   return found;
 }
 
-export function checkLean(): LeanCheck {
+export async function checkLean(): Promise<LeanCheck> {
   const env = leanEnv();
-  const build = capture('lake', ['build'], {
+  const build = await spawnCapture('lake', ['build'], {
     cwd: LEAN_DIR,
-    env,
     timeoutMs: LEAN_BUILD_TIMEOUT_MS,
+    env,
   });
-  const built = build.status === 0;
-  if (!built) {
+  if (build.code !== 0) {
     return {
-      built,
+      built: false,
       output:
-        build.status === null
-          ? `lake did not run (${build.stderr}); run \`mise install\` at the repo root, which pins lean ${LEAN_VERSION}`
-          : `${build.stdout}\n${build.stderr}`,
+        build.code === null
+          ? `lake did not run (${build.output}); run \`mise install\` at the repo root, which pins lean ${LEAN_VERSION}`
+          : build.output,
       axiomsByTheorem: new Map(),
     };
   }
-  const axioms = capture('lake', ['env', 'lean', 'syncproofs/axioms.lean'], {
-    cwd: LEAN_DIR,
-    env,
-    timeoutMs: LEAN_BUILD_TIMEOUT_MS,
-  });
-  const output = `${axioms.stdout}\n${axioms.stderr}`;
+  const axioms = await spawnCapture(
+    'lake',
+    ['env', 'lean', 'syncproofs/axioms.lean'],
+    { cwd: LEAN_DIR, timeoutMs: LEAN_BUILD_TIMEOUT_MS, env }
+  );
   return {
-    built: axioms.status === 0,
-    output,
-    axiomsByTheorem: parseLeanAxioms(output),
+    built: axioms.code === 0,
+    output: axioms.output,
+    axiomsByTheorem: parseLeanAxioms(axioms.output),
   };
 }
 
@@ -141,15 +153,22 @@ export function parseTlcOutput(
   };
 }
 
+type SpawnOptions = {
+  readonly cwd: string;
+  readonly timeoutMs: number;
+  readonly env?: NodeJS.ProcessEnv;
+};
+
 function spawnCapture(
   command: string,
   args: readonly string[],
-  cwd: string,
-  timeoutMs: number
+  options: SpawnOptions
 ): Promise<{ code: number | null; output: string }> {
+  const { cwd, timeoutMs, env = process.env } = options;
   return new Promise((resolve) => {
     const child = spawn(command, [...args], {
       cwd,
+      env,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let output = '';
@@ -185,7 +204,7 @@ export async function runTlc(
   config: string,
   limits: TlcLimits = PULL_REQUEST_LIMITS
 ): Promise<TlcRun | { readonly error: string }> {
-  const apalache = resolveApalache(process.env);
+  const apalache = resolveApalache();
   if ('error' in apalache) return apalache;
   const java = miseWhere('java');
   const binary = java === null ? 'java' : join(java, 'bin', 'java');
@@ -210,8 +229,7 @@ export async function runTlc(
       metadir,
       'protocol.tla',
     ],
-    TLA_DIR,
-    limits.timeoutMs
+    { cwd: TLA_DIR, timeoutMs: limits.timeoutMs }
   );
   return parseTlcOutput(config, result.code, result.output);
 }
@@ -222,7 +240,7 @@ export async function runTlcPool(
 ): Promise<readonly (TlcRun | { readonly error: string })[]> {
   const results: (TlcRun | { readonly error: string })[] = [];
   const queue = configs.map((config, index) => ({ config, index }));
-  const lanes = Math.max(1, availableParallelism());
+  const lanes = Math.max(1, availableParallelism() - 1);
   await Promise.all(
     Array.from({ length: lanes }, async () => {
       for (let job = queue.shift(); job !== undefined; job = queue.shift()) {

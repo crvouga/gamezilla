@@ -1,8 +1,8 @@
 // @io-wall-ok
 
+import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { capture } from '@pkgs/os-server-ts/command';
 
 type Mutant = {
   readonly id: string;
@@ -42,7 +42,7 @@ const MUTANTS: readonly Mutant[] = [
 ];
 
 function bunTest(testFile: string): number | null {
-  return capture(
+  return spawnSync(
     process.execPath,
     [
       'test',
@@ -54,7 +54,7 @@ function bunTest(testFile: string): number | null {
       '@pkgs/bun-test-solid-client-ts/preload',
       testFile,
     ],
-    { cwd: PACKAGE, timeoutMs: 600_000 }
+    { cwd: PACKAGE, timeout: 600_000, stdio: 'ignore' }
   ).status;
 }
 

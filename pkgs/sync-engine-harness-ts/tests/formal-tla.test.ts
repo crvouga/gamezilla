@@ -20,8 +20,10 @@ const manifest = JSON.parse(
 
 const configs = [...new Set(manifest.checks.map((check) => check.config))];
 
+const pooled = runTlcPool(configs);
+
 test('every TLC configuration passes or fails exactly as the manifest says', async () => {
-  const results = await runTlcPool(configs);
+  const results = await pooled;
   const byConfig = new Map<string, TlcRun | { readonly error: string }>(
     configs.map((config, index) => [config, results[index]!])
   );

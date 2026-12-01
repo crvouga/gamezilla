@@ -34,11 +34,13 @@ test('the Lean sources contain no unproved or axiomatic escape hatch', () => {
   }
 });
 
-test('every theorem the manifest names is proved from at most the standard axioms', () => {
+const leanCheck = checkLean();
+
+test('every theorem the manifest names is proved from at most the standard axioms', async () => {
   const manifest = JSON.parse(
     readFileSync(join(LEAN_DIR, 'manifest.json'), 'utf8')
   ) as LeanManifest;
-  const lean = checkLean();
+  const lean = await leanCheck;
   expect(lean.built, lean.output).toBe(true);
   for (const theorem of manifest.theorems) {
     const axioms = lean.axiomsByTheorem.get(theorem.name);

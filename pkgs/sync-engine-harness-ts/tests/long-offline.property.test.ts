@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { FaultProfileName } from '@pkgs/sync-engine-harness-ts/fault-profiles';
-import { FAULT_PROFILE_NAMES } from '@pkgs/sync-engine-harness-ts/fault-profiles';
 import {
   longOfflineCommands,
   runLongOfflineModel,
@@ -18,7 +17,9 @@ const arbDevicesAndCommands = fc
     fc.tuple(fc.constant(devices), longOfflineCommands(devices))
   );
 
-for (const profile of FAULT_PROFILE_NAMES) {
+const PROFILES: readonly FaultProfileName[] = ['reliable', 'flaky', 'hostile'];
+
+for (const profile of PROFILES) {
   test(`devices away for days to years under a ${profile} network lose nothing and end where always-online devices end`, async () => {
     await assertProperty(
       `long offline == online: ${profile}`,
@@ -27,7 +28,7 @@ for (const profile of FAULT_PROFILE_NAMES) {
         arbDevicesAndCommands,
         async (seed, [devices, commands]) => {
           const { outcome, writes } = await runLongOfflineModel({
-            profile: profile as FaultProfileName,
+            profile,
             seed,
             devices,
             commands,
