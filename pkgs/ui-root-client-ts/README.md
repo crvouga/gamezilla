@@ -198,7 +198,12 @@ preserve its interactive target when changing the size of its glyph.
     stepping once a second): alone, in `LoadingState`, inside a loading
     `Button`, and on the boot screen in `index.html`. A whole-screen wait
     (boot and every `fill` `LoadingState`) shows it at 40px; inline waits at
-    24px, and controls at 16px.
+    24px, and controls at 16px. A wait never flashes: `LoadingState` stays
+    invisible until it has outlasted the reveal delay, a `Loading` fallback
+    is `null` or a `LoadingState` (`no-undelayed-loading-fallback.grit`),
+    and a screen that changes what it shows keeps the rows around it
+    mounted (a shell takes its content as a slot, never as an element it
+    reads).
 11. **What comes and goes floats; what a control did stays on it.** An
     alert about a condition that comes and goes (no connection, the host
     away, a refused change, a draw offered, an opponent away) is a card in
