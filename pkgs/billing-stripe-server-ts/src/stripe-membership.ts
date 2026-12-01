@@ -23,7 +23,7 @@ import {
   expireStripeCheckouts,
   liveStripeSubscription,
 } from './stripe-checkout-reuse';
-import { listLiveStripeMemberships } from './stripe-membership-listing';
+import { listStripeMemberships } from './stripe-membership-listing';
 import { startStripeCheckout } from './stripe-start-checkout';
 import type { UnknownRecord } from './stripe-subscription-fields';
 import {
@@ -285,10 +285,8 @@ export class StripeMembershipBilling implements MembershipBilling {
       : await this.changeOf(subscription, false);
   }
 
-  listLiveMemberships(
-    request: MembershipListRequest
-  ): Promise<MembershipListPage> {
-    return listLiveStripeMemberships(this.stripe, request);
+  listMemberships(request: MembershipListRequest): Promise<MembershipListPage> {
+    return listStripeMemberships(this.stripe, request);
   }
 
   async readPaidCheckout(sessionId: string): Promise<PaidCheckout | null> {
