@@ -1,4 +1,6 @@
 import { expect, test } from 'bun:test';
+import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
+import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import { fireEvent, screen } from '@solidjs/testing-library';
@@ -35,4 +37,55 @@ test('an alert floats outside the page, never changes it, and closes until it ch
   setAway(true);
   flush();
   expect(stack()).not.toBeNull();
+});
+
+test('an alert with its own dismiss shows exactly one close, and the stack keeps its close for alerts without one', () => {
+  // regression: alert-shows-two-dismiss-buttons
+  const [own, setOwn] = createSignal(true);
+  const dismissed: string[] = [];
+  renderUi(() => (
+    <ToastStack>
+      <Notice
+        tone="warning"
+        onDismiss={own() ? () => dismissed.push('notice') : undefined}
+      >
+        Your new space wasn't created.
+      </Notice>
+    </ToastStack>
+  ));
+  const closes = () =>
+    document.querySelectorAll(
+      '[data-component="ToastStack"] [data-component="NoticeDismiss"], [data-component="ToastStack"] [data-testid="toast-dismiss"]'
+    );
+  expect(closes()).toHaveLength(1);
+  expect(screen.queryByTestId('toast-dismiss')).toBeNull();
+  setOwn(false);
+  flush();
+  expect(closes()).toHaveLength(1);
+  expect(screen.queryByTestId('toast-dismiss')).not.toBeNull();
+});
+
+test('alerts rise clear of a live space pill docked above the tab bar', () => {
+  // regression: alerts-and-floating-action-overlap-docked-pill
+  const [docked, setDocked] = createSignal(true);
+  renderUi(() => (
+    <AppFrameChromeProvider>
+      <Show when={docked()}>
+        <LiveSpacePill
+          title="Chess"
+          label="Return to Chess"
+          placement="dock"
+          onOpen={() => undefined}
+        />
+      </Show>
+      <ToastStack>
+        <Notice tone="warning">Your new space wasn't created.</Notice>
+      </ToastStack>
+    </AppFrameChromeProvider>
+  ));
+  const stack = () => document.querySelector('[data-component="ToastStack"]');
+  expect(stack()?.hasAttribute('data-docked-pill')).toBe(true);
+  setDocked(false);
+  flush();
+  expect(stack()?.hasAttribute('data-docked-pill')).toBe(false);
 });

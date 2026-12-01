@@ -56,12 +56,12 @@
 }
 
 [data-board-theme="quoridor"][data-fill]
-[data-cell]:is(
-  [data-preview-edge-top="true"],
-  [data-preview-edge-bottom="true"],
-  [data-preview-edge-left="true"],
-  [data-preview-edge-right="true"]
-) {
+  [data-cell]:is(
+    [data-preview-edge-top="true"],
+    [data-preview-edge-bottom="true"],
+    [data-preview-edge-left="true"],
+    [data-preview-edge-right="true"]
+  ) {
   background-color: var(--ui-color-game-quoridor-surface);
 }
 

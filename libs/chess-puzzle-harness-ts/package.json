@@ -15,9 +15,9 @@
     "test": "bun test --tsconfig-override ../../tsconfig.json --conditions=browser --conditions=development --preload @pkgs/bun-test-solid-client-ts/preload --preload @libs/harness-ts/preload --timeout 240000 tests"
   },
   "dependencies": {
+    "@libs/chess-game-shared-ts": "workspace:*",
     "@libs/chess-puzzle-server-ts": "workspace:*",
     "@libs/chess-puzzle-shared-ts": "workspace:*",
-    "@libs/chess-game-shared-ts": "workspace:*",
     "@libs/game-puzzle-shared-ts": "workspace:*",
     "@libs/game-session-harness-ts": "workspace:*",
     "@libs/harness-ts": "workspace:*",

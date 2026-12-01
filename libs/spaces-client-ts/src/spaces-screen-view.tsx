@@ -54,7 +54,7 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
       breadcrumbs={[{ name: <Trans>Spaces</Trans> }]}
       primaryAction={primaryAction()}
     >
-      <ToastStack placement="above-commands">{props.notice}</ToastStack>
+      <ToastStack placement="above-actions">{props.notice}</ToastStack>
       <SpacesLobbyView
         status={props.status}
         hostedCount={props.hostedCount}

@@ -46,17 +46,55 @@ describe('pictures on a bug report', () => {
     expect(device.controller.state().screenshots).toHaveLength(1);
   });
 
+  // regression: bug-report-opens-only-after-its-screenshot
+  test('the bug report opens at once while its screenshot is still being taken', async () => {
+    const device = createDevice();
+    let finish: (file: { contentType: string; bytes: Uint8Array }) => void =
+      () => undefined;
+    device.capture = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    await device.controller.ready;
+    await device.controller.open();
+    expect(device.controller.state().open).toBe(true);
+    expect(device.controller.state().screenshots).toHaveLength(0);
+    expect(device.controller.state().adding).toBe(1);
+    finish({ contentType: 'image/png', bytes: PNG });
+    await device.controller.settled();
+    expect(device.controller.state().screenshots).toHaveLength(1);
+    expect(device.controller.state().adding).toBe(0);
+  });
+
   test('a screenshot that never arrives does not keep the bug report shut', async () => {
     const device = createDevice();
     device.capture = () => new Promise(() => undefined);
     await device.controller.ready;
-    const opening = device.controller.open();
-    await settle();
-    expect(device.controller.state().open).toBe(false);
-    device.clock.advance(SCREENSHOT_DEADLINE_MS);
-    await opening;
+    await device.controller.open();
     expect(device.controller.state().open).toBe(true);
+    device.clock.advance(SCREENSHOT_DEADLINE_MS);
+    await device.controller.settled();
     expect(device.controller.state().screenshots).toHaveLength(0);
+    expect(device.controller.state().adding).toBe(0);
+  });
+
+  test('sending waits for the screenshot still being taken', async () => {
+    const device = createDevice();
+    let finish: (file: { contentType: string; bytes: Uint8Array }) => void =
+      () => undefined;
+    device.capture = () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      });
+    await device.controller.ready;
+    await device.controller.open();
+    device.controller.describe('The board froze');
+    const sending = device.controller.send();
+    await settle();
+    expect(device.sent).toHaveLength(0);
+    finish({ contentType: 'image/png', bytes: PNG });
+    await sending;
+    expect(device.sent[0]?.pictures).toHaveLength(1);
   });
 });
 
@@ -213,6 +251,7 @@ describe('a draft', () => {
   test('keeps a screenshot removed when it is opened again', async () => {
     const device = createDevice();
     await device.controller.open();
+    await device.controller.settled();
     const [taken] = device.controller.state().screenshots;
     device.controller.removeScreenshot(taken?.id ?? '');
     device.controller.close();

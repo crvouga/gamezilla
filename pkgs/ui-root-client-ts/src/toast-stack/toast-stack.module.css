@@ -7,7 +7,11 @@
   pointer-events: none;
 }
 @media (max-width: 767px) {
+  .stack[data-docked-pill] {
+    --toast-dock-lift: calc(var(--ui-control-size-md) + var(--ui-space-xs));
+  }
   .stack {
+    --toast-dock-lift: 0px;
     left: var(--ui-space-4);
     right: var(--ui-space-4);
   }
@@ -18,10 +22,18 @@
     bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ui-space-4));
   }
   .stack[data-placement="bottom"] {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+    bottom: calc(
+      env(safe-area-inset-bottom, 0px) +
+      96px +
+      var(--toast-dock-lift)
+    );
   }
   .stack[data-placement="above-actions"] {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 176px);
+    bottom: calc(
+      env(safe-area-inset-bottom, 0px) +
+      176px +
+      var(--toast-dock-lift)
+    );
   }
 }
 @media (min-width: 768px) {

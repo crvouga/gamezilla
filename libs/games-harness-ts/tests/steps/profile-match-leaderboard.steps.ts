@@ -8,7 +8,7 @@ import {
 import { Then } from '@libs/harness-ts/define';
 
 Then(
-  '{actor} sees {actor} in place {int} with {int} win(s) on the match leaderboard',
+  '{actor} sees {actor} in place {int} with {int} win(s) on the matched game leaderboard',
   async (
     w,
     ...[viewer, player, rank, wins]: [string, string, number, number]
@@ -26,7 +26,7 @@ Then(
 );
 
 Then(
-  '{actor} sees no places on the match leaderboard',
+  '{actor} sees no places on the matched game leaderboard',
   async (w, viewer: string) => {
     const empty = await w.s.until(
       (s) => shownEmptyMatchLeaderboard(s, viewer),
@@ -39,7 +39,7 @@ Then(
 );
 
 Then(
-  '{actor} sees no choice of game on the match leaderboard',
+  '{actor} sees no choice of game on the matched game leaderboard',
   async (w, viewer: string) => {
     expect(await w.s.read(shownLeaderboardChoice, viewer)).toBeNull();
   }

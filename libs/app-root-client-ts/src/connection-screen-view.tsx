@@ -49,6 +49,10 @@ export type ConnectionScreenViewProps = DiagnosticsSectionProps & {
   readonly onCheckAgain: () => void;
 };
 
+/**
+ * The connection screen, presentational: whether the app can reach the product,
+ * the work-offline switch, and a way to check again.
+ */
 export function ConnectionScreenView(
   props: ConnectionScreenViewProps
 ): JSX.Element {

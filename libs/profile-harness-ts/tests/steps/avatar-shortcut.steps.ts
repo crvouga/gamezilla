@@ -14,7 +14,7 @@ When(
   }
 );
 When(
-  '{actor} leaves the avatar editor without a change',
+  '{actor} closes the avatar editor without a change',
   async (w, actor: Actor) => {
     await w.s.apply(leaveAvatarEditor, actor, 'profile');
   }

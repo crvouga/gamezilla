@@ -1,0 +1,4 @@
+{
+  "summary": "Pressing Report a bug showed nothing until the screenshot of the app had been taken, up to 2.5 seconds on a phone, so people waited and pressed again. The bug report now opens at once and the screenshot arrives in it; sending waits for a screenshot still being taken.",
+  "regressionTest": "pkgs/feedback-client-ts/tests/controller.test.ts"
+}

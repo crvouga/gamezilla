@@ -13,6 +13,7 @@ import type {
   BugReportSubject,
   DebugEvent,
   DiagnosticProvider,
+  ScreenshotFile,
 } from '@pkgs/feedback-shared-ts/types';
 import type { BugReportNotice } from './copy';
 import type { ConnectionPort, ScreenshotPort } from './ports';
@@ -93,6 +94,7 @@ export class BugReportController {
   private readonly listeners = new Set<() => void>();
   private queue: Promise<void> = Promise.resolve();
   private sending: Promise<void> | null = null;
+  private capturing: Promise<void> | null = null;
   private flushing: Promise<void> | null = null;
   private saveQueued = false;
   private retry: unknown = null;
@@ -153,24 +155,43 @@ export class BugReportController {
     });
   }
 
-  private async takeScreenshot(draft: Draft): Promise<void> {
-    const { storage, screenshot, timers } = this.options;
-    for (const { id } of draft.screenshots) await storage.deletePicture(id);
-    draft.screenshots = [];
+  private captureScreenshot(draft: Draft): Promise<ScreenshotFile | null> {
+    const { screenshot, timers } = this.options;
     const highlight = draft.subject?.box;
-    const file = await withDeadline(
+    return withDeadline(
       Promise.resolve().then(() =>
         screenshot.capture(highlight ? { highlight } : undefined)
       ),
       timers,
       SCREENSHOT_DEADLINE_MS,
       null
-    );
+    ).catch(() => null);
+  }
+
+  private async attachScreenshot(
+    draft: Draft,
+    file: ScreenshotFile | null
+  ): Promise<void> {
+    const { storage } = this.options;
     const contentType = file ? pictureType(file.bytes) : null;
-    if (!file || contentType === null) return;
+    if (!file || contentType === null || this.draft !== draft) return;
     const id = this.options.createId();
     await storage.putPicture(id, { contentType, bytes: file.bytes });
-    draft.screenshots = [{ id, contentType, auto: true }];
+    draft.screenshots = [{ id, contentType, auto: true }, ...draft.screenshots];
+    await storage.saveDraft(draft);
+    this.set({ screenshots: await this.views() });
+  }
+
+  private beginScreenshot(draft: Draft): void {
+    const taking = this.captureScreenshot(draft);
+    this.set({ adding: this.current.adding + 1 });
+    const attached = taking
+      .then((file) => this.enqueue(() => this.attachScreenshot(draft, file)))
+      .finally(() => {
+        this.set({ adding: this.current.adding - 1 });
+        if (this.capturing === attached) this.capturing = null;
+      });
+    this.capturing = attached;
   }
 
   readonly open = (subject?: BugReportSubject): Promise<void> =>
@@ -185,20 +206,23 @@ export class BugReportController {
         draft.description.trim() !== '' ||
         draft.screenshotRemoved === true ||
         draft.screenshots.some((screenshot) => !screenshot.auto);
+      const stale = started ? [] : draft.screenshots.map(({ id }) => id);
       if (!started) {
+        draft.screenshots = [];
         draft.events = this.options.debug.snapshot();
         if (subject) draft.subject = subject;
         else delete draft.subject;
-        await this.takeScreenshot(draft).catch(() => undefined);
+        this.beginScreenshot(draft);
       }
-      await this.options.storage.saveDraft(draft);
       this.set({
         open: true,
         phase: 'draft',
         notice: null,
         description: draft.description,
-        screenshots: await this.views(),
+        screenshots: started ? await this.views() : [],
       });
+      for (const id of stale) await this.options.storage.deletePicture(id);
+      await this.options.storage.saveDraft(draft);
     });
 
   readonly close = (): void => {
@@ -327,6 +351,7 @@ export class BugReportController {
 
   private async deliver(draft: Draft): Promise<void> {
     let report: KeptBugReport | null = null;
+    await this.capturing;
     await this.enqueue(async () => {
       report = await this.payload(draft);
     });
@@ -428,6 +453,7 @@ export class BugReportController {
   async settled(): Promise<void> {
     await this.queue;
     await this.sending;
+    await this.capturing;
     await this.flushing;
     await this.queue;
   }

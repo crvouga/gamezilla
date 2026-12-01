@@ -46,10 +46,10 @@
     "test:fuzz": "bun run scripts/test-fuzz.ts",
     "test:max": "bun ./scripts/test-max.ts",
     "test:release-journeys": "bun run scripts/test-release-journeys.ts",
-    "test:release-journeys:critical": "bun run scripts/test-release-journeys.ts specs/journeys/join-and-offline.feature specs/journeys/first-opening.feature specs/journeys/reopening.feature",
     "test:release-journeys:0": "bun run scripts/test-release-journeys.ts --part=0/3",
     "test:release-journeys:1": "bun run scripts/test-release-journeys.ts --part=1/3",
     "test:release-journeys:2": "bun run scripts/test-release-journeys.ts --part=2/3",
+    "test:release-journeys:critical": "bun run scripts/test-release-journeys.ts specs/journeys/join-and-offline.feature specs/journeys/first-opening.feature specs/journeys/reopening.feature",
     "test:spec": "bun run ../../libs/harness-ts/scripts/test-spec.ts",
     "test:spec:0": "bun run ../../libs/harness-ts/scripts/test-spec.ts --part 0/1",
     "test:stack": "bun run scripts/test-stack.ts",
@@ -57,9 +57,9 @@
     "test:unit:2": "bun test --shard=3/3 --max-concurrency=$(bun ../../pkgs/os-server-ts/src/test-concurrency.ts) scripts/dist-headers.test.ts scripts/dist-commit.test.ts scripts/dev-repo-root.test.ts scripts/ios-sim-name.test.ts scripts/sim-spec.test.ts scripts/health.test.ts scripts/release-artifacts.test.ts scripts/worker-retirement.test.ts scripts/stack-options.test.ts tests/dev-startup.test.ts tests/startup-shell.test.ts tests/prepare-critical-journey-access.test.ts tests/wrangler-config.test.ts tests/worker.test.ts scripts/health-check-results.test.ts scripts/restore-drill-result.test.ts tests/live-browser.test.ts tests/browser-sync-evidence.test.ts tests/browser-failure-summary.test.ts tests/isolated-browser.test.ts tests/live-device-reopen.test.ts scripts/local-stack-config.test.ts tests/local-admin-seeder.test.ts scripts/start-observability-stack.test.ts scripts/development-web-startup.test.ts scripts/process-observability.contract.test.ts scripts/spec-process.test.ts scripts/load-balancer.test.ts scripts/stack-plan.test.ts scripts/stack-shards.test.ts scripts/nightly-shard.test.ts scripts/dev-tasks.test.ts scripts/dev-links.test.ts scripts/test-file-command.test.ts scripts/database-link.contract.test.ts scripts/production-database.test.ts scripts/edge-latency.test.ts tests/release-selection.test.ts tests/cross-origin-fetch.test.ts",
     "verify:live-dist": "bun run scripts/live-bundle-guard-cli.ts verify-dist",
     "verify:live-env": "bun run scripts/live-bundle-guard-cli.ts verify-env",
-    "verify:worker-retirement": "bun run scripts/verify-worker-retirement.ts",
     "verify:rendered-worker": "bun run scripts/verify-rendered-worker.ts",
-    "verify:worker-bundle": "bun run ../../libs/tools-harness-ts/scripts/verify-worker-bundle.ts"
+    "verify:worker-bundle": "bun run ../../libs/tools-harness-ts/scripts/verify-worker-bundle.ts",
+    "verify:worker-retirement": "bun run scripts/verify-worker-retirement.ts"
   },
   "dependencies": {
     "@apps/product-api-ts": "workspace:*",

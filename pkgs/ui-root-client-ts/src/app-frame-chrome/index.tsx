@@ -25,6 +25,8 @@ type AppFrameChromeContextValue = {
   readonly overrideHeader: (node: AppFrameHeaderOverride) => () => void;
   readonly liveSpace: Accessor<JSX.Element | null>;
   readonly publishLiveSpace: (node: JSX.Element) => () => void;
+  readonly dockedPillCount: Accessor<number>;
+  readonly publishDockedPill: () => () => void;
   readonly screenNavigation: () => boolean;
   readonly screen: Accessor<ScreenNavigation | null>;
   readonly publishScreen: (screen: ScreenNavigation) => () => void;
@@ -84,11 +86,18 @@ export function AppFrameChromeProvider(
     useRegistration<AppFrameHeaderOverride>();
   const [liveSpace, publishLiveSpace] = useRegistration<JSX.Element>();
   const [screen, publishScreen] = useRegistration<ScreenNavigation>();
+  const [dockedPillCount, setDockedPillCount] = createSignal(0);
+  const publishDockedPill = (): (() => void) => {
+    setDockedPillCount((count) => count + 1);
+    return () => setDockedPillCount((count) => count - 1);
+  };
   const value: AppFrameChromeContextValue = {
     headerOverride: () => headerOverride() ?? null,
     overrideHeader,
     liveSpace,
     publishLiveSpace,
+    dockedPillCount,
+    publishDockedPill,
     screenNavigation: () => props.screenNavigation === true,
     screen,
     publishScreen,
@@ -113,6 +122,17 @@ export function usePublishLiveSpace(node: JSX.Element): void {
   const ctx = useContext(AppFrameChromeContext);
   if (ctx === null) return;
   onSettled(() => ctx.publishLiveSpace(node));
+}
+
+export function usePublishDockedPill(): void {
+  const ctx = useContext(AppFrameChromeContext);
+  if (ctx === null) return;
+  onSettled(() => ctx.publishDockedPill());
+}
+
+export function useAppFrameDockedPill(): Accessor<boolean> {
+  const ctx = useContext(AppFrameChromeContext);
+  return () => (ctx?.dockedPillCount() ?? 0) > 0;
 }
 
 export function usePublishScreenNavigation(
