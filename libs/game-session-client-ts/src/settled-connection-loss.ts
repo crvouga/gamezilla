@@ -21,3 +21,14 @@ export function createSettledConnectionLoss(
   });
   return () => lost() && settled();
 }
+
+export function createLossAfterFirstConnection(
+  lost: Accessor<boolean>
+): Accessor<boolean> {
+  const settled = createSettledConnectionLoss(lost);
+  const [connectedOnce, setConnectedOnce] = createSignal(false);
+  createEffect(lost, (isLost) => {
+    if (!isLost) setConnectedOnce(true);
+  });
+  return () => lost() && (settled() || !connectedOnce());
+}
