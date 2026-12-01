@@ -1,8 +1,8 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
@@ -28,11 +28,10 @@ export function ContentConnectionStatusView(
     <>
       {props.children}
       <Show when={props.loading}>
-        <P
-          role="status"
-          variant="caption"
-          tone="secondary"
-        >{t`Loading requested puzzles…`}</P>
+        <LoadingState
+          variant="compact"
+          caption={t`Loading requested puzzles…`}
+        />
       </Show>
       <Show when={props.online && props.lastError}>
         {(error) => (
