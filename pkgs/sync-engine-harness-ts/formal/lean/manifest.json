@@ -1,0 +1,281 @@
+{
+  "toolchain": "4.36.0",
+  "theorems": [
+    {
+      "id": "SYNC-01",
+      "name": "syncproofs.no_silent_loss",
+      "file": "syncproofs/invariants.lean",
+      "statement": "Every saved mutation is queued, has a durably received verdict, or was explicitly forgotten by revocation, in every reachable state."
+    },
+    {
+      "id": "SYNC-01",
+      "name": "syncproofs.client_belief_sound",
+      "file": "syncproofs/invariants.lean",
+      "statement": "A client never holds a verdict the server has not recorded."
+    },
+    {
+      "id": "SYNC-01",
+      "name": "syncproofs.inv_run",
+      "file": "syncproofs/invariants.lean",
+      "statement": "Any finite sequence of valid steps preserves the full invariant bundle."
+    },
+    {
+      "id": "SYNC-02",
+      "name": "syncproofs.at_most_once_effect",
+      "file": "syncproofs/invariants.lean",
+      "statement": "Under arbitrary duplication, reordering and redelivery a mutation changes the database at most once."
+    },
+    {
+      "id": "SYNC-03",
+      "name": "syncproofs.verdict_stable_over_run",
+      "file": "syncproofs/invariants.lean",
+      "statement": "A recorded server verdict never changes over a run of any length."
+    },
+    {
+      "id": "SYNC-03",
+      "name": "syncproofs.processBatch_stable",
+      "file": "syncproofs/server.lean",
+      "statement": "A recorded verdict survives processing any batch."
+    },
+    {
+      "id": "SYNC-04",
+      "name": "syncproofs.processBatch_idempotent",
+      "file": "syncproofs/server.lean",
+      "statement": "Processing the same batch twice equals processing it once, state and replies."
+    },
+    {
+      "id": "SYNC-04",
+      "name": "syncproofs.handle_idempotent",
+      "file": "syncproofs/server.lean",
+      "statement": "Handling the same request twice equals handling it once."
+    },
+    {
+      "id": "SYNC-04",
+      "name": "syncproofs.redelivery_harmless",
+      "file": "syncproofs/invariants.lean",
+      "statement": "A request redelivered after any intervening steps leaves database and effect counters unchanged."
+    },
+    {
+      "id": "SYNC-05",
+      "name": "syncproofs.run_keeps_queue",
+      "file": "syncproofs/system.lean",
+      "statement": "Over any run without a verdict receipt or revocation for a client, every queued mutation stays queued."
+    },
+    {
+      "id": "SYNC-05",
+      "name": "syncproofs.step_queue_removal",
+      "file": "syncproofs/system.lean",
+      "statement": "A queue entry leaves only with its verdict held durably or by the specified revocation exit."
+    },
+    {
+      "id": "SYNC-05",
+      "name": "syncproofs.crash_durable",
+      "file": "syncproofs/invariants.lean",
+      "statement": "A crash changes no durable client state."
+    },
+    {
+      "id": "SYNC-05",
+      "name": "syncproofs.save_queues",
+      "file": "syncproofs/invariants.lean",
+      "statement": "An accepted save is queued and recorded as saved in the same step."
+    },
+    {
+      "id": "SYNC-05",
+      "name": "syncproofs.refused_save_unchanged",
+      "file": "syncproofs/invariants.lean",
+      "statement": "A save refused for capacity changes nothing."
+    },
+    {
+      "id": "SYNC-06",
+      "name": "syncproofs.merge_stale_identity",
+      "file": "syncproofs/client.lean",
+      "statement": "A snapshot with a non-newer checkpoint changes nothing."
+    },
+    {
+      "id": "SYNC-06",
+      "name": "syncproofs.merge_duplicate",
+      "file": "syncproofs/client.lean",
+      "statement": "A duplicated snapshot is harmless."
+    },
+    {
+      "id": "SYNC-06",
+      "name": "syncproofs.merge_reordered",
+      "file": "syncproofs/client.lean",
+      "statement": "An older snapshot arriving after a newer one changes nothing."
+    },
+    {
+      "id": "SYNC-06",
+      "name": "syncproofs.step_client_ckpt",
+      "file": "syncproofs/system.lean",
+      "statement": "A client checkpoint never decreases except by an explicit cache wipe."
+    },
+    {
+      "id": "SYNC-06",
+      "name": "syncproofs.step_srv_ckpt_mono",
+      "file": "syncproofs/system.lean",
+      "statement": "The server checkpoint never decreases."
+    },
+    {
+      "id": "SYNC-07",
+      "name": "syncproofs.merge_view",
+      "file": "syncproofs/client.lean",
+      "statement": "The optimistic view is the queue replayed over the merged snapshot."
+    },
+    {
+      "id": "SYNC-07",
+      "name": "syncproofs.full_resync_equals_incremental",
+      "file": "syncproofs/client.lean",
+      "statement": "A full resync and an incremental merge give the same view when the cache holds nothing outside the snapshot's scope."
+    },
+    {
+      "id": "SYNC-07",
+      "name": "syncproofs.wipe_resync_preserves_pending",
+      "file": "syncproofs/client.lean",
+      "statement": "A cache wipe keeps the queue and the next merge replays it over the snapshot."
+    },
+    {
+      "id": "SYNC-07",
+      "name": "syncproofs.view_history_independent",
+      "file": "syncproofs/client.lean",
+      "statement": "The merged view does not depend on the cache's history."
+    },
+    {
+      "id": "SYNC-08",
+      "name": "syncproofs.refused_isolation",
+      "file": "syncproofs/model.lean",
+      "statement": "A refused mutation in the replay equals omitting it."
+    },
+    {
+      "id": "SYNC-08",
+      "name": "syncproofs.process1_rejected_db",
+      "file": "syncproofs/server.lean",
+      "statement": "A server-rejected mutation leaves the database untouched."
+    },
+    {
+      "id": "SYNC-09",
+      "name": "syncproofs.no_resurrection",
+      "file": "syncproofs/client.lean",
+      "statement": "A tombstone becomes live only through a strictly newer snapshot carrying the live row."
+    },
+    {
+      "id": "SYNC-09",
+      "name": "syncproofs.tombstone_verbatim",
+      "file": "syncproofs/client.lean",
+      "statement": "A tombstone in a fresh snapshot is stored as a tombstone."
+    },
+    {
+      "id": "SYNC-09",
+      "name": "syncproofs.upsert_absent",
+      "file": "syncproofs/model.lean",
+      "statement": "Absence from a snapshot is neither deletion nor creation."
+    },
+    {
+      "id": "SYNC-10",
+      "name": "syncproofs.handle_unaccepted",
+      "file": "syncproofs/server.lean",
+      "statement": "An unaccepted protocol version is answered upgrade-required and changes nothing."
+    },
+    {
+      "id": "SYNC-10",
+      "name": "syncproofs.unaccepted_version_noop",
+      "file": "syncproofs/invariants.lean",
+      "statement": "An unaccepted-version request changes no server or client state."
+    },
+    {
+      "id": "SYNC-10",
+      "name": "syncproofs.client_upgrade_keeps_work",
+      "file": "syncproofs/invariants.lean",
+      "statement": "An application upgrade wipes only the cache, keeping queue and verdicts."
+    },
+    {
+      "id": "SYNC-11",
+      "name": "syncproofs.auth_expiry_preserves_work",
+      "file": "syncproofs/invariants.lean",
+      "statement": "Credential expiry changes no queue, verdict or cache."
+    },
+    {
+      "id": "SYNC-11",
+      "name": "syncproofs.recv_requires_valid",
+      "file": "syncproofs/invariants.lean",
+      "statement": "A verdict is applied only with valid credentials."
+    },
+    {
+      "id": "SYNC-11",
+      "name": "syncproofs.save_without_credentials",
+      "file": "syncproofs/invariants.lean",
+      "statement": "A save succeeds without valid credentials."
+    },
+    {
+      "id": "SYNC-12",
+      "name": "syncproofs.progress_head",
+      "file": "syncproofs/invariants.lean",
+      "statement": "From any state with valid credentials, a running session and an accepted version, the head mutation can be resolved (existence of progress, not fairness)."
+    },
+    {
+      "id": "SYNC-13",
+      "name": "syncproofs.compaction_at_most_once",
+      "file": "syncproofs/compaction.lean",
+      "statement": "With watermark compaction a mutation still changes the database at most once."
+    },
+    {
+      "id": "SYNC-13",
+      "name": "syncproofs.compaction_no_silent_loss",
+      "file": "syncproofs/compaction.lean",
+      "statement": "With watermark compaction no saved mutation is silently lost."
+    },
+    {
+      "id": "SYNC-13",
+      "name": "syncproofs.stale_never_hits_queue",
+      "file": "syncproofs/compaction.lean",
+      "statement": "The server never answers stale for a mutation still queued on the client."
+    },
+    {
+      "id": "SYNC-13",
+      "name": "syncproofs.watermark_below_queue",
+      "file": "syncproofs/compaction.lean",
+      "statement": "The server watermark never exceeds any queued sequence number."
+    },
+    {
+      "id": "SYNC-13",
+      "name": "syncproofs.unconditional_pruning_double_effect",
+      "file": "syncproofs/compaction.lean",
+      "statement": "Unconditional deletion of verdict records has a reachable double-effect counterexample."
+    },
+    {
+      "id": "SYNC-14",
+      "name": "syncproofs.project_authorised",
+      "file": "syncproofs/model.lean",
+      "statement": "An authorised projection contains only authorised rows."
+    },
+    {
+      "id": "SYNC-14",
+      "name": "syncproofs.snapshot_authorised",
+      "file": "syncproofs/invariants.lean",
+      "statement": "A produced snapshot message contains only rows authorised at production time."
+    },
+    {
+      "id": "SYNC-14",
+      "name": "syncproofs.authz_change_keeps_delivered",
+      "file": "syncproofs/invariants.lean",
+      "statement": "An authorisation change does not erase rows already in client caches."
+    },
+    {
+      "id": "SYNC-14",
+      "name": "syncproofs.upsert_no_invention",
+      "file": "syncproofs/model.lean",
+      "statement": "Merging never invents a row outside snapshot and prior cache."
+    },
+    {
+      "id": "SYNC-14",
+      "name": "syncproofs.view_no_invention",
+      "file": "syncproofs/client.lean",
+      "statement": "Outside the queue's write footprint the view equals the cache."
+    },
+    {
+      "id": "SYNC-13",
+      "name": "syncproofs.below_watermark_no_effect",
+      "file": "syncproofs/compaction.lean",
+      "statement": "A request below the server watermark has no effect and is answered stale, whatever the client resends."
+    }
+  ]
+}

@@ -190,6 +190,7 @@ export const auth = defineAction({
     const authStatus = status as
       | 'valid'
       | 'expired'
+      | 'refreshUnavailable'
       | 'revoked'
       | 'upgrade_required';
     s.node(clientId).auth(authStatus);
