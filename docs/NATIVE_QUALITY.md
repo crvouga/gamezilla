@@ -57,14 +57,10 @@ named and the overshoot.
 
 | Budget | Measured | Limit |
 | --- | --- | --- |
-| Everything the first HTML references (scripts, styles, fonts) | 948,169 | 1,100,000 |
-| The application chunk `main-*.js` loaded before the app is usable | 1,310,368 | 1,400,000 |
-| The application chunk plus every chunk it imports statically (the startup closure) | 2,877,901 | 3,000,000 |
-| Any single deferred chunk | 569,593 | 600,000 |
-
-A screen, board or frame that imports a helper from its heavy view pulls that
-view, and everything it uses, into the startup closure: put shared helpers in a
-module of their own and load the view with `deferredComponent`.
+| Everything the first HTML references (scripts, styles, fonts) | 949,847 | 1,100,000 |
+| The application chunk `main-*.js` loaded before the app is usable | 1,158,815 | 1,250,000 |
+| The application chunk and every chunk it imports statically (startup closure) | 2,728,890 | 2,800,000 |
+| Any single deferred chunk | 569,507 | 600,000 |
 
 Field targets for launch, input, screen open, layout shift and idle cost are
 `EXPERIENCE_TARGETS` in `@pkgs/observability-root-shared-ts`; they are measured

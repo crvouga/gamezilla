@@ -615,6 +615,7 @@
         "@lingui/core": "catalog:",
         "@opentelemetry/api": "catalog:",
         "@pkgs/async-root-client-ts": "workspace:*",
+        "@pkgs/async-root-shared-ts": "workspace:*",
         "@pkgs/auth-inhouse-client-ts": "workspace:*",
         "@pkgs/auth-inhouse-shared-ts": "workspace:*",
         "@pkgs/auth-root-shared-ts": "workspace:*",

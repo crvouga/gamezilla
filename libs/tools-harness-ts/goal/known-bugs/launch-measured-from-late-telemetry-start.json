@@ -1,0 +1,4 @@
+{
+  "summary": "Deferring the telemetry SDK past the app's first screen would have measured cold launch to the moment telemetry started instead of the moment the app became usable, inflating every launch time.",
+  "regressionTest": "pkgs/observability-root-client-ts/tests/experience-device.test.ts"
+}

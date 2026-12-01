@@ -1623,6 +1623,7 @@
         "!**/pkgs/observability-mcp-server-ts/tests/**",
         "!**/apps/product-client-ts/src/main.tsx",
         "!**/libs/app-root-client-ts/src/boot-browser-observability.ts",
+        "!**/libs/app-root-client-ts/src/start-browser-observability.ts",
         "!**/apps/product-api-ts/src/room.ts",
         "!**/apps/product-api-ts/src/pubsub-hub.ts",
         "!**/apps/synthetic-population-worker-ts/src/wall-telemetry.ts",
@@ -1680,6 +1681,7 @@
         "!**/pkgs/observability-root-shared-ts/configs/production-error-alert.txt",
         "!**/apps/product-client-ts/src/main.tsx",
         "!**/libs/app-root-client-ts/src/boot-browser-observability.ts",
+        "!**/libs/app-root-client-ts/src/start-browser-observability.ts",
         "!**/tests/**",
         "!**/*.test.{ts,tsx}"
       ]
