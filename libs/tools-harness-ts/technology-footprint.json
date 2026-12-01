@@ -19,7 +19,7 @@
     "ast-grep": "structural search and the comment check on non-TypeScript files",
     "uv": "starts the Python agent tools below; laptop only, disabled in CI",
     "java": "JVM for the Quint, Alloy and TLA+ model checkers; the sync-engine tests run TLC on it",
-    "lean": "Lean 4 proof checker (core library only, no Mathlib) for the sync-engine proofs; TypeScript cannot machine-check them",
+    "http:lean": "Lean 4 proof checker (core library only, no Mathlib) for the sync-engine proofs; TypeScript cannot machine-check them",
     "swift": "native iOS shell and clock package; macOS and Linux lazy install",
     "pipx:graphifyy": "agent code graph; laptop only, disabled in CI",
     "pipx:serena-agent": "agent language-server navigation; laptop only, disabled in CI",
