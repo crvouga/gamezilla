@@ -43,6 +43,7 @@ export function materialVariables() {
     'action-danger': vertical('coralTop', 'coral'),
     'action-success': vertical('mintTop', 'mint'),
     piece: `radial-gradient(circle at 30% 24%, ${v('highlight')}, transparent 22%), radial-gradient(circle at 36% 30%, ${v('sheen')}, transparent 64%), radial-gradient(circle at 50% 120%, ${v('shadowInner')}, transparent 62%)`,
+    tile: `linear-gradient(180deg, ${v('sheen')}, transparent 40%, transparent 70%, ${v('shadowInner')})`,
     slot: `linear-gradient(180deg, ${v('shadowInner')}, transparent 55%)`,
     gloss: `linear-gradient(180deg, ${v('highlight')}, transparent 55%)`,
     avatar: `linear-gradient(160deg, ${v('avatarTop')}, ${v('avatarBottom')})`,

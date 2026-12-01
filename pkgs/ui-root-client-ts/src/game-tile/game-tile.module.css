@@ -1,10 +1,4 @@
 .tile {
-  --tile-finish: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--ui-color-highlight) 9%, transparent),
-    transparent 45%,
-    color-mix(in srgb, var(--ui-color-shadow-inner) 16%, transparent)
-  );
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
@@ -67,7 +61,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background-image: var(--tile-finish);
+  background-image: var(--ui-finish-tile);
   box-shadow: var(--ui-elev-tile-edge);
   pointer-events: none;
 }
@@ -179,7 +173,7 @@
 }
 
 .tile[data-motif="fleet"] {
-  background: var(--tile-finish) var(--tile-bg);
+  background: var(--ui-finish-tile) var(--tile-bg);
   box-shadow: var(--ui-elev-tile);
   border-radius: var(--ui-radius-card);
   overflow: hidden;
@@ -210,7 +204,7 @@
   content: none;
 }
 .tile[data-motif="cards"] .miniature::after {
-  background: var(--tile-finish);
+  background: var(--ui-finish-tile);
   box-shadow: var(--ui-elev-tile-edge);
 }
 .tile[data-motif="cards"] .art {
@@ -258,7 +252,7 @@
   display: none;
 }
 .tile[data-motif="checkered"] .miniature::after {
-  background-image: var(--tile-finish);
+  background-image: var(--ui-finish-tile);
   box-shadow: var(--ui-elev-tile-edge);
 }
 
@@ -308,7 +302,7 @@
   display: none;
 }
 .tile[data-motif="crates"] .miniature::after {
-  background: var(--tile-finish);
+  background: var(--ui-finish-tile);
   box-shadow: var(--ui-elev-tile-edge);
 }
 
@@ -408,7 +402,7 @@
 }
 
 .tile[data-motif="paths"] {
-  background: var(--tile-finish) var(--tile-bg);
+  background: var(--ui-finish-tile) var(--tile-bg);
   box-shadow: var(--ui-elev-tile);
   overflow: hidden;
 }
@@ -423,6 +417,6 @@
   content: none;
 }
 .tile[data-motif="paths"] .miniature::after {
-  background-image: var(--tile-finish);
+  background-image: var(--ui-finish-tile);
   box-shadow: var(--ui-elev-tile-edge);
 }
