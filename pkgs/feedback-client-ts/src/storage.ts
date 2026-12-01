@@ -112,7 +112,7 @@ export class BugReportStorage {
     return bytes ? { contentType: screenshot.contentType, bytes } : null;
   }
 
-  async keep(kept: KeptBugReport): Promise<void> {
+  async keep(kept: KeptBugReport): Promise<string> {
     const last = (await this.waitingIds()).at(-1);
     const turn = last === undefined ? 1 : Number.parseInt(last, 10) + 1;
     const folder = `waiting/${String(turn).padStart(TURN_DIGITS, '0')}-${kept.submission.id}`;
@@ -123,6 +123,7 @@ export class BugReportStorage {
         picture.contentType
       );
     await this.writeJson(`${folder}/report.json`, kept.submission);
+    return folder.slice('waiting/'.length);
   }
 
   async waitingIds(): Promise<readonly string[]> {

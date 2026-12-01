@@ -22,6 +22,11 @@ import type { BugReportStorage, Draft, KeptBugReport } from './storage';
 
 export type BugReportPhase = 'draft' | 'sending' | 'done';
 
+type SendAttempt = {
+  readonly outcome: SendOutcome | 'offline';
+  readonly keptAs: string | null;
+};
+
 export type BugReportState = {
   readonly open: boolean;
   readonly phase: BugReportPhase;
@@ -360,29 +365,41 @@ export class BugReportController {
       this.set({ phase: 'draft', notice: 'failed' });
       return;
     }
-    const outcome = this.options.connection.online()
+    const attempt: SendAttempt = this.options.connection.online()
       ? await this.sendInTurn(ready)
-      : 'offline';
-    await this.enqueue(() => this.settle(draft, ready, outcome));
+      : { outcome: 'offline', keptAs: null };
+    await this.enqueue(() => this.settle(draft, ready, attempt));
   }
 
-  private async sendInTurn(report: KeptBugReport): Promise<SendOutcome> {
+  private async sendInTurn(report: KeptBugReport): Promise<SendAttempt> {
     if (this.current.waiting > 0) await this.flush();
-    if (this.current.waiting > 0 && this.held !== null) return this.held;
-    return this.options.send(report.submission, report.pictures);
+    if (this.current.waiting > 0 && this.held !== null)
+      return { outcome: this.held, keptAs: null };
+    const keptAs = await this.options.storage.keep(report).catch(() => null);
+    if (keptAs === null) return { outcome: 'failed', keptAs };
+    return {
+      outcome: await this.options.send(report.submission, report.pictures),
+      keptAs,
+    };
   }
 
   private async settle(
     draft: Draft,
     report: KeptBugReport,
-    outcome: SendOutcome | 'offline'
+    { outcome, keptAs }: SendAttempt
   ): Promise<void> {
     const { storage } = this.options;
+    const delivered = outcome === 'sent' || outcome === 'failed';
+    if (delivered && keptAs !== null) await storage.dropWaiting(keptAs);
     if (outcome === 'failed') {
-      this.set({ phase: 'draft', notice: outcome });
+      this.set({
+        phase: 'draft',
+        notice: outcome,
+        waiting: (await storage.waitingIds()).length,
+      });
       return;
     }
-    if (outcome !== 'sent') {
+    if (!delivered && keptAs === null) {
       try {
         await storage.keep(report);
       } catch {
