@@ -14,7 +14,9 @@ import statement from '@pkgs/sql-root-shared-ts/sql';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { applyCurrentMembership } from './apply-membership-change';
+import { countWebhookTimeliness } from './reconciliation-metrics';
 import { settleDeletedAccountPayments } from './settle-deleted-payments';
+import { webhookTimeliness } from './webhook-timeliness';
 
 function countCallback(outcome: BillingCallbackOutcome): void {
   createMetric(BILLING_CALLBACKS_METRIC)(1, { 'app.outcome': outcome });
@@ -111,6 +113,7 @@ async function handleBillingCallback(
     });
     return c.json({ received: true }, 200);
   }
+  const timeliness = await webhookTimeliness(sql, result);
   const applied = await applyCurrentMembership({
     sql,
     clock: deps.clock,
@@ -121,6 +124,7 @@ async function handleBillingCallback(
       return current.kind === 'membership' ? current : null;
     },
   });
+  countWebhookTimeliness(timeliness);
   if (applied)
     await deps.notifyUser(accountId, 'billing:membership', [
       'billing_subscriptions',
