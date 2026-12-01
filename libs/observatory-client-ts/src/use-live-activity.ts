@@ -10,7 +10,7 @@ import {
   useGamePresentation,
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { useLocation } from '@solidjs/router';
+import { usePathname } from '@pkgs/ui-root-client-ts/app-router';
 import { type Accessor, createMemo } from 'solid-js';
 
 type ControlRow = { readonly time_control: string | null };
@@ -33,7 +33,7 @@ function useGameName(): (control: string | null) => string | null {
 }
 
 export function useLiveActivity(): Accessor<LiveHeartbeat> {
-  const location = useLocation();
+  const pathname = usePathname();
   const myId = useMyId();
   const gameName = useGameName();
   const searching = createQuery(
@@ -58,7 +58,7 @@ export function useLiveActivity(): Accessor<LiveHeartbeat> {
             : 'browsing';
       const control = game?.time_control ?? looking?.time_control ?? null;
       return {
-        place: placeOfRoute(location.pathname),
+        place: placeOfRoute(pathname()),
         activity,
         game: activity === 'browsing' ? null : gameName(control),
       };

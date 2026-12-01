@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { report, type WorkflowRun } from './ci-duration';
+import { BUDGETS, report, type WorkflowRun } from './ci-duration';
 
 function run(
   conclusion: string | null,
@@ -62,6 +62,33 @@ test('runs of another workflow stage are not counted', () => {
     (line) => lines.push(line)
   );
   expect(lines).toEqual([
-    'Release: 0 successful, 0 failed, 0 cancelled, 0 skipped, 0 incomplete, 0 at or above 300s target, 0 over 600s ceiling',
+    'Release: 0 successful, 0 failed, 0 cancelled, 0 skipped, 0 incomplete, 0 at or above 180s target, 0 over 300s ceiling',
   ]);
+});
+
+test('duration ceilings come from the budget file and a high p95 warns before a breach', () => {
+  expect(BUDGETS['Verify PR']).toEqual({
+    workflow: 'verify-pr.yml',
+    targetSeconds: 60,
+    ceilingSeconds: 120,
+  });
+  expect(BUDGETS.Release).toEqual({
+    workflow: 'deploy.yml',
+    targetSeconds: 180,
+    ceilingSeconds: 300,
+  });
+  const lines: string[] = [];
+  report(
+    'Verify PR',
+    [
+      run('success', 50),
+      { ...run('success', 0), updated_at: '2026-11-30T00:01:55+00:00' },
+    ],
+    new Date('2026-11-30T00:03:00+00:00'),
+    (line) => lines.push(line)
+  );
+  expect(lines).toContain('Verify PR successful max: 115s (n=2)');
+  expect(lines).toContain(
+    '::warning::Verify PR p95 115s is above 80% of its 120s ceiling; remove the bottleneck before it breaches'
+  );
 });

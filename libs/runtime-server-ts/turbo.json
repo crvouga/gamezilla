@@ -64,6 +64,9 @@
     "migrate": {
       "cache": false
     },
+    "release:claim": {
+      "cache": false
+    },
     "migrate:schema": {
       "cache": false
     },

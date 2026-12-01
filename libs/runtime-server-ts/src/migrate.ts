@@ -19,6 +19,7 @@ import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
 import { envFile, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
+import { KvImplPostgres } from '@pkgs/kv-postgres-shared-ts/impl-postgres';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';
@@ -30,8 +31,9 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   reconcilePostgres,
-  reconcileWorkloadIndexes,
+  reconcileWorkloadIndexesWhenDue,
 } from './reconcile-postgres';
+import { type ClaimOutcome, claimDataRelease } from './release-order';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 const configStore = createRepoTreeObjectStore({ rootDir: REPO_ROOT });
@@ -203,8 +205,8 @@ async function runMigrateOnce(
   const deps = { sqlClient, logger: log, dbScope, clock: wallClock };
   try {
     if (phase === 'indexes') {
-      await reconcileWorkloadIndexes(deps);
-      log.info('postgres workload indexes reconciled');
+      const outcome = await reconcileWorkloadIndexesWhenDue(deps);
+      log.info(`postgres workload indexes ${outcome}`);
       return;
     }
     if (phase === 'packs') {
@@ -268,4 +270,25 @@ export async function migratePostgresApp(
   assert.fail('api:db:migrate failed after transient-error retries', {
     error: lastError,
   });
+}
+
+export async function claimReleaseData(
+  sequence: number,
+  databaseUrl?: string
+): Promise<ClaimOutcome> {
+  const url = await resolveDatabaseUrlForMigrate(databaseUrl);
+  await assertMigrateDatabasePolicy(url);
+  const dbScope = appPostgresDbScope();
+  const { pool, sqlClient } = createPgPool({
+    connectionString: url,
+    dbScope,
+    max: 1,
+  });
+  try {
+    const log = createLogger({ name: 'api:release:claim', now });
+    const kv = await KvImplPostgres.open({ sqlClient, logger: log, now });
+    return await claimDataRelease(kv, sequence);
+  } finally {
+    await pool.end();
+  }
 }

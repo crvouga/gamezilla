@@ -2,12 +2,24 @@
 // @io-wall-ok
 import { spawnSync } from 'node:child_process';
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { BUDGETS_PATH, parseCiBudgets } from './ci-budgets';
+
 type Stage = 'Verify PR' | 'Health' | 'Release' | 'Verify Nightly';
 
 type Budget = {
   readonly workflow: string;
   readonly targetSeconds: number;
   readonly ceilingSeconds: number;
+};
+
+const HEADROOM_WARNING_FRACTION = 0.8;
+const STAGE_NAMES: Readonly<Record<string, Stage>> = {
+  pr: 'Verify PR',
+  health: 'Health',
+  release: 'Release',
+  nightly: 'Verify Nightly',
 };
 
 export type WorkflowRun = {
@@ -22,28 +34,27 @@ export type WorkflowRun = {
   readonly id?: number;
 };
 
-export const BUDGETS: Readonly<Record<Stage, Budget>> = {
-  'Verify PR': {
-    workflow: 'verify-pr.yml',
-    targetSeconds: 60,
-    ceilingSeconds: 120,
-  },
-  Health: {
-    workflow: 'health.yml',
-    targetSeconds: 1800,
-    ceilingSeconds: 2400,
-  },
-  Release: {
-    workflow: 'deploy.yml',
-    targetSeconds: 300,
-    ceilingSeconds: 600,
-  },
-  'Verify Nightly': {
-    workflow: 'verify-nightly.yml',
-    targetSeconds: 1800,
-    ceilingSeconds: 2700,
-  },
-};
+export function durationTable(
+  budgetsText: string
+): Readonly<Record<Stage, Budget>> {
+  const { stages } = parseCiBudgets(budgetsText);
+  const table: Partial<Record<Stage, Budget>> = {};
+  for (const [key, stage] of Object.entries(stages)) {
+    const name = STAGE_NAMES[key];
+    const workflow = stage.workflows[0]?.file;
+    if (name !== undefined && workflow !== undefined)
+      table[name] = {
+        workflow,
+        targetSeconds: stage.targetSeconds.max,
+        ceilingSeconds: stage.ceilingSeconds,
+      };
+  }
+  return table as Readonly<Record<Stage, Budget>>;
+}
+
+export const BUDGETS = durationTable(
+  readFileSync(join(import.meta.dirname, '../../..', BUDGETS_PATH), 'utf8')
+);
 
 const RELEASE_TITLES = ['Release · push', 'Release · manual'];
 const NIGHTLY_TITLES = ['Verify Nightly · schedule', 'Verify Nightly · manual'];
@@ -124,11 +135,20 @@ export function report(
     }
   }
   successful.sort((a, b) => a - b);
-  if (successful.length > 0)
+  if (successful.length > 0) {
     for (const percentile of [50, 95, 99])
       print(
         `${stage} successful p${percentile}: ${nearestRank(successful, percentile).toFixed(0)}s (n=${tally.passed})`
       );
+    print(
+      `${stage} successful max: ${(successful.at(-1) ?? 0).toFixed(0)}s (n=${tally.passed})`
+    );
+    const p95 = nearestRank(successful, 95);
+    if (p95 > ceilingSeconds * HEADROOM_WARNING_FRACTION)
+      print(
+        `::warning::${stage} p95 ${p95.toFixed(0)}s is above ${(HEADROOM_WARNING_FRACTION * 100).toFixed(0)}% of its ${String(ceilingSeconds)}s ceiling; remove the bottleneck before it breaches`
+      );
+  }
   print(
     `${stage}: ${tally.passed} successful, ${tally.failed} failed, ${tally.cancelled} cancelled, ` +
       `${tally.skipped} skipped, ${tally.incomplete} incomplete, ${tally.overTarget} at or above ` +

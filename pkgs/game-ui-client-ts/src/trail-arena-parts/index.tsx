@@ -3,7 +3,7 @@ import {
   IconRim,
   IconWell,
   SCRIM,
-} from '@pkgs/game-ui-client-ts/game-tile/icon-parts';
+} from '@pkgs/game-ui-client-ts/game-tile/board-art';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createUniqueId, For, Match, Show, Switch } from 'solid-js';
 import { headingRotation, type TrailShape } from '../trail-arena-geometry';

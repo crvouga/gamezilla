@@ -21,6 +21,9 @@ strict_main(after) if {
 	some check in checks.required_check
 	check.context == "verify:end"
 	check.integration_id == 15368
+	some budget_check in checks.required_check
+	budget_check.context == "budget:guard"
+	budget_check.integration_id == 15368
 }
 
 deny contains "main must require current-trunk verification, pull requests, linear history, resolved conversations and no bypass actors" if {

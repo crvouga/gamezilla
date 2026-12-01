@@ -33,6 +33,8 @@
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/collab-root-shared-ts": "workspace:*",
     "@pkgs/collab-ui-client-ts": "workspace:*",
+    "@pkgs/device-client-ts": "workspace:*",
+    "@pkgs/device-shared-ts": "workspace:*",
     "@pkgs/game-ui-client-ts": "workspace:*",
     "@pkgs/http-client-client-ts": "workspace:*",
     "@pkgs/kv-root-client-ts": "workspace:*",

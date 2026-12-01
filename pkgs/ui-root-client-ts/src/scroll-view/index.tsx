@@ -5,6 +5,7 @@ import { useContentEdgePadding } from '../content-edge-padding/index';
 import { flexContainerClass, spaced } from '../layout-classes';
 import type { Align } from '../layout-props';
 import { SCREEN_MAX_WIDTH, type ScreenMeasure } from '../screen-measure';
+import { useScrollRestoration } from '../scroll';
 import type { ScrollFrameProps } from '../scroll-frame';
 import { scrollFlush, scrollFrameClass, scrollHandlers } from '../scroll-frame';
 import type { SpacingProps } from '../space-classes';
@@ -27,6 +28,12 @@ export type ScrollViewProps = ScrollFrameProps &
     measureAlign?: 'start' | 'center' | undefined;
     /** Scroll along the x axis instead. */
     horizontal?: boolean | undefined;
+    /**
+     * Remember this scroller's position for the screen it is on, and put it
+     * back when a person returns by going back. The screen's main scroller
+     * sets this; `ScreenBase` and `ScreenBodyScrollView` already do.
+     */
+    restorePosition?: boolean | undefined;
     /** Hide the scrollbar (still scrollable). */
     hideScrollbar?: boolean | undefined;
     children?: JSX.Element | undefined;
@@ -53,6 +60,9 @@ function measureClass(
  */
 export function ScrollView(props: ScrollViewProps): JSX.Element {
   const edge = useContentEdgePadding();
+  const restoration = useScrollRestoration(
+    () => props.restorePosition === true
+  );
   const flush = () => scrollFlush(edge, props);
   const scrollerClass = () =>
     spaced([
@@ -77,7 +87,10 @@ export function ScrollView(props: ScrollViewProps): JSX.Element {
       : { 'max-width': SCREEN_MAX_WIDTH[props.measure] };
   const scroller = (
     <div
-      ref={props.ref}
+      ref={(el) => {
+        props.ref?.(el);
+        restoration.ref(el);
+      }}
       class={scrollerClass()}
       {...componentDataAttrs('ScrollView', props.dataSet)}
       id={props.id}
@@ -86,6 +99,10 @@ export function ScrollView(props: ScrollViewProps): JSX.Element {
       aria-labelledby={props['aria-labelledby']}
       tabindex={props.tabIndex ?? 0}
       {...scrollHandlers(props)}
+      onScroll={(event) => {
+        props.onScroll?.(event);
+        restoration.onScroll(event);
+      }}
     >
       <div
         class={contentClass()}

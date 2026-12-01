@@ -143,15 +143,6 @@ runs:
         key: tofu-providers-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('libs/infra-shared-ts/tofu/stacks/*/.terraform.lock.hcl') }}
         restore-keys: tofu-providers-v1-${{ runner.os }}-${{ runner.arch }}-
 
-    - name: Restore bun's download cache
-      if: inputs.workspace == 'true'
-      id: bun-cache
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ~/.bun/install/cache
-        key: bun-install-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
-        restore-keys: bun-install-v1-${{ runner.os }}-${{ runner.arch }}-
-
     - name: Restore generation artifacts
       if: inputs.workspace == 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -167,13 +158,6 @@ runs:
       env:
         TURBO_CACHE_DIR: .cache/setup-generation
       run: bun install --frozen-lockfile
-
-    - name: Save bun's download cache
-      if: inputs.workspace == 'true' && github.ref == 'refs/heads/main' && steps.bun-cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ~/.bun/install/cache
-        key: ${{ steps.bun-cache.outputs.cache-primary-key }}
 
     - name: Save generation artifacts
       if: inputs.workspace == 'true' && github.ref == 'refs/heads/main' && steps.generation.outputs.cache-hit != 'true'
