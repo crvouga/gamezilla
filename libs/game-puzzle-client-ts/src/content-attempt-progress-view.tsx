@@ -47,12 +47,11 @@ function completionSaved(props: PuzzlePackStageScreenViewProps): boolean {
 /** Where the last change stands: saved, or still being saved. */
 export function ContentAttemptSaveStatus(
   props: PuzzlePackStageScreenViewProps & {
-    readonly quietWhenSaved?: boolean | undefined;
+    readonly announceOnly?: boolean | undefined;
   }
 ): JSX.Element {
   const { t } = useLingui();
-  const settled = () =>
-    props.quietWhenSaved === true && !props.saving && !props.changeError;
+  const settled = () => props.announceOnly === true;
   const line = (
     <P
       role="status"

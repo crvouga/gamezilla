@@ -1,3 +1,4 @@
+import { chooseAttemptOpening } from '@libs/game-puzzle-shared-ts/attempt-opening';
 import { startPuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/start-attempt-mutation';
 import { DenialSurface } from '@libs/permissions-client-ts/denial-surface';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
@@ -56,15 +57,17 @@ export function ContentStartAttempt(props: {
     () => props.packRevisionId
   );
   const [created, setCreated] = createSignal<string | null>(null);
-  const previous = createMemo(() =>
-    data
-      .play()
-      .attempts.find(
-        (attempt) =>
-          attempt.mode === 'ordinary' && attempt.source_id === props.revisionId
-      )
-  );
-  const selected = () => created() ?? previous()?.id;
+  const resumable = createMemo(() => {
+    const opening = chooseAttemptOpening({
+      content: data.content(),
+      play: data.play(),
+      game: game.content,
+      revisionId: props.revisionId,
+      packRevisionId: props.packRevisionId,
+    });
+    return opening.kind === 'resume' ? opening.attemptId : undefined;
+  });
+  const selected = () => created() ?? resumable();
   const start = useMutationButton({
     operation: async () => {
       const attemptId = createId();

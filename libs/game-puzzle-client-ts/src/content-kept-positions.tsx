@@ -98,8 +98,8 @@ export function ContentKeptPositions(props: {
       </MenuSection>
       <ContentLoadMore
         page={data.pages.positions}
-        label={t`Load more saved positions`}
-        disabled={props.disabled}
+        loadedCount={data.pages.positions.limit()}
+        label={t`Loading more saved positions`}
       />
     </Show>
   );

@@ -159,9 +159,10 @@ test('every artifact step is a pinned node24 action that replaces its name, keep
   expect(uploads.length).toBeGreaterThan(0);
   for (const { file, step } of uploads) {
     const name = String(step.with?.['name']);
-    const transfer = /^(verify-(plan|results|evidence)|release-verdict)/.test(
-      name
-    );
+    const transfer =
+      /^(verify-(plan|results|evidence)|release-verdict|release-version)/.test(
+        name
+      );
     expect({ file, name, uses: step.uses, with: step.with }).toEqual({
       file,
       name,
@@ -172,8 +173,12 @@ test('every artifact step is a pinned node24 action that replaces its name, keep
         overwrite: true,
         'include-hidden-files': true,
         // regression: throughput-diagnostic-artifact-contract
-        'if-no-files-found':
-          name === 'pr-load-${{ matrix.revision }}' ? 'error' : 'ignore',
+        'if-no-files-found': [
+          'pr-load-${{ matrix.revision }}',
+          'release-version',
+        ].includes(name)
+          ? 'error'
+          : 'ignore',
       },
     });
     expect({

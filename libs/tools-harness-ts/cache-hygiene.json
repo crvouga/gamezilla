@@ -179,7 +179,7 @@
         "reason": "predates the cache-hygiene gate; `bun run cache:explain` lists the files that reach few packages, which are the split"
       },
       "@pkgs/ui-root-client-ts": {
-        "files": 333,
+        "files": 334,
         "reason": "predates the cache-hygiene gate; `bun run cache:explain` lists the files that reach few packages, which are the split"
       }
     },
