@@ -79,7 +79,7 @@ function buildColumns(
           tooltip="hover"
           onClick={() => deselect(r.id)}
         >
-          <Trash2Icon size={14} color="icon" />
+          <Trash2Icon size="sm" />
         </IconButton>
       ),
     },

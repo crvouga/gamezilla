@@ -149,7 +149,7 @@ export function MultiplayerWaiting(props: {
       motif={props.search.motif}
       mark={
         props.offline === true ? (
-          <WifiOffIcon size={24} color="warning" />
+          <WifiOffIcon size="lg" tone="warning" />
         ) : undefined
       }
       seat={

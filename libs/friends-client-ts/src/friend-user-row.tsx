@@ -44,7 +44,7 @@ export type FriendUserRowProps = {
 };
 
 const AVATAR_SIZE = 44;
-const DISCLOSURE_SIZE = 20;
+const DISCLOSURE_SIZE = 'md';
 
 /**
  * The chevron at a row's end that says the row opens the person: a row's
@@ -52,7 +52,7 @@ const DISCLOSURE_SIZE = 20;
  * button and a chevron side by side.
  */
 export function FriendRowDisclosure(): JSX.Element {
-  return <ChevronRightIcon size={DISCLOSURE_SIZE} color="icon" />;
+  return <ChevronRightIcon size={DISCLOSURE_SIZE} />;
 }
 
 function profileLabel(

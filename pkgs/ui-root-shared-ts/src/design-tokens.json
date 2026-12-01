@@ -2069,6 +2069,12 @@
           "value": 48,
           "unit": "px"
         }
+      },
+      "3xl": {
+        "$value": {
+          "value": 96,
+          "unit": "px"
+        }
       }
     },
     "control": {

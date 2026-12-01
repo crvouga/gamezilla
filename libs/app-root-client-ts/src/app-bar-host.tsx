@@ -44,7 +44,7 @@ export function SpaceBarDestinations(): JSX.Element {
               onClick={() => router.push(tab.href)}
               dataSet={{ testid: `${tab.testID}-space-bar` }}
             >
-              <tab.Icon size={24} color="icon" />
+              <tab.Icon size="lg" />
             </IconButton>
           }
         >

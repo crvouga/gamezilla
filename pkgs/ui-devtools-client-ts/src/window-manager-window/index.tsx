@@ -90,8 +90,8 @@ function WindowControls(props: { readonly windowId: string }): JSX.Element {
             )
           }
         >
-          <Show when={maximized()} fallback={<Maximize2Icon size={14} />}>
-            <Minimize2Icon size={14} />
+          <Show when={maximized()} fallback={<Maximize2Icon size="sm" />}>
+            <Minimize2Icon size="sm" />
           </Show>
         </IconButton>
       </Show>

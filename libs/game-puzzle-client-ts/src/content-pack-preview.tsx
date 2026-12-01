@@ -99,7 +99,7 @@ export function ContentPackPreviewView(props: {
                 title={t`Back to the pack`}
                 intent="neutral"
                 variant="outline"
-                startIcon={<ArrowLeftIcon size={16} />}
+                startIcon={<ArrowLeftIcon size="sm" />}
                 onClick={() => props.onBack()}
                 dataSet={{ testid: 'content-preview-back' }}
               />

@@ -86,7 +86,7 @@ export function ContentDraftHistory(props: HistoryProps): JSX.Element {
           intent="neutral"
           variant="ghost"
           size="sm"
-          startIcon={<UndoIcon size={16} />}
+          startIcon={<UndoIcon size="sm" />}
           dataSet={{ testid: 'content-undo-draft-edit' }}
         />
         <Button
@@ -94,7 +94,7 @@ export function ContentDraftHistory(props: HistoryProps): JSX.Element {
           intent="neutral"
           variant="ghost"
           size="sm"
-          startIcon={<RedoIcon size={16} />}
+          startIcon={<RedoIcon size="sm" />}
           dataSet={{ testid: 'content-redo-draft-edit' }}
         />
       </StackHorizontal>

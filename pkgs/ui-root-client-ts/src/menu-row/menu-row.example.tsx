@@ -38,18 +38,18 @@ function SettingsSections(): JSX.Element {
       >
         <MenuRow
           title="Profile"
-          leading={<UserIcon size={24} color="icon" />}
+          leading={<UserIcon size="lg" />}
           onClick={() => setTapped('Profile')}
         />
         <MenuRow
           title="Notifications"
-          leading={<BellIcon size={24} color="icon" />}
+          leading={<BellIcon size="lg" />}
           trailing={<Badge label="3" intent="destructive" size="sm" />}
           onClick={() => setTapped('Notifications')}
         />
         <MenuRow
           title="Settings"
-          leading={<SettingsIcon size={24} color="icon" />}
+          leading={<SettingsIcon size="lg" />}
           onClick={() => setTapped('Settings')}
         />
       </MenuSection>

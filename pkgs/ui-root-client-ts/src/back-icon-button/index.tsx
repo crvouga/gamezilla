@@ -17,7 +17,7 @@ export type BackIconButtonProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const ICON_SIZE = 20;
+const ICON_SIZE = 'md';
 
 /**
  * `BackIconButton` -- icon button rendering a left chevron: a 20px outline
@@ -45,7 +45,7 @@ export function BackIconButton(props: BackIconButtonProps): JSX.Element {
       aria-label={label()}
       dataSet={{ component: 'BackIconButton', ...props.dataSet }}
     >
-      <ChevronLeftIcon size={ICON_SIZE} color="text" />
+      <ChevronLeftIcon size={ICON_SIZE} tone="default" />
     </IconButton>
   );
 }

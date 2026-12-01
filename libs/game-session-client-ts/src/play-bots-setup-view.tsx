@@ -239,7 +239,7 @@ function AgreedRows(props: Props): JSX.Element {
         <Show when={rules()}>
           {(shown) => (
             <MenuRow
-              leading={<SlidersHorizontalIcon size={24} />}
+              leading={<SlidersHorizontalIcon size="lg" />}
               title={<Trans>Options</Trans>}
               value={optionsSummary(shown())}
               onClick={() => props.onOpen({ screen: 'options' })}
@@ -250,7 +250,7 @@ function AgreedRows(props: Props): JSX.Element {
         <Show when={options()?.clock}>
           {(clock) => (
             <MenuRow
-              leading={<ClockIcon size={24} />}
+              leading={<ClockIcon size="lg" />}
               title={<Trans>Clock and sides</Trans>}
               value={
                 <FrameClockWords
@@ -266,7 +266,7 @@ function AgreedRows(props: Props): JSX.Element {
         <Show when={props.setup.privateSetup}>
           {(own) => (
             <MenuRow
-              leading={<LockIcon size={24} />}
+              leading={<LockIcon size="lg" />}
               title={<Trans>Your private setup</Trans>}
               caption={<Trans>Only you see it</Trans>}
               value={

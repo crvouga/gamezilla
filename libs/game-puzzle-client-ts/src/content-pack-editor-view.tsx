@@ -176,7 +176,7 @@ function Candidates(props: ContentPackEditorViewProps): JSX.Element {
                 caption={candidate()?.caption || undefined}
                 aria-label={t`Add ${candidate()?.title ?? ''} to the pack`}
                 hideChevron
-                trailing={<PlusIcon size={20} color="icon" />}
+                trailing={<PlusIcon size="md" />}
                 disabled={props.addDisabled}
                 onClick={() => props.onAdd(id)}
               />

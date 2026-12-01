@@ -66,7 +66,7 @@ function DefaultOptionRow<T extends SelectValue>(props: {
       </Show>
       <p class="text line-clamp-1 flex-1 min-w-0">{props.option.label}</p>
       <Show when={props.selected}>
-        <CheckIcon size={18} color="tint" />
+        <CheckIcon size="md" tone="tint" />
       </Show>
     </ListboxItem>
   );

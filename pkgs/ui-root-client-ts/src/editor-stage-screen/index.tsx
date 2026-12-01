@@ -47,7 +47,7 @@ export type EditorStageScreenProps = {
 };
 
 const HEADER_BUTTON_SIZE = 40;
-const HEADER_ICON_SIZE = 24;
+const HEADER_ICON_SIZE = 'lg';
 
 function EditorStageHeader(props: EditorStageScreenProps): JSX.Element {
   return (
@@ -73,7 +73,7 @@ function EditorStageHeader(props: EditorStageScreenProps): JSX.Element {
             onClick={() => settings().onPress()}
             dataSet={{ testid: settings().testId }}
           >
-            <SettingsIcon size={HEADER_ICON_SIZE} color="text" />
+            <SettingsIcon size={HEADER_ICON_SIZE} tone="default" />
           </IconButton>
         )}
       </Show>

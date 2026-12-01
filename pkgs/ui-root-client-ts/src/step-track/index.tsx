@@ -55,7 +55,7 @@ export function StepTrack(props: StepTrackProps): JSX.Element {
             >
               <span class={styles['marker']} aria-hidden="true">
                 <Show when={step().state === 'done'} fallback={index + 1}>
-                  <CheckIcon size={14} color="currentColor" strokeWidth={3} />
+                  <CheckIcon size="sm" tone="inherit" bold />
                 </Show>
               </span>
               <span class={styles['body']}>

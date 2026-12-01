@@ -86,7 +86,7 @@ function Screenshots(props: BugReportFormViewProps) {
                 onClick={() => props.onRemoveScreenshot(screenshot.id)}
                 dataSet={{ testid: 'bug-report-remove-screenshot' }}
               >
-                <XIcon size={16} />
+                <XIcon size="sm" />
               </IconButton>
             </StackHorizontal>
           )}

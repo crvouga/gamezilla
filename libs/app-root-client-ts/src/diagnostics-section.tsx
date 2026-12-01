@@ -11,7 +11,7 @@ import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, For } from 'solid-js';
 
-const ROW_ICON_SIZE = 20;
+const ROW_ICON_SIZE = 'md';
 
 type TroubleshootingRow = {
   readonly title: string;
@@ -71,7 +71,7 @@ export function DiagnosticsSection(
             title={row.title}
             caption={row.caption}
             value={row.value}
-            leading={<row.icon size={ROW_ICON_SIZE} color="icon" />}
+            leading={<row.icon size={ROW_ICON_SIZE} />}
             href={row.href}
             onClick={() => props.onNavigate(row.href)}
             dataSet={{ testid: row.testid }}

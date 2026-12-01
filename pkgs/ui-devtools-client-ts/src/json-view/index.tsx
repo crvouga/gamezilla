@@ -7,6 +7,7 @@ import {
   safeStringify,
 } from '@pkgs/ui-devtools-shared-ts/json-view-logic';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
+import { iconPixels } from '@pkgs/ui-root-client-ts/create-icon';
 import { ChevronRightIcon, CopyIcon } from '@pkgs/ui-root-client-ts/icons';
 import {
   type ScrollMaxHeight,
@@ -223,7 +224,7 @@ function ToolbarButton(props: {
             { [styles['rotated'] ?? '']: props.iconRotated === true },
           ]}
         >
-          <Icon size={10} />
+          <Icon size={iconPixels(10)} />
         </div>
       </Show>
       <p class="text textCaption text-tint">{props.label}</p>

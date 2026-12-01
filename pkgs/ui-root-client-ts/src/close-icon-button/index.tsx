@@ -17,7 +17,7 @@ export type CloseIconButtonProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const ICON_SIZE = 20;
+const ICON_SIZE = 'md';
 
 /**
  * `CloseIconButton` -- circular icon button rendering an X.
@@ -47,7 +47,7 @@ export function CloseIconButton(props: CloseIconButtonProps): JSX.Element {
       tooltip="none"
       dataSet={{ component: 'CloseIconButton', ...props.dataSet }}
     >
-      <XIcon size={ICON_SIZE} color="text" />
+      <XIcon size={ICON_SIZE} tone="default" />
     </IconButton>
   );
 }

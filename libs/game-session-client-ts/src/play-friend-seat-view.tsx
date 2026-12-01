@@ -59,7 +59,7 @@ function OwnSeatRows(props: SeatProps): JSX.Element {
           <FrameChoiceRow
             choices={props.choices}
             id={`game-session-${side()}-claim`}
-            leading={<UserIcon size={20} />}
+            leading={<UserIcon size="md" />}
             title={<Trans>Sit here</Trans>}
             operation={seatChoice(props, 'claim')}
           />
@@ -91,7 +91,7 @@ function OwnSeatRows(props: SeatProps): JSX.Element {
           <FrameChoiceRow
             choices={props.choices}
             id={`game-session-${side()}-release`}
-            leading={<LogOutIcon size={20} />}
+            leading={<LogOutIcon size="md" />}
             title={<Trans>Leave seat</Trans>}
             operation={seatChoice(props, 'release')}
           />
@@ -111,7 +111,7 @@ function HolderRows(
       <FrameChoiceRow
         choices={props.choices}
         id={`game-session-${side()}-take`}
-        leading={<UserIcon size={20} />}
+        leading={<UserIcon size="md" />}
         title={<Trans>Me</Trans>}
         selected={props.seat.own && kind() === 'person'}
         operation={seatChoice(props, 'take')}
@@ -120,7 +120,7 @@ function HolderRows(
         <FrameChoiceRow
           choices={props.choices}
           id={`game-session-${side()}-local`}
-          leading={<SmartphoneIcon size={20} />}
+          leading={<SmartphoneIcon size="md" />}
           title={<Trans>A player on this device</Trans>}
           selected={kind() === 'local'}
           operation={seatChoice(props, 'local')}
@@ -139,7 +139,7 @@ function HolderRows(
       <FrameChoiceRow
         choices={props.choices}
         id={`game-session-${side()}-open`}
-        leading={<DoorOpenIcon size={20} />}
+        leading={<DoorOpenIcon size="md" />}
         title={<Trans>Open seat</Trans>}
         caption={<Trans>Anyone in this space may sit</Trans>}
         selected={kind() === 'open'}
@@ -148,7 +148,7 @@ function HolderRows(
       <FrameChoiceRow
         choices={props.choices}
         id={`game-session-${side()}-close`}
-        leading={<LockIcon size={20} />}
+        leading={<LockIcon size="md" />}
         title={<Trans>Closed seat</Trans>}
         caption={<Trans>Nobody may sit until you choose</Trans>}
         selected={kind() === 'closed'}

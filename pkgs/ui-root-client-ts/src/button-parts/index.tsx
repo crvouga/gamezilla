@@ -3,6 +3,7 @@ import { Match, Show, Switch } from 'solid-js';
 import type { ButtonFeedback } from '../button-face';
 import { MUTATION_FEEDBACK_ICONS } from '../button-face';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { XIcon } from '../icons';
 import { Spinner } from '../spinner/index';
 
@@ -143,7 +144,7 @@ function SizedLeadingIcon(props: ButtonContentProps): JSX.Element {
     <Show when={props.icon}>
       <IconSlot size={props.size}>
         <LeadingIcon
-          size={props.size.iconSize}
+          size={iconPixels(props.size.iconSize)}
           strokeWidth={props.size.iconStrokeWidth}
         />
       </IconSlot>
@@ -182,7 +183,7 @@ function StatusGlyph(props: {
       when={props.spinner === true}
       fallback={
         <Glyph
-          size={props.size.iconSize}
+          size={iconPixels(props.size.iconSize)}
           strokeWidth={props.size.iconStrokeWidth}
         />
       }

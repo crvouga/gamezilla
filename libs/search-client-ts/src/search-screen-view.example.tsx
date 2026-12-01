@@ -65,7 +65,7 @@ function StoryRelationPill(props: { readonly username: string }): JSX.Element {
       </Match>
       <Match when={relation() === 'friends'}>
         <StackHorizontal align="center" gap="xs">
-          <CheckIcon size={16} color="success" />
+          <CheckIcon size="sm" tone="success" />
           <Text variant="label" tone="success">
             Friends
           </Text>

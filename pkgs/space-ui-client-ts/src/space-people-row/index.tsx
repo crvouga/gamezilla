@@ -171,7 +171,7 @@ function InviteCell(props: { onInvite: () => void }): JSX.Element {
           <Avatar kind="emptySeat" size={48} />
         </span>
         <span class={styles['plus']} aria-hidden="true">
-          <PlusIcon size={22} color="textSecondary" />
+          <PlusIcon size="lg" tone="secondary" />
         </span>
       </span>
       <span class={`text textCaption ${styles['name']}`} data-quiet="true">

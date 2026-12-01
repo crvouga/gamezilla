@@ -83,7 +83,7 @@ export function StoryDraftHistory(props: { disabled?: boolean }): JSX.Element {
         intent="neutral"
         variant="ghost"
         size="sm"
-        startIcon={<UndoIcon size={16} />}
+        startIcon={<UndoIcon size="sm" />}
         disabled={props.disabled}
       />
       <Button
@@ -91,7 +91,7 @@ export function StoryDraftHistory(props: { disabled?: boolean }): JSX.Element {
         intent="neutral"
         variant="ghost"
         size="sm"
-        startIcon={<RedoIcon size={16} />}
+        startIcon={<RedoIcon size="sm" />}
         disabled
       />
     </>
@@ -245,7 +245,7 @@ export function StoryPackEditor(props: { disabled?: boolean }): JSX.Element {
             title="Create puzzle in this pack"
             intent="neutral"
             variant="outline"
-            startIcon={<PlusIcon size={20} />}
+            startIcon={<PlusIcon size="md" />}
             disabled={props.disabled}
           />
         </StackVertical>

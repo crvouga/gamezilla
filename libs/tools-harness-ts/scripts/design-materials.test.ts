@@ -232,6 +232,19 @@ describe('composition: what a screen may say about appearance', () => {
     expect(hits('const a = <Notice tone="error" />;')).toEqual([]);
   });
 
+  test('an icon is sized by a step and inked by a tone, never by pixels or a color', () => {
+    expect(hits('const a = <SearchIcon color="icon" />;')).toHaveLength(1);
+    expect(hits('const a = <row.Icon strokeWidth={3} />;')).toHaveLength(1);
+    expect(hits('const a = <PuzzleArt color="x" />;')).toHaveLength(1);
+    expect(
+      hits('const a = <SearchIcon size="sm" tone="secondary" bold />;')
+    ).toEqual([]);
+    expect(
+      hits("import { iconPixels } from '@pkgs/ui-root-client-ts/create-icon';")
+    ).toHaveLength(1);
+    expect(hits('const a = <Notice color="x" />;')).toEqual([]);
+  });
+
   test('what it is, not what it looks like, passes', () => {
     expect(
       hits(

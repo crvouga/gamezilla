@@ -167,7 +167,7 @@ describe('finish lighting', () => {
         if (/^in srgb, var\(--ui-color-(?:highlight|sheen)\)/.test(head)) {
           expect(head, name).toContain('var(--ui-lighting-crown)');
         }
-        if (/^in srgb, var\(--ui-color-shadow-inner\)/.test(head)) {
+        if (head.startsWith('in srgb, var(--ui-color-shadow-inner)')) {
           expect(head, name).toContain('var(--ui-lighting-shade)');
         }
       }

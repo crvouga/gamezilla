@@ -162,7 +162,7 @@ function BarButton(props: BarButtonProps): JSX.Element {
               dataSet={dataSet()}
             >
               <props.icon
-                size={24}
+                size="lg"
                 color={props.destructive ? 'destructive' : 'icon'}
               />
             </IconButton>

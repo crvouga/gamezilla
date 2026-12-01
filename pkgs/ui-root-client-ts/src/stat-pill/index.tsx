@@ -5,6 +5,7 @@ import { dynamic, type JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { formatCompactNumber } from '../compact-number';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 
 export type StatPillProps = {
   /** The count. */
@@ -56,7 +57,7 @@ export function StatPill(props: StatPillProps): JSX.Element {
     >
       <Show when={props.icon}>
         <Icon
-          size={ICON_SIZE}
+          size={iconPixels(ICON_SIZE)}
           color={active() ? 'onPrimarySoft' : 'textSecondary'}
         />
       </Show>

@@ -45,7 +45,7 @@ export function Collapsible(props: CollapsibleProps): JSX.Element {
                 transform: isOpen() ? 'rotate(90deg)' : 'rotate(0deg)',
               }}
             >
-              <ChevronRightIcon size={16} />
+              <ChevronRightIcon size="sm" />
             </span>
           }
         >

@@ -43,12 +43,12 @@ function ChoiceTile(props: { choice: GameMenuChoice }): JSX.Element {
       onClick={() => confirmNavigation(props.choice.onClick)}
       {...dataAttrs({ component: 'GameMenuChoice', ...props.choice.dataSet })}
     >
-      <Artwork size={48} />
+      <Artwork size="2xl" />
       <span class={`${styles['words']} text textHeading`}>
         {props.choice.title}
       </span>
       <span class={styles['chevron']} aria-hidden="true">
-        <ChevronRightIcon size={20} />
+        <ChevronRightIcon size="md" />
       </span>
     </SdkButton>
   );

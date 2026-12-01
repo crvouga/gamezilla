@@ -39,10 +39,10 @@ export default function IconButtonExample(): JSX.Element {
         <Row label="Header controls: 40px disc, 20px Regular icon">
           <BackIconButton onClick={() => undefined} />
           <IconButton label="Notifications" onClick={() => undefined}>
-            <BellIcon size={20} color="text" />
+            <BellIcon size="md" tone="default" />
           </IconButton>
           <IconButton label="More" onClick={() => undefined}>
-            <EllipsisIcon size={20} color="text" />
+            <EllipsisIcon size="md" tone="default" />
           </IconButton>
           <CloseIconButton onClick={() => undefined} />
         </Row>
@@ -53,14 +53,14 @@ export default function IconButtonExample(): JSX.Element {
             background="surfaceMuted"
             onClick={() => undefined}
           >
-            <SettingsIcon size={16} color="text" />
+            <SettingsIcon size="sm" tone="default" />
           </IconButton>
           <IconButton
             label="Settings"
             background="surfaceMuted"
             onClick={() => undefined}
           >
-            <SettingsIcon size={20} color="text" />
+            <SettingsIcon size="md" tone="default" />
           </IconButton>
           <IconButton
             label="Settings"
@@ -68,12 +68,12 @@ export default function IconButtonExample(): JSX.Element {
             background="surfaceMuted"
             onClick={() => undefined}
           >
-            <SettingsIcon size={24} color="text" />
+            <SettingsIcon size="lg" tone="default" />
           </IconButton>
         </Row>
         <Row label="Disabled">
           <IconButton label="Settings" disabled onClick={() => undefined}>
-            <SettingsIcon size={24} color="text" />
+            <SettingsIcon size="lg" tone="default" />
           </IconButton>
           <IconButton
             label="Settings"
@@ -81,7 +81,7 @@ export default function IconButtonExample(): JSX.Element {
             background="surfaceMuted"
             onClick={() => undefined}
           >
-            <SettingsIcon size={20} color="text" />
+            <SettingsIcon size="md" tone="default" />
           </IconButton>
         </Row>
         <Row label="Menu trigger (aria-haspopup, expanded)">
@@ -92,7 +92,7 @@ export default function IconButtonExample(): JSX.Element {
             tooltip="default"
             onClick={() => undefined}
           >
-            <EllipsisIcon size={20} color="text" />
+            <EllipsisIcon size="md" tone="default" />
           </IconButton>
         </Row>
         <Row label="Avatar trigger">

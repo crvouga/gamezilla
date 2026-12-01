@@ -187,7 +187,7 @@ describe('ActionBar in a box too narrow for its actions', () => {
             onClick: () => {},
             overflow: 'never',
             priority: 90,
-            children: <UsersIcon size={24} />,
+            children: <UsersIcon size="lg" />,
           },
           {
             id: 'end',

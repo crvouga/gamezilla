@@ -11,7 +11,7 @@ import { InspectorRow } from './inspector-row';
 import { createLiveReading } from './live-reading';
 
 const ICON_SIZE = 32;
-const GLYPH_SIZE = 16;
+const GLYPH_SIZE = 'sm';
 
 type NodeRow = {
   readonly id: string;
@@ -29,9 +29,9 @@ function NodeRowView(props: {
       leading={
         <Show
           when={props.row.kind === 'client'}
-          fallback={<ServerIcon size={GLYPH_SIZE} color="icon" />}
+          fallback={<ServerIcon size={GLYPH_SIZE} />}
         >
-          <MonitorIcon size={GLYPH_SIZE} color="icon" />
+          <MonitorIcon size={GLYPH_SIZE} />
         </Show>
       }
       trailing={
@@ -41,7 +41,7 @@ function NodeRowView(props: {
           disabled={props.busy}
           onClick={() => props.onRemove(props.row)}
         >
-          <XIcon size={GLYPH_SIZE} color="icon" />
+          <XIcon size={GLYPH_SIZE} />
         </IconButton>
       }
     />

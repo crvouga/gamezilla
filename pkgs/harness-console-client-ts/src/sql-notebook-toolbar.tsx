@@ -31,7 +31,7 @@ export function SqlNotebookToolbar(props: {
         tooltip="hover"
         onClick={() => props.onRunAll()}
       >
-        <PlayIcon size={14} color="icon" />
+        <PlayIcon size="sm" />
       </IconButton>
       <IconButton
         label="Add cell"
@@ -39,7 +39,7 @@ export function SqlNotebookToolbar(props: {
         tooltip="hover"
         onClick={() => props.onAddCell()}
       >
-        <PlusIcon size={14} color="icon" />
+        <PlusIcon size="sm" />
       </IconButton>
       <OverflowMenuButton
         size={28}

@@ -64,7 +64,7 @@ function AccountSection(props: SettingsScreenViewProps): JSX.Element {
       <MenuRow
         title={t`Account`}
         caption={t`Sign-in, devices and privacy`}
-        leading={<UserIcon color="icon" />}
+        leading={<UserIcon />}
         href="/more/account"
         onClick={() => props.onNavigate('/more/account')}
         dataSet={{ testid: 'settings-account' }}
@@ -73,7 +73,7 @@ function AccountSection(props: SettingsScreenViewProps): JSX.Element {
         <MenuRow
           title={t`Billing`}
           caption={t`Plan and subscription`}
-          leading={<CreditCardIcon color="icon" />}
+          leading={<CreditCardIcon />}
           href="/more/billing"
           onClick={() => props.onNavigate('/more/billing')}
           dataSet={{ testid: Handles.settingsBilling }}
@@ -90,8 +90,8 @@ function PreferencesSection(props: SettingsScreenViewProps): JSX.Element {
       <MenuRow
         title={t`Sound effects`}
         leading={
-          <Show when={props.muted} fallback={<Volume2Icon color="icon" />}>
-            <VolumeXIcon color="icon" />
+          <Show when={props.muted} fallback={<Volume2Icon />}>
+            <VolumeXIcon />
           </Show>
         }
         trailing={
@@ -117,7 +117,7 @@ function ConnectionSection(props: SettingsScreenViewProps): JSX.Element {
         title={t`Connection status`}
         caption={t`Sync and diagnostics`}
         value={status(props.connectivity)}
-        leading={<ActivityIcon color="icon" />}
+        leading={<ActivityIcon />}
         href="/more/troubleshooting"
         onClick={() => props.onNavigate('/more/troubleshooting')}
         dataSet={{ testid: Handles.settingsConnection }}
@@ -130,8 +130,8 @@ function ConnectionSection(props: SettingsScreenViewProps): JSX.Element {
             : t`Disconnects multiplayer; changes wait on this device`
         }
         leading={
-          <Show when={props.offline} fallback={<WifiIcon color="icon" />}>
-            <WifiOffIcon color="icon" />
+          <Show when={props.offline} fallback={<WifiIcon />}>
+            <WifiOffIcon />
           </Show>
         }
         trailing={
@@ -163,7 +163,7 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
             ? waiting()
             : t`A screenshot and debug info go with it`
         }
-        leading={<BugIcon color="icon" />}
+        leading={<BugIcon />}
         onClick={props.onReportBug}
         dataSet={{ testid: Handles.settingsReportBug }}
       />
@@ -175,7 +175,7 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
               ? t`This phone did not allow it. You can still report a bug from here.`
               : t`Shake your phone to open a bug report`
           }
-          leading={<SmartphoneIcon color="icon" />}
+          leading={<SmartphoneIcon />}
           trailing={
             <Switch
               value={props.shakeToReport !== 'off'}
@@ -191,7 +191,7 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
         <MenuRow
           title={t`Allow shaking`}
           caption={t`This phone asks before the app may notice shaking`}
-          leading={<SmartphoneIcon color="icon" />}
+          leading={<SmartphoneIcon />}
           onClick={props.onAllowShakeToReport}
           dataSet={{ testid: Handles.settingsShakeToReportAllow }}
         />
@@ -199,7 +199,7 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
       <MenuRow
         title={t`About`}
         value={props.version}
-        leading={<InfoIcon color="icon" />}
+        leading={<InfoIcon />}
         href="/more/about"
         onClick={() => props.onNavigate('/more/about')}
         dataSet={{ testid: Handles.settingsAbout }}

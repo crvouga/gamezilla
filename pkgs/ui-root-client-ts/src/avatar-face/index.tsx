@@ -4,6 +4,7 @@ import { AvatarFallback, AvatarImage } from '@ui-sdk/solid/avatar';
 import { Match, Show, Switch } from 'solid-js';
 import styles from '../avatar/avatar.module.css';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { AutomationArt } from '../illustration/index';
 
 export type AvatarFaceProps = {
@@ -87,7 +88,7 @@ export function AvatarFace(props: AvatarFaceProps): JSX.Element {
           </Match>
           <Match when={icon()}>
             <Glyph
-              size={props.bot ? props.size : glyphSize(props.size)}
+              size={iconPixels(props.bot ? props.size : glyphSize(props.size))}
               color={props.color}
             />
           </Match>

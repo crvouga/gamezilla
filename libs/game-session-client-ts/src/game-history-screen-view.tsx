@@ -241,7 +241,7 @@ function RecordRow(props: {
             >
               {(outcome) => <OutcomeBadge outcome={outcome()} />}
             </Show>
-            <ChevronRightIcon size={20} color="icon" />
+            <ChevronRightIcon size="md" />
           </StackHorizontal>
         ),
         dataSet: { testid: 'game-history-record' },

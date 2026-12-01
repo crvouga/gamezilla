@@ -12,6 +12,7 @@ import type {
 } from '../action-bar-logic';
 import { actionBarGlyphSize, isActionBarAvatarItem } from '../action-bar-logic';
 import { Button } from '../button/index';
+import { iconPixels } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';
 import { EllipsisIcon } from '../icons';
 
@@ -88,7 +89,7 @@ export function ActionBarOverflowTrigger(props: {
   const slotWidth = (): number => props.slotWidth ?? props.buttonSize;
   const iconSize = (): number => actionBarGlyphSize(props.buttonSize);
   const menuIcon = (): JSX.Element => (
-    <EllipsisIcon size={iconSize()} color="icon" />
+    <EllipsisIcon size={iconPixels(iconSize())} />
   );
   return (
     <div

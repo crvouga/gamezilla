@@ -93,7 +93,7 @@ function SyntheticUserRecords(
       />
       <Show when={props.canReplay}>
         <MenuRow
-          leading={<RotateCcwIcon size={20} color="icon" />}
+          leading={<RotateCcwIcon size="md" />}
           title={t`Decision replay`}
           caption={t`Whether the current Decision Policy makes its recorded choices`}
           onClick={() => props.onOpen('replay')}
@@ -101,7 +101,7 @@ function SyntheticUserRecords(
         />
       </Show>
       <MenuRow
-        leading={<CodeIcon size={20} color="icon" />}
+        leading={<CodeIcon size="md" />}
         title={t`UI inspector`}
         caption={t`A sanitized capture of its app's live screen`}
         onClick={() => props.onOpen('inspector')}

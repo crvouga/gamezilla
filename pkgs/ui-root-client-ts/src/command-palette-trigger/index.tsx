@@ -36,7 +36,7 @@ export function CommandPaletteTrigger(
       aria-expanded={palette.isOpen()}
       dataSet={{ component: 'CommandPaletteTrigger', ...props.dataSet }}
     >
-      <TriggerIcon size={22} color="icon" />
+      <TriggerIcon size="lg" />
     </IconButton>
   );
 }

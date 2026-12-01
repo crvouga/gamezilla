@@ -48,7 +48,7 @@ export function AvatarEditorSeedField(props: {
           disabled={props.disabled === true}
           label={t`Randomize`}
         >
-          <ShuffleIcon size={20} />
+          <ShuffleIcon size="md" />
         </IconButton>
         <IconButton
           size={44}
@@ -58,9 +58,9 @@ export function AvatarEditorSeedField(props: {
           label={props.copied ? t`Copied` : t`Copy seed`}
         >
           {props.copied ? (
-            <CircleCheckIcon size={20} />
+            <CircleCheckIcon size="md" />
           ) : (
-            <CopyIcon size={20} />
+            <CopyIcon size="md" />
           )}
         </IconButton>
       </StackHorizontal>

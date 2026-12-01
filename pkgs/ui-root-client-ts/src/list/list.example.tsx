@@ -16,7 +16,7 @@ import { ExampleSection } from '../../storybook/fixtures/example-section';
 const noop = (): void => undefined;
 
 function Chevron(): JSX.Element {
-  return <ChevronRightIcon size={20} color="icon" />;
+  return <ChevronRightIcon size="md" />;
 }
 
 function People(): JSX.Element {
@@ -63,13 +63,13 @@ function Spaces(): JSX.Element {
         <ListItem
           title="Friday blitz"
           subtitle="Chess, five minutes each"
-          leading={<SettingsIcon size={24} color="icon" />}
+          leading={<SettingsIcon size="lg" />}
           trailing={<LiveBadge />}
           onClick={noop}
         />
         <ListItem
           title="Grand final"
-          leading={<BellIcon size={24} color="icon" />}
+          leading={<BellIcon size="lg" />}
           trailing={<StatPill value={12_400} label="watching" />}
         />
         <ListItem

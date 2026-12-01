@@ -4,6 +4,7 @@ import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { Show } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { FloatingMenu } from '../floating-menu/index';
 import type { FloatingMenuPlacement } from '../floating-menu-position';
 import { IconButton } from '../icon-button/index';
@@ -169,7 +170,7 @@ function LabelledFace(props: {
   const FaceIcon = dynamic(() => props.icon);
   return (
     <span class={styles['labelled']}>
-      <FaceIcon size={16} color="icon" />
+      <FaceIcon size="sm" />
       <span class="text textLabel">{props.label}</span>
     </span>
   );
@@ -200,7 +201,7 @@ function TriggerFace(props: {
           tooltipPlacement={props.tooltipPlacement}
           dataSet={props.dataSet}
         >
-          <TriggerIcon size={triggerIconSize(props.size)} color="icon" />
+          <TriggerIcon size={iconPixels(triggerIconSize(props.size))} />
         </IconButton>
       }
     >

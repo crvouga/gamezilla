@@ -268,7 +268,7 @@ describe('IconButton family', () => {
     const onClick = mock();
     renderUi(() => (
       <IconButton label="Settings" size={32} onClick={onClick}>
-        <SettingsIcon size={16} />
+        <SettingsIcon size="sm" />
       </IconButton>
     ));
     const el = screen.getByRole('button', { name: 'Settings' });
@@ -285,7 +285,7 @@ describe('IconButton family', () => {
     const onClick = mock();
     renderUi(() => (
       <IconButton label="Muted" tooltip="none" disabled onClick={onClick}>
-        <SettingsIcon size={16} />
+        <SettingsIcon size="sm" />
       </IconButton>
     ));
     expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();

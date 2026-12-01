@@ -15,7 +15,7 @@ import { useProductHarnessSnapshots } from './use-product-harness-snapshots';
 import { useSnapshotChromeState } from './use-snapshot-chrome-state';
 
 const ICON_SIZE = 32;
-const GLYPH_SIZE = 16;
+const GLYPH_SIZE = 'sm';
 type SnapshotListApi = ReturnType<typeof useProductHarnessSnapshots>;
 function SnapshotChromeActions(props: {
   readonly list: SnapshotListApi;
@@ -41,7 +41,7 @@ function SnapshotChromeActions(props: {
             .catch(() => undefined);
         }}
       >
-        <SaveIcon size={GLYPH_SIZE} color="icon" />
+        <SaveIcon size={GLYPH_SIZE} />
       </IconButton>
       <IconButton
         label="Reload current snapshot"
@@ -52,7 +52,7 @@ function SnapshotChromeActions(props: {
           void props.list.onLoad(props.selectedId);
         }}
       >
-        <RotateCcwIcon size={GLYPH_SIZE} color="icon" />
+        <RotateCcwIcon size={GLYPH_SIZE} />
       </IconButton>
       {props.hasIncompatible ? (
         <IconButton
@@ -61,7 +61,7 @@ function SnapshotChromeActions(props: {
           disabled={props.list.busy}
           onClick={props.onPurge}
         >
-          <Trash2Icon size={GLYPH_SIZE} color="icon" />
+          <Trash2Icon size={GLYPH_SIZE} />
         </IconButton>
       ) : null}
       <IconButton
@@ -69,7 +69,7 @@ function SnapshotChromeActions(props: {
         size={ICON_SIZE}
         onClick={props.openPalette}
       >
-        <SearchIcon size={GLYPH_SIZE} color="icon" />
+        <SearchIcon size={GLYPH_SIZE} />
       </IconButton>
     </>
   );

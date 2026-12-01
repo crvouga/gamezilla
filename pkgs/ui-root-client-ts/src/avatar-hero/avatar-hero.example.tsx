@@ -26,7 +26,7 @@ export default function AvatarHeroExample(): JSX.Element {
           action={{
             label: t`Randomize`,
             onClick: () => setN((c) => c + 1),
-            icon: <ShuffleIcon size={20} />,
+            icon: <ShuffleIcon size="md" />,
           }}
         >
           <Avatar svg={svg()} size={HERO_SIZE} />
@@ -37,7 +37,7 @@ export default function AvatarHeroExample(): JSX.Element {
           action={{
             label: t`Randomize`,
             onClick: () => undefined,
-            icon: <ShuffleIcon size={20} />,
+            icon: <ShuffleIcon size="md" />,
             disabled: true,
           }}
         >

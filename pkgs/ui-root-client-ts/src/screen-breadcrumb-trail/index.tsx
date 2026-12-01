@@ -19,7 +19,7 @@ export type ScreenBreadcrumbTrailProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const SEPARATOR_SIZE = 16;
+const SEPARATOR_SIZE = 'sm';
 
 function AncestorCrumb(props: {
   crumb: ScreenBaseBreadcrumb;
@@ -94,7 +94,7 @@ export function ScreenBreadcrumbTrail(
                     <Show when={index() < trail().ancestors.length - 1}>
                       <ChevronRightIcon
                         size={SEPARATOR_SIZE}
-                        color="textSecondary"
+                        tone="secondary"
                       />
                     </Show>
                   </div>

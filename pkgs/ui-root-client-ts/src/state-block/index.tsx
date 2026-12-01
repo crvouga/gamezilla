@@ -3,6 +3,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { iconSize } from '@pkgs/ui-root-shared-ts/sizes';
 import { dynamic, type JSX } from '@solidjs/web';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import styles from './state-block.module.css';
 
 export type StateBlockVariant = 'fill' | 'compact';
@@ -105,7 +106,7 @@ export function StateBlockIcon(props: StateBlockIconProps): JSX.Element {
       data-component="StateBlockIcon"
     >
       <Icon
-        size={isFill() ? iconSize['2xl'] : iconSize.xl}
+        size={iconPixels(isFill() ? iconSize['2xl'] : iconSize.xl)}
         strokeWidth={DISC_STROKE_WIDTH}
         color={TONE_COLOR[props.tone ?? 'neutral']}
       />

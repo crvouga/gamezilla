@@ -115,7 +115,7 @@ function StandInNoticeView(props: { readonly alias: string }): JSX.Element {
   );
 }
 
-const EDIT_BADGE_ICON_SIZE = 14;
+const EDIT_BADGE_ICON_SIZE = 'sm';
 const COMPACT_AVATAR_SIZE = 64;
 const WIDE_AVATAR_SIZE = 96;
 

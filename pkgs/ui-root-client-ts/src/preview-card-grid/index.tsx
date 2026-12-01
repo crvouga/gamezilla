@@ -106,7 +106,7 @@ export function PreviewCard(props: PreviewCardProps): JSX.Element {
           </Show>
         </span>
         <span class={styles['chevron']} aria-hidden="true">
-          <ChevronRightIcon size={20} color="icon" />
+          <ChevronRightIcon size="md" />
         </span>
       </SdkButton>
     </li>

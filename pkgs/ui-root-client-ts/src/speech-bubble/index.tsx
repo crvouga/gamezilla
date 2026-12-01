@@ -71,9 +71,9 @@ function WholeMessageToggle(props: {
         <Show when={props.cut}>
           <Show
             when={props.open}
-            fallback={<ChevronDownIcon size={16} color="textSecondary" />}
+            fallback={<ChevronDownIcon size="sm" tone="secondary" />}
           >
-            <ChevronUpIcon size={16} color="textSecondary" />
+            <ChevronUpIcon size="sm" tone="secondary" />
           </Show>
         </Show>
       </div>

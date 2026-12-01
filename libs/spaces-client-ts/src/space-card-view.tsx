@@ -31,7 +31,7 @@ export type SpaceCardData = {
 const GUEST_AVATAR_SIZE = 24;
 const GUEST_AVATAR_MAX_VISIBLE = 6;
 const GUEST_NAMES_SHOWN = 3;
-const ACTION_ICON_SIZE = 16;
+const ACTION_ICON_SIZE = 'sm';
 
 /**
  * "Current" when this device has the space open, otherwise "Live": one tag
@@ -284,7 +284,7 @@ export function SpaceCardActionLabel(props: {
           <Trans>Open</Trans>
         </Show>
       </Text>
-      <ChevronRightIcon size={ACTION_ICON_SIZE} color="tint" />
+      <ChevronRightIcon size={ACTION_ICON_SIZE} tone="tint" />
     </StackHorizontal>
   );
 }

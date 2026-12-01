@@ -10,6 +10,7 @@ import { Avatar as SdkAvatar } from '@ui-sdk/solid/avatar';
 import { createMemo, Show } from 'solid-js';
 import { AvatarFace } from '../avatar-face/index';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { UserIcon } from '../icons';
 import { useThemeTokens } from '../theme-context/index';
 import {
@@ -224,7 +225,10 @@ function GuestMark(props: { size: number }): JSX.Element {
       data-avatar-mark="guest"
       style={{ width: cssPx(diameter()), height: cssPx(diameter()) }}
     >
-      <UserIcon size={Math.round(diameter() * 0.7)} color="textSecondary" />
+      <UserIcon
+        size={iconPixels(Math.round(diameter() * 0.7))}
+        tone="secondary"
+      />
     </span>
   );
 }

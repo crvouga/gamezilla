@@ -260,7 +260,7 @@ function AgreedRows(
         <Show when={rules()}>
           {(shown) => (
             <MenuRow
-              leading={<SlidersHorizontalIcon size={20} />}
+              leading={<SlidersHorizontalIcon size="md" />}
               title={<Trans>Options</Trans>}
               value={optionsSummary(shown())}
               onClick={() => props.onOpen({ screen: 'options' })}
@@ -271,7 +271,7 @@ function AgreedRows(
         <Show when={props.setup.privateSetup}>
           {(own) => (
             <MenuRow
-              leading={<LockIcon size={20} />}
+              leading={<LockIcon size="md" />}
               title={<Trans>Your private setup</Trans>}
               caption={<Trans>Only you see it</Trans>}
               value={

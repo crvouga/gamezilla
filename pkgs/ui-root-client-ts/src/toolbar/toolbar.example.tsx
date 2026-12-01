@@ -12,10 +12,10 @@ function Actions(): JSX.Element {
   return (
     <>
       <IconButton label="Run all" size={28}>
-        <PlayIcon size={14} />
+        <PlayIcon size="sm" />
       </IconButton>
       <IconButton label="Add cell" size={28}>
-        <PlusIcon size={14} />
+        <PlusIcon size="sm" />
       </IconButton>
     </>
   );
