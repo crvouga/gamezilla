@@ -57,11 +57,6 @@ function publishedPage(page: number): readonly ContentLibraryEdition[] {
   });
 }
 
-/**
- * The pack list the way a person scrolls it: pages of other people's
- * puzzles arrive as the spinner nears the visible area, and the spinner goes
- * once the last page is in.
- */
 export function PagedPacksExample(): JSX.Element {
   const [pages, setPages] = createSignal(1);
   const published = createMemo(() =>
