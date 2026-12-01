@@ -14,7 +14,7 @@ const PHASE_TASKS = {
   build: ['@apps/product-ts#release:prepare'],
   claim: ['@libs/runtime-server-ts#release:claim'],
   data: ['@apps/product-ts#release:data'],
-  indexes: ['@libs/runtime-server-ts#migrate:indexes'],
+  indexes: ['@libs/runtime-server-ts#migrate:indexes', '--only'],
   full: ['@apps/product-ts#deploy', '@libs/runtime-server-ts#migrate:indexes'],
 } as const;
 

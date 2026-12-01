@@ -217,7 +217,9 @@ export function workflowBudgetViolations(
     .map((file) => `${file}: belongs to no CI stage in ci-budgets.json`);
   const bound = new Set(
     Object.values(budgets.stages).flatMap((stage) =>
-      stage.workflows.map((binding) => binding.file)
+      stage.workflows
+        .filter((binding) => binding.platform !== true)
+        .map((binding) => binding.file)
     )
   );
   const missing = [...bound]

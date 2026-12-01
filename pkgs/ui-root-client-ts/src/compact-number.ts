@@ -1,6 +1,10 @@
-const FALLBACK_LOCALE = 'en';
+import { createBoundedCache } from '@pkgs/ui-root-shared-ts/bounded-cache';
 
-const formatters = new Map<string, Intl.NumberFormat>();
+const FORMATTER_CAPACITY = 8;
+const FALLBACK_LOCALE = 'en';
+const formatters = createBoundedCache<string, Intl.NumberFormat>(
+  FORMATTER_CAPACITY
+);
 
 function createFormatter(locale: string): Intl.NumberFormat {
   return new Intl.NumberFormat(locale, {

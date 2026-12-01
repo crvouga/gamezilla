@@ -146,7 +146,8 @@ export const LIBRARY_STORY_ARGS = {
     <StoryCountingPreview definition={definition} />
   ),
   published: PUBLISHED,
-  more: { owned: false, attempts: false, published: true },
+  syncing: false,
+  more: { owned: false, attempts: false, published: false },
   onOpenEdition: fn(),
   onPlay: fn(),
   onOpenDraft: fn(),

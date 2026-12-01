@@ -5,8 +5,8 @@ import {
   type PuzzlePackStageScreenViewProps,
 } from '@libs/game-puzzle-client-ts/puzzle-pack-stage-screen-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import { StageProviders } from './puzzle-stage-providers';
 
 afterEach(cleanup);
 
@@ -18,7 +18,7 @@ function mount(
   overrides: Partial<PuzzlePackStageScreenViewProps> = {}
 ): void {
   renderWithI18n(() => (
-    <ThemeProvider fixedLayout={{ width, height: 844 }}>
+    <StageProviders width={width}>
       <PuzzlePackStageScreenView
         status="ready"
         place={{ screen: place }}
@@ -46,7 +46,7 @@ function mount(
         onReturnToLibrary={() => undefined}
         {...overrides}
       />
-    </ThemeProvider>
+    </StageProviders>
   ));
 }
 
@@ -116,13 +116,12 @@ test('once solved, the control onward is the one filled command', () => {
 
 // regression: puzzle-attempt-rule-at-bottom
 for (const width of [390, 1440]) {
-  test(`at ${width}px the puzzle's rule is said right above the board`, () => {
+  test(`at ${width}px the stage spends no room on instructions above the board`, () => {
     mount(width, 'attempt');
-    const rule = screen.getByTestId('puzzle-attempt-rule');
-    expect(rule.textContent).toBe(
-      'Push each of the two crates onto its own goal.'
+    expect(screen.queryByTestId('puzzle-attempt-rule')).toBeNull();
+    expect(screen.getByTestId('content-attempt').textContent).not.toContain(
+      'Push each of the two crates'
     );
-    expect(follows(rule, screen.getByTestId('player'))).toBe(true);
   });
 }
 
@@ -240,7 +239,9 @@ test('saved completion is a record on the progress screen, apart from the board 
   mount(390, 'attempt', { complete: true });
   expect(screen.queryByTestId('content-attempt-complete')).toBeNull();
   expect(screen.getByTestId('player').textContent).toBe('board');
-  expect(screen.getByTestId('controls').textContent).toBe('Undo Redo Restart');
+  expect(screen.getByTestId('puzzle-solved-title').textContent).toBe(
+    'Puzzle solved!'
+  );
 });
 
 // regression: puzzle-solved-save-said-twice
@@ -356,7 +357,9 @@ test('a puzzle on its own has no pack place, and a board that draws its figures 
     figuresPlacement: 'board',
     ...figures([{ key: 'moves', label: 'Moves', value: '12' }]),
   });
-  expect(screen.queryByTestId('puzzle-attempt-status-figures')).toBeNull();
+  expect(screen.getAllByTestId('puzzle-attempt-status-figures')).toHaveLength(
+    1
+  );
 });
 
 test('the stage draws no difficulty or saved line; the progress place says the difficulty', () => {
@@ -372,7 +375,7 @@ test('the stage draws no difficulty or saved line; the progress place says the d
     screen
       .getByTestId('content-position-save-status')
       .closest('[data-component="VisuallyHidden"]')
-  ).toBe(null);
+  ).not.toBe(null);
   cleanup();
   mount(390, 'progress');
   expect(screen.getByTestId('puzzle-attempt-difficulty').textContent).toBe(

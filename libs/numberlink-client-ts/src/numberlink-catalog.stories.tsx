@@ -66,7 +66,6 @@ function CatalogAttempt(
       complete={rules.complete(props.definition, state())}
       played={state() !== played(entry.puzzle, false)}
       figures={figures(props.definition, state())}
-      figuresPlacement={numberlinkContentFrame.figuresPlacement}
       {...(entry.next === undefined
         ? {}
         : { next: { title: entry.next, open: fn() } })}

@@ -8,8 +8,9 @@ export function useMemberRole(
 ): Accessor<'host' | 'guest' | null> {
   const hostMemberId = useSpaceColumn(spaceId, SpaceField.hostMemberId);
   return createMemo(() => {
-    const host = hostMemberId();
-    if (host === null || host.length === 0) return null;
+    const host = hostMemberId.value();
+    if (hostMemberId.isLoading() || host === null || host.length === 0)
+      return null;
     return resolvePresenceRole({ hostMemberId: host, memberId: profileId });
   });
 }

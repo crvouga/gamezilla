@@ -1,0 +1,4 @@
+{
+  "summary": "Each move showed \"Saving your move. Keep going.\" in the hint's place while it was kept, so text appeared, changed and vanished on every move and shifted the pad. A move being saved now shows nothing.",
+  "regressionTest": "libs/sokoban-harness-ts/tests/sokoban-input.contract.test.tsx"
+}

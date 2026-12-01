@@ -4,15 +4,19 @@ import { resolveMyId } from '@libs/auth-shared-ts/resolve-client-identity';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
-import { useHasAuthSession } from './access-facts';
+import { useHasAuthSession, useSignInState } from './access-facts';
 import { useAuthClientPort } from './auth-client-provider';
-import { useCurrentAccountId } from './use-current-account-id';
+import {
+  useAccountIdRead,
+  useCurrentAccountId,
+} from './use-current-account-id';
 import { useDeviceId } from './use-device-id';
 
 export type CurrentUser = {
   readonly id: string;
   readonly createdAt: string | null;
   readonly billingCustomerId: string | null;
+  readonly isLoading: boolean;
 };
 
 type UserRow = {
@@ -27,7 +31,13 @@ type ExternalAccountRow = {
   readonly metadata: unknown;
 };
 
+export type SessionAccountEmail = {
+  readonly email: Accessor<string | null>;
+  readonly isLoading: Accessor<boolean>;
+};
+
 export function useCurrentUser(): CurrentUser {
+  const account = useAccountIdRead();
   const userId = useMyId();
   const userRows = createQuery(
     () => sql<UserRow>`
@@ -58,6 +68,11 @@ export function useCurrentUser(): CurrentUser {
     get billingCustomerId() {
       return billingRow()?.external_id ?? null;
     },
+    get isLoading() {
+      return (
+        !account.isHydrated() || userRows.isLoading() || billingRows.isLoading()
+      );
+    },
   };
 }
 
@@ -75,14 +90,15 @@ export function useMyDeviceId(): Accessor<string> {
   return createMemo(() => id() ?? '');
 }
 
-export function useSessionAccountEmail(): Accessor<string | null> {
+export function useSessionAccountEmail(): SessionAccountEmail {
   const hasSession = useHasAuthSession();
+  const signInState = useSignInState();
   const userId = useMyId();
   const provider = useAuthClientPort().provider;
   const watchId = createMemo(() =>
     hasSession() && userId().length > 0 ? userId() : ''
   );
-  const rows = createQuery(
+  const { rows, isLoading } = createQuery(
     () => sql<ExternalAccountRow>`
     SELECT metadata
     FROM auth_external_accounts
@@ -91,10 +107,13 @@ export function useSessionAccountEmail(): Accessor<string | null> {
     LIMIT 1
   `
   );
-  const row = createMemo(() => rows.rows()[0] ?? null);
-  return createMemo(() => {
-    const current = row();
+  const email = createMemo(() => {
+    const current = rows()[0] ?? null;
     if (current === null) return null;
     return parseMetadataEmail(current.metadata);
   });
+  return {
+    email,
+    isLoading: () => signInState() === null || isLoading(),
+  };
 }

@@ -24,6 +24,12 @@ import { designProfile, designVocabularyViolations } from './design-vocabulary';
 import { isSourceOf } from './languages';
 import { macrosOutsideCatalog } from './lingui-scope';
 import { packageBoundaryViolations } from './package-boundaries';
+import {
+  isPlatformGoverned,
+  platformBoundaryViolations,
+  platformSources,
+} from './platform-boundaries';
+import { PLATFORM_EXCEPTIONS } from './platform-exceptions';
 import { spawnedCliViolations } from './spawned-clis';
 import { swiftFormatOk } from './swift-format';
 import {
@@ -34,6 +40,7 @@ import {
 import { tcProject, tcScopeViolations } from './tc-scope';
 import { testScriptViolations } from './test-scripts';
 import { readTurboTasks } from './turbo-config';
+import { unsettledQueryViolations } from './unsettled-queries';
 import { unusedWorkspaceDependencies } from './unused-dependencies';
 
 const REPO_ROOT = resolve(import.meta.dir, '../../..');
@@ -147,6 +154,36 @@ function designVocabularyOk(
     pkg,
     'UI speaks the design vocabulary — screens compose @pkgs/ui-root-client-ts components, and every type role, surface, step and color is a token (libs/tools-harness-ts/scripts/design-vocabulary.ts)',
     profile === null || !ui ? [] : designVocabularyViolations(sources, profile)
+  );
+}
+
+function unsettledQueriesOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'a screen must never draw before the local database has answered (libs/tools-harness-ts/scripts/unsettled-queries.ts)',
+    unsettledQueryViolations(
+      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
+    )
+  );
+}
+
+function platformBoundaryOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'native-quality platform boundary — gestures, viewport, history, haptics, platform detection and global listeners belong to the design system and the device port, not to this package (libs/tools-harness-ts/scripts/platform-boundaries.ts)',
+    isPlatformGoverned(pkg)
+      ? platformBoundaryViolations({
+          pkgDir: pkg,
+          files: platformSources(sources),
+          exceptions: PLATFORM_EXCEPTIONS,
+        })
+      : []
   );
 }
 
@@ -304,6 +341,7 @@ async function lintPackage(pkg: string): Promise<boolean> {
         sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
       )
     ),
+    unsettledQueriesOk(pkg, sources),
     unusedDependenciesOk(pkg, language, files === null ? null : pkgFiles),
     clean(
       pkg,
@@ -325,6 +363,7 @@ async function lintPackage(pkg: string): Promise<boolean> {
       })
     ),
     designVocabularyOk(pkg, [...sources, ...stylesheets]),
+    platformBoundaryOk(pkg, sources),
     clean(
       pkg,
       'behavior tests are specs, and a package has one example app (README.md)',

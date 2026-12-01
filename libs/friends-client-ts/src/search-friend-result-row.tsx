@@ -3,6 +3,7 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { UserSearchResult } from '@libs/user-search-shared-ts/user-search-types';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
+import { Show } from 'solid-js';
 
 import { FriendActionPills } from './friend-action-pills';
 import {
@@ -13,7 +14,7 @@ import { FriendUserRow } from './friend-user-row';
 import { useFriendRequestIdsForUser } from './use-friend-request-ids';
 import { useFriendshipStatus } from './use-friendship-status';
 
-function requestTag(status: FriendshipStatus): JSX.Element | undefined {
+function requestTag(status: FriendshipStatus | null): JSX.Element | undefined {
   if (status === 'pending_outgoing') return <FriendRequestSentTag />;
   if (status === 'pending_incoming') return <FriendRequestReceivedTag />;
   return undefined;
@@ -50,13 +51,17 @@ export function SearchFriendResultRow(props: {
         })
       }
       trailing={
-        <FriendActionPills
-          userId={props.user.userId}
-          username={props.user.username}
-          status={status()}
-          incomingRequestId={requestIds.incomingRequestId()}
-          outgoingRequestId={requestIds.outgoingRequestId()}
-        />
+        <Show when={status()} keyed>
+          {(known) => (
+            <FriendActionPills
+              userId={props.user.userId}
+              username={props.user.username}
+              status={known}
+              incomingRequestId={requestIds.incomingRequestId()}
+              outgoingRequestId={requestIds.outgoingRequestId()}
+            />
+          )}
+        </Show>
       }
     />
   );
