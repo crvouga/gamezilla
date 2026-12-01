@@ -13,6 +13,7 @@ export type MembershipProjection = {
   readonly periodEndMs: number | null;
   readonly endsAtPeriodEnd: boolean;
   readonly creditCents: number | null;
+  readonly readAtMs: number;
 };
 
 export class BillingSubscriptionRepository {
@@ -37,7 +38,8 @@ export class BillingSubscriptionRepository {
         id, created_at, updated_at, deleted_at,
         account_id, provider, provider_subscription_id, price_key,
         status, current_period_end, cancel_at_period_end, credit_cents, canceled_at,
-        confirmed_at
+        confirmed_at,
+        read_at
       )
       SELECT
         ${`${projection.provider}:${projection.subscriptionId}`},
@@ -51,7 +53,8 @@ export class BillingSubscriptionRepository {
         ${projection.endsAtPeriodEnd ? 1 : 0},
         ${projection.creditCents},
         ${projection.endsAtPeriodEnd ? nowIso : null},
-        ${nowIso}
+        ${nowIso},
+        ${new Date(projection.readAtMs).toISOString()}
       WHERE NOT EXISTS (
         SELECT 1 FROM billing_account_closures
         WHERE account_id = ${projection.accountId}
@@ -66,8 +69,10 @@ export class BillingSubscriptionRepository {
         cancel_at_period_end = EXCLUDED.cancel_at_period_end,
         canceled_at = ${canceledAt},
         credit_cents = COALESCE(EXCLUDED.credit_cents, billing_subscriptions.credit_cents),
-        confirmed_at = EXCLUDED.confirmed_at
+        confirmed_at = EXCLUDED.confirmed_at,
+        read_at = EXCLUDED.read_at
       WHERE billing_subscriptions.deleted_at IS NULL
+        AND (billing_subscriptions.read_at IS NULL OR billing_subscriptions.read_at <= EXCLUDED.read_at)
     `);
     if (result.changes > 0)
       await subscriptionProjectedEvent.outbox.enqueue(

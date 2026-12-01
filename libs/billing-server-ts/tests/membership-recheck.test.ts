@@ -104,6 +104,7 @@ describe('a membership whose renewal news never arrived', () => {
       await applyMembershipChange({
         sql: db,
         clock,
+        readAtMs: clock.now(),
         accountId: ACCOUNT,
         change: change(firstEnd),
       });
@@ -136,6 +137,7 @@ describe('a membership whose renewal news never arrived', () => {
       await applyMembershipChange({
         sql: db,
         clock,
+        readAtMs: clock.now(),
         accountId: ACCOUNT,
         change: change(NOW + DAY_MS, 'ended'),
       });
@@ -187,6 +189,7 @@ describe('a membership the provider cannot confirm', () => {
       await applyMembershipChange({
         sql: db,
         clock,
+        readAtMs: clock.now(),
         accountId: ACCOUNT,
         change: change(periodEnd),
       });
@@ -217,6 +220,7 @@ describe('a membership whose provider is not configured when its re-check runs',
       await applyMembershipChange({
         sql: db,
         clock,
+        readAtMs: clock.now(),
         accountId: ACCOUNT,
         change: change(periodEnd),
       });
@@ -272,6 +276,7 @@ describe('a payment whose news never arrived', () => {
       await applyMembershipChange({
         sql: db,
         clock,
+        readAtMs: clock.now(),
         accountId: ACCOUNT,
         change: change(firstEnd),
       });

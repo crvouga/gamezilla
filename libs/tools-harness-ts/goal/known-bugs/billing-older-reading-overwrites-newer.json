@@ -1,0 +1,4 @@
+{
+  "summary": "A slow reconciler's membership reading, taken before a newer reading was installed, still overwrote the projection when it committed later; the next confirming read repaired it, but in between every device saw the older state (an ended membership shown active again). Each projection now stores when its reading was taken and refuses a reading taken earlier.",
+  "regressionTest": "libs/billing-server-ts/tests/reading-fence.property.test.ts"
+}

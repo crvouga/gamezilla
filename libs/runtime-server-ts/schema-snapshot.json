@@ -1,5 +1,5 @@
 {
-  "release": 29,
+  "release": 30,
   "snapshot": {
     "tables": {
       "auth_account_devices": {
@@ -78,6 +78,7 @@
         "price_key": "text",
         "provider": "text",
         "provider_subscription_id": "text",
+        "read_at": "timestamp",
         "status": "text"
       },
       "chess_game_session_seats": {

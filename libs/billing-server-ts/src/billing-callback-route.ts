@@ -1,5 +1,6 @@
 import { membershipSource } from '@pkgs/billing-root-shared-ts/membership-source';
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
+import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import { readableSource } from '@pkgs/notification-adapter-shared-ts/authoritative-source';
 import type {
@@ -19,6 +20,7 @@ import type {
 
 export type BillingCallbackAdapterDeps = {
   readonly billing: MembershipProviders | null;
+  readonly clock: Clock;
   readonly log: Logger;
   readonly reconcile: ReconcileBillingCallback;
 };
@@ -54,6 +56,7 @@ async function readBillingCallback(
     headers: receipt.request.headers,
     rawBody: receipt.rawBody,
   };
+  const readAtMs = deps.clock.now();
   const change = await provider.readCallback(callback);
   if (change.kind === 'unverified') {
     deps.log.warn('billing callback: signature verification failed', {
@@ -73,7 +76,7 @@ async function readBillingCallback(
       `billing callback: ${provider.provider} reported a ${change.provider} change`
     );
   }
-  return { kind: 'hint', hint: { provider, callback, change } };
+  return { kind: 'hint', hint: { provider, callback, change, readAtMs } };
 }
 
 export class BillingCallbackRoutes {

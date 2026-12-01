@@ -13,6 +13,7 @@ export async function projectMembershipChange(args: {
   readonly clock: Clock;
   readonly accountId: string;
   readonly change: MembershipChange;
+  readonly readAtMs: number;
 }): Promise<boolean> {
   const { change } = args;
   const applied = await new BillingSubscriptionRepository(
@@ -27,6 +28,7 @@ export async function projectMembershipChange(args: {
     periodEndMs: change.membership.periodEndMs,
     endsAtPeriodEnd: change.membership.endsAtPeriodEnd,
     creditCents: change.creditCents ?? null,
+    readAtMs: args.readAtMs,
   });
   if (applied) {
     await scheduleMembershipRecheck(args.tx, change, args.clock.now());
@@ -49,6 +51,7 @@ export async function applyMembershipChange(args: {
   readonly clock: Clock;
   readonly accountId: string;
   readonly change: MembershipChange;
+  readonly readAtMs: number;
 }): Promise<boolean> {
   return args.sql.transaction((tx) => projectMembershipChange({ ...args, tx }));
 }
@@ -71,12 +74,15 @@ export async function applyCurrentMembership(args: {
   readonly clock: Clock;
   readonly accountId: string;
   readonly change: MembershipChange;
+  readonly readAtMs: number;
   readonly read: () => Promise<MembershipChange | null>;
 }): Promise<boolean> {
   let change = args.change;
+  let readAtMs = args.readAtMs;
   let applied = false;
   for (let attempt = 0; attempt < MAX_PROJECTIONS; attempt++) {
     const written = change;
+    const writtenReadAtMs = readAtMs;
     applied =
       (await args.transact((tx) =>
         projectMembershipChange({
@@ -84,8 +90,10 @@ export async function applyCurrentMembership(args: {
           clock: args.clock,
           accountId: args.accountId,
           change: written,
+          readAtMs: writtenReadAtMs,
         })
       )) || applied;
+    readAtMs = args.clock.now();
     const current = await args.read();
     if (
       current === null ||

@@ -22,6 +22,7 @@ export async function confirmPaidCheckout(args: {
 }): Promise<ConfirmPaidCheckoutResult> {
   const { deps, provider, accountId, sessionId } = args;
   let paid: Awaited<ReturnType<MembershipBilling['readPaidCheckout']>>;
+  const readAtMs = deps.clock.now();
   try {
     paid = await provider.readPaidCheckout(sessionId);
   } catch (error) {
@@ -75,6 +76,7 @@ export async function confirmPaidCheckout(args: {
     clock: deps.clock,
     accountId,
     change: paid.change,
+    readAtMs,
     read: () => provider.readMembership(paid.change.subscriptionId),
   });
   if (applied) {

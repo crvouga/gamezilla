@@ -30,7 +30,7 @@ Three strength classes are used and never mixed:
 | `clock` | Which billing period the wall clock is in; advances only at a period end. | `Clock` |
 | `up` | Provider availability; outages spend the fault budget and always end (fairness on `Recover`). | provider HTTP errors |
 | `inbox` | Notifications: a set, so delivery may be delayed, reordered, duplicated (a fault) or dropped (free, any number). With `Notifications = FALSE` none are ever sent. | webhooks (`billing-callback-route.ts`) |
-| `local` | The durable projection; its `ver` is a ghost naming the provider version it was copied from. | `billing_subscriptions` row |
+| `local` | The durable projection; its `ver` is a ghost naming the provider version it was copied from. | `billing_subscriptions` row; `read_at` (when its reading was taken) stands for `ver` |
 | `job` | Durable obligation per account: pending, re-dirtied by a new obligation, and the lease holder. | an `outbox_deliveries` row (the re-check per subscription, checkout settlement, the discovery round), claimed oldest first under a 5-minute lease (`pkgs/outbox-shared-ts/src/delivery-claim.ts`) and committed in the delivery's transaction after re-locking that lease (`drain.ts`) |
 | `rec` | Volatile reconciler memory: claimed account and the reading. A crash wipes it at any step boundary; the lease survives and expires. | `reconcileAccountMembership`, recheck consumer |
 | `cursor`, `covered` | Durable discovery cursor over the provider's listing, restarted after every pass; `covered` is a ghost of the accounts enqueued in this pass. | `billing_reconciliation_progress` (cursor and claim generation), committed with each page's projections (`libs/billing-server-ts/src/membership-discovery-consumer.ts`), plus checkout settlement as the pending-checkout fallback |
@@ -141,8 +141,10 @@ in-memory SQLite database with the real billing, auth and outbox schema:
 
 Mapping: the provider stub answers from the trace's authoritative state and
 fails while the trace says the provider is down. A model `Read` records the
-reading for that reconciler. A model `Apply` (and a fenced one, because
-production has no fence) runs `reconcileAccountMembership` with the recorded
+reading for that reconciler, stamped with the step's time (each model step
+is one millisecond after the last). A model `Apply` (and a fenced one) runs
+`reconcileAccountMembership` with the clock at the step that took the
+reading, so production stamps it with its read time, and with the recorded
 reading served by its first provider read (the live read for an `active`
 reading, the stored-subscription read for an `ended` one); its projections
 confirm by re-reading the current authority, as in production. An `ended`
@@ -161,8 +163,9 @@ Checked after every model step:
 3. **Convergence.** When the model has converged at the end of a trace, the
    real row equals the provider's state.
 
-The replay is sensitive: removing the confirming re-read from the replayed
-apply fails the fenced witness trace.
+The replay is sensitive: removing both the read-time fence and the confirming
+re-read fails a replayed trace; with either one alone every trace still
+conforms at the step boundaries.
 
 Other evidence over the same functions: the harness property
 `tests/billing-convergence.property.test.ts` (notification policies, provider
@@ -192,13 +195,18 @@ outages, convergence through the product harness) and the examples in
    the account never stored; that leaves the projection without a row, which
    grants nothing, so it is harmless for entitlement but is not the model's
    read of every status.
-4. **Production has no lease fence.** A slow reconciler writes its older
-   reading in one transaction and repairs it in the next with its confirming
-   re-read (`applyCurrentMembership`, up to three projections). Every replayed
-   trace ends each call in conformance, but between those two transactions a
-   reader can observe an older row, so `VersionMonotone` holds for production
-   only at call boundaries. Three provider changes inside one call would leave
-   the row behind until the next obligation.
+4. **Per-account write fence: closed.** Every projection stores when its
+   reading was taken (`billing_subscriptions.read_at`: the caller stamps the
+   clock just before its provider read, and `applyCurrentMembership` before
+   each confirming re-read), and `BillingSubscriptionRepository.upsert`
+   refuses a reading taken before the stored one, as the model's version gate
+   refuses an older version. An older reading therefore never overwrites a
+   newer one, neither inside one call nor across paths, so a reader never
+   observes the projection moving back
+   (`libs/billing-server-ts/tests/reading-fence.property.test.ts`: every
+   commit order of every reading history keeps the newest reading; regression
+   `billing-older-reading-overwrites-newer`). Three provider changes inside
+   one call still leave the row behind until the next obligation.
 
 ## NOT COVERED
 
@@ -215,9 +223,11 @@ outages, convergence through the product harness) and the examples in
   `concurrent-drains.property.test.ts`, and "converges from a crash at any
   point of any scan" in `libs/billing-server-ts/tests/membership-discovery.test.ts`),
   not against the model's traces.
-- **No per-account write fence (Finding 4).** The outbox lease serializes
-  one delivery, not two obligations for the same account, so an older
-  reading from one path can still commit after a newer one from another.
+- **Overlapping provider reads.** The fence orders readings by when their
+  provider call started, which stands for the model's provider version only
+  when the calls do not overlap. Of two overlapping calls, the one started
+  later wins even if the provider answered it with the earlier state; the
+  other call's confirming re-read then installs the newer state.
 - **Discovery is abstract.** The scan over all accounts stands for the
   paginated provider listing plus the pending-checkout fallback, assuming
   together they list every account with any provider state.

@@ -13,9 +13,14 @@ export type ReconcileAccountMembershipResult =
   | { readonly kind: 'none' }
   | { readonly kind: 'unavailable' };
 
+type Reading = {
+  readonly change: MembershipChange;
+  readonly readAtMs: number;
+};
+
 type ProviderReadings = {
-  readonly live: MembershipChange | null;
-  readonly known: readonly MembershipChange[];
+  readonly live: Reading | null;
+  readonly known: readonly Reading[];
 };
 
 class ProviderUnavailable extends Error {}
@@ -55,20 +60,24 @@ async function readProvider(args: {
   readonly customerId: string;
 }): Promise<ProviderReadings> {
   const { deps, provider, customerId } = args;
+  const liveReadAtMs = deps.clock.now();
   const live = await fromProvider(deps, provider, () =>
     provider.readLiveMembership(customerId)
   );
-  const ownLive = ownedBy(provider, customerId, live) ? live : null;
+  const ownLive = ownedBy(provider, customerId, live)
+    ? { change: live, readAtMs: liveReadAtMs }
+    : null;
   const stored = await new MembershipRepository(
     deps.getSqlClient()
   ).unendedSubscriptionIds(args.accountId, provider.provider);
-  const known: MembershipChange[] = [];
+  const known: Reading[] = [];
   for (const subscriptionId of stored) {
-    if (subscriptionId === ownLive?.subscriptionId) continue;
+    if (subscriptionId === ownLive?.change.subscriptionId) continue;
+    const readAtMs = deps.clock.now();
     const change = await fromProvider(deps, provider, () =>
       provider.readMembership(subscriptionId)
     );
-    if (ownedBy(provider, customerId, change)) known.push(change);
+    if (ownedBy(provider, customerId, change)) known.push({ change, readAtMs });
   }
   return { live: ownLive, known };
 }
@@ -77,15 +86,17 @@ async function project(args: {
   readonly deps: BillingRouteDeps;
   readonly provider: MembershipBilling;
   readonly accountId: string;
-  readonly change: MembershipChange;
+  readonly reading: Reading;
 }): Promise<boolean> {
-  const { deps, provider, change } = args;
+  const { deps, provider } = args;
+  const { change, readAtMs } = args.reading;
   const reconciliation = await reconcileMembershipChange({
     transact: transactWith(deps.getSqlClient()),
     clock: deps.clock,
     createId: deps.createId,
     provider,
     change,
+    readAtMs,
     read: () => provider.readMembership(change.subscriptionId),
     accountHint: args.accountId,
   });
@@ -112,16 +123,16 @@ export async function reconcileAccountMembership(args: {
       unavailable = true;
       continue;
     }
-    for (const change of readings.known) {
+    for (const reading of readings.known) {
       applied =
-        (await project({ deps, provider, accountId, change })) || applied;
+        (await project({ deps, provider, accountId, reading })) || applied;
     }
     if (readings.live === null) continue;
     const projected = await project({
       deps,
       provider,
       accountId,
-      change: readings.live,
+      reading: readings.live,
     });
     applied = projected || applied;
     live = projected || live;

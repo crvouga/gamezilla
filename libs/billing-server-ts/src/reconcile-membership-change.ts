@@ -28,6 +28,7 @@ export type ReconcileMembershipChangeArgs = {
   readonly createId: CreateId;
   readonly provider: MembershipBilling;
   readonly change: MembershipChange;
+  readonly readAtMs: number;
   readonly read: () => Promise<MembershipChange | null>;
   readonly accountHint: string | null;
 };
@@ -90,6 +91,7 @@ export async function reconcileMembershipChange(
     clock: args.clock,
     accountId: owner.accountId,
     change,
+    readAtMs: args.readAtMs,
     read: args.read,
   });
   if (!applied && (await settle())) return { kind: 'settled' };

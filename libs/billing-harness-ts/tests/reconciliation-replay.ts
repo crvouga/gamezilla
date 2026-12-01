@@ -214,11 +214,14 @@ async function openWorld(world: ProviderWorld, time: { now: number }) {
 
 type World = Awaited<ReturnType<typeof openWorld>>;
 
+type Reading = { readonly content: Content; readonly readAtMs: number };
+
 async function applyReading(
   world: World,
   provider: ProviderWorld,
-  reading: Content
+  taken: Reading
 ): Promise<boolean> {
+  const reading = taken.content;
   const change = changeOf(reading);
   if (change === null) return true;
   try {
@@ -234,6 +237,7 @@ async function applyReading(
       clock: world.clock,
       accountId: ACCOUNT,
       change,
+      readAtMs: taken.readAtMs,
       read: () => world.membership.readMembership(SUBSCRIPTION),
     });
     return true;
@@ -260,17 +264,37 @@ type Tally = {
 type Session = {
   readonly world: World;
   readonly provider: ProviderWorld;
-  readonly readings: Map<string, Content>;
+  readonly readings: Map<string, Reading>;
+  readonly time: { now: number };
   readonly tally: Tally;
 };
 
+async function atReadTime<T>(
+  session: Session,
+  reading: Reading,
+  run: () => Promise<T>
+): Promise<T> {
+  const stepTime = session.time.now;
+  session.time.now = reading.readAtMs;
+  try {
+    return await run();
+  } finally {
+    session.time.now = stepTime;
+  }
+}
+
 async function checkIdempotent(
   session: Session,
-  reading: Content
+  reading: Reading
 ): Promise<string | null> {
   const { world, provider } = session;
   const once = withoutUpdatedAt(await projectionRow(world.db));
-  if (!(await applyReading(world, provider, reading))) return null;
+  if (
+    !(await atReadTime(session, reading, () =>
+      applyReading(world, provider, reading)
+    ))
+  )
+    return null;
   const twice = withoutUpdatedAt(await projectionRow(world.db));
   return JSON.stringify(once) === JSON.stringify(twice)
     ? null
@@ -279,11 +303,15 @@ async function checkIdempotent(
 
 async function replayApply(
   session: Session,
-  reading: Content | undefined
+  reading: Reading | undefined
 ): Promise<string | null> {
   if (reading === undefined) return 'apply without a read';
   session.tally.applies += 1;
-  if (!(await applyReading(session.world, session.provider, reading)))
+  if (
+    !(await atReadTime(session, reading, () =>
+      applyReading(session.world, session.provider, reading)
+    ))
+  )
     session.tally.unavailable += 1;
   return checkIdempotent(session, reading);
 }
@@ -294,7 +322,11 @@ async function replayStep(
 ): Promise<readonly string[]> {
   const problems: string[] = [];
   const { readings } = session;
-  if (step.act.k === 'read') readings.set(step.act.r, step.hist[step.act.v]!);
+  if (step.act.k === 'read')
+    readings.set(step.act.r, {
+      content: step.hist[step.act.v]!,
+      readAtMs: session.time.now,
+    });
   if (step.act.k === 'apply' || step.act.k === 'fenced') {
     if (step.act.k === 'fenced') session.tally.staleApplies += 1;
     const reading = readings.get(step.act.r);
@@ -324,6 +356,7 @@ export async function replay(
     world: await openWorld(provider, time),
     provider,
     readings: new Map(),
+    time,
     tally: { applies: 0, staleApplies: 0, unavailable: 0, findings: [] },
   };
   const { tally } = session;
@@ -331,7 +364,7 @@ export async function replay(
     for (const [index, step] of steps.entries()) {
       provider.authority = step.hist[step.aver]!;
       provider.up = step.up;
-      time.now = BASE_MS + step.clock * PERIOD_MS + INSIDE_PERIOD_MS;
+      time.now = BASE_MS + step.clock * PERIOD_MS + INSIDE_PERIOD_MS + index;
       for (const problem of await replayStep(session, step))
         tally.findings.push({ step: index, problem });
     }

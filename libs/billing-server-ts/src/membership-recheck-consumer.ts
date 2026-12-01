@@ -93,6 +93,7 @@ async function recheck(
   provider: MembershipBilling,
   target: MembershipRecheckTarget
 ): Promise<MembershipReconciliation | null> {
+  const readAtMs = ctx.clock.now();
   const change = await provider.readMembership(target.subscriptionId);
   if (change === null || change.provider !== provider.provider) return null;
   const reconciliation = await reconcileMembershipChange({
@@ -101,6 +102,7 @@ async function recheck(
     createId: ctx.createId,
     provider,
     change,
+    readAtMs,
     read: () => Promise.resolve(change),
     accountHint: null,
   });

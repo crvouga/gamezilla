@@ -24,6 +24,7 @@ export async function settlePendingCheckout(
   provider: MembershipBilling,
   checkout: PendingCheckout
 ): Promise<readonly string[]> {
+  const readAtMs = ctx.clock.now();
   const live: MembershipChange | null = await provider.readLiveMembership(
     checkout.customerId
   );
@@ -44,6 +45,7 @@ export async function settlePendingCheckout(
       createId: ctx.createId,
       provider,
       change: live,
+      readAtMs,
       read: () => Promise.resolve(live),
       accountHint: checkout.accountId,
     })
