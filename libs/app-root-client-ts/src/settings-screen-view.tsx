@@ -208,6 +208,10 @@ function HelpSection(props: SettingsScreenViewProps): JSX.Element {
   );
 }
 
+/**
+ * The Settings screen, presentational: the account, preferences, connection
+ * and help entries, each opening its own screen.
+ */
 export function SettingsScreenView(
   props: SettingsScreenViewProps
 ): JSX.Element {

@@ -23,6 +23,7 @@ const meta = {
   id: 'screens-profile-dashboard',
   title: 'Screens/Profile/Player dashboard',
   component: ProfileScreenView,
+  tags: ['autodocs'],
   decorators: [withShippedModeration],
   parameters: { appRouter: true },
   args: {

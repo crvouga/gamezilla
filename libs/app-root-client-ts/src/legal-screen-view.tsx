@@ -17,6 +17,10 @@ export type LegalScreenViewProps = {
   readonly contact: string;
 };
 
+/**
+ * The legal screen, presentational: one legal document as
+ * titled sections, with a way to contact the team about it.
+ */
 export function LegalScreenView(props: LegalScreenViewProps): JSX.Element {
   const { t, i18n } = useLingui();
   const title = () =>

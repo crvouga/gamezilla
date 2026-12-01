@@ -1,6 +1,10 @@
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { findChrome } from '@pkgs/ui-testing-bun-webview-server-ts/test-browser';
@@ -134,10 +138,20 @@ export function startDistServer(dist: string): Promise<{
 }
 
 type LighthouseReport = {
+  readonly runtimeError?: {
+    readonly code?: string;
+    readonly message?: string;
+  } | null;
   readonly categories?: Readonly<
     Record<string, { readonly score?: number | null }>
   >;
 };
+
+function runtimeErrorSuffix(report: LighthouseReport): string {
+  const error = report.runtimeError;
+  if (error === undefined || error === null) return '';
+  return ` (${error.code ?? 'RUNTIME_ERROR'}: ${error.message ?? 'no message'})`;
+}
 
 export function categoryScores(
   report: LighthouseReport
@@ -146,7 +160,9 @@ export function categoryScores(
   for (const category of CATEGORIES) {
     const score = report.categories?.[category]?.score;
     if (typeof score !== 'number')
-      throw new Error(`Lighthouse report has no ${category} score`);
+      throw new Error(
+        `Lighthouse report has no ${category} score${runtimeErrorSuffix(report)}`
+      );
     scores[category] = Math.round(score * 100);
   }
   return scores;
@@ -157,7 +173,8 @@ export function lighthouseFailures(
   floor = FLOOR
 ): readonly string[] {
   return CATEGORIES.filter((category) => (scores[category] ?? 0) < floor).map(
-    (category) => `${category} ${String(scores[category])} is below ${String(floor)}`
+    (category) =>
+      `${category} ${String(scores[category])} is below ${String(floor)}`
   );
 }
 

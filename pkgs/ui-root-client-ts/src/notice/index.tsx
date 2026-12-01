@@ -13,6 +13,7 @@ import {
   TriangleAlertIcon,
   XIcon,
 } from '../icons';
+import { useClaimAlertDismissal } from '../toast-stack/index';
 
 export type NoticeTone = 'neutral' | 'info' | 'success' | 'warning' | 'error';
 
@@ -104,6 +105,7 @@ const TONE: Record<NoticeTone, NoticeToneSpec> = {
 export function Notice(props: NoticeProps): JSX.Element {
   const tone = (): NoticeToneSpec => TONE[props.tone ?? 'neutral'];
   const ToneIcon = dynamic(() => props.icon ?? tone().icon);
+  useClaimAlertDismissal(() => props.onDismiss !== undefined);
   return (
     <div
       id={props.id}

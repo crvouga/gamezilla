@@ -9,7 +9,7 @@ When('{actor} opens their profile after playing', async (w, actor: string) => {
 });
 
 Then(
-  '{actor} sees {int} finished match(es), {int} win(s) and {int} draw(s) on the profile',
+  '{actor} sees {int} finished matched game(s), {int} win(s) and {int} draw(s) on the profile',
   async (
     w,
     ...[actor, finished, won, drawn]: [string, number, number, number]
@@ -25,15 +25,18 @@ Then(
   }
 );
 Then(
-  '{actor} sees a win in recent match activity',
+  '{actor} sees a win in recent matched game activity',
   async (w, actor: string) => {
     const shown = await w.s.read(profileMatchActivity, actor);
     expect(shown.feed?.toLowerCase()).toContain(gameOf(w).label.toLowerCase());
     expect(shown.feed).toContain('Won');
   }
 );
-Then('{actor} sees no recent match activity', async (w, actor: string) => {
-  const shown = await w.s.read(profileMatchActivity, actor);
-  expect(shown.feed).toBeNull();
-  expect(shown.empty).toBe(true);
-});
+Then(
+  '{actor} sees no recent matched game activity',
+  async (w, actor: string) => {
+    const shown = await w.s.read(profileMatchActivity, actor);
+    expect(shown.feed).toBeNull();
+    expect(shown.empty).toBe(true);
+  }
+);

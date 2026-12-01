@@ -73,7 +73,10 @@ const AVATAR_REFUSED: WriteRefusal = {
   meta: null,
 };
 
-function renderNotices(engine: SyncEngine) {
+function renderNotices(
+  engine: SyncEngine,
+  toldElsewhere: readonly string[] = []
+) {
   const mutate = mock(async () => ({ ok: true as const, mutationId: 'ack' }));
   const client = { mutate } as unknown as MutationClient;
   const time = createHarnessClock();
@@ -91,6 +94,7 @@ function renderNotices(engine: SyncEngine) {
                   'createSpace',
                   'publishPuzzleContent',
                 ]}
+                toldElsewhere={toldElsewhere}
               />
             </StackVertical>
             <StackVertical testId="place-sync">
@@ -241,4 +245,20 @@ test('a new space refused because its id belongs to another account says so and 
   expect(mutate).toHaveBeenCalledWith(acknowledgeWriteRejectionMutation, {
     mutationId: 'create-after-sign-in',
   });
+});
+
+test('a new space refused for the hosting limit is told by the invitation, not again as an unexplained notice', () => {
+  // regression: hosting-limit-refusal-reappears-every-visit
+  const { engine } = refusalsEngine([
+    {
+      mutationId: 'create-over-limit',
+      mutationName: 'createSpace',
+      code: 'limit_reached',
+      message: 'Limit reached: hostedSpaces',
+      meta: null,
+    },
+  ]);
+  renderNotices(engine, ['limit_reached']);
+  expect(noticesIn('space')).toHaveLength(0);
+  expect(noticesIn('sync')).toHaveLength(0);
 });
