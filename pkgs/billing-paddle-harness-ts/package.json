@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@crvouga/mockingbird-service-paddle": "catalog:",
+    "@pkgs/billing-root-harness-ts": "workspace:*",
     "@pkgs/billing-root-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
     "@pkgs/property-shared-ts": "workspace:*",

@@ -18,6 +18,14 @@ regexes = ['''^handoff-test-secret-0123456789abcdef$''']
 regexTarget = "secret"
 
 [[allowlists]]
+description = "Fixed in-memory IdP route audit signing fixture"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^pkgs/auth-inhouse-server-ts/tests/notification-routes\.test\.ts$''']
+regexes = ['''^notification-routes-secret-0123456789$''']
+regexTarget = "secret"
+
+[[allowlists]]
 description = "Word Tiles lexicon keys (word list id and checksum prefix)"
 targetRules = ["generic-api-key"]
 condition = "AND"
