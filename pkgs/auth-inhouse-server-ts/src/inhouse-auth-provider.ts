@@ -12,6 +12,7 @@ import { createAuthServerAdapter } from './create-auth-server-adapter';
 import type { EmailLinkDelivery } from './email-link-delivery';
 import { readInhouseAuthConfig } from './inhouse-auth-config';
 import { reconcileIdpPostgres } from './reconcile-idp-postgres';
+import { createOauthProviders } from './registry';
 
 const AUTH_PATH_PREFIX = '/auth';
 
@@ -45,6 +46,7 @@ async function createInhouseAuthProvider(
     }),
     providers: config.providers,
     onUserChanged: env.onUserChanged,
+    onProviderTokenReleased: env.onProviderTokenReleased,
     ...(config.callbackOrigin === undefined
       ? {}
       : { callbackOrigin: config.callbackOrigin }),
@@ -55,6 +57,11 @@ async function createInhouseAuthProvider(
   });
   const hosted =
     env.apiPathPrefix === '' ? app : new Hono().route(env.apiPathPrefix, app);
+  const oauth = createOauthProviders({
+    config: config.providers,
+    http: env.http,
+    clock: env.clock,
+  });
   return {
     server: createAuthServerAdapter({
       getSql: env.getSql,
@@ -73,6 +80,9 @@ async function createInhouseAuthProvider(
       pathPrefix: AUTH_PATH_PREFIX,
       fetch: async (request) => await hosted.fetch(request),
     },
+    revokeProviderToken: async (released) =>
+      (await oauth.get(released.provider)?.revoke(released.refreshToken)) ??
+      'rejected',
   };
 }
 

@@ -1,3 +1,4 @@
+import type { ProviderTokenRevocation } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type {
   OauthProviderId,
   SignInMethodId,
@@ -39,8 +40,15 @@ export type OauthProviderAdapter = {
   readonly callbackMethod: 'GET' | 'POST';
   authorizationUrl(args: ProviderAuthorizeArgs): Promise<string>;
   exchange(args: ProviderExchangeArgs): Promise<ProviderIdentity>;
-  revoke(refreshToken: string): Promise<boolean>;
+  revoke(refreshToken: string): Promise<ProviderTokenRevocation>;
 };
+
+export function revocationOf(status: number): ProviderTokenRevocation {
+  if (status >= 200 && status < 300) return 'revoked';
+  return status >= 400 && status < 500 && status !== 429
+    ? 'rejected'
+    : 'unavailable';
+}
 
 export function claimFlag(value: unknown): boolean {
   return value === true || value === 'true';

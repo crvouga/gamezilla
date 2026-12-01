@@ -24,6 +24,7 @@ export type CreateAuthAppDeps = {
   readonly syntheticMonitor?: SyntheticMonitorConfig;
   readonly emailLinks?: EmailLinkDelivery;
   readonly onUserChanged?: AuthProviderEnv['onUserChanged'];
+  readonly onProviderTokenReleased?: AuthProviderEnv['onProviderTokenReleased'];
 };
 
 export type AuthAppCtx = {

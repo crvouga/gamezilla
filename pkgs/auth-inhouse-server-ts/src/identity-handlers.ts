@@ -65,6 +65,11 @@ async function unlinkIn(
     if (removed === null) return { removed, left: mine };
     if (mine.length <= 1) return 'last';
     await identities.remove(userId, provider);
+    if (removed.refreshToken !== null && isOauthProviderId(provider))
+      await ctx.deps.onProviderTokenReleased?.(
+        { provider, refreshToken: removed.refreshToken },
+        tx
+      );
     const users = new IdpRepository(
       tx,
       ctx.deps.clock,
@@ -91,15 +96,9 @@ export async function handleUnlink(
   if (result === 'last') {
     return c.json({ error: AUTH_ERROR.lastIdentity }, 409);
   }
-  const token = result.removed?.refreshToken ?? null;
-  const revoked =
-    token === null || !isOauthProviderId(provider)
-      ? false
-      : ((await ctx.oauth.get(provider)?.revoke(token)) ?? false);
   return c.json(
     {
       removed: result.removed !== null,
-      providerRevoked: revoked,
       identities: result.left.map(identityJson),
     },
     200
