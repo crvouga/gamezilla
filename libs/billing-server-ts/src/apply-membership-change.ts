@@ -34,6 +34,16 @@ export async function projectMembershipChange(args: {
   return applied;
 }
 
+export type Transact = <T>(work: (tx: SqlTx) => Promise<T>) => Promise<T>;
+
+export function transactWith(sql: SqlClient): Transact {
+  return (work) => sql.transaction(work);
+}
+
+export function transactWithin(tx: SqlTx): Transact {
+  return (work) => work(tx);
+}
+
 export async function applyMembershipChange(args: {
   readonly sql: SqlClient;
   readonly clock: Clock;
@@ -57,7 +67,7 @@ function sameReading(a: MembershipChange, b: MembershipChange): boolean {
 const MAX_PROJECTIONS = 3;
 
 export async function applyCurrentMembership(args: {
-  readonly sql: SqlClient;
+  readonly transact: Transact;
   readonly clock: Clock;
   readonly accountId: string;
   readonly change: MembershipChange;
@@ -68,7 +78,14 @@ export async function applyCurrentMembership(args: {
   for (let attempt = 0; attempt < MAX_PROJECTIONS; attempt++) {
     const written = change;
     applied =
-      (await applyMembershipChange({ ...args, change: written })) || applied;
+      (await args.transact((tx) =>
+        projectMembershipChange({
+          tx,
+          clock: args.clock,
+          accountId: args.accountId,
+          change: written,
+        })
+      )) || applied;
     const current = await args.read();
     if (
       current === null ||

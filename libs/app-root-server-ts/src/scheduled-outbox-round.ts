@@ -1,4 +1,5 @@
 import { runOutboxDrainRound } from '@pkgs/outbox-shared-ts/drain-round';
+import { ensureRecurringOutboxEvents } from '@pkgs/outbox-shared-ts/recurring';
 import { syncOutboxSubscriptions } from '@pkgs/outbox-shared-ts/subscriptions';
 import { reconcileConfirmedChanges } from './change-reconciliation';
 import {
@@ -19,6 +20,10 @@ export async function runScheduledOutboxRound(
     { ...args, registry },
     async ({ reconcileSinceMs }) => {
       await syncOutboxSubscriptions(args.db, { clock: args.clock, registry });
+      await ensureRecurringOutboxEvents(args.db, {
+        clock: args.clock,
+        registry,
+      });
       const processed = await drainAndNotifyOutbox({
         ...args,
         consumerRegistry: registry,

@@ -53,6 +53,7 @@ function stubProvider(): MembershipBilling {
     cancelMembership: outside,
     refundPayment: outside,
     readMembership: async () => null,
+    listLiveMemberships: async () => ({ memberships: [], cursor: null }),
     readPaidCheckout: async () => null,
     closeCheckouts: async () => null,
     readLiveMembership: async () => null,
