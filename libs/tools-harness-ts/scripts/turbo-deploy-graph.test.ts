@@ -130,6 +130,7 @@ const VERIFY_LEAVES = [
   '@libs/infra-server-ts#verify:repository-policy',
   '@libs/tools-harness-ts#ci:cache-hygiene',
   '@libs/tools-harness-ts#ci:package-names',
+  '@libs/tools-harness-ts#ci:technology-footprint',
   '@libs/tools-harness-ts#ci:goals',
   '@libs/tools-harness-ts#ci:specs',
   '@libs/tools-harness-ts#ci:conformance',

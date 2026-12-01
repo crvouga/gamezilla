@@ -29,6 +29,7 @@
     "ci:specs": "bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts @libs/tools-harness-ts#ci:specs",
     "ci:stats": "turbo run //#task:ci:stats --",
     "ci:syncpack": "bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts @libs/tools-harness-ts#ci:syncpack",
+    "ci:technology-footprint": "bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts @libs/tools-harness-ts#ci:technology-footprint",
     "ci:workspace-lifecycle": "bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts @libs/tools-harness-ts#ci:workspace-lifecycle",
     "cloc": "turbo run //#task:cloc --",
     "conformance": "turbo run //#task:conformance --",
@@ -175,7 +176,6 @@
     "ws": "^8.21.0"
   },
   "devDependencies": {
-    "@antithesishq/bombadil": "^0.7.9",
     "@biomejs/biome": "catalog:",
     "@lingui/cli": "catalog:",
     "@lingui/conf": "catalog:",
@@ -332,7 +332,6 @@
     "@huggingface/jinja": "^0.5.11"
   },
   "trustedDependencies": [
-    "ffmpeg-static",
-    "onnxruntime-node"
+    "ffmpeg-static"
   ]
 }

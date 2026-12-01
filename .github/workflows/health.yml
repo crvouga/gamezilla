@@ -253,7 +253,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 libs/tools-harness-ts/scripts/ci-duration.py
+        run: bun libs/tools-harness-ts/scripts/ci-duration.ts
 
       - name: Collect alert evidence
         if: ${{ !cancelled() }}

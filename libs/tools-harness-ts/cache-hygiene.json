@@ -261,6 +261,10 @@
       "patterns": 3,
       "reason": "repository gate: reads every package.json"
     },
+    "@libs/tools-harness-ts#ci:technology-footprint": {
+      "patterns": 6,
+      "reason": "repository gate: the source languages, manifests, workflows, infrastructure and dependency list of every package"
+    },
     "@libs/tools-harness-ts#test": {
       "patterns": 25,
       "reason": "its tests scan the whole workspace: manifests, sources and turbo.json files"
