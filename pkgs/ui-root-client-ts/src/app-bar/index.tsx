@@ -14,6 +14,7 @@ import {
   usePublishDockedPill,
 } from '../app-frame-chrome/index';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { Maximize2Icon } from '../icons';
 import { BreadcrumbPills } from '../screen-breadcrumb-trail/pills';
 import styles from './bar-surface.module.css';
@@ -107,7 +108,7 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
     >
       <span class={styles['appBarArt']}>
         <Art
-          size={ART_SIZE}
+          size={iconPixels(ART_SIZE)}
           color={props.item.active ? 'onPrimary' : 'textSecondary'}
         />
       </span>
@@ -256,7 +257,7 @@ function LiveSpacePillButton(props: LiveSpacePillProps): JSX.Element {
         </Show>
       </span>
       <span class={styles['pillExpand']} aria-hidden="true">
-        <Maximize2Icon size={20} color="currentColor" />
+        <Maximize2Icon size={iconPixels(20)} tone="inherit" />
       </span>
     </button>
   );

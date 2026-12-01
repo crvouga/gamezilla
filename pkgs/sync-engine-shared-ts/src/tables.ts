@@ -12,6 +12,7 @@ export const SYNC_ENGINE_OBSERVABILITY_EVENTS =
   'sync_engine_observability_events';
 export const SYNC_ENGINE_OPTIMISTIC_PEER_ROWS =
   'sync_engine_optimistic_peer_rows';
+export const SYNC_ENGINE_QUERY_SNAPSHOTS = 'sync_engine_query_snapshots';
 
 export const syncEngineMutationsApplied = defineTable({
   domain: 'sync_engine',
@@ -110,6 +111,29 @@ export const syncEngineScopeMeta = defineTable({
   uniqueIndexes: ['scope_hash'],
 });
 
+export const syncEngineQuerySnapshots = defineTable({
+  domain: 'sync_engine',
+  name: 'sync_engine_query_snapshots',
+  columns: {
+    scope_hash: 'text',
+    query_name: 'text',
+    kind: 'text',
+    state: 'text',
+    value: 'text',
+    hash: 'text',
+    checkpoint: 'text',
+    sources: 'text',
+    period: 'text',
+    bytes: 'integer',
+    retention: 'text',
+    validated_at: 'timestamp',
+    source_as_of: 'timestamp',
+    last_read_at: 'timestamp',
+  },
+  uniqueIndexes: ['scope_hash'],
+  indexes: ['kind', 'last_read_at'],
+});
+
 export const syncEnginePushApplied = defineTable({
   domain: 'sync_engine',
   name: 'sync_engine_push_applied',
@@ -141,6 +165,7 @@ export const syncEngineServerSchema = registerTables([
 export const syncEngineLocalSchema = registerTables([
   syncEngineMutations,
   syncEngineScopeMeta,
+  syncEngineQuerySnapshots,
   syncEnginePushApplied,
   syncEngineWriteRejections,
   syncEngineOptimisticPeerRows,

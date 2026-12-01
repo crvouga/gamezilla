@@ -121,19 +121,19 @@ export function ComboboxTrigger<T extends ComboboxValue>(
             {hasChips() ? t`Add…` : props.placeholder}
           </label>
         </Show>
-        <ChevronDownIcon size={20} color="icon" />
+        <ChevronDownIcon size="md" />
       </ComboboxParts.Trigger>
       <Show when={showClear()}>
         <div class="box pr-1">
           <IconButton
             label={t`Clear`}
-            size={32}
+            size="sm"
             tooltip="none"
             disabled={props.disabled}
             onClick={() => props.onClear?.()}
             dataSet={{ component: 'ComboboxClear' }}
           >
-            <XIcon size={16} color="textSecondary" />
+            <XIcon size="sm" tone="secondary" />
           </IconButton>
         </div>
       </Show>

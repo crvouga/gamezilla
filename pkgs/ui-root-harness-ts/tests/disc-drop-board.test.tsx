@@ -296,7 +296,7 @@ test('the landing preview reads against the board yet stays an outline', () => {
   const landing = boardRule('.cell[data-preview-disc="1"] .disc,');
   expect(landing).toContain('border: 4px dashed var(--disc-preview)');
   expect(landing).toMatch(
-    /box-shadow:\s*0 0 0 2px var\(--disc-hole\),\s*inset 0 0 0 2px var\(--ui-color-text-secondary\);/
+    /box-shadow:\s*0 0 0 var\(--ui-ring-edge\) var\(--disc-hole\),\s*inset 0 0 0 var\(--ui-ring-edge\) var\(--ui-color-text-secondary\);/
   );
   expect(landing).not.toMatch(/background/);
   expect(landing).not.toMatch(/opacity:|animation:/);

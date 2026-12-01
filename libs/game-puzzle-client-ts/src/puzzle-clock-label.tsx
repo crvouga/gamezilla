@@ -12,7 +12,7 @@ export function PuzzleClockLabel(props: {
   return (
     <Show when={props.elapsedMs !== null}>
       <StackHorizontal align="center" gap="xs" testId="chess-puzzle-clock">
-        <ClockIcon size={14} color="textSecondary" />
+        <ClockIcon size="sm" tone="secondary" />
         <P numeral>{formatPuzzleClock(props.elapsedMs ?? 0)}</P>
       </StackHorizontal>
     </Show>

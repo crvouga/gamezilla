@@ -60,13 +60,13 @@ function WatchedHeader(props: {
   const { t } = useLingui();
   const labels = useLiveLabels();
   return (
-    <Surface tone="surface" radius="card" border padding="lg" gap="md">
+    <Surface kind="panel" padding="lg" gap="md">
       <StackHorizontal gap="md" align="center">
         <DeviceAvatar
           avatarConfig={parseAvatarConfig(props.entry.avatarConfig)}
           seedFallback={props.entry.accountId}
           name={props.entry.username}
-          size={48}
+          size="lg"
         />
         <StackVertical gap="xs" grow shrink>
           <H2 size="subtitle">

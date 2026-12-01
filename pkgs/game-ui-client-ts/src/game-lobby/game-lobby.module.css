@@ -37,7 +37,7 @@
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-md);
   background: var(--ui-color-surface-muted);
-  background-image: var(--ui-finish-well);
+  background-image: var(--ui-finish-slot);
   box-shadow: var(--ui-elev-inset);
 }
 .fact {

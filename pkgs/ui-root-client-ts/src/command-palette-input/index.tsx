@@ -53,7 +53,7 @@ export function CommandPaletteInput(
       autocomplete="off"
       autocapitalize="none"
       spellcheck="false"
-      startAdornment={<SearchIcon size={18} color="textSecondary" />}
+      startAdornment={<SearchIcon size="md" tone="secondary" />}
       dataSet={{ component: 'CommandPaletteInput', ...props.dataSet }}
     />
   );

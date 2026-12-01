@@ -7,6 +7,7 @@ import {
 } from '@libs/app-root-client-ts/start-browser-application';
 import {
   createWallOfflineHttp,
+  refreshStartupModulesOnWall,
   wallCreateId,
   watchStartupStallOnWall,
 } from '@libs/app-root-client-ts/wall-client-env';
@@ -22,10 +23,14 @@ const startupHttp = createWallOfflineHttp(offline, {
   fetch: (input, init) => globalThis.fetch(input, init),
 });
 
+function reloadWithCurrentModules(): void {
+  void refreshStartupModulesOnWall(document).then(() => location.reload());
+}
+
 function startApplication(): Promise<void> {
   return startBrowserApplication({
     load: () => import('./main'),
-    recoverOnce: import.meta.env.DEV,
+    refreshAssets: () => refreshStartupModulesOnWall(document),
     recoveryAttempted: () =>
       sessionStorage.getItem(STARTUP_RECOVERY_KEY) === 'attempted',
     markRecoveryAttempted: () =>
@@ -36,7 +41,7 @@ function startApplication(): Promise<void> {
     showFailure: (error) =>
       showBrowserStartupFailure({
         document,
-        reload: () => location.reload(),
+        reload: reloadWithCurrentModules,
         development: import.meta.env.DEV,
         reference: startupFailureReference(
           import.meta.env.VITE_COMMIT_HASH ?? '',
@@ -49,7 +54,7 @@ function startApplication(): Promise<void> {
 
 watchStartupStallOnWall({
   document,
-  reload: () => location.reload(),
+  reload: reloadWithCurrentModules,
   autoReloadAttempted: () =>
     sessionStorage.getItem(STARTUP_STALL_RELOAD_KEY) === 'attempted',
   markAutoReloadAttempted: () =>

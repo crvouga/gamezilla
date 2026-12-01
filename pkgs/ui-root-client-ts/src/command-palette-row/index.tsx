@@ -7,6 +7,7 @@ import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo, Show } from 'solid-js';
 import { CommandPaletteKbd } from '../command-palette-kbd/index';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { HighlightedText } from '../highlighted-text/index';
 import { Spinner } from '../spinner/index';
 import type { RegisteredCommand } from '../types';
@@ -31,7 +32,7 @@ function RowIcon(props: { icon: IconComponent | undefined }): JSX.Element {
   const Icon = dynamic(() => props.icon);
   return (
     <Show when={props.icon} fallback={<div class="box w-5" />}>
-      <Icon size={18} color="icon" />
+      <Icon size={iconPixels(18)} color="icon" />
     </Show>
   );
 }

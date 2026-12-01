@@ -18,7 +18,7 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { CrashCopyButton, type CrashCopyPhase } from './crash-copy-button';
 
-const BUTTON_ICON_SIZE = 16;
+const BUTTON_ICON_SIZE = 'sm';
 
 export type CrashScreenViewProps = {
   readonly recovery: 'retry' | 'reload';
@@ -43,7 +43,7 @@ function CrashDetails(props: { readonly message: string }): JSX.Element {
     <StackVertical width="full" gap="lg">
       <Divider />
       <Collapsible title={t`Error details`}>
-        <Surface tone="muted" radius="card" padding="lg" gap="md">
+        <Surface kind="well" padding="lg" gap="md">
           <ScrollView
             maxHeight="sm"
             flushEdge={false}

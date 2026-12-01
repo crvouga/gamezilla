@@ -19,7 +19,7 @@ import { avatarStyle } from './avatar-style';
 import { buildThumbnailEnumOptions, humanizeOptionKey } from './option-helpers';
 import { ProfileDiceBearAvatar } from './public-profile-dicebear-avatar';
 
-const PREVIEW_SIZE = 32;
+const PREVIEW_SIZE = 'sm';
 const RANDOM = '__random__' as const;
 
 export function BackgroundColorPicker(props: {

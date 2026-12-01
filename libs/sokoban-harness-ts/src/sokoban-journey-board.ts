@@ -39,12 +39,16 @@ export async function observeSokobanJourneyCounts(
   moves: number,
   pushes: number
 ): Promise<void> {
-  await device.ui
-    .get('sokoban-count-moves')
-    .expect.text(`Moves ${moves}`, device);
-  await device.ui
-    .get('sokoban-count-pushes')
-    .expect.text(`Pushes ${pushes}`, device);
+  await device.ui.get('sokoban-board').expect.visible(device);
+  const counts = device.ui.get('sokoban-counts');
+  const shown = {
+    moves: await counts.attribute('data-moves'),
+    pushes: await counts.attribute('data-pushes'),
+  };
+  if (shown.moves !== String(moves) || shown.pushes !== String(pushes))
+    throw new Error(
+      `Expected ${moves} moves and ${pushes} pushes, the puzzle kept ${shown.moves} and ${shown.pushes}`
+    );
 }
 
 async function solve(device: ContentJourneyDevice): Promise<void> {

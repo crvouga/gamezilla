@@ -10,6 +10,7 @@ import { Avatar as SdkAvatar } from '@ui-sdk/solid/avatar';
 import { createMemo, Show } from 'solid-js';
 import { AvatarFace } from '../avatar-face/index';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { UserIcon } from '../icons';
 import { useThemeTokens } from '../theme-context/index';
 import {
@@ -32,12 +33,21 @@ export const AVATAR_SIZES = {
   md: 40,
   lg: 56,
   xl: 96,
+  '2xl': 160,
 } as const;
 
 export type AvatarSizeName = keyof typeof AVATAR_SIZES;
 
+declare const avatarPixelBrand: unique symbol;
+
+export type AvatarPixels = number & { readonly [avatarPixelBrand]: true };
+
+export function avatarPixels(value: number): AvatarPixels {
+  return value as AvatarPixels;
+}
+
 export function avatarSizePx(
-  size: number | AvatarSizeName | undefined
+  size: AvatarPixels | AvatarSizeName | undefined
 ): number {
   if (size === undefined) return AVATAR_SIZES.md;
   return typeof size === 'number' ? size : AVATAR_SIZES[size];
@@ -99,7 +109,7 @@ export type AvatarProps = {
    */
   accentRing?: boolean | undefined;
   /** Diameter: pixels or a named step. Defaults to `md` (40). */
-  size?: number | AvatarSizeName | undefined;
+  size?: AvatarPixels | AvatarSizeName | undefined;
   /**
    * The ring around the face: the hairline, or an initials face's 3:1 tone
    * ring. Defaults to `true`.
@@ -224,7 +234,10 @@ function GuestMark(props: { size: number }): JSX.Element {
       data-avatar-mark="guest"
       style={{ width: cssPx(diameter()), height: cssPx(diameter()) }}
     >
-      <UserIcon size={Math.round(diameter() * 0.7)} color="textSecondary" />
+      <UserIcon
+        size={iconPixels(Math.round(diameter() * 0.7))}
+        tone="secondary"
+      />
     </span>
   );
 }

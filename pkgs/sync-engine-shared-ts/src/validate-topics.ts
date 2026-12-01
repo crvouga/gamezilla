@@ -1,7 +1,7 @@
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { assertValidTopic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { QueryChannelsCtx } from './push-payload';
-import type { QueryDef } from './queries-types';
+import type { QueryContract } from './queries-types';
 
 const SENTINEL_CHANNELS_CTX: QueryChannelsCtx = {
   actorId: 'actor_x',
@@ -18,7 +18,7 @@ function assertTopics(label: string, topics: readonly Topic[]): void {
   }
 }
 
-export function validateQueryChannels(q: QueryDef<unknown>): void {
+export function validateQueryChannels(q: QueryContract): void {
   if (q.entryChannel === undefined || q.entryChannel === false) return;
   const entryChannel = q.entryChannel;
   const params = (q.sampleParams ?? {}) as never;

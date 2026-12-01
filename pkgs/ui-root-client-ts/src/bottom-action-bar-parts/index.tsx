@@ -8,7 +8,7 @@ import type {
 } from '../bottom-action-bar-types';
 import { Button } from '../button/index';
 
-const ICON_SIZE = 24;
+const ICON_SIZE = 'lg';
 const ICON_STROKE_WIDTH = 2.75;
 
 /** Tab-style control: icon above short label, no filled chip. */

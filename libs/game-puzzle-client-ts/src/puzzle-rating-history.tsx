@@ -25,13 +25,7 @@ function HistoryPoint(props: {
   readonly index: number;
 }): JSX.Element {
   return (
-    <Surface
-      tone="muted"
-      radius="sm"
-      align="center"
-      paddingX="sm"
-      paddingY="xs"
-    >
+    <Surface kind="well" align="center" paddingX="sm" paddingY="xs">
       <P
         variant="label"
         numeral

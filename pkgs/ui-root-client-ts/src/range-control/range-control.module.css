@@ -94,13 +94,13 @@
     height: var(--ui-space-2);
     border-radius: var(--ui-radius-full);
     background: var(--ui-finish-slot) var(--ui-color-outline);
-    box-shadow: var(--ui-elev-slot);
+    box-shadow: var(--ui-elev-inset);
   }
   .horizontal::-moz-range-track {
     height: var(--ui-space-2);
     border-radius: var(--ui-radius-full);
     background: var(--ui-finish-slot) var(--ui-color-outline);
-    box-shadow: var(--ui-elev-slot);
+    box-shadow: var(--ui-elev-inset);
   }
   .horizontal::-webkit-slider-thumb {
     appearance: none;

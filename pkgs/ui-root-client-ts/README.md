@@ -77,9 +77,99 @@ rings, icons and seat colors) and keeps the seat colors apart in lightness.
 | Space | the 4px grid only: `none xs sm md lg xl 2xl 3xl` = 0 4 8 12 16 24 32 48; phone gutter 16 |
 | Radius | 10 (`sm`) wells and board insets, 12 (`control`) keys and fields, 16 (`card`, `sheet`) cards, panels and dialogs, 999 (`full`) pills, badges, switches, avatars |
 | Control height | 32 / 44 / 52; every control keeps a 44px hit area |
-| Depth | Composite elevations: `--ui-elev-card`, `--ui-elev-button` / `-button-pressed` (the lip reads `--ui-lip`, set per key; an element setting it carries `data-face` or `data-lip`), `--ui-elev-inset`, `-piece`, `-lifted`, `-bevel`, `-slot`, `-overlay`; `--ui-drop-piece` / `-lifted` for drawn silhouettes |
+| Depth | Composite elevations: `--ui-elev-card`, `--ui-elev-button` / `-button-pressed` (the lip reads `--ui-lip`, set per key; an element setting it carries `data-face` or `data-lip`), `--ui-elev-inset`, `-piece`, `-bevel`, `-bar`, `-overlay`; `--ui-drop-piece` / `-lifted` for drawn silhouettes |
+| Ring | `--ui-ring-hairline` 1, `edge` 2, `focus` 3, `band` 4: the only widths of an outline drawn as a `box-shadow` layer |
+| Feedback | `--ui-motion-lift` (hover, a key rises 1px), `-press` (a key sinks 3px), `-raise` (a tile or card rises 4px), `-nudge` (a pill presses to 97%): the only transforms a surface takes under a pointer |
 | Motion | `fast` 120ms feedback, `normal` 250ms state, `slow` 320ms surfaces; keys, switch knobs, selected segments and settling pieces overshoot on `spring` `cubic-bezier(.34, 1.56, .64, 1)`; a surface leaving reverses its entrance on the exit curve; `celebrate` 900ms only for a game event; transform and opacity only; off under reduced motion |
 | Breakpoints | sm 640, md 768, lg 1024, xl 1280 |
+
+### The physical model
+
+One world, one light. Everything is molded stylized plastic and felt on a
+table lit from the upper left: lit edges sit on the upper left of what they
+light, cast shadows fall down and to the right, a recess holds its shadow
+under its upper lip and a bevel gathers shade on its lower right. The
+reference is the Fluent Emoji 3D artwork: soft, glossy, playful, never
+photographic. A surface is exactly one of these roles, and
+[`shadows.ts`](../ui-root-shared-ts/src/shadows.ts) is the only
+place that says which finish and elevation belong to which role.
+
+| Role | Finish | Elevation | It is |
+| --- | --- | --- | --- |
+| `base` | `canvas` | none | the table every surface rests on |
+| `raised` | `surface`, `bar-accent` | `card`, `bar` | panels, cards, lists and bars standing proud of the table |
+| `recessed` | `slot` | `inset` | fields, tracks, counters and sockets pressed into the plastic |
+| `interactive` | `raised`, `action-*` | `button` | a key on its lip; it lifts a hair under a pointer |
+| `pressed` | as `interactive`, or `slot` | `button-pressed` | a key pushed onto its lip, or a choice that stays down |
+| `floating` | `raised`, `surface`, `bar-accent` | `overlay`, `bar` | sheets, menus, toasts and floating bars on a deep cast |
+| `piece` | `piece`, `avatar`, `gloss`, `raised`, `action-*` | `piece`, `card` | counters, knobs, avatars, solid tags, key caps and board frames |
+
+Board materials (`--ui-finish-<game>-*`) belong to the board that owns them
+and may sit on any elevation; `bevel` is the block elevation for game
+pieces. A flat fill is only a tinted wash printed on a surface (a subtle tag,
+a status tint), never a rounded plate. Lettering never sits under the
+`piece` crown gloss: text-bearing fills use the `action-*` or `raised`
+finishes, which `palette-contrast.test.ts` holds to AA.
+
+Flattening or restyling the world is an edit to the finish and elevation
+recipes in `design-tokens.json` and `document-palette.ts`; no screen and no
+component changes. `design-materials.ts` (run by every UI package's `lint`)
+rejects what would break the model: a finish on the wrong role's elevation, a
+rounded plate with no finish or elevation, a ring at a literal width, scripted
+`box-shadow` / `filter` / `background`, `text-shadow` and `backdrop-filter`.
+`surface-roles.test.ts` holds the lighting (nothing is cast toward the light;
+lit edges face it; the farther a surface stands from the table the longer its
+cast) and fails on a finish or elevation that no role owns. The
+**Foundations/ThemeTokens** story draws one sample of every role.
+
+### Swapping the aesthetic
+
+The look is a theme: a set of custom properties, and only those, decide it.
+The contract is `materialVariables()` in `document-palette.ts`: every
+`--ui-finish-*`, `--ui-elev-*`, `--ui-drop-*`, the physical feedback of a
+pressed or hovered surface (`--ui-motion-lift`, `-press`, `-raise`, `-nudge`)
+and the lighting a drawing takes (`--ui-lighting-crown`, `-shade`). Stylesheets
+read them and never write a shadow, gradient or lift of their own; a drawn
+gradient is an `SvgFinish`, which departs from its tone by the lighting.
+
+A screen says what a thing is: `Surface kind="canvas | panel | well | frame |
+mark"`, `Pressable shape="control | card | chip | round"`, `Pane card`, and
+`kind="canvas | panel | well"` on a `Toolbar`, `Pane` or `ScrollView`. It
+never says a radius, border or fill (`design-composition.ts` rejects `radius`,
+`border` and a fill `tone` on `Surface`, `Toolbar`, `Pane`, `ScrollView` and
+`VirtualList` in product packages, and a product
+package owns no image, font or stylesheet beyond viewport layout).
+
+`theme-substitution.test.tsx` proves it with a test-only flat theme that
+answers the same contract with `none` (a recessed field keeps a hairline edge).
+Over every stylesheet of the design system and each game board, with the flat
+variables resolved, no surface casts a shadow, no finish paints a gradient and
+nothing moves under a pointer; and every fixture of the design system renders
+the same structure under both themes, so no component branches on the
+aesthetic. `flat-theme.ts` and `css-resolution.ts` are the whole mechanism; a
+real second theme is another map of the same names.
+
+Sizes are named steps, never pixels. An icon is `size="xs | sm | md | lg | xl |
+2xl | 3xl"` with a `tone` and `bold`; an `Avatar` is `xs | sm | md | lg | xl |
+2xl`; a `StatusDot` is `xs | sm | md | lg`; an `IconButton` is `xs | sm | md |
+lg`; a `Skeleton` is a `size` on the avatar scale or a `height` of `caption |
+text | label | title | control | row | media`; an `OverflowMenuButton` is `width="sm
+| md | lg"`. The types refuse a number, and `iconPixels` / `avatarPixels` /
+`iconButtonPixels` / `statusDotPixels` / `skeletonPixels` exist for the design
+system's own computed sizes (a product package may not import them). Outside the
+design system, `design-boundary.test.ts` refuses a raw color, font face or
+shadow in any package; each standalone surface (the fatal-error overlay,
+operator reports, brand marks) is a named entry with its reason.
+
+The same proof runs in a real browser over every story: `verifyStoryScenario`
+applies the flat contract to the page (`tests/storybook/flat-theme-check.ts`,
+values from `flat-values.ts`, shared with the DOM test) and fails a story in
+which anything still casts a shadow or drops one.
+
+The chess board's colors are palette tokens too: `defaultBoardTheme()` holds
+`var(--ui-color-*)` references, so a palette override repaints it. The
+`theme` option its spec defines stays a caller's choice of colors, like a
+player's color, and only that choice is literal.
 
 ### Illustrations and controls
 
@@ -157,9 +247,11 @@ preserve its interactive target when changing the size of its glyph.
    panel. Recess typed values and tracks into it. Mold a lower wall on a
    filled key and compress it when pressed. A movable counter catches light
    along its crown, a socket holds shadow along its upper lip. In a component
-   stylesheet pair a `--ui-finish-*` with its `--ui-elev-*` recipe.
-   Piece, slot and action finishes layer over the underlying seat or intent
-   color. Overlay depth separates a sheet from the table.
+   stylesheet pair a `--ui-finish-*` with the `--ui-elev-*` of the same role
+   (see [the physical model](#the-physical-model)) and draw an outline as a
+   `0 0 0 var(--ui-ring-*)` layer. Piece, slot and action finishes layer over
+   the underlying seat or intent color. Overlay depth separates a sheet from
+   the table.
 7. **One bar at a time.** The shell has three states, and only one bar
    shows in each. **A, the app:** wide layouts float the `AppBar`
    (`AppFrame` `header`) at the top of the column: logo, the destinations
@@ -389,6 +481,12 @@ The rules are enforced, so the easy path is the right one:
   fails every UI package that writes an arbitrary value (`w-[37px]`), a raw
   color (TS, TSX or CSS), a step off the 4px grid (`gap-1.5`) or `dark:`.
   Component packages also may not pick type or shadows.
+- The physical model is linted the same way (`libs/tools-harness-ts/scripts/design-materials.ts`):
+  a finish paired with another role's elevation, a rounded surface plate with
+  no finish or elevation, a ring at a literal width, scripted paint, and
+  `text-shadow` / `backdrop-filter` in the design system fail `lint`; board
+  packages keep their own materials and gradients only where the narrow
+  `DRAWN_GRADIENTS` list in `design-vocabulary.ts` names the drawing rule.
 - Product packages (`libs/*-client`, the apps, the feedback and harness
   consoles) may not write a DOM element or a `class` / `classList` / `style`
   attribute at all (`design-composition.ts`): a screen is a composition of

@@ -133,7 +133,6 @@ function faceColors(
   finish:
     | 'action-primary'
     | 'action-amber'
-    | 'action-secondary'
     | 'action-danger'
     | 'action-success'
     | 'slot'
@@ -170,7 +169,7 @@ describe('palette contrast', () => {
     for (const [label, finish, substrate] of [
       ['onPrimary', 'action-primary', 'tintActive'],
       ['onAmber', 'action-amber', 'amber'],
-      ['text', 'action-secondary', 'surfaceElevated'],
+      ['text', 'raised', 'surfaceElevated'],
       ['onDestructive', 'action-danger', 'destructiveActive'],
       ['onSuccess', 'action-success', 'success'],
     ] as const) {
@@ -180,6 +179,28 @@ describe('palette contrast', () => {
         expect(
           contrastRatio(ink, face),
           `${label} on ${substrate}`
+        ).toBeGreaterThanOrEqual(TEXT);
+      }
+    }
+  });
+
+  test('a solid tag keeps its label readable on the finish it is molded in', () => {
+    for (const [label, finish, substrate] of [
+      ['onPrimary', 'action-primary', 'tintActive'],
+      ['onSuccess', 'action-success', 'success'],
+      ['onDestructive', 'action-danger', 'destructiveActive'],
+      ['onDestructive', 'action-danger', 'destructive'],
+      ['onWarning', 'action-amber', 'warning'],
+      ['onAmber', 'action-amber', 'reward'],
+      ['onInfo', 'piece', 'info'],
+      ['background', 'piece', 'text'],
+    ] as const) {
+      const ink = parseColor(COLOR_PALETTE[label]);
+      if (!ink) throw new Error(`Invalid label: ${label}`);
+      for (const face of faceColors(finish, substrate)) {
+        expect(
+          contrastRatio(ink, face),
+          `${label} on ${finish} over ${substrate}`
         ).toBeGreaterThanOrEqual(TEXT);
       }
     }

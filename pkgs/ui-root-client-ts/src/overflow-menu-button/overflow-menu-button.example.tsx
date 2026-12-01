@@ -65,7 +65,7 @@ export default function OverflowMenuButtonExample(): JSX.Element {
           actions={DEMO_ACTIONS}
           header={{ title: 'More' }}
           aria-label="More actions (compact)"
-          size={32}
+          size="sm"
         />
         <OverflowMenuButton
           actions={DEMO_ACTIONS}

@@ -71,7 +71,7 @@ function SelectSearch(props: {
       aria-controls={props.listboxId}
       autocorrect="off"
       autocapitalize="none"
-      startAdornment={<SearchIcon size={18} />}
+      startAdornment={<SearchIcon size="md" />}
       dataSet={{ component: 'SelectSearch' }}
     />
   );

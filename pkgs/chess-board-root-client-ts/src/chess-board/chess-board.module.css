@@ -39,7 +39,7 @@
   border-radius: var(--ui-radius-sm);
   box-shadow:
     var(--ui-elev-inset),
-    0 0 0 2px var(--chess-border),
+    0 0 0 var(--ui-ring-edge) var(--chess-border),
     var(--ui-elev-card);
   will-change: transform;
 }
@@ -158,7 +158,7 @@
 
 .wash[data-kind="last-move"] {
   background-color: var(--chess-last-move);
-  box-shadow: inset 0 0 0 var(--ui-space-xs) var(--chess-border);
+  box-shadow: inset 0 0 0 var(--ui-ring-band) var(--chess-border);
 }
 
 .wash[data-kind="premove"] {
@@ -193,13 +193,21 @@
   );
 }
 
+.highlightFill {
+  background-color: var(--cell-highlight);
+}
+
+.highlightRing {
+  box-shadow: inset 0 0 0 var(--ui-ring-band) var(--cell-highlight);
+}
+
 .highlight {
   box-sizing: border-box;
 }
 
 .hover {
   z-index: 1;
-  box-shadow: inset 0 0 0 4px var(--chess-hover);
+  box-shadow: inset 0 0 0 var(--ui-ring-band) var(--chess-hover);
   visibility: hidden;
 }
 
@@ -259,7 +267,7 @@
   outline: 3px solid var(--ui-color-focus-ring);
   outline-offset: -3px;
   border-radius: var(--ui-radius-none);
-  box-shadow: inset 0 0 0 5px var(--chess-focus-band);
+  box-shadow: inset 0 0 0 var(--ui-ring-band) var(--chess-focus-band);
 }
 
 .root[data-grab*="w"] .piece[data-piece^="w"],
@@ -405,7 +413,8 @@
     padding: var(--ui-space-2) var(--ui-space-3);
     border: 1px solid var(--ui-color-border);
     border-radius: var(--ui-radius-sm);
-    background: var(--ui-color-surface);
+    background: var(--ui-finish-surface);
+    box-shadow: var(--ui-elev-card);
   }
 }
 

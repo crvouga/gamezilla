@@ -3,6 +3,12 @@ import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { QueryRetryNotice } from '@pkgs/sync-engine-shared-ts/define-query';
 import type { Mutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type {
+  ObservableQuery,
+  QueryParams,
+  QueryValue,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
+import type { QueryWatch } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
+import type {
   MutationFeedback,
   MutationFeedbackScope,
   MutationStatus,
@@ -27,6 +33,10 @@ export type SyncEngine = {
   watch<T extends Record<string, unknown>>(
     query: Sql<T>
   ): WatchSubscription<readonly T[]>;
+  openQuery<D extends ObservableQuery>(
+    def: D,
+    params: QueryParams<D>
+  ): QueryWatch<QueryValue<D>>;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   clearLocalData(options?: {

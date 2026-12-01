@@ -5,6 +5,7 @@ import { iconSize } from '@pkgs/ui-root-shared-ts/sizes';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';
 import {
   CircleAlertIcon,
@@ -29,7 +30,7 @@ export type NoticeProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const DISMISS_SIZE = 32;
+const DISMISS_SIZE = 'sm';
 
 function NoticeDismiss(props: { readonly onDismiss: () => void }): JSX.Element {
   const { t } = useLingui();
@@ -43,7 +44,7 @@ function NoticeDismiss(props: { readonly onDismiss: () => void }): JSX.Element {
         size={DISMISS_SIZE}
         dataSet={{ component: 'NoticeDismiss' }}
       >
-        <XIcon size={iconSize.sm} color="icon" />
+        <XIcon size="sm" />
       </IconButton>
     </div>
   );
@@ -121,7 +122,7 @@ export function Notice(props: NoticeProps): JSX.Element {
       })}
     >
       <div class="box h-5 shrink-0 justify-center">
-        <ToneIcon size={iconSize.sm} color={tone().iconColor} />
+        <ToneIcon size={iconPixels(iconSize.sm)} color={tone().iconColor} />
       </div>
       <div
         class={[

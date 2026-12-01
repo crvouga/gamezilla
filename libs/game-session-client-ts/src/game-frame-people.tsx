@@ -1,4 +1,5 @@
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -36,7 +37,7 @@ export function FramePersonName(props: {
 export function FramePersonAvatar(props: {
   readonly person: string;
   readonly plainName: string;
-  readonly size: number;
+  readonly size: AvatarSizeName;
   readonly people?: FramePeople | undefined;
 }): JSX.Element {
   const person = createMemo(() => props.person);
@@ -93,7 +94,7 @@ export function FrameHolderName(props: {
 export function FrameHolderAvatar(props: {
   readonly holder: FrameHolder;
   readonly plainName: string;
-  readonly size: number;
+  readonly size: AvatarSizeName;
   readonly setup?: boolean | undefined;
   readonly people?: FramePeople | undefined;
 }): JSX.Element {

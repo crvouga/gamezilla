@@ -24,7 +24,7 @@ import {
 
 const DEFAULT_SIZE = 28;
 const DEFAULT_SIBLING_COUNT = 1;
-const ICON_SIZE = 14;
+const ICON_SIZE = 'sm';
 const HIT_TARGET = 44;
 
 export type PaginationControlsProps = {
@@ -46,14 +46,12 @@ const HIT_STYLE: JSX.CSSProperties = {
   'min-height': `${HIT_TARGET}px`,
   'align-items': 'center',
   'justify-content': 'center',
-  'border-radius': '9999px',
 };
 
 function circleStyle(size: number, active: boolean): JSX.CSSProperties {
   return {
     width: `${size}px`,
     height: `${size}px`,
-    'border-radius': '9999px',
     'align-items': 'center',
     'justify-content': 'center',
     'background-color': active ? colorVar('tintSubtle') : colorVar('surface'),
@@ -72,15 +70,15 @@ function NavButton(props: {
     <props.step
       render={(attrs) => <button {...attrs} disabled={props.disabled} />}
       class={[
-        'clickable clickableTint',
+        'clickable clickableTint rounded-full',
         { 'opacity-disabled cursor-not-allowed': props.disabled },
       ]}
       style={HIT_STYLE}
       aria-label={props.label}
       title={props.label}
     >
-      <div class="box" style={circleStyle(props.size, false)}>
-        <NavIcon size={ICON_SIZE} color="icon" />
+      <div class="box rounded-full" style={circleStyle(props.size, false)}>
+        <NavIcon size={ICON_SIZE} />
       </div>
     </props.step>
   );
@@ -102,7 +100,7 @@ function PageSlot(props: {
       when={props.item.type === 'page' ? props.item : undefined}
       fallback={
         <div
-          class="box"
+          class="box rounded-full"
           style={{
             ...HIT_STYLE,
             width: `${props.size}px`,
@@ -122,13 +120,16 @@ function PageSlot(props: {
             page={page().pageIndex + 1}
             render={(attrs) => <button {...attrs} disabled={props.disabled} />}
             class={[
-              'clickable clickableTint',
+              'clickable clickableTint rounded-full',
               { 'opacity-disabled cursor-not-allowed': props.disabled },
             ]}
             style={HIT_STYLE}
             aria-label={pageLabel(page().pageIndex)}
           >
-            <div class="box" style={circleStyle(props.size, active())}>
+            <div
+              class="box rounded-full"
+              style={circleStyle(props.size, active())}
+            >
               <p
                 class="text textFootnote"
                 style={{

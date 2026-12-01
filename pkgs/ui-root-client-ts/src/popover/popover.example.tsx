@@ -30,7 +30,7 @@ function Trigger(props: {
       {...props.trigger}
       paddingX="md"
       minHeight="control"
-      radius="control"
+      shape="control"
       justify="center"
     >
       <Text variant="label">{props.label}</Text>

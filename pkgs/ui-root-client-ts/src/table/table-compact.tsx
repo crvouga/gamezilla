@@ -109,11 +109,8 @@ function CompactSort<R>(props: {
               label={descending() ? t`Sort ascending` : t`Sort descending`}
               onClick={() => props.onSort(nextSort(sort(), sort().key))}
             >
-              <Show
-                when={descending()}
-                fallback={<ChevronUpIcon size={20} color="icon" />}
-              >
-                <ChevronDownIcon size={20} color="icon" />
+              <Show when={descending()} fallback={<ChevronUpIcon size="md" />}>
+                <ChevronDownIcon size="md" />
               </Show>
             </IconButton>
           )}

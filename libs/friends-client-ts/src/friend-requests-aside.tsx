@@ -11,7 +11,7 @@ import { createMemo, For, Show } from 'solid-js';
 import { FriendProfileAvatar } from './friend-profile-avatar';
 import { useFriendRequests } from './use-friend-requests';
 
-const FACE_SIZE = 32;
+const FACE_SIZE = 'sm';
 export const REQUESTS_SHOWN = 4;
 
 /** One person who asked to be friends; the row opens their profile. */

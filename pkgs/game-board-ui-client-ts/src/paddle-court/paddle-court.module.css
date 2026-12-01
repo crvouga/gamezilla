@@ -87,7 +87,7 @@
   inset: 0;
   border-radius: inherit;
   background: var(--ui-finish-slot);
-  box-shadow: var(--ui-elev-slot), var(--ui-elev-bevel);
+  box-shadow: var(--ui-elev-inset), var(--ui-elev-bevel);
   pointer-events: none;
   will-change: transform;
 }

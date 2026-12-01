@@ -52,6 +52,7 @@ function provider(
       return paid;
     },
     closeCheckouts: async () => null,
+    readLiveMembership: async () => null,
     readPayments: async () => [],
   };
 }

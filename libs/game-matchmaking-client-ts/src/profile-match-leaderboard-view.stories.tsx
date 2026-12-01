@@ -11,7 +11,11 @@ const meta = {
   args: {
     myId: 'mika',
     name: (person) => person,
-    state: { kind: 'ready', entries: [], games: [] },
+    state: {
+      kind: 'ready',
+      notice: null,
+      values: { entries: [], games: [] },
+    },
     onRetry: fn(),
   },
 } satisfies Meta<typeof ProfileMatchLeaderboardView>;
@@ -19,9 +23,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {};
-export const Loading: Story = { args: { state: { kind: 'loading' } } };
+export const Downloading: Story = {
+  args: { state: { kind: 'not_downloaded', sync: 'downloading' } },
+};
 export const Failed: Story = {
-  args: { state: { kind: 'failed' } },
+  args: { state: { kind: 'not_downloaded', sync: 'failed' } },
   play: async ({ canvasElement, args }) => {
     const section = within(canvasElement).getByTestId(
       'profile-match-leaderboard'
@@ -34,13 +40,16 @@ export const TiedLeaders: Story = {
   args: {
     state: {
       kind: 'ready',
-      games: [],
-      entries: [
-        { person: 'juniper', rank: 1, wins: 4, games: 10 },
-        { person: 'mika', rank: 1, wins: 4, games: 15 },
-        { person: 'sasha', rank: 3, wins: 2, games: 5 },
-        { person: 'avery', rank: 4, wins: 0, games: 3 },
-      ],
+      notice: null,
+      values: {
+        games: [],
+        entries: [
+          { person: 'juniper', rank: 1, wins: 4, games: 10 },
+          { person: 'mika', rank: 1, wins: 4, games: 15 },
+          { person: 'sasha', rank: 3, wins: 2, games: 5 },
+          { person: 'avery', rank: 4, wins: 0, games: 3 },
+        ],
+      },
     },
   },
   play: async ({ canvasElement }) => {

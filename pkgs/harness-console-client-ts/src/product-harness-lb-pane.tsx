@@ -46,7 +46,7 @@ function BackendRow(props: {
       leading={
         <StatusDot
           status={props.reachable ? 'online' : 'offline'}
-          size={8}
+          size="sm"
           label={props.reachable ? 'reachable' : 'unreachable'}
         />
       }

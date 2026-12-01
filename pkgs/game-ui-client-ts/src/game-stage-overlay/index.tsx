@@ -78,7 +78,7 @@ function ResultDetails(props: {
             data-testid="game-result-overlay-details"
           >
             <span>{label()}</span>
-            <ChevronDownIcon size={16} color="textSecondary" />
+            <ChevronDownIcon size="sm" tone="secondary" />
           </SdkButton>
         )}
       </Show>
@@ -285,7 +285,7 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
             data-testid="game-result-overlay-dismiss"
           >
             <span class={styles['dismissWords']}>{props.dismissLabel}</span>
-            <XIcon size={16} color="textSecondary" />
+            <XIcon size="sm" tone="secondary" />
           </SdkButton>
         }
       />

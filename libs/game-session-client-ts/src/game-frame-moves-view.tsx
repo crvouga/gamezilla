@@ -44,7 +44,7 @@ type Props = FramePlaceProps;
 
 type RecordProps = Props & { readonly record: FrameRecord };
 
-const STEP_SIZE = 44;
+const STEP_SIZE = 'lg';
 const STEP_PLATE = 'border';
 
 const LISTED_MOVES = 40;

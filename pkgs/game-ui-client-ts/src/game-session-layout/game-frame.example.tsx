@@ -115,7 +115,7 @@ function OverPhase(): JSX.Element {
           id: seat.id,
           place: index + 1,
           name: index === 1 ? 'You' : seat.name,
-          avatar: exampleAvatar(seat, 32),
+          avatar: exampleAvatar(seat, 'sm'),
           score: seat.score,
           you: index === 1,
         }))}

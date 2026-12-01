@@ -26,7 +26,7 @@ export function HarnessConsoleApp(props: {
         ? { store: props.ports.notebookStore }
         : {})}
     >
-      <Surface tone="background" grow>
+      <Surface kind="canvas" grow>
         <ProductHarnessScreen
           shell={props.shell}
           state={session.state}

@@ -17,7 +17,7 @@ export function SqlSchemaDrawer(props: {
   readonly onInsertColumn: (column: string) => void;
 }): JSX.Element {
   return (
-    <Toolbar edge="top" tone="surface" aria-label="Schema">
+    <Toolbar edge="top" kind="panel" aria-label="Schema">
       <StackVertical grow>
         <Collapsible title="Schema" defaultOpen={false}>
           <ScrollView maxHeight="sm" gap="sm" paddingEnd="sm">
@@ -70,7 +70,7 @@ function TableBlock(props: {
         direction="horizontal"
         align="center"
         gap="sm"
-        radius="sm"
+        shape="chip"
         aria-label={`Insert query for ${props.name}`}
         onPress={() => props.onInsertTable(props.name)}
       >
@@ -83,7 +83,7 @@ function TableBlock(props: {
         <For each={props.columns()}>
           {(col) => (
             <Pressable
-              radius="sm"
+              shape="chip"
               self="start"
               aria-label={`Insert column ${col}`}
               onPress={() => props.onInsertColumn(col)}

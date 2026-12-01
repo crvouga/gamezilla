@@ -195,8 +195,8 @@
   border-radius: 50%;
   background: var(--ui-finish-connect-four-hole);
   box-shadow:
-    var(--ui-elev-slot),
-    inset 0 0 0 var(--ui-space-hairline) var(--ui-color-text-secondary);
+    var(--ui-elev-inset),
+    inset 0 0 0 var(--ui-ring-hairline) var(--ui-color-text-secondary);
   overflow: visible;
   container-type: inline-size;
 }
@@ -215,7 +215,7 @@
   position: relative;
   background-image: var(--ui-finish-connect-four-disc);
   box-shadow:
-    inset 0 0 0 var(--ui-space-hairline) var(--ui-color-text-secondary),
+    inset 0 0 0 var(--ui-ring-hairline) var(--ui-color-text-secondary),
     var(--ui-elev-piece);
 }
 .cell[data-disc="1"] .disc {
@@ -231,8 +231,8 @@
   box-sizing: border-box;
   border: 4px dashed var(--disc-preview);
   box-shadow:
-    0 0 0 2px var(--disc-hole),
-    inset 0 0 0 2px var(--ui-color-text-secondary);
+    0 0 0 var(--ui-ring-edge) var(--disc-hole),
+    inset 0 0 0 var(--ui-ring-edge) var(--ui-color-text-secondary);
 }
 .cell[data-preview-disc="1"] {
   --disc-preview: var(--ui-color-destructive);
@@ -251,8 +251,8 @@
 }
 .cell[data-last="true"]:not([data-winning="true"]) .disc {
   box-shadow:
-    inset 0 0 0 2px var(--ui-color-text-secondary),
-    0 0 0 3px var(--ui-color-tint);
+    inset 0 0 0 var(--ui-ring-edge) var(--ui-color-text-secondary),
+    0 0 0 var(--ui-ring-focus) var(--ui-color-tint);
 }
 .cell[data-arrived][data-last="true"] .disc {
   animation: disc-drop var(--ui-duration-slow) linear;
@@ -299,7 +299,7 @@
   position: absolute;
   inset: 16%;
   border-radius: inherit;
-  box-shadow: var(--ui-elev-slot);
+  box-shadow: var(--ui-elev-inset);
 }
 
 .board [data-winning="true"] {
@@ -363,7 +363,8 @@
   min-height: var(--ui-space-6);
   padding-inline: var(--ui-space-3);
   color: var(--ui-color-text);
-  background: var(--ui-color-background);
+  background: var(--ui-finish-raised) var(--ui-color-surface-elevated);
+  box-shadow: var(--ui-elev-button);
   border: var(--ui-space-hairline) solid var(--ui-color-outline);
   border-radius: var(--ui-radius-full);
   cursor: pointer;

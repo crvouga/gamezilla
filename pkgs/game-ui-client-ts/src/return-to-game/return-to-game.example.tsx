@@ -18,7 +18,7 @@ export default function ReturnToGameExample(): JSX.Element {
       </ExampleSection>
       <ExampleSection title="Docked: a long name wraps, the command stays">
         <ReturnToGame
-          leading={<Avatar size={48} initials="AM" />}
+          leading={<Avatar size="lg" initials="AM" />}
           title="Word Tiles with Alexandria-Montgomery"
           turn="Your move"
           caption="Score 0 – 10 · Last move: AERIE h8 10"

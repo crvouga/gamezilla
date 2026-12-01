@@ -32,8 +32,11 @@ export function ContentThumbnail(props: {
       <Show
         when={board()}
         fallback={
-          <Show when={props.kind === 'pack'} fallback={<PuzzleArt size={96} />}>
-            <BooksArt size={96} />
+          <Show
+            when={props.kind === 'pack'}
+            fallback={<PuzzleArt size="3xl" />}
+          >
+            <BooksArt size="3xl" />
           </Show>
         }
       >

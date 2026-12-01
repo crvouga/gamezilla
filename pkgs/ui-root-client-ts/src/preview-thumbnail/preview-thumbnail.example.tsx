@@ -4,7 +4,7 @@ import { SquareStackIcon } from '../icons';
 import { PreviewThumbnail } from './index';
 
 function Board(): JSX.Element {
-  return <SquareStackIcon size={64} color="icon" />;
+  return <SquareStackIcon size="2xl" />;
 }
 
 export default function PreviewThumbnailExample(): JSX.Element {
@@ -21,7 +21,7 @@ export default function PreviewThumbnailExample(): JSX.Element {
           <Board />
         </PreviewThumbnail>
         <PreviewThumbnail stacked>
-          <SquareStackIcon size={96} color="icon" />
+          <SquareStackIcon size="2xl" />
         </PreviewThumbnail>
       </div>
     </ExampleRoot>

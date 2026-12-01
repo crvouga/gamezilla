@@ -1,23 +1,29 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import sql from '@pkgs/sql-root-shared-ts/sql';
+import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { applyHardLimit } from '@pkgs/sync-engine-shared-ts/apply-hard-limit';
 import { hashQueryTables } from '@pkgs/sync-engine-shared-ts/canonical';
-import { classify } from '@pkgs/sync-engine-shared-ts/classify';
 import type {
   QueryDef,
   QueryRegistry,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
-import { DEFAULT_QUERY_LIMIT } from '@pkgs/sync-engine-shared-ts/queries-types';
+import {
+  DEFAULT_QUERY_LIMIT,
+  isResultQuery,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
-import type { QueryResponse, QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
+import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
+import { enforceEntitySql } from './enforce-query-sql';
+import { runResultQuery } from './run-result-query';
 
 export type RunQueryInput = {
   readonly name: string;
   readonly params: unknown;
   readonly lastHash?: string | undefined;
   readonly checkpoint?: string | undefined;
+  readonly version?: number | undefined;
+  readonly period?: string | undefined;
 };
 
 export type RunQueryAuth = {
@@ -30,8 +36,10 @@ export type RunQueryAuth = {
 };
 
 export type RunQueryDeps = {
-  readonly db: Pick<SqlClient, 'query'>;
+  readonly db: Pick<SqlClient, 'query'> &
+    Partial<Pick<SqlClient, 'transaction' | 'run'>>;
   readonly registry: QueryRegistry;
+  readonly runners?: ResultRunnerRegistry;
   readonly auth: RunQueryAuth;
   readonly nextCheckpoint: () => string;
   readonly strictQueryLimits?: boolean;
@@ -57,29 +65,6 @@ export class QueryLimitExceeded extends Error {
   }
 }
 
-function enforceReadSql(query: Sql<unknown>, limit: number): Sql<QueryRow> {
-  const classified = classify(query);
-  if (classified.kind !== 'read') {
-    return query as Sql<QueryRow>;
-  }
-  if (classified.hasDeletedAtPredicate) {
-    assert.fail(
-      'defineQuery.run must not filter on deleted_at (tombstones must sync)'
-    );
-  }
-  let next: Sql<QueryRow> = query as Sql<QueryRow>;
-  if (!classified.hasDeletedAtColumn && !classified.selectsStar) {
-    next = sql<QueryRow>`SELECT *, deleted_at FROM (${query}) AS _sync_q`;
-  }
-  if (classified.hasLimit) {
-    assert.fail(
-      'defineQuery.run must not include inline LIMIT; use the query limit field'
-    );
-  }
-  next = sql<QueryRow>`${next} LIMIT ${limit + 1}`;
-  return next;
-}
-
 export async function runQuery(
   deps: RunQueryDeps,
   input: RunQueryInput
@@ -87,6 +72,11 @@ export async function runQuery(
   const def = deps.registry[input.name];
   if (def === undefined) {
     return { status: 'denied' };
+  }
+  if (isResultQuery(def)) {
+    const runner = deps.runners?.[def.name];
+    assert.defined(runner, `Result query ${def.name}: no server runner`);
+    return runResultQuery(deps, runner, input);
   }
   return runDefinedQuery(deps, def, input);
 }
@@ -120,7 +110,7 @@ async function runDefinedQuery(
   const runCtx = {
     db: {
       query: async (query: Sql<unknown>) => {
-        const enforced = enforceReadSql(query, limit);
+        const enforced = enforceEntitySql(query, limit);
         return deps.db.query(enforced as Sql<Record<string, unknown>>);
       },
     },

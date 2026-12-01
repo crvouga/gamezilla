@@ -3,6 +3,7 @@ import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { MutationUploadResult } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
 import type { QueryRequest } from '@pkgs/sync-engine-client-ts/subscription-runtime';
+import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { publishPushMessages } from '@pkgs/sync-engine-server-ts/notify-channels';
 import { prepareMutationPush } from '@pkgs/sync-engine-server-ts/prepare-mutation-push';
 import { processMutationsBatch } from '@pkgs/sync-engine-server-ts/process-mutations-batch';
@@ -31,6 +32,7 @@ export type HarnessServerHandlerCtx = {
   readonly resolveAuth: (clientId: string) => HarnessServerAuth;
   readonly mutations: MutationRegistry;
   readonly queries: QueryRegistry;
+  readonly runners?: ResultRunnerRegistry;
   readonly getAuth: () => HarnessServerAuth;
   readonly setAuth: (auth: HarnessServerAuth) => void;
   readonly nextCheckpoint: () => string;
@@ -125,6 +127,7 @@ export function createHandleQuery(
       {
         db: ctx.db,
         registry: ctx.queries,
+        ...(ctx.runners === undefined ? {} : { runners: ctx.runners }),
         auth: {
           ...auth,
           now,
@@ -141,6 +144,8 @@ export function createHandleQuery(
         ...(request.checkpoint !== undefined
           ? { checkpoint: request.checkpoint }
           : {}),
+        ...(request.version !== undefined ? { version: request.version } : {}),
+        ...(request.period !== undefined ? { period: request.period } : {}),
       }
     );
 }

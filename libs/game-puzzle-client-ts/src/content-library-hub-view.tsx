@@ -218,7 +218,7 @@ function CreateRow(props: { view: View; kind: ContentKind }): JSX.Element {
       }
       hideChevron
       trailing={
-        <Show when={mine()} fallback={<PlusIcon size={20} color="icon" />}>
+        <Show when={mine()} fallback={<PlusIcon size="md" />}>
           <Spinner size="sm" label={t`Creating…`} />
         </Show>
       }

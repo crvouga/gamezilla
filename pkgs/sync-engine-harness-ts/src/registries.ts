@@ -49,6 +49,7 @@ import {
   notesOwnedQuery,
   ownProfileQuery,
 } from './queries';
+import { exampleResultQueries, folderNotes } from './result-queries';
 
 export const exampleMutationRegistry = mutationRegistry([
   setFolder,
@@ -94,4 +95,6 @@ export const exampleQueryRegistry = queryRegistry([
   ownProfileQuery,
   spaceMembershipQuery,
   openSpaceSessionsQuery,
+  folderNotes,
+  ...exampleResultQueries,
 ]);

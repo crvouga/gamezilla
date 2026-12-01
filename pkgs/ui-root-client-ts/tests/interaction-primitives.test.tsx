@@ -39,7 +39,7 @@ describe('Pressable', () => {
         align="center"
         gap="sm"
         paddingX="lg"
-        radius="control"
+        shape="control"
         minHeight="row"
         grow
       />

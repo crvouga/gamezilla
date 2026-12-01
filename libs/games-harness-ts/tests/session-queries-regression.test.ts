@@ -19,7 +19,7 @@ test('the composed session queries remain available to a second signed-in player
             'content-type': 'application/json',
             authorization: `Bearer ${token}`,
             'x-anon-id': device!,
-            'x-sync-protocol': '3',
+            'x-sync-protocol': '4',
           },
           body: JSON.stringify({ queries: [{ name, params: {} }] }),
         });

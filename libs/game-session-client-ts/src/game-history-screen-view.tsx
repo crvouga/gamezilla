@@ -241,7 +241,7 @@ function RecordRow(props: {
             >
               {(outcome) => <OutcomeBadge outcome={outcome()} />}
             </Show>
-            <ChevronRightIcon size={20} color="icon" />
+            <ChevronRightIcon size="md" />
           </StackHorizontal>
         ),
         dataSet: { testid: 'game-history-record' },
@@ -300,9 +300,9 @@ function HistoryRecords(
           <P variant="caption" tone="secondary" role="status">
             <Trans>Loading games…</Trans>
           </P>
-          <Skeleton shape="rect" width="100%" height={64} />
-          <Skeleton shape="rect" width="100%" height={64} />
-          <Skeleton shape="rect" width="100%" height={64} />
+          <Skeleton shape="rect" width="100%" height="row" />
+          <Skeleton shape="rect" width="100%" height="row" />
+          <Skeleton shape="rect" width="100%" height="row" />
         </StackVertical>
       </Match>
       <Match when={props.records.length === 0}>
@@ -343,7 +343,7 @@ function HistoryStatistics(props: GameHistoryScreenViewProps): JSX.Element {
     </Show>
   );
   return (
-    <Surface tone="surface" radius="card" border padding="md" gap="xs">
+    <Surface kind="panel" padding="md" gap="xs">
       <P variant="caption" tone="secondary">
         <Trans>All games</Trans>
       </P>

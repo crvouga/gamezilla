@@ -8,7 +8,8 @@
   padding: var(--ui-space-2);
   border: 1px solid var(--ui-color-outline);
   border-radius: var(--ui-radius-control);
-  background: var(--ui-color-surface);
+  background: var(--ui-finish-slot) var(--ui-color-surface-muted);
+  box-shadow: var(--ui-elev-inset);
   transition: border-color var(--ui-duration-fast) var(--ui-easing-standard);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -33,7 +34,8 @@
   flex-shrink: 0;
   padding: var(--ui-space-2) var(--ui-space-3);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface-muted);
+  background: var(--ui-finish-raised) var(--ui-color-surface-elevated);
+  box-shadow: var(--ui-elev-piece);
   color: var(--ui-color-text);
   font-size: var(--ui-font-size-sm);
   font-weight: var(--ui-font-weight-semibold);

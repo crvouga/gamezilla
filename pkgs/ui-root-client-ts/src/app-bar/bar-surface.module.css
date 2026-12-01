@@ -106,7 +106,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .appBarItem[aria-current="page"]:active {
-    transform: scale(0.97);
+    transform: var(--ui-motion-nudge);
   }
 }
 
@@ -186,11 +186,11 @@
 @media (prefers-reduced-motion: no-preference) {
   @media (hover: hover) and (pointer: fine) {
     .livePill:hover {
-      transform: translateY(calc(var(--ui-space-hairline) * -1));
+      transform: var(--ui-motion-lift);
     }
   }
   .livePill:active {
-    transform: scale(0.98);
+    transform: var(--ui-motion-nudge);
   }
 }
 

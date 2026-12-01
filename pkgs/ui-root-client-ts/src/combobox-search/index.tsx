@@ -47,7 +47,7 @@ export function ComboboxSearch(props: ComboboxSearchProps): JSX.Element {
         aria-autocomplete="list"
         autocorrect="off"
         autocapitalize="none"
-        startAdornment={<SearchIcon size={18} />}
+        startAdornment={<SearchIcon size="md" />}
         onKeyDown={(ev) => props.onKeyDown(ev)}
         dataSet={{ component: 'ComboboxSearch', ...props.dataSet }}
       />

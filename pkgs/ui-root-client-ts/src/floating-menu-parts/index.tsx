@@ -9,7 +9,7 @@ import type {
 } from '../floating-menu-content';
 import type { TextVariant } from '../text/index';
 
-const ROW_ICON_SIZE = 20;
+const ROW_ICON_SIZE = 'md';
 
 function isTexty(node: JSX.Element): node is string | number {
   return typeof node === 'string' || typeof node === 'number';

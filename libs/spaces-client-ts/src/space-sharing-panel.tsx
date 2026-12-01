@@ -86,7 +86,7 @@ function SpaceShareUserRow(props: {
       paddingY="sm"
       minHeight="row"
     >
-      <SpacePersonAvatar person={props.person} size={40} />
+      <SpacePersonAvatar person={props.person} size="md" />
       <StackVertical grow shrink>
         <Show
           when={props.you === true}

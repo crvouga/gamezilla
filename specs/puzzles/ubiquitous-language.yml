@@ -9,6 +9,8 @@ terms:
     from: profile
   - term: free account
     from: billing
+  - term: solve
+    from: chess
   - term: Plus member
     from: billing
   - term: game

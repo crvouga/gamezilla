@@ -1,11 +1,14 @@
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Toolbar as SdkToolbar } from '@ui-sdk/solid/toolbar';
-import { flexContainerClass, spaced, surfaceClass } from '../layout-classes';
+import {
+  flexContainerClass,
+  type RegionKind,
+  regionClass,
+  spaced,
+} from '../layout-classes';
 import type { Justify } from '../layout-props';
 import { spacingClass } from '../space-classes';
-
-export type ToolbarTone = 'surface' | 'muted' | 'background';
 
 export type ToolbarEdge = 'bottom' | 'top' | 'none';
 
@@ -13,8 +16,8 @@ export type ToolbarDensity = 'compact' | 'regular';
 
 export type ToolbarProps = {
   children?: JSX.Element | undefined;
-  /** Default `muted`. */
-  tone?: ToolbarTone | undefined;
+  /** The bar sits as a `well` (default), a `panel` or on the `canvas`. */
+  kind?: RegionKind | undefined;
   /** Default `bottom`. */
   edge?: ToolbarEdge | undefined;
   /** Default `compact`. */
@@ -48,7 +51,7 @@ function toolbarClass(bar: ToolbarProps): string {
       justify: bar.justify,
       wrap: bar.wrap,
     }),
-    surfaceClass(bar.tone ?? 'muted'),
+    regionClass(bar.kind ?? 'well', undefined),
     EDGE[bar.edge ?? 'bottom'],
     DENSITY[bar.density ?? 'compact'],
   ]);

@@ -33,7 +33,7 @@ export function StatusIconSlot(props: StatusIconSlotProps): JSX.Element {
     >
       <Show when={props.shown}>
         <span role="status" title={props.label} data-testid={props.testId}>
-          <props.icon size={20} color="icon" />
+          <props.icon size="md" />
           <span class="sr-only">{props.label}</span>
         </span>
       </Show>

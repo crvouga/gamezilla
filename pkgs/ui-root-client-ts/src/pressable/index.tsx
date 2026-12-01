@@ -1,5 +1,4 @@
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import type { RadiusToken } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { Show } from 'solid-js';
@@ -8,10 +7,11 @@ import { bindDataSet } from '../data-set-binding';
 import type { ElementTargetProps } from '../element-targets';
 import { bindElementTargets } from '../element-targets';
 import {
+  type CornerShape,
   directionClass,
   flexContainerClass,
   flexItemClass,
-  radiusClass,
+  shapeClass,
   spaced,
 } from '../layout-classes';
 import type { Align, Direction, FlexItemProps, Justify } from '../layout-props';
@@ -53,8 +53,8 @@ export type PressableProps = SpacingProps &
     direction?: Direction | undefined;
     align?: Align | undefined;
     justify?: Justify | undefined;
-    /** Corner radius; the focus ring and the tint follow it. */
-    radius?: RadiusToken | undefined;
+    /** What kind of thing is pressed; its corners, focus ring and tint follow it. */
+    shape?: PressableShape | undefined;
     /** `false` removes the region from the tab order. Default `true`. */
     tabStop?: boolean | undefined;
     /** Focus entered (`true`) or left (`false`) the region. */
@@ -70,6 +70,8 @@ export type PressableProps = SpacingProps &
     'aria-haspopup'?: PressablePopup | undefined;
   };
 
+export type PressableShape = CornerShape;
+
 function pressableClass(region: PressableProps): string {
   const disabled = region.disabled === true;
   return spaced([
@@ -79,7 +81,7 @@ function pressableClass(region: PressableProps): string {
     flexContainerClass(region),
     flexItemClass(region),
     spacingClass(region),
-    radiusClass(region.radius),
+    shapeClass(region.shape),
     disabled
       ? region.readableWhenDisabled === true
         ? 'cursor-default'

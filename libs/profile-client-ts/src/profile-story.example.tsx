@@ -1,4 +1,5 @@
 import { createDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { FriendsArt, SearchArt } from '@pkgs/ui-root-client-ts/illustration';
@@ -56,7 +57,7 @@ function storyFriend(name: string): {
 function StoryFace(props: {
   readonly id: string;
   readonly name: string;
-  readonly size: number;
+  readonly size: AvatarSizeName;
 }): JSX.Element {
   return (
     <DeviceAvatar
@@ -74,10 +75,10 @@ export function StoryFriendsStats(props: {
   return (
     <MenuRow
       value={
-        <AvatarGroup size={28} maxVisible={4} ringColor="surface">
+        <AvatarGroup size="sm" maxVisible={4} ringColor="surface">
           <For each={STORY_FRIENDS.slice(0, props.count)}>
             {(friend) => (
-              <StoryFace id={friend.id} name={friend.name} size={28} />
+              <StoryFace id={friend.id} name={friend.name} size="sm" />
             )}
           </For>
         </AvatarGroup>
@@ -143,10 +144,10 @@ export function StoryFriendsPlaying(): JSX.Element {
             title={room.title}
             caption={
               <StackHorizontal align="center" gap="xs">
-                <AvatarGroup size={20} maxVisible={3} ringColor="surface">
+                <AvatarGroup size="xs" maxVisible={3} ringColor="surface">
                   <For each={room.people}>
                     {(friend) => (
-                      <StoryFace id={friend.id} name={friend.name} size={20} />
+                      <StoryFace id={friend.id} name={friend.name} size="xs" />
                     )}
                   </For>
                 </AvatarGroup>

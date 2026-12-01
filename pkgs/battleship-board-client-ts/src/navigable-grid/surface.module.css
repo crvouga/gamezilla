@@ -25,7 +25,8 @@
   inset-block-start: 0;
   inset-inline-start: 0;
   border-radius: var(--ui-radius-full);
-  background: var(--ui-color-surface);
+  background: var(--ui-finish-surface);
+  box-shadow: var(--ui-elev-card);
 }
 .viewport[data-scale="1"] {
   overflow: visible;

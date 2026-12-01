@@ -67,7 +67,7 @@ export function FilePicker(props: FilePickerProps): JSX.Element {
           {props.chooseLabel}
         </span>
         <span class={styles['name']}>
-          <FileIcon size={16} color="secondary" />
+          <FileIcon size="sm" tone="secondary" />
           <span
             class={styles['nameText']}
             {...(props.fileName === null

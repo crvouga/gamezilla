@@ -29,7 +29,8 @@ async function browsePage(
     gameId: 'pile',
     ...cursor,
   });
-  if (page.status !== 'ok') throw new Error('The Browse page was not served');
+  if (page.status !== 'ok' || !('tables' in page))
+    throw new Error('The Browse page was not served');
   return (page.tables['puzzle_content_publications'] ?? []).map((row) => ({
     id: String(row['id']),
     published_at: String(row['published_at']),

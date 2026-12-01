@@ -48,6 +48,7 @@ function stubProvider(read: () => Promise<CallbackResult>): MembershipBilling {
     readMembership: async () => null,
     readPaidCheckout: async () => null,
     closeCheckouts: async () => null,
+    readLiveMembership: async () => null,
     readPayments: async () => [],
     readCallback: read,
   };

@@ -412,7 +412,7 @@
     font: inherit;
     color: var(--ui-color-text);
     caret-color: var(--ui-color-text);
-    background: var(--ui-finish-well) var(--ui-color-surface-muted);
+    background: var(--ui-finish-slot) var(--ui-color-surface-muted);
     box-shadow: var(--ui-elev-inset);
     border: 1px solid var(--ui-color-outline);
     border-radius: var(--ui-radius-control);

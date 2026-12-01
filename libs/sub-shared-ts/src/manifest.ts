@@ -1,6 +1,6 @@
 import type { TableDef } from '@pkgs/db-schema-root-shared-ts/define-table';
 import type { Mutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import type { QueryDef } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type { QueryContract } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMapEntry } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type { RegisteredGame } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
@@ -27,7 +27,7 @@ export type SubManifest<
   readonly tables: Tables;
   readonly topicMap: TopicMapFor<TableNamesOf<Tables>>;
   readonly readsForeign?: readonly string[];
-  readonly queries: readonly QueryDef<unknown>[];
+  readonly queries: readonly QueryContract[];
   readonly turnGames?: readonly RegisteredGame[];
   readonly puzzleContents?: readonly {
     readonly id: string;

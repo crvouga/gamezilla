@@ -15,6 +15,10 @@ import {
 } from '@pkgs/ui-root-shared-ts/document-palette';
 import { duration, easing } from '@pkgs/ui-root-shared-ts/motion';
 import { radiusRole, spaceSize } from '@pkgs/ui-root-shared-ts/scale';
+import {
+  SURFACE_ROLES,
+  type SurfaceRoleName,
+} from '@pkgs/ui-root-shared-ts/shadows';
 import { textStyles } from '@pkgs/ui-root-shared-ts/typography';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, For, onCleanup } from 'solid-js';
@@ -62,6 +66,13 @@ export default function ThemeTokensExample(): JSX.Element {
           </Section>
         )}
       </For>
+      <Section title="Surface roles (the physical model)">
+        <For each={Object.entries(SURFACE_ROLES)}>
+          {([name, role]) => (
+            <RoleSample name={name as SurfaceRoleName} role={role} />
+          )}
+        </For>
+      </Section>
       <Section title="Finishes (--ui-finish-*)">
         <For each={FINISHES}>
           {(name) => (
@@ -103,6 +114,33 @@ function ColorSwatch(props: { name: ColorTokenName }): JSX.Element {
         <p class="text textCaption line-clamp-1">{props.name}</p>
         <p class="text textFootnote line-clamp-1">{colorValue(props.name)}</p>
       </div>
+    </div>
+  );
+}
+
+function RoleSample(props: {
+  name: SurfaceRoleName;
+  role: (typeof SURFACE_ROLES)[SurfaceRoleName];
+}): JSX.Element {
+  const finish = () => props.role.finishes[0];
+  const elevation = () => props.role.elevations[0];
+  return (
+    <div
+      class="box w-40 gap-2 items-center"
+      data-token={`surface-role-${props.name}`}
+    >
+      <div
+        class="box w-24 h-16 rounded-card"
+        style={{
+          background: `var(--ui-finish-${finish()}) var(--ui-color-surface)`,
+          'box-shadow':
+            elevation() === undefined
+              ? 'none'
+              : `var(--ui-elev-${elevation()})`,
+        }}
+      />
+      <p class="text textFootnote line-clamp-1">{props.name}</p>
+      <p class="text textFootnote">{props.role.summary}</p>
     </div>
   );
 }

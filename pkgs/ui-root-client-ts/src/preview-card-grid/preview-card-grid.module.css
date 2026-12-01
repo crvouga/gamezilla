@@ -95,7 +95,7 @@
     border: 1px solid var(--ui-color-border);
     border-radius: var(--ui-radius-card);
     background: var(--ui-color-surface);
-    background-image: var(--ui-finish-surface);
+    background-image: var(--ui-finish-raised);
     box-shadow: var(--ui-elev-button);
   }
   .card:active {

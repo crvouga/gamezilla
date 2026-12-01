@@ -18,7 +18,7 @@ export default function MoveStripExample(): JSX.Element {
         >
           <For each={MOVES}>
             {(move) => (
-              <Pressable radius="sm" paddingX="sm">
+              <Pressable shape="chip" paddingX="sm">
                 <Code variant="label">{move}</Code>
               </Pressable>
             )}

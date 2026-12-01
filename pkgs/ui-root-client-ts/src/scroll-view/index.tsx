@@ -51,7 +51,7 @@ function measureClass(
  * `ScrollView` -- overflow-auto scroller with a flex content container.
  *
  * The scroller takes the layout item props (`grow`, `self`, `width`,
- * `height`, `maxWidth`, `minHeight`), a `maxHeight` cap and a surface `tone`;
+ * `height`, `maxWidth`, `minHeight`), a `maxHeight` cap and a surface `kind`;
  * the content takes the spacing props (`gap`, `padding*`), `align` and
  * `fill`, and a screen `measure` (on the leading edge, or centered with
  * `measureAlign="center"`). Inside a padded shell the scroller bleeds under

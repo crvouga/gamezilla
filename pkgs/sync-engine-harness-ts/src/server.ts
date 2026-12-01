@@ -1,6 +1,7 @@
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
+import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
 import { pruneMutationArtifacts } from '@pkgs/sync-engine-server-ts/prune-mutation-artifacts';
 import type { MonotonicCheckpoint } from '@pkgs/sync-engine-shared-ts/commit-checkpoint';
@@ -41,6 +42,7 @@ export type OpenHarnessServerArgs = {
   readonly resolveAuth: (clientId: string) => HarnessServerAuth;
   readonly mutationRegistry: MutationRegistry;
   readonly queryRegistry: QueryRegistry;
+  readonly queryRunners?: ResultRunnerRegistry;
   readonly localSchema: LocalDomainSchema;
   readonly rowImageFanout?: boolean;
   readonly faults?: EdgeFaultController;
@@ -59,6 +61,7 @@ function buildHandlerCtx(args: {
   readonly resolveAuth: (clientId: string) => HarnessServerAuth;
   readonly mutations: MutationRegistry;
   readonly queries: QueryRegistry;
+  readonly runners?: ResultRunnerRegistry;
   readonly getAuth: () => HarnessServerAuth;
   readonly setAuth: (auth: HarnessServerAuth) => void;
   readonly nextCheckpoint: () => string;
@@ -75,6 +78,7 @@ function buildHandlerCtx(args: {
     resolveAuth: args.resolveAuth,
     mutations: args.mutations,
     queries: args.queries,
+    ...(args.runners === undefined ? {} : { runners: args.runners }),
     getAuth: args.getAuth,
     setAuth: args.setAuth,
     nextCheckpoint: args.nextCheckpoint,
@@ -140,6 +144,7 @@ export async function openHarnessServer(
     resolveAuth: args.resolveAuth,
     mutations,
     queries,
+    ...(args.queryRunners === undefined ? {} : { runners: args.queryRunners }),
     getAuth: () => stickyAuth,
     setAuth: (auth) => {
       stickyAuth = auth;

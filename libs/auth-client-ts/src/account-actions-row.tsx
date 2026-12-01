@@ -6,8 +6,8 @@ import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 
-const BUTTON_ICON_SIZE = 16;
-const ROW_ICON_SIZE = 20;
+const BUTTON_ICON_SIZE = 'sm';
+const ROW_ICON_SIZE = 'md';
 
 /** A guest's way into an account: the account screen's one button. */
 export function AccountSignInAction(props: {
@@ -39,7 +39,7 @@ export function SignOutRow(props: {
     <MenuRow
       title={t`Sign out`}
       caption={t`This device only`}
-      leading={<LogOutIcon size={ROW_ICON_SIZE} color="icon" />}
+      leading={<LogOutIcon size={ROW_ICON_SIZE} />}
       onClick={() => props.onOpen()}
       hideChevron
       dataSet={{ testid: Handles.accountSignOut }}

@@ -1,16 +1,13 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentId, dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import type {
-  RadiusToken,
-  SurfaceTone,
-} from '@pkgs/ui-root-shared-ts/token-names';
+import type { RadiusToken } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';
-import { radiusClass, spaced, surfaceClass } from '../layout-classes';
-
-export type PaneTone = Extract<
-  SurfaceTone,
-  'background' | 'surface' | 'muted' | 'transparent'
->;
+import {
+  type RegionKind,
+  radiusClass,
+  regionClass,
+  spaced,
+} from '../layout-classes';
 
 export type PaneProps = {
   children?: JSX.Element | undefined;
@@ -27,10 +24,12 @@ export type PaneProps = {
   focused?: boolean | undefined;
   /** A pointer went down inside the pane. */
   onActivate?: (() => void) | undefined;
-  /** Fill. Default `transparent`. */
-  tone?: PaneTone | undefined;
-  /** Corner radius, for a pane that floats in a list (a notebook cell). */
+  /** What the pane is: the `canvas` it sits on, a `panel` or a `well`. Default transparent. */
+  kind?: RegionKind | undefined;
+  /** Corner radius. Design-system internals only; a floating cell is a `card`. */
   radius?: RadiusToken | undefined;
+  /** A pane that floats in a list as its own card (a notebook cell). */
+  card?: boolean | undefined;
   /** Keep the pane mounted but out of the layout and the reading order. */
   hidden?: boolean | undefined;
   id?: string | undefined;
@@ -43,7 +42,9 @@ export type PaneProps = {
 
 function borderClass(pane: PaneProps): string | undefined {
   if (pane.focused === true) return 'border border-tint';
-  return pane.border === true ? 'border border-border' : undefined;
+  return pane.border === true || pane.card === true
+    ? 'border border-border'
+    : undefined;
 }
 
 function paneClass(pane: PaneProps): string {
@@ -51,8 +52,9 @@ function paneClass(pane: PaneProps): string {
     'box',
     pane.clip === false ? undefined : 'overflow-hidden',
     pane.grow === false ? undefined : 'flex-1',
-    surfaceClass(pane.tone ?? 'transparent'),
-    radiusClass(pane.radius),
+    regionClass(pane.card === true ? 'panel' : pane.kind, undefined) ??
+      'bg-transparent',
+    radiusClass(pane.card === true ? 'control' : pane.radius),
     borderClass(pane),
     pane.hidden === true ? 'hidden' : undefined,
   ]);

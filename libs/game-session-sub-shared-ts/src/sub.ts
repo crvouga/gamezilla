@@ -2,6 +2,7 @@ import { MULTIPLAYER_MUTATIONS } from '@libs/game-matchmaking-shared-ts/multipla
 import { multiplayerSessionQuery } from '@libs/game-matchmaking-shared-ts/multiplayer-session-query';
 import { multiplayerSpaceQuery } from '@libs/game-matchmaking-shared-ts/multiplayer-space-query';
 import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
+import { PROFILE_MATCH_QUERIES } from '@libs/game-matchmaking-shared-ts/profile-match-queries';
 import { MULTIPLAYER_TOPIC_MAP } from '@libs/game-matchmaking-shared-ts/topic-map';
 import { defineSub } from '@libs/sub-shared-ts/manifest';
 import type { RegisteredGame } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -24,6 +25,7 @@ export function createGameSessionSub(games: readonly RegisteredGame[]) {
       multiplayerSessionQuery,
       multiplayerSpaceQuery,
       gameSessionSeatsQuery,
+      ...PROFILE_MATCH_QUERIES,
     ],
     sessionQueries: ['chessMultiplayerSession', gameSessionSeatsQuery.name],
     mutations: async () => [

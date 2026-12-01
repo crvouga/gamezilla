@@ -34,8 +34,39 @@ export function sha256Hex(text: string): string {
   return bytesToHex(sha256(utf8ToBytes(text)));
 }
 
-export function scopeHash(queryName: string, params: unknown): string {
-  return sha256Hex(`${queryName}\0${canonicalJson(params)}`);
+export function scopeHash(
+  queryName: string,
+  params: unknown,
+  qualifier?: string
+): string {
+  const base = `${queryName}\0${canonicalJson(params)}`;
+  return sha256Hex(qualifier === undefined ? base : `${base}\0${qualifier}`);
+}
+
+export function resultScopeQualifier(args: {
+  readonly version: number;
+  readonly period: string | null;
+  readonly actorId: string;
+}): string {
+  const base = `v${String(args.version)}\0a:${args.actorId}`;
+  return args.period === null ? base : `${base}\0p:${args.period}`;
+}
+
+export function hashResultSnapshot(snapshot: {
+  readonly value: unknown;
+  readonly sources: readonly string[];
+  readonly sourceAsOf: string | null;
+  readonly period: string | null;
+}): string {
+  return sha256Hex(
+    [
+      'hqrv1',
+      canonicalJson(snapshot.value),
+      canonicalJson([...snapshot.sources].sort()),
+      snapshot.sourceAsOf ?? '',
+      snapshot.period ?? '',
+    ].join('\0')
+  );
 }
 
 function storedRow(row: Readonly<Record<string, unknown>>): string {

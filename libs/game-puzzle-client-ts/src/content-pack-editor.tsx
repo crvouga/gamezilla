@@ -111,7 +111,7 @@ function CreateInPack(props: {
           {...props.tools.create.buttonProps}
           intent="neutral"
           variant="outline"
-          startIcon={<PlusIcon size={20} />}
+          startIcon={<PlusIcon size="md" />}
           dataSet={{ testid: 'content-create-in-pack' }}
           disabled={props.disabled}
         />

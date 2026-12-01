@@ -53,12 +53,12 @@ export function PuzzleRecommendationLegend(props: {
                 <Pressable
                   align="center"
                   justify="center"
-                  radius="full"
+                  shape="round"
                   aria-label={t`Clear my suggestion`}
                   testId="chess-puzzle-recommendation-clear"
                   onPress={props.onClearMine}
                 >
-                  <XIcon size={12} color="textSecondary" />
+                  <XIcon size="xs" tone="secondary" />
                 </Pressable>
               </Show>
             </StackHorizontal>

@@ -39,6 +39,7 @@ function provider(
     openPortal: async () => ({ url: `https://${id}.test/manage` }),
     cancelMembership: async () => {},
     refundPayment: async () => {},
+    readLiveMembership: async () => null,
     readMembership: async () => null,
     readPaidCheckout: async () => null,
     readCallback: async () => ({ kind: 'ignored' }),

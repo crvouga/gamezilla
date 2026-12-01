@@ -30,7 +30,7 @@ function ViewRow(props: {
   return (
     <MenuRow
       title={props.view.title}
-      leading={<props.icon size={18} color="icon" />}
+      leading={<props.icon size="md" />}
       dataSet={{ 'harness-part': 'home-view', 'view-id': props.view.id }}
       onClick={() => props.onShow(props.view.id)}
     />
@@ -81,21 +81,21 @@ export function HarnessHome(props: {
         <MenuRow
           title="Add or remove instances"
           caption="Clients and servers, down to none of either"
-          leading={<ServerIcon size={18} color="icon" />}
+          leading={<ServerIcon size="md" />}
           dataSet={{ 'harness-part': 'home-tool', tool: 'nodes' }}
           onClick={() => props.onOpen('nodes')}
         />
         <MenuRow
           title="Snapshots"
           caption="Save this world, or go back to a saved one"
-          leading={<SaveIcon size={18} color="icon" />}
+          leading={<SaveIcon size="md" />}
           dataSet={{ 'harness-part': 'home-tool', tool: 'snapshots' }}
           onClick={() => props.onOpen('snapshots')}
         />
         <MenuRow
           title="Commands"
           caption="Crash, restart and partition instances, and the clock"
-          leading={<SearchIcon size={18} color="icon" />}
+          leading={<SearchIcon size="md" />}
           dataSet={{ 'harness-part': 'home-tool', tool: 'commands' }}
           onClick={() => props.onOpen('commands')}
         />

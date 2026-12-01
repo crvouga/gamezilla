@@ -1,0 +1,166 @@
+import { describe, expect, test } from 'bun:test';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
+import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
+import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
+import { render, screen } from '@solidjs/testing-library';
+import { createSignal, flush, Match, Switch } from 'solid-js';
+
+type Params = { readonly userId: string };
+
+const params = {
+  '~standard': {
+    version: 1 as const,
+    vendor: 'test',
+    validate: (value: unknown) =>
+      typeof value === 'object' &&
+      value !== null &&
+      typeof (value as { userId?: unknown }).userId === 'string'
+        ? { value: value as Params }
+        : { issues: [{ message: 'userId required' }] },
+  },
+};
+
+const result = {
+  '~standard': {
+    version: 1 as const,
+    vendor: 'test',
+    validate: (value: unknown) =>
+      typeof value === 'number'
+        ? { value }
+        : { issues: [{ message: 'number required' }] },
+  },
+};
+
+const stat = defineQuery({ name: 'stat', params, result });
+
+type FakeWatch = {
+  state: QueryState<number>;
+  listeners: Set<() => void>;
+};
+
+function fakeEngine() {
+  const opened: string[] = [];
+  const watches = new Map<string, FakeWatch>();
+  const engine = {
+    openQuery: (_def: unknown, requested: Params) => {
+      opened.push(requested.userId);
+      let watch = watches.get(requested.userId);
+      if (watch === undefined) {
+        watch = {
+          state: { availability: 'reading' },
+          listeners: new Set<() => void>(),
+        };
+        watches.set(requested.userId, watch);
+      }
+      const shared = watch;
+      return {
+        getSnapshot: () => shared.state,
+        subscribe: (listener: () => void) => {
+          shared.listeners.add(listener);
+          return () => shared.listeners.delete(listener);
+        },
+      };
+    },
+  } as unknown as SyncEngine;
+  const publish = (userId: string, state: QueryState<number>) => {
+    const watch = watches.get(userId);
+    if (watch === undefined) throw new Error('not opened');
+    watch.state = state;
+    for (const listener of watch.listeners) listener();
+    flush();
+  };
+  return { engine, opened, watches, publish };
+}
+
+const available = (value: number): QueryState<number> => ({
+  availability: 'available',
+  value,
+  freshness: {
+    validatedAtMs: 0,
+    ageMs: 0,
+    sourceAsOfMs: null,
+    status: 'fresh',
+  },
+  sync: { kind: 'synced' },
+  pendingWrites: 0,
+});
+
+function Probe(props: { readonly userId: () => string }) {
+  const state = createQuery(stat, () => ({ userId: props.userId() }));
+  return (
+    <p data-testid="out">
+      <Switch>
+        <Match when={state().availability === 'reading'}>reading</Match>
+        <Match when={state().availability === 'not_downloaded'}>
+          not-downloaded
+        </Match>
+        <Match when={state().availability === 'denied'}>denied</Match>
+        <Match when={state().availability === 'available'}>
+          value:
+          {(() => {
+            const current = state();
+            return current.availability === 'available' ? current.value : '';
+          })()}
+        </Match>
+      </Switch>
+    </p>
+  );
+}
+
+describe('createQuery(definition, params)', () => {
+  test('renders reading, then available zero, and keeps showing it through a refresh', () => {
+    const fake = fakeEngine();
+    render(() => (
+      <SyncEngineProvider value={fake.engine}>
+        <Probe userId={() => 'u1'} />
+      </SyncEngineProvider>
+    ));
+    expect(screen.getByTestId('out')).toHaveTextContent('reading');
+    fake.publish('u1', available(0));
+    expect(screen.getByTestId('out')).toHaveTextContent('value:0');
+    fake.publish('u1', {
+      ...available(0),
+      sync: { kind: 'refreshing' },
+    } as QueryState<number>);
+    expect(screen.getByTestId('out')).toHaveTextContent('value:0');
+  });
+
+  test('a changed parameter opens the new scope and releases the old one', () => {
+    const fake = fakeEngine();
+    const [userId, setUserId] = createSignal('u1');
+    render(() => (
+      <SyncEngineProvider value={fake.engine}>
+        <Probe userId={userId} />
+      </SyncEngineProvider>
+    ));
+    fake.publish('u1', available(5));
+    setUserId('u2');
+    flush();
+    expect(fake.opened).toEqual(['u1', 'u2']);
+    expect(fake.watches.get('u1')?.listeners.size).toBe(0);
+    expect(fake.watches.get('u2')?.listeners.size).toBe(1);
+    expect(screen.getByTestId('out')).toHaveTextContent('reading');
+    fake.publish('u2', {
+      availability: 'not_downloaded',
+      sync: { kind: 'synced' },
+    });
+    expect(screen.getByTestId('out')).toHaveTextContent('not-downloaded');
+    fake.publish('u2', { availability: 'denied' });
+    expect(screen.getByTestId('out')).toHaveTextContent('denied');
+  });
+
+  test('re-reading with an equal parameter value does not reopen the scope', () => {
+    const fake = fakeEngine();
+    const [tick, setTick] = createSignal(0);
+    render(() => (
+      <SyncEngineProvider value={fake.engine}>
+        <Probe userId={() => (tick() >= 0 ? 'u1' : 'never')} />
+      </SyncEngineProvider>
+    ));
+    setTick(1);
+    flush();
+    expect(fake.opened).toEqual(['u1']);
+  });
+});

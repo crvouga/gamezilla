@@ -22,7 +22,7 @@ import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { SearchRecentQueries } from './search-recent-queries';
 
-const FIELD_ICON_SIZE = 18;
+const FIELD_ICON_SIZE = 'md';
 
 export type PeopleSearchState = {
   readonly searching: boolean;
@@ -188,7 +188,7 @@ function SearchResults(props: {
 
 function SearchHowTo(): JSX.Element {
   return (
-    <Surface tone="surface" radius="card" border padding="lg" gap="sm">
+    <Surface kind="panel" padding="lg" gap="sm">
       <H2 size="label">
         <Trans>How to find people</Trans>
       </H2>
@@ -257,7 +257,7 @@ export function SearchScreenView(props: SearchScreenViewProps): JSX.Element {
             placeholder={t`Search people by username`}
             aria-label={t`Search people`}
             startAdornment={
-              <SearchIcon size={FIELD_ICON_SIZE} color="textSecondary" />
+              <SearchIcon size={FIELD_ICON_SIZE} tone="secondary" />
             }
             autocapitalize="none"
             autocorrect="off"
