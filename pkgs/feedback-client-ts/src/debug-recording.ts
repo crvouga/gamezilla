@@ -50,6 +50,50 @@ function surfacedTrouble(where: string, trouble: unknown): string {
     : troubleText(trouble);
 }
 
+const LOADED_ELEMENT = {
+  script: 'a script',
+  img: 'an image',
+  link: 'a stylesheet or preload',
+  audio: 'an audio file',
+  video: 'a video file',
+  source: 'a media file',
+} as const;
+
+function loadFailure(
+  window: Window,
+  target: EventTarget | null
+): string | null {
+  if (!(target instanceof Element)) return null;
+  const tag = target.localName;
+  if (!(tag in LOADED_ELEMENT)) return null;
+  const kind = LOADED_ELEMENT[tag as keyof typeof LOADED_ELEMENT];
+  const address = target.getAttribute('src') ?? target.getAttribute('href');
+  if (address === null) return `Failed to load ${kind}`;
+  try {
+    const url = new URL(address, window.location.href);
+    return `Failed to load ${kind}: ${url.origin}${url.pathname}`;
+  } catch {
+    return `Failed to load ${kind}: an address that could not be read`;
+  }
+}
+
+function uncaughtError(
+  window: Window,
+  trouble: (text: string) => void
+): EventListener {
+  return (event) => {
+    const failedLoad = loadFailure(window, event.target);
+    if (failedLoad !== null) {
+      trouble(failedLoad);
+      return;
+    }
+    const failure = event as ErrorEvent;
+    trouble(
+      surfacedTrouble('An uncaught error', failure.error ?? failure.message)
+    );
+  };
+}
+
 const TRACE = /^[0-9a-f]{2}-([0-9a-f]{32})-/;
 
 function requestLabel(
@@ -139,14 +183,7 @@ function troubleListeners(
     (event) =>
       trouble(surfacedTrouble(where, read(event)));
   return [
-    [
-      window,
-      'error',
-      surfaced(
-        'An uncaught error',
-        (event) => (event as ErrorEvent).error ?? (event as ErrorEvent).message
-      ),
-    ],
+    [window, 'error', uncaughtError(window, trouble)],
     [
       window,
       'unhandledrejection',

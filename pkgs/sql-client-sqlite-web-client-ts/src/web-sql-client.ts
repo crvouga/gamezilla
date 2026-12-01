@@ -308,10 +308,14 @@ export function createWebSqlClient(
   const ensureConnected = async () => {
     disconnected = false;
     if (connectPromise === null) {
-      connectPromise = transport
+      const attempt = transport
         .connect()
         .then(() => undefined)
         .finally(discardWarmSqliteWorker);
+      connectPromise = attempt;
+      attempt.catch(() => {
+        if (connectPromise === attempt) connectPromise = null;
+      });
     }
     await connectPromise;
   };

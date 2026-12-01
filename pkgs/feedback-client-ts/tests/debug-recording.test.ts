@@ -106,6 +106,25 @@ describe('debug info', () => {
     ]);
   });
 
+  // regression: bug-report-uncaught-error-no-details
+  test('names the file that failed to load, never an uncaught error with no details', () => {
+    const app = record(
+      '<img id="art" src="/art/cover.png?token=secret"><img id="blank"><audio id="tune" src="https://cdn.example/tune.mp3"></audio>'
+    );
+    for (const id of ['#art', '#blank', '#tune']) {
+      const failure = new (eventConstructor(window))('error');
+      Object.defineProperty(failure, 'target', {
+        value: document.querySelector(id),
+      });
+      window.dispatchEvent(failure);
+    }
+    expect(app.texts()).toEqual([
+      `trouble: Failed to load an image: ${window.location.origin}/art/cover.png`,
+      'trouble: Failed to load an image',
+      'trouble: Failed to load an audio file: https://cdn.example/tune.mp3',
+    ]);
+  });
+
   test('records a request that failed, without what follows its ?', async () => {
     const before = window.fetch;
     window.fetch = (() =>

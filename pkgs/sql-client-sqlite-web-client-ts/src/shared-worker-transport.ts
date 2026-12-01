@@ -1,5 +1,4 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
-import { OPEN_DATABASE_TIMEOUT_MS } from '@pkgs/sql-client-sqlite-web-shared-ts/open-retry';
 import type {
   BrokerToTabMessage,
   ConnectResult,
@@ -11,8 +10,11 @@ import type {
 } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import {
   awaitRpcResponse,
+  CONNECT_HANDSHAKE_ATTEMPTS,
+  CONNECT_HANDSHAKE_TIMEOUT_MS,
   createRpcIdFactory,
   HEARTBEAT_INTERVAL_MS,
+  isRpcTimeoutError,
   settleRpcResponse,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import {
@@ -212,10 +214,7 @@ class SharedWorkerTransport implements WebSqlTransport {
     this.liveness = null;
   }
 
-  async connect(): Promise<ConnectResult> {
-    if (this.pageReleased) throw new Error('SQLite page released');
-    if (this.connected && this.role !== null) return { role: this.role };
-    const generation = this.generation;
+  private async openBrokerPort(generation: number): Promise<ConnectResult> {
     this.releaseLiveness();
     const liveness = await holdLivenessLock(
       this.locks,
@@ -239,12 +238,12 @@ class SharedWorkerTransport implements WebSqlTransport {
     };
     this.port.start();
     const id = this.nextId();
-    const result = (await awaitRpcResponse({
+    return (await awaitRpcResponse({
       id,
       op: 'connect',
       pending: this.pending,
       timers: this.timers,
-      timeoutMs: OPEN_DATABASE_TIMEOUT_MS,
+      timeoutMs: CONNECT_HANDSHAKE_TIMEOUT_MS,
       send: () => {
         this.post({
           id,
@@ -254,6 +253,38 @@ class SharedWorkerTransport implements WebSqlTransport {
         });
       },
     })) as ConnectResult;
+  }
+
+  private abandonBrokerPort(): void {
+    this.port?.close();
+    this.port = null;
+    if (this.worker !== null) this.worker.onerror = null;
+    this.worker = null;
+    this.releaseLiveness();
+  }
+
+  private async handshakeWithBroker(
+    generation: number
+  ): Promise<ConnectResult> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.openBrokerPort(generation);
+      } catch (error: unknown) {
+        const retryable =
+          isRpcTimeoutError(error) &&
+          attempt < CONNECT_HANDSHAKE_ATTEMPTS &&
+          generation === this.generation;
+        if (generation === this.generation) this.abandonBrokerPort();
+        if (!retryable) throw error;
+      }
+    }
+  }
+
+  async connect(): Promise<ConnectResult> {
+    if (this.pageReleased) throw new Error('SQLite page released');
+    if (this.connected && this.role !== null) return { role: this.role };
+    const generation = this.generation;
+    const result = await this.handshakeWithBroker(generation);
     if (generation !== this.generation) throw new Error('SQLite page released');
     this.role = result.role;
     if (result.role === 'owner') await this.takeOwnership();

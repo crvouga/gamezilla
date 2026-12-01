@@ -22,6 +22,8 @@ export const RPC_ERROR_NOT_CONNECTED = 'E_NOT_CONNECTED';
 export const RPC_ERROR_TIMEOUT = 'E_TIMEOUT';
 
 export const DEFAULT_RPC_TIMEOUT_MS = 30_000;
+export const CONNECT_HANDSHAKE_TIMEOUT_MS = 8_000;
+export const CONNECT_HANDSHAKE_ATTEMPTS = 3;
 export const TX_IDLE_TIMEOUT_MS = 10_000;
 export const HEARTBEAT_INTERVAL_MS = 5_000;
 export const HEARTBEAT_REAP_MS = 15_000;
@@ -180,6 +182,13 @@ export function rpcTimeoutError(op: string): Error {
   error.name = 'RpcTimeoutError';
   (error as Error & { code?: string }).code = RPC_ERROR_TIMEOUT;
   return error;
+}
+
+export function isRpcTimeoutError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error as Error & { code?: string }).code === RPC_ERROR_TIMEOUT
+  );
 }
 
 export type PendingRpc = {
