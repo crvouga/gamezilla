@@ -172,7 +172,20 @@ type LighthouseAudit = {
   readonly numericValue?: number;
   readonly numericUnit?: string;
   readonly displayValue?: string;
-  readonly details?: { readonly overallSavingsMs?: number };
+  readonly details?: {
+    readonly overallSavingsMs?: number;
+    readonly items?: readonly LighthouseItem[];
+  };
+};
+
+type LighthouseItem = {
+  readonly url?: string;
+  readonly statusCode?: number;
+  readonly transferSize?: number;
+  readonly networkRequestTime?: number;
+  readonly networkEndTime?: number;
+  readonly total?: number;
+  readonly wastedBytes?: number;
 };
 
 const METRIC_AUDITS = [
@@ -185,6 +198,41 @@ const METRIC_AUDITS = [
 ] as const;
 
 const DIAGNOSTIC_LIMIT = 12;
+const REQUEST_LIMIT = 40;
+const COST_LIMIT = 10;
+
+type Audits = Readonly<Record<string, LighthouseAudit>>;
+
+function shortUrl(url: string | undefined): string {
+  if (url === undefined) return 'unknown';
+  const parsed = new URL(url);
+  return `${parsed.pathname}${parsed.search}`.slice(0, 90);
+}
+
+function requestLine(item: LighthouseItem): string {
+  const start = Math.round(item.networkRequestTime ?? 0);
+  const end = Math.round(item.networkEndTime ?? 0);
+  return `request ${String(item.statusCode)} ${shortUrl(item.url)} ${String(item.transferSize)} B at ${String(start)}-${String(end)} ms`;
+}
+
+function requestLines(audits: Audits): readonly string[] {
+  return (audits['network-requests']?.details?.items ?? [])
+    .slice(0, REQUEST_LIMIT)
+    .map(requestLine);
+}
+
+function costLines(
+  audits: Audits,
+  id: string,
+  field: 'total' | 'wastedBytes'
+): readonly string[] {
+  return (audits[id]?.details?.items ?? [])
+    .slice(0, COST_LIMIT)
+    .map(
+      (item) =>
+        `${id} ${shortUrl(item.url)} ${String(Math.round(item[field] ?? 0))}`
+    );
+}
 
 function erroredAudits(report: LighthouseReport): readonly string[] {
   return Object.entries(report.audits ?? {})
@@ -238,27 +286,39 @@ function failingAuditLine([id, audit]: readonly [
   LighthouseAudit,
 ]): string {
   const savings = audit.details?.overallSavingsMs;
-  const saved = savings === undefined ? '' : ` saves ${String(Math.round(savings))} ms`;
+  const saved =
+    savings === undefined ? '' : ` saves ${String(Math.round(savings))} ms`;
   return `${id} ${audit.displayValue ?? ''}${saved}`.trimEnd();
 }
 
-export function performanceDiagnostics(report: LighthouseReport): readonly string[] {
+function isSlowAudit([id, audit]: readonly [string, LighthouseAudit]): boolean {
+  return (
+    !METRIC_AUDITS.includes(id as (typeof METRIC_AUDITS)[number]) &&
+    typeof audit.score === 'number' &&
+    audit.score < 0.9 &&
+    audit.displayValue !== undefined
+  );
+}
+
+export function performanceDiagnostics(
+  report: LighthouseReport
+): readonly string[] {
   const audits = report.audits ?? {};
   const metrics = METRIC_AUDITS.flatMap((id) => {
     const audit = audits[id];
     return audit === undefined ? [] : [metricLine(id, audit)];
   });
-  const failing = Object.entries(audits)
-    .filter(
-      ([id, audit]) =>
-        !METRIC_AUDITS.includes(id as (typeof METRIC_AUDITS)[number]) &&
-        typeof audit.score === 'number' &&
-        audit.score < 0.9 &&
-        audit.displayValue !== undefined
-    )
+  const slow = Object.entries(audits)
+    .filter(isSlowAudit)
     .slice(0, DIAGNOSTIC_LIMIT)
     .map(failingAuditLine);
-  return [...metrics, ...failing];
+  return [
+    ...metrics,
+    ...slow,
+    ...costLines(audits, 'bootup-time', 'total'),
+    ...costLines(audits, 'unused-javascript', 'wastedBytes'),
+    ...requestLines(audits),
+  ];
 }
 
 function chromePath(): string {
