@@ -37,6 +37,7 @@ Runtime supplies those. Root policy: [`README.md`](../../README.md#correctness-m
 | --- | --- |
 | `@pkgs/harness-root-shared-ts` | `defineSystem` / `defineAction` / `defineProperty` / `defineRuntime` / `virtualTimeRuntime` / `realTimeRuntime` / Recording helpers + types (`Run`, `System`, `Action`, …) |
 | `@pkgs/harness-root-shared-ts/internals` | Clock / scheduler / rng / network factories. **Runtime authors only.** |
+| `@pkgs/harness-root-shared-ts/notification-policy` | `createNotificationGate` / `NotificationPolicy`: a seeded, virtual-time gate a harness puts in front of every optional notification channel (webhooks, pushes, wake-ups) to deliver, suppress, drop, duplicate, delay, reorder or misdirect them, so a suite proves the outcome never depends on one arriving |
 | `@pkgs/harness-root-shared-ts/fast-check` | `gen(arbitrary)`, `arbitrary(gen)`, `randomGeneratorOver` (`assertProperty` and JSON arbs live in the leaf `@pkgs/property-shared-ts`) |
 
 Free `explore` / `replay` / `run` are **not** exported from the root — use
