@@ -3,7 +3,8 @@
 Local-first sync between **client SQLite** and **server Postgres**.
 
 The single design doc for this package: read it before reviewing or
-proposing changes. Repo hard rules: [`AGENTS.md`](../../AGENTS.md).
+proposing changes. For API design start with the
+[API reference](../sync-engine-shared-ts/README.md). Repo hard rules: [`AGENTS.md`](../../AGENTS.md).
 
 ---
 
