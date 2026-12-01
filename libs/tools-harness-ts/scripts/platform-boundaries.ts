@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { DESIGN_SYSTEM_PACKAGES } from './design-vocabulary';
 import { isProductionSource } from './production-source';
 
 export type PlatformSource = { readonly path: string; readonly text: string };
@@ -276,7 +277,7 @@ const GESTURE_PACKAGES = [
   'pkgs/sokoban-board-client-ts',
   'pkgs/ui-devtools-client-ts',
 ];
-const DESIGN_SYSTEM = ['pkgs/ui-root-client-ts'];
+const DESIGN_SYSTEM = [...DESIGN_SYSTEM_PACKAGES];
 const MEASUREMENT = ['pkgs/observability-root-client-ts'];
 
 const RULES: readonly Rule[] = [

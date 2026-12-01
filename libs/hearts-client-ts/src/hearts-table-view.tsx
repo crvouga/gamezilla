@@ -26,14 +26,14 @@ import {
   trickWinner,
 } from '@libs/hearts-shared-ts/hearts-tricks';
 import { plural, t } from '@lingui/core/macro';
-import type { GamePlayerName } from '@pkgs/turn-game-shared-ts/game-frame';
-import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
-import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type {
   CardTableCard,
   CardTablePosition,
   CardTableSeat,
-} from '@pkgs/ui-root-client-ts/card-table';
+} from '@pkgs/game-board-ui-client-ts/card-table';
+import type { GamePlayerName } from '@pkgs/turn-game-shared-ts/game-frame';
+import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
+import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import {
   cardName,

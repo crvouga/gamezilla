@@ -1,10 +1,10 @@
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GameModeCard } from '@pkgs/game-ui-client-ts/game-lobby';
+import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
+import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge, HostBadge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GameModeCard } from '@pkgs/ui-root-client-ts/game-lobby';
-import { GameSeatSwatch } from '@pkgs/ui-root-client-ts/game-seat-swatch';
-import { GameActions } from '@pkgs/ui-root-client-ts/game-section';
 import { LockIcon, SlidersHorizontalIcon } from '@pkgs/ui-root-client-ts/icons';
 import { TimeControlArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';

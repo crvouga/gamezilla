@@ -15,12 +15,12 @@ import {
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
 import { RULESET } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
 import { t } from '@lingui/core/macro';
+import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
-import { WordTileBoard } from '@pkgs/ui-root-client-ts/word-tile-board';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { useWordTilesLexicon } from './use-word-tiles-lexicon';

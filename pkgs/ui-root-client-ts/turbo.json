@@ -7,7 +7,6 @@
       "dependsOn": [
         "@pkgs/a11y-shared-ts#src",
         "@pkgs/clock-client-ts#src",
-        "@pkgs/clock-shared-ts#src",
         "@pkgs/i18n-shared-ts#src",
         "@pkgs/keyword-shared-ts#src",
         "@pkgs/kv-root-client-ts#src",

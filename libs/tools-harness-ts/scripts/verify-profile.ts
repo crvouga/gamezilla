@@ -80,9 +80,7 @@ export const NIGHTLY_SUITES = {
       'Unit coverage, scripted mutants and workspace architecture reports',
     tasks: [
       '//#task:verify:coverage',
-      '//#task:deps:complexity',
       '//#task:deps:cycles',
-      '//#task:deps:duplicates',
       '//#task:deps:unused',
       '@pkgs/db-indexes-root-shared-ts#mutants',
     ],

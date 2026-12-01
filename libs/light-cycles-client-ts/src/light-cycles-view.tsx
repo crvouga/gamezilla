@@ -5,15 +5,15 @@ import {
 } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
-import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
-import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type {
   TrailCrash,
   TrailHeading,
   TrailOverlay,
   TrailRider,
   TrailRiderIndex,
-} from '@pkgs/ui-root-client-ts/trail-arena';
+} from '@pkgs/game-board-ui-client-ts/trail-arena';
+import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-presentation';
+import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 
 const config = lightCyclesConfig();
 

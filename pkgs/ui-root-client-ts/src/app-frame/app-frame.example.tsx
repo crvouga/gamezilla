@@ -6,20 +6,14 @@ import {
 } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { AppLogo } from '@pkgs/ui-root-client-ts/app-logo';
 import { HouseIcon, SearchIcon, UserIcon } from '@pkgs/ui-root-client-ts/icons';
-import { SpaceBar } from '@pkgs/ui-root-client-ts/space-shell';
+import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';
 
 function OverrideDemo(): JSX.Element {
   useSetAppFrameHeader(
-    <SpaceBar
-      spaceName="Friday game night"
-      title="Chess"
-      onBack={() => undefined}
-      onMembers={() => undefined}
-      onMinimize={() => undefined}
-    />
+    <AppBar leading={<P variant="bodyBold">Friday game night · Chess</P>} />
   );
   return (
     <p class="text">{'Body under a space bar that replaced the app bar.'}</p>
@@ -71,7 +65,7 @@ export default function AppFrameExample(): JSX.Element {
           </AppFrame>
         </AppFrameChromeProvider>
       </ExampleSection>
-      <ExampleSection title="An open space: its SpaceBar replaces the app bar for its lifetime">
+      <ExampleSection title="A screen with its own bar: it replaces the app bar for its lifetime">
         <AppFrameChromeProvider>
           <AppFrame header={<Header />}>
             <OverrideDemo />

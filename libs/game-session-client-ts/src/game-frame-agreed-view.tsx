@@ -1,10 +1,10 @@
 import { t } from '@lingui/core/macro';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GameLobbyDock } from '@pkgs/game-ui-client-ts/game-lobby';
+import { GameOptionField } from '@pkgs/game-ui-client-ts/game-option-field';
+import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GameLobbyDock } from '@pkgs/ui-root-client-ts/game-lobby';
-import { GameOptionField } from '@pkgs/ui-root-client-ts/game-option-field';
-import { GameActions } from '@pkgs/ui-root-client-ts/game-section';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { ScreenIntro } from '@pkgs/ui-root-client-ts/screen-intro';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';

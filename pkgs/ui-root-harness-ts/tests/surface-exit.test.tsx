@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import { FadeSwitch } from '@pkgs/ui-root-client-ts/fade-switch';
-import { createHeldValue } from '@pkgs/ui-root-client-ts/held-value';
 import { ModalBackdrop } from '@pkgs/ui-root-client-ts/modal-backdrop';
 import { ModalContent } from '@pkgs/ui-root-client-ts/modal-content';
 import { ModalHeader } from '@pkgs/ui-root-client-ts/modal-parts';

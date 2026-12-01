@@ -6,11 +6,11 @@ import type { MatchedGamesLeft } from '@libs/permissions-shared-ts/matched-game-
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { GameStageBack } from '@libs/spaces-client-ts/game-stage-back';
 import { useGameChoicesName } from '@libs/spaces-client-ts/spaces-nav-context';
+import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useGameGoal } from '@pkgs/turn-game-client-ts/turn-games-context';
-import type { GameTileMotif } from '@pkgs/ui-root-client-ts/game-tile';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import type { MatchedGamesLeftView } from './matchmaking-home-view';

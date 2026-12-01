@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { screen } from '@solidjs/testing-library';
 import { mustQuery, renderUi } from './render';
 
@@ -19,7 +19,7 @@ test('a phone game in play shows its title with its facts, at a compact size', (
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../ui-root-client-ts/src/game-screen/game-screen.module.css'
+      '../../game-ui-client-ts/src/game-screen/game-screen.module.css'
     ),
     'utf8'
   );

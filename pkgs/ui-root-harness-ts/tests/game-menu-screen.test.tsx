@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
-import { GameMenuScreen } from '@pkgs/ui-root-client-ts/game-menu-screen';
+import { GameMenuScreen } from '@pkgs/game-ui-client-ts/game-menu-screen';
 import {
   FriendsArt,
   HistoryArt,
@@ -82,7 +82,7 @@ function menu(width: number, onPlay: () => void) {
 const CSS = readFileSync(
   join(
     import.meta.dirname,
-    '../../ui-root-client-ts/src/game-menu-screen/game-menu-screen.module.css'
+    '../../game-ui-client-ts/src/game-menu-screen/game-menu-screen.module.css'
   ),
   'utf8'
 );

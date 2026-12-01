@@ -2,11 +2,11 @@ import type { PuzzleCompletion } from '@libs/game-puzzle-shared-ts/completion';
 import { DEFAULT_PUZZLE_FEED_CONFIG } from '@libs/game-puzzle-shared-ts/feed-config';
 import type { PuzzleHistoryPly } from '@libs/game-puzzle-shared-ts/move-history';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { BoardFit } from '@pkgs/ui-root-client-ts/board-fit';
 import {
   CellGridBoard,
   type CellGridCell,
-} from '@pkgs/ui-root-client-ts/cell-grid-board';
+} from '@pkgs/game-board-ui-client-ts/cell-grid-board';
+import { BoardFit } from '@pkgs/game-ui-client-ts/board-fit';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { fn } from 'storybook/test';

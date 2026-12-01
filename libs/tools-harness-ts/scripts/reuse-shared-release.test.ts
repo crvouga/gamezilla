@@ -93,7 +93,7 @@ test('Release reuses a completed apply across verification edits and requires fr
       'apps/product-ts/scripts/test-file-command.test.ts',
       'apps/product-ts/turbo.json',
       'pkgs/hearts-board-client-ts/src/board.css',
-      'pkgs/ui-root-client-ts/src/game-session-layout/fixed-stage.module.css',
+      'pkgs/game-ui-client-ts/src/game-session-layout/fixed-stage.module.css',
       'pkgs/ui-root-harness-ts/tests/storybook/desktop-table-room/integration.checks.ts',
       '.github/workflows/verify-pr.yml',
       'libs/tools-harness-ts/scripts/ci-stage.ts',

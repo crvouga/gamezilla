@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { FRAME_NO_PLAY } from '@libs/game-session-client-ts/game-frame-empty';
 import type { GameSessionPlace } from '@libs/game-session-client-ts/game-session-places';
-import { useGameTableSeat } from '@pkgs/ui-root-client-ts/game-table-seat';
+import { useGameTableSeat } from '@pkgs/game-ui-client-ts/game-table-seat';
 import { cleanup, fireEvent, screen, within } from '@solidjs/testing-library';
 import { createSignal, untrack } from 'solid-js';
 import {

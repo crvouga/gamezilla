@@ -3,27 +3,27 @@ import {
   type SpaceGameFit,
   spaceGameFit,
   spaceGameFitDimmed,
-} from '@pkgs/ui-root-client-ts/space-game-fit';
+} from '@pkgs/space-ui-client-ts/space-game-fit';
 import {
   SpaceActionBar,
   SpaceInGameTemplate,
-} from '@pkgs/ui-root-client-ts/space-in-game-template';
-import { SpaceLauncher } from '@pkgs/ui-root-client-ts/space-launcher';
-import { SpacePeopleRow } from '@pkgs/ui-root-client-ts/space-people-row';
+} from '@pkgs/space-ui-client-ts/space-in-game-template';
+import { SpaceLauncher } from '@pkgs/space-ui-client-ts/space-launcher';
+import { SpacePeopleRow } from '@pkgs/space-ui-client-ts/space-people-row';
 import {
   SPACE_PERSON_CAPABILITIES,
   type SpacePersonActionEntry,
   type SpacePersonActionsInput,
   spacePersonActions as spacePersonActionsBare,
-} from '@pkgs/ui-root-client-ts/space-person-actions';
-import { SpaceShell } from '@pkgs/ui-root-client-ts/space-shell';
+} from '@pkgs/space-ui-client-ts/space-person-actions';
+import { SpaceShell } from '@pkgs/space-ui-client-ts/space-shell';
 import type {
   SpaceGame,
   SpaceGameAction,
   SpaceGamePlay,
   SpacePerson,
   SpaceRole,
-} from '@pkgs/ui-root-client-ts/space-types';
+} from '@pkgs/space-ui-client-ts/space-types';
 import { fireEvent, screen, within } from '@solidjs/testing-library';
 import { renderUi } from './render';
 

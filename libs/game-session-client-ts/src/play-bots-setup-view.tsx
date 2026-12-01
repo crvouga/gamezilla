@@ -1,20 +1,20 @@
 import { t } from '@lingui/core/macro';
+import {
+  type GameChoice,
+  GameChoiceGrid,
+} from '@pkgs/game-ui-client-ts/game-choice-grid';
+import {
+  GameModeCard,
+  GameOpponentCard,
+} from '@pkgs/game-ui-client-ts/game-lobby';
+import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
+import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type {
   BotDifficulty,
   GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import {
-  type GameChoice,
-  GameChoiceGrid,
-} from '@pkgs/ui-root-client-ts/game-choice-grid';
-import {
-  GameModeCard,
-  GameOpponentCard,
-} from '@pkgs/ui-root-client-ts/game-lobby';
-import { GameSeatSwatch } from '@pkgs/ui-root-client-ts/game-seat-swatch';
-import { GameActions } from '@pkgs/ui-root-client-ts/game-section';
 import {
   ClockIcon,
   LockIcon,

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { PathGridBoard } from '@pkgs/ui-root-client-ts/path-grid-board';
+import { PathGridBoard } from '@pkgs/game-board-ui-client-ts/path-grid-board';
 import { fireEvent } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { renderUi as render } from './render';

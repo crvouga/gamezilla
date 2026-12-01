@@ -1,9 +1,18 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const UI_SRC = join(import.meta.dirname, '../../../pkgs/ui-root-client-ts/src');
-const read = (file: string): string => readFileSync(join(UI_SRC, file), 'utf8');
+const UI_SOURCE_ROOTS = [
+  'ui-root-client-ts',
+  'game-ui-client-ts',
+  'game-board-ui-client-ts',
+  'space-ui-client-ts',
+].map((name) => join(import.meta.dirname, '../../../pkgs/' + name + '/src'));
+const uiPath = (file: string): string =>
+  UI_SOURCE_ROOTS.map((dir) => join(dir, file)).find((path) =>
+    existsSync(path)
+  ) ?? join(UI_SOURCE_ROOTS[0] ?? '', file);
+const read = (file: string): string => readFileSync(uiPath(file), 'utf8');
 
 function rule(css: string, selector: string): string {
   const at = css.indexOf(`${selector} {`);

@@ -1,8 +1,8 @@
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   GameLobbyDock,
   GameModeCard,
-} from '@pkgs/ui-root-client-ts/game-lobby';
+} from '@pkgs/game-ui-client-ts/game-lobby';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import {

@@ -25,6 +25,21 @@ export async function openSokoban(
   );
   await expect(page.locator('.sb-errordisplay')).not.toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  await expectBoardsDrawn(page);
+}
+
+const MINIMUM_DRAWN_BOARD = 120;
+
+export async function expectBoardsDrawn(page: Page) {
+  const boards = await page.getByTestId('sokoban-board').all();
+  for (const board of boards) {
+    await expect
+      .poll(async () => {
+        const box = await board.boundingBox();
+        return Math.min(box?.width ?? 0, box?.height ?? 0);
+      })
+      .toBeGreaterThanOrEqual(MINIMUM_DRAWN_BOARD);
+  }
 }
 
 export async function capture(page: Page, info: TestInfo, state: string) {

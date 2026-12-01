@@ -29,6 +29,7 @@
     "ci:specs": "bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts @libs/tools-harness-ts#ci:specs",
     "ci:stats": "turbo run //#task:ci:stats --",
     "ci:syncpack": "bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts @libs/tools-harness-ts#ci:syncpack",
+    "ci:technology-footprint": "bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts @libs/tools-harness-ts#ci:technology-footprint",
     "ci:workspace-lifecycle": "bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts @libs/tools-harness-ts#ci:workspace-lifecycle",
     "cloc": "turbo run //#task:cloc --",
     "conformance": "turbo run //#task:conformance --",
@@ -36,9 +37,7 @@
     "db:wipe:dev": "SECRETS_ENV=dev bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @libs/runtime-server-ts#db:wipe:dev --only --",
     "deploy": "turbo run //#task:deploy --",
     "deploy:local": "turbo run //#task:deploy:local --",
-    "deps:complexity": "turbo run //#task:deps:complexity --",
     "deps:cycles": "turbo run //#task:deps:cycles --",
-    "deps:duplicates": "turbo run //#task:deps:duplicates --",
     "deps:graph": "turbo run //#task:deps:graph --",
     "deps:unused": "turbo run //#task:deps:unused --",
     "dev": "bun run apps/product-ts/scripts/dev-run.ts",
@@ -109,9 +108,7 @@
     "task:conformance": "bun run libs/tools-harness-ts/scripts/conformance-report.ts",
     "task:deploy": "bun run libs/tools-harness-ts/scripts/workflow-remote.ts deploy",
     "task:deploy:local": "bun run apps/product-ts/scripts/release.ts",
-    "task:deps:complexity": "jscpd --workers 2 --fail-on-empty --config libs/tools-harness-ts/jscpd.json --complexity .",
     "task:deps:cycles": "bun run libs/tools-harness-ts/scripts/verify-runtime-cycles.ts",
-    "task:deps:duplicates": "jscpd --workers 2 --fail-on-empty --config libs/tools-harness-ts/jscpd.json .",
     "task:deps:graph": "bun run libs/tools-harness-ts/scripts/render-package-deps-graph.ts",
     "task:deps:unused": "knip --include-entry-exports --include exports,types,files,cycles --reporter json --no-exit-code --no-config-hints --output-file .cache/architecture/unused.json",
     "task:fc": "bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture --isolated -- bun run libs/tools-harness-ts/scripts/verify-local.ts",
@@ -187,7 +184,6 @@
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
     "eslint-plugin-solid": "catalog:",
-    "jscpd": "5.4.3",
     "knip": "6.49.0",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
@@ -325,7 +321,6 @@
     "@huggingface/jinja": "^0.5.11"
   },
   "trustedDependencies": [
-    "ffmpeg-static",
-    "onnxruntime-node"
+    "ffmpeg-static"
   ]
 }

@@ -1,8 +1,8 @@
 import { t } from '@lingui/core/macro';
+import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameActionBar } from '@pkgs/ui-root-client-ts/game-action-bar';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
 import { EllipsisIcon } from '@pkgs/ui-root-client-ts/icons';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
