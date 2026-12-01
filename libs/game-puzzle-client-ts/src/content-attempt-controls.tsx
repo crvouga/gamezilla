@@ -31,7 +31,7 @@ export function ContentAttemptControls(props: {
           title={t`Undo`}
           intent="neutral"
           variant="outline"
-          size="sm"
+          size="md"
           disabled={locked() || !props.progress?.canUndo}
           onClick={() => props.writer.execute({ kind: 'undo' })}
           dataSet={{ testid: 'content-undo' }}
@@ -40,7 +40,7 @@ export function ContentAttemptControls(props: {
           title={t`Redo`}
           intent="neutral"
           variant="outline"
-          size="sm"
+          size="md"
           disabled={locked() || !props.progress?.canRedo}
           onClick={() => props.writer.execute({ kind: 'redo' })}
           dataSet={{ testid: 'content-redo' }}

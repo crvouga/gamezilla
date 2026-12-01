@@ -73,23 +73,27 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
       <div class={styles['stage']} data-game-slot="stage">
         {props.children(
           <div class={styles['information']}>
-            <div class={styles['status']} data-component="GameStageStatus">
-              <ScrollView
-                role="region"
-                aria-label={t`Game status`}
-                grow
-                fill
-                flushEdge={false}
-                edgeInset={false}
-              >
-                <div class={styles['statusLine']}>
-                  {props.status}
-                  <Show when={outcome.present() && !dialog.open()}>
-                    <ShowResultButton state={dialog} />
-                  </Show>
-                </div>
-              </ScrollView>
-            </div>
+            <Show
+              when={'status' in props || (outcome.present() && !dialog.open())}
+            >
+              <div class={styles['status']} data-component="GameStageStatus">
+                <ScrollView
+                  role="region"
+                  aria-label={t`Game status`}
+                  grow
+                  fill
+                  flushEdge={false}
+                  edgeInset={false}
+                >
+                  <div class={styles['statusLine']}>
+                    {props.status}
+                    <Show when={outcome.present() && !dialog.open()}>
+                      <ShowResultButton state={dialog} />
+                    </Show>
+                  </div>
+                </ScrollView>
+              </div>
+            </Show>
             <HistoryStrip {...props} />
           </div>
         )}

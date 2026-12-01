@@ -4,6 +4,8 @@ import {
   attachJson,
   capture,
   center,
+  expectConnectedPairs,
+  expectCoveredCells,
   mousePath,
   openBoard,
 } from '../numberlink-board/evidence';
@@ -147,9 +149,7 @@ for (const width of [320, 768, 1440])
           Array.from({ length: columns }, (_, index) => index)
         );
         await capture(page, info, 'first-pair-connected');
-        await expect(page.getByTestId('numberlink-progress')).toContainText(
-          `1/${columns} pairs connected`
-        );
+        await expectConnectedPairs(page, 1);
         await accessibility(page, info);
         expect(geometry.every((cell) => cell.labelFits)).toBe(true);
       });
@@ -170,9 +170,7 @@ for (const width of [320, 768, 1440])
         page.getByTestId('numberlink-board-cell-1')
       ).toHaveAccessibleName('B1: empty');
       await expect(first).toHaveAttribute('aria-disabled', 'true');
-      await expect(page.getByTestId('numberlink-progress')).toContainText(
-        '0/5 pairs connected'
-      );
+      await expectConnectedPairs(page, 0);
       await capture(page, info, 'inspected-without-drawing');
       await accessibility(page, info);
     });
@@ -196,13 +194,8 @@ for (const width of [320, 768, 1440])
         }
         await page.keyboard.press('Enter');
       }
-      await expect(page.getByTestId('numberlink-solved')).toBeVisible();
-      await expect(page.getByTestId('numberlink-progress')).toContainText(
-        '5/5 pairs connected'
-      );
-      await expect(page.getByTestId('numberlink-progress')).toContainText(
-        '25/25 cells covered'
-      );
+      await expectConnectedPairs(page, 5);
+      await expectCoveredCells(page, 25, 25);
       await capture(page, info, 'solved');
       await accessibility(page, info);
     });
@@ -231,9 +224,7 @@ for (const width of [320, 768, 1440])
       await expect(
         page.getByTestId('numberlink-board-cell-6')
       ).toHaveAccessibleName('B2: empty');
-      await expect(page.getByTestId('numberlink-progress')).toContainText(
-        '1/5 pairs connected'
-      );
+      await expectConnectedPairs(page, 1);
       await capture(page, info, 'interrupted-saved-path-retained');
       await accessibility(page, info);
     });

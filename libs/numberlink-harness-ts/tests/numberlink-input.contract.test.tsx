@@ -64,7 +64,7 @@ test('cancelled, blocked and disabled pointer traces never overwrite saved progr
   expect(f.state()).toBe(original);
   f.pointer('pointerdown', 3);
   f.pointer('pointerup', 0);
-  expect(f.view.getByRole('alert').textContent).toContain('another pair');
+  expect(f.view.queryByRole('alert')).toBeNull();
   expect(f.state()).toBe(original);
   f.pointer('pointerdown', 0);
   f.pointer('pointermove', 1);

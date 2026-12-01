@@ -1,4 +1,4 @@
 {
-  "summary": "A completed Numberlink board continued asking the player to draw and did not name completion.",
+  "summary": "A completed Numberlink board continued asking the player to draw and did not name completion. The player now carries no drawing hints at all; the shell announces completion.",
   "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/stories.checks.ts"
 }

@@ -67,12 +67,14 @@ function OwnedList(props: { view: View }): JSX.Element {
       <Show
         when={props.view.drafts.length > 0}
         fallback={
-          <EmptyState
-            icon={BooksArt}
-            variant="compact"
-            title={t`Nothing built yet`}
-            body={t`Create a puzzle or a pack above. Drafts stay private until you publish them.`}
-          />
+          <Show when={!props.view.more.owned && !props.view.syncing}>
+            <EmptyState
+              icon={BooksArt}
+              variant="compact"
+              title={t`Nothing built yet`}
+              body={t`Create a puzzle or a pack above. Drafts stay private until you publish them.`}
+            />
+          </Show>
         }
       >
         <OwnedCards view={props.view} />
@@ -82,7 +84,9 @@ function OwnedList(props: { view: View }): JSX.Element {
           hasMore: () => props.view.more.owned,
           more: () => props.view.onMoreOwned(),
         }}
-        label={t`Load more of your drafts and publications`}
+        loadedCount={props.view.drafts.length}
+        syncing={props.view.syncing}
+        label={t`Loading more of your drafts and publications`}
       />
     </>
   );
@@ -118,7 +122,14 @@ function AttemptPage(props: {
   const { t } = useLingui();
   return (
     <StackVertical gap="lg" dataSet={{ testid: props.testid }}>
-      <Show when={props.attempts.length > 0} fallback={props.empty}>
+      <Show
+        when={props.attempts.length > 0}
+        fallback={
+          <Show when={!props.view.more.attempts && !props.view.syncing}>
+            {props.empty}
+          </Show>
+        }
+      >
         <ContentAttemptSection
           list={props.list}
           attempts={props.attempts}
@@ -131,7 +142,9 @@ function AttemptPage(props: {
           hasMore: () => props.view.more.attempts,
           more: () => props.view.onMoreAttempts(),
         }}
-        label={t`Load earlier attempts`}
+        loadedCount={props.attempts.length}
+        syncing={props.view.syncing}
+        label={t`Loading earlier attempts`}
       />
     </StackVertical>
   );
@@ -198,7 +211,7 @@ export function ContentHistoryView(props: { view: View }): JSX.Element {
       <Show
         when={props.view.attempts.length > 0}
         fallback={
-          <Show when={!props.view.more.attempts}>
+          <Show when={!props.view.more.attempts && !props.view.syncing}>
             <EmptyState
               icon={PuzzleArt}
               variant="compact"
@@ -234,7 +247,9 @@ export function ContentHistoryView(props: { view: View }): JSX.Element {
           hasMore: () => props.view.more.attempts,
           more: () => props.view.onMoreAttempts(),
         }}
-        label={t`Load earlier attempts`}
+        loadedCount={props.view.attempts.length}
+        syncing={props.view.syncing}
+        label={t`Loading earlier attempts`}
       />
     </StackVertical>
   );

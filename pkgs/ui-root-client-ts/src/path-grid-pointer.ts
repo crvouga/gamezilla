@@ -23,12 +23,15 @@ export type PathGridLine = {
   readonly tone: PathGridTone;
   readonly connected: boolean;
   readonly provisional?: boolean | undefined;
+  readonly ghost?: boolean | undefined;
 };
 
-export type PathGridTraceCancellation =
-  | 'boundary'
-  | 'interrupted'
-  | 'stationary';
+export type PathGridTraceCancellation = 'interrupted' | 'stationary';
+
+export type PathGridRejection = {
+  readonly cell: number;
+  readonly count: number;
+};
 
 export type PathGridBoardProps = {
   readonly columns: number;
@@ -40,6 +43,7 @@ export type PathGridBoardProps = {
   readonly cellLabel: (index: number) => string;
   /** The endpoint chosen for editing; marked independently of pair color and focus. */
   readonly selectedCell?: number | undefined;
+  readonly rejected?: PathGridRejection | undefined;
   readonly disabled?: boolean | undefined;
   readonly describedBy?: string | undefined;
   readonly navigationHint?: string;
@@ -91,16 +95,58 @@ export function pathGridSegment(from: Point, to: Point, grid: Grid): number[] {
   return cells;
 }
 
+const EDGE = 1e-6;
+const SETTLE_MARGIN = 0.2;
+
+const clamp = (value: number, low: number, high: number): number =>
+  Math.max(low, Math.min(value, high));
+
+export function pathGridClamp(point: Point, grid: Grid): Point {
+  return {
+    x: clamp(point.x, 0, grid.columns - EDGE),
+    y: clamp(point.y, 0, grid.rows - EDGE),
+  };
+}
+
+function settleAxis(from: number, to: number): number {
+  const cell = Math.floor(from);
+  const withinMargin =
+    to >= cell - SETTLE_MARGIN && to < cell + 1 + SETTLE_MARGIN;
+  return withinMargin ? clamp(to, cell, cell + 1 - EDGE) : to;
+}
+
+export function pathGridSettle(from: Point, to: Point, grid: Grid): Point {
+  const inside = pathGridClamp(to, grid);
+  return {
+    x: settleAxis(from.x, inside.x),
+    y: settleAxis(from.y, inside.y),
+  };
+}
+
+function rawGridPoint(
+  event: PointerEvent,
+  box: DOMRect | undefined,
+  grid: Grid
+) {
+  if (box === undefined || box.width <= 0 || box.height <= 0) return null;
+  return {
+    x: ((event.clientX - box.left) / box.width) * grid.columns,
+    y: ((event.clientY - box.top) / box.height) * grid.rows,
+  };
+}
+
 function gridPoint(
   event: PointerEvent,
   box: DOMRect | undefined,
   grid: Grid
 ): Point | null {
-  if (box === undefined || box.width <= 0 || box.height <= 0) return null;
-  const x = ((event.clientX - box.left) / box.width) * grid.columns;
-  const y = ((event.clientY - box.top) / box.height) * grid.rows;
-  return x >= 0 && y >= 0 && x < grid.columns && y < grid.rows
-    ? { x, y }
+  const point = rawGridPoint(event, box, grid);
+  if (point === null) return null;
+  return point.x >= 0 &&
+    point.y >= 0 &&
+    point.x < grid.columns &&
+    point.y < grid.rows
+    ? point
     : null;
 }
 
@@ -122,25 +168,6 @@ function focusStart(
   return index;
 }
 
-function sampleWithin(event: PointerEvent, box: DOMRect) {
-  return (
-    event.clientX >= box.left &&
-    event.clientX < box.right &&
-    event.clientY >= box.top &&
-    event.clientY < box.bottom
-  );
-}
-
-function visitSamples(
-  event: PointerEvent,
-  clip: DOMRect,
-  visit: (sample: PointerEvent, inside: boolean) => boolean
-) {
-  for (const sample of coalescedSamples(event))
-    if (!visit(sample, sampleWithin(sample, clip))) return;
-  visit(event, sampleWithin(event, clip));
-}
-
 export function capturePointer(
   element: Element | undefined,
   pointer: number
@@ -160,6 +187,19 @@ function canStart(event: PointerEvent, props: PathGridBoardProps) {
   return props.disabled !== true && event.button === 0 && event.isPrimary;
 }
 
+function listenForEscape(
+  root: HTMLElement | undefined,
+  onEscape: () => void
+): () => void {
+  const document = root?.ownerDocument;
+  if (document === undefined) return () => undefined;
+  const listener = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') onEscape();
+  };
+  document.addEventListener('keydown', listener, true);
+  return () => document.removeEventListener('keydown', listener, true);
+}
+
 export function createPathGridPointer(
   props: PathGridBoardProps,
   element: () => HTMLDivElement | undefined,
@@ -169,6 +209,7 @@ export function createPathGridPointer(
   const capturedPointer = (): number | null => active;
   let previous: Point | null = null;
   let traced = false;
+  let stopEscape = (): void => undefined;
   const cancel = (
     reason: PathGridTraceCancellation = 'interrupted',
     keepCapture = false
@@ -176,19 +217,14 @@ export function createPathGridPointer(
     if (active === null && !keepCapture) return;
     const pointer = active;
     active = null;
+    stopEscape();
     if (!keepCapture && pointer !== null) releasePointer(element(), pointer);
     props.onTraceCancel?.(reason);
   };
-  const traceSample = (
-    sample: PointerEvent,
-    box: DOMRect | undefined
-  ): void => {
-    const next = gridPoint(sample, box, props);
-    if (next === null) {
-      cancel('boundary');
-      return;
-    }
-    if (previous === null) return;
+  const traceSample = (sample: PointerEvent, box: DOMRect): void => {
+    const raw = rawGridPoint(sample, box, props);
+    if (raw === null || previous === null) return;
+    const next = pathGridSettle(previous, raw, props);
     for (const cell of pathGridSegment(previous, next, props)) {
       traced = true;
       props.onTraceMove?.(cell);
@@ -201,13 +237,14 @@ export function createPathGridPointer(
     const clip = element()?.getBoundingClientRect();
     if (!clip) return;
     const box = bounds(clip);
-    visitSamples(event, clip, (sample, inside) => {
-      traceSample(sample, inside ? box : undefined);
-      return capturedPointer() !== null;
-    });
+    for (const sample of [...coalescedSamples(event), event]) {
+      if (capturedPointer() === null) return;
+      traceSample(sample, box);
+    }
   };
   return {
     cancel,
+    owns: (pointer: number): boolean => active === pointer,
     down(event: PointerEvent): void {
       if (
         active !== null ||
@@ -222,6 +259,7 @@ export function createPathGridPointer(
       active = event.pointerId;
       previous = start;
       traced = false;
+      stopEscape = listenForEscape(element(), () => cancel('interrupted'));
       capturePointer(element(), event.pointerId);
       const index = focusStart(element(), start, props.columns);
       props.onTraceStart(index);
@@ -237,6 +275,7 @@ export function createPathGridPointer(
         return;
       }
       active = null;
+      stopEscape();
       releasePointer(element(), pointer);
       if (props.disabled !== true) props.onTraceEnd?.();
     },

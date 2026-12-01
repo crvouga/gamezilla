@@ -49,12 +49,13 @@
   position: relative;
   display: grid;
 
-  width: min(100%, calc(var(--path-columns) * 80px));
+  width: 100%;
   max-width: calc(
-    var(--board-fit-block-size, max(16rem, 100dvh - 27rem)) *
+    var(--board-fit-block-size, max(16rem, 100dvh - 16rem)) *
     var(--path-columns) /
     var(--path-rows)
   );
+  margin-inline: auto;
   aspect-ratio: var(--path-columns) / var(--path-rows);
   border: var(--ui-space-hairline) solid var(--ui-color-outline);
   border-radius: var(--ui-radius-control);
@@ -64,6 +65,8 @@
   color: var(--ui-color-text);
   touch-action: manipulation;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 [data-board-workspace="true"] [data-game-board-content]:has(.board) {
   margin-block-start: 0;
@@ -240,6 +243,46 @@
   fill: var(--ui-color-background);
   stroke: var(--path-color);
   stroke-width: 6;
+}
+.tip[data-active="true"] {
+  fill: var(--path-color);
+  stroke: var(--ui-color-background);
+  stroke-width: 4;
+}
+.ghost {
+  fill: none;
+  stroke: var(--path-color);
+  stroke-width: 14;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 24;
+  opacity: 0.6;
+}
+.cell[data-rejected] {
+  outline: calc(3 * var(--ui-space-hairline)) solid transparent;
+  outline-offset: calc(-3 * var(--ui-space-hairline));
+}
+.cell[data-rejected="0"] {
+  animation: reject-even var(--ui-duration-wobble) var(--ui-easing-standard);
+}
+.cell[data-rejected="1"] {
+  animation: reject-odd var(--ui-duration-wobble) var(--ui-easing-standard);
+}
+@keyframes reject-even {
+  from {
+    outline-color: var(--ui-color-destructive);
+  }
+  to {
+    outline-color: transparent;
+  }
+}
+@keyframes reject-odd {
+  from {
+    outline-color: var(--ui-color-destructive);
+  }
+  to {
+    outline-color: transparent;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

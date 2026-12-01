@@ -35,6 +35,32 @@ export function numberlinkFixture(name: string): NumberlinkDefinition {
     'Two rows': TWO_ROWS,
     'Room below': { ...TWO_ROWS, height: 3 },
     'Endpoints only': { ...TWO_ROWS, height: 3, coverage: 'pairs' },
+    'Long crossing': {
+      format: 1,
+      width: 5,
+      height: 3,
+      coverage: 'all',
+      pairs: [
+        {
+          id: 'first',
+          label: '1',
+          color: 'red',
+          endpoints: [
+            { x: 0, y: 1 },
+            { x: 4, y: 1 },
+          ],
+        },
+        {
+          id: 'second',
+          label: '2',
+          color: 'blue',
+          endpoints: [
+            { x: 2, y: 0 },
+            { x: 2, y: 2 },
+          ],
+        },
+      ],
+    },
     Crossing: {
       format: 1,
       width: 3,

@@ -165,8 +165,8 @@ export function ContentAuthorCopiesList(props: {
       more={
         <ContentLoadMore
           page={data.pages.drafts}
-          label={t`Load more draft copies`}
-          disabled={props.disabled}
+          loadedCount={data.pages.drafts.limit()}
+          label={t`Loading more draft copies`}
         />
       }
     />
