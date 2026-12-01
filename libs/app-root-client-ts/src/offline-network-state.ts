@@ -36,6 +36,7 @@ export function createOfflineOriginAvailability(
   physical: OriginAvailability
 ): OriginAvailability {
   let started = false;
+  let disposed = false;
   const listeners = new Set<() => void>();
   const notify = (): void => {
     for (const listener of [...listeners]) listener();
@@ -56,7 +57,7 @@ export function createOfflineOriginAvailability(
         if (closed) return;
         stop();
         signal?.removeEventListener('abort', abort);
-        void physical.waitUntilAvailable(signal).then(resolve, reject);
+        resolve();
       });
       const abort = (): void => {
         stop();
@@ -84,15 +85,28 @@ export function createOfflineOriginAvailability(
     },
     stop() {
       started = false;
+      disposed = true;
       physical.stop();
       stopPhysical();
       stopOffline();
       listeners.clear();
     },
-    waitUntilAvailable: (signal) =>
-      offline.isOffline()
-        ? waitUntilOnline(signal)
-        : physical.waitUntilAvailable(signal),
+    waitUntilAvailable: async (signal) => {
+      for (;;) {
+        if (offline.isOffline()) {
+          await waitUntilOnline(signal);
+          return;
+        }
+        try {
+          await physical.waitUntilAvailable(signal);
+          return;
+        } catch (error) {
+          const interruptedByWorkingOffline =
+            offline.isOffline() && !disposed && signal?.aborted !== true;
+          if (!interruptedByWorkingOffline) throw error;
+        }
+      }
+    },
     noteNetworkFailure: () => physical.noteNetworkFailure(),
     noteSuccess: () => {
       if (!offline.isOffline()) physical.noteSuccess();

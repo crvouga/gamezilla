@@ -1,0 +1,4 @@
+{
+  "summary": "Working offline stopped the origin check and rejected every caller waiting for the origin. Identity reconcile, anonymous account creation and session hydration took that as a final failure and never retried, so after the connection came back the app stayed unreconciled and screens waited on the server forever. A wait now outlasts working offline and resolves once the origin is reachable.",
+  "regressionTest": "libs/app-root-client-ts/tests/offline-origin-waiters.test.ts"
+}
