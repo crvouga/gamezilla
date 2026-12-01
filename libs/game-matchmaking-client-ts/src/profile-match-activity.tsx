@@ -3,16 +3,17 @@ import {
   matchActivity,
   matchRecord,
 } from '@libs/game-matchmaking-shared-ts/profile-match-queries';
-import { useCan } from '@libs/permissions-client-ts/use-can';
+import { useDecisionRead } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';
-import { createMemo, Show } from 'solid-js';
+import { createMemo, Match, Switch } from 'solid-js';
 import {
   type MatchActivityState,
   ProfileMatchActivityView,
 } from './profile-match-activity-view';
+import { MatchActivityPlaceholder } from './profile-match-placeholders';
 import { matchRegionPair } from './profile-match-region';
 import { useProfileMatchGame } from './use-profile-match-game';
 
@@ -48,11 +49,16 @@ export function SyncedMatchActivity(props: {
 
 /** The person's own match record and latest finishes, read from the synced results. */
 export function ProfileMatchActivity(): JSX.Element {
-  const allowed = useCan(PERMISSION.matchmakingView);
+  const permission = useDecisionRead(PERMISSION.matchmakingView);
   const myId = useMyId();
   return (
-    <Show when={allowed() && myId() !== ''}>
-      <SyncedMatchActivity userId={myId()} />
-    </Show>
+    <Switch>
+      <Match when={permission.isLoading()}>
+        <MatchActivityPlaceholder />
+      </Match>
+      <Match when={permission.decision().allowed && myId() !== ''}>
+        <SyncedMatchActivity userId={myId()} />
+      </Match>
+    </Switch>
   );
 }

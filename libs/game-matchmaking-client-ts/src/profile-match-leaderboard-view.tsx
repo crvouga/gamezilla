@@ -8,11 +8,11 @@ import { TournamentsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { ListEntry, OrderedList } from '@pkgs/ui-root-client-ts/semantic-list';
-import { SkeletonContent } from '@pkgs/ui-root-client-ts/skeleton';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
+import { MatchLeaderboardPlaceholder } from './profile-match-placeholders';
 import type { MatchRegion } from './profile-match-region';
 import { SavedResultsCaption } from './saved-results-caption';
 
@@ -151,11 +151,14 @@ export function ProfileMatchLeaderboardView(props: {
       dataSet={{ testid: 'profile-match-leaderboard' }}
     >
       <Switch>
+        <Match when={props.state.kind === 'reading'}>
+          <MatchLeaderboardPlaceholder />
+        </Match>
         <Match when={pending()}>
           {(state) => (
             <Switch>
               <Match when={state().sync === 'downloading'}>
-                <SkeletonContent variant="rows" count={2} />
+                <MatchLeaderboardPlaceholder />
               </Match>
               <Match when={state().sync !== 'downloading'}>
                 <ErrorState
