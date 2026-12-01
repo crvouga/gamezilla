@@ -53,6 +53,7 @@ export async function openBrowserTab(
   const driver = new BunWebviewDriver({
     view,
     baseUrl: target.webOrigin,
+    drawnBoxes: true,
     popupOptions: { dataStore, backend: CHROME_BACKEND },
     timers: wallTimers,
   });

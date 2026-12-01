@@ -27,6 +27,7 @@ serveBrowserProcess(async (options: BrowserDeviceOptions) => {
       readDocumentVisibility: chromeDocumentVisibility(opener, diagnostics),
     }),
     baseUrl: options.initialUrl,
+    drawnBoxes: true,
     ...(options.actorId === undefined ? {} : { actorId: options.actorId }),
     popupOptions: {
       backend,
