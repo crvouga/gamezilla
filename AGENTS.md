@@ -453,6 +453,18 @@ test:max`: sidecars from `@pkgs/postgres-mockingbird-server-ts` and
   the same change; `tests/repository-guards.test.ts` fails on schema-changing SQL
   outside the approved emitters and `tests/assurance-case.test.ts` on missing
   evidence. Never weaken them.
+- **Room authority is enforced by the kernel, and verified.** Clients send
+  intentions; the room server decides, stamps server time, and takes the actor
+  from the connection's registration. Client command ids may not contain a
+  colon and everything the room mints does; a connection cannot be the
+  scheduler, presence or service identity or carry the service grant; storage
+  reads and frames are bounded. Never add a path that lets a frame carry state,
+  identity or time, or that skips `authorize` and `handle`. Evidence, proofs,
+  bounds and gaps: [`pkgs/room-formal-harness-ts/README.md`](pkgs/room-formal-harness-ts/README.md),
+  mapped in `formal/assurance-case.json`. A new storage adapter joins
+  `tests/storage-conformance.test.ts`; a new protection needs a mutant in
+  `tests/mutation.test.ts`; the assurance test fails on missing evidence. Never
+  weaken them.
 - Tables are `defineTable` only — domain tables in a sub's
   `shared/schema/` (exported via `public/schema.ts`, registered in
   `@libs/runtime/root/app-schema`), framework tables (sync-engine, outbox, kv,

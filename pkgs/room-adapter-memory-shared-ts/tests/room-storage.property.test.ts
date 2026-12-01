@@ -67,8 +67,9 @@ function append(topic: string, id: string, count: number, skew: number): Cmd {
         () => 'ok',
         () => 'rejected'
       );
-      if (m.get(topic)?.dedup.has(id)) {
-        expect(outcome).toBe('ok');
+      const decided = m.get(topic)?.dedup.get(id);
+      if (decided !== undefined) {
+        expect(outcome).toBe(decided.kind === 'committed' ? 'ok' : 'rejected');
       } else if (skew !== 0 && count > 0) {
         expect(outcome).toBe('rejected');
         touch(m, topic);

@@ -310,16 +310,18 @@ Health check or probe that stopped while the rest still report.
 
 `outbox_deliveries_exhausted_total` grew in the last hour. A background delivery
 failed on its last attempt (8 by default, about 16 minutes of backoff) or carried a
-payload its consumer can never read, and is parked. Its effect — a notice, a match
-step, an account erasure, a telemetry export — has not happened and will not happen
-by itself.
+payload its consumer can never read. Its effect — a notice, a match step, an
+account erasure, a telemetry export — has not happened yet. A delivery that failed
+keeps its row and runs again every hour (`EXHAUSTED_DELIVERY_RETRY_INTERVAL_MS`),
+counting as exhausted each time it fails, so it completes by itself once the
+cause is gone; only an unreadable payload is set aside for a year.
 
 1. Find the `outbox delivery exhausted` log (`bun obs last --errors --source prod`):
    it names the event, the consumer and the error.
-2. Fix the cause and ship the fix through Release.
-3. Leave the parked row as it is: it is the only record of the missed effect. There
-   is no replay command; re-running the effect is a reviewed change shipped like any
-   other, not an edit to the row.
+2. Fix the cause and ship the fix through Release. The next hourly attempt after
+   the fix completes the effect.
+3. Leave the row as it is: it is the record of the missed effect. There is no
+   replay command and none is needed.
 
 ### Scheduled outbox drain keeps failing
 
