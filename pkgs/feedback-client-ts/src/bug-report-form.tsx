@@ -75,7 +75,7 @@ function Screenshots(props: BugReportFormViewProps) {
                 alt={`Screenshot ${index() + 1}`}
                 ratio="square"
                 fit="cover"
-                radius="control"
+                shape="control"
                 size="sm"
               />
               <IconButton

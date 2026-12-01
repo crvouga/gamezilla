@@ -19,7 +19,7 @@ export function SqlNotebookToolbar(props: {
   readonly onExport: () => void;
 }): JSX.Element {
   return (
-    <Toolbar tone="surface" aria-label="SQL notebook">
+    <Toolbar kind="panel" aria-label="SQL notebook">
       <StackHorizontal grow>
         <P variant="footnote" lines={1}>
           {`SQL notebook · ${props.dialect()} · debug writes bypass sync mutations`}

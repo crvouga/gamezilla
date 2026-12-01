@@ -7,7 +7,13 @@ export type CompositionSource = {
 
 const RESTYLING_ATTRIBUTES = new Set(['class', 'style']);
 const APPEARANCE_ATTRIBUTES = new Set(['radius', 'border']);
-const FILL_OWNERS = new Set(['Surface']);
+const FILL_OWNERS = new Set([
+  'Surface',
+  'Toolbar',
+  'Pane',
+  'ScrollView',
+  'VirtualList',
+]);
 
 function tagName(node: ts.JsxTagNameExpression): string | undefined {
   return ts.isIdentifier(node) ? node.text : undefined;

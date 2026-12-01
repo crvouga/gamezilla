@@ -133,9 +133,11 @@ read them and never write a shadow, gradient or lift of their own; a drawn
 gradient is an `SvgFinish`, which departs from its tone by the lighting.
 
 A screen says what a thing is: `Surface kind="canvas | panel | well | frame |
-mark"`, `Pressable shape="control | card | chip | round"`, `Pane card`. It
+mark"`, `Pressable shape="control | card | chip | round"`, `Pane card`, and
+`kind="canvas | panel | well"` on a `Toolbar`, `Pane` or `ScrollView`. It
 never says a radius, border or fill (`design-composition.ts` rejects `radius`,
-`border` and a fill `tone` on `Surface` in product packages, and a product
+`border` and a fill `tone` on `Surface`, `Toolbar`, `Pane`, `ScrollView` and
+`VirtualList` in product packages, and a product
 package owns no image, font or stylesheet beyond viewport layout).
 
 `theme-substitution.test.tsx` proves it with a test-only flat theme that

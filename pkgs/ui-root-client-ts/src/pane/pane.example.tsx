@@ -18,7 +18,7 @@ export default function PaneExample(): JSX.Element {
             {(name) => (
               <Pane
                 border
-                tone="surface"
+                kind="panel"
                 focused={focused() === name}
                 onActivate={() => setFocused(name)}
               >
@@ -31,7 +31,7 @@ export default function PaneExample(): JSX.Element {
         </StackHorizontal>
       </ExampleSection>
       <ExampleSection title="A rounded pane in a list (a notebook cell)">
-        <Pane grow={false} border radius="control" tone="surface">
+        <Pane grow={false} border radius="control" kind="panel">
           <P variant="mono">{'SELECT * FROM users LIMIT 10;'}</P>
         </Pane>
       </ExampleSection>

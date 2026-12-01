@@ -224,6 +224,14 @@ describe('composition: what a screen may say about appearance', () => {
     expect(hits('const a = <P tone="secondary" />;')).toEqual([]);
   });
 
+  test('a fill tone is refused on every region component, a kind is not', () => {
+    for (const name of ['Toolbar', 'Pane', 'ScrollView', 'VirtualList']) {
+      expect(hits(`const a = <${name} tone="surface" />;`)).toHaveLength(1);
+      expect(hits(`const a = <${name} kind="panel" />;`)).toEqual([]);
+    }
+    expect(hits('const a = <Notice tone="error" />;')).toEqual([]);
+  });
+
   test('what it is, not what it looks like, passes', () => {
     expect(
       hits(

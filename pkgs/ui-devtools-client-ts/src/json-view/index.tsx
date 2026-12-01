@@ -125,7 +125,7 @@ export function JsonView(props: JsonViewProps): JSX.Element {
       </Show>
       <ScrollView
         flushEdge={false}
-        tone="surface"
+        kind="panel"
         maxHeight={props.maxHeight}
         paddingY="sm"
         paddingX="md"

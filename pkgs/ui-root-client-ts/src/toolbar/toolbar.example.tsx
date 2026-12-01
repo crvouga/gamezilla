@@ -39,12 +39,12 @@ export default function ToolbarExample(): JSX.Element {
           </Surface>
         </Surface>
       </ExampleSection>
-      <ExampleSection title="Regular, surface tone, hairline on top">
+      <ExampleSection title="Regular, panel, hairline on top">
         <Surface border radius="card" overflow="hidden">
           <Surface padding="lg">
             <P variant="caption">{'Pane content'}</P>
           </Surface>
-          <Toolbar edge="top" tone="surface" density="regular" justify="end">
+          <Toolbar edge="top" kind="panel" density="regular" justify="end">
             <Actions />
           </Toolbar>
         </Surface>
