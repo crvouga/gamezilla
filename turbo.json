@@ -187,6 +187,7 @@
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/toolchain-policy.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/unsettled-queries.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/notification-independence.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/outbox-consumer-obligations.ts",
         "$TURBO_ROOT$/pkgs/notification-adapter-shared-ts/src/notification-paths.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/unused-dependencies.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lingui-scope.ts",
