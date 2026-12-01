@@ -69,6 +69,7 @@ test('deletion committed after a callback reads the account prevents revival', a
         },
       }),
       closeCheckouts: async () => null,
+      readLiveMembership: async () => null,
       readPayments: async () => [],
     };
     const notified: string[] = [];

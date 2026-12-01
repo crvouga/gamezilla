@@ -29,6 +29,9 @@ class StubBilling implements MembershipBilling {
   async closeCheckouts(): Promise<null> {
     return null;
   }
+  async readLiveMembership(): Promise<null> {
+    return null;
+  }
 
   readPayments() {
     return Promise.resolve([]);

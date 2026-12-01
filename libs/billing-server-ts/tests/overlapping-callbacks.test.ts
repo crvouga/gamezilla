@@ -62,6 +62,7 @@ test('a callback read before a newer one committed never overwrites it', async (
         membership: current,
       }),
       closeCheckouts: async () => null,
+      readLiveMembership: async () => null,
       readPayments: async () => [],
     };
     let app: ReturnType<BillingApp['build']>;

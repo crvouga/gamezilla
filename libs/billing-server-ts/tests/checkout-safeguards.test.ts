@@ -61,6 +61,7 @@ function stubProvider(
     readMembership: async () => null,
     readPaidCheckout: async () => null,
     closeCheckouts: async () => null,
+    readLiveMembership: async () => null,
     readPayments: async () => [],
     ...overrides,
   };
