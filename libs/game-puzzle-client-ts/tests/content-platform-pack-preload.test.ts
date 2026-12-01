@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { contentSubscriptionPlan } from '@libs/game-puzzle-client-ts/content-subscription-plan';
+import {
+  contentPreloadPlan,
+  contentSubscriptionPlan,
+} from '@libs/game-puzzle-client-ts/content-subscription-plan';
 import type { ContentPages } from '@libs/game-puzzle-client-ts/use-content-pages';
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
 
@@ -47,8 +50,8 @@ const pack = revision(
 );
 
 // regression: platform-pack-puzzles-not-preloaded
-test('the pack list subscribes to every platform pack and its puzzles before any pack is opened', () => {
-  const plan = contentSubscriptionPlan({
+test('the pack list preloads every platform pack and its puzzles before any pack is opened', () => {
+  const plan = contentPreloadPlan({
     gameId: GAME_ID,
     subject: { kind: 'library' },
     content: { documents: [], drafts: [], revisions: [pack] },
@@ -79,5 +82,45 @@ test('the pack list asks for no pack puzzles while no platform pack has arrived'
   });
   expect(plan.map((request) => request.name)).not.toContain(
     'puzzleContentEditions'
+  );
+});
+
+// regression: puzzle-screen-waits-on-every-platform-pack
+test('an open attempt waits only on its own pack, never on the other platform packs', () => {
+  const otherPack = revision(
+    'bundled:garden:other:cccccccc',
+    'pack',
+    JSON.stringify({
+      items: [
+        {
+          puzzleId: 'bundled:garden:other-0',
+          revisionId: 'bundled:garden:other-0:dddddddd',
+        },
+      ],
+    })
+  );
+  const selection = {
+    gameId: GAME_ID,
+    subject: { kind: 'attempt', attemptId: 'attempt-1' },
+    content: { documents: [], drafts: [], revisions: [pack, otherPack] },
+    play: {
+      attempts: [
+        {
+          id: 'attempt-1',
+          source_id: puzzleIds[0]!,
+          pack_revision_id: PACK_ID,
+          mode: 'ordinary',
+        },
+      ],
+      completions: [],
+      positions: [],
+    },
+    pages: noPages,
+  } as unknown as Parameters<typeof contentSubscriptionPlan>[0];
+  const waitedOn = JSON.stringify(contentSubscriptionPlan(selection));
+  expect(waitedOn).toContain(puzzleIds[0]!);
+  expect(waitedOn).not.toContain('bundled:garden:other');
+  expect(JSON.stringify(contentPreloadPlan(selection))).toContain(
+    'bundled:garden:other-0:dddddddd'
   );
 });

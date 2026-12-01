@@ -30,7 +30,10 @@ import {
   encodeContentTrail,
   openContentSubject,
 } from './content-places';
-import { contentSubscriptionPlan } from './content-subscription-plan';
+import {
+  contentPreloadPlan,
+  contentSubscriptionPlan,
+} from './content-subscription-plan';
 import type { PuzzleContentClient } from './puzzle-content-client';
 import { useContentAttempts } from './use-content-attempts';
 import { useContentLibrary } from './use-content-library';
@@ -130,15 +133,17 @@ export function ContentExperience(props: {
     () => props.onBack()
   );
   const pages = useContentPages(content.library, play.library, nav.subject);
+  const selection = () => ({
+    gameId: props.gameId,
+    subject: nav.subject(),
+    content: content.library(),
+    play: play.library(),
+    pages,
+  });
   const ready = useContentSubscriptions(() =>
-    contentSubscriptionPlan({
-      gameId: props.gameId,
-      subject: nav.subject(),
-      content: content.library(),
-      play: play.library(),
-      pages,
-    })
+    contentSubscriptionPlan(selection())
   );
+  useContentSubscriptions(() => contentPreloadPlan(selection()));
   const started = createMemo<boolean>(
     (was) =>
       was === true ||
