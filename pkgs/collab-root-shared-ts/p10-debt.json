@@ -1,0 +1,11 @@
+{
+  "P10-1-NESTING": {
+    "pkgs/collab-root-shared-ts/src/participant-color.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/collab-root-shared-ts/src/group-roster.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/collab-root-shared-ts/tests/collab.test.ts": 1
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "P10-1-RECURSION": {
+    "libs/runtime-server-ts/tests/index-reconcile-record.test.ts": 1,
+    "libs/runtime-server-ts/tests/release-order.test.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/runtime-server-ts/src/migrate.ts": 1,
+    "libs/runtime-server-ts/src/run-migrate-index-reconcile.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/runtime-server-ts/src/run-migrate-index-reconcile.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "libs/runtime-server-ts/src/migrate.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/runtime-server-ts/scripts/schema-snapshot-file.ts": 2,
+    "libs/runtime-server-ts/src/app-recovery.ts": 1,
+    "libs/runtime-server-ts/src/index-reconcile-record.ts": 3,
+    "libs/runtime-server-ts/src/investigation-trails.ts": 1,
+    "libs/runtime-server-ts/src/release-order.ts": 2,
+    "libs/runtime-server-ts/tests/index-reconcile-record.test.ts": 1,
+    "libs/runtime-server-ts/tests/release-order.test.ts": 1
+  }
+}

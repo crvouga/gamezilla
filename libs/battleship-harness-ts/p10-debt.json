@@ -1,0 +1,16 @@
+{
+  "P10-7-NON-NULL": {
+    "libs/battleship-harness-ts/src/battleship-actions.ts": 1,
+    "libs/battleship-harness-ts/src/battleship-boards-shown.ts": 4,
+    "libs/battleship-harness-ts/src/battleship-fixtures.ts": 3,
+    "libs/battleship-harness-ts/tests/steps/battleship-accessibility.steps.ts": 1,
+    "libs/battleship-harness-ts/tests/steps/battleship-shots.steps.ts": 5
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/battleship-harness-ts/src/battleship-record-reading.ts": 1,
+    "libs/battleship-harness-ts/tests/random-fleet-refusal.test.ts": 1,
+    "libs/battleship-harness-ts/tests/steps/battleship-accessibility.steps.ts": 1,
+    "libs/battleship-harness-ts/tests/steps/battleship-shots.steps.ts": 1,
+    "libs/battleship-harness-ts/tests/steps/battleship-world.ts": 1
+  }
+}

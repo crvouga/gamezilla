@@ -1,0 +1,9 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "libs/game-session-server-ts/src/sub-server.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/game-session-server-ts/tests/multiplayer-turn-notice-priority.test.ts": 3,
+    "libs/game-session-server-ts/tests/profile-match-runners.test.ts": 2
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/app-root-client-ts/tests/sign-out-fixture.tsx": 1
+  },
+  "P10-1-RECURSION": {
+    "libs/app-root-client-ts/src/wall.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/app-root-client-ts/tests/local-database-boot.test.tsx": 1,
+    "libs/app-root-client-ts/tests/local-database-failure.test.ts": 2
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/app-root-client-ts/src/crash-screen-view.tsx": 1,
+    "libs/app-root-client-ts/src/offline-network-realtime.ts": 2,
+    "libs/app-root-client-ts/src/offline-network-state.ts": 1,
+    "libs/app-root-client-ts/src/product-app.tsx": 1,
+    "libs/app-root-client-ts/src/start-browser-application.ts": 1,
+    "libs/app-root-client-ts/src/wall-client-env.ts": 1,
+    "libs/app-root-client-ts/tests/local-database-boot.test.tsx": 3,
+    "libs/app-root-client-ts/tests/offline-network-controller.test.ts": 1,
+    "libs/app-root-client-ts/tests/sign-out-fixture.tsx": 1,
+    "libs/app-root-client-ts/tests/start-browser-application.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "libs/app-root-client-ts/src/boot-browser-observability.ts": 1,
+    "libs/app-root-client-ts/src/wall-offline-network.ts": 1,
+    "libs/app-root-client-ts/tests/open-main-sql-client.test.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "libs/app-root-client-ts/src/crash-screen.tsx": 1,
+    "libs/app-root-client-ts/src/offline-network-controller.ts": 1,
+    "libs/app-root-client-ts/src/root-error-boundary.tsx": 1,
+    "libs/app-root-client-ts/src/wall.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "libs/app-root-client-ts/src/offline-auth-client.ts": 1,
+    "libs/app-root-client-ts/src/offline-network-audio.ts": 1,
+    "libs/app-root-client-ts/tests/offline-auth-signup-username.test.ts": 2,
+    "libs/app-root-client-ts/tests/offline-client-env.test.ts": 2,
+    "libs/app-root-client-ts/tests/offline-network-audio.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/app-root-client-ts/src/client-sql-story.example.tsx": 1,
+    "libs/app-root-client-ts/src/screen-experience.tsx": 1,
+    "libs/app-root-client-ts/src/test-device-ports.ts": 1,
+    "libs/app-root-client-ts/src/wall-client-env.ts": 1,
+    "libs/app-root-client-ts/src/wall.ts": 2,
+    "libs/app-root-client-ts/tests/auth-bridge-boot-recovery.test.tsx": 1,
+    "libs/app-root-client-ts/tests/browser-startup-progress.test.ts": 1,
+    "libs/app-root-client-ts/tests/deferred-route.test.tsx": 2,
+    "libs/app-root-client-ts/tests/local-database-boot.test.tsx": 3,
+    "libs/app-root-client-ts/tests/local-database-failure.test.ts": 1,
+    "libs/app-root-client-ts/tests/offline-auth-signup-username.test.ts": 3,
+    "libs/app-root-client-ts/tests/offline-client-env.test.ts": 4,
+    "libs/app-root-client-ts/tests/offline-network-controller.test.ts": 1,
+    "libs/app-root-client-ts/tests/offline-room-failed-connect.test.ts": 1,
+    "libs/app-root-client-ts/tests/refused-change-notice.test.tsx": 2,
+    "libs/app-root-client-ts/tests/root-error-boundary.test.tsx": 1,
+    "libs/app-root-client-ts/tests/sso-callback.test.tsx": 1,
+    "libs/app-root-client-ts/tests/start-browser-application.test.ts": 1,
+    "libs/app-root-client-ts/tests/wall-open-auth-session.test.ts": 1,
+    "libs/app-root-client-ts/tests/work-offline-sync-lifecycle.test.ts": 1
+  }
+}

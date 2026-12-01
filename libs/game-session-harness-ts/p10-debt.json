@@ -1,0 +1,84 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/game-session-harness-ts/src/game-capability-laws.ts": 1,
+    "libs/game-session-harness-ts/src/game-session-boundary.ts": 1,
+    "libs/game-session-harness-ts/src/game-session-controls.ts": 2,
+    "libs/game-session-harness-ts/src/game-session-history.ts": 1,
+    "libs/game-session-harness-ts/src/game-session-lineup.ts": 1,
+    "libs/game-session-harness-ts/src/harness-game.ts": 4,
+    "libs/game-session-harness-ts/src/known-puzzles.ts": 2,
+    "libs/game-session-harness-ts/src/puzzle-records.ts": 1,
+    "libs/game-session-harness-ts/src/puzzle-result-recovery.ts": 3,
+    "libs/game-session-harness-ts/src/puzzle-screen.ts": 1,
+    "libs/game-session-harness-ts/src/simulation-fixtures.ts": 1
+  },
+  "P10-1-NESTING": {
+    "libs/game-session-harness-ts/src/game-session-history.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "libs/game-session-harness-ts/src/played-rules.ts": 2,
+    "libs/game-session-harness-ts/src/puzzle-file-games.ts": 1,
+    "libs/game-session-harness-ts/src/simulation-room-presentation.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/game-session-harness-ts/src/game-puzzle-laws.ts": 1,
+    "libs/game-session-harness-ts/src/game-session-reads.ts": 2,
+    "libs/game-session-harness-ts/src/game-simulation-laws.ts": 1,
+    "libs/game-session-harness-ts/src/puzzle-file-feed.ts": 1,
+    "libs/game-session-harness-ts/src/puzzle-finishes.ts": 1,
+    "libs/game-session-harness-ts/src/puzzle-moves.ts": 1,
+    "libs/game-session-harness-ts/src/puzzle-records.ts": 2
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/game-session-harness-ts/src/game-capability-laws.ts": 2,
+    "libs/game-session-harness-ts/src/game-puzzle-laws.ts": 1,
+    "libs/game-session-harness-ts/src/game-rules-laws.ts": 2,
+    "libs/game-session-harness-ts/src/game-session-boundary.ts": 1,
+    "libs/game-session-harness-ts/src/game-session-history.ts": 1,
+    "libs/game-session-harness-ts/src/game-simulation-laws.ts": 1,
+    "libs/game-session-harness-ts/src/game-system.ts": 1,
+    "libs/game-session-harness-ts/src/played-rules.ts": 1,
+    "libs/game-session-harness-ts/tests/catalogue-load-host.ts": 1,
+    "libs/game-session-harness-ts/tests/puzzle-source-readiness.test.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "libs/game-session-harness-ts/src/puzzle-screen.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/game-session-harness-ts/src/game-capability-laws.ts": 8,
+    "libs/game-session-harness-ts/src/game-rules-laws.ts": 21,
+    "libs/game-session-harness-ts/src/game-session-history.ts": 2,
+    "libs/game-session-harness-ts/src/game-session-lineup.ts": 2,
+    "libs/game-session-harness-ts/src/game-simulation-laws.ts": 7,
+    "libs/game-session-harness-ts/src/harness-game.ts": 10,
+    "libs/game-session-harness-ts/src/played-rules.ts": 5,
+    "libs/game-session-harness-ts/src/simulation-capability-laws.ts": 2,
+    "libs/game-session-harness-ts/src/simulation-fixtures.ts": 1,
+    "libs/game-session-harness-ts/src/simulation-room-presentation.ts": 2,
+    "libs/game-session-harness-ts/tests/live-network-system.ts": 7,
+    "libs/game-session-harness-ts/tests/network-observations.ts": 2,
+    "libs/game-session-harness-ts/tests/puzzle-closing-transport.test.ts": 1,
+    "libs/game-session-harness-ts/tests/simulation-room-fixture.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/game-session-harness-ts/src/game-rules-laws.ts": 1,
+    "libs/game-session-harness-ts/src/game-session-bot-wakes.ts": 1,
+    "libs/game-session-harness-ts/src/game-session-export.ts": 1,
+    "libs/game-session-harness-ts/src/game-session-probe.ts": 1,
+    "libs/game-session-harness-ts/src/harness-game.ts": 1,
+    "libs/game-session-harness-ts/src/played-rules.ts": 1,
+    "libs/game-session-harness-ts/src/puzzle-screen.ts": 1,
+    "libs/game-session-harness-ts/src/puzzle-stop-failure.ts": 1,
+    "libs/game-session-harness-ts/src/simulation-fixtures.ts": 2,
+    "libs/game-session-harness-ts/src/simulation-room-fixture.ts": 1,
+    "libs/game-session-harness-ts/tests/catalogue-load.contract.test.ts": 1,
+    "libs/game-session-harness-ts/tests/draw-offer-menu.test.ts": 1,
+    "libs/game-session-harness-ts/tests/live-network-system.ts": 1,
+    "libs/game-session-harness-ts/tests/network-race.ts": 1,
+    "libs/game-session-harness-ts/tests/puzzle-closing-transport.test.ts": 2,
+    "libs/game-session-harness-ts/tests/puzzle-source-readiness.test.ts": 1,
+    "libs/game-session-harness-ts/tests/show-game-sessions.test.ts": 1,
+    "libs/game-session-harness-ts/tests/stack-host-limits.test.ts": 1,
+    "libs/game-session-harness-ts/tests/stats-from-matched-result.test.ts": 1
+  }
+}

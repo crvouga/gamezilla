@@ -1,0 +1,45 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/db-schema-root-shared-ts/src/backfill-expression.ts": 1,
+    "pkgs/db-schema-root-shared-ts/src/column-spec.ts": 1,
+    "pkgs/db-schema-root-shared-ts/src/simulate-plan.ts": 2,
+    "pkgs/db-schema-root-shared-ts/src/type-map.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/db-schema-root-shared-ts/src/backfill-expression.ts": 6,
+    "pkgs/db-schema-root-shared-ts/src/define-schema.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/db-schema-root-shared-ts/src/backfill-expression.ts": 4
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/db-schema-root-shared-ts/src/contract-suite.ts": 2,
+    "pkgs/db-schema-root-shared-ts/tests/evolution.test.ts": 2,
+    "pkgs/db-schema-root-shared-ts/tests/planner.test.ts": 4,
+    "pkgs/db-schema-root-shared-ts/tests/snapshot.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/db-schema-root-shared-ts/src/backfill-expression.ts": 2,
+    "pkgs/db-schema-root-shared-ts/src/compatibility.ts": 2,
+    "pkgs/db-schema-root-shared-ts/src/define-table.ts": 1,
+    "pkgs/db-schema-root-shared-ts/src/parse-schema-literal.ts": 2,
+    "pkgs/db-schema-root-shared-ts/src/plan-client.ts": 2,
+    "pkgs/db-schema-root-shared-ts/src/plan-server.ts": 2,
+    "pkgs/db-schema-root-shared-ts/src/schema-evolution.ts": 1,
+    "pkgs/db-schema-root-shared-ts/src/simulate-plan.ts": 3,
+    "pkgs/db-schema-root-shared-ts/src/snapshot.ts": 9,
+    "pkgs/db-schema-root-shared-ts/tests/evolution.test.ts": 15,
+    "pkgs/db-schema-root-shared-ts/tests/planner.test.ts": 2,
+    "pkgs/db-schema-root-shared-ts/tests/snapshot.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/db-schema-root-shared-ts/src/backfill-expression.ts": 1,
+    "pkgs/db-schema-root-shared-ts/src/column-spec.ts": 1,
+    "pkgs/db-schema-root-shared-ts/src/define-schema.ts": 1,
+    "pkgs/db-schema-root-shared-ts/src/fake-sql-client.ts": 1,
+    "pkgs/db-schema-root-shared-ts/src/index-fingerprint.ts": 4,
+    "pkgs/db-schema-root-shared-ts/src/parse-schema-literal.ts": 2,
+    "pkgs/db-schema-root-shared-ts/src/plan-client.ts": 1,
+    "pkgs/db-schema-root-shared-ts/src/schema-evolution.ts": 3
+  }
+}

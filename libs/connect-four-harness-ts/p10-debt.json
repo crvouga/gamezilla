@@ -1,0 +1,11 @@
+{
+  "P10-7-NON-NULL": {
+    "libs/connect-four-harness-ts/src/connect-four-actions.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/connect-four-harness-ts/src/connect-four-actions.ts": 1,
+    "libs/connect-four-harness-ts/src/connect-four-record-reading.ts": 1,
+    "libs/connect-four-harness-ts/tests/connect-four-highlight-read.test.ts": 1,
+    "libs/connect-four-harness-ts/tests/steps/connect-four-play.steps.ts": 2
+  }
+}

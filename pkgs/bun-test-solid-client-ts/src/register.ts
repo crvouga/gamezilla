@@ -9,7 +9,7 @@ import {
 } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { threadId } from 'node:worker_threads';
-import type * as Babel from '@babel/core';
+import { transformSync } from '@babel/core';
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { plugin } from 'bun';
 import { publishCacheFile } from './cache-file';
@@ -73,8 +73,6 @@ function cachedTransform(path: string, source: string): string {
 }
 
 function transformSolidTsx(path: string, source: string): string {
-  // oxlint-disable-next-line typescript/no-require-imports
-  const { transformSync } = require('@babel/core') as typeof Babel;
   const result = transformSync(source, {
     filename: path,
     babelrc: false,

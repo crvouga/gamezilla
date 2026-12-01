@@ -1,0 +1,10 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "libs/runtime-client-ts/tests/app-composition.test.tsx": 1,
+    "libs/runtime-client-ts/tests/harness-client-env.ts": 1,
+    "libs/runtime-client-ts/tests/hosting-invitation.test.tsx": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/runtime-client-ts/tests/harness-server-fetch.ts": 2
+  }
+}

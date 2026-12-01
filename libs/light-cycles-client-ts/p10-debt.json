@@ -1,0 +1,29 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/light-cycles-client-ts/src/light-cycles-board-view.tsx": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/light-cycles-client-ts/src/light-cycles-journey.example.ts": 1,
+    "libs/light-cycles-client-ts/src/light-cycles-view.tsx": 1,
+    "libs/light-cycles-client-ts/tests/light-cycles-board.test.tsx": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/light-cycles-client-ts/src/light-cycles-board-view.tsx": 1,
+    "libs/light-cycles-client-ts/src/light-cycles-frame.tsx": 1,
+    "libs/light-cycles-client-ts/tests/light-cycles-board.test.tsx": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/light-cycles-client-ts/src/light-cycles-board-view.stories.tsx": 1,
+    "libs/light-cycles-client-ts/src/light-cycles-board-view.tsx": 8,
+    "libs/light-cycles-client-ts/src/light-cycles-swipe.example.tsx": 2,
+    "libs/light-cycles-client-ts/tests/light-cycles-board.test.tsx": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/light-cycles-client-ts/src/light-cycles-frame.tsx": 3,
+    "libs/light-cycles-client-ts/src/light-cycles-journey.example.ts": 1,
+    "libs/light-cycles-client-ts/src/light-cycles-motion.example.ts": 1,
+    "libs/light-cycles-client-ts/src/light-cycles-view.tsx": 3,
+    "libs/light-cycles-client-ts/tests/light-cycles-board-layout.test.tsx": 1,
+    "libs/light-cycles-client-ts/tests/light-cycles-board.test.tsx": 1
+  }
+}

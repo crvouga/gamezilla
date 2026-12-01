@@ -1,0 +1,49 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/ui-root-shared-ts/src/design-tokens-validate.ts": 1,
+    "pkgs/ui-root-shared-ts/src/roving-focus.ts": 1,
+    "pkgs/ui-root-shared-ts/src/startup-shell-check.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/ui-root-shared-ts/src/design-tokens-validate.ts": 1,
+    "pkgs/ui-root-shared-ts/src/document-metrics.ts": 1,
+    "pkgs/ui-root-shared-ts/tests/bounded-cache.test.ts": 1,
+    "pkgs/ui-root-shared-ts/tests/document-metrics.test.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/ui-root-shared-ts/src/bounded-cache.ts": 1,
+    "pkgs/ui-root-shared-ts/src/document-palette.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/ui-root-shared-ts/src/render-token-names.ts": 1,
+    "pkgs/ui-root-shared-ts/tests/combobox-logic.test.ts": 1,
+    "pkgs/ui-root-shared-ts/tests/design-tokens.test.ts": 1,
+    "pkgs/ui-root-shared-ts/tests/palette-contrast.test.ts": 1,
+    "pkgs/ui-root-shared-ts/tests/roving-focus.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/ui-root-shared-ts/src/escape-dismiss-stack.ts": 1,
+    "pkgs/ui-root-shared-ts/src/tooltip-coordinator.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/ui-root-shared-ts/src/history-store.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/ui-root-shared-ts/src/bounded-cache.ts": 2,
+    "pkgs/ui-root-shared-ts/src/color-palette.ts": 4,
+    "pkgs/ui-root-shared-ts/src/component-id.ts": 1,
+    "pkgs/ui-root-shared-ts/src/css-vars.ts": 1,
+    "pkgs/ui-root-shared-ts/src/design-tokens-validate.ts": 1,
+    "pkgs/ui-root-shared-ts/src/design-tokens.ts": 5,
+    "pkgs/ui-root-shared-ts/src/document-palette.ts": 1,
+    "pkgs/ui-root-shared-ts/src/focus-trap-logic.ts": 1,
+    "pkgs/ui-root-shared-ts/src/render-tokens-json.ts": 4,
+    "pkgs/ui-root-shared-ts/src/resolve-color.ts": 2,
+    "pkgs/ui-root-shared-ts/src/tones.ts": 1,
+    "pkgs/ui-root-shared-ts/src/typography.ts": 1,
+    "pkgs/ui-root-shared-ts/tests/combobox-logic.test.ts": 4,
+    "pkgs/ui-root-shared-ts/tests/game-palette.test.ts": 1,
+    "pkgs/ui-root-shared-ts/tests/surface-roles.test.ts": 1,
+    "pkgs/ui-root-shared-ts/tests/surface-stack-store.test.ts": 1
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/game-puzzle-server-ts/src/seed-platform-packs.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/game-puzzle-server-ts/src/seed-platform-packs.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/game-puzzle-server-ts/src/catalogue-load-route.ts": 1,
+    "libs/game-puzzle-server-ts/src/seed-platform-packs.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/game-puzzle-server-ts/tests/seed-platform-packs.test.ts": 1
+  }
+}

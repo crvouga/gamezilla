@@ -1,0 +1,19 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "libs/battleship-client-ts/src/battleship-board.stories.tsx": 1,
+    "libs/battleship-client-ts/src/battleship-board.tsx": 2,
+    "libs/battleship-client-ts/src/battleship-setup-board.stories.tsx": 1,
+    "libs/battleship-client-ts/src/battleship-setup-board.tsx": 1,
+    "libs/battleship-client-ts/src/battleship-setup-controller.tsx": 1,
+    "libs/battleship-client-ts/src/battleship-setup-placement.example.tsx": 1,
+    "libs/battleship-client-ts/src/battleship-setup-precision.tsx": 1,
+    "libs/battleship-client-ts/src/battleship-target-grid.tsx": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "libs/battleship-client-ts/tests/automation-rearrange.test.tsx": 1,
+    "libs/battleship-client-ts/tests/automation.test.tsx": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/battleship-client-ts/src/battleship-board.stories.tsx": 1
+  }
+}

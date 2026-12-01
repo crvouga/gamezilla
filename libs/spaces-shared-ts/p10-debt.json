@@ -1,0 +1,27 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/spaces-shared-ts/src/join-space-mutation.ts": 1,
+    "libs/spaces-shared-ts/src/load-game-plugins.ts": 1,
+    "libs/spaces-shared-ts/src/resolve-space-presence.ts": 1,
+    "libs/spaces-shared-ts/src/space-room-authorize.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/spaces-shared-ts/src/create-space-mutation.ts": 1,
+    "libs/spaces-shared-ts/src/join-space-mutation.ts": 1,
+    "libs/spaces-shared-ts/src/space-module.ts": 1,
+    "libs/spaces-shared-ts/tests/answer-connection.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/spaces-shared-ts/src/game.ts": 2,
+    "libs/spaces-shared-ts/src/space-mutation-helpers.ts": 2,
+    "libs/spaces-shared-ts/src/space-room-authorize.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/spaces-shared-ts/src/space-visibility.ts": 1,
+    "libs/spaces-shared-ts/src/topic-map.ts": 5,
+    "libs/spaces-shared-ts/tests/my-space-users-read-cost.test.ts": 1,
+    "libs/spaces-shared-ts/tests/space-leave-when-absent.test.ts": 1,
+    "libs/spaces-shared-ts/tests/space-open-rooms-pending.property.test.ts": 1,
+    "libs/spaces-shared-ts/tests/space-visibility.property.test.ts": 1
+  }
+}

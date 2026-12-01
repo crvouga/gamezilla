@@ -1,0 +1,8 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/ndjson-client-ts/src/consume-stream.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/ndjson-client-ts/src/consume-stream.ts": 1
+  }
+}

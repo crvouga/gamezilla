@@ -1,0 +1,63 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/word-tiles-shared-ts/src/word-tiles-action.ts": 1,
+    "libs/word-tiles-shared-ts/src/word-tiles-authority.ts": 1,
+    "libs/word-tiles-shared-ts/src/word-tiles-hidden.ts": 1,
+    "libs/word-tiles-shared-ts/src/word-tiles-position.ts": 1,
+    "libs/word-tiles-shared-ts/src/word-tiles-puzzle.ts": 2
+  },
+  "P10-1-NESTING": {
+    "libs/word-tiles-shared-ts/tests/word-tiles-moves.test.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "libs/word-tiles-shared-ts/src/word-tiles-moves.ts": 3,
+    "libs/word-tiles-shared-ts/tests/word-tiles-moves.test.ts": 2
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/word-tiles-shared-ts/src/word-tiles-lexicon-codec.ts": 3,
+    "libs/word-tiles-shared-ts/src/word-tiles-moves.ts": 3,
+    "libs/word-tiles-shared-ts/src/word-tiles-placement.ts": 2,
+    "libs/word-tiles-shared-ts/src/word-tiles-puzzle.ts": 1,
+    "libs/word-tiles-shared-ts/src/word-tiles-trie.ts": 2,
+    "libs/word-tiles-shared-ts/tests/word-tiles-scoring-reference.test.ts": 2
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/word-tiles-shared-ts/tests/word-tiles-authority.test.ts": 2,
+    "libs/word-tiles-shared-ts/tests/word-tiles-game.test.ts": 1,
+    "libs/word-tiles-shared-ts/tests/word-tiles-moves.test.ts": 1,
+    "libs/word-tiles-shared-ts/tests/word-tiles-puzzle.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "libs/word-tiles-shared-ts/tests/word-tiles-authority.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/word-tiles-shared-ts/src/word-tiles-action.ts": 6,
+    "libs/word-tiles-shared-ts/src/word-tiles-authority.ts": 1,
+    "libs/word-tiles-shared-ts/src/word-tiles-board.ts": 1,
+    "libs/word-tiles-shared-ts/src/word-tiles-bot.ts": 2,
+    "libs/word-tiles-shared-ts/src/word-tiles-hidden.ts": 2,
+    "libs/word-tiles-shared-ts/src/word-tiles-moves.ts": 12,
+    "libs/word-tiles-shared-ts/src/word-tiles-placement.ts": 4,
+    "libs/word-tiles-shared-ts/src/word-tiles-play.ts": 5,
+    "libs/word-tiles-shared-ts/src/word-tiles-puzzle.ts": 3,
+    "libs/word-tiles-shared-ts/src/word-tiles-rules.ts": 1,
+    "libs/word-tiles-shared-ts/src/word-tiles-trie.ts": 8,
+    "libs/word-tiles-shared-ts/tests/word-tiles-authority.test.ts": 39,
+    "libs/word-tiles-shared-ts/tests/word-tiles-fixtures.ts": 2,
+    "libs/word-tiles-shared-ts/tests/word-tiles-game.test.ts": 21,
+    "libs/word-tiles-shared-ts/tests/word-tiles-moves.test.ts": 2,
+    "libs/word-tiles-shared-ts/tests/word-tiles-placement.test.ts": 3,
+    "libs/word-tiles-shared-ts/tests/word-tiles-puzzle.test.ts": 1,
+    "libs/word-tiles-shared-ts/tests/word-tiles-scoring-reference.test.ts": 6
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/word-tiles-shared-ts/src/word-tiles-action.ts": 3,
+    "libs/word-tiles-shared-ts/src/word-tiles-hidden.ts": 2,
+    "libs/word-tiles-shared-ts/src/word-tiles-position.ts": 2,
+    "libs/word-tiles-shared-ts/src/word-tiles-puzzle.ts": 5,
+    "libs/word-tiles-shared-ts/src/word-tiles-rules.ts": 1,
+    "libs/word-tiles-shared-ts/src/word-tiles-ruleset.ts": 1,
+    "libs/word-tiles-shared-ts/tests/word-tiles-fixtures.ts": 1,
+    "libs/word-tiles-shared-ts/tests/word-tiles-game.test.ts": 1
+  }
+}

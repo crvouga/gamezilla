@@ -1,0 +1,8 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/db-indexes-sqlite-harness-ts/tests/sqlite.test.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/db-indexes-sqlite-harness-ts/tests/sqlite-retains-needed-index.test.ts": 1
+  }
+}

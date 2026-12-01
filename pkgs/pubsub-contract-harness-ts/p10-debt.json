@@ -1,0 +1,9 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/pubsub-contract-harness-ts/src/contract-helpers.ts": 1,
+    "pkgs/pubsub-contract-harness-ts/tests/in-memory-contract.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/pubsub-contract-harness-ts/src/contract-helpers.ts": 2
+  }
+}

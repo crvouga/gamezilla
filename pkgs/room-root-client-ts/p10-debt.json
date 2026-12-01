@@ -1,0 +1,31 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/room-root-client-ts/src/room-client-wire.ts": 1,
+    "pkgs/room-root-client-ts/src/room-client.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/room-root-client-ts/src/room-client-persist.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/room-root-client-ts/src/room-client-persist.ts": 1,
+    "pkgs/room-root-client-ts/tests/solid.test.tsx": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/room-root-client-ts/src/room-client.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/room-root-client-ts/src/room-client-core.ts": 7,
+    "pkgs/room-root-client-ts/src/room-client-persist.ts": 1,
+    "pkgs/room-root-client-ts/src/room-client-wire.ts": 2,
+    "pkgs/room-root-client-ts/src/room-client.ts": 4
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/room-root-client-ts/src/room-client-core.ts": 1,
+    "pkgs/room-root-client-ts/src/room-client-snapshot.ts": 4,
+    "pkgs/room-root-client-ts/src/room-client.ts": 2,
+    "pkgs/room-root-client-ts/src/room-meta.ts": 3,
+    "pkgs/room-root-client-ts/src/room-signals.ts": 2,
+    "pkgs/room-root-client-ts/src/storage.ts": 5,
+    "pkgs/room-root-client-ts/tests/solid.test.tsx": 1
+  }
+}

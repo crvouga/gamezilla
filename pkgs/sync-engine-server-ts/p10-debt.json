@@ -1,0 +1,46 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/sync-engine-server-ts/src/create-sync-app.ts": 1,
+    "pkgs/sync-engine-server-ts/src/parse-batch-body.ts": 2,
+    "pkgs/sync-engine-server-ts/src/run-query.ts": 1,
+    "pkgs/sync-engine-server-ts/src/run-result-query.ts": 1
+  },
+  "P10-1-NESTING": {
+    "pkgs/sync-engine-server-ts/src/prepare-mutation-push.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/sync-engine-server-ts/src/replay-mutation.ts": 2,
+    "pkgs/sync-engine-server-ts/src/run-query.ts": 1,
+    "pkgs/sync-engine-server-ts/src/sync-app-mutations-route.ts": 1,
+    "pkgs/sync-engine-server-ts/tests/mutation-replay-metrics.test.ts": 2,
+    "pkgs/sync-engine-server-ts/tests/query-not-modified.test.ts": 1,
+    "pkgs/sync-engine-server-ts/tests/rejected-retry.test.ts": 1,
+    "pkgs/sync-engine-server-ts/tests/result-query.test.ts": 2,
+    "pkgs/sync-engine-server-ts/tests/server-authorize-mutation.test.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/sync-engine-server-ts/src/allocate-topic-push-seq.ts": 1,
+    "pkgs/sync-engine-server-ts/src/process-mutations-batch.ts": 1,
+    "pkgs/sync-engine-server-ts/src/replay-mutation.ts": 1,
+    "pkgs/sync-engine-server-ts/tests/publish-lifetime-regression.test.ts": 1,
+    "pkgs/sync-engine-server-ts/tests/result-query-fixture.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/sync-engine-server-ts/src/allocate-topic-push-seq.ts": 1,
+    "pkgs/sync-engine-server-ts/src/auth-error.ts": 1,
+    "pkgs/sync-engine-server-ts/src/enforce-query-sql.ts": 3,
+    "pkgs/sync-engine-server-ts/src/map-constraint-error.ts": 1,
+    "pkgs/sync-engine-server-ts/src/resolve-request-sql.ts": 1,
+    "pkgs/sync-engine-server-ts/src/run-query.ts": 2,
+    "pkgs/sync-engine-server-ts/src/run-result-query.ts": 3,
+    "pkgs/sync-engine-server-ts/tests/publish-lifetime-regression.test.ts": 1,
+    "pkgs/sync-engine-server-ts/tests/query-not-modified.test.ts": 1,
+    "pkgs/sync-engine-server-ts/tests/query-truncation.test.ts": 1,
+    "pkgs/sync-engine-server-ts/tests/rejected-retry.test.ts": 1,
+    "pkgs/sync-engine-server-ts/tests/result-query-fixture.ts": 1,
+    "pkgs/sync-engine-server-ts/tests/result-query.test.ts": 1,
+    "pkgs/sync-engine-server-ts/tests/result-snapshot-consistency.test.ts": 2,
+    "pkgs/sync-engine-server-ts/tests/server-authorize-mutation.test.ts": 2,
+    "pkgs/sync-engine-server-ts/tests/stored-replay-verdict.test.ts": 1
+  }
+}

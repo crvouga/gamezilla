@@ -1,0 +1,16 @@
+{
+  "P10-1-NESTING": {
+    "pkgs/outbox-shared-ts/src/drain.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/outbox-shared-ts/src/drain.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/outbox-shared-ts/src/delivery-claim.ts": 1,
+    "pkgs/outbox-shared-ts/src/drain.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/outbox-shared-ts/src/causation.ts": 1,
+    "pkgs/outbox-shared-ts/src/define-consumer.ts": 1
+  }
+}

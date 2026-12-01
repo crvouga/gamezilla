@@ -42,7 +42,7 @@ export function lightCyclesSideLabel(side: GameSide): string {
 
 function positionRules(mode: LightCyclesMode): GamePositionRules {
   const codec = lightCyclesPositionCodec(mode);
-  const require = (position: string) => {
+  const decodeOrThrow = (position: string) => {
     const state = codec.decode(position);
     if (state === null) throw new Error('invalid Light Cycles position');
     return state;
@@ -56,11 +56,13 @@ function positionRules(mode: LightCyclesMode): GamePositionRules {
     configuration: {
       apply: (position, choice) => {
         if (!/^[1-9]$/.test(choice)) return null;
-        require(position);
+        decodeOrThrow(position);
         return codec.encode(lightCyclesStart(mode, Number(choice)));
       },
       restart: (position) =>
-        codec.encode(lightCyclesStart(mode, require(position).targetScore)),
+        codec.encode(
+          lightCyclesStart(mode, decodeOrThrow(position).targetScore)
+        ),
     },
   };
 }

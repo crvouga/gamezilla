@@ -1,0 +1,16 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/room-adapter-memory-shared-ts/src/loopback-transport.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/room-adapter-memory-shared-ts/src/client-storage.ts": 2,
+    "pkgs/room-adapter-memory-shared-ts/src/room-storage.ts": 3,
+    "pkgs/room-adapter-memory-shared-ts/tests/client-storage.property.test.ts": 2,
+    "pkgs/room-adapter-memory-shared-ts/tests/loopback-transport.property.test.ts": 1,
+    "pkgs/room-adapter-memory-shared-ts/tests/room-storage.property.test.ts": 4
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/room-adapter-memory-shared-ts/tests/client-storage.test.ts": 3,
+    "pkgs/room-adapter-memory-shared-ts/tests/loopback-transport.property.test.ts": 2
+  }
+}

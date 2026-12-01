@@ -1,0 +1,11 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "libs/observability-shared-ts/tests/route-groups.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/observability-shared-ts/tests/domain-event.test.ts": 3
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/observability-shared-ts/tests/route-groups.test.ts": 5
+  }
+}

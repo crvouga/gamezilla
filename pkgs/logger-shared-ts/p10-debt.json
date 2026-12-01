@@ -1,0 +1,12 @@
+{
+  "P10-1-RECURSION": {
+    "pkgs/logger-shared-ts/src/logger.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/logger-shared-ts/src/logger.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/logger-shared-ts/src/logger.ts": 1,
+    "pkgs/logger-shared-ts/tests/logger.test.ts": 2
+  }
+}

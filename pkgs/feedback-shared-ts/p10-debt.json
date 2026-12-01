@@ -1,0 +1,9 @@
+{
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/feedback-shared-ts/src/diagnostics.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/feedback-shared-ts/src/bug-report.ts": 2,
+    "pkgs/feedback-shared-ts/src/diagnostics.ts": 1
+  }
+}

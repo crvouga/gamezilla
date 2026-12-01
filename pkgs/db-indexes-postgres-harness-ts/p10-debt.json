@@ -1,0 +1,8 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/db-indexes-postgres-harness-ts/tests/postgres.contract.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/db-indexes-postgres-harness-ts/tests/postgres.contract.test.ts": 1
+  }
+}

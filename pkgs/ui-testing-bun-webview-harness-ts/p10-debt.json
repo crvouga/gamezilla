@@ -1,0 +1,22 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/late-scroll-actionability.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/press-visibility-cleanup.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/scroll-actionability.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/button-text.test.ts": 7,
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/late-scroll-actionability.test.ts": 2,
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/press-diagnosis.test.ts": 6,
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/press-visibility-cleanup.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/scroll-actionability.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/button-text.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/late-scroll-actionability.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/press-diagnosis.test.ts": 3,
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/press-visibility-cleanup.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/scroll-actionability.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-harness-ts/tests/text-field.test.ts": 2
+  }
+}

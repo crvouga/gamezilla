@@ -1,0 +1,22 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/pong-client-ts/src/pong-board-view.tsx": 1
+  },
+  "P10-1-RECURSION": {
+    "libs/pong-client-ts/src/pong-live-rally.example.tsx": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/pong-client-ts/src/pong-live-rally.example.tsx": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/pong-client-ts/src/pong-board-view.tsx": 1,
+    "libs/pong-client-ts/src/pong-journey.example.tsx": 1,
+    "libs/pong-client-ts/src/pong-live-rally.example.tsx": 1,
+    "libs/pong-client-ts/tests/pong-live-rally-frame.test.tsx": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/pong-client-ts/src/pong-journey.example.tsx": 1,
+    "libs/pong-client-ts/tests/pong-board.test.tsx": 1,
+    "libs/pong-client-ts/tests/pong-court-guidance.test.tsx": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/billing-stripe-shared-ts/src/offer-price-compare.ts": 1,
+    "pkgs/billing-stripe-shared-ts/src/offer-reconcile.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/billing-stripe-shared-ts/tests/offer-price-compare.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/billing-stripe-shared-ts/src/offer-reconcile.ts": 7
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/observability-server-ts/src/slo-checks.ts": 3,
+    "libs/observability-server-ts/src/spec-coverage.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/observability-server-ts/src/alert-work-items.ts": 1,
+    "libs/observability-server-ts/src/failing-span-site.ts": 1,
+    "libs/observability-server-ts/tests/recovery-objectives.test.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/observability-server-ts/tests/alert-work-items.test.ts": 1,
+    "libs/observability-server-ts/tests/emitted-metrics.test.ts": 1,
+    "libs/observability-server-ts/tests/open-alerts.test.ts": 1,
+    "libs/observability-server-ts/tests/recovery-objectives.test.ts": 1,
+    "libs/observability-server-ts/tests/slo-artifacts.test.ts": 2,
+    "libs/observability-server-ts/tests/slo-catalog.test.ts": 2,
+    "libs/observability-server-ts/tests/slo-live.test.ts": 3,
+    "libs/observability-server-ts/tests/synthetic-checks.test.ts": 1,
+    "libs/observability-server-ts/tests/trail-probes.test.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "libs/observability-server-ts/src/alert-work-items-render.ts": 1,
+    "libs/observability-server-ts/src/open-alerts.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/observability-server-ts/tests/alert-work-items.test.ts": 6,
+    "libs/observability-server-ts/tests/open-alerts.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/observability-server-ts/src/alert-work-items-render.ts": 1,
+    "libs/observability-server-ts/src/alert-work-items.ts": 2,
+    "libs/observability-server-ts/src/ci-workflow-results.ts": 1,
+    "libs/observability-server-ts/src/open-alerts.ts": 2,
+    "libs/observability-server-ts/src/slo-checks.ts": 1,
+    "libs/observability-server-ts/src/synthetic-checks.ts": 2,
+    "libs/observability-server-ts/src/trail-probes.ts": 2,
+    "libs/observability-server-ts/tests/app-trace-probe.test.ts": 1,
+    "libs/observability-server-ts/tests/fake-metrics.ts": 2,
+    "libs/observability-server-ts/tests/grafana-expressions.test.ts": 1,
+    "libs/observability-server-ts/tests/open-alerts.test.ts": 1,
+    "libs/observability-server-ts/tests/slo-artifacts.test.ts": 4,
+    "libs/observability-server-ts/tests/slo-catalog.test.ts": 2,
+    "libs/observability-server-ts/tests/synthetic-checks.test.ts": 2
+  }
+}

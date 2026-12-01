@@ -1,0 +1,9 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "libs/permissions-client-ts/src/use-permissions.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/permissions-client-ts/src/use-permissions.ts": 1,
+    "libs/permissions-client-ts/tests/permissions-wait-for-local-data.test.tsx": 3
+  }
+}

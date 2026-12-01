@@ -1,0 +1,14 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/quoridor-harness-ts/src/quoridor-actions.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/quoridor-harness-ts/src/quoridor-actions.ts": 1,
+    "libs/quoridor-harness-ts/src/quoridor-model.ts": 3
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/quoridor-harness-ts/src/quoridor-record-reading.ts": 1,
+    "libs/quoridor-harness-ts/tests/steps/quoridor-pass.steps.ts": 1,
+    "libs/quoridor-harness-ts/tests/steps/quoridor-positions.steps.ts": 1
+  }
+}
