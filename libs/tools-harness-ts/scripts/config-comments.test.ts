@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { configCommentViolations } from './config-comments';
 
 test('only comments outside TOML, Rego, Grit and Python literals are rejected', () => {
   const cache = join(import.meta.dirname, '../.cache');
@@ -21,27 +21,50 @@ test('only comments outside TOML, Rego, Grit and Python literals are rejected', 
       ],
       'policy.rego': ['package p', 'a := `one', '# two` # remove'],
       'rule.grit': ['language js', '`"// literal"` /* remove */'],
-      'cli.py': ['#!/usr/bin/env python3', 'print("# literal") # remove'],
+      'cli.py': [
+        '#!/usr/bin/env python3',
+        'print("# literal") # remove',
+        "text = '''",
+        '# inside',
+        "'''",
+      ],
     };
     for (const [path, lines] of Object.entries(files))
       writeFileSync(join(cwd, path), lines.join('\n'));
-    const run = spawnSync(
-      Bun.which('python3') ?? 'python',
-      [join(import.meta.dirname, 'config-comments.py'), ...Object.keys(files)],
-      { cwd, encoding: 'utf8' }
-    );
-    expect(run.status).toBe(1);
     expect(
-      run.stderr
-        .trim()
-        .split('\n')
-        .map((line) => line.split(': ').at(0))
+      configCommentViolations(Object.keys(files), cwd).map(
+        ({ path, line }) => `${path}:${line}`
+      )
     ).toEqual([
       'settings.toml:4',
       'settings.toml:7',
       'policy.rego:3',
       'rule.grit:2',
       'cli.py:2',
+    ]);
+  } finally {
+    removeTree(cwd, { whenLocked: 'leave' });
+  }
+});
+
+test('generated markers and ignored directories are not comments to remove', () => {
+  const cache = join(import.meta.dirname, '../.cache');
+  mkdirSync(cache, { recursive: true });
+  const cwd = mkdtempSync(join(cache, 'config-comments-'));
+  try {
+    mkdirSync(join(cwd, '.codex'));
+    mkdirSync(join(cwd, '.agents'));
+    writeFileSync(join(cwd, '.codex/config.toml'), '# END serena\n# stray\n');
+    writeFileSync(join(cwd, '.agents/skip.toml'), '# ignored root\n');
+    writeFileSync(join(cwd, '.gitignore'), 'dist\n# remove\n');
+    expect(
+      configCommentViolations(
+        ['.codex/config.toml', '.agents/skip.toml', '.gitignore'],
+        cwd
+      )
+    ).toEqual([
+      { path: '.codex/config.toml', line: 2 },
+      { path: '.gitignore', line: 2 },
     ]);
   } finally {
     removeTree(cwd, { whenLocked: 'leave' });
