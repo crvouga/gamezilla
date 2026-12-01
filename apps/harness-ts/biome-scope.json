@@ -33,9 +33,6 @@
   "plugin:./libs/tools-harness-ts/biome-plugins/no-bare-fs.grit": [
     "!**/apps/harness-ts/src/**"
   ],
-  "plugin:./libs/tools-harness-ts/biome-plugins/no-bare-io.grit": [
-    "!**/apps/harness-ts/src/**"
-  ],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-wall-io-defaults.grit": [
     "!**/apps/harness-ts/src/**"
   ],

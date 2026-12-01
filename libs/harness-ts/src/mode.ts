@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 export type HarnessMode = 'fast' | 'real' | 'stack';
 
 export type OpenHarnessOptions = {

@@ -19,7 +19,7 @@ import {
 import type { HarnessSql } from './sql-types';
 import { createSerializedRunFor } from './wait-pump';
 
-// @io-wall-ok
+// @io-wall-ok environment
 
 export type InProcessRuntimeOptions = {
   readonly composition: HarnessComposition;

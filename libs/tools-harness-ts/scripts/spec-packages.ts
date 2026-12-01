@@ -1,3 +1,4 @@
+// @io-wall-ok filesystem locale
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, posix, relative, resolve } from 'node:path';
 import { specInputProblems } from '@libs/harness-ts/spec-inputs';

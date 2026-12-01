@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok environment
 import { serveBrowserProcess } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
 import { openBrowserTab } from './live-browser-tab';
 

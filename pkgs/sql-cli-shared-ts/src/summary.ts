@@ -34,7 +34,7 @@ async function querySummary(client: SqlClient): Promise<SqlCliResult> {
     const rowCount = countRows[0]?.row_count ?? 0;
     rows.push({
       table_name: table.table_name,
-      row_count: Number(rowCount).toLocaleString(),
+      row_count: Number(rowCount).toLocaleString('en-US'),
     });
   }
 

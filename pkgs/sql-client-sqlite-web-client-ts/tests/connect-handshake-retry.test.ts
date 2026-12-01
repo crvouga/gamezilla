@@ -1,3 +1,4 @@
+// @io-wall-ok timers
 import { afterEach, describe, expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import type { Page } from '@playwright/test';
 import { refuseTraceSnapshots } from './timing-trace';
 

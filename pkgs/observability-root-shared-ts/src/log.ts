@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import { context } from '@opentelemetry/api';
 import { logs, SeverityNumber } from '@opentelemetry/api-logs';
 import { ATTR } from './attributes';

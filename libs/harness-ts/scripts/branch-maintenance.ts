@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok clock process environment
 import { capture } from '@pkgs/os-server-ts/command';
 import type {
   BranchCleanupPort,

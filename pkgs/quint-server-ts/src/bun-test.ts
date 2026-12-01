@@ -1,3 +1,4 @@
+// @io-wall-ok filesystem
 import { describe, test } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';

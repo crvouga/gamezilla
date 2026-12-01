@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import type { Snapshot } from './world';
 
 export type StructureBinding = {

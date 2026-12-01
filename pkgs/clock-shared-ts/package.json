@@ -21,5 +21,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/wall.ts": "The wall Clock and Timers adapters composition roots wire in."
+  }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok clock timers environment
 import { join } from 'node:path';
 import { copyIntegrityProblems } from '@libs/infra-server-ts/restore-copy-integrity';
 import {

@@ -1,3 +1,4 @@
+// @io-wall-ok clock
 import { expect, spyOn, test } from 'bun:test';
 import { PongLiveRally } from '@libs/pong-client-ts/pong-live-rally.example';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';

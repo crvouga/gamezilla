@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok random process
 import { fileURLToPath } from 'node:url';
 import { ChessPuzzleSeeder } from '@libs/chess-puzzle-server-ts/chess-puzzle-seeder';
 import {

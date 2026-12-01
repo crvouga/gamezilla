@@ -1,3 +1,4 @@
+// @io-wall-ok random
 import type { AppleProviderConfig } from '@pkgs/auth-inhouse-server-ts/apple-oauth';
 import { createAuthApp } from '@pkgs/auth-inhouse-server-ts/create-auth-app';
 import type { EmailLinkDelivery } from '@pkgs/auth-inhouse-server-ts/email-link-delivery';

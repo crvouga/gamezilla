@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import { expect, test } from 'bun:test';
 import {
   existsSync,

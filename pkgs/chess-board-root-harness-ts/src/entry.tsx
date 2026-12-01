@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import './styles.css';
 import { setupI18n } from '@lingui/core';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';

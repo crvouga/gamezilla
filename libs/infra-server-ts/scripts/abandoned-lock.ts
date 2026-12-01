@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { GetObjectCommand, NoSuchKey, S3Client } from '@aws-sdk/client-s3';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
 import {

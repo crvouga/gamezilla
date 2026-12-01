@@ -1,3 +1,4 @@
+// @io-wall-ok build
 export type RenderLayer =
   | 'squares'
   | 'pieces'

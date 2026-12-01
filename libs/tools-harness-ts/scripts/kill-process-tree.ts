@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process platform
 import { execFileSync } from 'node:child_process';
 import { parsePs } from './running-tasks';
 

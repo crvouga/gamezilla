@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import type { Clock, Timers } from './types';
 
 export const wallClock: Clock = {

@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 import type { KeyPhase } from '@pkgs/ui-testing-root-shared-ts/keys';
 import type { BunWebView } from './bun-webview-host';
 

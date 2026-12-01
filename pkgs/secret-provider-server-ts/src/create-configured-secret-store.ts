@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import type { InfisicalFetch } from '@pkgs/secret-provider-shared-ts/http-secret-store';

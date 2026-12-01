@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import { GameStat } from '@pkgs/game-ui-client-ts/game-stat';
 import {
   GameTile,

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers
 
 const AFTER_BUN_MS = 1_000;
 

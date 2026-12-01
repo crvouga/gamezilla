@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { join } from 'node:path';
 import { Database, Snapshot } from '@crvouga/mockingbird-service-postgres';
 import {

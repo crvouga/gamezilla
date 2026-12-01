@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers
 import { describe, expect, it, mock } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';

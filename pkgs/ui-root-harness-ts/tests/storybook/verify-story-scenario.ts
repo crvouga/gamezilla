@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { expect, type Page } from '@playwright/test';
 import axe from 'axe-core';
 import type { visualScenarios } from '../../storybook/scenarios';

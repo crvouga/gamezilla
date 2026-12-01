@@ -1,3 +1,4 @@
+// @io-wall-ok network filesystem process environment
 import { join } from 'node:path';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { file } from 'bun';

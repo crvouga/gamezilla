@@ -1,3 +1,4 @@
+// @io-wall-ok scheduling
 export function waitQuiescence(): Promise<void> {
   return new Promise((resolve) => {
     scheduleMacrotask(resolve);

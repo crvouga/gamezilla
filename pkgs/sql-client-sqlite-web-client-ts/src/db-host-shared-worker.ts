@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock
 /// <reference lib="webworker" />
 
 import type { BrokerPort } from '@pkgs/sql-client-sqlite-web-shared-ts/broker-core';

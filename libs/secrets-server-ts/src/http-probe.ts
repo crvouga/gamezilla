@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import * as dns from 'node:dns/promises';
 import * as http from 'node:http';
 import * as https from 'node:https';

@@ -1,5 +1,5 @@
 // @api-wall-ok
-// @io-wall-ok
+// @io-wall-ok process environment
 
 import { join } from 'node:path';
 import { assertNonProdDatabaseUrlForTooling } from '@libs/db-server-ts/database-url-policy-tooling';

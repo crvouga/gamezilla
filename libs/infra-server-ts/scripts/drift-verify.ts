@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { boundedOperation } from '@libs/infra-shared-ts/bounded-operation';

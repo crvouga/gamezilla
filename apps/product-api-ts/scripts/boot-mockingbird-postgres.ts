@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 
 import { startMockingbirdPostgres } from '@pkgs/postgres-mockingbird-server-ts/start';
 import { runLocalMigrate } from './run-local-postgres-migrate';

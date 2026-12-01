@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import { join } from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';

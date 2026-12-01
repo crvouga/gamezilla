@@ -23,5 +23,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/create-script-secret-store.ts": "Reads the secrets environment for script tooling."
+  }
 }

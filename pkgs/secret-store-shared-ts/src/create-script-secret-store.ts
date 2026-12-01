@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import { createEnvSecretStore } from './impl-env';
 import type { SecretStore } from './interface';
 

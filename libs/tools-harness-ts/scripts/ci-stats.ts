@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers filesystem process
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { arch, cpus, platform, totalmem } from 'node:os';

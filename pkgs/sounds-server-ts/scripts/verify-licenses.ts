@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import manifest from '@pkgs/sounds-shared-ts/manifest.json';

@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import { exportChessPuzzlesLoadFile } from '@libs/chess-puzzle-server-ts/export-chess-puzzles-load';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 

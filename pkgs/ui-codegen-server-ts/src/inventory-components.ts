@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import ts from 'typescript';
 import type { ComponentFact, PropFact } from './inventory-types';
 

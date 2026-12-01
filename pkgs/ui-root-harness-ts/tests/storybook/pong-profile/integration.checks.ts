@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { test } from '@playwright/test';
 import { openPong } from '../pong-overhaul/evidence';
 import { logSummary } from '../pong-overhaul/log-evidence';

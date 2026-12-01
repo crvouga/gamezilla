@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers network filesystem process environment locale
 import { appendFileSync, readFileSync } from 'node:fs';
 import { requireReleaseWorkflow } from '../src/release-context.ts';
 import {

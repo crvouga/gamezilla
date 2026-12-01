@@ -1,5 +1,8 @@
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
-import { buildNotificationSections } from '@libs/notifications-shared-ts/notifications-sections';
+import {
+  buildNotificationSections,
+  utcCalendarDay,
+} from '@libs/notifications-shared-ts/notifications-sections';
 import { serializeDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { NotificationsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { expect, fn, userEvent, within } from 'storybook/test';
@@ -194,7 +197,8 @@ const STORY_NOW = Date.parse('2023-11-14T22:13:20.000Z');
 
 const SECTIONS = buildNotificationSections(
   [...NEEDS_YOU, ...TODAY, ...YESTERDAY, ...EARLIER],
-  () => STORY_NOW
+  () => STORY_NOW,
+  utcCalendarDay
 );
 
 const READ_SECTIONS = storySections([

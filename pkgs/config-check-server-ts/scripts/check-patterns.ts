@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok process
 import { readCheckedPackage, readPackageFile } from '../src/package-files';
 import { isPatternSource, patternViolations } from '../src/patterns';
 

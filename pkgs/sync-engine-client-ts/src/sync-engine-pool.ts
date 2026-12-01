@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import type { SyncEngine } from './sync-engine-port';
 
 export type SyncEnginePool = {

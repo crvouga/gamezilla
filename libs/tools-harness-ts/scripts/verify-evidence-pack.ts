@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { join, resolve } from 'node:path';
 import { evidenceTar } from './verify-evidence-archive';
 

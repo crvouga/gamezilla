@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers filesystem process environment platform
 import { type ChildProcess, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';

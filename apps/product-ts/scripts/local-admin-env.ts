@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok random
 import { assertNonProdDatabaseUrl } from '@libs/db-shared-ts/database-url-policy';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';

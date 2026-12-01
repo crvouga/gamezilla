@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers network filesystem environment
 import { appendFileSync, readFileSync } from 'node:fs';
 import {
   COMMIT_SHA,

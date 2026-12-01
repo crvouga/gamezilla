@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process locale
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {

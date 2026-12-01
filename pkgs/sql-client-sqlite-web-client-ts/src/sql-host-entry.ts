@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { spawnSqliteWorker } from '@pkgs/sql-client-sqlite-web-client-ts/spawn-sqlite-worker';

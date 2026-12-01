@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import type { DecisionInput, DecisionOutput } from './evaluate';
 
 export type DecisionContext<World> = {

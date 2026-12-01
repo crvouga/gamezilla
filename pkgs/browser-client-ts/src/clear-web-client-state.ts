@@ -1,3 +1,4 @@
+// @io-wall-ok storage platform
 export async function clearWebClientPersistentState(): Promise<void> {
   if (typeof window === 'undefined') {
     return;

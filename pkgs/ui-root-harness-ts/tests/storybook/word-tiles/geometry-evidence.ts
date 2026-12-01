@@ -1,4 +1,3 @@
-// @io-wall-ok
 import type { Page, TestInfo } from '@playwright/test';
 import { retainEvidence } from './retained-evidence';
 

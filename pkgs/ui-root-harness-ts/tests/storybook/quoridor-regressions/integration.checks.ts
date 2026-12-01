@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { expectQuoridorStoryPasses } from '../quoridor-overhaul/evidence';
 import { retainEvidence } from '../word-tiles/retained-evidence';

@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 
 export type FailedTestTrace = {

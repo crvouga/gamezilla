@@ -1,5 +1,5 @@
 import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
-// @io-wall-ok
+// @io-wall-ok build storage
 
 import {
   showBrowserStartupFailure,

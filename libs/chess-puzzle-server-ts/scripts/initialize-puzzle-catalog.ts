@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok random
 import { fileURLToPath } from 'node:url';
 import { InitializePuzzleCatalog } from '@libs/chess-puzzle-server-ts/initialize-puzzle-catalog';
 import { chessPackageRootFromLoadFileModule } from '@libs/chess-puzzle-server-ts/load-file';

@@ -61,6 +61,7 @@
     "@pkgs/property-shared-ts": "workspace:*",
     "@pkgs/quint-server-ts": "workspace:*",
     "@pkgs/quint-shared-ts": "workspace:*",
+    "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/ui-root-shared-ts": "workspace:*",
     "@pkgs/ui-testing-bun-webview-server-ts": "workspace:*",
     "@solidjs/web": "catalog:",
@@ -74,5 +75,36 @@
     "yaml": "2.9.1"
   },
   "category": "harness",
-  "language": "typescript"
+  "language": "typescript",
+  "externalDeclarations": {
+    "scripts/ci-budget-guard-cli.ts": {
+      "reads": [
+        "filesystem",
+        "process",
+        "environment"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    },
+    "scripts/ci-budget-guard.ts": {
+      "reads": [
+        "locale"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    },
+    "scripts/ci-budgets-fixture.ts": {
+      "reads": [
+        "filesystem"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    },
+    "scripts/ci-watchdog-cli.ts": {
+      "reads": [
+        "clock",
+        "filesystem",
+        "process",
+        "environment"
+      ],
+      "reason": "Budget enforcement: changing this file needs an admin-signed ci-budget-decision, so its reads are declared here instead."
+    }
+  }
 }

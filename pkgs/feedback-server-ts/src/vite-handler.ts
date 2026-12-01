@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok platform
 
 import type { MotionPreferencePort } from '@pkgs/device-shared-ts/motion-preference';
 import { createMotionPreference } from '@pkgs/device-shared-ts/motion-preference';

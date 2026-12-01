@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network
 
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import {

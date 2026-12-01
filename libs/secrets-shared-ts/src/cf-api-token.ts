@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random network environment
 import { fetchWithRetry } from '@pkgs/async-root-shared-ts/fetch-with-retry';
 import { cliHttp, cliTimers } from './cli-io';
 import { cfHeaders, probeCfPermission } from './cloudflare';

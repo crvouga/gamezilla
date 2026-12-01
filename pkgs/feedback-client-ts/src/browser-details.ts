@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import type { DiagnosticProvider } from '@pkgs/feedback-shared-ts/types';
 
 export function browserDetails(

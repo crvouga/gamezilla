@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import type { LocalStackHandle } from '@apps/product-api-ts/scripts/boot-local-stack';
 import { bootLocalStack } from '@apps/product-api-ts/scripts/boot-local-stack';
 import { LOCAL_DATABASE_URL } from '@pkgs/postgres-local-shared-ts/ports';

@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import type { IAsyncProperty, IProperty, Parameters } from 'fast-check';
 import fc from 'fast-check';
 

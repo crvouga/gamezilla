@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'silent';
 
 const LOG_EVENT_BRIDGE = Symbol.for('@pkgs/observability.log-event');

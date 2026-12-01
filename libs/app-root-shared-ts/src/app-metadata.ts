@@ -1,3 +1,4 @@
+// @io-wall-ok build
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import {

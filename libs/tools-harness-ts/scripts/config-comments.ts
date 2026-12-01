@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process filesystem
 import { spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

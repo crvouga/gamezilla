@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers filesystem process platform
 import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
