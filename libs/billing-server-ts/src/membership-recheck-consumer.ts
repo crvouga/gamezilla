@@ -18,6 +18,7 @@ import type { OutboxConsumerCtx } from '@pkgs/outbox-shared-ts/types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 import { transactWithin } from './apply-membership-change';
+import { BillingSubscriptionRepository } from './billing-subscription-repository';
 import type { MembershipReconciliation } from './reconcile-membership-change';
 import {
   reconciledAccounts,
@@ -34,8 +35,12 @@ async function checkAgainLater(
   ctx: OutboxConsumerCtx,
   target: MembershipRecheckTarget,
   reason: 'unverifiable' | 'provider_unavailable'
-): Promise<void> {
+): Promise<readonly string[]> {
   const nowMs = ctx.clock.now();
+  const tracked = await new BillingSubscriptionRepository(
+    ctx.tx,
+    ctx.clock
+  ).trackUnconfirmed(target);
   await scheduleMembershipRecheckAt(ctx.tx, target, {
     atMs: nowMs + MEMBERSHIP_RECHECK_MIN_INTERVAL_MS,
     nowMs,
@@ -44,6 +49,13 @@ async function checkAgainLater(
     provider: target.provider,
     reason,
   });
+  return tracked;
+}
+
+function notifyTracked(
+  accountIds: readonly string[]
+): { readonly notifyUserIds: readonly string[] } | undefined {
+  return accountIds.length === 0 ? undefined : { notifyUserIds: accountIds };
 }
 
 async function scheduleSuccessorRecheck(
@@ -121,13 +133,15 @@ export function registerMembershipRecheck(
     handler: async (ctx, payload) => {
       const provider = providers?.byId.get(payload.provider);
       if (provider === undefined) {
-        await checkAgainLater(ctx, payload, 'provider_unavailable');
-        return;
+        return notifyTracked(
+          await checkAgainLater(ctx, payload, 'provider_unavailable')
+        );
       }
       const reconciliation = await recheck(ctx, provider, payload);
       if (reconciliation === null) {
-        await checkAgainLater(ctx, payload, 'unverifiable');
-        return;
+        return notifyTracked(
+          await checkAgainLater(ctx, payload, 'unverifiable')
+        );
       }
       await scheduleSuccessorRecheck(ctx, payload);
       const accountIds = reconciledAccounts(reconciliation);

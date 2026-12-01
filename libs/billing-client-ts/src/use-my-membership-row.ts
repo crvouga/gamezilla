@@ -17,7 +17,7 @@ export function useMyMembershipRow(): MyMembershipRow {
   const query = createQuery(
     () => sql<MembershipRow>`
     SELECT status, price_key, current_period_end, cancel_at_period_end,
-      credit_cents
+      credit_cents, confirmed_at
     FROM billing_subscriptions
     WHERE account_id = ${myId()} AND deleted_at IS NULL
     ORDER BY updated_at DESC

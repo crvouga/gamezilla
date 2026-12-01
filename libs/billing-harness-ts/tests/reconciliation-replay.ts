@@ -7,7 +7,10 @@ import {
   type TlaState,
   type TlaValue,
 } from '@libs/billing-harness-ts/tla-trace';
-import { applyCurrentMembership } from '@libs/billing-server-ts/apply-membership-change';
+import {
+  applyCurrentMembership,
+  transactWith,
+} from '@libs/billing-server-ts/apply-membership-change';
 import { reconcileAccountMembership } from '@libs/billing-server-ts/reconcile-account-membership';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import type {
@@ -121,6 +124,7 @@ function providerOf(world: ProviderWorld): MembershipBilling {
     closeCheckouts: async () => null,
     readPayments: async () => [],
     readPaidCheckout: async () => null,
+    listLiveMemberships: async () => ({ memberships: [], cursor: null }),
     readLiveMembership: async () => {
       const reading = world.pending;
       if (reading?.st === 'active') world.pending = null;
@@ -226,7 +230,7 @@ async function applyReading(
     if (provider.pending === null) return outcome.kind !== 'unavailable';
     provider.pending = null;
     await applyCurrentMembership({
-      sql: world.db,
+      transact: transactWith(world.db),
       clock: world.clock,
       accountId: ACCOUNT,
       change,

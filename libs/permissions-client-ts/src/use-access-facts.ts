@@ -34,7 +34,7 @@ export function useAccessFacts(
   const confirmedAtMs = createMemo(() => engine.status().lastSyncedAtMs);
   const subscription = createQuery(
     () => sql<SubscriptionRow>`
-    SELECT status, current_period_end, cancel_at_period_end
+    SELECT status, current_period_end, cancel_at_period_end, confirmed_at
     FROM billing_subscriptions
     WHERE account_id = ${myId()} AND deleted_at IS NULL
     ORDER BY updated_at DESC

@@ -93,8 +93,9 @@ export async function entitled(world: BillingWorld): Promise<boolean> {
   const rows = await world.db.query(sql<{
     readonly status: string;
     readonly current_period_end: string | null;
+    readonly confirmed_at: string | null;
   }>`
-    SELECT status, current_period_end FROM billing_subscriptions
+    SELECT status, current_period_end, confirmed_at FROM billing_subscriptions
     WHERE account_id = ${MEMBER_ACCOUNT} AND deleted_at IS NULL`);
   return rowGrantsMembership(governingRow(rows), {
     nowMs: world.session.ports.clock.now(),

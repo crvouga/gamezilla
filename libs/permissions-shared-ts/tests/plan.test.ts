@@ -26,6 +26,7 @@ describe('governingSubscription', () => {
     status,
     current_period_end: end,
     cancel_at_period_end: 0,
+    confirmed_at: null,
   });
 
   test('a live membership at one provider outranks a newer ended one at another', () => {
@@ -62,6 +63,7 @@ describe('readSubscriptionSnapshot', () => {
           status,
           current_period_end: null,
           cancel_at_period_end: null,
+          confirmed_at: null,
         })
       ).toBeNull();
     }
@@ -72,16 +74,22 @@ describe('readSubscriptionSnapshot', () => {
       status: 'active',
       current_period_end: 'not-a-date',
       cancel_at_period_end: 0,
+      confirmed_at: null,
     });
     expect(snapshot).toEqual({
       status: 'active',
       currentPeriodEndMs: null,
       cancelAtPeriodEnd: false,
+      verifiedAtMs: null,
     });
   });
 
   test('sqlite 0/1 and postgres booleans both decode', () => {
-    const base = { status: 'active', current_period_end: null };
+    const base = {
+      status: 'active',
+      current_period_end: null,
+      confirmed_at: null,
+    };
     for (const flag of [1, true]) {
       expect(
         readSubscriptionSnapshot({ ...base, cancel_at_period_end: flag })
@@ -107,6 +115,7 @@ describe('resolvePlanRole', () => {
             status: 'active',
             currentPeriodEndMs: null,
             cancelAtPeriodEnd: false,
+            verifiedAtMs: null,
           },
         })
       )
@@ -126,6 +135,7 @@ describe('resolvePlanRole', () => {
               status,
               currentPeriodEndMs: null,
               cancelAtPeriodEnd: false,
+              verifiedAtMs: null,
             },
           })
         )
@@ -142,6 +152,7 @@ describe('resolvePlanRole', () => {
         status: 'trialing',
         currentPeriodEndMs: offlineSince + 7 * day,
         cancelAtPeriodEnd: false,
+        verifiedAtMs: null,
       },
       confirmedAtMs: offlineSince,
     });
@@ -165,6 +176,7 @@ describe('resolvePlanRole', () => {
       status: 'ended',
       currentPeriodEndMs: 1_000,
       cancelAtPeriodEnd: false,
+      verifiedAtMs: null,
     } as const;
     expect(
       resolvePlanRole(facts({ subscription, nowMs: 1_000 + GRACE_MS }))
@@ -183,6 +195,7 @@ describe('resolvePlanRole', () => {
               status,
               currentPeriodEndMs: 1_000,
               cancelAtPeriodEnd: false,
+              verifiedAtMs: null,
             },
             nowMs: 1_000 + GRACE_MS,
           })
@@ -199,6 +212,7 @@ describe('resolvePlanRole', () => {
             status: 'ended',
             currentPeriodEndMs: null,
             cancelAtPeriodEnd: false,
+            verifiedAtMs: null,
           },
         })
       )
@@ -213,6 +227,7 @@ describe('resolvePlanRole', () => {
             status: 'incomplete',
             currentPeriodEndMs: 1_000 + GRACE_MS,
             cancelAtPeriodEnd: false,
+            verifiedAtMs: null,
           },
         })
       )

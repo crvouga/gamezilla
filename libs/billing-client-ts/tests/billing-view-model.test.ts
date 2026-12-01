@@ -249,6 +249,12 @@ const arbRow: fc.Arbitrary<MembershipRow | null> = fc.option(
     cancel_at_period_end: fc.option(fc.constantFrom(0, 1, true, false), {
       nil: null,
     }),
+    confirmed_at: fc.option(
+      fc
+        .integer({ min: NOW - 400 * DAY, max: NOW + 400 * DAY })
+        .map((ms) => new Date(ms).toISOString()),
+      { nil: null }
+    ),
     credit_cents: fc.option(
       fc.oneof(
         fc.integer({ min: -1_000_000, max: 1_000_000 }),
@@ -336,7 +342,13 @@ describe('billing view: properties over arbitrary rows', () => {
       'an ended membership may always start again',
       fc.property(arbInput, (input) => {
         const view = buildBillingView(input);
-        if (view.state !== 'ended' || !input.canView || !input.canSubscribe) {
+        const confirmingCheckout = view.notice === 'confirming';
+        if (
+          view.state !== 'ended' ||
+          !input.canView ||
+          !input.canSubscribe ||
+          confirmingCheckout
+        ) {
           return;
         }
         expect(view.primary).toBe('subscribe');
@@ -486,5 +498,66 @@ describe('billing view: asking the payment provider', () => {
     expect(
       buildBillingView({ ...input, row: null, loading: true }).askProvider
     ).toBe(false);
+  });
+});
+
+describe('billing view: a membership the payment provider could not confirm', () => {
+  const unconfirmedFor = (sinceEndMs: number): BillingViewInput => ({
+    ...inputFor('account', 'active', true, true),
+    graceMs: 7 * DAY,
+    nowMs: Date.parse(PAST_END) + sinceEndMs,
+    confirmedAtMs: Date.parse(PAST_END) + sinceEndMs,
+    row: { ...row('active', false, PAST_END), confirmed_at: PAST_END },
+  });
+
+  test('a day past the period end it is still confirmed and says nothing', () => {
+    const view = buildBillingView(unconfirmedFor(DAY));
+    expect(view.tier).toBe('paid');
+    expect(view.notice).toBeNull();
+    expect(view.askProvider).toBe(false);
+  });
+
+  test('within grace it stays paid, says it could not be confirmed and asks again', () => {
+    const view = buildBillingView(unconfirmedFor(6 * DAY));
+    expect(view.tier).toBe('paid');
+    expect(view.notice).toBe('unverified');
+    expect(view.askProvider).toBe(true);
+    expect(view.checkAgain).toBe(true);
+    expect(view.primary).toBe('none');
+  });
+
+  test('past grace it is free, keeps the membership and never offers a second checkout', () => {
+    const view = buildBillingView(unconfirmedFor(8 * DAY));
+    expect(view.tier).toBe('free');
+    expect(view.state).toBe('active');
+    expect(view.notice).toBe('unverified');
+    expect(view.primary).toBe('none');
+    expect(view.checkAgain).toBe(true);
+  });
+
+  test('a fresh confirmation makes it paid with no notice at once', () => {
+    const lapsed = unconfirmedFor(8 * DAY);
+    const reconfirmed = buildBillingView({
+      ...lapsed,
+      row: {
+        ...row('active', false, PAST_END),
+        confirmed_at: new Date(lapsed.nowMs).toISOString(),
+      },
+    });
+    expect(reconfirmed.tier).toBe('paid');
+    expect(reconfirmed.notice).toBeNull();
+  });
+
+  test('the notice never shows for a membership that is not live', () => {
+    assertProperty(
+      'the notice never shows for a membership that is not live',
+      fc.property(arbInput, (input) => {
+        const view = buildBillingView(input);
+        if (view.notice !== 'unverified') return;
+        expect(['active', 'trialing', 'canceling']).toContain(view.state);
+        expect(view.primary).toBe('none');
+      }),
+      FC
+    );
   });
 });

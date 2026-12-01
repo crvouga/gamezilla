@@ -140,6 +140,7 @@ describe('membership state space', () => {
         status: c.status[0],
         current_period_end: c.end.raw(c.grace),
         cancel_at_period_end: c.flag[0],
+        confirmed_at: null,
       });
       const expected =
         c.status[1] === 'none'
@@ -148,6 +149,7 @@ describe('membership state space', () => {
               status: c.status[0],
               currentPeriodEndMs: c.end.ms(c.grace),
               cancelAtPeriodEnd: c.flag[1],
+              verifiedAtMs: null,
             };
       expect<unknown>({ case: label(c), snapshot }).toEqual({
         case: label(c),
@@ -164,6 +166,7 @@ describe('membership state space', () => {
           status: c.status[0],
           current_period_end: c.end.raw(c.grace),
           cancel_at_period_end: c.flag[0],
+          confirmed_at: null,
         }),
         nowMs: NOW,
         graceMs: c.grace,
