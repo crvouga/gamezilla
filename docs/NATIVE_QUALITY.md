@@ -58,8 +58,8 @@ named and the overshoot.
 | Budget | Measured | Limit |
 | --- | --- | --- |
 | Everything the first HTML references (scripts, styles, fonts) | 950,964 | 1,100,000 |
-| The application chunk `main-*.js` loaded before the app is usable | 1,119,526 | 1,180,000 |
-| The application chunk and every chunk it imports statically (startup closure) | 2,691,321 | 2,750,000 |
+| The application chunk `main-*.js` loaded before the app is usable | 1,092,396 | 1,150,000 |
+| The application chunk and every chunk it imports statically (startup closure) | 2,664,191 | 2,700,000 |
 | Any single deferred chunk | 569,542 | 600,000 |
 
 Field targets for launch, input, screen open, layout shift and idle cost are

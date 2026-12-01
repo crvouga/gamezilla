@@ -81,7 +81,7 @@ test('a chunk the application chunk imports statically counts toward startup, a 
   );
   const [violation] = bundleBudgetViolations(heavyShared, HTML);
   expect(violation).toContain('startup closure');
-  expect(violation).toContain('exceeds the 2750000 byte budget by 250000');
+  expect(violation).toContain('exceeds the 2700000 byte budget by 300000');
   const lazyOnly = heavyShared.map((file) =>
     file.path === 'assets/main-d.js'
       ? { ...file, imports: ['assets/vendor-b.js'] }
