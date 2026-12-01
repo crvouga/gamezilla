@@ -8,12 +8,12 @@ import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
 import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
 import { FixedGameSession } from '@pkgs/ui-root-client-ts/game-session-layout';
-import { GameResultCard } from '@pkgs/ui-root-client-ts/game-stage-overlay';
+import { GameResultOverlay } from '@pkgs/ui-root-client-ts/game-stage-overlay';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
+import { createEffect, createSignal, Match, Show, Switch } from 'solid-js';
 import {
   ContentAttemptProgressView,
   ContentAttemptSaveStatus,
@@ -105,34 +105,48 @@ export type PuzzlePackStageScreenViewProps = {
   readonly onReturnToLibrary: () => void;
 };
 
-function AttemptAlerts(props: PuzzlePackStageScreenViewProps): JSX.Element {
+function RulesChangedNotice(
+  props: PuzzlePackStageScreenViewProps
+): JSX.Element {
+  return (
+    <Show when={props.rulesChanged}>
+      <Notice
+        tone="warning"
+        dataSet={{ testid: 'content-attempt-rules-changed' }}
+      >
+        <Trans>
+          This puzzle needs a version of the app with its rules. Your saved
+          attempt stays kept; update the app to continue it.
+        </Trans>
+      </Notice>
+    </Show>
+  );
+}
+
+function ChangeNotSaved(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
+    <Show when={props.changeError}>
+      {(error) => (
+        <ErrorState
+          variant="compact"
+          title={t`Your change was not saved`}
+          body={error()}
+          retry={{
+            onClick: props.onRetryChange,
+            dataSet: { testid: 'content-retry-position' },
+          }}
+        />
+      )}
+    </Show>
+  );
+}
+
+function AttemptAlerts(props: PuzzlePackStageScreenViewProps): JSX.Element {
+  return (
     <>
-      <Show when={props.rulesChanged}>
-        <Notice
-          tone="warning"
-          dataSet={{ testid: 'content-attempt-rules-changed' }}
-        >
-          <Trans>
-            This puzzle needs a version of the app with its rules. Your saved
-            attempt stays kept; update the app to continue it.
-          </Trans>
-        </Notice>
-      </Show>
-      <Show when={props.changeError}>
-        {(error) => (
-          <ErrorState
-            variant="compact"
-            title={t`Your change was not saved`}
-            body={error()}
-            retry={{
-              onClick: props.onRetryChange,
-              dataSet: { testid: 'content-retry-position' },
-            }}
-          />
-        )}
-      </Show>
+      <RulesChangedNotice {...props} />
+      <ChangeNotSaved {...props} />
     </>
   );
 }
@@ -172,10 +186,12 @@ function AttemptFacts(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-function SolvedCard(props: PuzzlePackStageScreenViewProps): JSX.Element {
+function SolvedOverlay(
+  props: PuzzlePackStageScreenViewProps & { readonly onDismiss: () => void }
+): JSX.Element {
   const { t } = useLingui();
   return (
-    <GameResultCard
+    <GameResultOverlay
       tone="won"
       eyebrow={t`Solved`}
       title={t`Puzzle solved!`}
@@ -183,6 +199,9 @@ function SolvedCard(props: PuzzlePackStageScreenViewProps): JSX.Element {
       live
       titleDataSet={{ testid: 'puzzle-solved-title' }}
       dataSet={{ testid: 'puzzle-solved' }}
+      dismissLabel={t`Show the board`}
+      onDismiss={props.onDismiss}
+      actions={props.replay}
     />
   );
 }
@@ -238,6 +257,13 @@ function attemptDataSet(props: PuzzlePackStageScreenViewProps) {
 }
 
 function AttemptStage(props: PuzzlePackStageScreenViewProps): JSX.Element {
+  const [dismissed, setDismissed] = createSignal(false);
+  createEffect(
+    () => props.complete,
+    (complete) => {
+      if (!complete) setDismissed(false);
+    }
+  );
   return (
     <GameScreen
       screenId="puzzle-pack-stage"
@@ -248,30 +274,29 @@ function AttemptStage(props: PuzzlePackStageScreenViewProps): JSX.Element {
     >
       <FixedGameSession
         dataSet={{ 'puzzle-attempt': 'true' }}
-        notices={<AttemptAlerts {...props} />}
-        sheet={
-          <Show when={props.complete && !props.unopenable}>
-            <SolvedCard {...props} />
-          </Show>
-        }
+        notices={<ChangeNotSaved {...props} />}
         actions={
-          <Show
-            when={props.complete}
-            fallback={
-              <>
-                {props.controls}
-                <OpenProgress {...props} />
-              </>
-            }
-          >
-            {props.next}
-            {props.replay}
+          <>
+            {props.controls}
             <OpenProgress {...props} />
-          </Show>
+            {props.next}
+          </>
         }
       >
         {(information) => (
-          <GameBoardStage information={information} workspace>
+          <GameBoardStage
+            information={information}
+            others={<RulesChangedNotice {...props} />}
+            workspace
+            overlay={
+              <Show when={props.complete && !props.unopenable && !dismissed()}>
+                <SolvedOverlay
+                  {...props}
+                  onDismiss={() => setDismissed(true)}
+                />
+              </Show>
+            }
+          >
             <Show when={!props.unopenable} fallback={<Unopenable {...props} />}>
               {props.player}
               {props.support}

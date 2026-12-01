@@ -214,13 +214,19 @@
 
 @container game-column (max-width: 30rem) {
   .fixed[data-puzzle-attempt] .commands > * {
+    flex-wrap: nowrap;
+    gap: var(--ui-space-1);
+  }
+  .fixed[data-puzzle-attempt] .commands > * > * {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: var(--ui-space-1);
+  }
+  .fixed[data-puzzle-attempt] .commands button {
     flex: 1 1 0;
     min-width: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: minmax(var(--ui-control-size-md), auto);
-    justify-items: center;
-    gap: 0;
+    padding-inline: var(--ui-space-2);
   }
 }
 @media (max-height: 560px) {
