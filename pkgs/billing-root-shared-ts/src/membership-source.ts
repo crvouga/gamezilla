@@ -47,9 +47,11 @@ async function discoverMemberships(
   const ids = [...(providers?.byId.keys() ?? [])];
   const at = readMembershipCursor(ids, cursor);
   if (at === null) return { keys: [], next: null };
-  const page = await configured(providers, at.provider).listLiveMemberships({
+  const page = await configured(providers, at.provider).listMemberships({
     cursor: at.cursor,
     limit: MEMBERSHIP_DISCOVERY_SOURCE_PAGE,
+    endedSinceMs: null,
+    customerId: null,
   });
   const following = ids[ids.indexOf(at.provider) + 1];
   const next: MembershipCursor | null =

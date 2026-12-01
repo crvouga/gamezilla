@@ -205,7 +205,6 @@ export function CrashMarker(props: {
   const offset = () => CRASH_BADGE_OFFSET * scale();
   return (
     <g
-      class={styles['crash']}
       data-rider={props.crash.index}
       data-testid={`${props.testId}-crash-${props.crash.index}`}
       data-x={props.crash.x}

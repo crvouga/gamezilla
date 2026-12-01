@@ -1,4 +1,8 @@
-export type BundleFile = { readonly path: string; readonly bytes: number };
+export type BundleFile = {
+  readonly path: string;
+  readonly bytes: number;
+  readonly imports?: readonly string[];
+};
 
 export type BundleBudget = {
   readonly name: string;
@@ -10,6 +14,33 @@ const REFERENCE = /(?:src|href)="\/([^"]+\.(?:js|css|woff2))"/g;
 
 export function openingDocumentPaths(html: string): readonly string[] {
   return [...new Set([...html.matchAll(REFERENCE)].map((m) => m[1] ?? ''))];
+}
+
+const STATIC_CHUNK_IMPORT = /(?:\bfrom|\bimport)\s*"\.\/([^"]+\.js)"/g;
+const APPLICATION_CHUNK = /^assets\/main-[^/]+\.js$/;
+
+export function staticChunkImports(source: string): readonly string[] {
+  return [
+    ...new Set(
+      [...source.matchAll(STATIC_CHUNK_IMPORT)].map(
+        (m) => `assets/${m[1] ?? ''}`
+      )
+    ),
+  ];
+}
+
+function startupClosureBytes(files: readonly BundleFile[]): number {
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  const pending = files
+    .filter((file) => APPLICATION_CHUNK.test(file.path))
+    .map((file) => file.path);
+  const reached = new Set<string>();
+  for (let path = pending.pop(); path !== undefined; path = pending.pop()) {
+    if (reached.has(path)) continue;
+    reached.add(path);
+    pending.push(...(byPath.get(path)?.imports ?? []));
+  }
+  return totalBytes(files, (path) => reached.has(path));
 }
 
 function totalBytes(
@@ -32,9 +63,14 @@ export const BUNDLE_BUDGETS: readonly BundleBudget[] = [
   },
   {
     name: 'application chunk: decoded bytes of the chunk the opening screen loads before the app is usable',
-    maxBytes: 1_500_000,
+    maxBytes: 1_150_000,
     measure: (files) =>
-      totalBytes(files, (path) => /^assets\/main-[^/]+\.js$/.test(path)),
+      totalBytes(files, (path) => APPLICATION_CHUNK.test(path)),
+  },
+  {
+    name: 'startup closure: decoded bytes of the application chunk and every chunk it imports statically',
+    maxBytes: 2_700_000,
+    measure: startupClosureBytes,
   },
   {
     name: 'any single deferred chunk',
@@ -48,7 +84,7 @@ export const BUNDLE_BUDGETS: readonly BundleBudget[] = [
             (file) =>
               /^assets\/.+\.js$/.test(file.path) &&
               !referenced.has(file.path) &&
-              !/^assets\/main-[^/]+\.js$/.test(file.path)
+              !APPLICATION_CHUNK.test(file.path)
           )
           .map((file) => file.bytes)
       );

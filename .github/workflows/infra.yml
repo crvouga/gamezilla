@@ -11,6 +11,12 @@ on:
     paths:
       - 'libs/infra-shared-ts/tofu/**'
       - 'libs/infra-shared-ts/policy/**'
+      - 'libs/observability-server-ts/src/**'
+      - 'libs/observability-server-ts/scripts/**'
+      - 'libs/observability-server-ts/package.json'
+      - 'libs/product-identity/product-identity.json'
+      - 'pkgs/openslo-shared-ts/src/**'
+      - 'specs/**/*.openslo.yaml'
       - '.github/workflows/infra.yml'
   schedule:
     - cron: '17 9 * * 1,4'

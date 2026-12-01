@@ -9,7 +9,6 @@ import type {
   MembershipChange,
 } from '@pkgs/billing-root-shared-ts/membership';
 import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
-import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
@@ -22,18 +21,13 @@ import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/i
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
 import fc from 'fast-check';
+import { clientConfigFixture } from './client-config-fixture';
 
 const ACCOUNT = '11111111-1111-4111-8111-111111111401';
 const NOW = 1_800_000_000_000;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const GRACE_MS = 7 * DAY_MS;
-
-const clientConfigFixture = defineTable({
-  domain: 'client_config',
-  name: 'client_config',
-  columns: { value: 'json' },
-});
 
 const membership = (periodEndMs: number): MembershipChange => ({
   provider: 'stub',
@@ -82,7 +76,7 @@ async function openWorld(seed: number) {
         : null;
     },
     readPaidCheckout: async () => null,
-    listLiveMemberships: async () => ({ memberships: [], cursor: null }),
+    listMemberships: async () => ({ memberships: [], cursor: null }),
   };
   const registry = new OutboxConsumerRegistry();
   registerMembershipRecheck(

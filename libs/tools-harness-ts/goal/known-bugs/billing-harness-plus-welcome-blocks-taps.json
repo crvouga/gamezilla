@@ -1,0 +1,4 @@
+{
+  "summary": "Subscribing to Plus opens the Welcome to Plus modal, but the billing harness never dismissed it, so the next tap (signing out, managing the membership) was covered by the modal's scrim and timed out in the browser suites. A person presses Continue first; the harness now does too.",
+  "regressionTest": "libs/billing-harness-ts/tests/plus-welcome-dismissal.test.ts"
+}
