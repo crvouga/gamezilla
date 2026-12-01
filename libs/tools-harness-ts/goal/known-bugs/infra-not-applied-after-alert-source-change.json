@@ -1,0 +1,4 @@
+{
+  "summary": "The alert rules OpenTofu applies are generated from libs/observability-server-ts and the objectives under specs, but the Infra workflow only ran when libs/infra-shared-ts/tofu changed, so a merged alert change left production's alert rules stale until the twice-weekly schedule and Health reported drift on every run. Infra now also runs when any input of the generated alert rules changes.",
+  "regressionTest": "libs/tools-harness-ts/scripts/infra-workflow.test.ts"
+}
