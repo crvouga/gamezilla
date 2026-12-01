@@ -3,13 +3,16 @@ import type { ContractSituation } from './contract-fixtures';
 import {
   CONTRACT_EXPECTED,
   CONTRACT_PERIOD_END_MS,
+  CONTRACT_RETURN_URL,
   CONTRACT_SITUATIONS,
+  checkoutInput,
 } from './contract-fixtures';
 import type {
   MembershipBilling,
   ReadCallbackInput,
   StartCheckoutResult,
 } from './membership';
+import { describeMembershipSourceContract } from './membership-source-contract';
 import { isMembershipProviderId } from './providers';
 
 export type ContractSubscription = {
@@ -43,17 +46,6 @@ export type MembershipBillingContractHarness = {
     readonly signature: ContractSignature;
   }): Promise<ReadCallbackInput>;
 };
-
-const RETURN_URL = 'https://app.test/more/billing';
-
-function checkoutInput(accountId: string, customerId: string | null) {
-  return {
-    accountId,
-    customerId,
-    email: `${accountId}@people.test`,
-    returnUrl: RETURN_URL,
-  };
-}
 
 function assertAbsoluteUrl(url: string): void {
   expect(url.length).toBeGreaterThan(0);
@@ -125,7 +117,7 @@ function describeSessions(
     const portal = await billing.openPortal({
       accountId: 'acct-1',
       customerId: checkout.customerId,
-      returnUrl: RETURN_URL,
+      returnUrl: CONTRACT_RETURN_URL,
     });
     assertAbsoluteUrl(portal.url);
   });
@@ -538,5 +530,7 @@ export function describeMembershipBillingContract(
       describeProjection(open, options.unreachable ?? {}));
     describe('delivery', () => describeDelivery(open));
     describe('re-check', () => describeRecheck(open));
+    describe('authoritative source', () =>
+      describeMembershipSourceContract(open));
   });
 }

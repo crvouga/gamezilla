@@ -1,8 +1,7 @@
 import { IDP_PROVIDER_APPLE } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
-import type { Context } from 'hono';
+import type { Reconcile } from '@pkgs/notification-adapter-shared-ts/notification-route';
 import type { AppleNotification } from './apple-notifications';
-import { verifyAppleNotification } from './apple-notifications';
-import type { AuthAppCtx } from './create-auth-app-types';
+import type { CreateAuthAppDeps } from './create-auth-app-types';
 import { IdentityRepository } from './identity-repository';
 import { IdpRepository } from './idp-repository';
 import { syncUserProfile } from './user-profile-sync';
@@ -12,11 +11,11 @@ type ApplyResult =
   | { readonly result: 'replayed' | 'unknown_identity' };
 
 async function apply(
-  ctx: AuthAppCtx,
+  deps: CreateAuthAppDeps,
   event: AppleNotification
 ): Promise<ApplyResult> {
-  return await ctx.deps.getSql().transaction(async (tx) => {
-    const { clock, createId, secret } = ctx.deps;
+  return await deps.getSql().transaction(async (tx) => {
+    const { clock, createId, secret } = deps;
     const identities = new IdentityRepository(tx, clock, createId);
     const users = new IdpRepository(tx, clock, createId, secret);
     const seen = await identities.seenEvent({
@@ -49,29 +48,21 @@ async function apply(
   });
 }
 
-export async function handleAppleNotification(
-  c: Context,
-  ctx: AuthAppCtx
-): Promise<Response> {
-  const apple = ctx.oauth.apple;
-  if (apple === null) return c.json({ error: 'provider_disabled' }, 404);
-  const raw: unknown = await c.req.json().catch(() => null);
-  const payload =
-    raw !== null && typeof raw === 'object'
-      ? (raw as Record<string, unknown>)['payload']
-      : undefined;
-  if (typeof payload !== 'string') {
-    return c.json({ error: 'invalid_payload' }, 400);
-  }
-  let event: AppleNotification;
-  try {
-    event = await verifyAppleNotification(apple, payload);
-  } catch {
-    return c.json({ error: 'invalid_signature' }, 401);
-  }
-  const applied = await apply(ctx, event);
-  if (applied.result === 'applied' && applied.changedUserId !== null) {
-    await ctx.deps.onUserChanged?.(applied.changedUserId);
-  }
-  return c.json({ ok: true, result: applied.result }, 200);
+export type AppleNotificationOutcome = ApplyResult['result'];
+
+export type ReconcileAppleNotification = Reconcile<
+  AppleNotification,
+  AppleNotificationOutcome
+>;
+
+export function reconcileAppleNotification(
+  deps: CreateAuthAppDeps
+): ReconcileAppleNotification {
+  return async (event) => {
+    const applied = await apply(deps, event);
+    if (applied.result === 'applied' && applied.changedUserId !== null) {
+      await deps.onUserChanged?.(applied.changedUserId);
+    }
+    return applied.result;
+  };
 }

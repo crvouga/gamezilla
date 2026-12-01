@@ -15,6 +15,7 @@
         "@pkgs/billing-root-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/logger-shared-ts#src",
+        "@pkgs/notification-adapter-shared-ts#src",
         "@pkgs/observability-root-shared-ts#src",
         "@pkgs/outbox-shared-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",

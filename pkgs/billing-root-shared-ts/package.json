@@ -15,7 +15,8 @@
     "test": "bun test tests"
   },
   "dependencies": {
-    "@pkgs/logger-shared-ts": "workspace:*"
+    "@pkgs/logger-shared-ts": "workspace:*",
+    "@pkgs/notification-adapter-shared-ts": "workspace:*"
   },
   "devDependencies": {
     "@pkgs/property-shared-ts": "workspace:*",
