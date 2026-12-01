@@ -35,6 +35,13 @@ export type AppRouter = {
 };
 
 const AppRouterContext = createContext<AppRouter | null>(null);
+function screenKeyAt(address: {
+  readonly pathname: string;
+  readonly search: string;
+}): string {
+  return `${normalizePath(address.pathname)}${address.search}`;
+}
+
 function screenKeyOf(path: string): string {
   return path.split('#')[0] ?? path;
 }
@@ -67,7 +74,7 @@ function createAddressNavigationState(
     readonly search: string;
     readonly hash: string;
   },
-  replace: (to: string) => void
+  go: (to: string, options: { replace: boolean; scroll: boolean }) => void
 ): NavigationStateStore {
   let pendingSearch: string | null = null;
   createEffect(
@@ -86,9 +93,9 @@ function createAddressNavigationState(
       const search = query.toString();
       if (search === current) return;
       pendingSearch = search;
-      replace(
-        `${address.pathname}${search === '' ? '' : `?${search}`}${address.hash}`
-      );
+      const to = `${address.pathname}${search === '' ? '' : `?${search}`}${address.hash}`;
+      screenScrollMemory.forget(screenKeyOf(to));
+      go(to, { replace: true, scroll: false });
     },
   };
 }
@@ -139,8 +146,6 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
     event.preventDefault();
     navigation.request(() => event.retry(true));
   });
-  const screenKey = () =>
-    `${normalizePath(location.pathname)}${location.search}`;
   let depth = 0;
   const [canGoBack, setCanGoBack] = createSignal(false);
   const moveDepth = (delta: number): void => {
@@ -175,10 +180,7 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
     },
     canGoBack,
   };
-  const navigationState = createAddressNavigationState(location, (to) => {
-    screenScrollMemory.forget(screenKeyOf(to));
-    go(to, { replace: true, scroll: false });
-  });
+  const navigationState = createAddressNavigationState(location, go);
   const register = (handler: () => void, fallback: string): (() => void) => {
     if (depth === 0 && props.documentHistory) {
       prepareDeviceBack(fallback);
@@ -192,7 +194,7 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
   return (
     <DeviceBackContext value={register}>
       <AppRouterContext value={router}>
-        <ScreenKeyContext value={screenKey}>
+        <ScreenKeyContext value={() => screenKeyAt(location)}>
           <NavigationStateContext value={navigationState}>
             {props.children}
           </NavigationStateContext>
