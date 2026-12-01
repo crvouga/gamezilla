@@ -5551,6 +5551,8 @@
       "version": "0.0.0",
       "dependencies": {
         "@lingui/core": "catalog:",
+        "@pkgs/clock-client-ts": "workspace:*",
+        "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/game-ui-client-ts": "workspace:*",
         "@pkgs/lingui-solid-client-ts": "workspace:*",
         "@pkgs/ui-root-client-ts": "workspace:*",
@@ -5562,10 +5564,11 @@
       },
       "devDependencies": {
         "@pkgs/bun-test-solid-client-ts": "workspace:*",
-        "@pkgs/clock-client-ts": "workspace:*",
+        "@pkgs/property-shared-ts": "workspace:*",
         "@solidjs/testing-library": "catalog:",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
+        "fast-check": "catalog:",
         "storybook": "catalog:",
         "storybook-solidjs-vite": "catalog:",
         "typescript": "catalog:",

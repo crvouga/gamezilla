@@ -5,7 +5,8 @@
   "exports": {
     "./fit": "./src/fit.tsx",
     "./gestures": "./src/gestures.ts",
-    "./piece": "./src/piece.tsx"
+    "./piece": "./src/piece.tsx",
+    "./view-tools": "./src/view-tools.tsx"
   },
   "scripts": {
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",

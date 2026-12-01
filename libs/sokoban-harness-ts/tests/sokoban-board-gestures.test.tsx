@@ -16,7 +16,6 @@ function warehouse() {
     <SokobanPlayBoard
       board={level.value}
       position={start.value}
-      describedBy="instructions"
       onDirection={(direction) => moves.push(direction)}
       onTile={(index) => moves.push(index)}
     />

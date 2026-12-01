@@ -11,9 +11,10 @@ import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { WarehouseFit } from '@pkgs/sokoban-board-client-ts/fit';
 import { useWarehouseGestures } from '@pkgs/sokoban-board-client-ts/gestures';
 import { warehouseArt } from '@pkgs/sokoban-board-client-ts/piece';
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import {
+  WarehouseChip,
+  WarehouseViewSwitch,
+} from '@pkgs/sokoban-board-client-ts/view-tools';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
 import {
@@ -29,7 +30,6 @@ import { useSokobanWords } from './use-sokoban-words';
 type Props = {
   readonly board: SokobanBoard;
   readonly position: SokobanPosition;
-  readonly describedBy: string | undefined;
   readonly onDirection: (direction: TileBoardDirection) => void;
   readonly onTile: (index: number) => void;
 };
@@ -124,78 +124,61 @@ export function SokobanPlayBoard(props: Props): JSX.Element {
     tap,
   });
   return (
-    <StackVertical
-      gap="md"
-      dataSet={{ 'warehouse-views': canClose() ? 'multiple' : 'single' }}
-    >
-      <StackVertical>
-        <TileBoard
-          boardTheme="warehouse"
-          bindPointerInput={gestures.bind}
-          boardTool={<WarehouseFit label={t`Fit board`} onFit={gestures.fit} />}
-          inputDescription={t`Swipe to step. Pinch or hold to zoom. Drag to pan when zoomed. Hold again to fit. Use + or - to zoom, Shift and arrow keys to pan, and 0 to fit.`}
-          label={
-            closeView()
-              ? t`Sokoban board, close view around the worker`
-              : t`Sokoban board`
-          }
-          testId="sokoban-board"
-          size="fill"
-          columns={view.frame().columns}
-          rows={view.frame().rows}
-          tiles={view.tiles()}
-          pieces={view.pieces()}
-          describedBy={props.describedBy}
-          onDirection={props.onDirection}
-          onTile={tap}
-        />
-      </StackVertical>
-      <Show when={canClose()}>
-        <Button
-          title={closeView() ? t`Show whole board` : t`Look closer`}
-          intent="neutral"
-          variant="outline"
-          size="sm"
-          onClick={() => setCloser((value) => !value)}
-        />
-        <Show when={closeView()}>
-          <P
-            variant="caption"
-            tone="secondary"
-            dataSet={{
-              testid: 'sokoban-outside-view',
-              crates: String(view.outside().crates),
-              goals: String(view.outside().goals),
-            }}
-          >
-            <Show
-              when={view.outside().crates + view.outside().goals > 0}
-              fallback={
-                <Trans>
-                  Close view follows the worker. Every crate and open goal is in
-                  view.
-                </Trans>
-              }
+    <TileBoard
+      boardTheme="warehouse"
+      bindPointerInput={gestures.bind}
+      boardTool={
+        <>
+          <WarehouseFit label={t`Fit board`} onFit={gestures.fit} />
+          <Show when={canClose()}>
+            <WarehouseViewSwitch
+              label={closeView() ? t`Show whole board` : t`Look closer`}
+              onSwitch={() => setCloser((value) => !value)}
+            />
+          </Show>
+          <Show when={closeView()}>
+            <WarehouseChip
+              testId="sokoban-outside-view"
+              crates={view.outside().crates}
+              goals={view.outside().goals}
             >
-              <Trans>
-                Close view follows the worker. Out of view:{' '}
-                <Plural
-                  value={view.outside().crates}
-                  one="# crate"
-                  other="# crates"
-                />{' '}
-                and{' '}
-                <Plural
-                  value={view.outside().goals}
-                  one="# open goal"
-                  other="# open goals"
-                />
-                .
-              </Trans>
-            </Show>
-          </P>
-        </Show>
-      </Show>
-    </StackVertical>
+              <Show
+                when={view.outside().crates + view.outside().goals > 0}
+                fallback={<Trans>Every crate and open goal is in view</Trans>}
+              >
+                <Trans>
+                  Out of view:{' '}
+                  <Plural
+                    value={view.outside().crates}
+                    one="# crate"
+                    other="# crates"
+                  />{' '}
+                  ·{' '}
+                  <Plural
+                    value={view.outside().goals}
+                    one="# open goal"
+                    other="# open goals"
+                  />
+                </Trans>
+              </Show>
+            </WarehouseChip>
+          </Show>
+        </>
+      }
+      inputDescription={t`Swipe to step. Pinch or hold to zoom. Drag to pan when zoomed. Hold again to fit. Use + or - to zoom, Shift and arrow keys to pan, and 0 to fit.`}
+      label={
+        closeView()
+          ? t`Sokoban board, close view around the worker`
+          : t`Sokoban board`
+      }
+      testId="sokoban-board"
+      size="fill"
+      columns={view.frame().columns}
+      rows={view.frame().rows}
+      tiles={view.tiles()}
+      pieces={view.pieces()}
+      onDirection={props.onDirection}
+      onTile={tap}
+    />
   );
 }
