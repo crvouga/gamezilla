@@ -1,0 +1,4 @@
+{
+  "summary": "A payment taken after an account closure completed, on a subscription that was no longer live, was refunded only when the provider's payment notification arrived. Membership discovery now re-reads each recently closed customer's payments and refunds any taken after the closure.",
+  "regressionTest": "libs/billing-server-ts/tests/closed-customer-payments.test.ts"
+}

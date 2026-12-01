@@ -37,7 +37,7 @@ async function build(module: AuthProviderModule) {
     createId: createHarnessIds(7).createId,
     http: { fetch: () => Promise.reject(new Error('Unexpected egress')) },
     getSql: () => db,
-    onUserChanged: () => Promise.resolve(),
+    onUserChanged: () => Promise.resolve(() => Promise.resolve()),
   };
   const provider = await module.create(env);
   const call = async (path: string, body?: unknown): Promise<Response> => {

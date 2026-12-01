@@ -3,7 +3,10 @@ import type { AuthServerPort } from '@pkgs/auth-root-shared-ts/auth-server-port'
 import type { AuthUser } from '@pkgs/auth-root-shared-ts/auth-user';
 import type { VerifiedSession } from '@pkgs/auth-root-shared-ts/verified-session';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type {
+  SqlClient,
+  SqlTx,
+} from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { identityJson } from './identity-handlers';
@@ -23,13 +26,11 @@ export type CreateAuthServerAdapterDeps = {
   readonly syntheticMonitor?: SyntheticMonitorConfig;
 };
 
-function repository(deps: CreateAuthServerAdapterDeps): IdpRepository {
-  return new IdpRepository(
-    deps.getSql(),
-    deps.clock,
-    deps.createId,
-    deps.secret
-  );
+function repository(
+  deps: CreateAuthServerAdapterDeps,
+  tx: SqlTx = deps.getSql()
+): IdpRepository {
+  return new IdpRepository(tx, deps.clock, deps.createId, deps.secret);
 }
 
 async function verifySessionToken(
@@ -51,12 +52,13 @@ async function verifySessionToken(
 
 async function getUser(
   deps: CreateAuthServerAdapterDeps,
-  externalUserId: string
+  externalUserId: string,
+  tx: SqlTx = deps.getSql()
 ): Promise<AuthUser | null> {
-  const user = await repository(deps).findUserById(externalUserId);
+  const user = await repository(deps, tx).findUserById(externalUserId);
   if (user === null) return null;
   const identities = await new IdentityRepository(
-    deps.getSql(),
+    tx,
     deps.clock,
     deps.createId
   ).listForUser(externalUserId);
@@ -75,7 +77,7 @@ export function createAuthServerAdapter(
   return {
     provider: IDP_PROVIDER_LABEL,
     verifySessionToken: (token) => verifySessionToken(deps, token),
-    getUser: (externalUserId) => getUser(deps, externalUserId),
+    getUser: (externalUserId, tx) => getUser(deps, externalUserId, tx),
     ...(deps.syntheticMonitor === undefined
       ? {}
       : {
