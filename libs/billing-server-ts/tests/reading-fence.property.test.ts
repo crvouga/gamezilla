@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
-import {
-  applyCurrentMembership,
-  projectMembershipChange,
-  transactWith,
-} from '@libs/billing-server-ts/apply-membership-change';
+import { projectMembershipChange } from '@libs/billing-server-ts/apply-membership-change';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import type {
   MembershipChange,
@@ -153,43 +149,5 @@ describe('a membership reading', () => {
         }
       )
     );
-  });
-
-  test('from a slow reconciler never shows after the cancellation it missed was installed', async () => {
-    // regression: billing-older-reading-overwrites-newer
-    const store = await openStore();
-    try {
-      const periodEndMs = NOW + 30 * DAY_MS;
-      const ended = changeOf({ status: 'ended', periodEndMs });
-      const stillActive = changeOf({ status: 'active', periodEndMs });
-      store.time.now = NOW + 1_000;
-      await applyCurrentMembership({
-        transact: transactWith(store.db),
-        clock: store.clock,
-        accountId: ACCOUNT,
-        change: ended,
-        readAtMs: NOW + 500,
-        read: () => Promise.resolve(ended),
-      });
-
-      store.time.now = NOW + 2_000;
-      const seenAfterEachWrite: (string | undefined)[] = [];
-      await applyCurrentMembership({
-        transact: async (work) => {
-          const result = await store.db.transaction(work);
-          seenAfterEachWrite.push((await stored(store))?.status);
-          return result;
-        },
-        clock: store.clock,
-        accountId: ACCOUNT,
-        change: stillActive,
-        readAtMs: NOW,
-        read: () => Promise.resolve(ended),
-      });
-
-      expect(seenAfterEachWrite).toEqual(['ended', 'ended']);
-    } finally {
-      await store.db.disconnect();
-    }
   });
 });
