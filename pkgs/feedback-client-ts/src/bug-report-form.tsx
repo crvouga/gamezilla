@@ -14,6 +14,7 @@ import {
 import { Image } from '@pkgs/ui-root-client-ts/image';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { Textarea } from '@pkgs/ui-root-client-ts/textarea';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
@@ -263,12 +264,19 @@ function Done(props: BugReportFormViewProps) {
     <StackVertical gap="md" testId="bug-report-done">
       <Show when={props.notice}>
         {(notice) => (
-          <Notice
-            tone={notice() === 'sent' ? 'success' : 'info'}
-            dataSet={{ testid: 'bug-report-notice' }}
+          <Show
+            when={notice() === 'sent'}
+            fallback={
+              <Notice tone="info" dataSet={{ testid: 'bug-report-notice' }}>
+                {noticeText(notice())}
+              </Notice>
+            }
           >
-            {noticeText(notice())}
-          </Notice>
+            <SuccessState
+              title={noticeText(notice())}
+              dataSet={{ testid: 'bug-report-notice' }}
+            />
+          </Show>
         )}
       </Show>
       <Button
