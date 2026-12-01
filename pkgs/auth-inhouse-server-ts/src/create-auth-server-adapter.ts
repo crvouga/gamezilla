@@ -84,8 +84,7 @@ export function createAuthServerAdapter(
               monitorTokenMatches(deps.secret, deps.syntheticMonitor, presented)
             ),
         }),
-    deleteUser: async (externalUserId) => {
-      const tx = deps.getSql();
+    deleteUser: async (externalUserId, tx) => {
       await tx.run(sql`
         DELETE FROM idp_email_links WHERE email IN (
           SELECT provider_user_id FROM idp_accounts
