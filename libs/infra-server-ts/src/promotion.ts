@@ -128,3 +128,20 @@ export function sameCrons(
     left.every((cron, index) => cron === right[index])
   );
 }
+
+export const READ_ATTEMPTS = 3;
+export const READ_RETRY_WAIT_MS = 500;
+
+export async function retryRead<T>(
+  read: () => Promise<T>,
+  sleep: (ms: number) => Promise<void>
+): Promise<T> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await read();
+    } catch (error) {
+      if (attempt === READ_ATTEMPTS) throw error;
+      await sleep(READ_RETRY_WAIT_MS * attempt);
+    }
+  }
+}
