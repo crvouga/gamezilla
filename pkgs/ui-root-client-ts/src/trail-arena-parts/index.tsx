@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { createMemo, createUniqueId, For, Match, Show, Switch } from 'solid-js';
-import iconStyles from '../game-tile/game-tile.module.css';
+import { IconFrame, IconRim, IconWell, SCRIM } from '../game-tile/icon-parts';
 import styles from '../trail-arena/trail-arena.module.css';
 import { headingRotation, type TrailShape } from '../trail-arena-geometry';
 import type {
@@ -243,7 +243,7 @@ export function ArenaOverlay(props: {
   );
 }
 
-/** Shared smoked-cyan deck and machined rim for the arena and its icon. */
+/** Shared smoked-cyan deck, machined rim and bevel for the arena. */
 export function TrailMaterial(props: { id: string }): JSX.Element {
   return (
     <>
@@ -298,20 +298,52 @@ export function TrailMaterial(props: { id: string }): JSX.Element {
   );
 }
 
-/** Two enamel cycles turning across a recessed arena, composed for an app icon. */
+const ARENA = 'var(--ui-color-game-light-cycles-canvas)';
+const COMET = 'var(--ui-color-game-light-cycles-accent)';
+const EMBER = 'var(--ui-color-game-light-cycles-one)';
+const CYCLE = 'M0 -4L2.7 -1V2.4H-2.7V-1Z';
+
+function CycleIcon(props: { transform: string; fill: string }): JSX.Element {
+  return (
+    <g transform={props.transform}>
+      <path
+        d={CYCLE}
+        fill={props.fill}
+        stroke={ARENA}
+        stroke-width=".9"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M-1 -.5L0 -1.5L1 -.5"
+        fill="none"
+        stroke={ARENA}
+        stroke-width=".8"
+        stroke-linecap="round"
+      />
+    </g>
+  );
+}
+
+/** Two cycles turning across the dark cyan arena, one trail solid and one striped, composed for an app icon. */
 export function TrailIcon(): JSX.Element {
   const id = `trail-icon-${createUniqueId()}`;
   return (
-    <g class={iconStyles['trailsIcon']}>
+    <>
       <defs>
-        <TrailMaterial id={id} />
         <pattern
           id={`${id}-grid`}
           width="4"
           height="4"
+          x="2.5"
+          y="2.5"
           patternUnits="userSpaceOnUse"
         >
-          <path class={iconStyles['trailsGrid']} d="M0 4V0H4" />
+          <path
+            d="M0 4V0H4"
+            fill="none"
+            stroke="var(--ui-color-game-light-cycles-surface)"
+            stroke-width=".25"
+          />
         </pattern>
         <pattern
           id={`${id}-stripe`}
@@ -320,85 +352,35 @@ export function TrailIcon(): JSX.Element {
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(45)"
         >
-          <rect class={iconStyles['trailsEmber']} width="3" height="3" />
-          <path class={iconStyles['trailsStripe']} d="M0 0V3" />
+          <rect width="3" height="3" fill={EMBER} />
+          <path
+            d="M0 0V3"
+            stroke={ARENA}
+            stroke-width=".9"
+            stroke-opacity=".6"
+          />
         </pattern>
       </defs>
-      <rect
-        class={iconStyles['trailsBase']}
-        x="1"
-        y="1"
-        width="38"
-        height="38"
-        rx="9"
-      />
-      <rect
-        x="1"
-        y="1"
-        width="38"
-        height="36"
-        rx="9"
-        fill={`url(#${id}-rim)`}
-      />
-      <rect
-        x="3"
-        y="3"
-        width="34"
-        height="32"
-        rx="7"
-        fill={`url(#${id}-deck)`}
-      />
-      <rect
-        class={iconStyles['trailsWell']}
-        x="5"
-        y="5"
-        width="30"
-        height="28"
-        rx="5"
-      />
-      <rect
-        x="5"
-        y="5"
-        width="30"
-        height="28"
-        rx="5"
-        fill={`url(#${id}-grid)`}
-      />
+      <IconFrame fill="var(--ui-color-game-light-cycles-surface)" />
+      <IconWell fill={ARENA} />
+      <IconWell fill={`url(#${id}-grid)`} />
       <g fill="none" stroke-linejoin="round" stroke-linecap="square">
         <path
-          class={iconStyles['trailsContact']}
-          d="M9 30V17H19V9M31 9V23H25V30"
-          transform="translate(0 0.8)"
+          d="M9 31V18H19V10M31 8V24H25V31"
+          stroke={SCRIM}
+          stroke-opacity=".4"
+          stroke-width="4"
         />
-        <path class={iconStyles['trailsCometTrail']} d="M9 30V17H19V9" />
+        <path d="M9 30V17H19V9" stroke={COMET} stroke-width="3" />
         <path
           d="M31 9V23H25V30"
           stroke={`url(#${id}-stripe)`}
           stroke-width="3"
         />
-        <path
-          class={iconStyles['trailsShine']}
-          d="M8 29V16H18V9M30 9V22H24V29"
-        />
       </g>
-      <g transform="translate(19 9)">
-        <path
-          class={iconStyles['trailsContactPiece']}
-          d="M0 -4L2.5 -1V3H-2.5V-1Z"
-        />
-        <path class={iconStyles['trailsComet']} d="M0 -4L2.5 -1V2H-2.5V-1Z" />
-        <path class={iconStyles['trailsVisor']} d="M-1 -0.5L0 -1.5L1 -0.5" />
-        <path d="M0 -4L2.5 -1V2H-2.5V-1Z" fill={`url(#${id}-bevel)`} />
-      </g>
-      <g transform="translate(25 30) rotate(180)">
-        <path
-          class={iconStyles['trailsContactPiece']}
-          d="M0 -4L2.5 -1V3H-2.5V-1Z"
-        />
-        <path class={iconStyles['trailsEmber']} d="M0 -4L2.5 -1V2H-2.5V-1Z" />
-        <path class={iconStyles['trailsVisor']} d="M-1 -0.5L0 -1.5L1 -0.5" />
-      </g>
-      <path class={iconStyles['trailsEdge']} d="M3 12V10A7 7 0 0 1 10 3H28" />
-    </g>
+      <CycleIcon transform="translate(19 9)" fill={COMET} />
+      <CycleIcon transform="translate(25 30) rotate(180)" fill={EMBER} />
+      <IconRim />
+    </>
   );
 }
