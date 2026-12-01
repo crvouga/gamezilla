@@ -77,7 +77,6 @@ export type PuzzlePackStageScreenViewProps = {
   readonly player?: JSX.Element;
   /** `attempt`: undo / redo and restart. */
   readonly controls?: JSX.Element;
-  /** `attempt`: once solved, begin the puzzle again from the start. */
   readonly replay?: JSX.Element;
   /**
    * `attempt`: once solved, straight onto the pack's next unfinished

@@ -58,10 +58,6 @@ function attemptSolved(
   );
 }
 
-/**
- * Starting a puzzle again resumes its unfinished attempt; a puzzle whose
- * latest attempt is solved begins a fresh one instead of opening solved.
- */
 export function chooseAttemptOpening(args: {
   readonly content: ContentLibrary;
   readonly play: AttemptLibrary;

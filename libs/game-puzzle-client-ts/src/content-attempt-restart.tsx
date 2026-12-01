@@ -113,11 +113,6 @@ export function ContentAttemptRestart(props: {
   );
 }
 
-/**
- * Once solved, the way to play the puzzle again from the start, with no
- * confirm: nothing is lost. A restart that could not be saved leaves the
- * restart confirm open, with its retry.
- */
 export function ContentAttemptReplay(props: {
   tools: ContentAttemptRestartTools;
 }): JSX.Element {
