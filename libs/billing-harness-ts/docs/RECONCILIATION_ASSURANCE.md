@@ -31,9 +31,9 @@ Three strength classes are used and never mixed:
 | `up` | Provider availability; outages spend the fault budget and always end (fairness on `Recover`). | provider HTTP errors |
 | `inbox` | Notifications: a set, so delivery may be delayed, reordered, duplicated (a fault) or dropped (free, any number). With `Notifications = FALSE` none are ever sent. | webhooks (`billing-callback-route.ts`) |
 | `local` | The durable projection; its `ver` is a ghost naming the provider version it was copied from. | `billing_subscriptions` row |
-| `job` | Durable obligation per account: pending, re-dirtied by a new obligation, and the lease holder. | not implemented (see gaps) |
+| `job` | Durable obligation per account: pending, re-dirtied by a new obligation, and the lease holder. | an `outbox_deliveries` row (the re-check per subscription, checkout settlement, the discovery round), claimed oldest first under a 5-minute lease (`pkgs/outbox-shared-ts/src/delivery-claim.ts`) and committed in the delivery's transaction after re-locking that lease (`drain.ts`) |
 | `rec` | Volatile reconciler memory: claimed account and the reading. A crash wipes it at any step boundary; the lease survives and expires. | `reconcileAccountMembership`, recheck consumer |
-| `cursor`, `covered` | Durable discovery cursor over the provider's listing, restarted after every pass; `covered` is a ghost of the accounts enqueued in this pass. | paginated discovery and pending-checkout fallback (workstream B), abstractly |
+| `cursor`, `covered` | Durable discovery cursor over the provider's listing, restarted after every pass; `covered` is a ghost of the accounts enqueued in this pass. | `billing_reconciliation_progress` (cursor and claim generation), committed with each page's projections (`libs/billing-server-ts/src/membership-discovery-consumer.ts`), plus checkout settlement as the pending-checkout fallback |
 | `client` | An offline client's copy of the projection, refreshed only when it reconnects (weak fairness). | synced `billing_subscriptions` on a device |
 | `intent`, `keyUsed`, `effects` | A durable cancel command sent under an idempotency key; the response may be lost after the provider applied it. | `cancelMembership` |
 
@@ -177,10 +177,14 @@ outages, convergence through the product harness) and the examples in
    dropped notification prevents convergence (`mutant-notifications-only`);
    with discovery present, every configuration converges with notifications
    disabled.
-2. **Claiming must be fair across accounts.** A reconciler that may take any
-   pending job lets the periodic scan keep one account busy while another
-   starves (`mutant-any-job`). The job queue must claim oldest first (or
-   otherwise give strong fairness per account).
+2. **Claiming must be fair across accounts: closed.** A reconciler that may
+   take any pending job lets the periodic scan keep one account busy while
+   another starves (`mutant-any-job`). Production claims due outbox
+   deliveries oldest first by due time, then by delivery id
+   (`leaseDueDeliveries` in `pkgs/outbox-shared-ts/src/delivery-claim.ts`;
+   `pkgs/outbox-harness-ts/tests/claim-order.test.ts`), and the recurring
+   discovery round is one delivery per five-minute slot, so it cannot keep
+   an older obligation waiting.
 3. **`reconcileAccountMembership` sees only subscriptions it already knows
    or that are live.** It reads the live membership and re-reads every unended
    subscription the account has stored, so it installs an ending of a known
@@ -198,13 +202,22 @@ outages, convergence through the product harness) and the examples in
 
 ## NOT COVERED
 
-- **The durable job, lease and fence are not implemented.** Production holds
-  obligations in the provider's webhook retries (unreliable), the outbox
-  recheck after a period end (durable), and a client's refresh request. The
-  model's `job` record, lease fence and resumable discovery cursor specify what
-  the discovery work must provide; the replay maps them to no-ops, so
+- **The durable job, lease and cursor are implemented but not replayed.**
+  Obligations are outbox deliveries (the re-check, checkout settlement and
+  each discovery round), claimed oldest first under a 5-minute lease, and a
+  delivery commits only while it still holds its lease; discovery's cursor and
+  claim generation are `billing_reconciliation_progress`. The provider's
+  webhook retries and a client's refresh request remain hints. The replay
+  still maps the model's `job`, lease and cursor steps to no-ops, so
   `Recoverability`, `ScanNeverSkips` and `CrashConsistent` are PROVEN for the
-  model only.
+  model and TESTED for production only by the outbox and discovery suites
+  (`pkgs/outbox-harness-ts/tests/delivery-lease.test.ts`,
+  `concurrent-drains.property.test.ts`, and "converges from a crash at any
+  point of any scan" in `libs/billing-server-ts/tests/membership-discovery.test.ts`),
+  not against the model's traces.
+- **No per-account write fence (Finding 4).** The outbox lease serializes
+  one delivery, not two obligations for the same account, so an older
+  reading from one path can still commit after a newer one from another.
 - **Discovery is abstract.** The scan over all accounts stands for the
   paginated provider listing plus the pending-checkout fallback, assuming
   together they list every account with any provider state.
