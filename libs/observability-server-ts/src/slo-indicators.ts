@@ -12,6 +12,7 @@ import {
 } from '@pkgs/observability-root-shared-ts/http-metrics';
 import { MUTATION_REPLAYS_METRIC } from '@pkgs/observability-root-shared-ts/mutation-metrics';
 import { OUTBOX_DRAIN_RUNS_METRIC } from '@pkgs/observability-root-shared-ts/outbox-metrics';
+import { RECOVERY_INDICATORS } from './slo-recovery-indicators';
 import { JUDGED_TARGET_INDICATORS } from './slo-target-indicators';
 import type { RecordedCheck } from './synthetic-checks';
 import {
@@ -194,6 +195,7 @@ function probeDuration(input: {
 
 export const INDICATORS: readonly Indicator[] = [
   ...JUDGED_TARGET_INDICATORS,
+  ...RECOVERY_INDICATORS,
   {
     kind: 'counter-ratio',
     sli: 'people-requests-served',

@@ -1,0 +1,5 @@
+name = "roomproofs"
+defaultTargets = ["roomproofs"]
+
+[[lean_lib]]
+name = "roomproofs"

@@ -44,11 +44,16 @@ export class DurableObjectRoomStorage implements RoomStorage {
     this.migrated = true;
   }
 
-  async loadEventsAfter(_topic: string, afterSeq: number): Promise<LogEntry[]> {
+  async loadEventsAfter(
+    _topic: string,
+    afterSeq: number,
+    limit?: number
+  ): Promise<LogEntry[]> {
     await this.ensureV3();
     const listed = await this.kv.list<LogEntry>({
       prefix: this.ns.eventPrefix,
       startAfter: eventKey(this.ns, afterSeq),
+      ...(limit === undefined ? {} : { limit }),
     });
     return [...listed.values()];
   }
@@ -132,7 +137,12 @@ export class DurableObjectRoomStorage implements RoomStorage {
     newEntries: LogEntry[]
   ): Promise<void> {
     await this.ensureV3();
-    if ((await this.getDedupOutcome(_topic, commandId)) !== null) return;
+    const decided = await this.getDedupOutcome(_topic, commandId);
+    if (decided?.kind === 'committed') return;
+    if (decided !== null)
+      throw new Error(
+        `DurableObjectRoomStorage.commitCommand: ${commandId} was already refused`
+      );
     const prevLast = await this.readLastSeq();
     let expect = prevLast + 1;
     const batch: Record<string, unknown> = {};

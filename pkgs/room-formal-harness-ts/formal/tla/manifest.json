@@ -1,0 +1,521 @@
+{
+  "tlc": "apalache-0.56.1 tlc2.TLC",
+  "module": "room.tla",
+  "workers": 1,
+  "tlcArguments": ["-deadlock", "-workers", "1"],
+  "bounds": [
+    "Two clients, at most one of them a host (authority), at most one hostile, at most one of them speaking protocol version two.",
+    "At most two rooms, one durable log each; each client has at most one pending command, so commands cannot interleave beyond that.",
+    "One reserved system command id; the hostile client sends at most one or two frames (MaxAttack); one fault per run in the pull-request configurations (MaxFaults).",
+    "Network: a set of in-flight frames with arbitrary delivery order, loss, and duplicate delivery; closing a connection discards its in-flight frames.",
+    "Payloads are abstract: valid, invalid by the game rule, and owner-only. The game fold is the log itself, so state equals the fold by construction.",
+    "Server crash loses volatile memory and every connection of the room; storage is atomic per command and survives; hydration rebuilds memory from storage."
+  ],
+  "notEstablished": [
+    "Nothing here is an unbounded proof; every verdict holds only for the bounds above and for the abstractions listed. Safety for more clients, ids or faults is not claimed by this model.",
+    "The model abstracts game rules to three payload kinds; correctness of a concrete game rule set is a per-game obligation, not shown here.",
+    "Real WebSocket close semantics, hibernation restore and Durable Object output gates are assumptions (A-DO-ATOMIC, A-DO-PLATFORM), checked against production only by tests, not by this model.",
+    "Clocks, timers and scheduled commands are not modeled: server-stamped time is abstracted away, and a client timestamp has no field in the model at all.",
+    "Resource bounds (rate, queue, frame size) are not modeled; flooding resistance is runtime-enforced and tested elsewhere.",
+    "Command ids are assumed unguessable per client (UUID); a client that guesses another client's id is not modeled.",
+    "The conformance of production code to this model is evidenced by differential tests and deterministic simulation, not by a checked refinement.",
+    "Three clients were tried at nightly scale and did not finish within the 25 minute limit with one worker, so no result is claimed for three clients; every passing configuration has two."
+  ],
+  "glossary": {
+    "variables": {
+      "log": "durable event log per room: entries with seq, command id, actor (identity the server used), sender (the real connection), room, payload, viaAuth (an authority was connected at commit), protocol version",
+      "ddR": "durable rejected-outcome dedup records per room; committed outcomes are the log entries' command ids",
+      "mlog": "volatile server memory: the committed log the server believes it has",
+      "up": "the room's server process is running",
+      "reg": "connections registered at each room's server (volatile)",
+      "infl": "a commit acknowledged before durability; only used by the ack-before-durable mutant",
+      "sysUsed": "system command ids already minted per room",
+      "conn": "the client's transport is connected",
+      "clog": "the client's committed log prefix",
+      "pend": "the client's durable queue of pending commands",
+      "net": "in-flight frames, unordered; delivery, loss and duplication are separate actions",
+      "fc": "faults used so far",
+      "att": "hostile frames sent so far",
+      "need": "the client must resynchronize (connect, gap, lost frame detected by heartbeat)",
+      "sent": "the client has sent its queue on the current connection"
+    },
+    "actions": {
+      "Connect": "the client registers at its room's server and will sync; when the authority returns, dependents are sent a welcome (production: resumeDependents)",
+      "Disconnect": "the client's connection closes and its frames are discarded (fault)",
+      "SendCmd": "the client sends its pending command",
+      "SyncReq": "the client asks for entries after its log tip",
+      "MalSend": "a hostile client sends a frame with any allowed id, claimed identity and payload",
+      "Misroute": "a registered client's frame reaches another room's server (fault)",
+      "ServerStep": "the server handles one frame: normal, duplicate delivery (dup) or crash right after the durable commit (commitcrash)",
+      "Persist": "storage transaction of an early acknowledgement (mutant only)",
+      "SysCommit": "the server commits its own availability change under a system id",
+      "Crash": "the server process stops and loses volatile state (fault)",
+      "Hydrate": "the server restarts from storage",
+      "ClientRecv": "the client applies a committed, welcome or rejected frame",
+      "Loss": "a frame is lost; the client resynchronizes on its next heartbeat (fault)"
+    },
+    "flags": {
+      "SystemIdsReserved": "client frames may not use system ids",
+      "GuardedSystemCommit": "the system commit refuses an id already in the dedup table",
+      "BindIdentity": "the server uses the registered connection identity, not the one in the frame",
+      "ServerDedup": "the server replays a known command id instead of deciding again",
+      "StorageIdempotent": "storage ignores a commit whose id already has an outcome (production behavior)",
+      "AckAfterDurable": "the acknowledgement follows the storage transaction",
+      "EnforceViews": "a dependent connection cannot write without a connected authority",
+      "MembershipChecked": "a connection from a client that is not a member of the room is presence-only: no reads, no writes, no authority (production: authorize plus connectionView presence)",
+      "VersionGate": "the server ignores frames of another protocol version",
+      "DecidedFirst": "a command id that already has a durable outcome is answered from that outcome before the connection's view is consulted (production: processRoomCommand looks up the dedup table first)"
+    }
+  },
+  "checks": [
+    {
+      "id": "safety-faults-network",
+      "config": "safe-faults-network.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "host c1 and dependent c2, each with one valid command; one frame lost or delivered twice"
+    },
+    {
+      "id": "safety-faults-crash",
+      "config": "safe-faults-crash.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "one server crash and rehydration between any two steps; clients reconnect, resync and resend"
+    },
+    {
+      "id": "safety-faults-commit-crash",
+      "config": "safe-faults-commit-crash.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "the server crashes right after the atomic storage commit and before the reply, the deploy and rollback race: the acknowledgement is lost, the entry is durable"
+    },
+    {
+      "id": "safety-faults-disconnect",
+      "config": "safe-faults-disconnect.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "one client disconnect, including the host's, with valid and game-invalid commands; a dependent client cannot write while the host is away"
+    },
+    {
+      "id": "safety-system-crash",
+      "config": "safe-system-crash.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "a system commit, one hostile frame trying to poison its id, and one server crash"
+    },
+    {
+      "id": "safety-attack-system",
+      "config": "safe-attack-system.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "hostile client c2 sends one frame with the reserved system id, valid or invalid; the system commit still lands durably"
+    },
+    {
+      "id": "safety-attack-forged",
+      "config": "safe-attack-forged.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "hostile client c2 sends an owner-only action claiming to be the host c1"
+    },
+    {
+      "id": "safety-reserved-namespace-only",
+      "config": "safe-reserved-only.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "defense in depth 1: client frames cannot use system ids even though the system commit is unguarded"
+    },
+    {
+      "id": "safety-commit-guard-only",
+      "config": "safe-guard-only.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "defense in depth 2: system ids are not reserved but the system commit refuses an id that already has an outcome (SystemIdsNeverClientCommitted is not claimed here)"
+    },
+    {
+      "id": "safety-two-rooms-misrouted",
+      "config": "safe-rooms.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "two rooms, one client each; a frame and a registration reach the other room's server, which treats the stranger as presence-only"
+    },
+    {
+      "id": "safety-mixed-versions",
+      "config": "safe-versions.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "c2 speaks protocol version 2 against a version 1 authority; its frames never commit"
+    },
+    {
+      "id": "liveness-decided-and-converged",
+      "config": "liveness.cfg",
+      "kind": "liveness",
+      "properties": ["TypeOK", "EventuallyDecided", "EventuallyConverged"],
+      "expect": "pass",
+      "note": "weak fairness on connect, resync, resend, hydrate, delivery; one server crash; every pending command of a current-version client is decided and every current-version client converges to the durable log"
+    },
+    {
+      "id": "mutant-unguarded-system-commit",
+      "config": "mutant-unguarded-system-commit.cfg",
+      "kind": "mutant",
+      "properties": ["MemoryNeverAheadOfStorage"],
+      "violates": "MemoryNeverAheadOfStorage",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "a client poisons a system command id and the unguarded system commit becomes a silent storage no-op while memory advances",
+      "violationMessage": "Invariant MemoryNeverAheadOfStorage is violated."
+    },
+    {
+      "id": "mutant-system-id-client-commit",
+      "config": "mutant-system-id-client-commit.cfg",
+      "kind": "mutant",
+      "properties": ["SystemIdsNeverClientCommitted"],
+      "violates": "SystemIdsNeverClientCommitted",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "system ids are not reserved, so a client commits under one",
+      "violationMessage": "Invariant SystemIdsNeverClientCommitted is violated."
+    },
+    {
+      "id": "mutant-forged-identity",
+      "config": "mutant-forged-identity.cfg",
+      "kind": "mutant",
+      "properties": ["OnlyAuthorizedActorsCommit"],
+      "violates": "OnlyAuthorizedActorsCommit",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "the server trusts the identity named in the frame, so a dependent client commits an owner-only action as the owner",
+      "violationMessage": "Invariant OnlyAuthorizedActorsCommit is violated."
+    },
+    {
+      "id": "mutant-no-dedup",
+      "config": "mutant-no-dedup.cfg",
+      "kind": "mutant",
+      "properties": ["NoDuplicateEffect"],
+      "violates": "NoDuplicateEffect",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "neither the server nor storage deduplicates, so a duplicate delivery commits twice",
+      "violationMessage": "Invariant NoDuplicateEffect is violated."
+    },
+    {
+      "id": "mutant-ack-before-durable",
+      "config": "mutant-ack-before-durable.cfg",
+      "kind": "mutant",
+      "properties": ["AcknowledgedNeverLost"],
+      "violates": "AcknowledgedNeverLost",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "the commit is broadcast before the storage transaction, and a crash loses an acknowledged command",
+      "violationMessage": "Invariant AcknowledgedNeverLost is violated."
+    },
+    {
+      "id": "mutant-dependent-writes",
+      "config": "mutant-dependent-writes.cfg",
+      "kind": "mutant",
+      "properties": ["DependentCannotWriteWithoutAuthority"],
+      "violates": "DependentCannotWriteWithoutAuthority",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "views are not enforced, so a dependent client writes while the authority is absent",
+      "violationMessage": "Invariant DependentCannotWriteWithoutAuthority is violated."
+    },
+    {
+      "id": "mutant-cross-room-routing",
+      "config": "mutant-cross-room-routing.cfg",
+      "kind": "mutant",
+      "properties": ["RoomIsolation"],
+      "violates": "RoomIsolation",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "a stranger registered at the wrong room is treated as a member, so room one's command lands in room two's log",
+      "violationMessage": "Invariant RoomIsolation is violated."
+    },
+    {
+      "id": "mutant-no-version-gate",
+      "config": "mutant-no-version-gate.cfg",
+      "kind": "mutant",
+      "properties": ["StaleVersionIgnored"],
+      "violates": "StaleVersionIgnored",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "a frame of another protocol version commits",
+      "violationMessage": "Invariant StaleVersionIgnored is violated."
+    },
+    {
+      "id": "mutant-liveness-no-fairness",
+      "config": "mutant-liveness-no-fairness.cfg",
+      "kind": "mutant",
+      "properties": ["EventuallyDecided"],
+      "violates": "EventuallyDecided",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "without fairness a pending command may stay pending forever",
+      "violationMessage": "Temporal properties were violated."
+    },
+    {
+      "id": "finding-refusal-contradicts-commit",
+      "config": "finding-refusal-contradicts-commit.cfg",
+      "kind": "mutant",
+      "properties": ["VerdictStable"],
+      "violates": "VerdictStable",
+      "expect": "violation",
+      "role": "fixed-defect",
+      "note": "DEFECT FOUND BY THIS MODEL, FIXED IN PRODUCTION (regression room-decided-command-refused-while-authority-away): the model with the old order, a dependent connection refused before the dedup lookup, answers 'refused' for a command that already committed. DecidedFirst = FALSE reproduces it; every safe configuration sets DecidedFirst = TRUE, the fixed order, and checks VerdictStable",
+      "violationMessage": "Invariant VerdictStable is violated."
+    }
+  ],
+  "nightly": [
+    {
+      "id": "nightly-faults-two",
+      "config": "nightly-faults-two.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "loss, duplicate delivery and disconnect, two faults per run"
+    },
+    {
+      "id": "nightly-attack-with-fault",
+      "config": "nightly-attack-with-fault.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LogContiguous",
+        "NoDuplicateEffect",
+        "MemoryNeverAheadOfStorage",
+        "ServerMemoryEqualsStorageAfterQuiesce",
+        "AcknowledgedNeverLost",
+        "ClientLogIsPrefix",
+        "OnlyAuthorizedActorsCommit",
+        "InvalidNeverCommitted",
+        "DependentCannotWriteWithoutAuthority",
+        "RoomIsolation",
+        "SystemIdsNeverClientCommitted",
+        "StaleVersionIgnored",
+        "VerdictStable"
+      ],
+      "expect": "pass",
+      "note": "a hostile frame (forged owner) together with a server crash"
+    },
+    {
+      "id": "nightly-liveness-loss",
+      "config": "nightly-liveness-loss.cfg",
+      "kind": "liveness",
+      "properties": ["TypeOK", "EventuallyDecided", "EventuallyConverged"],
+      "expect": "pass",
+      "note": "liveness with one lost frame or one disconnect"
+    },
+    {
+      "id": "nightly-liveness-crash",
+      "config": "nightly-liveness-crash.cfg",
+      "kind": "liveness",
+      "properties": ["TypeOK", "EventuallyDecided", "EventuallyConverged"],
+      "expect": "pass",
+      "note": "liveness with one server crash"
+    }
+  ],
+  "knownFindings": [
+    {
+      "id": "refusal-before-dedup",
+      "config": "finding-refusal-contradicts-commit.cfg",
+      "property": "VerdictStable",
+      "summary": "room-server-command.ts refuses a dependent connection (refuseConnectionCommand) before the dedup lookup. After a crash that loses the acknowledgement of an already committed command, the dependent client's resend is answered with an unauthorized refusal while the authority is away. The log entry is durable and converges on resync, but the client first reports the command as refused. State is safe; the verdict is unstable."
+    }
+  ],
+  "assumptions": {
+    "A-DO-ATOMIC": "storage commitCommand writes events, tip and dedup outcome in one atomic transaction and a crash leaves all or nothing",
+    "A-WS-CLOSE": "closing a connection discards its in-flight frames; a frame is processed only on the connection it was sent on",
+    "A-HEARTBEAT": "a client that loses a frame notices (heartbeat or gap) and resynchronizes; modeled by the loss action setting need",
+    "A-UUID-IDS": "honest command ids are unique and unguessable",
+    "A-GATEWAY-IDENTITY": "the connection identity is authenticated by the gateway before registration; the model's forged-frame attack concerns only the identity field inside a frame"
+  }
+}

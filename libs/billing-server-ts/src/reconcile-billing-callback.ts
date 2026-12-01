@@ -11,7 +11,9 @@ import type { Reconcile } from '@pkgs/notification-adapter-shared-ts/notificatio
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import statement from '@pkgs/sql-root-shared-ts/sql';
 import { applyCurrentMembership } from './apply-membership-change';
+import { countWebhookTimeliness } from './reconciliation-metrics';
 import { settleDeletedAccountPayments } from './settle-deleted-payments';
+import { webhookTimeliness } from './webhook-timeliness';
 
 export type BillingCallbackHint = {
   readonly provider: MembershipBilling;
@@ -108,6 +110,7 @@ export function reconcileBillingCallback(
     }
     if (change.kind === 'payments')
       return await reconcilePayments(deps, sql, { ...hint, change }, accountId);
+    const timeliness = await webhookTimeliness(sql, change);
     const applied = await applyCurrentMembership({
       sql,
       clock: deps.clock,
@@ -118,6 +121,7 @@ export function reconcileBillingCallback(
         return current.kind === 'membership' ? current : null;
       },
     });
+    countWebhookTimeliness(timeliness);
     if (applied)
       await deps.notifyUser(accountId, 'billing:membership', [
         'billing_subscriptions',

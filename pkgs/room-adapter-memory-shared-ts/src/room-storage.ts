@@ -139,9 +139,15 @@ export class InMemoryRoomStorage implements RoomStorage {
     return true;
   }
 
-  async loadEventsAfter(topic: string, afterSeq: number): Promise<LogEntry[]> {
-    const s = this.getOrCreate(topic);
-    return s.entries.filter((e) => e.seq > afterSeq);
+  async loadEventsAfter(
+    topic: string,
+    afterSeq: number,
+    limit?: number
+  ): Promise<LogEntry[]> {
+    const after = this.getOrCreate(topic).entries.filter(
+      (e) => e.seq > afterSeq
+    );
+    return limit === undefined ? after : after.slice(0, limit);
   }
 
   async getLastSeq(topic: string): Promise<number> {
@@ -156,7 +162,10 @@ export class InMemoryRoomStorage implements RoomStorage {
     newEntries: LogEntry[]
   ): Promise<void> {
     const s = this.getOrCreate(topic);
-    if (s.dedup.has(commandId)) return;
+    const decided = s.dedup.get(commandId);
+    if (decided?.kind === 'committed') return;
+    if (decided !== undefined)
+      throw new Error(`commitCommand: ${commandId} was already refused`);
     const last = s.entries[s.entries.length - 1]?.seq ?? 0;
     let expect = last + 1;
     for (const e of newEntries) {

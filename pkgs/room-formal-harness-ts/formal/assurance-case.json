@@ -1,0 +1,1560 @@
+{
+  "version": 1,
+  "invariants": [
+    {
+      "id": "AUTHORITY-INTEGRITY",
+      "area": "authority",
+      "statement": "Only the connection identity the gateway authenticated can act, only through the kernel, and the room alone mints its own identities and command ids: a client cannot forge an actor, claim a system command id, register as a reserved identity, carry the service grant, or stamp its own time.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.commit_actor_trusted",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.frame_identity_must_match_connection",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.client_entries_never_reserved",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.reserved_actor_never_registered",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.registered_connections_are_unreserved",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.class_guard_blocks_system_id_claim",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.unguarded_client_can_claim_system_id",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-attack-forged",
+          "name": "OnlyAuthorizedActorsCommit",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-attack-system",
+          "name": "SystemIdsNeverClientCommitted",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutant",
+          "check": "mutant-forged-identity",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutant",
+          "check": "mutant-system-id-client-commit",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-server-ts/src/room-server.ts",
+          "symbol": "handleClientMessage",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-server-ts/src/room-server-connections.ts",
+          "symbol": "addRoomConnection",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-shared-ts/src/wire.ts",
+          "symbol": "isClientCommandId",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-shared-ts/src/service-identity.ts",
+          "symbol": "withoutServiceGrant",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/room-root-harness-ts/tests/room-authority-hardening.test.ts",
+          "name": "a frame cannot be attributed to an identity other than its connection",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/room-root-harness-ts/tests/room-authority-hardening.test.ts",
+          "name": "a connection never carries the service grant",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/room-adapter-durable-object-harness-ts/tests/hostile-input.test.ts",
+          "name": "room Durable Object: hostile input",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/room-adapter-bun-harness-ts/tests/hostile-input.test.ts",
+          "name": "a frame over the platform message limit closes the socket",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "mutation",
+          "file": "pkgs/room-formal-harness-ts/tests/mutation.test.ts",
+          "name": "removing a safety check makes verification fail",
+          "classification": "empirical"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-GATEWAY",
+          "classification": "external-assumption"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-IDS",
+          "classification": "external-assumption"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-TRUSTED-IDS",
+          "classification": "external-assumption"
+        }
+      ],
+      "limitations": [
+        "Authentication, grants and the authorize predicate are an opaque host function; the gateway is trusted to overwrite identity headers (A-GATEWAY).",
+        "Command ids chosen by trusted services through injectCommand or the room-service binding are assumed to lie outside the client id space (A-TRUSTED-IDS), not enforced.",
+        "The production code corresponds to the Lean and TLA+ models by tests (differential and deterministic simulation over the real RoomServer), not by a machine-checked refinement."
+      ]
+    },
+    {
+      "id": "MATCH-SERVER-AUTHORITY",
+      "area": "authority",
+      "statement": "In a server-authoritative match every state change is a command the server decided: a client holds a prediction only, and the committed state is the fold of the server log.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.reachable_state_is_fold_of_log",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.committed_state_is_function_of_log",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.commit_actor_trusted",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-network",
+          "name": "InvalidNeverCommitted",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-network",
+          "name": "OnlyAuthorizedActorsCommit",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-server-ts/src/room-server-command.ts",
+          "symbol": "processRoomCommand",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-server.contract.test.ts",
+          "name": "a denied command is refused as unauthorized and never logged",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-client.contract.test.ts",
+          "name": "a commit that differs from the prediction replays the pending commands",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/room-formal-harness-ts/tests/adversarial-dst.test.ts",
+          "name": "production room code holds every invariant under adversarial schedules",
+          "classification": "empirical"
+        },
+        {
+          "kind": "unverified",
+          "note": "The local solo simulation (simulation-local-relay) is client-asserted and its results must not feed competitive standing.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "The local solo simulation (simulation-local-relay) is client-asserted and its results must not feed competitive standing.",
+        "Concrete game rules, turn order and win conditions are per-game obligations; the models treat them as uninterpreted.",
+        "The production code corresponds to the Lean and TLA+ models by tests (differential and deterministic simulation over the real RoomServer), not by a machine-checked refinement."
+      ]
+    },
+    {
+      "id": "SPACE-HOST-AUTHORITY",
+      "area": "authority",
+      "statement": "In a host-authoritative space a dependent connection can write only while an authority connection is present, may never write as the host, and a command that already decided keeps its outcome when the host leaves.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.dependent_connection_needs_authority",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.presence_connection_never_writes",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.log_grows_only_for_writers",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.decided_command_replayed_while_authority_away",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-network",
+          "name": "DependentCannotWriteWithoutAuthority",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-network",
+          "name": "VerdictStable",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutant",
+          "check": "mutant-dependent-writes",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutant",
+          "check": "finding-refusal-contradicts-commit",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-server-ts/src/room-server-connections.ts",
+          "symbol": "refuseConnectionCommand",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "libs/spaces-shared-ts/src/space-module.ts",
+          "symbol": "connectionView",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/authority-connection.test.ts",
+          "name": "dependent connections wait for authority without writing or receiving history",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/room-root-harness-ts/tests/room-authority-hardening.test.ts",
+          "name": "a dependent resending a committed command is answered committed, not refused",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/presence-only-connection.test.ts",
+          "name": "a presence connection sees availability without history or write access",
+          "classification": "empirical"
+        }
+      ],
+      "limitations": [
+        "Host election, transfer and the space membership policy are not modelled; only the rule that a dependent writes while an authority is connected.",
+        "The production code corresponds to the Lean and TLA+ models by tests (differential and deterministic simulation over the real RoomServer), not by a machine-checked refinement."
+      ]
+    },
+    {
+      "id": "GAME-RULE-VALIDITY",
+      "area": "rules",
+      "statement": "A command the game rule refuses never reaches the log, and a game-supplied invariant that each step preserves holds for every reachable state.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.reachable_game_safe",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.run_game_safe",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-network",
+          "name": "InvalidNeverCommitted",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "conformance",
+          "file": "pkgs/room-root-harness-ts/tests/purity-and-seed.test.ts",
+          "name": "the example game room passes the conformance suite",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-server.contract.test.ts",
+          "name": "a non-message payload and an unknown command type are refused, remembered, and never logged",
+          "classification": "empirical"
+        },
+        {
+          "kind": "unverified",
+          "note": "Concrete game rules, turn order and win conditions are per-game obligations; the models treat them as uninterpreted.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "Concrete game rules, turn order and win conditions are per-game obligations; the models treat them as uninterpreted.",
+        "Only the lifting of a game-supplied invariant is proved; a game must prove its own rule obligations."
+      ]
+    },
+    {
+      "id": "STATE-CONSISTENCY",
+      "area": "state",
+      "statement": "The committed state is a deterministic fold of a contiguous log whose sequence numbers equal positions, and memory never runs ahead of storage.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.reachable_log_contiguous",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.reachable_seq_is_position",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.reachable_state_is_fold_of_log",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.reachable_inv",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-network",
+          "name": "LogContiguous",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-crash",
+          "name": "ServerMemoryEqualsStorageAfterQuiesce",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-crash",
+          "name": "MemoryNeverAheadOfStorage",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutant",
+          "check": "mutant-unguarded-system-commit",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/room-formal-harness-ts/tests/adversarial-dst.test.ts",
+          "name": "production room code holds every invariant under adversarial schedules",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "differential",
+          "file": "pkgs/room-formal-harness-ts/tests/persisted-state-compatibility.test.ts",
+          "name": "a log committed by an earlier release still hydrates to the same state",
+          "classification": "empirical"
+        }
+      ],
+      "limitations": [
+        "The production code corresponds to the Lean and TLA+ models by tests (differential and deterministic simulation over the real RoomServer), not by a machine-checked refinement."
+      ]
+    },
+    {
+      "id": "ATOMIC-TRANSITIONS",
+      "area": "state",
+      "statement": "A command is applied whole or not at all: the log entries and the dedup verdict commit in one storage transaction, a commit that fails leaves nothing, and a lost reply leaves a durable result.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.run_preserves",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.refusal_quiet",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-commit-crash",
+          "name": "AcknowledgedNeverLost",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-commit-crash",
+          "name": "MemoryNeverAheadOfStorage",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutant",
+          "check": "mutant-ack-before-durable",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-adapter-durable-object-shared-ts/src/storage.ts",
+          "symbol": "commitCommand",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-server-ts/src/room-server-availability.ts",
+          "symbol": "planAvailabilityCommit",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "conformance",
+          "file": "pkgs/room-formal-harness-ts/src/storage-conformance.ts",
+          "name": "an-interrupted-commit-is-all-or-nothing",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "conformance",
+          "file": "pkgs/room-formal-harness-ts/src/storage-conformance.ts",
+          "name": "a-gap-is-refused-and-writes-nothing",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "conformance",
+          "file": "pkgs/room-formal-harness-ts/src/storage-conformance.ts",
+          "name": "a-refused-id-cannot-later-commit",
+          "classification": "empirical"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-DO-ATOMIC",
+          "classification": "external-assumption"
+        }
+      ],
+      "limitations": [
+        "Atomicity of the Durable Object transaction is an external assumption (A-DO-ATOMIC); the adapter is tested against a fake that models rollback.",
+        "The production code corresponds to the Lean and TLA+ models by tests (differential and deterministic simulation over the real RoomServer), not by a machine-checked refinement."
+      ]
+    },
+    {
+      "id": "DETERMINISTIC-EXECUTION",
+      "area": "state",
+      "statement": "The committed state depends only on the log: a client timestamp has no effect, every committed timestamp is the server clock, and time and identifiers are injected.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.committed_state_is_function_of_log",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.frame_timestamp_ignored",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.committed_timestamp_is_server_clock",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "test",
+          "role": "unit",
+          "file": "pkgs/room-root-harness-ts/tests/room-server-clock.test.ts",
+          "name": "the module and authorization receive server time despite an earlier client timestamp",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "conformance",
+          "file": "pkgs/room-root-harness-ts/tests/purity-and-seed.test.ts",
+          "name": "the example game room passes the conformance suite",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/room-formal-harness-ts/tests/adversarial-dst.test.ts",
+          "name": "production room code holds every invariant under adversarial schedules",
+          "classification": "empirical"
+        }
+      ],
+      "limitations": [
+        "Purity of a game module is checked by the conformance suite, not proved.",
+        "Effect handlers, timers and alarm delivery are not modelled; only the commit path is."
+      ]
+    },
+    {
+      "id": "IDEMPOTENT-EFFECTS",
+      "area": "state",
+      "statement": "A command id has at most one effect: a resend, a duplicate delivery or a retry after a lost reply replays the first outcome and never commits twice.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.client_command_idempotent",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.replay_returns_first_outcome",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.retry_replays_committed_outcome",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.run_dedup_stable",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.retry_after_restart_replays_first_outcome",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.system_commit_fresh",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-network",
+          "name": "NoDuplicateEffect",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutant",
+          "check": "mutant-no-dedup",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-server.contract.test.ts",
+          "name": "a resent command id replays the first committed frame",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "conformance",
+          "file": "pkgs/room-formal-harness-ts/src/storage-conformance.ts",
+          "name": "a-decided-id-commits-once",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "conformance",
+          "file": "pkgs/room-formal-harness-ts/src/storage-conformance.ts",
+          "name": "the-first-refusal-stands",
+          "classification": "empirical"
+        },
+        {
+          "kind": "unverified",
+          "note": "Effect handlers, timers and alarm delivery are not modelled; only the commit path is.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "Effect handlers, timers and alarm delivery are not modelled; only the commit path is.",
+        "The production code corresponds to the Lean and TLA+ models by tests (differential and deterministic simulation over the real RoomServer), not by a machine-checked refinement."
+      ]
+    },
+    {
+      "id": "MESSAGE-ORDERING",
+      "area": "state",
+      "statement": "Entries are applied in log order whatever the delivery order: a client accepts only the next contiguous entry, drops duplicates and resynchronizes on a gap.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.lossy_frames_never_corrupt_client_log",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.client_prefix_survives_server_steps",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.reachable_log_contiguous",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-network",
+          "name": "ClientLogIsPrefix",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-network",
+          "name": "LogContiguous",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-client.contract.test.ts",
+          "name": "a gap in the committed stream re-syncs from the local tip",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/stale-welcome.test.ts",
+          "name": "a stale duplicate of a partial welcome leaves the caught-up part and the catch-up goes on",
+          "classification": "empirical"
+        }
+      ],
+      "limitations": [
+        "The model lets the network reorder, lose and duplicate frames without bound on delay; ordering between different rooms is not defined."
+      ]
+    },
+    {
+      "id": "PARTICIPANT-ISOLATION",
+      "area": "authority",
+      "statement": "A connection acts only in its own room and only as itself; a frame routed to another room is ignored there.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "tla-property",
+          "check": "safety-two-rooms-misrouted",
+          "name": "RoomIsolation",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutant",
+          "check": "mutant-cross-room-routing",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.unknown_connection_cannot_extend",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-server-ts/src/room-server.ts",
+          "symbol": "topic",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/room-formal-harness-ts/tests/adversarial-dst.test.ts",
+          "name": "production room code holds every invariant under adversarial schedules",
+          "classification": "empirical"
+        }
+      ],
+      "limitations": [
+        "Isolation across rooms is by construction (one server value per topic) and is checked in the bounded model, not proved in Lean."
+      ]
+    },
+    {
+      "id": "INFORMATION-CONFIDENTIALITY",
+      "area": "confidentiality",
+      "statement": "A reader never receives the content of an entry it may not read, in a broadcast, a welcome, a sync or a dedup replay.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.project_noninterference",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.project_no_private",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.unreadable_projects_to_withheld",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.project_preserves_seqs",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.projectEntry_metadata",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-server-ts/src/room-server-fanout.ts",
+          "symbol": "sendDedupReplay",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-server-ts/src/room-server-fanout.ts",
+          "symbol": "sendWelcomeFrame",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/private-events.contract.test.ts",
+          "name": "a sealed note reaches only its reader; everyone else receives the entry withheld",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/private-events.contract.test.ts",
+          "name": "a retried command replays with the note still withheld from its sender",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/room-formal-harness-ts/tests/adversarial-dst.test.ts",
+          "name": "production room code holds every invariant under adversarial schedules",
+          "classification": "empirical"
+        },
+        {
+          "kind": "unverified",
+          "note": "The sequence number, actor and timestamp of an entry withheld from a reader remain visible to that reader.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "The sequence number, actor and timestamp of an entry withheld from a reader remain visible to that reader.",
+        "Confidentiality covers event content only; the timing and the commandId of a replay frame are visible."
+      ]
+    },
+    {
+      "id": "PERSISTENCE-DURABILITY",
+      "area": "state",
+      "statement": "Everything a completed call acknowledged survives a restart, and a retry after a restart replays the first outcome.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.acknowledged_commit_survives_restart",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.restart_state_unchanged",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.restart_idempotent",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.retry_after_restart_replays_first_outcome",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.run_log_prefix",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-commit-crash",
+          "name": "AcknowledgedNeverLost",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-crash",
+          "name": "AcknowledgedNeverLost",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutant",
+          "check": "mutant-ack-before-durable",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "conformance",
+          "file": "pkgs/room-formal-harness-ts/src/storage-conformance.ts",
+          "name": "acknowledged-work-survives-a-restart",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "differential",
+          "file": "pkgs/room-formal-harness-ts/tests/persisted-state-compatibility.test.ts",
+          "name": "the committed golden log is exactly what the current release writes",
+          "classification": "empirical"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-DO-ATOMIC",
+          "classification": "external-assumption"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-DO-PLATFORM",
+          "classification": "external-assumption"
+        },
+        {
+          "kind": "unverified",
+          "note": "No test runs against real Cloudflare Durable Objects (workerd); the adapter is verified against a transactional key-value fake.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "No test runs against real Cloudflare Durable Objects (workerd); the adapter is verified against a transactional key-value fake.",
+        "Durable Object hibernation restore and output gates are assumptions (A-DO-PLATFORM).",
+        "The production code corresponds to the Lean and TLA+ models by tests (differential and deterministic simulation over the real RoomServer), not by a machine-checked refinement."
+      ]
+    },
+    {
+      "id": "SYNCHRONIZATION",
+      "area": "sync",
+      "statement": "A client that reconnects and syncs converges to the server log prefix it may read, in bounded pages, whatever frames were lost.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.sync_converges",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.projected_client_converges",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-crash",
+          "name": "ClientLogIsPrefix",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "liveness-decided-and-converged",
+          "name": "EventuallyConverged",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "budget",
+          "file": "pkgs/room-formal-harness-ts/tests/resource-budgets.test.ts",
+          "name": "a sync request reads at most one page however long the log is",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/room-root-harness-ts/tests/room-authority-hardening.test.ts",
+          "name": "a welcome never loads more than one page of history",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-client.contract.test.ts",
+          "name": "a welcome behind the local log wipes it and re-syncs from 0",
+          "classification": "empirical"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-FAIRNESS",
+          "classification": "external-assumption"
+        }
+      ],
+      "limitations": [
+        "Convergence in the model assumes fair scheduling (A-FAIRNESS).",
+        "The production code corresponds to the Lean and TLA+ models by tests (differential and deterministic simulation over the real RoomServer), not by a machine-checked refinement."
+      ]
+    },
+    {
+      "id": "RECOVERY-RECONNECTION",
+      "area": "sync",
+      "statement": "After a server crash, a deploy race or a dropped connection the room rebuilds exactly from its log, clients resynchronize, and an acknowledged command is not lost or duplicated.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.restart_state_unchanged",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.restart_idempotent",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-crash",
+          "name": "AcknowledgedNeverLost",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-crash",
+          "name": "NoDuplicateEffect",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-disconnect",
+          "name": "ClientLogIsPrefix",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-system-crash",
+          "name": "MemoryNeverAheadOfStorage",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-server.contract.test.ts",
+          "name": "a restarted server continues the log sequence where it stopped",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-restart.test.ts",
+          "name": "a crashed room is down until it restarts, then has its tally",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/session-readmission.contract.test.ts",
+          "name": "a device refused for a lapsed session opens its connection afresh and sends the command once more",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "dst",
+          "file": "pkgs/room-formal-harness-ts/tests/adversarial-dst.test.ts",
+          "name": "production room code holds every invariant under adversarial schedules",
+          "classification": "empirical"
+        },
+        {
+          "kind": "unverified",
+          "note": "Real WebSocket reconnection timing, backoff and hibernation restore are not modelled.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "Real WebSocket reconnection timing, backoff and hibernation restore are not modelled.",
+        "The production code corresponds to the Lean and TLA+ models by tests (differential and deterministic simulation over the real RoomServer), not by a machine-checked refinement."
+      ]
+    },
+    {
+      "id": "OFFLINE-OPERATION",
+      "area": "sync",
+      "statement": "A client keeps working without a connection: its commands persist locally as a pending queue, survive a restart, and are sent once on reconnect, where the server replays or decides them exactly once.",
+      "claim": "bounded-model-checking",
+      "evidence": [
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-disconnect",
+          "name": "NoDuplicateEffect",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-disconnect",
+          "name": "ClientLogIsPrefix",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-disconnect",
+          "name": "AcknowledgedNeverLost",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-client.contract.test.ts",
+          "name": "a room reopens from the stored log and queue",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/local-room-open.test.ts",
+          "name": "local room commands are available while admission is pending",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "property",
+          "file": "pkgs/room-root-harness-ts/tests/room-cache-recovery.property.test.ts",
+          "name": "cache recovery preserves protocol queue identity across reopening and frame interleavings",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-signals.contract.test.ts",
+          "name": "offline controls are refused, never queued, and never replayed after reconnect",
+          "classification": "empirical"
+        },
+        {
+          "kind": "unverified",
+          "note": "Offline periods of weeks or months, an event schema upgrade while offline, and expired authentication on reconnect are not tested.",
+          "classification": "unverified"
+        },
+        {
+          "kind": "unverified",
+          "note": "The local solo simulation (simulation-local-relay) is client-asserted and its results must not feed competitive standing.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "Offline periods of weeks or months, an event schema upgrade while offline, and expired authentication on reconnect are not tested.",
+        "The local solo simulation (simulation-local-relay) is client-asserted and its results must not feed competitive standing.",
+        "The client drops a command the server rejects, so a rate limit on queue flush must never be terminal; the server has none today."
+      ]
+    },
+    {
+      "id": "LIFECYCLE",
+      "area": "lifecycle",
+      "statement": "A connection joins and leaves the roster as exactly one actor, a stopped room runs nothing, and a restarted room resumes from its log.",
+      "claim": "runtime-enforced",
+      "evidence": [
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-server-ts/src/room-server-connections.ts",
+          "symbol": "addRoomConnection",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-server-ts/src/room-server.ts",
+          "symbol": "unregisterConnection",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-server.contract.test.ts",
+          "name": "a closed connection leaves the roster and is sent no roster after it",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-restart.test.ts",
+          "name": "a stopped room cannot run its match timer while every app is closed",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/presence-roster-churn.test.ts",
+          "name": "presence",
+          "classification": "empirical"
+        },
+        {
+          "kind": "unverified",
+          "note": "Match and space lifecycle state machines (start, end, timeout) are per-game and not modelled here.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "Match and space lifecycle state machines (start, end, timeout) are per-game and not modelled here."
+      ]
+    },
+    {
+      "id": "RESULT-INTEGRITY",
+      "area": "rules",
+      "statement": "A result is a function of the committed log, produced once, and a refused command yields no result and changes nothing.",
+      "claim": "machine-checked-proof",
+      "evidence": [
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.committed_state_is_function_of_log",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.refusal_quiet",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "lean-theorem",
+          "name": "roomproofs.client_command_idempotent",
+          "classification": "machine-checked-proof"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-network",
+          "name": "NoDuplicateEffect",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "safety-faults-network",
+          "name": "OnlyAuthorizedActorsCommit",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-command-results.test.ts",
+          "name": "a refused choice and an overlapping accepted choice receive separate server results",
+          "classification": "empirical"
+        },
+        {
+          "kind": "unverified",
+          "note": "The local solo simulation (simulation-local-relay) is client-asserted and its results must not feed competitive standing.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "The local solo simulation (simulation-local-relay) is client-asserted and its results must not feed competitive standing.",
+        "The correctness of a result for a concrete game is a per-game obligation."
+      ]
+    },
+    {
+      "id": "RESOURCE-BOUNDS",
+      "area": "resources",
+      "statement": "The server reads, stores and sends a bounded amount per request: a frame over 1 MiB closes the socket unparsed, a welcome carries at most one page, an accepted command costs one verdict read and one commit, and the client queue is bounded.",
+      "claim": "runtime-enforced",
+      "evidence": [
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-shared-ts/src/bounds.ts",
+          "symbol": "exceedsClientFrameLimit",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-shared-ts/src/bounds.ts",
+          "symbol": "MAX_WELCOME_ENTRIES_PER_FRAME",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-shared-ts/src/bounds.ts",
+          "symbol": "MAX_PENDING_OUTBOUND_COMMANDS",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "budget",
+          "file": "pkgs/room-formal-harness-ts/tests/resource-budgets.test.ts",
+          "name": "an accepted command costs one verdict read and one commit, and no log read",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "budget",
+          "file": "pkgs/room-formal-harness-ts/tests/resource-budgets.test.ts",
+          "name": "audience checks per commit stay linear in readers, not quadratic",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/room-adapter-durable-object-harness-ts/tests/hostile-input.test.ts",
+          "name": "a frame over the platform message limit closes the socket and is never parsed",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "integration",
+          "file": "pkgs/room-root-harness-ts/tests/room-client.contract.test.ts",
+          "name": "the outbound queue is bounded and reports rate-limited past it",
+          "classification": "empirical"
+        },
+        {
+          "kind": "unverified",
+          "note": "There is no per-connection rate limit on the server; only a frame size bound and the client queue bound exist.",
+          "classification": "unverified"
+        },
+        {
+          "kind": "unverified",
+          "note": "Stored refusal verdicts grow without bound, and hydration reads the whole log because there are no snapshots.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "There is no per-connection rate limit on the server; only a frame size bound and the client queue bound exist.",
+        "Stored refusal verdicts grow without bound, and hydration reads the whole log because there are no snapshots.",
+        "Latency percentiles were measured in process only; no budget is set on a real Cloudflare deployment."
+      ]
+    },
+    {
+      "id": "PROTOCOL-COMPATIBILITY",
+      "area": "compat",
+      "statement": "A frame of another protocol version is ignored, and a log written by an earlier release hydrates to the same state.",
+      "claim": "bounded-model-checking",
+      "evidence": [
+        {
+          "kind": "tla-property",
+          "check": "safety-mixed-versions",
+          "name": "StaleVersionIgnored",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutant",
+          "check": "mutant-no-version-gate",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "runtime",
+          "file": "pkgs/room-root-shared-ts/src/wire.ts",
+          "symbol": "WIRE_VERSION",
+          "classification": "runtime-enforced"
+        },
+        {
+          "kind": "test",
+          "role": "differential",
+          "file": "pkgs/room-formal-harness-ts/tests/persisted-state-compatibility.test.ts",
+          "name": "a log committed by an earlier release still hydrates to the same state",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "differential",
+          "file": "pkgs/room-formal-harness-ts/tests/persisted-state-compatibility.test.ts",
+          "name": "the committed golden log is exactly what the current release writes",
+          "classification": "empirical"
+        },
+        {
+          "kind": "unverified",
+          "note": "There is no event-schema compatibility gate beyond the golden-log test of the example game.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "There is no event-schema compatibility gate beyond the golden-log test of the example game.",
+        "Rolling deployment with two protocol versions live is modelled for one stale client only."
+      ]
+    },
+    {
+      "id": "ADAPTER-CONTRACT",
+      "area": "adapters",
+      "statement": "Every storage adapter satisfies one contract suite, and the transports reject hostile input before it reaches the room.",
+      "claim": "empirical",
+      "evidence": [
+        {
+          "kind": "test",
+          "role": "conformance",
+          "file": "pkgs/room-formal-harness-ts/tests/storage-conformance.test.ts",
+          "name": "every contract case is exercised by at least one adapter",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "conformance",
+          "file": "pkgs/room-formal-harness-ts/tests/storage-conformance.test.ts",
+          "name": "storage contract:",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "mutation",
+          "file": "pkgs/room-formal-harness-ts/tests/mutation.test.ts",
+          "name": "removing a safety check makes verification fail",
+          "classification": "empirical"
+        },
+        {
+          "kind": "test",
+          "role": "negative",
+          "file": "pkgs/room-adapter-bun-harness-ts/tests/hostile-input.test.ts",
+          "name": "a frame over the platform message limit closes the socket",
+          "classification": "empirical"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-DO-PLATFORM",
+          "classification": "external-assumption"
+        },
+        {
+          "kind": "unverified",
+          "note": "No test runs against real Cloudflare Durable Objects (workerd); the adapter is verified against a transactional key-value fake.",
+          "classification": "unverified"
+        }
+      ],
+      "limitations": [
+        "No test runs against real Cloudflare Durable Objects (workerd); the adapter is verified against a transactional key-value fake.",
+        "The in-memory and Durable Object adapters run the shared suite; a future adapter must register with the same suite to be accepted."
+      ]
+    },
+    {
+      "id": "LIVENESS",
+      "area": "liveness",
+      "statement": "Under fair scheduling a pending command is eventually decided and every client eventually converges, with and without a fault.",
+      "claim": "bounded-model-checking",
+      "evidence": [
+        {
+          "kind": "tla-property",
+          "check": "liveness-decided-and-converged",
+          "name": "EventuallyDecided",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-property",
+          "check": "liveness-decided-and-converged",
+          "name": "EventuallyConverged",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "tla-mutant",
+          "check": "mutant-liveness-no-fairness",
+          "classification": "bounded-model-checking"
+        },
+        {
+          "kind": "assumption",
+          "id": "A-FAIRNESS",
+          "classification": "external-assumption"
+        }
+      ],
+      "limitations": [
+        "Progress is checked in a bounded model with weak fairness assumed (A-FAIRNESS); there is no Lean liveness theorem and no real-time (signal) liveness model."
+      ]
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A-GATEWAY",
+      "statement": "The gateway authenticates the connection, supplies the identity and grants and overwrites any client-sent identity header; the room trusts that identity."
+    },
+    {
+      "id": "A-IDS",
+      "statement": "Client command ids are unguessable (UUIDs), so a client cannot predict and poison another client command id."
+    },
+    {
+      "id": "A-TRUSTED-IDS",
+      "statement": "Command ids chosen by trusted services through injectCommand or the room-service binding lie outside the client id space or are unguessable; the room does not enforce this."
+    },
+    {
+      "id": "A-DO-ATOMIC",
+      "statement": "A Durable Object storage transaction is atomic and durable once its reply is delivered; a failed transaction leaves no write."
+    },
+    {
+      "id": "A-DO-PLATFORM",
+      "statement": "Durable Object hibernation restore, WebSocket close delivery and output gates behave as Cloudflare documents."
+    },
+    {
+      "id": "A-FAIRNESS",
+      "statement": "Weak fairness: a connected client eventually sends its pending command, the server eventually handles a delivered frame and the network eventually delivers a frame that is not lost."
+    }
+  ],
+  "threats": [
+    {
+      "id": "T-FORGED-ACTOR",
+      "threat": "A client puts another identity in a frame to act as them.",
+      "control": "prevented",
+      "invariants": ["AUTHORITY-INTEGRITY"],
+      "note": "The kernel uses the registered connection identity and crashes on a mismatch."
+    },
+    {
+      "id": "T-SYSTEM-ID",
+      "threat": "A client sends a command id the room mints for itself (availability, presence, schedule, service ids) to poison the dedup table.",
+      "control": "prevented",
+      "invariants": ["AUTHORITY-INTEGRITY", "ATOMIC-TRANSITIONS"],
+      "note": "Client ids are 1 to 128 letters, digits, hyphen or underscore; minted ids contain a colon; the system commit refuses a taken id."
+    },
+    {
+      "id": "T-RESERVED-IDENTITY",
+      "threat": "A client registers as the scheduler, presence or service identity.",
+      "control": "prevented",
+      "invariants": ["AUTHORITY-INTEGRITY"],
+      "note": "Rejected at the adapter and again in the kernel."
+    },
+    {
+      "id": "T-SERVICE-GRANT",
+      "threat": "A gateway header or client smuggles the service grant.",
+      "control": "prevented",
+      "invariants": ["AUTHORITY-INTEGRITY"],
+      "note": "The grant is stripped from every connection at registration."
+    },
+    {
+      "id": "T-TIME-FORGERY",
+      "threat": "A client sets the timestamp of its command.",
+      "control": "prevented",
+      "invariants": ["DETERMINISTIC-EXECUTION"],
+      "note": "The server stamps every command; the client timestamp has no effect."
+    },
+    {
+      "id": "T-DEPENDENT-WRITE",
+      "threat": "A guest writes while the host is away.",
+      "control": "prevented",
+      "invariants": ["SPACE-HOST-AUTHORITY"],
+      "note": "View enforcement; a decided command still replays its outcome."
+    },
+    {
+      "id": "T-REPLAY",
+      "threat": "A command is resent or delivered twice, or its reply is lost.",
+      "control": "prevented",
+      "invariants": ["IDEMPOTENT-EFFECTS", "RECOVERY-RECONNECTION"],
+      "note": "Dedup verdicts are stored with the commit in one transaction."
+    },
+    {
+      "id": "T-INVALID-MOVE",
+      "threat": "A client sends a move the rules forbid.",
+      "control": "prevented",
+      "invariants": ["GAME-RULE-VALIDITY", "MATCH-SERVER-AUTHORITY"],
+      "note": "The module rejects it and the refusal is stored; rule correctness is per game."
+    },
+    {
+      "id": "T-OVERSIZE-FRAME",
+      "threat": "A client sends a frame over 1 MiB or an id over 128 characters.",
+      "control": "mitigated",
+      "invariants": ["RESOURCE-BOUNDS"],
+      "note": "The socket is closed or the frame ignored before parsing."
+    },
+    {
+      "id": "T-SYNC-AMPLIFICATION",
+      "threat": "A client requests sync repeatedly to read the whole log.",
+      "control": "mitigated",
+      "invariants": ["RESOURCE-BOUNDS", "SYNCHRONIZATION"],
+      "note": "Each sync reads one bounded page; there is no rate limit."
+    },
+    {
+      "id": "T-FLOOD",
+      "threat": "A client floods commands.",
+      "control": "out-of-scope",
+      "invariants": ["RESOURCE-BOUNDS"],
+      "note": "No per-connection rate limit exists; platform and gateway limits apply."
+    },
+    {
+      "id": "T-PRIVATE-LEAK",
+      "threat": "A reader receives an event it may not read.",
+      "control": "prevented",
+      "invariants": ["INFORMATION-CONFIDENTIALITY"],
+      "note": "Content is withheld in every frame; metadata of withheld events is visible."
+    },
+    {
+      "id": "T-CROSS-ROOM",
+      "threat": "A frame reaches the wrong room.",
+      "control": "prevented",
+      "invariants": ["PARTICIPANT-ISOLATION"],
+      "note": "One server value per topic; membership is checked."
+    },
+    {
+      "id": "T-STALE-CLIENT",
+      "threat": "An old client speaks another protocol version.",
+      "control": "prevented",
+      "invariants": ["PROTOCOL-COMPATIBILITY"],
+      "note": "Frames of another version are ignored."
+    },
+    {
+      "id": "T-LOCAL-RESULT",
+      "threat": "A client claims a result from a local solo simulation.",
+      "control": "out-of-scope",
+      "invariants": ["RESULT-INTEGRITY", "OFFLINE-OPERATION"],
+      "note": "Client-asserted by design; it must not feed competitive standing."
+    },
+    {
+      "id": "T-GATEWAY",
+      "threat": "The gateway or authorize predicate is compromised or wrong.",
+      "control": "out-of-scope",
+      "invariants": ["AUTHORITY-INTEGRITY"],
+      "note": "Trusted (A-GATEWAY)."
+    },
+    {
+      "id": "T-COLLUSION",
+      "threat": "Players collude, use bots or play badly on purpose.",
+      "control": "out-of-scope",
+      "invariants": ["GAME-RULE-VALIDITY"],
+      "note": "Behavioural abuse is not a protocol property; it is not detected here."
+    }
+  ],
+  "trustedComputingBase": [
+    "The Lean 4.36 kernel and its three standard axioms (propext, Classical.choice, Quot.sound); no other axiom, sorry or native_decide is allowed.",
+    "TLC as shipped in the Apalache 0.56.1 jar on a pinned Temurin JVM; its verdicts hold only for the stated bounds.",
+    "The Lean and TLA+ models being faithful to production: this is established by tests, not proved.",
+    "Bun, TypeScript and the fast-check generators with the fixed seed; the assurance-case checker itself.",
+    "The Cloudflare Durable Object platform and the gateway (A-DO-ATOMIC, A-DO-PLATFORM, A-GATEWAY)."
+  ],
+  "refinement": [
+    {
+      "from": "formal/lean model of the kernel",
+      "to": "RoomServer command, connection and recovery path",
+      "mechanism": "Differential and deterministic simulation tests run the production RoomServer against the same invariants as the model; no machine-checked refinement.",
+      "classification": "empirical"
+    },
+    {
+      "from": "formal/tla room protocol",
+      "to": "RoomServer with a storage adapter, faults injected",
+      "mechanism": "Adversarial DST injects loss, duplication, disconnect, crash and storage faults, and a mutation suite proves the checks fail when a guard is removed; the model flags map one to one to guards in the code.",
+      "classification": "empirical"
+    },
+    {
+      "from": "persisted log format",
+      "to": "earlier releases",
+      "mechanism": "A golden log is hydrated and compared byte for byte with what the current release writes.",
+      "classification": "empirical"
+    }
+  ]
+}
