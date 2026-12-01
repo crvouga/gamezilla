@@ -6,6 +6,15 @@ import {
   readBrowserStorageEvidence,
 } from '@apps/product-ts/browser-failure-summary';
 import { readSyncResponseEvidence } from '@apps/product-ts/browser-network-evidence';
+import type { Device, LiveTarget } from '@apps/product-ts/live-browser';
+import {
+  EVIDENCE_DIR,
+  emulateOffline,
+  journeyBrowser,
+  openDevice,
+  readLocation,
+  saveEvidence,
+} from '@apps/product-ts/live-browser';
 import {
   actOnLiveDevice,
   type LiveDevices,
@@ -19,16 +28,6 @@ import {
   createJourneyStepRecorder,
   type JourneyStepRecorder,
 } from '@apps/product-ts/live-journey-step-evidence';
-
-import type { Device, LiveTarget } from '@apps/product-ts/live-browser';
-import {
-  EVIDENCE_DIR,
-  emulateOffline,
-  journeyBrowser,
-  openDevice,
-  readLocation,
-  saveEvidence,
-} from '@apps/product-ts/live-browser';
 import { markLiveDeviceSynthetic } from '@apps/product-ts/live-synthetic-device';
 import { measureAppOpening } from '@apps/product-ts/measure-app-opening';
 import { prepareCriticalJourneyAccess } from '@apps/product-ts/prepare-critical-journey-access';

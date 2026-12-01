@@ -306,17 +306,19 @@ function determinismOk(
   );
 }
 
+type PackageManifest = {
+  scripts?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  specDomains?: readonly string[];
+  category?: string;
+  language?: string;
+  wallModules?: Record<string, string>;
+};
+
 async function lintPackage(pkg: string): Promise<boolean> {
   const files = listFiles(['--', pkg]);
-  const manifest = readJson<{
-    scripts?: Record<string, string>;
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-    specDomains?: readonly string[];
-    category?: string;
-    language?: string;
-    wallModules?: Record<string, string>;
-  }>(`${pkg}/package.json`);
+  const manifest = readJson<PackageManifest>(`${pkg}/package.json`);
   const language = manifest.language;
   const tools = externalTools(pkg, language, files ?? []);
   const pkgFiles = (files ?? []).map((path) => path.slice(pkg.length + 1));
