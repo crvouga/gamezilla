@@ -4,12 +4,39 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import type { JSX } from '@solidjs/web';
 import { For, Match, Show, Switch } from 'solid-js';
+import {
+  type AvatarPixels,
+  type AvatarSizeName,
+  avatarSizePx,
+} from '../avatar/index';
 
 export type SkeletonShape = 'text' | 'rect' | 'circle';
 
+export const SKELETON_HEIGHTS = {
+  caption: 12,
+  text: 16,
+  label: 20,
+  title: 28,
+  control: 44,
+  row: 64,
+  media: 96,
+} as const;
+
+export type SkeletonHeight = keyof typeof SKELETON_HEIGHTS;
+
+declare const skeletonPixelBrand: unique symbol;
+
+export type SkeletonPixels = number & { readonly [skeletonPixelBrand]: true };
+
+export function skeletonPixels(value: number): SkeletonPixels {
+  return value as SkeletonPixels;
+}
+
 export type SkeletonProps = {
-  width?: number | `${number}%` | undefined;
-  height?: number | undefined;
+  width?: `${number}%` | SkeletonPixels | undefined;
+  height?: SkeletonHeight | SkeletonPixels | undefined;
+  /** A square or round placeholder on the avatar scale; wins over width and height. */
+  size?: AvatarSizeName | AvatarPixels | undefined;
   /** Corner treatment. Defaults to `text`. */
   shape?: SkeletonShape | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
@@ -21,6 +48,12 @@ const SHAPE_CLASS: Record<SkeletonShape, string> = {
   rect: 'rounded-control',
   circle: 'rounded-full',
 };
+
+function heightEdge(height: SkeletonProps['height']): number {
+  return typeof height === 'number'
+    ? height
+    : SKELETON_HEIGHTS[height ?? 'text'];
+}
 
 /**
  * `Skeleton` -- loading placeholder in the shape of the content it stands
@@ -42,8 +75,8 @@ const SHAPE_CLASS: Record<SkeletonShape, string> = {
  *
  * @example
  * ```tsx
- * <Skeleton width={200} height={20} />
- * <Skeleton width={48} height={48} shape="circle" />
+ * <Skeleton width="60%" height="label" />
+ * <Skeleton size="lg" shape="circle" />
  * <SkeletonContent variant="avatarText" count={4} />
  * ```
  */
@@ -60,8 +93,16 @@ export function Skeleton(props: SkeletonProps): JSX.Element {
         ...props.dataSet,
       })}
       style={{
-        width: cssPx(props.width ?? '100%'),
-        height: cssPx(props.height ?? 16),
+        width: cssPx(
+          props.size === undefined
+            ? (props.width ?? '100%')
+            : avatarSizePx(props.size)
+        ),
+        height: cssPx(
+          props.size === undefined
+            ? heightEdge(props.height)
+            : avatarSizePx(props.size)
+        ),
       }}
       aria-hidden="true"
     />
@@ -90,10 +131,8 @@ const DEFAULT_COUNT: Record<SkeletonContentVariant, SkeletonCount> = {
 };
 
 const TITLE_WIDTHS = ['60%', '45%', '70%'] as const;
-const LINE_HEIGHT = 14;
-const CAPTION_HEIGHT = 12;
-const AVATAR_SIZE = 40;
-const PLAYER_AVATAR_SIZE = 32;
+const AVATAR_SIZE = 'md';
+const PLAYER_AVATAR_SIZE = 'sm';
 
 function indices(count: number): readonly number[] {
   return Array.from({ length: count }, (_, index) => index);
@@ -104,9 +143,9 @@ function SkeletonLines(props: { index: number }): JSX.Element {
     <div class="box flex-1 min-w-0 gap-2">
       <Skeleton
         width={TITLE_WIDTHS[props.index % TITLE_WIDTHS.length]}
-        height={LINE_HEIGHT}
+        height="text"
       />
-      <Skeleton width="35%" height={CAPTION_HEIGHT} />
+      <Skeleton width="35%" height="caption" />
     </div>
   );
 }
@@ -118,11 +157,7 @@ function SkeletonRows(props: { count: number; avatar: boolean }): JSX.Element {
         {(index) => (
           <div class="box panelItem flex-row items-center gap-3 min-h-14 px-4 py-3">
             <Show when={props.avatar}>
-              <Skeleton
-                width={AVATAR_SIZE}
-                height={AVATAR_SIZE}
-                shape="circle"
-              />
+              <Skeleton size={AVATAR_SIZE} shape="circle" />
             </Show>
             <SkeletonLines index={index} />
           </div>
@@ -139,7 +174,7 @@ function SkeletonTiles(props: { count: number }): JSX.Element {
         {() => (
           <div class="box gap-2">
             <div class="box skeleton aspect-square w-full rounded-card bg-surface-muted" />
-            <Skeleton width="60%" height={LINE_HEIGHT} />
+            <Skeleton width="60%" height="text" />
           </div>
         )}
       </For>
@@ -150,12 +185,8 @@ function SkeletonTiles(props: { count: number }): JSX.Element {
 function SkeletonPlayerBar(): JSX.Element {
   return (
     <div class="box flex-row items-center gap-3">
-      <Skeleton
-        width={PLAYER_AVATAR_SIZE}
-        height={PLAYER_AVATAR_SIZE}
-        shape="circle"
-      />
-      <Skeleton width="40%" height={LINE_HEIGHT} />
+      <Skeleton size={PLAYER_AVATAR_SIZE} shape="circle" />
+      <Skeleton width="40%" height="text" />
     </div>
   );
 }

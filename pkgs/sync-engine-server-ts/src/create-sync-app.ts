@@ -1,6 +1,8 @@
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
+import { assertRunnersMatchContracts } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { FRAMEWORK_MUTATIONS } from '@pkgs/sync-engine-shared-ts/acknowledge-write-rejection';
 import { createMonotonicCheckpoint } from '@pkgs/sync-engine-shared-ts/commit-checkpoint';
 import { withFrameworkTopicMap } from '@pkgs/sync-engine-shared-ts/framework-topic-map';
@@ -30,6 +32,7 @@ export type CreateSyncAppDeps = MutationLifecycle & {
   ) => Promise<SyncAppAuth | AuthErrorBody>;
   readonly getSql: () => SqlClient;
   readonly queries: QueryRegistry;
+  readonly queryRunners?: ResultRunnerRegistry;
   readonly mutations: MutationRegistry;
   readonly now: () => number;
   readonly createId: CreateId;
@@ -63,11 +66,13 @@ export function createSyncApp(deps: CreateSyncAppDeps) {
   const nextCheckpoint =
     deps.nextCheckpoint ?? createMonotonicCheckpoint(deps.now).next;
   const mutations = withFrameworkMutations(deps.mutations);
+  assertRunnersMatchContracts(deps.queries, deps.queryRunners ?? {});
   const app = new Hono<{ Variables: SyncSqlVariables }>();
   mountQueryRoutes(app, {
     resolveAuth: deps.resolveAuth,
     getSql: deps.getSql,
     queries: deps.queries,
+    ...(deps.queryRunners === undefined ? {} : { runners: deps.queryRunners }),
     nextCheckpoint,
     now: deps.now,
     ...(deps.strictQueryLimits === true ? { strictQueryLimits: true } : {}),

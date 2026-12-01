@@ -18,6 +18,7 @@ import type {
   BotDifficulty,
   GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import type { JSX } from '@solidjs/web';
 import type { FrameStartReason } from './game-frame-start-reason';
 
@@ -35,7 +36,9 @@ export type FrameHolder =
 
 export type FramePeople = {
   readonly name?: ((person: string, bold?: boolean) => JSX.Element) | undefined;
-  readonly avatar?: ((person: string, size: number) => JSX.Element) | undefined;
+  readonly avatar?:
+    | ((person: string, size: AvatarSizeName) => JSX.Element)
+    | undefined;
 };
 
 export type FrameClock = { readonly value: string; readonly active: boolean };

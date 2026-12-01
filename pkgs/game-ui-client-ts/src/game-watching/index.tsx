@@ -7,7 +7,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
-const EYE_SIZE = 16;
+const EYE_SIZE = 'sm';
 
 export type GameWatcherCountProps = {
   /** The number of people watching. */
@@ -44,7 +44,7 @@ export function GameWatcherCount(props: GameWatcherCountProps): JSX.Element {
       {...dataAttrs({ component: 'GameWatcherCount', ...props.dataSet })}
     >
       <span class="box flex-row items-center gap-1" aria-hidden="true">
-        <EyeIcon size={EYE_SIZE} color="textSecondary" />
+        <EyeIcon size={EYE_SIZE} tone="secondary" />
         <span class="text textLabel textNumeral text-text-secondary whitespace-nowrap">
           {formatCompactNumber(props.value, i18n().locale)}
         </span>
@@ -74,7 +74,7 @@ export function GameWatchingFooter(
       {...dataAttrs({ component: 'GameWatchingFooter', ...props.dataSet })}
     >
       <span class="box shrink-0" aria-hidden="true">
-        <EyeIcon size={20} color="textSecondary" />
+        <EyeIcon size="md" tone="secondary" />
       </span>
       <div class="box flex-1 min-w-0 gap-1">
         <p class="text textLabel">{props.title}</p>

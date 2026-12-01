@@ -1,3 +1,4 @@
+import type { MatchStanding } from '@libs/game-matchmaking-shared-ts/profile-match-queries';
 import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
@@ -12,15 +13,21 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
-import type { GameMatchLeaderboard, MatchStanding } from './match-leaderboard';
+import type { MatchRegion } from './profile-match-region';
+import { SavedResultsCaption } from './saved-results-caption';
 
-export type MatchLeaderboardState =
-  | { readonly kind: 'loading' | 'failed' }
-  | {
-      readonly kind: 'ready';
-      readonly entries: readonly MatchStanding[];
-      readonly games: readonly GameMatchLeaderboard[];
-    };
+export type GameMatchLeaderboard = {
+  readonly id: string;
+  readonly name: string;
+  readonly entries: readonly MatchStanding[];
+};
+
+export type MatchLeaderboardValues = {
+  readonly entries: readonly MatchStanding[];
+  readonly games: readonly GameMatchLeaderboard[];
+};
+
+export type MatchLeaderboardState = MatchRegion<MatchLeaderboardValues>;
 
 const INITIAL_PLACES = 3;
 
@@ -80,6 +87,53 @@ function Places(props: {
   );
 }
 
+function Standings(props: {
+  readonly values: MatchLeaderboardValues;
+  readonly myId: string;
+  readonly name: (person: string) => JSX.Element;
+}): JSX.Element {
+  const { t } = useLingui();
+  const [choice, choose] = createSignal('');
+  const current = () => props.values.games.find((game) => game.id === choice());
+  const options = () => [
+    { label: t`All games`, value: '' },
+    ...props.values.games.map((game) => ({ label: game.name, value: game.id })),
+  ];
+  const entries = () => current()?.entries ?? props.values.entries;
+  return (
+    <Switch
+      fallback={
+        <Text tone="secondary" testId="profile-leaderboard-empty">
+          <Trans>
+            Finish a matched game to see how you and your opponents rank by
+            wins.
+          </Trans>
+        </Text>
+      }
+    >
+      <Match when={entries().length > 0}>
+        <StackVertical gap="xs">
+          <Show when={props.values.games.length > 1}>
+            <Select
+              size="sm"
+              aria-label={t`Choose leaderboard game`}
+              surfaceTitle={t`Choose a game`}
+              value={current()?.id ?? ''}
+              options={options()}
+              onValueChange={choose}
+              triggerDataSet={{ testid: 'profile-leaderboard-game' }}
+            />
+          </Show>
+          <Text variant="caption" tone="secondary">
+            <Trans>Wins in your completed matched games</Trans>
+          </Text>
+          <Places entries={entries()} myId={props.myId} name={props.name} />
+        </StackVertical>
+      </Match>
+    </Switch>
+  );
+}
+
 /** The wins earned by the person and each opponent in the matches they played together. */
 export function ProfileMatchLeaderboardView(props: {
   readonly state: MatchLeaderboardState;
@@ -87,63 +141,49 @@ export function ProfileMatchLeaderboardView(props: {
   readonly name: (person: string) => JSX.Element;
   readonly onRetry: () => void;
 }): JSX.Element {
-  const { t } = useLingui();
-  const [choice, choose] = createSignal('');
-  const games = () => (props.state.kind === 'ready' ? props.state.games : []);
-  const current = () => games().find((game) => game.id === choice());
-  const options = () => [
-    { label: t`All games`, value: '' },
-    ...games().map((game) => ({ label: game.name, value: game.id })),
-  ];
-  const entries = () =>
-    props.state.kind === 'ready'
-      ? (current()?.entries ?? props.state.entries)
-      : [];
+  const ready = () => (props.state.kind === 'ready' ? props.state : undefined);
+  const pending = () =>
+    props.state.kind === 'not_downloaded' ? props.state : undefined;
   return (
     <GameSection
       title={<Trans>Match leaderboard</Trans>}
       trailing={<TournamentsArt />}
       dataSet={{ testid: 'profile-match-leaderboard' }}
     >
-      <Switch
-        fallback={
-          <Text tone="secondary" testId="profile-leaderboard-empty">
-            <Trans>
-              Finish a matched game to see how you and your opponents rank by
-              wins.
-            </Trans>
+      <Switch>
+        <Match when={pending()}>
+          {(state) => (
+            <Switch>
+              <Match when={state().sync === 'downloading'}>
+                <SkeletonContent variant="rows" count={2} />
+              </Match>
+              <Match when={state().sync !== 'downloading'}>
+                <ErrorState
+                  variant="compact"
+                  title={<Trans>Your results aren’t on this device yet</Trans>}
+                  body={<Trans>Check your connection and try again.</Trans>}
+                  retry={{ onClick: () => props.onRetry() }}
+                />
+              </Match>
+            </Switch>
+          )}
+        </Match>
+        <Match when={props.state.kind === 'denied'}>
+          <Text tone="secondary" testId="profile-leaderboard-denied">
+            <Trans>This account can’t see match results right now.</Trans>
           </Text>
-        }
-      >
-        <Match when={props.state.kind === 'failed'}>
-          <ErrorState
-            variant="compact"
-            title={<Trans>Your results couldn’t load</Trans>}
-            body={<Trans>Check your connection and try again.</Trans>}
-            retry={{ onClick: () => props.onRetry() }}
-          />
         </Match>
-        <Match when={props.state.kind === 'loading'}>
-          <SkeletonContent variant="rows" count={2} />
-        </Match>
-        <Match when={entries().length > 0}>
-          <StackVertical gap="xs">
-            <Show when={games().length > 1}>
-              <Select
-                size="sm"
-                aria-label={t`Choose leaderboard game`}
-                surfaceTitle={t`Choose a game`}
-                value={current()?.id ?? ''}
-                options={options()}
-                onValueChange={choose}
-                triggerDataSet={{ testid: 'profile-leaderboard-game' }}
+        <Match when={ready()}>
+          {(state) => (
+            <StackVertical gap="xs">
+              <SavedResultsCaption notice={state().notice} />
+              <Standings
+                values={state().values}
+                myId={props.myId}
+                name={props.name}
               />
-            </Show>
-            <Text variant="caption" tone="secondary">
-              <Trans>Wins in your completed matched games</Trans>
-            </Text>
-            <Places entries={entries()} myId={props.myId} name={props.name} />
-          </StackVertical>
+            </StackVertical>
+          )}
         </Match>
       </Switch>
     </GameSection>

@@ -4,6 +4,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import type { StatusDotStatus } from '../status-dot/index';
 import { StatusDot } from '../status-dot/index';
 
@@ -45,7 +46,7 @@ export type BadgeProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const DOT_SIZE = 6;
+const DOT_SIZE = 'xs';
 const ICON_SIZE = { md: 12, sm: 10 } as const;
 
 function BadgeLead(props: BadgeProps): JSX.Element {
@@ -59,7 +60,12 @@ function BadgeLead(props: BadgeProps): JSX.Element {
         </Show>
       }
     >
-      {(Icon) => <Icon size={ICON_SIZE[props.size ?? 'md']} color={INK_DOT} />}
+      {(Icon) => (
+        <Icon
+          size={iconPixels(ICON_SIZE[props.size ?? 'md'])}
+          color={INK_DOT}
+        />
+      )}
     </Show>
   );
 }

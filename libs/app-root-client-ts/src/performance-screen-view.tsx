@@ -8,7 +8,7 @@ import { Switch } from '@pkgs/ui-root-client-ts/switch';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
-const ROW_ICON_SIZE = 20;
+const ROW_ICON_SIZE = 'md';
 
 function LiveMetrics(props: { readonly snap: PerfSnapshot }): JSX.Element {
   const { t } = useLingui();
@@ -74,7 +74,7 @@ export function PerformanceSettingsScreenView(
         <MenuRow
           title={t`Performance monitor`}
           caption={props.enabled ? t`On` : t`Off`}
-          leading={<GaugeIcon size={ROW_ICON_SIZE} color="icon" />}
+          leading={<GaugeIcon size={ROW_ICON_SIZE} />}
           trailing={
             <Switch
               value={props.enabled}

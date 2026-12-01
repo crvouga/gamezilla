@@ -3,6 +3,7 @@ import {
   AVATAR_SEAT_COLORS,
   Avatar,
   type AvatarKind,
+  type AvatarSizeName,
 } from '@pkgs/ui-root-client-ts/avatar';
 import type { JSX } from '@solidjs/web';
 
@@ -48,6 +49,9 @@ export function exampleSeat(index: number): ExampleSeat {
   return seatAt(PEOPLE[index] ?? { name: 'Erin', kind: 'person' }, index);
 }
 
-export function exampleAvatar(seat: ExampleSeat, size: number): JSX.Element {
+export function exampleAvatar(
+  seat: ExampleSeat,
+  size: AvatarSizeName
+): JSX.Element {
   return <Avatar kind={seat.kind} alt={seat.name} size={size} />;
 }

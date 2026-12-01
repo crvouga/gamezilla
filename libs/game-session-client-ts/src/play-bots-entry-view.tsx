@@ -85,7 +85,7 @@ export function PlayBotsEntryPlace(props: FramePlaceProps): JSX.Element {
       />
       <Show when={props.canCreate}>
         <GameOpponentCard
-          avatar={<Avatar kind="bot" size={64} />}
+          avatar={<Avatar kind="bot" size="lg" />}
           name={<Trans>Bots</Trans>}
           caption={<Trans>They take every other seat.</Trans>}
           line={

@@ -1,0 +1,155 @@
+import { describe, expect, test } from 'bun:test';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import sql from '@pkgs/sql-root-shared-ts/sql';
+import { resultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
+import { createSyncApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
+import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
+import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
+import { mutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-registry';
+import { queryRegistry } from '@pkgs/sync-engine-shared-ts/queries-registry';
+import { z } from 'zod';
+import {
+  insertGame,
+  okResult,
+  openGamesDb,
+  openResultApp,
+} from './result-query-fixture';
+
+const standings = defineQuery({
+  name: 'standings',
+  result: z.object({ entries: z.number(), total: z.number() }),
+});
+
+const runner = implementQuery(standings, {
+  async run({ db }) {
+    const [entries] = await db.query(
+      sql<{
+        n: number;
+      }>`SELECT COUNT(*) AS n FROM games WHERE deleted_at IS NULL`
+    );
+    const [total] = await db.query(
+      sql<{
+        n: number;
+      }>`SELECT COUNT(*) AS n FROM games WHERE deleted_at IS NULL`
+    );
+    return { entries: Number(entries?.['n']), total: Number(total?.['n']) };
+  },
+});
+
+type Trace = { readonly events: string[] };
+
+function tracedDb(base: SqlClient, options: { readonly postgres: boolean }) {
+  const trace: Trace = { events: [] };
+  let transactions = 0;
+  const db = {
+    connect: () => base.connect(),
+    disconnect: () => base.disconnect(),
+    prepare: base.prepare.bind(base),
+    run: (query) => base.run(query),
+    query: (query) => {
+      trace.events.push('query:outside');
+      return base.query(query);
+    },
+    transaction: async (fn) => {
+      transactions += 1;
+      const id = transactions;
+      trace.events.push(`begin:${String(id)}`);
+      const result = await base.transaction(async (tx) =>
+        fn({
+          connect: () => tx.connect(),
+          disconnect: () => tx.disconnect(),
+          prepare: tx.prepare.bind(tx),
+          run: async (query) => {
+            trace.events.push(`run:${query.text}`);
+            return { changes: 0, lastInsertRowid: 0 };
+          },
+          query: (query) => {
+            trace.events.push(`query:${String(id)}`);
+            return tx.query(query);
+          },
+          transaction: tx.transaction.bind(tx),
+        } as SqlClient)
+      );
+      trace.events.push(`end:${String(id)}`);
+      return result;
+    },
+    ...(options.postgres ? { dbScope: {} } : {}),
+  } as SqlClient;
+  return { db, trace };
+}
+
+describe('a result is computed from one snapshot', () => {
+  test('every statement of one runner executes inside the same transaction', async () => {
+    const base = await openGamesDb();
+    await insertGame(base, 'g1', 'bob');
+    const { db, trace } = tracedDb(base, { postgres: false });
+    const { post } = openResultApp({
+      db,
+      contracts: [standings],
+      runners: [runner],
+    });
+    const ok = okResult(
+      (await post({ name: 'standings', params: {} })).response
+    );
+    expect(ok.result.value).toEqual({ entries: 1, total: 1 });
+    expect(trace.events).toEqual(['begin:1', 'query:1', 'query:1', 'end:1']);
+  });
+
+  test('on Postgres the snapshot is repeatable-read and read-only before any read', async () => {
+    const base = await openGamesDb();
+    const { db, trace } = tracedDb(base, { postgres: true });
+    const { post } = openResultApp({
+      db,
+      contracts: [standings],
+      runners: [runner],
+    });
+    await post({ name: 'standings', params: {} });
+    expect(trace.events[0]).toBe('begin:1');
+    expect(trace.events[1]).toContain('REPEATABLE READ');
+    expect(trace.events[1]).toContain('READ ONLY');
+    expect(trace.events.slice(2, 4)).toEqual(['query:1', 'query:1']);
+  });
+});
+
+describe('createSyncApp wiring', () => {
+  test('a result contract without a runner is refused at startup', () => {
+    expect(() =>
+      createSyncApp({
+        resolveAuth: async () => ({
+          actorId: 'a',
+          deviceId: 'd',
+          accountId: null,
+          isAnon: false,
+        }),
+        getSql: () => {
+          throw new Error('unused');
+        },
+        queries: queryRegistry([standings]),
+        mutations: mutationRegistry([]),
+        now: () => 0,
+        createId: () => 'id',
+      })
+    ).toThrow();
+  });
+
+  test('a runner for an unregistered contract is refused at startup', () => {
+    expect(() =>
+      createSyncApp({
+        resolveAuth: async () => ({
+          actorId: 'a',
+          deviceId: 'd',
+          accountId: null,
+          isAnon: false,
+        }),
+        getSql: () => {
+          throw new Error('unused');
+        },
+        queries: queryRegistry([]),
+        queryRunners: resultRunnerRegistry([runner]),
+        mutations: mutationRegistry([]),
+        now: () => 0,
+        createId: () => 'id',
+      })
+    ).toThrow();
+  });
+});

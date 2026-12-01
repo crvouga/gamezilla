@@ -73,7 +73,7 @@ export function PuzzleSettingsRow(props: PuzzleSettingsRowProps): JSX.Element {
     <MenuRow
       dataSet={{ testid: 'chess-puzzle-feed-summary' }}
       onClick={() => props.onOpen()}
-      leading={<SlidersHorizontalIcon size={20} color="textSecondary" />}
+      leading={<SlidersHorizontalIcon size="md" tone="secondary" />}
       title={
         <>
           <VisuallyHidden testId="chess-puzzle-feed-description">

@@ -61,7 +61,7 @@ function NameCell(props: { entry: OnlineNowEntryView }): JSX.Element {
         avatarConfig={parseAvatarConfig(props.entry.avatarConfig)}
         seedFallback={props.entry.accountId}
         name={props.entry.username}
-        size={32}
+        size="sm"
       />
       <P variant="rowTitle" lines={1}>
         <Text variant="inherit" wrap="break">

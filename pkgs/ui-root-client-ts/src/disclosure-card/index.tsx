@@ -63,7 +63,7 @@ export function DisclosureCard(props: DisclosureCardProps): JSX.Element {
           data-open={String(open())}
           aria-hidden="true"
         >
-          <ChevronDownIcon size={20} />
+          <ChevronDownIcon size="md" />
         </span>
       </CollapsibleTrigger>
       <CollapsiblePanel class={`${styles['body']} disclosurePanel`}>

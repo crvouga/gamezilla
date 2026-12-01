@@ -65,7 +65,7 @@ export function FrameChoiceRow(props: {
           when={sending()}
           fallback={
             <Show when={props.navigates === true} fallback={props.mark}>
-              <ChevronRightIcon size={20} color="icon" />
+              <ChevronRightIcon size="md" />
             </Show>
           }
         >

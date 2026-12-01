@@ -206,6 +206,7 @@ function createSyncAppMount(
     app,
     outboxConsumers: args.servers.outboxConsumers,
     authorizeServerMutation: args.servers.authorizeMutation,
+    queryRunners: args.servers.queryRunners,
     ...(args.rooms === undefined ? {} : { rooms: args.rooms }),
     now: () => env.clock.now(),
     createId: env.createId,

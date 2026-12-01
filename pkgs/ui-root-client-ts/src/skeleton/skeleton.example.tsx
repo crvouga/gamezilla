@@ -25,15 +25,15 @@ export default function SkeletonExample(): JSX.Element {
 
       <SectionLabel label="Single pieces" />
       <div class="box flex-col gap-2">
-        <Skeleton width="80%" height={16} />
-        <Skeleton width="100%" height={16} />
-        <Skeleton width="60%" height={16} />
+        <Skeleton width="80%" height="text" />
+        <Skeleton width="100%" height="text" />
+        <Skeleton width="60%" height="text" />
       </div>
       <div class="box flex-row gap-3 items-center">
-        <Skeleton width={48} height={48} shape="circle" />
-        <Skeleton width="50%" height={16} />
+        <Skeleton size="lg" shape="circle" />
+        <Skeleton width="50%" height="text" />
       </div>
-      <Skeleton width="100%" height={160} shape="rect" />
+      <Skeleton width="100%" height="media" shape="rect" />
     </ExampleRoot>
   );
 }

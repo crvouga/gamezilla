@@ -43,7 +43,7 @@ function SyntheticPopulationHub(
           dataSet={{ testid: 'synthetic-population-open-directory' }}
         />
         <MenuRow
-          leading={<ServerIcon size={20} color="icon" />}
+          leading={<ServerIcon size="md" />}
           title={t`Workers`}
           caption={t`The Synthetic Population Workers that run them, and their health`}
           onClick={() => props.onOpen('workers')}
@@ -60,7 +60,7 @@ function SyntheticPopulationHub(
       <Show when={props.canConfigure}>
         <MenuSection title={<Trans>Settings</Trans>}>
           <MenuRow
-            leading={<SlidersHorizontalIcon size={20} color="icon" />}
+            leading={<SlidersHorizontalIcon size="md" />}
             title={t`Population settings`}
             caption={t`How many Synthetic Users there are and how they run`}
             onClick={() => props.onOpen('settings')}

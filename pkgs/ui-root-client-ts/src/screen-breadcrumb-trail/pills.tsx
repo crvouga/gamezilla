@@ -49,7 +49,7 @@ export function BreadcrumbPills(props: {
           {(crumb, index) => (
             <li class="box flex-row items-center gap-1 shrink-0">
               <Show when={index() > 0}>
-                <ChevronRightIcon size={16} color="textSecondary" />
+                <ChevronRightIcon size="sm" tone="secondary" />
               </Show>
               <Show
                 when={

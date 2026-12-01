@@ -274,6 +274,49 @@ export function classify(
   }
 }
 
+function commonTableExpressionNames(node: unknown, out: Set<string>): void {
+  if (Array.isArray(node)) {
+    for (const item of node) commonTableExpressionNames(item, out);
+    return;
+  }
+  const record = asNode(node);
+  if (record === undefined) return;
+  const withClause = record['with'];
+  if (Array.isArray(withClause)) {
+    for (const cte of withClause) {
+      const name = asNode(asNode(cte)?.['name'])?.['value'];
+      if (typeof name === 'string') out.add(name);
+    }
+  }
+  for (const value of Object.values(record))
+    commonTableExpressionNames(value, out);
+}
+
+const TABLE_LIST_ENTRY = /^[a-z]+::[^:]*::(.+)$/;
+
+export function selectSourceTables(
+  query: Sql<unknown>
+): readonly string[] | null {
+  const text = sqlTextForAst(query);
+  const ast = parseSqlAst(query);
+  if (ast === undefined || String(ast['type']).toLowerCase() !== 'select')
+    return null;
+  let entries: string[];
+  try {
+    entries = parser.tableList(text, { database: 'PostgreSQL' });
+  } catch {
+    return null;
+  }
+  const ctes = new Set<string>();
+  commonTableExpressionNames(ast, ctes);
+  const tables = new Set<string>();
+  for (const entry of entries) {
+    const name = TABLE_LIST_ENTRY.exec(entry)?.[1];
+    if (name !== undefined && !ctes.has(name)) tables.add(name);
+  }
+  return [...tables].sort();
+}
+
 export function hasReturningClause(query: Sql<unknown>): boolean {
   return /\bRETURNING\b/i.test(query.sql);
 }

@@ -9,11 +9,6 @@
 }
 [data-board-theme="quoridor"][data-fill] [data-tone="occupied"] > span {
   filter: var(--ui-drop-piece);
-  text-shadow:
-    calc(-1 * var(--ui-space-hairline)) calc(-1 * var(--ui-space-hairline))
-    var(--ui-color-game-quoridor-surface),
-    var(--ui-space-hairline) var(--ui-space-hairline)
-    var(--ui-color-game-quoridor-ink);
 }
 [data-board-theme="quoridor"][data-fill] [data-edge-top="true"] {
   border-top-color: var(--ui-color-game-quoridor-muted);

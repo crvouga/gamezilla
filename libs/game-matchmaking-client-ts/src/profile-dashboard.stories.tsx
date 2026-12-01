@@ -1,4 +1,5 @@
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
+import { ProfileScreenView } from '@libs/profile-client-ts/profile-screen-view';
 import {
   STORY_FRIEND_COUNT,
   STORY_IDENTITY,
@@ -17,7 +18,6 @@ import {
   EmptyMatchLeaderboard,
   PopulatedMatchLeaderboard,
 } from './profile-match-leaderboard.example';
-import { ProfileScreenView } from './profile-screen-view';
 
 const meta = {
   id: 'screens-profile-dashboard',

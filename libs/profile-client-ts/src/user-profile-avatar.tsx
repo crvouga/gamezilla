@@ -1,4 +1,5 @@
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
@@ -8,7 +9,7 @@ import { useProfileColumn } from './use-profile-column';
 export type UserProfileAvatarProps = {
   /** Profile entity id (account or install id). `null` renders nothing. */
   profileId: string | null;
-  size: number;
+  size: AvatarSizeName;
   /** The name shown beside the face; its initials stand in for a missing picture. */
   name?: string | null | undefined;
   vividBackdrop?: boolean | undefined;
@@ -37,7 +38,7 @@ export function UserProfileAvatar(props: UserProfileAvatarProps): JSX.Element {
 function UserProfileAvatarInner(props: {
   profileId: string;
   name: string | null | undefined;
-  size: number;
+  size: AvatarSizeName;
   vividBackdrop: boolean;
 }): JSX.Element {
   const raw = useProfileColumn(() => props.profileId, 'avatarConfig');
@@ -45,9 +46,7 @@ function UserProfileAvatarInner(props: {
   return (
     <Show
       when={!raw.isLoading()}
-      fallback={
-        <Skeleton width={props.size} height={props.size} shape="circle" />
-      }
+      fallback={<Skeleton size={props.size} shape="circle" />}
     >
       <DeviceAvatar
         avatarConfig={avatarConfig()}

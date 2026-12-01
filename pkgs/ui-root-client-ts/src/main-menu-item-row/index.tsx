@@ -29,9 +29,9 @@ function DefaultTrailing(props: {
   return (
     <div class="box flex-row items-center gap-2">
       <Show when={props.selected}>
-        <CircleCheckIcon size={20} color="tint" />
+        <CircleCheckIcon size="md" tone="tint" />
       </Show>
-      <ChevronRightIcon size={20} color={props.primary ? 'tint' : 'icon'} />
+      <ChevronRightIcon size="md" color={props.primary ? 'tint' : 'icon'} />
     </div>
   );
 }

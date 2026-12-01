@@ -199,6 +199,10 @@
   --color-board-light: var(--ui-color-board-light);
   --color-board-dark: var(--ui-color-board-dark);
   --color-board-highlight: var(--ui-color-board-highlight);
+  --color-board-selected: var(--ui-color-board-selected);
+  --color-board-premove: var(--ui-color-board-premove);
+  --color-board-hover: var(--ui-color-board-hover);
+  --color-board-check: var(--ui-color-board-check);
   --color-board-move-dot: var(--ui-color-board-move-dot);
   --color-board-cell: var(--ui-color-board-cell);
   --color-board-card-face: var(--ui-color-board-card-face);

@@ -22,7 +22,7 @@ import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo, For, Show } from 'solid-js';
 import { FriendProfileAvatar } from './friend-profile-avatar';
 
-const FACE_SIZE = 20;
+const FACE_SIZE = 'xs';
 const FACES_SHOWN = 3;
 const ROOMS_SHOWN = 3;
 

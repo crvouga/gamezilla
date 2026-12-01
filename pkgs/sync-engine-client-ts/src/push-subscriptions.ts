@@ -7,6 +7,7 @@ import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { subscribeTables } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type { PushMessage, QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
@@ -149,12 +150,25 @@ export function filterScopesByTables(
     if (!scopes.has(sub.scope)) continue;
     const query = bag.options.queryRegistry[sub.name];
     if (query === undefined) continue;
-    if (
-      query.hydrates.length === 0 ||
-      query.hydrates.some((table) => tableSet.has(table))
-    ) {
+    const sources = isResultQuery(query)
+      ? (bag.options.runtime.sourcesOf(sub.scope) ?? query.sources)
+      : query.hydrates;
+    if (sources.length === 0 || sources.some((table) => tableSet.has(table))) {
       out.add(sub.scope);
     }
+  }
+  return out;
+}
+
+export function resultScopesAmong(
+  bag: PushSubscriptions,
+  scopes: ReadonlySet<string>
+): Set<string> {
+  const out = new Set<string>();
+  for (const sub of bag.options.runtime.listActive()) {
+    if (!scopes.has(sub.scope)) continue;
+    const query = bag.options.queryRegistry[sub.name];
+    if (query !== undefined && isResultQuery(query)) out.add(sub.scope);
   }
   return out;
 }

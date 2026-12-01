@@ -35,7 +35,7 @@ export default function FormScreenExample(): JSX.Element {
           },
         }}
       >
-        <Avatar size={96} />
+        <Avatar size="xl" />
         <TextInput
           label="Display name"
           value={name()}

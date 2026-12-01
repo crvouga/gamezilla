@@ -91,3 +91,14 @@ export function createTableChangeSqlClient(
     },
   };
 }
+
+export function relayExternalDbChanges(args: {
+  readonly subscribe: ((listener: () => void) => () => void) | undefined;
+  readonly bus: TableChangeBus;
+  readonly tables: readonly string[];
+}): (() => void) | null {
+  if (args.subscribe === undefined) return null;
+  return args.subscribe(() => {
+    args.bus.emit(args.tables);
+  });
+}

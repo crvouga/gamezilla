@@ -22,7 +22,7 @@ export function UserSearchResultRow(
       <UserProfileAvatar
         profileId={props.user.userId}
         name={shownName()}
-        size={44}
+        size="md"
       />
       <StackVertical grow>
         <UserUsername

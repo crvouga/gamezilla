@@ -13,7 +13,7 @@ import { FriendsProfileRoute } from './friends-profile-routes';
 import { useFriends } from './use-friends';
 import { useFriendsProfileNavigation } from './use-friends-profile-chrome';
 
-const FACE_SIZE = 28;
+const FACE_SIZE = 'sm';
 const FACES_SHOWN = 4;
 
 /**
@@ -27,7 +27,7 @@ export function ProfileFriendsCount(): JSX.Element {
   return (
     <Show
       when={!friendsState.isLoading()}
-      fallback={<Skeleton width={24} height={20} />}
+      fallback={<Skeleton width="20%" height="label" />}
     >
       <Text variant="stat" numeral testId={Handles.profileFriendsCount}>
         {String(friendsState.friends().length)}

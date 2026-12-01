@@ -42,7 +42,8 @@ export function durableStep(boundary: DurableBoundary): DurableStep {
   }
   if (has(/ notes$/)) return 'pushed row applied';
   if (has(/ sync_engine_push_applied$/)) return 'push checkpoint';
-  if (has(/ sync_engine_scope_meta$/)) return 'scope bookkeeping';
+  if (has(/ sync_engine_(?:scope_meta|query_snapshots)$/))
+    return 'scope bookkeeping';
   return 'other';
 }
 

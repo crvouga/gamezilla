@@ -1,4 +1,5 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { iconPixels } from '@pkgs/ui-root-client-ts/create-icon';
 import { XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -85,7 +86,7 @@ export function TabStripTab(props: TabStripTabProps): JSX.Element {
         >
           <Show when={props.item.icon}>
             <Icon
-              size={15}
+              size={iconPixels(15)}
               color={props.active ? 'tabIconSelected' : 'tabIconDefault'}
             />
           </Show>
@@ -102,7 +103,7 @@ export function TabStripTab(props: TabStripTabProps): JSX.Element {
             tabindex={-1}
             onClick={() => props.item.onClose?.()}
           >
-            <XIcon size={12} color="textSecondary" />
+            <XIcon size="xs" tone="secondary" />
           </SdkButton>
         </Show>
         <Show when={props.active}>

@@ -118,6 +118,12 @@ export class StripeMembershipBilling implements MembershipBilling {
 
   async closeCheckouts(customerId: string): Promise<MembershipChange | null> {
     await expireStripeCheckouts(this.stripe, customerId);
+    return await this.readLiveMembership(customerId);
+  }
+
+  async readLiveMembership(
+    customerId: string
+  ): Promise<MembershipChange | null> {
     const live = await liveStripeSubscription(this.stripe, customerId);
     return live === null ? null : await this.changeOf(live, false);
   }

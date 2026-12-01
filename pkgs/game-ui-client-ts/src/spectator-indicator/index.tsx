@@ -29,7 +29,7 @@ export function SpectatorIndicator(props: {
           aria-label={t`Spectating; controls are disabled`}
           data-testid="spectator-indicator"
         >
-          <EyeIcon size={16} color="textSecondary" />
+          <EyeIcon size="sm" tone="secondary" />
           <span class="text textLabel text-text-secondary whitespace-nowrap">
             <Trans>Spectating</Trans>
           </span>

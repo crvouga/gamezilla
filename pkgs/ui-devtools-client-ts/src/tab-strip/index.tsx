@@ -214,7 +214,7 @@ export function TabStrip(props: TabStripProps): JSX.Element {
           aria-label={t`Add tab`}
           onClick={() => props.onAdd?.()}
         >
-          <PlusIcon size={15} color="textSecondary" />
+          <PlusIcon size="sm" tone="secondary" />
         </SdkButton>
       </Show>
     </Tabs>

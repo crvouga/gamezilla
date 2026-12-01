@@ -33,7 +33,7 @@ export function ProductHarnessLogsPane(props: {
         </StackVertical>
       }
     >
-      <ScrollView grow tone="background" paddingX="sm">
+      <ScrollView grow kind="canvas" paddingX="sm">
         <For each={newestFirst()}>
           {(entry) => (
             <LogLine

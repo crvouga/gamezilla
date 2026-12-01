@@ -2,10 +2,13 @@ AppLifecycle
 AppLifecycleEvent
 createLocalSyncEngine
 CreateLocalSyncEngineOptions
+createScopeActivity
 createSyncEnginePool
 CreateSyncEnginePoolOptions
 createSyncHttpClient
 CreateSyncHttpClientOptions
+DEFAULT_RETENTION_LIMITS
+Freshness
 GetFreshAuthToken
 getLocalSchemaTargetVersion
 LocalDomainSchema
@@ -19,7 +22,11 @@ MutationUploadResult
 MutationUploadRow
 notifySynchronously
 QueryRequest
+QueryState
+QueryWatch
+RetentionLimits
 ScheduleNotify
+ScopeActivity
 SyncApiAuthError
 SyncClientAuth
 SyncConnectionState
@@ -33,6 +40,7 @@ SyncEnginePushOptions
 SyncEngineStatus
 SyncHttpClient
 SyncHttpFetch
+SyncState
 UnackedWriteRejection
 useMutationClient
 useQuery

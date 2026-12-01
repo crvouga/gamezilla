@@ -18,6 +18,7 @@ const mergeDeps = {
 // regression: subscription-reset-loses-first-sync-waiter
 test('reset preserves a pending first-sync waiter', async () => {
   const runtime = new SubscriptionRuntime({
+    actorId: () => 'actor',
     db: emptyDb,
     postQueries: async (batch) =>
       batch.map(() => ({ status: 'not_modified' as const })),
@@ -55,6 +56,7 @@ describe('SubscriptionRuntime.wakeAllAndDrain', () => {
     let requests = 0;
     let confirmed = 0;
     const runtime = new SubscriptionRuntime({
+      actorId: () => 'actor',
       db: emptyDb,
       postQueries: async (batch) => {
         requests += 1;
@@ -99,6 +101,7 @@ describe('SubscriptionRuntime.wakeAllAndDrain', () => {
       starved = () => resolve('starved');
     });
     const runtime = new SubscriptionRuntime({
+      actorId: () => 'actor',
       db: emptyDb,
       postQueries: async (requests) => {
         sweeps += 1;

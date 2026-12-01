@@ -85,7 +85,8 @@ test('an empty deployed catalog serves puzzles at the seed rating and wakes devi
         }
       );
       expect(response.status).toBe('ok');
-      if (response.status !== 'ok') throw new Error('pool query failed');
+      if (response.status !== 'ok' || !('tables' in response))
+        throw new Error('pool query failed');
       expect(response.tables['chess_puzzles']!.length).toBeGreaterThan(0);
     }
     expect(catalog.pushes).toEqual([

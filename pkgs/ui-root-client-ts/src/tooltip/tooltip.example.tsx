@@ -35,7 +35,7 @@ export default function TooltipExample(): JSX.Element {
               tooltipPlacement={placement}
               onClick={() => undefined}
             >
-              <SettingsIcon size={24} />
+              <SettingsIcon size="lg" />
             </IconButton>
           )}
         </For>
@@ -45,11 +45,11 @@ export default function TooltipExample(): JSX.Element {
           tooltipFloating
           onClick={() => undefined}
         >
-          <UserIcon size={24} />
+          <UserIcon size="lg" />
         </IconButton>
         <Tooltip label="A longer label wraps onto a second line before it clamps.">
           <IconButton label="Alerts" tooltip="none" onClick={() => undefined}>
-            <BellIcon size={24} />
+            <BellIcon size="lg" />
           </IconButton>
         </Tooltip>
       </div>

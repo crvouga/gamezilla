@@ -14,7 +14,7 @@ import { Match, Show, Switch } from 'solid-js';
 import type { SpacePersonStatus } from '../space-types';
 import styles from './space-people-row.module.css';
 
-const GLYPH = 12;
+const GLYPH = 'xs';
 
 function statusTone(status: SpacePersonStatus): string {
   if (status === 'choosing' || status === 'settingUp') return 'busy';
@@ -27,29 +27,25 @@ function StatusGlyph(props: { status: SpacePersonStatus }): JSX.Element {
   return (
     <Switch>
       <Match when={props.status === 'choosing'}>
-        <LayoutGridIcon size={GLYPH} color="currentColor" strokeWidth={2.5} />
+        <LayoutGridIcon size={GLYPH} tone="inherit" bold />
       </Match>
       <Match when={props.status === 'watching'}>
-        <EyeIcon size={GLYPH} color="currentColor" strokeWidth={2.5} />
+        <EyeIcon size={GLYPH} tone="inherit" bold />
       </Match>
       <Match when={props.status === 'settingUp'}>
-        <SlidersHorizontalIcon
-          size={GLYPH}
-          color="currentColor"
-          strokeWidth={2.5}
-        />
+        <SlidersHorizontalIcon size={GLYPH} tone="inherit" bold />
       </Match>
       <Match when={props.status === 'notReady'}>
-        <EllipsisIcon size={GLYPH} color="currentColor" strokeWidth={3} />
+        <EllipsisIcon size={GLYPH} tone="inherit" bold />
       </Match>
       <Match when={props.status === 'ready'}>
-        <CheckIcon size={GLYPH} color="currentColor" strokeWidth={3} />
+        <CheckIcon size={GLYPH} tone="inherit" bold />
       </Match>
       <Match when={props.status === 'turn'}>
-        <PlayIcon size={GLYPH} color="currentColor" strokeWidth={2.5} />
+        <PlayIcon size={GLYPH} tone="inherit" bold />
       </Match>
       <Match when={props.status === 'away'}>
-        <MoonIcon size={GLYPH} color="currentColor" strokeWidth={2.5} />
+        <MoonIcon size={GLYPH} tone="inherit" bold />
       </Match>
     </Switch>
   );
@@ -69,7 +65,7 @@ export function SpacePersonBadges(props: {
     <>
       <Show when={props.host}>
         <span class={styles['badge']} data-slot="role" data-badge="host">
-          <CrownIcon size={GLYPH} color="currentColor" strokeWidth={2.5} />
+          <CrownIcon size={GLYPH} tone="inherit" bold />
         </span>
       </Show>
       <Show when={props.status}>
@@ -86,7 +82,7 @@ export function SpacePersonBadges(props: {
       </Show>
       <Show when={props.muted}>
         <span class={styles['badge']} data-slot="mute" data-badge="muted">
-          <MicOffIcon size={GLYPH} color="currentColor" strokeWidth={2.5} />
+          <MicOffIcon size={GLYPH} tone="inherit" bold />
         </span>
       </Show>
     </>

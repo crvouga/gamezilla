@@ -2,15 +2,6 @@
   background-image: var(--ui-finish-piece);
   box-shadow: var(--ui-elev-card);
 }
-[data-board-theme="quoridor"][data-fill] [data-tone="occupied"] > span {
-  text-shadow:
-    calc(-1 * var(--ui-space-hairline)) calc(-1 * var(--ui-space-hairline))
-    var(--ui-color-game-quoridor-surface),
-    var(--ui-space-hairline) var(--ui-space-hairline)
-    var(--ui-color-game-quoridor-ink),
-    0 var(--ui-space-1) var(--ui-color-game-quoridor-muted);
-}
-
 [data-board-theme="quoridor"][data-fill] [data-goal="true"] {
   background-image: repeating-linear-gradient(
     135deg,

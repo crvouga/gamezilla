@@ -3,7 +3,8 @@
 Local-first sync between **client SQLite** and **server Postgres**.
 
 The single design doc for this package: read it before reviewing or
-proposing changes. Repo hard rules: [`AGENTS.md`](../../AGENTS.md).
+proposing changes. For API design start with the
+[API reference](../sync-engine-shared-ts/README.md). Repo hard rules: [`AGENTS.md`](../../AGENTS.md).
 
 ---
 
@@ -23,11 +24,19 @@ mutate() ──► local SQL + sync_engine_mutations row ──► POST /mutatio
                                                               ▼
                                               post-replay SELECT → push
                                                               │
-UI ◄── useQuery(watch) ◄── SQLite ◄── merge(upsert + rebase) ◄─┤
+UI ◄── createQuery(watch) ◄── SQLite ◄── merge(upsert + rebase) ◄─┤
                                          ▲                        │
                                          ├── row images (lossy)   │
                                          └── POST /query refetch ─┘
 ```
+
+A second kind of query carries **computed values** instead of rows:
+statistics, summaries, grouped series and leaderboards. The server computes
+the whole bounded value for one exact scope; the client persists it as one
+**query-result snapshot** and replaces it atomically. Result snapshots never
+touch domain tables, never imply entity deletion and are read-only to
+mutations. The consumer API is the same for both kinds
+([Result snapshots](#result-snapshots)).
 
 **This package is not a CRDT, not OT, not a realtime game bus.** Realtime
 shared play belongs on a separate realtime host. Sync-engine is the
@@ -115,10 +124,19 @@ Deep imports under `src/` are **not** public. `package.json` `exports`:
 | Import | Role |
 |--------|------|
 | `@pkgs/sync-engine/client` | Engine (`createLocalSyncEngine`, `createSyncHttpClient`, `createSyncEnginePool`), status and lifecycle types, `SyncEngine.mutationOutcome` / `listRejections` / `unheardRefusals` / `pendingMutationCount`; `useUnheardRefusals` (show and acknowledge refusals of `instant` writes) |
-| `@pkgs/sync-engine/server` | `createSyncApp` (`POST /query`, `POST /mutations`), `notifyChannels({ pubsub, sql, topics, … })` (allocates pushSeqs, then fire-and-forget publish), `isAuthErrorBody`, `SyncAppAuth`, `pruneMutationArtifacts` |
-| `@pkgs/sync-engine/shared` | `defineQuery` / `defineMutation`, registries, `MutationError`, `LIVE_ROW_SQL`, `softDeleteById`, `defineTopicMap`, protocol v3 types + `MAX_*`, opaque framework migrate, `assertChannelExhaustiveness`, `assertDomainTablesAvoidFrameworkNames` |
+| `@pkgs/sync-engine/server` | `createSyncApp` (`POST /query`, `POST /mutations`; takes `queryRunners` beside `queries`), `implementQuery` (server runner of a result contract), `notifyChannels({ pubsub, sql, topics, … })` (allocates pushSeqs, then fire-and-forget publish), `isAuthErrorBody`, `SyncAppAuth`, `pruneMutationArtifacts` |
+| `@pkgs/sync-engine/shared` | `defineQuery` / `defineMutation`, registries, `MutationError`, `LIVE_ROW_SQL`, `softDeleteById`, `defineTopicMap`, protocol v4 types + `MAX_*`, result helpers (`rankEntries`, `topEntries`, `pageOf`, `appendPage`, `computedAsOf`, `wireCount`, `wireScore`, `wireInstant`), `sessionQuery` / `prewarmSpecs`, opaque framework migrate, `assertChannelExhaustiveness`, `assertDomainTablesAvoidFrameworkNames` |
 | `@pkgs/sync-engine/harness` | `createInMemorySyncEngine`, `SCHEMA_EPOCH`, `createControllableLifecycle`, `withFrameworkMutations` (escape hatch), the example app and `exampleSystem` |
-| `@pkgs/sync-engine/solid` | `SyncEngineProvider`, `createQuery` (`create-query`), `useSyncEngine`, `MutationClientProvider` / `useMutationClient` (hook-only importers may use `./solid/mutation-client`) |
+| `@pkgs/sync-engine/solid` | `SyncEngineProvider`, `createQuery` (`create-query`: `createQuery(sql)` for ad-hoc local reads, `createQuery(definition, params)` for synced queries, returning a discriminated `QueryState`), `useSyncEngine`, `MutationClientProvider` / `useMutationClient` (hook-only importers may use `./solid/mutation-client`) |
+
+The result helpers (`rankEntries`, `topEntries`, `pageOf`, `appendPage`,
+`wire*`, `sessionQuery` / `prewarmSpecs`, the runner types) are modules of the
+narrow package `@pkgs/sync-engine-results-shared-ts`, and the client snapshot
+store, state derivation and observer are modules of
+`@pkgs/sync-engine-snapshots-client-ts`. They were split out of the shared and
+client packages to keep those hubs within the cache-hygiene limits; the five
+entrypoints above are unchanged, and the contract (`defineQuery`) stays in
+`shared`.
 
 Checked-in symbol lists: [`api-reports/`](./api-reports/); the wire shape
 hash is `api-reports/protocol-v2.sha256`. To change a freeze deliberately,
@@ -129,9 +147,9 @@ change the surface, rewrite the report, and review it in the PR.
 | Class | Promise | Examples |
 |-------|---------|----------|
 | **Code API** | Five entrypoints; coordinated monorepo refactors OK | `createLocalSyncEngine`, hooks, `createSyncApp`, `notifyChannels` |
-| **Wire protocol** | Cross-version freeze (`../sync-engine-shared-ts/src/v2.ts`, `SYNC_PROTOCOL_VERSION = 3`); shape changes need a version bump | `QueryResponse`, mutation batch, `PushMessage`, `MAX_*`, `upgrade_required` |
+| **Wire protocol** | Cross-version freeze (`../sync-engine-shared-ts/src/v2.ts`, `SYNC_PROTOCOL_VERSION = 4`); shape changes need a version bump | `QueryResponse`, mutation batch, `PushMessage`, `MAX_*`, `upgrade_required` |
 | **Local domain SQL** | Deliberate local-first contract | Domain tables, `deleted_at`, `LIVE_ROW_SQL`, `useQuery` |
-| **Extension** | Domain plug-in vocabulary | `defineQuery` / `defineMutation`, `defineTopicMap`, `entryChannel`, `MutationEnv`, `constraintErrors`, `pendingUx`, `requiresOnline` |
+| **Extension** | Domain plug-in vocabulary | `defineQuery` (entity, readable entity, result) / `implementQuery` / `defineMutation`, `defineTopicMap`, `entryChannel`, `MutationEnv`, `constraintErrors`, `pendingUx`, `requiresOnline` |
 | **Runtime wiring** | Injected ports | `postQueries` / `postMutations`, pubsub, auth, SQL, lifecycle, `sessionQueries`, `rowImageFanout` |
 | **Internal** | Free to change; must not leak | Framework tables, merge/upload, seq alloc, hash algorithms (the wire promises opaque equality only), epoch |
 
@@ -215,7 +233,9 @@ SQLite DB, resets status. Expired tokens refresh; they must not wipe.
 ### Queries (`defineQuery`)
 
 A query is a **named, parameterized, authorized snapshot** of one or more
-domain tables.
+domain tables (an *entity* query) or of one computed value (a *result* query,
+see [Result snapshots](#result-snapshots)). The rest of this section describes
+entity queries.
 
 ```ts
 defineQuery({
@@ -271,7 +291,7 @@ Rules:
   classifies SQL, injects `RETURNING *`, feeds `defineTopicMap` (+ optional
   `fallbackTopics` when a table is touched without row images). Caps:
   `MAX_FANOUT_ROWS=64`, `MAX_FANOUT_BYTES=32KiB`.
-- Protocol is hard-cut (`SYNC_PROTOCOL_VERSION = 3`); old clients get
+- Protocol is hard-cut (`SYNC_PROTOCOL_VERSION = 4`); old clients get
   `upgrade_required` (no DB wipe). Pending `sync_engine_mutations` preserve-and-drain
   across the cut (stable wire names).
 - Server replay is idempotent via `sync_engine_mutations_applied` (keyed by mutation id).
@@ -355,6 +375,7 @@ When off, pushes are wake+refetch only (still correct). When on, contiguous
 |-------|----------|---------|
 | `sync_engine_mutations` | yes | Pending upload queue only: `id, name, args, client_id, seq, created_at` |
 | `sync_engine_scope_meta` | cache | Per-scope `last_checkpoint`, `last_hash`, `last_active_at` |
+| `sync_engine_query_snapshots` | cache | One row per scope that completed: `kind` (`entities` / `result`), `state` (`present` / `denied`), the result payload as canonical JSON, its `hash`, `checkpoint`, `sources`, `period`, `bytes`, `retention`, `validated_at`, `source_as_of`, `last_read_at`. Entity rows carry no payload and only answer "was this scope ever downloaded". Survives unsubscribe; removed by denial, eviction or a cache clear |
 | `sync_engine_push_applied` | cache | Per-topic `last_push_seq` push sequence (fanout gap detection) |
 | `sync_engine_write_rejections` | cache | Permanent failures (local or synced) |
 
@@ -396,20 +417,27 @@ row sync of a `sync_engine_mutations` table.
 ### `POST /query` (package) / `POST /api/query` (product client)
 
 ```ts
-{ queries: Array<{ name, params, lastHash?, checkpoint? }> }  // max 64
+{ queries: Array<{ name, params, lastHash?, checkpoint?, version?, period? }> }  // max 64
 → { responses: QueryResponse[] }
 ```
 
-`QueryResponse` (exactly three shapes):
+`QueryResponse`:
 
 ```ts
-| { status: 'ok'; checkpoint; hash; tables: Record<string, QueryRow[]> }
+| { status: 'ok'; checkpoint; hash; tables: Record<string, QueryRow[]> }               // entity snapshot
+| { status: 'ok'; checkpoint; hash; result: { value; sources; sourceAsOf; period } }   // result snapshot
+| { status: 'unsupported'; supportedVersion }                                           // result contract version skew
+| { status: 'retry_later'; code; retryAfterMs }
 | { status: 'not_modified' }
 | { status: 'denied' }
 ```
 
 - Unknown name / bad params / authorize fail → `denied`
-- Same content hash as `lastHash` → `not_modified` (no merge, no rebase)
+- Same content hash as `lastHash` → `not_modified` (no merge, no rebase). For a result
+  scope the client sends `lastHash` only while its stored payload still hashes to it
+- A result request whose `version` differs from the served contract → `unsupported`
+- A result request whose `period` differs from the server's current period → `retry_later`
+  (`period_mismatch`, 1000 ms) when the client sent `supportsRetryableErrors`
 - Auth failure → HTTP 401 `{ error: 'auth', reason: 'expired' | 'revoked' }`
 - Bad body → HTTP 400 `{ status: 'denied' }`
 
@@ -539,6 +567,333 @@ don’t invent a second delete model without review.
 
 ---
 
+## Result snapshots
+
+Statistics, aggregates, leaderboards and other derived data are first-class
+synced data. They use the **same** query registry, `POST /query` batching,
+authorization, subscription lifecycle, SQLite persistence, reactive
+notifications, push wakes and reconcile backstops as entity queries. Only the
+payload and its storage differ.
+
+### Entity versus result snapshots
+
+| | Entity snapshot (`defineQuery` with `run`) | Result snapshot (`defineQuery` with `result`) |
+|---|---|---|
+| Wire payload | `tables`: rows incl. tombstones | `result`: one JSON value + `sources`, `sourceAsOf`, `period` |
+| Local storage | Upserted into domain tables, rebased under pending mutations | One `sync_engine_query_snapshots` row, replaced atomically |
+| Deletion | Explicit `deleted_at` tombstones; never inferred from absence | A player leaving the top 50 is simply absent from the next value; no entity is touched |
+| SQL rules on the server | Select `deleted_at`, never filter on it, no inline `LIMIT`; the engine appends `LIMIT limit+1` | Reads only; may filter live rows, aggregate, and use `LIMIT` for the final result; source rows are never clipped before aggregation or ranking |
+| Bound | Hard row `limit` | `maxBytes` (default 64 KiB, hard ceiling `MAX_RESULT_BYTES` = 256 KiB) on the final value |
+| Dependencies | `hydrates` = keys of what `run` returns | `sources` = tables the SQL read (inferred) ∪ declared; derived from the query, not from the result rows |
+| Mutations | Write through `defineMutation` | None. Results are computed by the server; a client cannot write one |
+| Authority | Server rows; local rows can be optimistic | Server computation only. Local pending writes are reported beside the value, never folded into it |
+| Wake | Held-row topics ∪ `entryChannel` | `entryChannel(params)` (default entry channel when omitted), independent of the result rows, so an empty result still wakes |
+
+### Public API
+
+The contract is shared and isomorphic; the runner is server-only and reaches
+clients only through a lazy server module, so no SQL execution or database
+client lands in a client bundle.
+
+```ts
+import { defineQuery } from '@pkgs/sync-engine/shared';
+import { implementQuery } from '@pkgs/sync-engine/server';
+import { createQuery } from '@pkgs/sync-engine/solid';
+```
+
+Definitions (the compile-checked originals are
+[`result-queries.ts`](../sync-engine-harness-ts/src/result-queries.ts) and
+[`result-runners.ts`](../sync-engine-harness-ts/src/result-runners.ts)):
+
+```ts
+export const notesTotal = defineQuery({
+  name: 'notesTotal',
+  result: z.number().int().min(0),
+  retention: 'essential',
+  entryChannel: () => [NOTES_ALL_TOPIC],
+});
+
+export const folderSummary = defineQuery({
+  name: 'folderSummary',
+  params: z.object({ folderId: z.string().min(1) }),
+  result: z.object({ title: z.string().nullable(), records: count, characters: count }),
+  entryChannel: () => [NOTES_ALL_TOPIC],
+});
+
+export const notesByDay = defineQuery({
+  name: 'notesByDay',
+  result: z.object({ buckets: z.array(z.object({ day: z.string(), records: count })) }),
+});
+
+export const authorLeaderboard = defineQuery({
+  name: 'authorLeaderboard',
+  params: z.object({ top: z.number().int().min(1).max(100) }),
+  result: z.object({ entries: z.array(entry), total: count, me: entry.nullable() }),
+});
+
+export const folderNotes = defineQuery({
+  name: 'folderNotes',
+  params: z.object({ folderId: z.string().min(1) }),
+  read: ({ folderId }) => sql<Note>`SELECT id, title, body FROM records
+    WHERE folder_id = ${folderId} AND deleted_at IS NULL ORDER BY id`,
+  async run({ db }, { folderId }) {
+    return { records: await db.query(sql`SELECT id, folder_id, title, body, owner_id, deleted_at
+      FROM records WHERE folder_id = ${folderId}`) };
+  },
+});
+```
+
+`folderNotes` is the normal **entity** case: `read` makes it observable with
+`createQuery(definition, params)` and gives its rows a type. The four result
+definitions need no `run`; their server half is a runner:
+
+```ts
+const authorLeaderboardRunner = implementQuery(authorLeaderboard, {
+  async run({ db, env }, { top }) {
+    const rows = await db.query(sql`SELECT owner_id AS id, COUNT(*) AS score
+      FROM records WHERE deleted_at IS NULL GROUP BY owner_id`);
+    const ranked = rankEntries(rows.map((r) => ({ id: String(r['id']), score: wireCount(r['score']) })));
+    return {
+      entries: ranked.slice(0, top),
+      total: ranked.length,
+      me: ranked.find((entry) => entry.id === env.actorId) ?? null,
+    };
+  },
+});
+```
+
+`createSyncApp({ queries, queryRunners: resultRunnerRegistry([...]) })` fails at
+startup when a result contract has no runner, a runner has no contract, or a
+runner implements a different contract object with the same name.
+
+Consumers use one pattern for every query:
+
+```tsx
+const total = createQuery(notesTotal, () => ({}));
+const summary = createQuery(folderSummary, () => ({ folderId: folderId() }));
+const board = createQuery(authorLeaderboard, () => ({ top: 50 }));
+const records = createQuery(folderNotes, () => ({ folderId: folderId() }));
+```
+
+Each returns `Accessor<QueryState<Value>>`. `Value` is inferred from the
+result schema, or is `readonly Row[]` for a readable entity query. Parameters
+are validated against the definition's schema; a wrong type does not compile
+and a bad value throws `InvalidQueryParams`.
+
+Components never build cache keys, subscribe, invalidate or touch framework
+storage. A reactive parameter change closes the old scope and opens the new one;
+consumers of the same `(definition, parameters)` share one subscription, one
+sweep and one local watch.
+
+### The state contract
+
+```ts
+type QueryState<R> =
+  | { availability: 'reading' }                                    // local storage has not answered yet (never the network)
+  | { availability: 'not_downloaded'; sync: SyncState }            // this scope has never completed here, or was evicted
+  | { availability: 'denied' }                                     // the server denied it; the cached value is gone
+  | { availability: 'available'; value: R; freshness: Freshness; sync: SyncState; pendingWrites: number };
+```
+
+| Concern | Field | Meaning |
+|---|---|---|
+| Availability | `availability` | `available` includes a legitimate `0`, `null` or empty collection: a confirmed empty result is persisted. `not_downloaded` is never rendered as zero or empty |
+| Result | `value` | The typed value of exactly this scope (parameters, version, period, identity) |
+| Freshness | `freshness.validatedAtMs` / `ageMs` / `status` | When the server last confirmed this exact snapshot (`ok` or `not_modified`); `stale` once older than `staleAfterMs` |
+| Freshness | `freshness.sourceAsOfMs` | How current the inputs were. `null`: computed from live source tables at validation time. Set when a runner returns `computedAsOf(value, asOfMs)` because its inputs lag (an asynchronously computed aggregate fetched now is not thereby current) |
+| Synchronization | `sync` | `synced`, `refreshing`, `offline`, `retrying { retryAfterMs }`, or `failed { reason: 'incompatible' \| 'invalid' \| 'error' }` |
+| Pending local activity | `pendingWrites` | Count of unsent writes in the durable queue, reported **beside** the authoritative value. It is not filtered by `sources`, and nothing is folded into the value |
+
+A background refresh, a disconnect, a retry or a staleness flip never turns
+`available` into `reading` or `not_downloaded`: `sync` changes, `value` stays.
+Staleness is a reason to revalidate, not to discard.
+
+### Availability, offline retention and authorization
+
+- **Cached visits and offline restarts.** The snapshot row is read from SQLite
+  as soon as local storage is ready. The first state is `reading` only until
+  that local read answers; network synchronization never gates paint.
+- **Never downloaded or evicted.** `not_downloaded`. The engine downloads it
+  through the normal sweep; the UI shows a stable, truthful "downloading"
+  state.
+- **Retention.** A definition declares `retention: 'essential' | 'opportunistic'`
+  (default `opportunistic`). Unsubscribing never discards a snapshot. After each
+  accepted snapshot the engine evicts down to `MAX_RETAINED_RESULT_SCOPES` (128)
+  and `MAX_RETAINED_RESULT_BYTES` (4 MiB): least recently read opportunistic
+  scopes first, then essential ones only if still over a bound, never a scope
+  the runtime currently holds. Page scopes count like any other. Eviction
+  touches only `sync_engine_query_snapshots`; it never reaches
+  `sync_engine_mutations`, `sync_engine_write_rejections` or domain rows.
+- **Prewarming.** `prewarm(identity)` on a definition yields the parameters of a
+  scope the host holds for the engine's lifetime (`prewarmSpecs(registry, identity)`),
+  exactly like `sessionQueries`; `sessionQuery(def, params)` builds one by
+  hand. A definition with a `period` cannot be held for the session.
+- **Denial versus unsubscribe.** Unsubscribe keeps the value (retention).
+  `denied` replaces the row with a denial marker, removes the payload and
+  detaches the scope; delayed responses are dropped by the generation guard
+  and the stored checkpoint, so they cannot restore it. A later `ok`
+  (permission regained) replaces the marker.
+- **Permission changes while disconnected.** The engine can only learn a denial
+  by asking. While a device is offline it keeps showing the last value it was
+  allowed to have; the first revalidation after reconnect (push, foreground,
+  reconcile tick) applies the denial. Revocation of the whole session wipes the
+  identity database as before.
+- **Identity isolation.** Each identity has its own SQLite database, and the
+  authenticated actor id is part of every result scope identity
+  (`resultScopeQualifier({ version, period, actorId })`). A response that
+  arrives after an account switch lands in a stopped engine or another
+  database; it can never be read under another identity.
+
+### Dependencies and live updates
+
+A result can change because of rows that are not in it: a player outside the
+top 50 enters it, an empty board gets its first entry, a count changes with no
+hydrated row. So wakes are keyed on **source tables**, not on result rows.
+
+- **Derived.** The server records every statement the runner issues and takes
+  the tables from the SQL AST, including joins, subqueries in `WHERE`,
+  `SELECT` and `FROM`, `EXISTS`, `UNION`, and the sources of common table
+  expressions (CTE names are excluded). The set is sent on every `ok` as
+  `result.sources`, also when the result is empty, and stored beside the value.
+- **Declared.** A definition may add `sources: [...]` for inputs the AST cannot
+  see. A statement the parser cannot analyse needs declared sources or the
+  engine asserts. Statements that write are refused: results only read.
+- **Wake topics.** `entryChannel(params, ctx)` (or the host default) decides
+  which topics the scope subscribes to, filtered by `canSubscribe`. The result
+  rows play no part, so an empty result is still woken.
+- **Push filtering.** A push carries the written tables; scopes whose stored
+  `sources` overlap are woken. Unknown sources wake on any push.
+- **Row-image fast path.** When row images are applied without a refetch, the
+  result scopes that depend on the written tables are still woken. Optimistic
+  (client-local, pre-replay) pushes do not wake result scopes, because the
+  server cannot reflect them yet.
+- **Fences.** A push raises `sync_engine_scope_meta.last_checkpoint` of its
+  scopes; a result is also compared with the checkpoint stored in its own
+  snapshot row, so an older in-flight response is dropped.
+- **Server-originated writes.** Completed matches, corrections, soft deletion
+  and permission changes reach clients through the same write and
+  `notifyChannels({ topics, tables })` integration as entity writes. Pubsub
+  only triggers reconciliation: a lost, duplicated or reordered push never
+  prevents convergence, because the full snapshot is the correctness path and
+  the reconcile tick, foreground and reconnect wake every scope.
+- **Time alone.** A definition may declare `period(nowMs) => { key, endsAtMs }`
+  (UTC day, ISO week, season). The period key is part of the scope identity, so
+  a cached previous-season board is a different scope and is never shown under
+  the new heading; at `endsAtMs` the engine re-keys the scope on the injected
+  clock and downloads the new one (`not_downloaded` until it lands). The
+  request carries the client's key; a server in another period answers
+  `retry_later` (`period_mismatch`). A rolling window uses `staleAfterMs`
+  instead: when it elapses the scope is woken for revalidation, and the
+  reconcile tick is the final backstop. Both use the injected `Clock` /
+  `Timers`.
+
+### Wire protocol, compatibility and schema upgrades
+
+- **Version.** `SYNC_PROTOCOL_VERSION = 4`. The server gate is an equality
+  check, so a version-3 client gets HTTP 401 `upgrade_required`; its local
+  database and its pending mutations are kept and drain after the update.
+- **Shapes.** `QueryRequestItem` gained `version` and `period`;
+  `QueryResponse` gained the result form of `ok` and `unsupported`
+  ([wire protocol](#wire-protocol)). `hash` covers the value, the sorted
+  sources, `sourceAsOf` and `period`.
+- **Result schema evolution.** A contract has a `version` (default 1) that is
+  part of the scope identity. An additive change that older readers' schema
+  still accepts keeps the version. A breaking change bumps `version` (or ships
+  a new `name`, as for entity queries). A client on another version is
+  answered `unsupported` and reports `sync: failed { reason: 'incompatible' }`
+  while its stored snapshot of its own version stays readable; there is no dual
+  handler. A payload that fails the result schema or its byte bound on the
+  client is not stored (`failed { reason: 'invalid' }`); on the server it is a
+  fault (`ResultQueryContractViolation`, HTTP 500) and is never sent.
+- **Local schema.** `sync_engine_query_snapshots` is a new cache table. Adding
+  it needs no `SCHEMA_EPOCH` bump: the migrate step creates a missing cache
+  table and, because the cache shape changed, marks every pending
+  `sync_engine_mutations` row `cache_replay_required` and replays it over the
+  rebuilt cache. Cache cleanup (`clearLocalData({ reason: 'cache' })`) drops
+  and recreates snapshot rows the same way. Pending mutations and the data
+  needed to replay them are in durable tables that are never dropped.
+- **Hash safety.** `not_modified` is usable only when the matching payload still
+  exists locally. A scope's request carries `lastHash` only if the stored value
+  parses and re-hashes to the stored hash; after eviction or corruption the
+  hash is gone with the payload and the next request downloads in full. A
+  `not_modified` that arrives for a payload that has since vanished triggers an
+  unconditional refetch.
+
+### Pagination
+
+A page is its own scope (the cursor and size are parameters). Pages of one
+ranking carry a `snapshot` token (`snapshotTokenOf(items)`) inside an opaque
+cursor (`encodeCursor`). `pageOf({ items, snapshot, cursor, size })` serves the
+page for a current cursor and answers `{ kind: 'restart', snapshot }` when the
+cursor's snapshot is no longer current. `appendPage(feed, page)` appends only
+pages of the same snapshot and returns `null` for a restart or a different
+snapshot, so a feed never mixes rankings: the consumer starts again from the
+first page. The product chooses the total and "my rank" to come in the same
+value as the entries.
+
+### Consistency
+
+- **Server.** All statements of one runner execute in one transaction. On
+  Postgres that transaction starts `SET TRANSACTION ISOLATION LEVEL REPEATABLE
+  READ READ ONLY`, so entries, total and "my rank" come from the same snapshot.
+  Independent queries may represent different committed snapshots; return
+  values that must agree from one runner.
+- **Client.** The value, its hash, checkpoint, sources, period, retention and
+  validation time are one SQLite row written by one transaction together with
+  scope bookkeeping and eviction. A reader sees the complete old or the
+  complete new snapshot. A failure inside the transaction rolls it back and the
+  old snapshot stays.
+- **Ranking.** `rankEntries` orders by score, then id, and uses competition
+  ranking: tied scores share the best rank of the group (`1, 1, 3`).
+
+### Bounds and normalization
+
+| Bound | Value |
+|---|---|
+| Result value | `maxBytes` per definition, default 64 KiB (`DEFAULT_RESULT_BYTES`), at most `MAX_RESULT_BYTES` = 256 KiB |
+| Retained result scopes / bytes | `MAX_RETAINED_RESULT_SCOPES` = 128 / `MAX_RETAINED_RESULT_BYTES` = 4 MiB (injectable `retention` option for tests) |
+| Revalidation | `staleAfterMs`, default 5 minutes (`DEFAULT_RESULT_STALE_AFTER_MS`) |
+| Query batch | `MAX_QUERY_BATCH` = 64 as before |
+
+Counts, scores and timestamps are normalized in the runner: `wireCount` (safe
+non-negative integer from number / bigint / numeric string, as Postgres returns
+`COUNT`), `wireScore`, `wireInstant` (ISO 8601 UTC).
+
+### Evidence
+
+Wire and server behaviour: `tests/result-query*.test.ts`,
+`tests/enforce-query-sql.test.ts`, `tests/result-snapshot-consistency.test.ts`
+(server package). Pure helpers: `source-tables.test.ts`, `result-*.property.test.ts` (results package) and
+`query-state.property.test.ts`, `result-retention.property.test.ts` (snapshots
+package). End to end on the
+deterministic harness (`@pkgs/sync-engine-harness-ts/result-world`):
+`result-snapshots`, `result-latency` and the other `result-*` tests; dialect
+agreement on a Postgres dialect: `result-postgres.contract.test.ts`. That test
+runs on the in-process Mockingbird Postgres engine, not on a networked
+Postgres server.
+
+### Limitations
+
+- A result is recomputed on the server for every revalidation request that
+  cannot short-circuit on a push; a runner's cost is not bounded by the engine,
+  only its output is.
+- Local computation of a statistic from replicated rows is not offered: the
+  engine does not record whether an entity scope is a complete copy of its
+  source (a truncated snapshot is only reported to the server's `onTruncated`
+  hook), so a lifetime total or global rank always comes from a result snapshot.
+- `pendingWrites` counts every unsent write, not only those touching a
+  result's sources.
+- A denial is learned only on revalidation; see authorization above.
+- Result scopes for a `period` definition cannot be prewarmed for the session.
+- Unknown parameter keys are not rejected at compile time (TypeScript does not
+  check excess properties through an accessor's return value); the schema
+  strips or rejects them at runtime.
+- A readable entity query reports availability from its snapshot row; a scope
+  last synchronized before this table existed shows `not_downloaded` until its
+  next revalidation writes the row.
+
+---
+
 ## Consistency & failure model
 
 | Event | Behavior |
@@ -550,7 +905,9 @@ don’t invent a second delete model without review.
 | Upload reject | Delete queue row + `sync_engine_write_rejections`; domain rolls back on later merge |
 | Merge while pending | Server snapshot applied, then pending mutations re-run |
 | Stale snapshot | Checkpoint compare drops it; post-ack gen bump drops in-flight pre-replay sweeps |
-| Denied query | Detach scope meta; domain rows remain |
+| Denied query | Detach scope meta; domain rows remain. A result scope also loses its payload and becomes `denied` |
+| Result refresh while offline | The stored result stays `available` with `sync: offline`; revalidation resumes on reconnect |
+| Crash or storage failure while replacing a result | The transaction rolls back; the previous complete snapshot stays |
 | Auth revoked | Wipe identity DB |
 | Auth expired | Refresh; must not wipe |
 | Push lost / missed notify | Next reconnect / foreground / reconcile tick / membership wakeAll eventually refetches |
@@ -570,13 +927,16 @@ soft-ack + generation fence); see
 
 - Soft-delete-only domain rows + tombstones on the wire
 - Snapshot merge (not delta protocol) as the default truth path
+- Result snapshots are the **only** sanctioned exception to "entity rows only on
+  the query wire": they replace a whole bounded value per exact scope, are
+  server-authoritative and never write domain tables
 - Locked: no peer **mutation** fanout / no `_peer_mutations` (row-image fanout is the latency path)
 - No `_row_scopes` / absence-as-delete
 - No full write-epoch / `acked_epoch` barrier (flicker fix: sync
   `bumpGenerations` on upload ack; ack still deletes the queue row)
 - Five public package entrypoints
 - Mutations-only domain writes; tiny REST exception list
-- Hard query `limit` required
+- Hard query `limit` required for entity queries; result queries are bounded by `maxBytes`
 - pkgs tier cannot import libs/apps
 
 ### Open (reasonable improvement territory)
@@ -599,7 +959,8 @@ soft-ack + generation fence); see
 
 ## Known limitations (improvement candidates)
 
-Ordered by leverage for **simplicity + reliability** (not raw speed):
+Ordered by leverage for **simplicity + reliability** (not raw speed). Result-snapshot
+limits are listed with [Result snapshots](#result-snapshots).
 
 1. **SQLite growth** — soft-delete + no unsubscribe wipe ⇒ catalogs and
    tombstones accumulate. Need age/size caps or explicit “clear cache” for
@@ -717,7 +1078,8 @@ tests/
 |------------|-----|
 | `useSyncEngine()` | Reactive status + `paintReady` (from paint context) + methods |
 | `useSyncEngineInstance()` | Stable engine (effects/providers) |
-| `useQuery(sql)` | Live SQLite watch |
+| `createQuery(sql)` | Live SQLite watch of an ad-hoc local read: `{ rows, isLoading }` |
+| `createQuery(definition, params)` | Synced query (entity with `read`, or result): `Accessor<QueryState<Value>>`; see [Result snapshots](#result-snapshots) |
 | `useMutationClient()` | `mutate(def, args)` |
 | `SyncEnginePaintGateContext` | Product sets identity-match gate |
 | `createSyncEnginePool` | Multi-identity engine pool (account switch) |
@@ -786,8 +1148,9 @@ Live traffic is unreliable by design: assert convergence, not push order.
 5. No `_row_scopes` / multi-scope absence GC.
 6. No full write-epoch / `acked_epoch` barrier — ack deletes queue row;
    flicker is prevented by sync generation fence on ack.
-7. No delta / resync / gone **query** wire shapes (`POST /query` stays
-   `ok` / `not_modified` / `denied`).
+7. No delta / resync / gone **query** wire shapes. `POST /query` answers `ok`
+   (entity or result snapshot), `not_modified`, `denied`, `retry_later` or
+   `unsupported`; a result snapshot is always complete for its scope.
 8. No sub REST for sync-scoped data (tiny exception list in `AGENTS.md`).
 9. No deep public imports — five entrypoints only.
 10. No pkgs → libs/apps imports.

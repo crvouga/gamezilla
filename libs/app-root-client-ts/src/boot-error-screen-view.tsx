@@ -103,7 +103,7 @@ export function LocalDatabaseBootErrorScreenView(
               title={t`Report a bug`}
               intent="neutral"
               variant="ghost"
-              startIcon={<BugIcon size={16} />}
+              startIcon={<BugIcon size="sm" />}
               onClick={() => props.onReportBug()}
             />
           </StackHorizontal>

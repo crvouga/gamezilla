@@ -11,6 +11,7 @@ import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import { PubSubNotSupportedError } from '@pkgs/pubsub-root-shared-ts/pubsub-not-supported-error';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { createSyncApp as createSyncEngineApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
 import type { MutationAuthorize } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import {
@@ -46,6 +47,7 @@ export async function createSyncApp(deps: {
   readonly app: ComposedSubs;
   readonly outboxConsumers: OutboxConsumerRegistry;
   readonly authorizeServerMutation?: MutationAuthorize;
+  readonly queryRunners?: ResultRunnerRegistry;
   readonly rooms?: RoomServicePort;
   readonly now: () => number;
   readonly createId: () => string;
@@ -62,6 +64,9 @@ export async function createSyncApp(deps: {
     resolveAuth: resolveSessionReplayAuth,
     getSql: openRequestSqlClient,
     queries: deps.app.queries,
+    ...(deps.queryRunners === undefined
+      ? {}
+      : { queryRunners: deps.queryRunners }),
     mutations,
     wrapMutationTx: scopeMutationOutbox,
     authorizeMutation: async (ctx) => {

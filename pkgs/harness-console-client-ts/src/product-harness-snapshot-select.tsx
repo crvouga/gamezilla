@@ -91,7 +91,7 @@ function SnapshotOptionRow(props: {
         </Pressable>
       </Show>
       <Show when={props.selected && !props.outdated}>
-        <CheckIcon size={16} color="tint" />
+        <CheckIcon size="sm" tone="tint" />
       </Show>
     </StackHorizontal>
   );

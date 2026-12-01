@@ -47,7 +47,7 @@ export function FrameCommandsPlace(props: Props): JSX.Element {
             <FrameChoiceRow
               choices={choices}
               id="game-session-offer"
-              leading={<CheckCheckIcon size={20} />}
+              leading={<CheckCheckIcon size="md" />}
               title={<Trans>Offer draw</Trans>}
               caption={
                 <Show when={props.play.offerAgainLater}>
@@ -63,7 +63,7 @@ export function FrameCommandsPlace(props: Props): JSX.Element {
           <MenuSection>
             <Show when={recordPlayed(props.record)}>
               <MenuRow
-                leading={<ListIcon size={20} />}
+                leading={<ListIcon size="md" />}
                 title={<Trans>Review moves</Trans>}
                 onClick={() => props.onOpen({ screen: 'moves' })}
                 dataSet={{ testid: 'game-session-review-moves' }}
@@ -83,7 +83,7 @@ export function FrameCommandsPlace(props: Props): JSX.Element {
           <MenuSection>
             <Show when={props.play.canResign}>
               <MenuRow
-                leading={<CircleStopIcon size={20} color="destructive" />}
+                leading={<CircleStopIcon size="md" tone="destructive" />}
                 title={<Trans>Resign</Trans>}
                 tone="destructive"
                 hideChevron
@@ -93,7 +93,7 @@ export function FrameCommandsPlace(props: Props): JSX.Element {
             </Show>
             <Show when={props.play.canCancel}>
               <MenuRow
-                leading={<XIcon size={20} color="destructive" />}
+                leading={<XIcon size="md" tone="destructive" />}
                 title={<Trans>Cancel game</Trans>}
                 tone="destructive"
                 hideChevron

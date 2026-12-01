@@ -34,7 +34,7 @@ function OpponentExample(): JSX.Element {
   const [strength, setStrength] = createSignal('medium');
   return (
     <GameOpponentCard
-      avatar={<Avatar kind="bot" size={64} />}
+      avatar={<Avatar kind="bot" size="lg" />}
       name={`Bot (${strength()})`}
       caption="Plays second"
       line={LINES[strength()]}

@@ -15,7 +15,7 @@ export type AccountDeviceMenuRowProps = {
   readonly onOpenDevice: (deviceId: string) => void;
 };
 
-const ROW_ICON_SIZE = 20;
+const ROW_ICON_SIZE = 'md';
 
 export function AccountDeviceMenuRow(
   props: AccountDeviceMenuRowProps
@@ -33,7 +33,7 @@ export function AccountDeviceMenuRow(
       trailing={
         <StackHorizontal align="center" gap="sm">
           <AccountDeviceCurrentBadge current={props.device.current} />
-          <ChevronRightIcon size={ROW_ICON_SIZE} color="icon" />
+          <ChevronRightIcon size={ROW_ICON_SIZE} />
         </StackHorizontal>
       }
       onClick={() => props.onOpenDevice(props.device.id)}

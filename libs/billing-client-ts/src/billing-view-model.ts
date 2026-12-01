@@ -57,6 +57,7 @@ export type BillingView = {
   readonly unlockLabel: string | null;
   readonly manage: boolean;
   readonly checkAgain: boolean;
+  readonly askProvider: boolean;
   readonly notice: BillingNotice | null;
   readonly showPricing: boolean;
   readonly creditCents: number;
@@ -127,6 +128,21 @@ function checkoutReturnOf(
   return input.nowMs < returnedAt + CHECKOUT_CONFIRMING_MS
     ? 'confirming'
     : 'unconfirmed';
+}
+
+const UNCONFIRMED_STATES: ReadonlySet<MembershipState> =
+  new Set<MembershipState>(['none', 'incomplete', 'ended']);
+
+function asksProvider(
+  input: BillingViewInput,
+  state: MembershipState
+): boolean {
+  return (
+    input.canView &&
+    input.canManage &&
+    input.online &&
+    UNCONFIRMED_STATES.has(state)
+  );
 }
 
 function primaryOf(
@@ -207,6 +223,7 @@ export function buildBillingView(input: BillingViewInput): BillingView {
     unlockLabel: primary === 'unlock' ? input.subscribeUnlockLabel : null,
     manage: !loading && input.canView && input.canManage && input.hasCustomer,
     checkAgain: checkout === 'unconfirmed',
+    askProvider: asksProvider(input, state),
     notice: noticeOf(input, state, primary, checkout),
     showPricing: input.canView,
     creditCents: creditCentsOf(row),

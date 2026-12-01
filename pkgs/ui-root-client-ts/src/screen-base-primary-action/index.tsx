@@ -2,6 +2,7 @@ import { dynamic, type JSX } from '@solidjs/web';
 import { type Accessor, Show } from 'solid-js';
 import { Button } from '../button/index';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { FloatingActionButton } from '../floating-action-button/index';
 import { PlusIcon } from '../icons';
 import type { ScreenBasePrimaryAction } from '../screen-base-types';
@@ -90,7 +91,7 @@ export function ScreenBasePrimaryButton(props: {
       {...props.render.buttonProps}
       startIcon={
         <Show when={props.render.icon()}>
-          <Icon size={18} />
+          <Icon size={iconPixels(18)} />
         </Show>
       }
       dataSet={{

@@ -5,6 +5,7 @@ import {
   windowFlatTabKeyCommand,
   windowTabKeyCommand,
 } from '@pkgs/ui-devtools-shared-ts/window-layout-keyboard';
+import { iconPixels } from '@pkgs/ui-root-client-ts/create-icon';
 import { XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { componentId, dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -143,7 +144,7 @@ export function WindowManagerTab(props: WindowManagerTabProps): JSX.Element {
       >
         <Show when={props.panel.icon}>
           <Icon
-            size={14}
+            size={iconPixels(14)}
             color={props.active ? 'tabIconSelected' : 'tabIconDefault'}
           />
         </Show>
@@ -169,7 +170,7 @@ export function WindowManagerTab(props: WindowManagerTabProps): JSX.Element {
           tabindex={-1}
           onClick={() => api.dispatch({ type: 'close', panel: props.panel.id })}
         >
-          <XIcon size={12} color="textSecondary" />
+          <XIcon size="xs" tone="secondary" />
         </SdkButton>
       </Show>
     </div>

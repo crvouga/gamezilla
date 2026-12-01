@@ -42,6 +42,11 @@ export const FEEDBACK_MOTION = {
 
 export function materialVariables() {
   const v = colorVar;
+  const weighted = (name: ColorTokenName, light: keyof typeof LIGHTING) =>
+    `color-mix(in srgb, ${v(name)} calc(var(${light}) * 100%), transparent)`;
+  const lit = (name: ColorTokenName) => weighted(name, '--ui-lighting-crown');
+  const shaded = (name: ColorTokenName) =>
+    weighted(name, '--ui-lighting-shade');
   const vertical = (top: ColorTokenName, bottom: ColorTokenName) =>
     `linear-gradient(180deg, ${v(top)}, ${v(bottom)})`;
   const finishes = {
@@ -52,9 +57,9 @@ export function materialVariables() {
     'action-amber': vertical('amberTop', 'amberBottom'),
     'action-danger': vertical('coralTop', 'coral'),
     'action-success': vertical('mintTop', 'mint'),
-    piece: `radial-gradient(circle at 30% 24%, ${v('highlight')}, transparent 22%), radial-gradient(circle at 36% 30%, ${v('sheen')}, transparent 64%), radial-gradient(circle at 50% 120%, ${v('shadowInner')}, transparent 62%)`,
-    slot: `linear-gradient(180deg, ${v('shadowInner')}, transparent 55%)`,
-    gloss: `linear-gradient(180deg, ${v('highlight')}, transparent 55%)`,
+    piece: `radial-gradient(circle at 30% 24%, ${lit('highlight')}, transparent 22%), radial-gradient(circle at 36% 30%, ${lit('sheen')}, transparent 64%), radial-gradient(circle at 50% 120%, ${shaded('shadowInner')}, transparent 62%)`,
+    slot: `linear-gradient(180deg, ${shaded('shadowInner')}, transparent 55%)`,
+    gloss: `linear-gradient(180deg, ${lit('highlight')}, transparent 55%)`,
     avatar: `linear-gradient(160deg, ${v('avatarTop')}, ${v('avatarBottom')})`,
     'pong-court': `radial-gradient(ellipse at 18% 12%, ${v('gamePongSurface')}, transparent 72%)`,
     'hearts-felt': `radial-gradient(ellipse at 28% 18%, ${v('gameHeartsSurface')}, ${v('gameHeartsCanvas')} 85%)`,
@@ -62,9 +67,9 @@ export function materialVariables() {
     'hearts-paper': `linear-gradient(135deg, ${v('boardCardFace')}, ${v('boardLight')})`,
     'quoridor-timber': `repeating-linear-gradient(96deg, transparent 0 8px, color-mix(in srgb, ${v('gameQuoridorInk')} 12%, transparent) 8px 12px), linear-gradient(135deg, ${v('gameQuoridorCanvas')}, ${v('gameQuoridorMuted')} 18%, ${v('gameQuoridorInk')})`,
     'quoridor-sand': `linear-gradient(145deg, ${v('gameQuoridorSurface')}, ${v('gameQuoridorCanvas')})`,
-    'connect-four-rack': `radial-gradient(ellipse at 12% 0%, ${v('sheen')}, transparent 65%), linear-gradient(145deg, ${v('gameConnectFourSurface')}, ${v('gameConnectFourCanvas')})`,
+    'connect-four-rack': `radial-gradient(ellipse at 12% 0%, ${lit('sheen')}, transparent 65%), linear-gradient(145deg, ${v('gameConnectFourSurface')}, ${v('gameConnectFourCanvas')})`,
     'connect-four-hole': `radial-gradient(circle at 60% 85%, ${v('gameConnectFourSurface')}, ${v('gameConnectFourCanvas')} 70%)`,
-    'connect-four-disc': `radial-gradient(ellipse at 30% 15%, ${v('highlight')}, transparent 55%), linear-gradient(145deg, transparent 45%, ${v('shadowInner')})`,
+    'connect-four-disc': `radial-gradient(ellipse at 30% 15%, ${lit('highlight')}, transparent 55%), linear-gradient(145deg, transparent 45%, ${shaded('shadowInner')})`,
     'sokoban-floor': `radial-gradient(circle at 34% 28%, ${v('gameSokobanSurface')}, ${v('gameSokobanFloorDeep')} 78%)`,
     'battleship-water': `linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
     'bar-accent': `linear-gradient(180deg, color-mix(in srgb, ${ACCENT} 16%, transparent), transparent 75%), ${vertical('surfaceOverlay', 'surfaceElevated')}`,
@@ -86,8 +91,20 @@ export function materialVariables() {
 }
 
 export function withDocumentPalette(css: string): string {
-  const materials = materialVariables()
-    .filter(([name]) => css.includes(`var(${name})`))
+  const all = materialVariables();
+  const chosen = new Set<string>();
+  let text = css;
+  for (let grown = true; grown; ) {
+    grown = false;
+    for (const [name, value] of all) {
+      if (chosen.has(name) || !text.includes(`var(${name})`)) continue;
+      chosen.add(name);
+      text += value;
+      grown = true;
+    }
+  }
+  const materials = all
+    .filter(([name]) => chosen.has(name))
     .map(([name, value]) => `${name}:${value}`);
   const needed = new Set(
     COLOR_TOKEN_NAMES.filter((name) =>

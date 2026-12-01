@@ -5,6 +5,7 @@ import { dynamic, type JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { Button } from '../button/index';
 import type { IconComponent } from '../create-icon/index';
+import { iconPixels } from '../create-icon/index';
 import { CircleCheckIcon } from '../icons';
 import type { StateBlockVariant } from '../state-block/index';
 import {
@@ -70,7 +71,7 @@ function SuccessStateCompact(props: SuccessStateProps): JSX.Element {
       role="status"
     >
       <div class="box h-6 shrink-0 justify-center">
-        <Icon size={iconSize.md} color="success" />
+        <Icon size={iconPixels(iconSize.md)} color="success" />
       </div>
       <div class="box flex-1 min-w-0 gap-1">
         <p class="text textBodyBold text-success">{props.title}</p>

@@ -24,7 +24,7 @@ import {
 
 const DEFAULT_SIZE = 28;
 const DEFAULT_SIBLING_COUNT = 1;
-const ICON_SIZE = 14;
+const ICON_SIZE = 'sm';
 const HIT_TARGET = 44;
 
 export type PaginationControlsProps = {
@@ -78,7 +78,7 @@ function NavButton(props: {
       title={props.label}
     >
       <div class="box rounded-full" style={circleStyle(props.size, false)}>
-        <NavIcon size={ICON_SIZE} color="icon" />
+        <NavIcon size={ICON_SIZE} />
       </div>
     </props.step>
   );

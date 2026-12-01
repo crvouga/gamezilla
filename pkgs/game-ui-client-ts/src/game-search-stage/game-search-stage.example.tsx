@@ -50,9 +50,7 @@ export default function GameSearchStageExample(
           }
           elapsed={props.offline ? 'Searched 42 seconds' : '42 seconds'}
           mark={
-            props.offline ? (
-              <WifiOffIcon size={24} color="warning" />
-            ) : undefined
+            props.offline ? <WifiOffIcon size="lg" tone="warning" /> : undefined
           }
           seat={
             <GamePlayerBar

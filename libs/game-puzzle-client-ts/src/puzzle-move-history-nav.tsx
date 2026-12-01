@@ -13,7 +13,7 @@ import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
 
-const NAV_SIZE = 36;
+const NAV_SIZE = 'md';
 
 export type PuzzleMoveNavProps = {
   canGoBack: boolean;

@@ -9,8 +9,7 @@ import { PreviewCard, PreviewCardGrid } from './index';
 function Board(props: { id: string }): JSX.Element {
   return (
     <SquareStackIcon
-      size={64}
-      color="icon"
+      size="2xl"
       data-testid={`example-card-board-${props.id}`}
     />
   );

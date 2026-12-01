@@ -22,7 +22,7 @@ import { avatarStyle } from './avatar-style';
 import { selectedVariantForField } from './option-helpers';
 import { ProfileDiceBearAvatar } from './public-profile-dicebear-avatar';
 
-const HERO_SIZE = 160;
+const HERO_SIZE = '2xl';
 
 export type AvatarEditorStatus = 'loading' | 'ready';
 
@@ -57,12 +57,7 @@ function AvatarPreviewSlot(props: {
   seedFallback: string;
 }): JSX.Element {
   return (
-    <Show
-      when={props.ready}
-      fallback={
-        <Skeleton width={HERO_SIZE} height={HERO_SIZE} shape="circle" />
-      }
-    >
+    <Show when={props.ready} fallback={<Skeleton size="2xl" shape="circle" />}>
       <ProfileDiceBearAvatar
         config={props.config}
         fallbackSeed={props.seedFallback}

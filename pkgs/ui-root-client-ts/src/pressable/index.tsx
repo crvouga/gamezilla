@@ -1,5 +1,4 @@
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
-import type { RadiusToken } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { Show } from 'solid-js';
@@ -8,10 +7,11 @@ import { bindDataSet } from '../data-set-binding';
 import type { ElementTargetProps } from '../element-targets';
 import { bindElementTargets } from '../element-targets';
 import {
+  type CornerShape,
   directionClass,
   flexContainerClass,
   flexItemClass,
-  radiusClass,
+  shapeClass,
   spaced,
 } from '../layout-classes';
 import type { Align, Direction, FlexItemProps, Justify } from '../layout-props';
@@ -70,14 +70,7 @@ export type PressableProps = SpacingProps &
     'aria-haspopup'?: PressablePopup | undefined;
   };
 
-export type PressableShape = 'control' | 'card' | 'chip' | 'round';
-
-const SHAPE_RADIUS: Readonly<Record<PressableShape, RadiusToken>> = {
-  control: 'control',
-  card: 'card',
-  chip: 'sm',
-  round: 'full',
-};
+export type PressableShape = CornerShape;
 
 function pressableClass(region: PressableProps): string {
   const disabled = region.disabled === true;
@@ -88,9 +81,7 @@ function pressableClass(region: PressableProps): string {
     flexContainerClass(region),
     flexItemClass(region),
     spacingClass(region),
-    radiusClass(
-      region.shape === undefined ? undefined : SHAPE_RADIUS[region.shape]
-    ),
+    shapeClass(region.shape),
     disabled
       ? region.readableWhenDisabled === true
         ? 'cursor-default'

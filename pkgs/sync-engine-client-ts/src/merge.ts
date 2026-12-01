@@ -10,7 +10,6 @@ import type {
   SqlTx,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
-
 import type {
   Mutation,
   MutationEnv,
@@ -21,8 +20,21 @@ import {
   raiseScopeCheckpoints,
 } from '@pkgs/sync-engine-shared-ts/push-applied';
 import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
-import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
+import type {
+  QueryRow,
+  ResultSnapshotWire,
+} from '@pkgs/sync-engine-shared-ts/v2';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
+import type { SnapshotKind } from '@pkgs/sync-engine-snapshots-client-ts/query-snapshots';
+import {
+  deniedSnapshotWrite,
+  entitySnapshotWrite,
+  readSnapshotRow,
+  resultSnapshotWrite,
+  upsertSnapshot,
+} from '@pkgs/sync-engine-snapshots-client-ts/query-snapshots';
+import type { RetentionLimits } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
+import { evictRetainedResults } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
 import {
   assertCompleteNewRowImages,
   isValidTableName,
@@ -37,6 +49,7 @@ import type { TableChangeBus } from './table-change-bus';
 
 export type MergeFullInput = {
   readonly scopeHash: string;
+  readonly queryName?: string;
   readonly checkpoint: string;
   readonly hash: string;
   readonly tables: Readonly<Record<string, readonly QueryRow[]>>;
@@ -78,7 +91,7 @@ export async function withMergeSingleFlight<T>(
   return run;
 }
 
-async function isStale(
+export async function isStale(
   tx: SqlClient,
   scopeHash: string,
   checkpoint: string
@@ -94,9 +107,9 @@ async function isStale(
   return compareCheckpoint(checkpoint, prev) <= 0;
 }
 
-async function touchScopeMeta(
+export async function touchScopeMeta(
   tx: SqlClient,
-  input: MergeFullInput,
+  input: Pick<MergeFullInput, 'scopeHash' | 'checkpoint' | 'hash'>,
   now: () => Date
 ): Promise<void> {
   const nowIso = now().toISOString();
@@ -238,6 +251,20 @@ async function runMerge(
       changed.add(table);
     }
     await touchScopeMeta(tx, input, deps.env.now);
+    if (input.queryName !== undefined) {
+      await upsertSnapshot(
+        tx,
+        entitySnapshotWrite({
+          scope: input.scopeHash,
+          queryName: input.queryName,
+          checkpoint: input.checkpoint,
+          hash: input.hash,
+          validatedAt: deps.env.now().toISOString(),
+        }),
+        deps.env.now().toISOString()
+      );
+      changed.add('sync_engine_query_snapshots');
+    }
     await observeSync('rebase', () => rebasePending(tx, deps, changed));
     applied = true;
   });
@@ -331,5 +358,91 @@ export async function detachScope(
         AND deleted_at IS NULL
     `);
     observeSyncNow('notify', () => deps.bus.emit(['sync_engine_scope_meta']));
+  });
+}
+
+type SnapshotDeps = Pick<MergeApplierDeps, 'db' | 'bus' | 'env'>;
+
+export type ResultMergeInput = {
+  readonly scopeHash: string;
+  readonly queryName: string;
+  readonly retention: string;
+  readonly checkpoint: string;
+  readonly hash: string;
+  readonly result: ResultSnapshotWire;
+  readonly isCurrent: () => boolean;
+  readonly pinned: () => ReadonlySet<string>;
+  readonly limits: RetentionLimits;
+};
+
+const SNAPSHOT_TABLES = [
+  'sync_engine_query_snapshots',
+  'sync_engine_scope_meta',
+];
+
+export async function applyResultSnapshot(
+  deps: SnapshotDeps,
+  input: ResultMergeInput
+): Promise<'applied' | 'stale'> {
+  let applied = false;
+  await withMergeSingleFlight(deps.db, async () => {
+    await deps.db.transaction(async (tx) => {
+      if (!input.isCurrent()) return;
+      if (await isStale(tx, input.scopeHash, input.checkpoint)) return;
+      const stored = await readSnapshotRow(tx, input.scopeHash);
+      if (
+        stored?.checkpoint != null &&
+        compareCheckpoint(input.checkpoint, stored.checkpoint) <= 0
+      )
+        return;
+      const nowIso = deps.env.now().toISOString();
+      const write = resultSnapshotWrite({
+        scope: input.scopeHash,
+        queryName: input.queryName,
+        retention: input.retention,
+        checkpoint: input.checkpoint,
+        hash: input.hash,
+        result: input.result,
+        validatedAt: nowIso,
+      });
+      await upsertSnapshot(tx, write, nowIso);
+      await touchScopeMeta(tx, input, deps.env.now);
+      await evictRetainedResults(tx, input.pinned(), input.limits);
+      applied = true;
+    });
+    if (applied) deps.bus.emit(SNAPSHOT_TABLES);
+  });
+  return applied ? 'applied' : 'stale';
+}
+
+export async function denyScope(
+  deps: SnapshotDeps,
+  args: {
+    readonly scopeHash: string;
+    readonly queryName: string;
+    readonly kind: SnapshotKind;
+  }
+): Promise<void> {
+  const nowIso = deps.env.now().toISOString();
+  await withMergeSingleFlight(deps.db, async () => {
+    await deps.db.transaction(async (tx) => {
+      const existing = await readSnapshotRow(tx, args.scopeHash);
+      if (existing?.state === 'denied') return;
+      await upsertSnapshot(
+        tx,
+        deniedSnapshotWrite({
+          scope: args.scopeHash,
+          queryName: args.queryName,
+          kind: args.kind,
+        }),
+        nowIso
+      );
+      await tx.run(sql`
+        UPDATE sync_engine_scope_meta
+        SET deleted_at = ${nowIso}, updated_at = ${nowIso}
+        WHERE scope_hash = ${args.scopeHash} AND deleted_at IS NULL
+      `);
+    });
+    deps.bus.emit(SNAPSHOT_TABLES);
   });
 }

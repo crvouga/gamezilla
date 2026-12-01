@@ -17,7 +17,7 @@ function HistoryCommands(props: { undo: boolean; redo: boolean }): JSX.Element {
         variant="ghost"
         size="sm"
         disabled={!props.undo}
-        startIcon={<UndoIcon size={16} />}
+        startIcon={<UndoIcon size="sm" />}
       />
       <Button
         title="Redo"
@@ -25,7 +25,7 @@ function HistoryCommands(props: { undo: boolean; redo: boolean }): JSX.Element {
         variant="ghost"
         size="sm"
         disabled={!props.redo}
-        startIcon={<RedoIcon size={16} />}
+        startIcon={<RedoIcon size="sm" />}
       />
     </StackHorizontal>
   );

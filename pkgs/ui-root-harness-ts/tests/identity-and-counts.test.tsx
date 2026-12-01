@@ -219,7 +219,7 @@ describe('Compact counts', () => {
   test('an avatar group compacts its overflow count', () => {
     const crowd = Array.from({ length: 1_243 }, (_, i) => i);
     renderUi(() => (
-      <AvatarGroup maxVisible={3} size={24}>
+      <AvatarGroup maxVisible={3} size="xs">
         <For each={crowd}>{() => <span />}</For>
       </AvatarGroup>
     ));
@@ -246,11 +246,11 @@ describe('Rows and panels', () => {
       <>
         <MenuSection title="People">
           <MenuRow title="First" />
-          <MenuRow title={long} leading={<Avatar kind="guest" size={40} />} />
+          <MenuRow title={long} leading={<Avatar kind="guest" size="md" />} />
         </MenuSection>
         <List>
           <ListItem title="One" />
-          <ListItem title={long} leading={<Avatar kind="bot" size={40} />} />
+          <ListItem title={long} leading={<Avatar kind="bot" size="md" />} />
         </List>
       </>
     ));

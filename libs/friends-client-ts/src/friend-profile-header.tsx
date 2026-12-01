@@ -24,7 +24,7 @@ export function FriendProfileHeader(props: {
 
   return (
     <>
-      <FriendProfileAvatar profile={props.profile} size={96} />
+      <FriendProfileAvatar profile={props.profile} size="xl" />
       <H2 size="heading" align="center" testId={Handles.friendUserUsername}>
         <Text variant="inherit" wrap="break">
           {handle()}

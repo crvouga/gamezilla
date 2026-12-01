@@ -174,51 +174,51 @@ function CellChrome(props: {
       </StackVertical>
       <IconButton
         label="Run cell"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onRun}
       >
-        <PlayIcon size={12} color="icon" />
+        <PlayIcon size="xs" />
       </IconButton>
       <IconButton
         label="Add below"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onAddBelow}
       >
-        <PlusIcon size={12} color="icon" />
+        <PlusIcon size="xs" />
       </IconButton>
       <IconButton
         label="Move up"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={() => props.onMove(-1)}
       >
-        <ChevronUpIcon size={12} color="icon" />
+        <ChevronUpIcon size="xs" />
       </IconButton>
       <IconButton
         label="Move down"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={() => props.onMove(1)}
       >
-        <ChevronDownIcon size={12} color="icon" />
+        <ChevronDownIcon size="xs" />
       </IconButton>
       <IconButton
         label="Duplicate"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onDuplicate}
       >
-        <CopyIcon size={12} color="icon" />
+        <CopyIcon size="xs" />
       </IconButton>
       <IconButton
         label="Delete cell"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onRemove}
       >
-        <Trash2Icon size={12} color="icon" />
+        <Trash2Icon size="xs" />
       </IconButton>
       <Spacer />
       <Switch

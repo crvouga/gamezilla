@@ -119,9 +119,9 @@ function HeaderCell<R>(props: {
           <Show when={active()}>
             <Show
               when={props.table.sort?.direction === 'descending'}
-              fallback={<ChevronUpIcon size={16} color="icon" />}
+              fallback={<ChevronUpIcon size="sm" />}
             >
-              <ChevronDownIcon size={16} color="icon" />
+              <ChevronDownIcon size="sm" />
             </Show>
           </Show>
         </SdkButton>

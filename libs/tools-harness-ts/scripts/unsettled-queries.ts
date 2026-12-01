@@ -14,6 +14,8 @@ function bindingOf(window: string): string | null {
   return declaration?.[1] ?? null;
 }
 
+const DEFINITION_CALL = /^createQuery\s*\(\s*[A-Za-z_$][\w$.]*\s*,/;
+
 function readsLoading(text: string, binding: string | null): boolean {
   if (binding === null) return false;
   if (/\bisLoading\b/.test(binding)) return true;
@@ -30,6 +32,7 @@ export function unsettledQueryViolations(
     if (DEFINITION_FILE.test(file.path) || NOT_PRODUCT_SOURCE.test(file.path))
       continue;
     for (const call of file.text.matchAll(QUERY_CALL)) {
+      if (DEFINITION_CALL.test(file.text.slice(call.index))) continue;
       const binding = bindingOf(beforeCall(file.text, call.index));
       if (readsLoading(file.text, binding)) continue;
       const line = file.text.slice(0, call.index).split('\n').length;

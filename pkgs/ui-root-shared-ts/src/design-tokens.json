@@ -730,6 +730,34 @@
         "ui.alpha": 0.45
       }
     },
+    "boardSelected": {
+      "$description": "Selected-square wash over a board square.",
+      "$value": "{color.amber}",
+      "$extensions": {
+        "ui.alpha": 0.75
+      }
+    },
+    "boardPremove": {
+      "$description": "Premove wash over a board square.",
+      "$value": "{color.coral}",
+      "$extensions": {
+        "ui.alpha": 0.55
+      }
+    },
+    "boardHover": {
+      "$description": "Hover wash over a board square.",
+      "$value": "{color.text}",
+      "$extensions": {
+        "ui.alpha": 0.65
+      }
+    },
+    "boardCheck": {
+      "$description": "King-in-check wash over a board square.",
+      "$value": "{color.coral}",
+      "$extensions": {
+        "ui.alpha": 0.9
+      }
+    },
     "boardMoveDot": {
       "$description": "Legal-move dots and capture rings on the wooden board: espresso, opaque so it holds 3:1 on walnut and cream.",
       "$value": {
@@ -2039,6 +2067,12 @@
       "2xl": {
         "$value": {
           "value": 48,
+          "unit": "px"
+        }
+      },
+      "3xl": {
+        "$value": {
+          "value": 96,
           "unit": "px"
         }
       }

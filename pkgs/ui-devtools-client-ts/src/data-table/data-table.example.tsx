@@ -74,12 +74,12 @@ function buildColumns(
       cell: (r) => (
         <IconButton
           label="Delete"
-          size={28}
+          size="xs"
           background="surface"
           tooltip="hover"
           onClick={() => deselect(r.id)}
         >
-          <Trash2Icon size={14} color="icon" />
+          <Trash2Icon size="sm" />
         </IconButton>
       ),
     },
