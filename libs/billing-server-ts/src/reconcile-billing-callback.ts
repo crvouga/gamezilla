@@ -23,6 +23,7 @@ export type BillingCallbackHint = {
   readonly provider: MembershipBilling;
   readonly callback: ReadCallbackInput;
   readonly change: Extract<CallbackResult, { kind: 'membership' | 'payments' }>;
+  readonly readAtMs: number;
 };
 
 export type BillingCallbackReconciliation =
@@ -87,7 +88,7 @@ async function reconcileMembershipCallback(
     readonly change: Extract<CallbackResult, { kind: 'membership' }>;
   }
 ): Promise<BillingCallbackReconciliation> {
-  const { provider, callback, change } = hint;
+  const { provider, callback, change, readAtMs } = hint;
   const sql = deps.getSqlClient();
   const timeliness = await webhookTimeliness(sql, change);
   const reconciliation = await reconcileMembershipChange({
@@ -96,6 +97,7 @@ async function reconcileMembershipCallback(
     createId: deps.createId,
     provider,
     change,
+    readAtMs,
     read: async () => {
       const current = await provider.readCallback(callback);
       return current.kind === 'membership' ? current : null;

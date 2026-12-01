@@ -136,6 +136,7 @@ function deps(
 function adapter(routeDeps: BillingRouteDeps) {
   return {
     billing: routeDeps.billing,
+    clock: routeDeps.clock,
     log: routeDeps.log,
     reconcile: reconcileBillingCallback(routeDeps),
   };

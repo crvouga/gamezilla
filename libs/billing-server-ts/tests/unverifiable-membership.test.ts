@@ -129,6 +129,7 @@ describe('a live membership the payment provider cannot confirm', () => {
         sql: world.db,
         clock: world.clock,
         accountId: ACCOUNT,
+        readAtMs: world.clock.now(),
         change: membership(periodEnd),
       });
 
@@ -158,6 +159,7 @@ describe('a live membership the payment provider cannot confirm', () => {
         sql: world.db,
         clock: world.clock,
         accountId: ACCOUNT,
+        readAtMs: world.clock.now(),
         change: membership(periodEnd),
       });
       await world.db.run(
@@ -190,6 +192,7 @@ describe('a live membership the payment provider cannot confirm', () => {
               sql: world.db,
               clock: world.clock,
               accountId: ACCOUNT,
+              readAtMs: world.clock.now(),
               change: membership(periodEnd),
             });
             world.provider.answer = failure;

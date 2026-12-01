@@ -102,6 +102,7 @@ async function membershipPending(
       StartCheckoutResult,
       { kind: 'live_membership' }
     >;
+    readonly readAtMs: number;
     readonly at?: MembershipBilling;
   }
 ): Promise<Response> {
@@ -116,6 +117,7 @@ async function membershipPending(
       clock: deps.clock,
       accountId,
       change,
+      readAtMs: pending.readAtMs,
       read: () => at.readMembership(change.subscriptionId),
     }))
   ) {
@@ -143,6 +145,7 @@ async function settleOtherProviders(
     const customerId = await links.customerOf(accountId, other.provider);
     if (customerId === null) continue;
     let live: MembershipChange | null;
+    const readAtMs = deps.clock.now();
     try {
       live = await other.closeCheckouts(customerId);
     } catch (error) {
@@ -156,6 +159,7 @@ async function settleOtherProviders(
       return await membershipPending(c, deps, {
         accountId,
         checkout: { kind: 'live_membership', customerId, change: live },
+        readAtMs,
         at: other,
       });
   }
@@ -218,6 +222,7 @@ async function handleBillingCheckout(
     ),
     returnUrl: body.returnUrl,
   };
+  const readAtMs = deps.clock.now();
   const started = await startAtProvider(deps, input);
   if (!started.ok) {
     return billingProviderUnavailable(c, deps.log, {
@@ -235,6 +240,7 @@ async function handleBillingCheckout(
     return await membershipPending(c, deps, {
       accountId: auth.accountId,
       checkout,
+      readAtMs,
     });
   }
   return await sendToCheckout(c, deps, auth.accountId, checkout);

@@ -19,6 +19,17 @@ exists), then project the provider's current reading with
 | Discovery (`billing-membership-discovery`) | every five minutes on the cron outbox drain; a full scan at most every ten minutes per provider | every live membership, page by page |
 | Closed-customer payments (same consumer) | every discovery run in which the provider answered; each closed customer at most every six hours, for 400 days after the closure | the customer's payments |
 
+## Reading order
+
+Every projection stores when its reading was taken (`read_at`): each path
+stamps the clock just before its provider read, and `applyCurrentMembership`
+does the same before each confirming re-read.
+`BillingSubscriptionRepository.upsert` refuses a reading taken before the
+stored one (an equal time is a reapply and is accepted), so a slow path that
+read the provider before another path installed a newer reading never moves
+the projection back, even for a moment. Its confirming re-read, stamped later,
+still installs anything newer.
+
 ## Discovery
 
 `registerMembershipDiscovery` is a recurring outbox consumer: each scheduled

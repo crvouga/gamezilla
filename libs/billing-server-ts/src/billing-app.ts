@@ -27,6 +27,7 @@ export class BillingApp {
         '/',
         new BillingCallbackRoutes({
           billing: this.deps.billing,
+          clock: this.deps.clock,
           log: this.deps.log,
           reconcile: reconcileBillingCallback(this.deps),
         }).build()

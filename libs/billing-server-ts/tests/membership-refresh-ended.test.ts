@@ -76,6 +76,7 @@ async function open(current: () => MembershipChange) {
     clock: ports.clock,
     accountId: ACCOUNT,
     change: TRIALING,
+    readAtMs: ports.clock.now(),
   });
   const billing = provider(current);
   const notified: string[] = [];

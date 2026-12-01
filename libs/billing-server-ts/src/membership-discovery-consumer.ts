@@ -109,6 +109,7 @@ async function reconcileListing(
   listing: MembershipListing
 ): Promise<MembershipReconciliation | null> {
   if (await settledLocally(ctx, provider, listing)) return null;
+  const readAtMs = ctx.clock.now();
   const change = await provider.readMembership(listing.subscriptionId);
   if (change === null || change.provider !== provider.provider) return null;
   return await reconcileMembershipChange({
@@ -117,6 +118,7 @@ async function reconcileListing(
     createId: ctx.createId,
     provider,
     change,
+    readAtMs,
     read: () => Promise.resolve(change),
     accountHint: listing.accountId,
   });
