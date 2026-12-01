@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
-import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './icon-parts';
+import { gameColor, IconFrame, IconRim, IconWell, SCRIM } from './board-art';
 
 const TRACK = [0, 1, 2] as const;
 const TIMBER = gameColor('quoridor', 'muted');

@@ -16,7 +16,6 @@ import type {
 import { renderWranglerConfig } from '@libs/infra-shared-ts/wrangler';
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
-import { SMOKE_PROBE_TIMEOUT_MS } from '../src/release-health';
 import {
   currentVersionId,
   goLive,
@@ -115,10 +114,10 @@ function releasePorts(accountId: string): ReleasePorts {
       rmSync(outputFile, { force: true });
       return { exitCode, stdout, stderr, output };
     },
-    probe: async (url) => {
+    probe: async (url, timeoutMs) => {
       try {
         const response = await fetch(url, {
-          signal: AbortSignal.timeout(SMOKE_PROBE_TIMEOUT_MS),
+          signal: AbortSignal.timeout(timeoutMs),
         });
         if (response.status !== 200) return false;
         const body = (await response.json()) as { status?: unknown };
@@ -151,6 +150,13 @@ type UploadRecord = {
 
 function uploadRecordPath(appDir: string): string {
   return join(appDir, '.cache', 'release-upload.json');
+}
+
+export function uploadedRelease(appDir: string): Upload {
+  const record = JSON.parse(
+    readFileSync(uploadRecordPath(appDir), 'utf8')
+  ) as UploadRecord;
+  return record.upload;
 }
 
 async function withRequest<T>(

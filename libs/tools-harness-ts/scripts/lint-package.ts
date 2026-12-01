@@ -25,6 +25,12 @@ import { determinismLintViolations } from './determinism-lint';
 import { isSourceOf } from './languages';
 import { macrosOutsideCatalog } from './lingui-scope';
 import { packageBoundaryViolations } from './package-boundaries';
+import {
+  isPlatformGoverned,
+  platformBoundaryViolations,
+  platformSources,
+} from './platform-boundaries';
+import { PLATFORM_EXCEPTIONS } from './platform-exceptions';
 import { spawnedCliViolations } from './spawned-clis';
 import { swiftFormatOk } from './swift-format';
 import {
@@ -148,6 +154,23 @@ function designVocabularyOk(
     pkg,
     'UI speaks the design vocabulary — screens compose @pkgs/ui-root-client-ts components, and every type role, surface, step and color is a token (libs/tools-harness-ts/scripts/design-vocabulary.ts)',
     profile === null || !ui ? [] : designVocabularyViolations(sources, profile)
+  );
+}
+
+function platformBoundaryOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'native-quality platform boundary — gestures, viewport, history, haptics, platform detection and global listeners belong to the design system and the device port, not to this package (libs/tools-harness-ts/scripts/platform-boundaries.ts)',
+    isPlatformGoverned(pkg)
+      ? platformBoundaryViolations({
+          pkgDir: pkg,
+          files: platformSources(sources),
+          exceptions: PLATFORM_EXCEPTIONS,
+        })
+      : []
   );
 }
 
@@ -339,6 +362,7 @@ async function lintPackage(pkg: string): Promise<boolean> {
       })
     ),
     designVocabularyOk(pkg, [...sources, ...stylesheets]),
+    platformBoundaryOk(pkg, sources),
     clean(
       pkg,
       'behavior tests are specs, and a package has one example app (README.md)',

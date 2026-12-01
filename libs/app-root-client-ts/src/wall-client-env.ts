@@ -24,10 +24,12 @@ import { createInhouseAuthClient } from '@pkgs/auth-inhouse-client-ts/create-inh
 import { oauthClientCallbackUrl } from '@pkgs/auth-inhouse-shared-ts/oauth-client-callback-url';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import {
+  wallWebAppLifecycle,
   wallWebClipboard,
   wallWebHaptics,
   wallWebNetworkStatePort,
 } from '@pkgs/device-client-ts/wall-web-device';
+import { createPolicedHaptics } from '@pkgs/device-shared-ts/haptic-policy';
 import { createHealthOriginAvailability } from '@pkgs/http-client-shared-ts/origin-availability';
 import { createOriginAwareFetch } from '@pkgs/http-client-shared-ts/origin-aware-fetch';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
@@ -188,7 +190,8 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     secureStorage,
     room: args.room,
     network: wallWebNetworkStatePort(),
-    haptics: wallWebHaptics(),
+    lifecycle: wallWebAppLifecycle(),
+    haptics: createPolicedHaptics(wallWebHaptics(), wallClock),
     devMenu: createNoopDevMenuPort(),
     objectStore:
       args.objectStore ??

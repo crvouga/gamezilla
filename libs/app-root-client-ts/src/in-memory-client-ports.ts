@@ -6,10 +6,12 @@ import { createMotionPreference } from '@pkgs/device-shared-ts/motion-preference
 import { createInMemoryNetworkStatePort } from '@pkgs/device-shared-ts/network-state';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
+import { alwaysOnLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 
 export type InMemoryClientPorts = Pick<
   ClientEnv,
   | 'network'
+  | 'lifecycle'
   | 'clipboard'
   | 'haptics'
   | 'audio'
@@ -32,6 +34,7 @@ export function createInMemoryClientPorts(): InMemoryClientPorts {
   return {
     motion: createMotionPreference(),
     network: createInMemoryNetworkStatePort(),
+    lifecycle: alwaysOnLifecycle(),
     clipboard: createRecordingClipboard(),
     haptics: createRecordingHaptics(),
     audio: createInMemoryAudioPlaybackPort(),

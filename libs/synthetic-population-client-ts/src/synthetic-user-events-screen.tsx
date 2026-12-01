@@ -1,14 +1,14 @@
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { useParams } from '@solidjs/router';
+import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { SyntheticUserEventsScreenView } from './synthetic-user-events-screen-view';
 import { useSyntheticUser, useSyntheticUserEvents } from './use-synthetic-user';
 
 function EventsContent(): JSX.Element {
-  const params = useParams();
-  const id = () => params['id'] ?? '';
+  const params = useLocalSearchParams();
+  const id = () => params()['id'] ?? '';
   const user = useSyntheticUser(id);
   const events = useSyntheticUserEvents(id);
   return (

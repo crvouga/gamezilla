@@ -1,0 +1,260 @@
+// @io-wall-ok timers network filesystem environment
+import { appendFileSync, readFileSync } from 'node:fs';
+import {
+  COMMIT_SHA,
+  type CommitRelation,
+  decidePromotion,
+  type LiveRelease,
+  liveRelease,
+  parseCrons,
+  parseRelation,
+  promotionMessage,
+  rollbackMessage,
+  sameCrons,
+} from '../src/promotion.ts';
+import { requireReleaseWorkflow } from '../src/release-context.ts';
+import {
+  type HealthPorts,
+  PROMOTION_SMOKE_POLICY,
+  RECOVERY_SMOKE_POLICY,
+  smokeCheck,
+} from '../src/release-health.ts';
+import {
+  type CloudflareCall,
+  cloudflare,
+  type Deployment,
+  healthy,
+  productTargets,
+  required,
+} from './rollback.ts';
+
+const MESSAGE = 'workers/message';
+const VERSION_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export type PromotePorts = HealthPorts & {
+  readonly call: CloudflareCall;
+  readonly relation: (
+    liveCommit: string,
+    candidate: string
+  ) => Promise<CommitRelation>;
+  readonly log: (line: string) => void;
+};
+
+export type PromoteRequest = {
+  readonly accountId: string;
+  readonly workerName: string;
+  readonly healthUrls: readonly string[];
+  readonly versionId: string;
+  readonly commit: string;
+  readonly crons: readonly string[];
+};
+
+export type PromoteOutcome =
+  | { readonly kind: 'promoted'; readonly from: string | undefined }
+  | { readonly kind: 'skipped'; readonly reason: string };
+
+function deploymentsPath(request: PromoteRequest): string {
+  return `/accounts/${request.accountId}/workers/scripts/${request.workerName}/deployments`;
+}
+
+async function readLive(
+  ports: PromotePorts,
+  request: PromoteRequest
+): Promise<LiveRelease> {
+  const listed = (await ports.call('GET', deploymentsPath(request))) as {
+    readonly deployments?: readonly Deployment[];
+  };
+  return liveRelease(listed.deployments ?? []);
+}
+
+function schedulesPath(request: PromoteRequest): string {
+  return `/accounts/${request.accountId}/workers/scripts/${request.workerName}/schedules`;
+}
+
+export async function syncSchedules(
+  ports: PromotePorts,
+  request: PromoteRequest
+): Promise<boolean> {
+  const current = (await ports.call('GET', schedulesPath(request))) as {
+    readonly schedules?: readonly { readonly cron: string }[];
+  };
+  const live = (current.schedules ?? []).map((entry) => entry.cron);
+  if (sameCrons(live, request.crons)) return false;
+  await ports.call(
+    'PUT',
+    schedulesPath(request),
+    request.crons.map((cron) => ({ cron }))
+  );
+  ports.log(`Cron schedules now ${request.crons.join(', ') || 'none'}.`);
+  return true;
+}
+
+async function switchTraffic(
+  ports: PromotePorts,
+  request: PromoteRequest,
+  target: { readonly versionId: string; readonly message: string }
+): Promise<void> {
+  await ports.call('POST', deploymentsPath(request), {
+    strategy: 'percentage',
+    versions: [{ version_id: target.versionId, percentage: 100 }],
+    annotations: { [MESSAGE]: target.message },
+  });
+}
+
+async function rollBack(
+  ports: PromotePorts,
+  request: PromoteRequest,
+  previous: string
+): Promise<never> {
+  await switchTraffic(ports, request, {
+    versionId: previous,
+    message: rollbackMessage(request.commit),
+  });
+  const failed = await smokeCheck(
+    ports,
+    request.healthUrls,
+    RECOVERY_SMOKE_POLICY
+  );
+  const verdict =
+    failed.length === 0
+      ? 'recovery health checks passed'
+      : `rollback did not restore health: ${failed.join(', ')}`;
+  throw new Error(
+    `version ${request.versionId} failed its smoke check; rolled back to ${previous}; ${verdict}`
+  );
+}
+
+function validate(request: PromoteRequest): void {
+  if (!VERSION_ID.test(request.versionId)) {
+    throw new Error(`'${request.versionId}' is not a Worker version id`);
+  }
+  if (!COMMIT_SHA.test(request.commit)) {
+    throw new Error(`'${request.commit}' is not a commit SHA`);
+  }
+}
+
+export async function promote(
+  ports: PromotePorts,
+  request: PromoteRequest
+): Promise<PromoteOutcome> {
+  validate(request);
+  const live = await readLive(ports, request);
+  if (live.versionId === request.versionId) {
+    await syncSchedules(ports, request);
+    return { kind: 'skipped', reason: 'already live' };
+  }
+  const relation =
+    live.commit === undefined
+      ? undefined
+      : await ports.relation(live.commit, request.commit);
+  const decision = decidePromotion(live.commit, relation);
+  if (decision.kind === 'refuse') throw new Error(decision.reason);
+  if (decision.kind === 'skip') {
+    return { kind: 'skipped', reason: decision.reason };
+  }
+  const recheck = await readLive(ports, request);
+  if (recheck.versionId !== live.versionId) {
+    throw new Error(
+      `production moved from ${live.versionId ?? 'none'} to ${recheck.versionId ?? 'none'} while promoting; not switching traffic`
+    );
+  }
+  await switchTraffic(ports, request, {
+    versionId: request.versionId,
+    message: promotionMessage(request.commit),
+  });
+  ports.log(
+    `Version ${request.versionId} has 100% of traffic; smoke-checking.`
+  );
+  const failed = await smokeCheck(
+    ports,
+    request.healthUrls,
+    PROMOTION_SMOKE_POLICY
+  );
+  if (failed.length === 0) {
+    await syncSchedules(ports, request);
+    return { kind: 'promoted', from: live.versionId };
+  }
+  if (live.versionId === undefined) {
+    throw new Error(
+      `${failed.join(', ')} did not answer ok, and there is no earlier version to roll back to`
+    );
+  }
+  return rollBack(ports, request, live.versionId);
+}
+
+async function githubRelation(
+  liveCommit: string,
+  candidate: string
+): Promise<CommitRelation> {
+  const repository = required('GITHUB_REPOSITORY');
+  const response = await fetch(
+    `https://api.github.com/repos/${repository}/compare/${liveCommit}...${candidate}`,
+    {
+      headers: {
+        authorization: `Bearer ${required('GITHUB_TOKEN')}`,
+        accept: 'application/vnd.github+json',
+      },
+      signal: AbortSignal.timeout(10_000),
+    }
+  );
+  if (!response.ok) {
+    throw new Error(`GitHub compare answered ${String(response.status)}`);
+  }
+  const body = (await response.json()) as { status?: unknown };
+  return parseRelation(body.status);
+}
+
+function summarize(
+  workerName: string,
+  request: PromoteRequest,
+  outcome: PromoteOutcome
+): string {
+  if (outcome.kind === 'skipped') {
+    return `Promotion of ${request.commit} skipped on ${workerName}: ${outcome.reason}; production keeps the newer or same release.`;
+  }
+  return `Promoted ${request.commit} on ${workerName}: version ${request.versionId} (previous ${outcome.from ?? 'none'}).`;
+}
+
+async function main(): Promise<void> {
+  requireReleaseWorkflow(process.env);
+  const envFile = new URL(
+    '../../infra-shared-ts/tofu/envs/prd.tfvars.json',
+    import.meta.url
+  );
+  const { workerName, healthUrls } = productTargets(
+    readFileSync(envFile, 'utf8'),
+    required('PRODUCT_IDENTITY_JSON')
+  );
+  const request: PromoteRequest = {
+    accountId: required('CLOUDFLARE_ACCOUNT_ID'),
+    workerName,
+    healthUrls,
+    versionId: required('VERSION_ID'),
+    commit: required('COMMIT_SHA'),
+    crons: parseCrons(
+      readFileSync(
+        new URL('../../../apps/product-ts/wrangler.toml', import.meta.url),
+        'utf8'
+      )
+    ),
+  };
+  const outcome = await promote(
+    {
+      call: cloudflare(required('CLOUDFLARE_API_TOKEN')),
+      relation: githubRelation,
+      probe: healthy,
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      log: (line) => console.log(line),
+    },
+    request
+  );
+  const line = summarize(workerName, request, outcome);
+  console.log(line);
+  const summary = process.env['GITHUB_STEP_SUMMARY'];
+  if (summary) appendFileSync(summary, `### Release promotion\n\n${line}\n`);
+}
+
+if (import.meta.main) {
+  await main();
+}

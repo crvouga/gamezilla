@@ -1,14 +1,14 @@
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { useParams } from '@solidjs/router';
+import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { SyntheticUserInspectorScreenView } from './synthetic-user-inspector-screen-view';
 import { useSyntheticUser } from './use-synthetic-user';
 
 function InspectorContent(): JSX.Element {
-  const params = useParams();
-  const user = useSyntheticUser(() => params['id'] ?? '');
+  const params = useLocalSearchParams();
+  const user = useSyntheticUser(() => params()['id'] ?? '');
   return (
     <SyntheticUserInspectorScreenView
       user={user.shown()}

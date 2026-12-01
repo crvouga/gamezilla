@@ -34,7 +34,6 @@
     "@pkgs/logger-shared-ts": "workspace:*",
     "@pkgs/ui-root-client-ts": "workspace:*",
     "@pkgs/uuid-client-ts": "workspace:*",
-    "@solidjs/router": "catalog:",
     "@solidjs/web": "catalog:",
     "hono": "catalog:",
     "solid-js": "catalog:"

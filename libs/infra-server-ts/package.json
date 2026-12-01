@@ -3,6 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
+    "./promote": "./scripts/promote.ts",
+    "./recover": "./scripts/recover.ts",
     "./rollback": "./scripts/rollback.ts",
     "./worker-deploy": "./scripts/worker-deploy.ts",
     "./*": [

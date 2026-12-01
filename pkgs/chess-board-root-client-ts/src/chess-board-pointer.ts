@@ -4,7 +4,6 @@ import type {
   BoardOrientation,
   Square,
 } from '@pkgs/chess-board-core-shared-ts/types';
-import type { Haptics } from '@pkgs/chess-board-root-client-ts/chess-board-haptics';
 import type { BoardBox } from '@pkgs/chess-board-root-shared-ts/board-box';
 import {
   createBoardBoxCache,
@@ -19,6 +18,7 @@ import type {
   PieceDrag,
 } from '@pkgs/chess-board-root-shared-ts/piece-drag';
 import type { PointerSession } from '@pkgs/chess-board-root-shared-ts/pointer-session';
+import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
 import { type Accessor, flush } from 'solid-js';
 import type { UserShapes } from './chess-board-user-shapes';
 
@@ -34,7 +34,7 @@ export type BoardPointerArgs = {
   readonly hover: HoverSquare;
   readonly animator: PieceAnimator;
   readonly motion: Accessor<MotionPolicy>;
-  readonly haptics: Haptics;
+  readonly haptics: HapticsPort;
   readonly dragActiveClass: string;
   readonly setTouch: (touch: boolean) => void;
 };
@@ -244,7 +244,7 @@ export class BoardPointer {
     });
     this.args.hover.setTouch(touch);
     host.classList.add(this.args.dragActiveClass);
-    if (touch) this.args.haptics.light();
+    if (touch) this.args.haptics.selection();
   }
 
   private followDrag(e: PointerEvent): void {
