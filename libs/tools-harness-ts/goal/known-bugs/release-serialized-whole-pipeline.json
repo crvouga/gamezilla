@@ -1,0 +1,4 @@
+{
+  "summary": "Release ran build, migrations, upload, promotion and verification inside one job serialized by a single concurrency group, so a roughly 141 second median release capped throughput near 600 deployments a day at 82 percent utilization and queued bursts behind each other.",
+  "regressionTest": "libs/tools-harness-ts/scripts/deployment-capacity.test.ts"
+}

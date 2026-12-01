@@ -29,14 +29,14 @@ defaults:
     shell: bash
 
 jobs:
-  deploy-prd:
-    name: Release production
+  release-build:
+    name: Build and upload release
     if: github.ref == 'refs/heads/main' && !inputs.rollback
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     environment: production
     concurrency:
-      group: deploy-main
+      group: release-build-${{ github.sha }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -45,18 +45,186 @@ jobs:
     env:
       SECRETS_ENV: prd
       SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      RELEASE_MINIMUM_BEFORE_SETUP: '150'
+      RELEASE_MINIMUM_BEFORE_PRODUCTION: '100'
+    outputs:
+      mode: ${{ steps.order.outputs.superseded == 'true' && 'superseded' || steps.build.outputs.mode }}
+      version_id: ${{ steps.build.outputs.version_id }}
     steps:
-      - name: Set the release deadline
+      - &budget
+        name: Check remaining workflow time
+        id: budget
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAGE_SECONDS: '290'
+        run: |
+          set -euo pipefail
+          read_created() { timeout 10 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at; }
+          created=$(read_created) || {
+            status=$?
+            (( status == 124 )) || exit "$status"
+            created=$(read_created)
+          }
+          deadline=$(( $(date -d "$created" +%s) + STAGE_SECONDS ))
+          remaining=$(( deadline - $(date +%s) ))
+          if (( remaining < RELEASE_MINIMUM_BEFORE_SETUP )); then
+            message="Release incomplete at job admission: ${remaining}s of the ${STAGE_SECONDS}s budget remain and ${RELEASE_MINIMUM_BEFORE_SETUP}s are needed before setup."
+            echo "::error::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "RELEASE_DEADLINE=$deadline" >> "$GITHUB_ENV"
+      - name: Skip a commit that main has already passed
+        id: order
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          created=$(timeout 10 gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
-          deadline=$(( $(date -d "$created" +%s) + 590 ))
-          echo "RELEASE_DEADLINE=$deadline" >> "$GITHUB_ENV"
-          if (( deadline - $(date +%s) < 300 )); then
-            echo "::error::Release incomplete. Less than five minutes remain before setup."
+          status=$(timeout 15 gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq .status 2>/dev/null) || status=unknown
+          if [[ "$status" == ahead ]]; then
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            echo "Commit $GITHUB_SHA is already behind main; the newer commit carries it to production." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.order.outputs.superseded != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.order.outputs.superseded != 'true'
+        uses: ./.github/actions/setup
+        with:
+          tools: bun node infisical
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - if: steps.order.outputs.superseded != 'true'
+        name: Reserve time for the production operation
+        run: |
+          remaining=$(( RELEASE_DEADLINE - $(date +%s) ))
+          if (( remaining < RELEASE_MINIMUM_BEFORE_PRODUCTION )); then
+            echo "::error::Release incomplete. ${remaining}s remain and ${RELEASE_MINIMUM_BEFORE_PRODUCTION}s are needed after setup."
             exit 1
           fi
+      - if: steps.order.outputs.superseded != 'true'
+        name: Build and upload the version
+        id: build
+        env:
+          VITE_COMMIT_HASH: ${{ github.sha }}
+        run: timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run deploy:local build
+      - if: steps.order.outputs.superseded != 'true'
+        name: Require the build outcome
+        env:
+          MODE: ${{ steps.build.outputs.mode }}
+        run: test -n "$MODE"
+      - if: steps.order.outputs.superseded != 'true'
+        name: Render the infrastructure map
+        run: timeout 15 bun run infra:map
+      - if: steps.order.outputs.superseded != 'true'
+        name: Attach the infrastructure map
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: infra-map
+          path: libs/infra-shared-ts/.cache/infra-map.html
+          if-no-files-found: ignore
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 3
+
+  release-promote:
+    name: Promote release
+    needs: [release-build, release-data]
+    if: github.ref == 'refs/heads/main' && needs.release-build.outputs.mode == 'version' && needs.release-data.outputs.data == 'applied'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: production
+    concurrency:
+      group: deploy-promote
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read # read the workflow creation time
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      RELEASE_MINIMUM_BEFORE_SETUP: '45'
+      RELEASE_MINIMUM_BEFORE_PRODUCTION: '30'
+    steps:
+      - *budget
+      - &sparse-checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            mise.toml
+            libs/infra-server-ts/scripts/promote.ts
+            libs/infra-server-ts/scripts/recover.ts
+            libs/infra-server-ts/scripts/rollback.ts
+            libs/infra-server-ts/src/promotion.ts
+            libs/infra-server-ts/src/release-health.ts
+            libs/infra-server-ts/src/release-context.ts
+            libs/infra-shared-ts/tofu/envs/prd.tfvars.json
+            apps/product-ts/wrangler.toml
+      - &mise-node
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+        with:
+          version: 2026.9.13
+          install_args: node
+          cache_key_prefix: mise-rollback-v1
+      - &oidc-url
+        name: Prepare OIDC request URL
+        run: |  # zizmor: ignore[github-env]
+          if [[ "$ACTIONS_ID_TOKEN_REQUEST_URL" != *\?* ]]; then
+            printf 'ACTIONS_ID_TOKEN_REQUEST_URL=%s?\n' "$ACTIONS_ID_TOKEN_REQUEST_URL" >> "$GITHUB_ENV"
+          fi
+      - &cloudflare-credential
+        name: Fetch the Cloudflare credential
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          oidc-audience: https://github.com/${{ github.repository_owner }}
+          identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          project-slug: ${{ vars.SECRETS_PROJECT_ID }}
+          env-slug: prd
+          domain: https://app.infisical.com
+      - &reserve-production
+        name: Reserve time for the production operation
+        run: |
+          remaining=$(( RELEASE_DEADLINE - $(date +%s) ))
+          if (( remaining < RELEASE_MINIMUM_BEFORE_PRODUCTION )); then
+            echo "::error::Release incomplete. ${remaining}s remain and ${RELEASE_MINIMUM_BEFORE_PRODUCTION}s are needed for the production operation."
+            exit 1
+          fi
+      - name: Switch traffic to the built version if it is newer than production
+        env:
+          VERSION_ID: ${{ needs.release-build.outputs.version_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
+        run: timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" node libs/infra-server-ts/scripts/promote.ts
+
+  release-promote-migration:
+    name: Promote release with Durable Object migration
+    needs: [release-build, release-data]
+    if: github.ref == 'refs/heads/main' && needs.release-build.outputs.mode == 'migration' && needs.release-data.outputs.data == 'applied'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    concurrency:
+      group: deploy-promote
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read # read the workflow creation time
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      RELEASE_MINIMUM_BEFORE_SETUP: '150'
+      RELEASE_MINIMUM_BEFORE_PRODUCTION: '100'
+    steps:
+      - *budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -68,28 +236,132 @@ jobs:
           secrets-environment: prd
           secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
           secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
-      - name: Reserve time for the production operation
-        run: |
-          remaining=$(( RELEASE_DEADLINE - $(date +%s) ))
-          if (( remaining < 300 )); then
-            echo "::error::Release incomplete. Less than five minutes remain after setup."
-            exit 1
-          fi
-      - name: Build, migrate, release and smoke-check production
+      - *reserve-production
+      - name: Release the Durable Object migration and smoke-check production
         env:
           VITE_COMMIT_HASH: ${{ github.sha }}
-        run: timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run deploy:local
-      - name: Render the infrastructure map
-        run: timeout 60 bun run infra:map
-      - name: Attach the infrastructure map
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        run: timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run deploy:local full
+
+  release-data:
+    name: Publish release data
+    if: github.ref == 'refs/heads/main' && !inputs.rollback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    concurrency:
+      group: release-data
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read # read the workflow creation time
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      RELEASE_MINIMUM_BEFORE_SETUP: '100'
+      RELEASE_MINIMUM_BEFORE_PRODUCTION: '40'
+    outputs:
+      data: ${{ steps.order.outputs.superseded == 'true' && 'superseded' || steps.data.outputs.data }}
+    steps:
+      - *budget
+      - name: Skip a commit that main has already passed
+        id: order
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(timeout 15 gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq .status 2>/dev/null) || status=unknown
+          if [[ "$status" == ahead ]]; then
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            echo "Commit $GITHUB_SHA is already behind main; the newer commit publishes the data." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.order.outputs.superseded != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: infra-map
-          path: libs/infra-shared-ts/.cache/infra-map.html
-          if-no-files-found: ignore
-          include-hidden-files: true
-          overwrite: true
-          retention-days: 3
+          persist-credentials: false
+      - if: steps.order.outputs.superseded != 'true'
+        uses: ./.github/actions/setup
+        with:
+          tools: bun node infisical
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - if: steps.order.outputs.superseded != 'true'
+        name: Reserve time for the production operation
+        run: |
+          remaining=$(( RELEASE_DEADLINE - $(date +%s) ))
+          if (( remaining < RELEASE_MINIMUM_BEFORE_PRODUCTION )); then
+            echo "::error::Release incomplete. ${remaining}s remain and ${RELEASE_MINIMUM_BEFORE_PRODUCTION}s are needed after setup."
+            exit 1
+          fi
+      - if: steps.order.outputs.superseded != 'true'
+        name: Publish the schema and data this commit owns, unless a newer commit already did
+        id: data
+        run: timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run deploy:local data
+
+  release-indexes:
+    name: Reconcile workload indexes
+    needs: [release-build, release-data]
+    if: github.ref == 'refs/heads/main' && needs.release-build.outputs.mode == 'version' && needs.release-data.outputs.data == 'applied'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    concurrency:
+      group: release-indexes
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write # sweep runs past their stage ceiling beside the scheduled watchdog
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      RELEASE_MINIMUM_BEFORE_SETUP: '100'
+      RELEASE_MINIMUM_BEFORE_PRODUCTION: '40'
+    steps:
+      - *budget
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node infisical
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Sweep runs past their stage ceiling
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun libs/tools-harness-ts/scripts/ci-watchdog-cli.ts --sweep
+      - *reserve-production
+      - name: Reconcile the workload indexes
+        run: timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run deploy:local indexes
+
+  release-recover:
+    name: Recover production
+    needs: [release-build, release-data, release-promote, release-promote-migration]
+    if: always() && github.ref == 'refs/heads/main' && (needs.release-build.result == 'failure' || needs.release-data.result == 'failure' || needs.release-promote.result == 'failure' || needs.release-promote-migration.result == 'failure')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: production
+    concurrency:
+      group: deploy-recover
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # mint the OIDC token the secret store trusts
+    steps:
+      - *sparse-checkout
+      - *mise-node
+      - *oidc-url
+      - *cloudflare-credential
+      - name: Roll production back only if it does not answer ok
+        env:
+          PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
+        run: node libs/infra-server-ts/scripts/recover.ts
 
   deploy-rollback:
     name: Roll production back
@@ -104,37 +376,10 @@ jobs:
       contents: read
       id-token: write # mint the OIDC token the secret store trusts
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            mise.toml
-            libs/infra-server-ts/scripts/rollback.ts
-            libs/infra-server-ts/src/release-health.ts
-            libs/infra-server-ts/src/release-context.ts
-            libs/infra-shared-ts/tofu/envs/prd.tfvars.json
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
-        env:
-          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
-        with:
-          version: 2026.9.13
-          install_args: node
-          cache_key_prefix: mise-rollback-v1
-      - name: Prepare OIDC request URL
-        run: |  # zizmor: ignore[github-env]
-          if [[ "$ACTIONS_ID_TOKEN_REQUEST_URL" != *\?* ]]; then
-            printf 'ACTIONS_ID_TOKEN_REQUEST_URL=%s?\n' "$ACTIONS_ID_TOKEN_REQUEST_URL" >> "$GITHUB_ENV"
-          fi
-      - name: Fetch the Cloudflare credential
-        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
-        with:
-          method: oidc
-          oidc-audience: https://github.com/${{ github.repository_owner }}
-          identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          project-slug: ${{ vars.SECRETS_PROJECT_ID }}
-          env-slug: prd
-          domain: https://app.infisical.com
+      - *sparse-checkout
+      - *mise-node
+      - *oidc-url
+      - *cloudflare-credential
       - name: Send all traffic to the earlier version
         env:
           VERSION_ID: ${{ inputs.version_id }}

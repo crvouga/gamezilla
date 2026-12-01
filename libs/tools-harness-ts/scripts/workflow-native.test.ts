@@ -38,7 +38,9 @@ test('a two-core Verification runner never starts twenty concurrent test process
 // regression: ci-provider-native-ci-runner-routing
 test('only GitHub Actions owns the Verify, Release, Infra and Health triggers', () => {
   expect(readdirSync(join(ROOT, '.github/workflows')).sort()).toEqual([
+    'ci-budget-guard.yml',
     'ci-failure-issues.yml',
+    'ci-watchdog.yml',
     'deploy.yml',
     'health.yml',
     'infra.yml',

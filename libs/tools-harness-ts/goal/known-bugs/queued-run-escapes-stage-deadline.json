@@ -1,0 +1,4 @@
+{
+  "summary": "A workflow run still queued for a runner executes none of its own steps, so its admission check and timeouts never fire and it can outlive its stage ceiling indefinitely. Nothing cancelled it or named the bottleneck.",
+  "regressionTest": "libs/tools-harness-ts/scripts/ci-watchdog.test.ts"
+}
