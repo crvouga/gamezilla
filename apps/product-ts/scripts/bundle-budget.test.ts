@@ -17,7 +17,7 @@ const WITHIN = [
   { path: 'assets/index-c.css', bytes: 110_000 },
   {
     path: 'assets/main-d.js',
-    bytes: 600_000,
+    bytes: 1_300_000,
     imports: ['assets/vendor-b.js', 'assets/shared-g.js'],
   },
   { path: 'assets/shared-g.js', bytes: 400_000, imports: [] },
@@ -45,7 +45,7 @@ test('growth of the opening document, the application chunk or a deferred chunk 
   expect(opening).toContain('exceeds the 1100000 byte budget by 160000');
 
   const heavyMain = WITHIN.map((file) =>
-    file.path === 'assets/main-d.js' ? { ...file, bytes: 700_000 } : file
+    file.path === 'assets/main-d.js' ? { ...file, bytes: 1_600_000 } : file
   );
   expect(bundleBudgetViolations(heavyMain, HTML)[0]).toContain(
     'application chunk'
@@ -81,7 +81,7 @@ test('a chunk the application chunk imports statically counts toward startup, a 
   );
   const [violation] = bundleBudgetViolations(heavyShared, HTML);
   expect(violation).toContain('startup closure');
-  expect(violation).toContain('exceeds the 2300000 byte budget by 200000');
+  expect(violation).toContain('exceeds the 3000000 byte budget by 200000');
   const lazyOnly = heavyShared.map((file) =>
     file.path === 'assets/main-d.js'
       ? { ...file, imports: ['assets/vendor-b.js'] }

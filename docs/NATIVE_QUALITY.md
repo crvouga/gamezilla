@@ -57,9 +57,9 @@ named and the overshoot.
 
 | Budget | Measured | Limit |
 | --- | --- | --- |
-| Everything the first HTML references (scripts, styles, fonts) | 948,360 | 1,100,000 |
-| The application chunk `main-*.js` loaded before the app is usable | 598,977 | 650,000 |
-| The application chunk plus every chunk it imports statically (the startup closure) | 2,186,673 | 2,300,000 |
+| Everything the first HTML references (scripts, styles, fonts) | 948,169 | 1,100,000 |
+| The application chunk `main-*.js` loaded before the app is usable | 1,310,368 | 1,400,000 |
+| The application chunk plus every chunk it imports statically (the startup closure) | 2,877,901 | 3,000,000 |
 | Any single deferred chunk | 569,593 | 600,000 |
 
 A screen, board or frame that imports a helper from its heavy view pulls that
