@@ -11,7 +11,7 @@ import type {
 import { AUTH_SESSION_INITIAL } from '@pkgs/auth-root-shared-ts/auth-session-state';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 import type { SessionBody } from './auth-client-http';
-import { apiUrl, postJson, toVerified } from './auth-client-http';
+import { apiUrl, toVerified } from './auth-client-http';
 import { createLinkingOps } from './auth-client-linking';
 import type { AuthClientAdapterConfig, SignInCtx } from './auth-client-oauth';
 import { codeOrThrow, exchangeCode, signInOauth } from './auth-client-oauth';
@@ -22,6 +22,10 @@ import {
   retireReplacedSession,
   signInWithEmailLink,
 } from './email-link-auth-client';
+import {
+  createSignOutRevocations,
+  SIGN_OUT_UNCONFIRMED_ERROR,
+} from './sign-out-revocations';
 
 async function loadSessionState(args: {
   readonly fetch: HttpFetch;
@@ -67,6 +71,7 @@ function createAuthSessionStore(args: {
   readonly fetch: HttpFetch;
   readonly baseURL: string;
   readonly bearerStore: BearerTokenStore;
+  readonly beforeRefresh: () => void;
 }): AuthSessionStore & { fail(error: Error): void } {
   const listeners = new Set<() => void>();
   let state: AuthSessionState = AUTH_SESSION_INITIAL;
@@ -88,6 +93,7 @@ function createAuthSessionStore(args: {
       };
     },
     async refresh() {
+      args.beforeRefresh();
       generation += 1;
       const mine = generation;
       const next = await loadSessionState(args);
@@ -111,34 +117,44 @@ export function createInhouseAuthClient(
   config: AuthClientAdapterConfig
 ): AuthClientPort {
   const { bearerStore, callbackUrl } = config;
+  const revocations = createSignOutRevocations({
+    fetch: config.fetch,
+    baseURL: config.baseURL,
+    timers: config.timers,
+    bearerStore,
+  });
   const session = createAuthSessionStore({
     fetch: config.fetch,
     baseURL: config.baseURL,
     bearerStore,
+    beforeRefresh: () => {
+      void revocations.flush();
+    },
   });
+  void revocations.flush();
   const ctx: SignInCtx = { config, bearerStore, callbackUrl, session };
   const linkingOps = createLinkingOps(ctx, config.clock);
 
   const signOut = async (): Promise<void> => {
     bearerStore.setSuppressCapture(true);
     const token = await bearerStore.read();
+    if (token !== null) await bearerStore.holdRevocation(token);
     bearerStore.clearSync();
     await session.refresh();
     try {
-      if (token !== null) {
-        await postJson(
-          config.fetch,
-          apiUrl(config.baseURL, '/auth/sign-out'),
-          {},
-          token
-        );
-      }
+      await revocations.flush();
     } finally {
       await bearerStore.clear();
       await session.refresh();
       config.timers.setTimeout(() => {
         bearerStore.setSuppressCapture(false);
       }, 500);
+    }
+    if (
+      token !== null &&
+      (await bearerStore.pendingRevocations()).includes(token)
+    ) {
+      throw new Error(SIGN_OUT_UNCONFIRMED_ERROR);
     }
   };
 
