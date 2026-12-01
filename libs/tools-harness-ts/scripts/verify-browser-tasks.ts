@@ -1,6 +1,7 @@
 // @io-wall-ok
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { toolchainsFor } from './task-toolchains';
 import type { VerifyPlan } from './verify-shards';
 
 const BROWSER_TASKS = new Set([
@@ -33,6 +34,12 @@ export function needsSolver(tasks: VerifyPlan['tasks']): boolean {
   return tasks.some((task) => !task.hit && solverTask(task.taskId));
 }
 
+export function needsFormal(tasks: VerifyPlan['tasks']): boolean {
+  return tasks.some(
+    (task) => !task.hit && toolchainsFor([task.taskId]).length > 0
+  );
+}
+
 if (import.meta.main) {
   const plan = JSON.parse(
     readFileSync(
@@ -43,6 +50,6 @@ if (import.meta.main) {
   const shard = plan.shards[Number(process.env['VERIFY_SHARD'])]!;
   appendFileSync(
     process.env['GITHUB_OUTPUT']!,
-    `needed=${needsBrowser(shard.tasks)}\nsolver=${needsSolver(shard.tasks)}\n`
+    `needed=${needsBrowser(shard.tasks)}\nsolver=${needsSolver(shard.tasks)}\nformal=${needsFormal(shard.tasks)}\n`
   );
 }
