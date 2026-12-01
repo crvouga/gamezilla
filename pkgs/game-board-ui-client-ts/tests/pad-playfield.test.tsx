@@ -30,6 +30,8 @@ test('the board takes the first slot and the controls the second', () => {
 test('the board slot gives its board the whole box and the wide room puts the pad beside it', () => {
   const sheet = read('direction-pad/direction-pad.module.css');
   expect(sheet).toMatch(/\.board \{[^}]*container-type: size;/);
+  expect(sheet).toMatch(/\.board \{[^}]*\n  height: max\(/);
+  expect(sheet).not.toMatch(/\.board \{[^}]*\n  min-height:/);
   expect(sheet).toMatch(
     /\.board > \* \{\s*--board-fit-block-size: 100cqh;\s*\}/
   );
