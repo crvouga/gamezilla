@@ -23,6 +23,7 @@ import {
 } from '@pkgs/billing-stripe-server-ts/stripe-membership';
 import { reconcileStripeOffer } from '@pkgs/billing-stripe-shared-ts/offer-reconcile';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
+import type { NotificationGate } from '@pkgs/harness-root-shared-ts/notification-policy';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import type Stripe from 'stripe';
 
@@ -33,6 +34,35 @@ import type { HarnessNet } from './net';
 export const HARNESS_BILLING_ID = 'billing';
 
 const LIFECYCLE_TICK_MS = 60_000;
+
+const APP_SERVER_CALLER_HEADER = 'x-harness-billing-caller';
+
+const APP_SERVER_CALLER = 'app-server';
+
+export type HarnessBillingFault =
+  | { readonly kind: 'unavailable'; readonly forMs: number }
+  | { readonly kind: 'rate-limited'; readonly forMs: number }
+  | { readonly kind: 'response-lost'; readonly forMs: number };
+
+const PROVIDER_FAULT_ANSWERS: Readonly<
+  Record<HarnessBillingFault['kind'], Readonly<Record<string, unknown>>>
+> = {
+  unavailable: {
+    status: 503,
+    headers: { 'stripe-should-retry': 'false' },
+    body: {
+      error: { type: 'api_error', message: 'The provider is unavailable.' },
+    },
+  },
+  'rate-limited': {
+    status: 429,
+    headers: { 'stripe-should-retry': 'false' },
+    body: {
+      error: { type: 'rate_limit_error', message: 'Too many requests.' },
+    },
+  },
+  'response-lost': { method: 'POST', truncate: 0 },
+};
 
 function netNodeOf(provider: string): string {
   return provider === HARNESS_FIRST_BILLING_PROVIDER
@@ -80,6 +110,8 @@ export type HarnessBillingProvider = {
   now(): number;
   advanceClock(ms: number): Promise<void>;
   resendEvent(eventId: string): void;
+  injectFault(fault: HarnessBillingFault): Promise<void>;
+  clearFaults(): Promise<void>;
 };
 
 type ProviderDeps = {
@@ -87,12 +119,37 @@ type ProviderDeps = {
   readonly clock: Clock;
   readonly timers: Timers;
   readonly toApi: (netNode: string) => ServerHttp;
+  readonly notifications: NotificationGate;
 };
 
 type ProviderNode = {
   readonly provider: HarnessBillingProvider;
+  settled(): Promise<void>;
   dispose(): void;
 };
+
+function providerAdmin(provider: {
+  readonly id: string;
+  readonly origin: string;
+  readonly fetch: ServerHttp;
+}): (path: string, method: string, body?: unknown) => Promise<void> {
+  return async (path, method, body) => {
+    const response = await provider.fetch(
+      `${provider.origin}/__admin/${path}`,
+      {
+        method,
+        headers: { 'content-type': 'application/json' },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      }
+    );
+    if (!response.ok) {
+      throw new Error(
+        `billing: ${provider.id} ${method} ${path} → ${String(response.status)}: ${await response.text()}`
+      );
+    }
+    await response.body?.cancel();
+  };
+}
 
 async function bootProvider(
   deps: ProviderDeps,
@@ -107,6 +164,7 @@ async function bootProvider(
     send: (input, init) => deps.toApi(netNode)(input, init),
     clock: deps.clock,
     timers: deps.timers,
+    notifications: deps.notifications,
   });
   const runtime: StripeRuntime = createRuntime({
     clock,
@@ -131,6 +189,7 @@ async function bootProvider(
   if (endpoint === undefined) {
     throw new Error(`billing: ${id} has no webhook endpoint after reconcile`);
   }
+  const admin = providerAdmin({ id, origin, fetch });
   const ticker = deps.timers.setInterval(
     () => runtime.tick(),
     LIFECYCLE_TICK_MS
@@ -145,22 +204,19 @@ async function bootProvider(
     fetch,
     stripe,
     now: () => clock.now(),
-    advanceClock: async (ms) => {
-      const response = await fetch(`${origin}/__admin/clock`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ advance: ms }),
-      });
-      if (!response.ok) {
-        throw new Error(
-          `billing: ${id} clock advance → ${String(response.status)}: ${await response.text()}`
-        );
-      }
-    },
+    advanceClock: (ms) => admin('clock', 'POST', { advance: ms }),
     resendEvent: (eventId) => relay.resend(eventId),
+    injectFault: (fault) =>
+      admin('faults', 'POST', {
+        ...PROVIDER_FAULT_ANSWERS[fault.kind],
+        requestHeaders: { [APP_SERVER_CALLER_HEADER]: APP_SERVER_CALLER },
+        until: clock.now() + fault.forMs,
+      }),
+    clearFaults: () => admin('faults', 'DELETE'),
   };
   return {
     provider,
+    settled: () => relay.settled(),
     dispose: () => {
       deps.timers.clearInterval(ticker);
       relay.dispose();
@@ -184,6 +240,7 @@ export type HarnessBillingProviders = {
   checkout(): HarnessBillingProvider;
   at(href: string): HarnessBillingProvider | undefined;
   switchCheckout(id: string): Promise<HarnessBillingProvider>;
+  settled(): Promise<void>;
   dispose(): Promise<void>;
 };
 
@@ -192,6 +249,7 @@ export async function openHarnessBillingProviders(args: {
   readonly clock: Clock;
   readonly timers: Timers;
   readonly toApi: (netNode: string) => ServerHttp;
+  readonly notifications: NotificationGate;
 }): Promise<HarnessBillingProviders | null> {
   const offer = args.offer;
   if (offer === undefined) return null;
@@ -223,10 +281,30 @@ export async function openHarnessBillingProviders(args: {
       if (provider === undefined) throw new Error(`billing: no ${id}`);
       return provider;
     },
+    async settled() {
+      await Promise.all([...nodes.values()].map((n) => n.settled()));
+    },
     dispose() {
       for (const n of nodes.values()) n.dispose();
       return Promise.resolve();
     },
+  };
+}
+
+function fromAppServer(inner: ServerHttp): ServerHttp {
+  return async (input, init) => {
+    const request = new Request(
+      input instanceof Request ? input : requestHref(input),
+      init
+    );
+    request.headers.set(APP_SERVER_CALLER_HEADER, APP_SERVER_CALLER);
+    const bodiless = request.method === 'GET' || request.method === 'HEAD';
+    return await inner(request.url, {
+      method: request.method,
+      headers: request.headers,
+      signal: request.signal,
+      ...(bodiless ? {} : { body: await request.arrayBuffer() }),
+    });
   };
 }
 
@@ -250,11 +328,13 @@ export function harnessMembershipBilling(args: {
       now: () => args.clock.now(),
       transport: {
         origin: node.origin,
-        fetch: harnessBillingFetchFrom({
-          billing: node,
-          net: args.net,
-          from: args.from,
-        }),
+        fetch: fromAppServer(
+          harnessBillingFetchFrom({
+            billing: node,
+            net: args.net,
+            from: args.from,
+          })
+        ),
       },
     });
     adapters.set(node.id, adapter);
