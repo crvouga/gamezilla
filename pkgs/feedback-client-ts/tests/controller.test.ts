@@ -99,6 +99,26 @@ describe('pictures on a bug report', () => {
 });
 
 describe('a bug report the team could not be reached for', () => {
+  // regression: feedback-send-intent-lost-on-close
+  test('is sent after the app is opened again when it closed mid-send', async () => {
+    const device = createDevice();
+    device.unanswered = true;
+    await device.controller.open();
+    device.controller.describe('The board froze');
+    void device.controller.send();
+    await settle();
+    expect(device.sent).toHaveLength(1);
+    device.controller.dispose();
+    const reopened = createDevice(device.store);
+    await reopened.controller.ready;
+    await settle();
+    await reopened.controller.settled();
+    expect(reopened.sent.map((sent) => sent.submission.id)).toEqual([
+      device.sent[0]?.submission.id ?? '',
+    ]);
+    expect(reopened.controller.state().waiting).toBe(0);
+  });
+
   async function sendUnanswered(device: ReturnType<typeof createDevice>) {
     device.answer = 'later';
     await device.controller.open();
