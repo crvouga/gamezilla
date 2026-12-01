@@ -134,7 +134,9 @@ function RoleSample(props: {
         style={{
           background: `var(--ui-finish-${finish()}) var(--ui-color-surface)`,
           'box-shadow':
-            elevation() === undefined ? 'none' : `var(--ui-elev-${elevation()})`,
+            elevation() === undefined
+              ? 'none'
+              : `var(--ui-elev-${elevation()})`,
         }}
       />
       <p class="text textFootnote line-clamp-1">{props.name}</p>

@@ -1,4 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import {
+  isTokenTree,
+  type TokenTree,
+} from '@pkgs/ui-root-shared-ts/design-tokens';
 import { materialVariables } from '@pkgs/ui-root-shared-ts/document-palette';
 import { ringSize } from '@pkgs/ui-root-shared-ts/sizes';
 import {
@@ -17,16 +21,23 @@ type Layer = {
   readonly blur: number;
 };
 
+function quantity(value: unknown): number {
+  if (isTokenTree(value) && typeof value['value'] === 'number') {
+    return value['value'];
+  }
+  throw new Error(`expected a quantity, got ${JSON.stringify(value)}`);
+}
+
 function elevationLayers(name: string): readonly Layer[] {
-  const group = tokens.shadow as Record<string, { $value: unknown }>;
-  const value = group[name]?.$value;
+  const token = (tokens.shadow as TokenTree)[name];
+  const value = isTokenTree(token) ? token['$value'] : undefined;
   if (!Array.isArray(value)) throw new Error(`elevation ${name} has no layers`);
-  return value.map((layer) => ({
-    color: String(layer.color).replace('{color.', '').replace('}', ''),
-    inset: layer.inset === true,
-    x: layer.offsetX.value,
-    y: layer.offsetY.value,
-    blur: layer.blur.value,
+  return value.filter(isTokenTree).map((layer) => ({
+    color: String(layer['color']).replace('{color.', '').replace('}', ''),
+    inset: layer['inset'] === true,
+    x: quantity(layer['offsetX']),
+    y: quantity(layer['offsetY']),
+    blur: quantity(layer['blur']),
   }));
 }
 
@@ -48,8 +59,12 @@ const ROLE_ELEVATIONS = Object.values(SURFACE_ROLES).flatMap(
 
 describe('surface roles', () => {
   test('every finish and elevation a role names exists', () => {
-    expect(FINISHES).toEqual(expect.arrayContaining([...ROLE_FINISHES]));
-    expect(ELEVATIONS).toEqual(expect.arrayContaining([...ROLE_ELEVATIONS]));
+    expect(ROLE_FINISHES.filter((name) => !FINISHES.includes(name))).toEqual(
+      []
+    );
+    expect(
+      ROLE_ELEVATIONS.filter((name) => !ELEVATIONS.includes(name))
+    ).toEqual([]);
   });
 
   test('no finish or elevation exists outside a role or a board material', () => {
@@ -109,9 +124,10 @@ describe('lighting', () => {
       )) {
         const underLip = layer.x === 0 && layer.y > 0;
         const lowerRight = layer.x <= 0 && layer.y <= 0;
-        expect(underLip || lowerRight, `${name} shades ${layer.x},${layer.y}`).toBe(
-          true
-        );
+        expect(
+          underLip || lowerRight,
+          `${name} shades ${layer.x},${layer.y}`
+        ).toBe(true);
       }
     }
   });
