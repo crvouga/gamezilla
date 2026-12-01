@@ -65,12 +65,16 @@ export function useRefusedChangeCopy(): RefusedChangeCopy {
         : ((mutationName === null
             ? undefined
             : whatWasNotSaved(mutationName)) ?? t`A change wasn't saved`),
-    detail: (code, meta) =>
-      publicationDetail(code, meta) ??
-      (code === 'SPACE_NOT_FOUND'
-        ? t`This request could not be applied. Dismiss this notice and choose another space from the lobby.`
-        : code === 'SPACE_TITLE_NOT_ALLOWED'
-          ? t`That space name is not allowed. The change was undone.`
-          : t`This request was not saved. Check the current details before trying again.`),
+    detail: (code, meta) => {
+      const publication = publicationDetail(code, meta);
+      if (publication !== undefined) return publication;
+      if (code === 'SPACE_NOT_FOUND')
+        return t`This request could not be applied. Dismiss this notice and choose another space from the lobby.`;
+      if (code === 'SPACE_TITLE_NOT_ALLOWED')
+        return t`That space name is not allowed. The change was undone.`;
+      if (code === 'SPACE_TAKEN')
+        return t`That space belongs to the account you used before signing in, so it can't be created again here. Dismiss this notice and start a new space.`;
+      return t`This request was not saved. Check the current details before trying again.`;
+    },
   };
 }
