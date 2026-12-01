@@ -31,6 +31,7 @@
     "@pkgs/solid-context-client-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-results-shared-ts": "workspace:*",
     "@pkgs/sync-engine-shared-ts": "workspace:*",
     "@pkgs/sync-engine-snapshots-client-ts": "workspace:*",
     "@pkgs/uuid-shared-ts": "workspace:*",

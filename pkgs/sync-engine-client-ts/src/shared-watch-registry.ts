@@ -1,5 +1,9 @@
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import type { ScheduleNotify } from './sql-watch';
+import { createSqlWatch } from './sql-watch';
 import type { WatchSubscription } from './sync-engine-port';
+import type { TableChangeBus } from './table-change-bus';
 
 function watchQueryKey(sql: string, paramsKey: string): string {
   return `${sql}\0${paramsKey}`;
@@ -109,4 +113,21 @@ export function createSharedWatchRegistry(open: OpenWatchSql): {
       return createWatchSubscription(entries, open, query);
     },
   };
+}
+
+export function createSqlWatchRegistry(args: {
+  readonly db: SqlClient;
+  readonly bus: TableChangeBus;
+  readonly scheduleNotify: ScheduleNotify | undefined;
+}) {
+  return createSharedWatchRegistry((query) =>
+    createSqlWatch({
+      db: args.db,
+      bus: args.bus,
+      query,
+      ...(args.scheduleNotify === undefined
+        ? {}
+        : { scheduleNotify: args.scheduleNotify }),
+    })
+  );
 }

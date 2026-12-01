@@ -67,16 +67,16 @@ export type SubscriptionRuntimeOptions = {
     requests: readonly QueryRequest[]
   ) => Promise<readonly QueryResponse[]>;
   readonly getMergeDeps: () => MergeApplierDeps;
-  readonly queryRegistry?: QueryRegistry;
+  readonly queryRegistry?: QueryRegistry | undefined;
   readonly onError: (error: unknown) => void;
   readonly onSynced: () => void;
   readonly onSweepStarted?: (scopes: readonly string[]) => void;
   readonly onScopeSettled?: (scope: string) => void;
-  readonly lifecycle?: AppLifecycle;
+  readonly lifecycle?: AppLifecycle | undefined;
   readonly timers: Timers;
   readonly coalesceMs?: number;
-  readonly reconcileIntervalMs?: number;
-  readonly retention?: RetentionLimits;
+  readonly reconcileIntervalMs?: number | undefined;
+  readonly retention?: RetentionLimits | undefined;
   readonly actorId: () => string;
 };
 
@@ -490,7 +490,7 @@ export class SubscriptionRuntime {
       }
     } catch (error) {
       if (error !== STOPPED_QUERY) {
-        if (ctx.isRunning()) this.queryRetry.failed(error);
+        if (ctx.isRunning()) this.markRetrying(this.queryRetry.failed(error));
         this.options.onError(error);
       }
     } finally {
@@ -502,6 +502,12 @@ export class SubscriptionRuntime {
       resolveFlushWaiters(this.flushWaiters, this.sweepsDone);
       if (this.pending !== null) this.scheduleFlush();
     }
+  }
+
+  private markRetrying(retryAfterMs: number | null): void {
+    if (retryAfterMs === null) return;
+    for (const scope of this.inFlightScopes)
+      this.activity.retry(scope, retryAfterMs);
   }
 
   private listSweepEntries(): Entry[] {

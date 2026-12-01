@@ -132,3 +132,63 @@ turns (including the in-process refetch) with no virtual time passing. These
 are in-process counts of event-loop turns, not network or device latency, and
 they make no claim about production percentiles; the nightly performance group
 owns those.
+
+## Operation observation
+
+Server-only mutations (provider operations) are observed through the engine, not
+through a returned Promise. `SyncEngine.openOperation(definition, selection?)`
+returns a watch over the durable outcome; `useMutationOutcome(definition,
+selection?)` is its Solid binding. The watch composes two durable sources: the
+local queue row (`sync_engine_mutations`, survives reload and response loss) and
+the framework result scope `syncEngineOperation` (a persisted snapshot, woken by
+the server's notification and replaced atomically). `operation-outcome-state.ts`
+is the pure derivation (queued / accepted / server state); `operation-observer.ts`
+owns the subscriptions and the timer that turns a live capability into `expired`
+on the injected clock. The phases and their meaning are in the
+[API reference](../sync-engine-shared-ts/README.md#outcome-state-machine).
+
+## Binary blobs
+
+`engine.blobs.put(source, { contentType })` stages a file for a server-only
+mutation (API: [reference](../sync-engine-shared-ts/README.md#binary-blobs-files-as-mutation-arguments);
+server side: [design](../sync-engine-server-ts/README.md#binary-blobs)). The
+implementation lives in `@pkgs/sync-engine-snapshots-client-ts` (the engine
+package is at its size bound) and is wired by `createLocalSyncEngine`.
+
+- **Staging** (`blob-put.ts`, `staged-blobs.ts`). The source is read in bounded
+  ranges and persisted as 256 KiB base64 chunks in
+  `sync_engine_staged_blob_chunks`, beside the mutation queue. The file digest is
+  the tree digest (SHA-256 over the ordered chunk digests and the size), updated
+  one persisted chunk at a time. `put` resolves with
+  the `BlobRef` once they are durable. The three `sync_engine_staged_*` tables are
+  durable framework tables: `clearLocalData({ reason: 'cache' })` and schema
+  upgrades keep them exactly as they keep `sync_engine_mutations`.
+- **Link** (`mutation-blob-links.ts`). `mutate` records, in the same transaction
+  as the queue row, which staged files the arguments reference, and refuses with
+  `blob_missing` for a file this device does not hold.
+- **Gate.** The upload queue skips a mutation whose staged files are not all
+  `ready`; other mutations are not blocked behind it (server-only mutations carry
+  no optimistic effect, so reordering them is safe).
+- **Upload** (`blob-uploader.ts`, `blob-send.ts`). One uploader per engine that owns
+  the sync lease. For the oldest referenced pending file it asks the server which
+  chunks exist, sends the missing ones (3 in flight), calls `complete`, and marks
+  the file `ready`, which wakes the mutation queue. Each chunk is hashed from the
+  bytes read back out of the device database when it is sent, so a chunk damaged
+  in transit fails at its upload and a chunk damaged on the device fails at
+  `complete` (both `blob_corrupt`). A transient failure (network,
+  5xx, rate limit, `blob_incomplete`) backs off 2 s doubling to 60 s with jitter;
+  a refusal (`blob_too_large`, `blob_type`, `blob_quota`, `blob_conflict`,
+  `blob_corrupt`) fails the file and rejects its mutations locally, which the
+  outcome reports as `rejected`. Going offline pauses, coming online resumes.
+- **Progress.** `mutationUploadQuery` sums staged bytes sent for a mutation; the
+  operation observer reports it as `queued` with `upload: { sentBytes, totalBytes }`.
+- **Release** (`blob-release.ts`). When a mutation is acknowledged or refused its
+  links are removed and files with no remaining link are deleted. A staged file
+  no mutation referenced is deleted 24 h after it was created, when the uploader
+  starts.
+
+Not guaranteed: a file is not uploaded while the app is closed; a very large
+file occupies about 1.33 times its size in the device database until released
+(the file is bounded at 2 GiB and the device at `MAX_STAGED_BLOB_BYTES`, refused as `blob_quota`; a device that runs out of storage fails `put` with its storage error and keeps nothing);
+a reload cannot tell whether the server has since pruned an unreferenced file, so
+`blob-send` asks again before sending.

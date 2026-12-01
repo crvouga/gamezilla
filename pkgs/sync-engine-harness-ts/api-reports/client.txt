@@ -1,13 +1,17 @@
 AppLifecycle
 AppLifecycleEvent
+BlobPutOptions
+BlobSource
 createLocalSyncEngine
 CreateLocalSyncEngineOptions
+createOperationObserver
 createScopeActivity
 createSyncEnginePool
 CreateSyncEnginePoolOptions
 createSyncHttpClient
 CreateSyncHttpClientOptions
 DEFAULT_RETENTION_LIMITS
+EngineBlobs
 Freshness
 GetFreshAuthToken
 getLocalSchemaTargetVersion
@@ -21,6 +25,8 @@ MutationStatus
 MutationUploadResult
 MutationUploadRow
 notifySynchronously
+OperationSelection
+OperationWatch
 QueryRequest
 QueryState
 QueryWatch

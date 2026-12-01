@@ -15,13 +15,15 @@
         "@libs/sub-client-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@pkgs/clock-client-ts#src",
-        "@pkgs/http-client-client-ts#src",
-        "@pkgs/http-client-shared-ts#src",
+        "@pkgs/clock-shared-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
         "@pkgs/solid-context-client-ts#src",
         "@pkgs/sounds-client-ts#src",
         "@pkgs/sounds-shared-ts#src",
         "@pkgs/sync-engine-client-ts#src",
+        "@pkgs/sync-engine-results-shared-ts#src",
+        "@pkgs/sync-engine-shared-ts#src",
+        "@pkgs/sync-engine-snapshots-client-ts#src",
         "@pkgs/ui-root-client-ts#src",
         "@pkgs/ui-root-shared-ts#src"
       ]

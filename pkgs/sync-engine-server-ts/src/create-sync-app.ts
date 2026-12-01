@@ -1,8 +1,12 @@
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { BlobStore } from '@pkgs/sync-engine-results-shared-ts/blob-ref';
+import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
+import { assertExecutorsMatchContracts } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { assertRunnersMatchContracts } from '@pkgs/sync-engine-results-shared-ts/result-runner';
+import { withFrameworkQueries } from '@pkgs/sync-engine-results-shared-ts/with-framework-queries';
 import { FRAMEWORK_MUTATIONS } from '@pkgs/sync-engine-shared-ts/acknowledge-write-rejection';
 import { createMonotonicCheckpoint } from '@pkgs/sync-engine-shared-ts/commit-checkpoint';
 import { withFrameworkTopicMap } from '@pkgs/sync-engine-shared-ts/framework-topic-map';
@@ -20,9 +24,12 @@ import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { Hono } from 'hono';
 import type { MutationLifecycle } from './mutation-lifecycle';
+import { withFrameworkRunners } from './operation-query-runner';
 import type { SyncSqlVariables } from './resolve-request-sql';
 import type { QueryTruncation } from './run-query';
+import type { ComposedQueryEnv } from './run-result-query';
 import type { SyncAppAuth } from './sync-app-auth';
+import { mountBlobRoutes } from './sync-app-blob-routes';
 import { mountMutationsRoute } from './sync-app-mutations-route';
 import { mountQueryRoutes } from './sync-app-query-routes';
 
@@ -34,6 +41,10 @@ export type CreateSyncAppDeps = MutationLifecycle & {
   readonly queries: QueryRegistry;
   readonly queryRunners?: ResultRunnerRegistry;
   readonly mutations: MutationRegistry;
+  readonly executors?: MutationExecutorRegistry;
+  readonly composed?: ComposedQueryEnv;
+  readonly onOperationsAccepted?: () => Promise<void> | void;
+  readonly blobs?: () => BlobStore;
   readonly now: () => number;
   readonly createId: CreateId;
   readonly pubsub?: PubSub;
@@ -66,13 +77,17 @@ export function createSyncApp(deps: CreateSyncAppDeps) {
   const nextCheckpoint =
     deps.nextCheckpoint ?? createMonotonicCheckpoint(deps.now).next;
   const mutations = withFrameworkMutations(deps.mutations);
-  assertRunnersMatchContracts(deps.queries, deps.queryRunners ?? {});
+  const queries = withFrameworkQueries(deps.queries);
+  const queryRunners = withFrameworkRunners(deps.queryRunners ?? {});
+  assertExecutorsMatchContracts(mutations, deps.executors ?? {});
+  assertRunnersMatchContracts(queries, queryRunners);
   const app = new Hono<{ Variables: SyncSqlVariables }>();
   mountQueryRoutes(app, {
     resolveAuth: deps.resolveAuth,
     getSql: deps.getSql,
-    queries: deps.queries,
-    ...(deps.queryRunners === undefined ? {} : { runners: deps.queryRunners }),
+    queries,
+    runners: queryRunners,
+    ...(deps.composed === undefined ? {} : { composed: deps.composed }),
     nextCheckpoint,
     now: deps.now,
     ...(deps.strictQueryLimits === true ? { strictQueryLimits: true } : {}),
@@ -80,6 +95,14 @@ export function createSyncApp(deps: CreateSyncAppDeps) {
       ? {}
       : { onQueryTruncated: deps.onQueryTruncated }),
   });
+  if (deps.blobs !== undefined)
+    mountBlobRoutes(app, {
+      resolveAuth: deps.resolveAuth,
+      getSql: deps.getSql,
+      getStore: deps.blobs,
+      now: deps.now,
+      createId: deps.createId,
+    });
   const topicMap = withFrameworkTopicMap(deps.topicMap);
   mountMutationsRoute(app, {
     resolveAuth: deps.resolveAuth,
@@ -88,6 +111,10 @@ export function createSyncApp(deps: CreateSyncAppDeps) {
     now: deps.now,
     createId: deps.createId,
     nextCheckpoint,
+    ...(deps.executors === undefined ? {} : { executors: deps.executors }),
+    ...(deps.onOperationsAccepted === undefined
+      ? {}
+      : { onOperationsAccepted: deps.onOperationsAccepted }),
     ...(deps.pubsub !== undefined ? { pubsub: deps.pubsub } : {}),
     ...(deps.rowImageFanout === true ? { rowImageFanout: true } : {}),
     ...(topicMap !== undefined ? { topicMap } : {}),

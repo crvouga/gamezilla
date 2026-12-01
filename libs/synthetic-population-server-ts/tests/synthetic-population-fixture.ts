@@ -1,3 +1,5 @@
+import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
+import { uniqueTables } from '@libs/permissions-shared-ts/world';
 import { PROFILE_TABLES } from '@libs/profile-shared-ts/tables';
 import { LeaseRepository } from '@libs/synthetic-population-server-ts/lease-repository';
 import { SyntheticPopulationAdministration } from '@libs/synthetic-population-server-ts/synthetic-population-administration';
@@ -10,9 +12,13 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
+import { syncEngineServerSchema } from '@pkgs/sync-engine-shared-ts/tables';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 
-export async function syntheticPopulationFixture(desired = 1) {
+export async function syntheticPopulationFixture(
+  desired = 1,
+  options: { readonly engine?: boolean } = {}
+) {
   const { clock, timers } = createHarnessClock({
     startMs: Date.UTC(2026, 0, 1),
   });
@@ -23,8 +29,16 @@ export async function syntheticPopulationFixture(desired = 1) {
   });
   await reconcileSqliteSchema(
     db,
-    registerTables([...SYNTHETIC_POPULATION_TABLES, ...PROFILE_TABLES])
+    registerTables(
+      uniqueTables([
+        ...SYNTHETIC_POPULATION_TABLES,
+        ...PROFILE_TABLES,
+        ...(options.engine === true ? BILLING_TABLES : []),
+      ])
+    )
   );
+  if (options.engine === true)
+    await reconcileSqliteSchema(db, syncEngineServerSchema);
   let notifications = 0;
   const ports = {
     clock,

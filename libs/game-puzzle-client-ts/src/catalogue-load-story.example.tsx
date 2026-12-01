@@ -42,7 +42,12 @@ export const STORY_SOURCE_CHOSEN: CatalogueSourceView = {
 export const STORY_SOURCE_UPLOADING: CatalogueSourceView = {
   ...STORY_SOURCE_CHOSEN,
   status: 'uploading',
-  upload: { progress: 0.42, puzzles: 1_640_000 },
+  upload: {
+    progress: 0.42,
+    sentBytes: 42_000_000,
+    totalBytes: 100_000_000,
+    stoppable: true,
+  },
 };
 
 export const STORY_LOAD_JOB: CatalogueLoadJob = {

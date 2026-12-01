@@ -67,8 +67,10 @@ export type MutationUploadQueueOptions = {
   readonly timers: Timers;
   readonly lifecycle?: AppLifecycle | undefined;
   readonly now: () => number;
-  readonly random?: () => number;
-  readonly waitUntilAvailable?: (signal?: AbortSignal | null) => Promise<void>;
+  readonly random?: (() => number) | undefined;
+  readonly waitUntilAvailable?:
+    | ((signal?: AbortSignal | null) => Promise<void>)
+    | undefined;
 };
 
 function toWireRow(row: StoredMutation): MutationUploadRow {
@@ -102,6 +104,11 @@ async function readPending(
     FROM sync_engine_mutations
     WHERE client_id = ${clientId}
       AND deleted_at IS NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM sync_engine_staged_mutation_blobs l
+        JOIN sync_engine_staged_blobs b ON b.blob_id = l.blob_id
+        WHERE l.mutation_id = sync_engine_mutations.id AND b.state <> ${'ready'}
+      )
     ORDER BY seq ASC
     LIMIT ${limit}
   `);
@@ -272,6 +279,29 @@ export class MutationUploadQueue {
   wake(): void {
     this.pendingWake = true;
     this.wakeWaiter?.();
+  }
+
+  async rejectLocally(
+    mutationIds: readonly string[],
+    refusal: { readonly code: string; readonly message: string }
+  ): Promise<void> {
+    if (mutationIds.length === 0) return;
+    const rows = await this.options.db.query(sql<StoredMutation>`
+      SELECT id, name, args, client_id, seq, created_at, origin_traceparent,
+        origin_session_id, origin_build_sha
+      FROM sync_engine_mutations
+      WHERE id IN (${join(mutationIds.map((id) => sql`${id}`))})
+        AND deleted_at IS NULL
+      ORDER BY seq ASC
+    `);
+    if (rows.length === 0) return;
+    const verdicts = rows.map((row) => ({
+      mutationId: row.id,
+      status: 'rejected' as const,
+      ...refusal,
+    }));
+    const ack = { ok: true as const, serverTimeMs: this.now(), ackSeq: 0 };
+    await applyUploadResult(this.options, rows, { ...ack, verdicts }, this.now);
   }
 
   private setOnline(value: boolean): void {

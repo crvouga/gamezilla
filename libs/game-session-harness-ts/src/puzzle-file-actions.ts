@@ -1,14 +1,15 @@
+import { catalogueSource } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-source-contracts';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { catalogueSourceRequestPath } from './catalogue-load';
+import { deviceMemberIdOf } from '@libs/harness-ts/identity';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import { twoPartPuzzleFile } from './puzzle-file-fixtures';
 import { puzzleFileGameOf } from './puzzle-file-game';
 import { openPuzzleLoader, showLoaderPlace } from './puzzle-loader-places';
 import { surveyPuzzleSource } from './puzzle-source-ui';
 
-function sourcePath(s: ProductHarness): string {
-  return catalogueSourceRequestPath(puzzleFileGameOf(s).source);
-}
+const SOURCE_CHECK_PATH = '/api/query';
+const SOURCE_SAVE_PATH = '/api/mutations';
 
 export const leavePuzzleLoading = scenarioAction({
   name: 'leavePuzzleLoading',
@@ -22,7 +23,28 @@ export const leavePuzzleLoading = scenarioAction({
 export const controlPuzzleFileCheck = scenarioAction({
   name: 'controlPuzzleFileCheck',
   act: async (s, outcome: 'hold' | 'fail' | null, actor: string = 'alice') => {
-    s.harness.loadBalancer.requests.set(actor, 'GET', sourcePath(s), outcome);
+    s.harness.loadBalancer.requests.set(
+      actor,
+      'POST',
+      SOURCE_CHECK_PATH,
+      outcome
+    );
+  },
+});
+
+export const forgetPuzzleFileChecks = scenarioAction({
+  name: 'forgetPuzzleFileChecks',
+  act: async (s, actor: string = 'alice') => {
+    const client = await s.harness.spawnClient(actor);
+    const identity = await deviceMemberIdOf(s, actor);
+    if (identity === null) return;
+    const engine = client.syncEnginePool.peekReady(
+      client.env.resolveDatabaseName({ userId: identity })
+    );
+    if (engine === null) return;
+    await engine.db.run(
+      sql`DELETE FROM sync_engine_query_snapshots WHERE query_name = ${catalogueSource.name}`
+    );
   },
 });
 
@@ -78,7 +100,12 @@ export const saveChosenPuzzleFile = scenarioAction({
 export const controlPuzzleFileSave = scenarioAction({
   name: 'controlPuzzleFileSave',
   act: async (s, outcome: 'hold' | 'fail' | null, actor: string = 'alice') => {
-    s.harness.loadBalancer.requests.set(actor, 'POST', sourcePath(s), outcome);
+    s.harness.loadBalancer.requests.set(
+      actor,
+      'POST',
+      SOURCE_SAVE_PATH,
+      outcome
+    );
   },
 });
 

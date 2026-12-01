@@ -30,6 +30,10 @@ import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { mountBrowserTelemetryIngress } from './browser-telemetry-ingress';
+import {
+  createExternalEventHost,
+  setExternalEventHost,
+} from './external-event-host';
 import { createHealthApp } from './health-route';
 import { notifyUserChannels } from './notify-user-channels';
 import { setOutboxConsumerRegistry } from './outbox-drain';
@@ -207,6 +211,8 @@ function createSyncAppMount(
     outboxConsumers: args.servers.outboxConsumers,
     authorizeServerMutation: args.servers.authorizeMutation,
     queryRunners: args.servers.queryRunners,
+    executors: args.servers.mutationExecutors,
+    timers: env.timers,
     ...(args.rooms === undefined ? {} : { rooms: args.rooms }),
     now: () => env.clock.now(),
     createId: env.createId,
@@ -301,6 +307,13 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
   setOutboxConsumerRegistry(args.servers.outboxConsumers, args.app.topicMap);
 
   setServerPubSub(env.events ?? undefined);
+  setExternalEventHost(
+    createExternalEventHost({
+      declarations: args.servers.externalEventHandlers,
+      now: () => env.clock.now(),
+      createId: env.createId,
+    })
+  );
 
   const billing = env.billing;
   const [auth, tts, llm, sync] = await Promise.all([

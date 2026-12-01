@@ -1,15 +1,17 @@
 import type { SyntheticPopulationConfig } from '@libs/synthetic-population-shared-ts/config';
 import type { Inspection } from '@libs/synthetic-population-shared-ts/inspection';
 import type { Persona } from '@libs/synthetic-population-shared-ts/persona';
-import { createJSXDecorator } from 'storybook-solidjs-vite';
-import { type GameName, GameNamesProvider } from './game-names';
 import type {
   SyntheticPopulationDirectoryPage,
   SyntheticPopulationEventView,
   SyntheticPopulationOverview,
   SyntheticUserDetail,
   SyntheticUserReplayResult,
-} from './synthetic-population-api';
+  SyntheticUserView,
+  SyntheticWorkerView,
+} from '@libs/synthetic-population-shared-ts/population-views';
+import { createJSXDecorator } from 'storybook-solidjs-vite';
+import { type GameName, GameNamesProvider } from './game-names';
 
 export const OBSERVED_AT = '2026-03-14T12:00:00.000Z';
 const OBSERVED_AT_MS = Date.parse(OBSERVED_AT);
@@ -24,7 +26,7 @@ export const CONFIG: SyntheticPopulationConfig = {
   revision: 7,
 };
 
-type UserRow = SyntheticPopulationDirectoryPage['users'][number];
+type UserRow = SyntheticUserView;
 
 const SPACE_ID = '8ee775b1-7215-448f-a21f-4101c16872dc';
 
@@ -221,7 +223,7 @@ export const EVENTS: readonly SyntheticPopulationEventView[] = [
   event(4, 'MoveSubmitted', { column: 4, thinkingMs: 6_400 }),
 ];
 
-type Worker = SyntheticPopulationOverview['workers'][number];
+type Worker = SyntheticWorkerView;
 
 export function worker(id: string, overrides: Partial<Worker> = {}): Worker {
   return {
@@ -243,14 +245,6 @@ export const OVERVIEW: SyntheticPopulationOverview = {
   playing: 6,
   matchmaking: 3,
   recovering: 1,
-  groups: [
-    { activity: 'playing', region: 'Berlin, DE', count: 2 },
-    { activity: 'playing', region: 'São Paulo, BR', count: 2 },
-    { activity: 'playing', region: 'Tokyo, JP', count: 2 },
-    { activity: 'matchmaking', region: 'Toronto, CA', count: 2 },
-    { activity: 'matchmaking', region: 'Lagos, NG', count: 1 },
-  ],
-  users: [...USERS],
   workers: [
     worker(WORKER_BERLIN, {}),
     worker(WORKER_DRAINING, {
@@ -279,8 +273,6 @@ export const EMPTY_OVERVIEW: SyntheticPopulationOverview = {
   playing: 0,
   matchmaking: 0,
   recovering: 0,
-  groups: [],
-  users: [],
   workers: [],
   workerAssignments: [],
   events: [],
@@ -346,7 +338,12 @@ export function userDetail(
 }
 
 export const REPLAY: SyntheticUserReplayResult = {
+  userId: USER_IDS[1] ?? '',
   scope: 'recorded-decision-policy',
+  examined: 3,
+  reproduced: 1,
+  changed: 1,
+  unavailable: 1,
   decisions: [
     {
       eventId: EVENT_IDS[3] ?? '',

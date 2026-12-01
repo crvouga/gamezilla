@@ -5,26 +5,39 @@ import { authorizeAppMutation } from '@libs/permissions-shared-ts/authorize-app-
 import { serverPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import type { ComposedSubs } from '@libs/sub-shared-ts/compose';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import { PubSubNotSupportedError } from '@pkgs/pubsub-root-shared-ts/pubsub-not-supported-error';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { createSyncApp as createSyncEngineApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
+import { createExternalReads } from '@pkgs/sync-engine-server-ts/external-reads';
+import { createObjectStoreBlobStore } from '@pkgs/sync-engine-server-ts/object-store-blob-store';
 import type { MutationAuthorize } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { setExternalReads } from './external-reads-host';
 import {
   drainCommittedMutationOutbox,
   scopeMutationOutbox,
 } from './mutation-outbox';
-import { requestOutboxRegistry } from './outbox-drain';
+import type { OperationHost } from './operation-host';
+import { createOperationHost, setOperationHost } from './operation-host';
+import { drainAndNotifyOutbox, requestOutboxRegistry } from './outbox-drain';
 import { countTruncatedQuery } from './query-truncation';
 
 function openRequestSqlClient(): SqlClient {
   const requestStore = apiRequestAsyncLocalStorage.getStore();
   assert.defined(requestStore, 'sync sql: request store missing');
   return requestStore.sqlClient;
+}
+
+function requestBlobStore() {
+  const store = apiRequestAsyncLocalStorage.getStore();
+  assert.defined(store, 'blobs: request store missing');
+  return createObjectStoreBlobStore(store.objectStore);
 }
 
 function createServerScopedPubSub(): PubSub {
@@ -43,11 +56,31 @@ function createServerScopedPubSub(): PubSub {
   };
 }
 
+async function runAcceptedOperations(
+  operations: OperationHost,
+  consumerRegistry: OutboxConsumerRegistry,
+  nextCheckpoint: () => string
+): Promise<void> {
+  const store = apiRequestAsyncLocalStorage.getStore();
+  assert.defined(store, 'operations: request store missing');
+  await operations.runWithinBudget(store.sqlClient, store.objectStore);
+  await drainAndNotifyOutbox({
+    db: store.sqlClient,
+    clock: store.clock,
+    createId: store.createId,
+    objectStore: store.objectStore,
+    consumerRegistry,
+    nextCheckpoint,
+  });
+}
+
 export async function createSyncApp(deps: {
   readonly app: ComposedSubs;
   readonly outboxConsumers: OutboxConsumerRegistry;
   readonly authorizeServerMutation?: MutationAuthorize;
   readonly queryRunners?: ResultRunnerRegistry;
+  readonly executors?: MutationExecutorRegistry;
+  readonly timers: Timers;
   readonly rooms?: RoomServicePort;
   readonly now: () => number;
   readonly createId: () => string;
@@ -60,7 +93,37 @@ export async function createSyncApp(deps: {
     return `${String(deps.now())}${String(checkpointSeq).padStart(6, '0')}`;
   };
   const mutations = await deps.app.mutations();
+  const authorize: MutationAuthorize = async (ctx) => {
+    await authorizeAppMutation(ctx);
+    await deps.app.authorizeMutation(ctx);
+    await deps.authorizeServerMutation?.(ctx);
+  };
+  const executors = deps.executors ?? {};
+  const operations = createOperationHost({
+    mutations,
+    executors,
+    now: deps.now,
+    createId: deps.createId,
+    timers: deps.timers,
+    authorize,
+    pubsub: () => serverPubSub() ?? null,
+  });
+  setOperationHost(operations);
+  const external = createExternalReads({ now: deps.now, timers: deps.timers });
+  setExternalReads(external);
   return createSyncEngineApp({
+    executors,
+    composed: {
+      external,
+      timers: deps.timers,
+    },
+    onOperationsAccepted: () =>
+      runAcceptedOperations(
+        operations,
+        requestOutboxRegistry(deps.outboxConsumers),
+        nextCheckpoint
+      ),
+    blobs: requestBlobStore,
     resolveAuth: resolveSessionReplayAuth,
     getSql: openRequestSqlClient,
     queries: deps.app.queries,

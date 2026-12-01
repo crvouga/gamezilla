@@ -1,4 +1,8 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
+import type {
+  SyntheticPopulationDirectoryPage,
+  SyntheticPopulationOverview,
+} from '@libs/synthetic-population-shared-ts/population-views';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import {
@@ -13,10 +17,6 @@ import {
   type EveryCommand,
   EverySyntheticUserDialogs,
 } from './every-synthetic-user-controls';
-import type {
-  SyntheticPopulationDirectoryPage,
-  SyntheticPopulationOverview,
-} from './synthetic-population-api';
 import { SyntheticPopulationDenial } from './synthetic-population-denial';
 import { panelCrumbs, useRefreshAction } from './synthetic-population-frame';
 import { useSyntheticUserColumns } from './synthetic-user-columns';

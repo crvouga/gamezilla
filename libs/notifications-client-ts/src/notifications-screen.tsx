@@ -1,6 +1,5 @@
 import type { NotificationFilter } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
-import { InboxRefusal } from '@libs/notifications-shared-ts/notifications-actions';
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useUnlock } from '@libs/permissions-client-ts/unlock';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
@@ -8,7 +7,8 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { NotificationsArt } from '@pkgs/ui-root-client-ts/illustration';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, onSettled, untrack } from 'solid-js';
+import { createEffect, createSignal, onSettled, Show, untrack } from 'solid-js';
+import { InboxActionOutcomeReporter } from './inbox-action-outcome-reporter';
 import {
   type InboxChoiceFailure,
   inboxChoiceFailure,
@@ -17,7 +17,10 @@ import { useInboxInvitation } from './inbox-invitation';
 import { NotificationCard } from './notification-card';
 import { NotificationsScreenView } from './notifications-screen-view';
 import { useNotifications } from './use-notifications';
-import { useNotificationsActions } from './use-notifications-actions';
+import {
+  type NotificationsActions,
+  useNotificationsActions,
+} from './use-notifications-actions';
 
 export type NotificationsScreenProps = {
   readonly initialFilter?: NotificationFilter | undefined;
@@ -35,7 +38,7 @@ function UnlockOnArrival(props: {
 }
 
 function reportingActions(
-  raw: NotificationCardActions,
+  raw: NotificationsActions,
   report: (failure: InboxChoiceFailure | null) => void,
   online: () => boolean
 ): NotificationCardActions {
@@ -54,8 +57,8 @@ function reportingActions(
         report(null);
       },
       (error: unknown) => {
-        if (error instanceof InboxRefusal) throw error;
         report(inboxChoiceFailure(error, online()));
+        throw error;
       }
     );
   return {
@@ -99,7 +102,15 @@ function useInboxChoices() {
       }
     }
   );
-  return { actions, failure, marking, markAllRead };
+  return {
+    actions,
+    failure,
+    marking,
+    markAllRead,
+    lastActionId: rawActions.lastActionId,
+    online,
+    report: setFailure,
+  };
 }
 
 function NotificationsInbox(props: {
@@ -112,18 +123,32 @@ function NotificationsInbox(props: {
   });
   const choices = useInboxChoices();
   return (
-    <NotificationsScreenView
-      sections={inbox.sections()}
-      isLoading={inbox.isLoading()}
-      filter={inbox.filter()}
-      failure={choices.failure()}
-      markingAllRead={choices.marking()}
-      renderCard={(interaction) => (
-        <NotificationCard interaction={interaction} actions={choices.actions} />
-      )}
-      onFilterChange={inbox.setFilter}
-      onMarkAllRead={() => void choices.markAllRead()}
-    />
+    <>
+      <Show when={choices.lastActionId()} keyed>
+        {(mutationId) => (
+          <InboxActionOutcomeReporter
+            mutationId={mutationId}
+            online={choices.online}
+            onFailure={choices.report}
+          />
+        )}
+      </Show>
+      <NotificationsScreenView
+        sections={inbox.sections()}
+        isLoading={inbox.isLoading()}
+        filter={inbox.filter()}
+        failure={choices.failure()}
+        markingAllRead={choices.marking()}
+        renderCard={(interaction) => (
+          <NotificationCard
+            interaction={interaction}
+            actions={choices.actions}
+          />
+        )}
+        onFilterChange={inbox.setFilter}
+        onMarkAllRead={() => void choices.markAllRead()}
+      />
+    </>
   );
 }
 

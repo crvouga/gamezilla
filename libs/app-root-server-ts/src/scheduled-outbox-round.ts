@@ -1,6 +1,8 @@
 import { runOutboxDrainRound } from '@pkgs/outbox-shared-ts/drain-round';
 import { syncOutboxSubscriptions } from '@pkgs/outbox-shared-ts/subscriptions';
 import { reconcileConfirmedChanges } from './change-reconciliation';
+import { getExternalEventHost } from './external-event-host';
+import { getOperationHost } from './operation-host';
 import {
   drainAndNotifyOutbox,
   getOutboxConsumerRegistry,
@@ -21,7 +23,12 @@ export async function runScheduledOutboxRound(
     });
     const processed = await drainAndNotifyOutbox(args);
     await reconcileConfirmedChanges(args);
-    return processed;
+    const operations =
+      (await getOperationHost()?.runDue(args.db, args.objectStore)) ?? 0;
+    const events = (await getExternalEventHost()?.drain(args.db)) ?? 0;
+    const settled =
+      operations + events > 0 ? await drainAndNotifyOutbox(args) : 0;
+    return processed + operations + events + settled;
   });
   return round.ran ? round.value : 0;
 }

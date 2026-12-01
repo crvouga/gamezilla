@@ -1,4 +1,5 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 export type MutationStatus = 'pending' | 'confirmed' | 'rejected';
@@ -141,4 +142,47 @@ export async function pendingMutationCount(
       AND deleted_at IS NULL
   `);
   return Number(rows[0]?.c ?? 0);
+}
+
+type VerdictEngine = {
+  readonly db: Pick<SqlClient, 'query'>;
+  readonly watch: <T extends Record<string, unknown>>(
+    query: Sql<T>
+  ) => {
+    readonly getSnapshot: () => readonly T[];
+    readonly subscribe: (listener: () => void) => () => void;
+  };
+  readonly refreshQueries: () => Promise<void>;
+};
+
+export async function awaitMutationVerdict(
+  engine: VerdictEngine,
+  mutationId: string
+): Promise<MutationVerdict> {
+  const { verdict, needsRepair } = await waitForSettlement(engine, mutationId);
+  if (needsRepair) await engine.refreshQueries();
+  return verdict;
+}
+
+async function waitForSettlement(
+  engine: Pick<VerdictEngine, 'db' | 'watch'>,
+  mutationId: string
+): Promise<MutationSettlement> {
+  const initial = await readMutationSettlement(engine.db, mutationId);
+  if (initial.verdict.status !== 'pending') return initial;
+  const watch = engine.watch(mutationSettlementQuery(mutationId));
+  const finished = Promise.withResolvers<MutationSettlement>();
+  const check = () => {
+    const row = watch.getSnapshot()[0];
+    if (row === undefined) return;
+    const settlement = settlementFromRow(row);
+    if (settlement.verdict.status !== 'pending') finished.resolve(settlement);
+  };
+  const unsubscribe = watch.subscribe(check);
+  try {
+    check();
+    return await finished.promise;
+  } finally {
+    unsubscribe();
+  }
 }

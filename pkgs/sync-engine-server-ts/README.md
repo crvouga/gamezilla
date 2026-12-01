@@ -30,6 +30,9 @@ UI ◄── createQuery(watch) ◄── SQLite ◄── merge(upsert + rebase
                                          └── POST /query refetch ─┘
 ```
 
+Server-only writes (provider operations) and provider-backed reads use the same
+API: see [Server-only operations and external sources](#server-only-operations-and-external-sources).
+
 A second kind of query carries **computed values** instead of rows:
 statistics, summaries, grouped series and leaderboards. The server computes
 the whole bounded value for one exact scope; the client persists it as one
@@ -109,7 +112,7 @@ custom per-sub REST sync; peer mutation replay.
 | `createSyncApp` Hono routes | Auth resolution, Postgres client |
 | Client engine + Solid hooks | Session query list, paint gate wiring |
 | Push apply / optimistic fanout | Pubsub transport adapter |
-| Deterministic harness + scenarios | Product REST exceptions |
+| Deterministic harness + scenarios | Provider adapters and server implementations |
 
 **Tier rule:** this is a flat `pkgs/` package — **no** product imports
 (`@libs/*`, apps). Product topics and schemas live in the host composition
@@ -124,7 +127,7 @@ Deep imports under `src/` are **not** public. `package.json` `exports`:
 | Import | Role |
 |--------|------|
 | `@pkgs/sync-engine/client` | Engine (`createLocalSyncEngine`, `createSyncHttpClient`, `createSyncEnginePool`), status and lifecycle types, `SyncEngine.mutationOutcome` / `listRejections` / `unheardRefusals` / `pendingMutationCount`; `useUnheardRefusals` (show and acknowledge refusals of `instant` writes) |
-| `@pkgs/sync-engine/server` | `createSyncApp` (`POST /query`, `POST /mutations`; takes `queryRunners` beside `queries`), `implementQuery` (server runner of a result contract), `notifyChannels({ pubsub, sql, topics, … })` (allocates pushSeqs, then fire-and-forget publish), `isAuthErrorBody`, `SyncAppAuth`, `pruneMutationArtifacts` |
+| `@pkgs/sync-engine/server` | `createSyncApp` (`POST /query`, `POST /mutations`; takes `queryRunners` and `executors` beside `queries` and `mutations`), `implementQuery` (server runner of a result contract; `run` snapshot or `compose` external), `implementMutation` (durable executor of an `execution: 'server'` mutation), `createOperationWorker`, `createExternalReads`, `recordExternalEvent` / `processExternalEvents`, `notifyChannels({ pubsub, sql, topics, … })` (allocates pushSeqs, then fire-and-forget publish), `isAuthErrorBody`, `SyncAppAuth`, `pruneMutationArtifacts` |
 | `@pkgs/sync-engine/shared` | `defineQuery` / `defineMutation`, registries, `MutationError`, `LIVE_ROW_SQL`, `softDeleteById`, `defineTopicMap`, protocol v4 types + `MAX_*`, result helpers (`rankEntries`, `topEntries`, `pageOf`, `appendPage`, `computedAsOf`, `wireCount`, `wireScore`, `wireInstant`), `sessionQuery` / `prewarmSpecs`, opaque framework migrate, `assertChannelExhaustiveness`, `assertDomainTablesAvoidFrameworkNames` |
 | `@pkgs/sync-engine/harness` | `createInMemorySyncEngine`, `SCHEMA_EPOCH`, `createControllableLifecycle`, `withFrameworkMutations` (escape hatch), the example app and `exampleSystem` |
 | `@pkgs/sync-engine/solid` | `SyncEngineProvider`, `createQuery` (`create-query`: `createQuery(sql)` for ad-hoc local reads, `createQuery(definition, params)` for synced queries, returning a discriminated `QueryState`), `useSyncEngine`, `MutationClientProvider` / `useMutationClient` (hook-only importers may use `./solid/mutation-client`) |
@@ -199,8 +202,8 @@ every package's `lint`.
                             │
         ┌───────────────────┼───────────────────┐
         ▼                   ▼                   ▼
-   Realtime host       billing/etc            REST exceptions
-   (shared play)       (external)            vendors / external
+   Realtime host       provider adapters      operation worker
+   (shared play)       (webhook ingress)      (external effects)
 ```
 
 **Wire path layering:** the package Hono app mounts `POST /query` and
@@ -208,9 +211,12 @@ every package's `lint`.
 `/api/mutations` (host mount prefix). Both names appear in docs — they are
 the same routes at different layers.
 
-**Absolute REST exceptions** (do not casually grow — see host `AGENTS.md`):
-billing/external APIs. Identity bootstrap writes are
-**mutations**, not REST.
+**There is no feature REST exception.** Application data, including billing and
+third-party data, is read with queries and changed with mutations. HTTP remains
+only in the infrastructure transports listed in
+[Transport boundaries that remain](#transport-boundaries-that-remain), enforced
+by the `data-boundaries` lint. Identity bootstrap writes are **mutations**, not
+REST.
 
 ---
 
@@ -403,6 +409,7 @@ Not registered in product `appSchema`:
 | `sync_engine_mutations_applied` | Idempotency + audit (`applied` / `rejected`); `id = mutation_id` |
 | `sync_engine_write_rejections` | Permanent failures keyed by `client_id` (= device id) |
 | `sync_engine_topic_seq` | Per-topic monotonic push sequences (`n`); `id = topic` |
+| `sync_engine_operations`, `sync_engine_operation_steps`, `sync_engine_external_events` | Durable server-only operations, their per-effect steps and accepted provider events ([details](#server-tables)) |
 
 `public.sync_engine_mutations` is **dropped**. Uploads are JSON to `POST /mutations`, not
 row sync of a `sync_engine_mutations` table.
@@ -894,6 +901,370 @@ Postgres server.
 
 ---
 
+## Server-only operations and external sources
+
+The engine is the application's single API for reading and changing backend
+data, whatever its origin. The consumer vocabulary is unchanged
+([API reference](../sync-engine-shared-ts/README.md)): `defineQuery`,
+`implementQuery`, `createQuery`, `defineMutation`, `implementMutation`,
+`mutate()`, `useMutationOutcome()`. This section is the mechanism and the
+promises behind the two extensions: **server-only mutations** (durable external
+effects) and **composed result queries** (bounded external reads).
+
+```text
+mutate(changePlan) ─► sync_engine_mutations (device) ─► POST /mutations
+                                                            │ replay tx: receipt + sync_engine_operations row (accepted)
+                                                            ▼
+                                  operation worker (leased, outside any tx)
+                                  authorize/expiry recheck ► step(provider, idempotency key) ► complete (fenced)
+                                                            │ notifyChannels(user:<actor>, sync_engine_operations)
+UI ◄ useMutationOutcome ◄ openOperation ◄ syncEngineOperation result scope ◄ POST /query
+```
+
+### Server tables
+
+| Table | Purpose |
+|---|---|
+| `sync_engine_operations` | One row per accepted server-only mutation (`mutation_id` unique): identity (actor, account, device), immutable `args` and `args_hash`, `status`, `attempts`, `next_attempt_at`, lease (`lease_owner`, `lease_until`), `expires_at`, typed `result`, capability (`action`, `action_expires_at`, `action_device_id`), `error_code`/`error_message`, `reason`, `serial_key` |
+| `sync_engine_operation_steps` | One row per external effect (`mutation_id`, `step_key` unique): `started` or `done`, idempotency key, attempts, bounded `result` |
+| `sync_engine_blobs`, `sync_engine_blob_chunks`, `sync_engine_blob_refs` | Uploaded files, their chunks and the operations that reference them (see [Binary blobs](#binary-blobs)) |
+| `sync_engine_external_events` | Accepted provider events (`source`, `event_id` unique): bounded payload, `received` / `processed` / `abandoned`, attempts, backoff, lease |
+
+All of these are framework tables: mutations cannot write them (`READ_ONLY_TABLE`),
+they ship in `syncEngineServerSchema` and need no client schema change.
+
+### Acceptance (replay)
+
+A server-only mutation is routed by `replayMutation` through the same receipt,
+validation, `authorizeMutation` and rejection handling as every mutation. Instead
+of `run` it validates and bounds the arguments (16 KiB), runs the
+implementation's `authorize` (SQL reads only), and inserts the operation row
+**in the same transaction as the receipt**. Nothing external happens inside the
+replay transaction. A duplicate upload returns the stored verdict; the same id
+with a different `name` or `args_hash` is refused with
+`OPERATION_IDENTITY_CONFLICT` and never overwrites the original. The insert is
+`ON CONFLICT DO NOTHING`, so a receipt that outlives a pruned operation row can
+not re-accept.
+
+### Execution
+
+`createOperationWorker({ db, mutations, executors, now, createId, timers, workerId, authorize?, notify? })`
+exposes `runDue()`. It is driven from three places, so a lost wake never loses
+work: an inline bounded run after the accepting upload (host option
+`onOperationsAccepted`, at most `INLINE_OPERATION_BUDGET_MS` before the
+acknowledgement is sent), the scheduled round (`runScheduledOutboxRound`), and
+the harness. The existing outbox is deliberately not used for execution: its
+consumers run inside a database transaction, and an external call must not hold
+one. What is reused is the pattern (lease column, due time, bounded backoff).
+
+- **Claim.** One `UPDATE ... WHERE id IN (SELECT ... ) AND <eligible>` leases
+  due `accepted`/`retrying` rows and expired `running` leases, in acceptance
+  order, skipping any row behind an earlier non-final operation with the same
+  `serial_key`. The outer predicate makes concurrent claimers disjoint under
+  READ COMMITTED.
+- **Attempt.** Revalidate (only while no step has started), then run `execute`
+  under `attemptTimeoutMs`; the output is parsed against `result` (and
+  `MAX_OPERATION_RESULT_BYTES`); `requireAction` becomes `needs_action` with an
+  expiry from the contract's `action.lifetimeMs`.
+- **Finish.** Compare-and-set on `lease_owner` and `status = running`; a stale
+  worker's write affects zero rows and is dropped. Only a successful finish
+  notifies.
+- **Retry.** `OperationFault` kinds: `rejected` (final), `retry` (`rate_limited`
+  or `provider_unavailable`, with the provider's `retryAfterMs` honoured),
+  `unresolved` (final, never repeated). Any other error is an unknown outcome:
+  backoff `1 s, 5 s, 15 s, 1 min, 5 min`, reconciled through the step, and
+  `unresolved` (`unknown_outcome`) after `DEFAULT_UNKNOWN_OUTCOME_ATTEMPTS` (6).
+- **Continue.** `continueOperation(message)` (an `OperationFault` kind) ends the
+  attempt on purpose, with no failure: the row becomes `retrying` with reason
+  `continuing`, due immediately, and `attempts` is decremented back to its value
+  before the claim. A deliberate continuation is progress, so it is never an
+  unknown outcome and never consumes `DEFAULT_UNKNOWN_OUTCOME_ATTEMPTS`; an
+  unknown failure after any number of continuations still gets the full backoff
+  and budget. The next attempt starts at the next scheduled round (or the next
+  inline run), not within the same call: the pattern is **bounded attempts with
+  checkpoints**. An executor that has more work than one attempt should do it as
+  a sequence of `operation.step('slice:N', …)` calls whose results are small
+  checkpoints, check the injected clock between steps, and throw
+  `continueOperation` while there is time budget still unspent but not enough for
+  another unit; completed steps return their recorded result without running.
+  A step whose effect is idempotent by key should pass
+  `reconcile: async () => ({ found: false })` so a crash re-runs it instead of
+  waiting out the idempotency window.
+- **Steps** (`operation-steps.ts`). The `started` marker is committed before the
+  provider call; a result is committed right after. `OperationFault` rejected or
+  retry means the provider did not perform the effect, so the marker is cleared.
+  Any other failure leaves the marker: the next attempt reconciles (provider
+  lookup by idempotency key), or re-sends the same key inside
+  `idempotencyWindowMs` (default 24 h), or gives up as `unresolved`
+  (`idempotency_window_expired`). A crash after the provider succeeded and
+  before the result was recorded therefore never repeats the effect inside the
+  window, and never silently repeats it outside it.
+
+Guarantees are deliberately weaker than "exactly once": the provider performs an
+effect at most once per idempotency key **while the provider retains the key**,
+and the engine records an explicit `unresolved` state when it cannot establish
+that. Declare each step's `idempotencyWindowMs` from the provider's documented
+retention. Reversing a completed effect (refund, cancellation) is a separate
+domain mutation; the engine never compensates automatically, and cancelling an
+operation that has not started is a domain rule, not an engine feature.
+
+### Binary blobs
+
+A server-only mutation may take files (`BlobRef` arguments, declared with
+`blobField`; contract in the [API reference](../sync-engine-shared-ts/README.md#binary-blobs-files-as-mutation-arguments)).
+The bytes go to an injected **`BlobStore`**; metadata, ownership and retention
+are SQL.
+
+```text
+engine.blobs.put ─► staged chunks (device SQLite) ─► PUT /blobs/:id/chunks/:i (≤3 in flight, retried with backoff)
+                                                   ─► POST /blobs/:id/complete (chunk count, sizes and tree digest checked from the rows)
+                                                   ─► POST /mutations (only once every referenced file is ready)
+                                                         replay tx: receipt + operation row + sync_engine_blob_refs
+                                                   ─► worker: ctx.blobs.open(ref) ─► settle ─► prune after the retention window
+```
+
+| Table | Purpose |
+|---|---|
+| `sync_engine_blobs` | One row per file: `blob_id` (unique), owning `actor_id`, declared `size`, `content_type`, `sha256` (the tree digest), `state` (`uploading`, `ready`), `expires_at` |
+| `sync_engine_blob_chunks` | One row per received chunk, unique on `(blob_id, chunk_index)`, with its `size` and the `sha256` the server computed from the bytes it received |
+| `sync_engine_blob_refs` | `(blob_id, mutation_id)`: which operations reference a file |
+
+`BlobStore` is `putChunk` (idempotent), `open(blobId, { offset, length })` (a
+stream of exactly that byte range, or `null` when the file has no chunk there) and
+`delete`. `createObjectStoreBlobStore(objects)` stores chunks as
+`sync-blobs/<id>/chunk-<n>` objects of exactly 256 KiB (the last one shorter), so a
+range maps to chunk keys by arithmetic and any `ObjectStore` (S3, in-memory) works;
+the app root composes it over the request's object store, and
+`createOperationWorker` takes the same store.
+
+**Tree digest.** `BlobRef.sha256` is not the hash of the whole file. It is
+`SHA-256( digest(chunk 0) ‖ digest(chunk 1) ‖ … ‖ size as 8 bytes big-endian )`, where
+`digest(chunk)` is the SHA-256 of that chunk's bytes. The device computes it while it
+stages the chunks; the server learns each chunk digest from the bytes it received
+and recomputes the file digest from the stored rows. No stored byte is read to
+complete a file, so completion costs a constant number of rows (at most 8192) and
+time independent of the file size.
+
+- **Upload.** The first chunk declares the file (size, type, sha256); every chunk
+  repeats the declaration and a conflicting one is refused (`blob_conflict`).
+  A chunk must have exactly the length implied by the declared size, and the
+  server hashes the bytes it received and compares them with `x-chunk-sha256`
+  (`blob_corrupt`: damaged in transit); the digest is stored with the chunk row.
+  A chunk that already exists with the same
+  hash is accepted without a second store write; with a different hash it is
+  refused. `GET /blobs/:id` reports the received indexes, so a client resumes
+  after a reload or a lost response by sending only what is missing. Another
+  actor's file looks unknown.
+- **Completion.** `complete` is idempotent and reads only rows. A missing chunk
+  index answers `blob_incomplete` (retryable). If the chunk sizes do not add up to
+  the declared size, or the tree digest of the recorded chunk digests differs
+  from the declared `sha256` (bytes damaged on the device after they were
+  hashed, or a forged reference), the file and its rows are deleted and the
+  answer is `blob_corrupt` (permanent). The executor therefore only ever sees
+  files whose declared digest matches the chunks that were stored.
+- **Acceptance.** In the replay transaction, `claimBlobRefs` requires every
+  referenced file to exist, be `ready`, belong to the actor and match the
+  reference exactly, and not be expired while unreferenced; otherwise the
+  mutation is rejected `blob_missing`. Contract bounds (`blob_too_large`,
+  `blob_type`) are checked with the arguments. Accepted references are recorded
+  in `sync_engine_blob_refs` in the same transaction as the operation row.
+- **Execution.** `ExecuteCtx.blobs.open(ref, range?)` / `bytes(ref, range?)`
+  verify the reference against the operation's recorded references; the bytes are
+  never available through a feature route. `range` is `{ offset, length }` and is
+  validated against the file: integers, `offset >= 0`, `length >= 1`,
+  `offset + length <= size` and `length <= MAX_BLOB_RANGE_BYTES` (32 MiB),
+  otherwise the operation is rejected with `blob_range`. `bytes(ref)` without a
+  range is the whole file and is subject to the same 32 MiB bound; `open(ref)`
+  streams the whole file at any size. An executor failure or retry leaves the file
+  intact.
+- **Retention.** An unreferenced file expires 24 h after its last upload activity.
+  A referenced file is kept until every operation referencing it is settled
+  (`succeeded`, `rejected`, `needs_action`) plus 24 h; `unresolved` and running
+  operations keep it. `pruneBlobs` (called at the end of every
+  `createOperationWorker().runDue()` when the worker has a store, so the
+  scheduled round drives it) deletes at most 20 files per call: store first,
+  then rows, so a failed store delete is retried next round.
+- **Limits.** 256 KiB per chunk (the request body cap), 2 GiB per file, 32 files
+  and 4 GiB declared per actor (`blob_quota`), 3 concurrent chunk uploads per
+  device. Mutation arguments stay at 16 KiB: only the reference is in them.
+
+What is **not** guaranteed: the store performs a write at most once per
+`(file, chunk)` only while its row exists; a crash between the store write and
+the chunk row means the next attempt writes the same bytes again (harmless, same
+key). Completion verifies what the server was sent and recorded, not the bytes at
+rest afterwards: durability of stored chunks is the injected store's contract.
+The retention window is wall-clock from the injected `now`. Exactly-once
+execution of the executor is not claimed: it follows the operation guarantees
+above, and a file read twice by two attempts is read twice. The device must stay
+open for the upload to progress; there is no background transfer.
+
+### Observation
+
+`syncEngineOperation` is a framework result query (`params: { mutationId }`,
+value `OperationWire`), registered beside the product registry by
+`withFrameworkQueries` on both sides and implemented by a framework runner that
+only returns operations of the authenticated actor. It is an ordinary result
+scope: persisted in `sync_engine_query_snapshots`, replaced atomically, woken by
+`notifyChannels` on the actor's `user:` topic with `tables: ['sync_engine_operations']`,
+re-fetched on reconnect/foreground, and `denied` when the operation is unknown or
+not the actor's. `SyncEngine.openOperation(def, selection?)` combines it with the
+durable local queue row:
+
+| Local queue row | Operation scope | Outcome |
+|---|---|---|
+| refusal recorded | any | `rejected` (admission: `OFFLINE`, `INVALID_ARGS`, `OPERATION_IDENTITY_CONFLICT`, ...) |
+| pending | any | `queued` |
+| acknowledged | not downloaded / reading | `accepted` |
+| acknowledged | available | the server state, mapped per the table in the API reference |
+| acknowledged | denied | `unresolved` (`unknown_operation`) |
+
+Durability: the queue row survives reload and response loss (the upload is
+resent and deduplicated), and the snapshot survives reload and long offline
+periods (an observed `needs_action` or `succeeded` reads offline). A result that
+was never observed is fetched on first observation. The outcome store is the
+server row plus the local snapshot; a Promise is never the record.
+
+### Capabilities and expiry
+
+`action` is the only place a short-lived, sensitive output (checkout or portal
+URL) exists. It is stored only in the operation row, returned only while
+`now < action_expires_at` and only to the contract's audience, scrubbed by the
+worker after expiry, and never copied into replicated domain tables. The client
+snapshot may hold it until expiry; the derived phase turns to `expired` at the
+expiry instant on the injected clock (timer owned by the observer), so a cached
+URL never appears usable after its lifetime, offline or not. Consuming it (open
+a page, call an SDK) is a UI effect, performed once in response to the user's
+gesture through a narrow platform adapter, and recorded by mutation id; the
+engine never performs it and re-observation never repeats it.
+
+### Offline and admission
+
+| Policy | Behaviour |
+|---|---|
+| `requiresOnline: true` | Refused offline with `OFFLINE` (including a request queued just before connectivity was lost); no server-side promise follows |
+| default (queueable) | Queued locally with no optimistic effect, uploaded later, rechecked at execution: authorization, ownership, business preconditions (`authorize`) and expiry (`expiresAfterMs`, default 24 h from creation, max 30 days) |
+| accepted | Execution and reconciliation continue with the device disconnected |
+
+Cache cleanup and schema upgrades keep `sync_engine_mutations` and the
+write-rejection table (never dropped), so queued server-only mutations still
+upload after `clearLocalData({ reason: 'cache' })`; the server receipt and the
+operation row (plus steps) are what prevents a repeated effect, and pruning
+(`pruneOperations`, 90 days by convention) removes only settled operations while
+the receipt keeps deduplicating.
+
+### Composed result queries (external reads)
+
+See the API reference for the shape. Mechanism: `compose` runs without a
+snapshot transaction; each `db.query` is validated by `enforceResultSql` (reads
+only, sources inferred) and issued directly; `external.read` goes through
+`createExternalReads` (injected `now` and `Timers`): a per-process single-flight
+map, a bounded LRU of values with their provider `asOfMs`, a per-key failure
+backoff that honours a provider `retryAfterMs`, a concurrency cap
+(`source_busy`) and a per-read deadline (`source_slow`); a refusal with a usable
+stale value serves it, otherwise it becomes `RetryableQueryError`, which the
+route turns into `retry_later` for clients that declared support. Keys must
+include the authorization scope (the account), because the cache is
+process-wide. The whole query has a deadline (`DEFAULT_COMPOSE_TIMEOUT_MS`).
+`sourceAsOf` on the wire is the oldest of the `asOfMs` values read and any
+`computedAsOf`. One process cache is not shared across instances; data that many
+devices read often should be a materialization refreshed by provider events so
+the provider is hit per change, not per device per refresh.
+
+Truthful consistency statement: a composed result is **not** a snapshot of the
+database and its sources may be older than the validation time; the state says
+how old (`freshness.sourceAsOfMs`), and a query that needs a consistent database
+snapshot must read a server-owned materialization with a `run` runner.
+
+### Provider events
+
+Provider webhooks are backend ingress adapters, never a client loading pattern.
+`recordExternalEvent({ db, now, createId }, { source, eventId, orderKey, payload })`
+bounds the payload (64 KiB), dedupes on `(source, eventId)` and answers
+`recorded`, `duplicate` or `too_large`; the adapter acknowledges the provider
+only after a `recorded`/`duplicate`. `processExternalEvents(deps, source, handler)`
+leases due events (`received`, due, unleased), calls the handler and then
+records `processed`, defers (`{ kind: 'defer', retryAfterMs }`, for an event that
+arrived before its prerequisite exists), or backs off after an error and marks
+`abandoned` after 12 attempts. Handlers must be idempotent and must not trust
+arrival order: they re-read the provider's current state (or use a
+provider-supplied ordering value) and project it; missing deliveries are covered
+by the provider's reconciliation reads and the scheduled recheck. After a durable
+change the handler invalidates the affected `external.read` keys and calls
+`notifyChannels` with the affected `user:` topics and tables, including any
+`external:<name>` pseudo-source, which wakes exactly the subscribed scopes.
+
+### Transport boundaries that remain
+
+HTTP stays inside: the engine transport (`/query`, `/mutations`, pubsub), the
+authentication bootstrap, provider adapters and ingress, the engine's own blob
+routes ([Binary blobs](#binary-blobs): file bytes for a server-only mutation,
+whose authorization and durable operation state use this model), operator-facing
+observability, the Room boundary for tick-rate play, and package clients that
+only call an injected `HttpClient`. The register of every network client and its
+category is in [`DATA_ACCESS.md`](../../docs/DATA_ACCESS.md) and is enforced by
+`data-boundaries.ts` in every package's `lint`; there is no category for feature
+data.
+
+### Protocol and schema compatibility
+
+Wire protocol v4 is unchanged: a server-only mutation uploads as an ordinary
+mutation and is acknowledged `applied`; the operation scope is an ordinary
+result scope. A server that does not know the name rejects it `UNKNOWN_MUTATION`
+(the operation surfaces as `rejected`). New server tables are additive
+reconcile-only changes; no client cache epoch bump and no `upgrade_required`.
+The `syncEngineOperation` result contract is version 1; changing its wire shape
+bumps `version` (clients answer `unsupported` and keep their stored snapshot).
+
+### Bounds and measured cost
+
+Arguments 16 KiB, result 16 KiB, event payload 64 KiB, operation expiry at most
+30 days, action lifetime at most 24 h, attempt timeout 25 s, lease 60 s, worker
+batch 8, external reads 512 entries / 8 in flight. Statement budget, pinned by
+`server-mutation-cost.test.ts`: an idle `runDue` issues at most 2 statements; a
+single-step operation costs 7 (scrub, claim, step count, step read, step start,
+step complete, finish). Accepting an operation adds one `INSERT` to the replay
+transaction. Replicated mutations and result queries take the same code paths as
+before; the harness suites, including `sync-performance-workload`, are
+unchanged.
+
+### Evidence
+
+`tests/server-mutation-flow`, `server-mutation-recovery`, `server-mutation-api.types`
+and `server-mutation-cost` (harness, on `openOperationWorld`: a fake provider with
+success, rejection, rate limit, unavailable, lost response, dropped request,
+bounded idempotency retention and an event outbox); `external-reads`,
+`external-events`, `composed-query-batch` (server); `operation-outcome` (shared).
+`server-blob-flow`, `server-blob-recovery`, `server-blob-acceptance` and
+`server-blob-api.types` cover files (chunked upload, resume after reload,
+duplicate and lost-response chunks, offline, hash mismatch, bounds, ownership,
+expiry, double reference, retention and pruning, executor retry, cache clear).
+They cover duplicate submission and resend after a lost acknowledgement, racing
+workers, overlapping attempts after lease expiry, provider success followed by a
+lost response, expired idempotency windows, unknown outcomes, rate limits,
+refusals, serialization and two devices, preconditions changing before execution,
+offline expiry, the online-only policy, restart (observed offline, unobserved
+online), cache clear with queued work, multi-step retries, pruning with a late
+resend, identity conflict, provider outage beside unrelated sync, and
+duplicate/reordered provider events reaching two subscribed devices.
+
+### Limitations
+
+- The external-read cache is per process; cross-instance sharing needs a
+  materialization.
+- Operation discovery after the local queue row is gone (another device, wiped
+  storage) needs the mutation id; there is no "latest operation of this name"
+  server query yet.
+- An `unresolved` operation blocks later operations on the same `serializeBy`
+  key until it is resolved by reconciliation or an operator; there is no
+  automatic compensation.
+- The inline run after acceptance is bounded by a budget rather than a platform
+  `waitUntil`; the scheduled round is the guaranteed backstop.
+- Scrubbing of expired capabilities on the client relies on the expiry-derived
+  phase and the next snapshot replacement, not on rewriting the stored value at
+  the expiry instant.
+
+---
+
 ## Consistency & failure model
 
 | Event | Behavior |
@@ -935,7 +1306,8 @@ soft-ack + generation fence); see
 - No full write-epoch / `acked_epoch` barrier (flicker fix: sync
   `bumpGenerations` on upload ack; ack still deletes the queue row)
 - Five public package entrypoints
-- Mutations-only domain writes; tiny REST exception list
+- Mutations-only domain writes; no feature REST/RPC data path (the infrastructure transports are an enforced, shrink-only ledger)
+- External effects execute only in the operation worker, never inside a replay or result transaction, always behind durable steps with stable idempotency keys; the engine never claims exactly-once external execution
 - Hard query `limit` required for entity queries; result queries are bounded by `maxBytes`
 - pkgs tier cannot import libs/apps
 
@@ -1151,7 +1523,7 @@ Live traffic is unreliable by design: assert convergence, not push order.
 7. No delta / resync / gone **query** wire shapes. `POST /query` answers `ok`
    (entity or result snapshot), `not_modified`, `denied`, `retry_later` or
    `unsupported`; a result snapshot is always complete for its scope.
-8. No sub REST for sync-scoped data (tiny exception list in `AGENTS.md`).
+8. No feature REST/RPC for application data (infrastructure transports only; see the register in `DATA_ACCESS.md`).
 9. No deep public imports — five entrypoints only.
 10. No pkgs → libs/apps imports.
 11. Actor identity comes from session auth only (never trust client-supplied

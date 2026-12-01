@@ -36,10 +36,3 @@ export type DeactivateNotificationInput = {
   readonly userId: string;
   readonly source: NotificationSource;
 };
-
-export type NotificationListQuery = {
-  readonly userId: string;
-  readonly filter?: 'all' | 'action_required' | 'archived';
-  readonly cursor?: string;
-  readonly limit?: number;
-};

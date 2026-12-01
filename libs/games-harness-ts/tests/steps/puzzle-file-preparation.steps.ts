@@ -6,6 +6,7 @@ import {
   confirmStoppingPuzzleLoading,
   controlPuzzleFileCheck,
   controlPuzzleFileSave,
+  forgetPuzzleFileChecks,
   reopenPuzzleFile,
   saveChosenPuzzleFile,
 } from '@libs/game-session-harness-ts/puzzle-file-actions';
@@ -56,6 +57,7 @@ Given('{actor} has seen the saved puzzle file', async (w, actor: Actor) => {
   w.memo.set(SEEN_FILE, (await inspectPuzzleSource(w.s, actor)).filename);
 });
 Given('{actor} has no previous puzzle file check', async (w, actor: Actor) => {
+  await w.s.apply(forgetPuzzleFileChecks, actor);
   await w.s.apply(controlPuzzleFileCheck, 'hold', actor);
   await w.s.apply(reopenPuzzleFile, actor);
 });

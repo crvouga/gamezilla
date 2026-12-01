@@ -10,6 +10,7 @@ import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { syncEngineExternalEvents } from '@pkgs/sync-engine-shared-ts/tables';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
 
 test('deletion committed after a callback reads the account prevents revival', async () => {
@@ -19,7 +20,11 @@ test('deletion committed after a callback reads the account prevents revival', a
   try {
     await reconcileSqliteSchema(
       db,
-      registerTables([...AUTH_TABLES, ...BILLING_TABLES])
+      registerTables([
+        ...AUTH_TABLES,
+        ...BILLING_TABLES,
+        syncEngineExternalEvents,
+      ])
     );
     const ports = createHarnessAdapters({ seed: 6 });
     const account = '11111111-1111-4111-8111-111111111106';
@@ -77,7 +82,6 @@ test('deletion committed after a callback reads the account prevents revival', a
       getSqlClient: () => callbackDb,
       clock: ports.clock,
       createId: ports.createId,
-      requireAuth: async () => ({ accountId: account, deviceId: 'unused' }),
       log: createNoopLogger(),
       billing: createMembershipProviders({ all: [provider], checkout: 'stub' }),
       notifyUser: async (id) => {

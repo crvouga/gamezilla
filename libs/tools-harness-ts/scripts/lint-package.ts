@@ -20,6 +20,16 @@ import {
   scopedBiomeConfig,
   workspaceDeps,
 } from './biome-scope';
+import {
+  DATA_TRANSPORT_REGISTRY,
+  dataBoundaryViolations,
+  dataSources,
+  isDataGoverned,
+} from './data-boundaries';
+import {
+  DATA_TRANSPORT_OWNERS,
+  DATA_TRANSPORT_PACKAGES,
+} from './data-transport-owners';
 import { designProfile, designVocabularyViolations } from './design-vocabulary';
 import { determinismLintViolations } from './determinism-lint';
 import { isSourceOf } from './languages';
@@ -139,7 +149,7 @@ function clean(
 function wordsOk(pkg: string, paths: readonly string[]): boolean {
   return clean(
     pkg,
-    'banned words — the repo says spec, harness or test hooks (libs/tools-harness-ts/scripts/banned-words.ts)',
+    'banned words and debt markers (libs/tools-harness-ts/scripts/banned-words.ts)',
     bannedWordViolations({
       paths,
       files: paths.filter(isWordedFile).map((path) => ({
@@ -188,6 +198,24 @@ function platformBoundaryOk(
           pkgDir: pkg,
           files: platformSources(sources),
           exceptions: PLATFORM_EXCEPTIONS,
+        })
+      : []
+  );
+}
+
+function dataBoundaryOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    `data access is a query or a mutation, never a network call from a feature (docs/DATA_ACCESS.md); a file that must keep a network client is an entry with a category and a reason in ${DATA_TRANSPORT_REGISTRY}`,
+    isDataGoverned(pkg)
+      ? dataBoundaryViolations({
+          pkgDir: pkg,
+          files: dataSources(sources),
+          owners: DATA_TRANSPORT_OWNERS,
+          transportPackages: DATA_TRANSPORT_PACKAGES,
         })
       : []
   );
@@ -409,6 +437,7 @@ async function lintPackage(pkg: string): Promise<boolean> {
     ),
     designVocabularyOk(pkg, [...sources, ...stylesheets]),
     platformBoundaryOk(pkg, sources),
+    dataBoundaryOk(pkg, sources),
     clean(
       pkg,
       'behavior tests are specs, and a package has one example app (README.md)',

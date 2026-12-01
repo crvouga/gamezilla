@@ -24,7 +24,7 @@ const GLOBAL_RECEIVERS = new Set([
   'screen.orientation',
 ]);
 
-function lineOf(source: ts.SourceFile, node: ts.Node): number {
+export function lineOf(source: ts.SourceFile, node: ts.Node): number {
   return source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 }
 
@@ -46,7 +46,10 @@ function globalChain(node: ts.Node): string | undefined {
     : chain;
 }
 
-function walk(source: ts.SourceFile, visit: (node: ts.Node) => void): void {
+export function walk(
+  source: ts.SourceFile,
+  visit: (node: ts.Node) => void
+): void {
   const step = (node: ts.Node): void => {
     visit(node);
     ts.forEachChild(node, step);

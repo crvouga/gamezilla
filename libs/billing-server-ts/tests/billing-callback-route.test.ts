@@ -19,6 +19,8 @@ import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/provider
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import sql from '@pkgs/sql-root-shared-ts/sql';
+import { openBillingDb } from './billing-db';
 
 const NOW = 1_700_000_000_000;
 
@@ -67,37 +69,6 @@ class StubBilling implements MembershipBilling {
   }
 }
 
-type Captured = {
-  readonly statements: string[];
-  readonly values: readonly unknown[];
-};
-
-function fakeSql(
-  ownerId: string | null,
-  captured: Captured = { statements: [], values: [] }
-): SqlClient {
-  const sql = {
-    query: async (query: { readonly sql: string }) => {
-      if (query.sql.includes('SELECT user_id')) {
-        return ownerId === null ? [] : [{ user_id: ownerId }];
-      }
-      return [];
-    },
-    run: async (query: {
-      readonly sql: string;
-      readonly values: unknown[];
-    }) => {
-      (captured.statements as string[]).push(query.sql);
-      (captured.values as unknown[]).push(...query.values);
-      return { changes: 1 };
-    },
-    transaction: async (fn: (tx: SqlClient) => Promise<unknown>) =>
-      fn(sql as unknown as SqlClient),
-    disconnect: async () => {},
-  } as unknown as SqlClient;
-  return sql;
-}
-
 function providersOf(adapter: MembershipBilling) {
   return createMembershipProviders({
     all: [adapter],
@@ -105,20 +76,26 @@ function providersOf(adapter: MembershipBilling) {
   });
 }
 
-function deps(
+type Notified = { accountId: string; tables: readonly string[] };
+
+async function deps(
   result: CallbackResult,
   ownerId: string | null,
-  captured: Captured = { statements: [], values: [] },
   overrides: Partial<Omit<BillingRouteDeps, 'billing'>> & {
     readonly billing?: MembershipBilling | null;
   } = {}
-): BillingRouteDeps {
+): Promise<BillingRouteDeps & { readonly db: SqlClient }> {
+  const db = await openBillingDb();
+  let ids = 0;
+  if (ownerId !== null)
+    await db.run(
+      sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${'link'}, ${ownerId}, ${'billing:stub'}, ${'cus_1'})`
+    );
   const { billing: adapter, ...rest } = overrides;
   return {
-    getSqlClient: () => fakeSql(ownerId, captured),
-    requireAuth: () =>
-      Promise.resolve({ accountId: 'acc_1', deviceId: 'dev_1' }),
-    createId: (() => 'id-1') as never,
+    db,
+    getSqlClient: () => db,
+    createId: () => `id-${String(++ids)}` as never,
     clock: { now: () => NOW },
     log: createNoopLogger(),
     notifyUser: () => Promise.resolve(),
@@ -126,6 +103,16 @@ function deps(
     billing:
       adapter === null ? null : providersOf(adapter ?? new StubBilling(result)),
   };
+}
+
+async function eventRows(db: SqlClient) {
+  return db.query(
+    sql<{
+      status: string;
+      attempts: number;
+      source: string;
+    }>`SELECT status, attempts, source FROM sync_engine_external_events`
+  );
 }
 
 const CHANGE: CallbackResult = {
@@ -152,71 +139,86 @@ function post(app: ReturnType<BillingCallbackRoutes['build']>) {
 describe('BillingCallbackRoutes', () => {
   it('returns 503 when billing is not configured', async () => {
     const app = new BillingCallbackRoutes(
-      deps(CHANGE, 'acc_1', undefined, { billing: null })
+      await deps(CHANGE, 'acc_1', { billing: null })
     ).build();
     expect((await post(app)).status).toBe(503);
   });
 
-  it('rejects an unverified callback', async () => {
-    const app = new BillingCallbackRoutes(
-      deps({ kind: 'unverified' }, 'acc_1')
-    ).build();
+  it('rejects an unverified callback without recording it', async () => {
+    const d = await deps({ kind: 'unverified' }, 'acc_1');
+    const app = new BillingCallbackRoutes(d).build();
     const res = await post(app);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'Invalid callback signature' });
+    expect(await eventRows(d.db)).toEqual([]);
   });
 
-  it('acknowledges an ignored callback without writing', async () => {
-    const captured: Captured = { statements: [], values: [] };
-    const app = new BillingCallbackRoutes(
-      deps({ kind: 'ignored' }, 'acc_1', captured)
-    ).build();
-    const res = await post(app);
+  it('acknowledges an ignored callback without recording or writing', async () => {
+    const d = await deps({ kind: 'ignored' }, 'acc_1');
+    const res = await post(new BillingCallbackRoutes(d).build());
     expect(res.status).toBe(200);
-    expect(captured.statements).toEqual([]);
+    expect(await eventRows(d.db)).toEqual([]);
   });
 
-  it('does nothing when the provider customer is unlinked', async () => {
-    const captured: Captured = { statements: [], values: [] };
+  it('keeps an event for an unlinked provider customer so a later link can apply it', async () => {
     const notified: string[] = [];
-    const app = new BillingCallbackRoutes(
-      deps(CHANGE, null, captured, {
-        notifyUser: (accountId) => {
-          notified.push(accountId);
-          return Promise.resolve();
-        },
-      })
-    ).build();
-    const res = await post(app);
+    const d = await deps(CHANGE, null, {
+      notifyUser: (accountId) => {
+        notified.push(accountId);
+        return Promise.resolve();
+      },
+    });
+    const res = await post(new BillingCallbackRoutes(d).build());
     expect(res.status).toBe(200);
-    expect(captured.statements).toEqual([]);
+    expect(await eventRows(d.db)).toEqual([
+      { status: 'received', attempts: 1, source: 'billing:stub' },
+    ]);
     expect(notified).toEqual([]);
+    expect(
+      await d.db.query(
+        sql<{ id: string }>`SELECT id FROM billing_subscriptions`
+      )
+    ).toEqual([]);
+  });
+
+  it('records a delivery once however often the provider repeats it', async () => {
+    const d = await deps(CHANGE, 'acc_1');
+    const app = new BillingCallbackRoutes(d).build();
+    expect((await post(app)).status).toBe(200);
+    expect((await post(app)).status).toBe(200);
+    expect(await eventRows(d.db)).toEqual([
+      { status: 'processed', attempts: 1, source: 'billing:stub' },
+    ]);
   });
 
   it('projects a resolved change and notifies the owning account', async () => {
-    const captured: Captured = { statements: [], values: [] };
-    const notified: Array<{ accountId: string; tables: readonly string[] }> =
-      [];
-    const app = new BillingCallbackRoutes(
-      deps(CHANGE, 'acc_1', captured, {
-        notifyUser: (accountId, _label, tables) => {
-          notified.push({ accountId, tables });
-          return Promise.resolve();
-        },
-      })
-    ).build();
-    const res = await post(app);
+    const notified: Notified[] = [];
+    const d = await deps(CHANGE, 'acc_1', {
+      notifyUser: (accountId, _label, tables) => {
+        notified.push({ accountId, tables });
+        return Promise.resolve();
+      },
+    });
+    const res = await post(new BillingCallbackRoutes(d).build());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ received: true });
     expect(
-      captured.statements.some((s) =>
-        s.includes('INSERT INTO billing_subscriptions')
+      await d.db.query(
+        sql<{
+          id: string;
+          account_id: string;
+          price_key: string;
+          status: string;
+        }>`SELECT id, account_id, price_key, status FROM billing_subscriptions`
       )
-    ).toBe(true);
-    expect(captured.values).toContain('acc_1');
-    expect(captured.values).toContain('stub:sub_1');
-    expect(captured.values).toContain('subscription_monthly');
-    expect(captured.values).toContain('active');
+    ).toEqual([
+      {
+        id: 'stub:sub_1',
+        account_id: 'acc_1',
+        price_key: 'subscription_monthly',
+        status: 'active',
+      },
+    ]);
     expect(notified).toEqual([
       { accountId: 'acc_1', tables: ['billing_subscriptions'] },
     ]);
@@ -245,16 +247,27 @@ describe('BillingCallbackRoutes outcomes', () => {
       metricExporter: exporter,
     });
     const refused = new BillingCallbackRoutes(
-      deps({ kind: 'unverified' }, 'acc_1')
+      await deps({ kind: 'unverified' }, 'acc_1')
     ).build();
     expect((await post(refused)).status).toBe(400);
     expect((await post(refused)).status).toBe(400);
-    const accepted = new BillingCallbackRoutes(deps(CHANGE, 'acc_1')).build();
+    const accepted = new BillingCallbackRoutes(
+      await deps(CHANGE, 'acc_1')
+    ).build();
     expect((await post(accepted)).status).toBe(200);
-    const crossed = new BillingCallbackRoutes(
-      deps({ ...CHANGE, provider: 'other' }, 'acc_1')
-    ).build();
-    expect((await post(crossed)).status).toBe(500);
+    const crossedDeps = await deps({ ...CHANGE, provider: 'other' }, 'acc_1');
+    const crossed = new BillingCallbackRoutes(crossedDeps).build();
+    expect((await post(crossed)).status).toBe(200);
+    expect(await eventRows(crossedDeps.db)).toEqual([
+      { status: 'received', attempts: 1, source: 'billing:stub' },
+    ]);
+    const unreachable = new BillingCallbackRoutes({
+      ...(await deps(CHANGE, 'acc_1')),
+      getSqlClient: () => {
+        throw new Error('database unreachable');
+      },
+    }).build();
+    expect((await post(unreachable)).status).toBe(500);
     expect(
       (
         await refused.request('/billing/callback/unknown', {
@@ -272,7 +285,7 @@ describe('BillingCallbackRoutes outcomes', () => {
       ?.dataPoints.map((p) => [p.attributes['app.outcome'], p.value]);
     expect(Object.fromEntries(points ?? [])).toEqual({
       unverified: 2,
-      accepted: 1,
+      accepted: 2,
       failed: 1,
       unknown_provider: 1,
     });

@@ -4,6 +4,7 @@ import {
   OBSERVATORY_PATH,
   ONLINE_NOW_PATH,
 } from '@libs/observatory-shared-ts/observatory-routes';
+import type { OnlineNowEntry } from '@libs/observatory-shared-ts/online-now-query';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
@@ -26,7 +27,6 @@ import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { useLiveLabels } from './live-labels';
-import type { OnlineNowEntryView } from './observatory-api';
 import { ObservatoryDenial } from './observatory-denial';
 
 export type LiveWatchState =
@@ -34,7 +34,7 @@ export type LiveWatchState =
   | { readonly kind: 'failed' }
   | {
       readonly kind: 'watching';
-      readonly entry: OnlineNowEntryView;
+      readonly entry: OnlineNowEntry;
       readonly frame: LiveFrame | null;
     }
   | { readonly kind: 'offline'; readonly username: string | null };
@@ -53,7 +53,7 @@ export type LiveWatchScreenViewProps = {
 };
 
 function WatchedHeader(props: {
-  entry: OnlineNowEntryView;
+  entry: OnlineNowEntry;
   canControl: boolean;
   onControlPanel: (syntheticUserId: string) => void;
 }): JSX.Element {
@@ -133,7 +133,7 @@ function LiveIndicator(props: { frame: LiveFrame }): JSX.Element {
 }
 
 function WatchedScreen(props: {
-  entry: OnlineNowEntryView;
+  entry: OnlineNowEntry;
   frame: LiveFrame | null;
 }): JSX.Element {
   const { t } = useLingui();
@@ -163,7 +163,7 @@ function WatchedScreen(props: {
 
 function Watching(
   props: LiveWatchScreenViewProps & {
-    entry: OnlineNowEntryView;
+    entry: OnlineNowEntry;
     frame: LiveFrame | null;
   }
 ): JSX.Element {

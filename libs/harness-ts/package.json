@@ -37,6 +37,7 @@
     "@libs/room-app-shared-ts": "workspace:*",
     "@libs/sub-client-ts": "workspace:*",
     "@libs/sub-shared-ts": "workspace:*",
+    "@libs/synthetic-population-server-ts": "workspace:*",
     "@libs/synthetic-population-shared-ts": "workspace:*",
     "@libs/test-ids-shared-ts": "workspace:*",
     "@pkgs/a11y-shared-ts": "workspace:*",

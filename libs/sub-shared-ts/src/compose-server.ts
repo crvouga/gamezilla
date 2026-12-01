@@ -1,11 +1,14 @@
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
+import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
+import { mutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { resultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import type { MutationAuthorize } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
 import { flattenSubs } from './flatten';
 import type {
+  ExternalEventHandlerDeclaration,
   PubSubTopicCtx,
   RoomGrantsCtx,
   SessionAdmissionCtx,
@@ -23,6 +26,8 @@ export type ComposedSubServers = {
   readonly roomGrants: (ctx: RoomGrantsCtx) => Promise<readonly string[]>;
   readonly authorizeMutation: MutationAuthorize;
   readonly queryRunners: ResultRunnerRegistry;
+  readonly mutationExecutors: MutationExecutorRegistry;
+  readonly externalEventHandlers: readonly ExternalEventHandlerDeclaration[];
   readonly authorizeSession: (ctx: SessionAdmissionCtx) => Promise<void>;
 };
 
@@ -59,6 +64,12 @@ export function composeSubServers(
     roomGrants: composeRoomGrants(servers),
     queryRunners: resultRunnerRegistry(
       subs.flatMap((server) => server.queryRunners ?? [])
+    ),
+    externalEventHandlers: subs.flatMap(
+      (server) => server.externalEventHandlers ?? []
+    ),
+    mutationExecutors: mutationExecutorRegistry(
+      subs.flatMap((server) => server.mutationExecutors ?? [])
     ),
     authorizeMutation: async (ctx) => {
       for (const server of subs) await server.authorizeMutation?.(ctx);

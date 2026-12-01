@@ -17,13 +17,11 @@
     "test": "bun test tests"
   },
   "dependencies": {
-    "@hono/zod-validator": "catalog:",
     "@libs/app-root-server-ts": "workspace:*",
     "@libs/app-root-shared-ts": "workspace:*",
     "@libs/auth-shared-ts": "workspace:*",
     "@libs/billing-shared-ts": "workspace:*",
     "@libs/observability-shared-ts": "workspace:*",
-    "@libs/permissions-shared-ts": "workspace:*",
     "@libs/sub-shared-ts": "workspace:*",
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/billing-root-shared-ts": "workspace:*",
@@ -33,6 +31,9 @@
     "@pkgs/outbox-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-results-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-server-ts": "workspace:*",
+    "@pkgs/sync-engine-shared-ts": "workspace:*",
     "@pkgs/uuid-shared-ts": "workspace:*",
     "hono": "catalog:",
     "zod": "catalog:"

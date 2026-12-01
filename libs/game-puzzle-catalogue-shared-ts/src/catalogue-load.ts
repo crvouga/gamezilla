@@ -4,6 +4,7 @@ import {
   isPlainRecord,
 } from '@pkgs/message-shared-ts/message';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { MAX_BLOB_BYTES } from '@pkgs/sync-engine-results-shared-ts/blob-wire';
 import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { z } from 'zod';
@@ -11,7 +12,8 @@ import { z } from 'zod';
 export const CATALOGUE_UPLOAD_MAX_BYTES = 256_000;
 export const CATALOGUE_UPLOAD_MAX_CHUNKS = 100_000;
 
-export const CATALOGUE_SOURCES_ROUTE = '/admin/puzzle-management/sources';
+export const CATALOGUE_SOURCE_MAX_BYTES = MAX_BLOB_BYTES;
+export const CATALOGUE_SOURCE_CONTENT_TYPE = 'text/csv';
 
 export type CatalogueSourceOffer = {
   readonly namespace: string;

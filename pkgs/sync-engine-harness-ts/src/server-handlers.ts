@@ -3,12 +3,14 @@ import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { MutationUploadResult } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
 import type { QueryRequest } from '@pkgs/sync-engine-client-ts/subscription-runtime';
+import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { publishPushMessages } from '@pkgs/sync-engine-server-ts/notify-channels';
 import { prepareMutationPush } from '@pkgs/sync-engine-server-ts/prepare-mutation-push';
 import { processMutationsBatch } from '@pkgs/sync-engine-server-ts/process-mutations-batch';
 import type { MutationRow } from '@pkgs/sync-engine-server-ts/replay-mutation';
 import { runQuery } from '@pkgs/sync-engine-server-ts/run-query';
+import type { ComposedQueryEnv } from '@pkgs/sync-engine-server-ts/run-result-query';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
@@ -33,6 +35,9 @@ export type HarnessServerHandlerCtx = {
   readonly mutations: MutationRegistry;
   readonly queries: QueryRegistry;
   readonly runners?: ResultRunnerRegistry;
+  readonly executors?: MutationExecutorRegistry;
+  readonly composed?: ComposedQueryEnv;
+  readonly onOperationsAccepted?: () => void;
   readonly getAuth: () => HarnessServerAuth;
   readonly setAuth: (auth: HarnessServerAuth) => void;
   readonly nextCheckpoint: () => string;
@@ -87,6 +92,7 @@ export function createHandleMutations(
         mutations: rows,
         now: ctx.now,
         createId: ctx.createId,
+        ...(ctx.executors === undefined ? {} : { executors: ctx.executors }),
         ...(failAfter !== undefined
           ? {
               onAfterMutation: (index) => {
@@ -99,6 +105,7 @@ export function createHandleMutations(
           : {}),
       })
     );
+    if (result.accepted > 0) ctx.onOperationsAccepted?.();
     const captures = result.applied.map((a) => a.capture);
     const checkpoints = await notifyApplied({
       ctx,
@@ -128,6 +135,7 @@ export function createHandleQuery(
         db: ctx.db,
         registry: ctx.queries,
         ...(ctx.runners === undefined ? {} : { runners: ctx.runners }),
+        ...(ctx.composed === undefined ? {} : { composed: ctx.composed }),
         auth: {
           ...auth,
           now,

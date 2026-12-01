@@ -15,8 +15,8 @@ import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permissio
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { resolveUnlockRef } from '@pkgs/permissions-shared-ts/decision';
 import { policyAt } from '@pkgs/permissions-shared-ts/policy';
-import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/await-mutation-verdict';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
+import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/mutation-status';
 import type {
   MutateResult,
   Mutation,

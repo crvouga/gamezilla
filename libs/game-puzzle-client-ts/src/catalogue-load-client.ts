@@ -26,7 +26,9 @@ export type CatalogueSourceCheck = {
 
 export type CatalogueSourceUpload = {
   readonly progress: number;
-  readonly puzzles: number;
+  readonly sentBytes: number;
+  readonly totalBytes: number;
+  readonly stoppable: boolean;
 };
 
 export type CatalogueLoad = {

@@ -238,7 +238,7 @@ Framework behavior is tested through one kitchen-sink example app in the
 framework's harness package, with flat example modules. Test consumers import
 package exports, never another package's source paths.
 
-Known cross-sub table reads, still debt: `permissions` reads `billing_subscriptions` (so billing reruns every sub spec); `spaces` reads `friends_friendships` (spaces specs live in `@libs/friends`); `search` reads friends' search query and `friends_blocks` (people search lives in `@libs/friends`). Prefer a port the composition root fills.
+Cross-sub table reads that exist today: `permissions` reads `billing_subscriptions` (so billing reruns every sub spec); `spaces` reads `friends_friendships` (spaces specs live in `@libs/friends`); `search` reads friends' search query and `friends_blocks` (people search lives in `@libs/friends`). Prefer a port the composition root fills.
 
 ### Framework packages that matter
 
@@ -785,7 +785,7 @@ Repo file names: markdown docs are `SCREAMING_SNAKE_CASE.md` (`README.md` matche
 ## Invariants that make a patch wrong
 
 - Specs describe what a person observes. This file is a briefing. It is not a second product definition.
-- One write path: `mutate()` / `defineMutation`. Domain SQL runs inside the mutation. No sub REST for synced data. Billing and external webhooks are the exception list; do not grow it.
+- One write path: `mutate()` / `defineMutation`. Domain SQL runs inside the mutation. Backend reads and changes go through the engine, never feature REST or RPC; the contract and the registered infrastructure categories that may keep a network client are [`docs/DATA_ACCESS.md`](docs/DATA_ACCESS.md).
 - No `DELETE FROM` on a domain table. Framework `sync_engine_*` tables may hard-delete.
 - No bare I/O. No `Io` bag, no silent wall-clock fallback.
 - No access checks by reading `is_anon`, subscription rows, role names, or plan names from sub code.

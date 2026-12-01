@@ -1,3 +1,4 @@
+import type { SyntheticPopulationDirectoryPage } from '@libs/synthetic-population-shared-ts/population-views';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
@@ -6,7 +7,6 @@ import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { useGameName } from './game-names';
-import type { SyntheticPopulationDirectoryPage } from './synthetic-population-api';
 import { SyntheticUserAvatar } from './synthetic-user-identity';
 import { AvailabilityBadge, useActivityLabel } from './synthetic-user-labels';
 import { useSkillLabel } from './synthetic-user-persona';

@@ -5,13 +5,13 @@ import type {
 import { withFrameworkMutations } from '@pkgs/sync-engine-shared-ts/with-framework-mutations';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { onCleanup, type ParentProps, untrack } from 'solid-js';
-import { awaitMutationVerdict } from './await-mutation-verdict';
 import type {
   MutationClientIds,
   MutationConnectivity,
 } from './create-mutation-client';
 import { createMutationClient } from './create-mutation-client';
 import { MutationClientContext } from './mutation-client-context';
+import { awaitMutationVerdict } from './mutation-status';
 import { useSyncEngineInstance } from './sync-engine-context';
 
 export type MutationClientProviderProps = {

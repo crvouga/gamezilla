@@ -28,6 +28,8 @@ export function BillingDeparture(props: {
   const explanation = (): string => {
     if (failure() === 'has_membership')
       return t`This account already has a membership. Looking for it now. Go back to billing to check its status.`;
+    if (failure() === 'expired')
+      return t`The payment page timed out before it opened. Nothing was charged. Try again to get a fresh one.`;
     if (failure() === 'provider_unavailable')
       return t`The payment provider can't be reached right now. Nothing was charged by this request. Try again in a moment.`;
     return t`We couldn't open the payment provider's page. Check your connection and try again. If this keeps happening, report a bug so we can investigate.`;

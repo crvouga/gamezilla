@@ -1,9 +1,8 @@
+import { getExternalReads } from '@libs/app-root-server-ts/external-reads-host';
 import { notifyUserChannels } from '@libs/app-root-server-ts/notify-user-channels';
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
-import { appAuth } from '@libs/auth-shared-ts/auth-context';
+import { BILLING_EXTERNAL_SOURCE } from '@libs/billing-shared-ts/billing-summary-query';
 import { BILLING_TELEMETRY } from '@libs/billing-shared-ts/telemetry';
-import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { requirePermission } from '@libs/permissions-shared-ts/require-permission';
 import { defineSubServer } from '@libs/sub-shared-ts/server';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
@@ -11,51 +10,56 @@ import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { registerBillingPrivacyConsumers } from './account-privacy-consumers';
 import { BillingApp } from './billing-app';
+import { BILLING_EVENT_SOURCE_PREFIX } from './billing-callback-route';
+import { billingEventHandler } from './billing-event-handler';
+import type { BillingServices } from './billing-execution';
+import { billingExecutors } from './billing-executors';
+import { billingLiveReadKey } from './billing-reads';
+import { billingSummaryRunner } from './billing-summary-runner';
 import { registerMembershipRecheck } from './membership-recheck-consumer';
 import { registerPaymentAccessCheck } from './payment-access-consumer';
+
+function billingServices(billing: MembershipProviders | null): BillingServices {
+  return {
+    billing,
+    notifier: (sql, now) => async (accountId, label, tables) => {
+      for (const provider of billing?.byId.keys() ?? [])
+        getExternalReads()?.invalidate(billingLiveReadKey(provider, accountId));
+      await notifyUserChannels([accountId], label, {
+        tables: tables.includes('billing_subscriptions')
+          ? [...tables, BILLING_EXTERNAL_SOURCE]
+          : tables,
+        sql,
+        now,
+      });
+    },
+  };
+}
 
 export function createBillingSubApp(
   billing: MembershipProviders | null,
   now: () => number,
   createId: CreateId
 ) {
-  const clock = { now };
   const getSqlClient = () => {
     const s = apiRequestAsyncLocalStorage.getStore();
     assert.defined(s, 'billing: request store missing');
     return s.sqlClient;
   };
-  const notifyUser = (
-    accountId: string,
-    label: string,
-    tables: readonly string[]
-  ) => notifyUserChannels([accountId], label, { tables });
+  const notifier = billingServices(billing).notifier;
   return new BillingApp({
     getSqlClient,
     billing,
-    requireAuth: async (_sql, req) => {
-      const s = apiRequestAsyncLocalStorage.getStore();
-      assert.defined(s, 'billing auth: request store missing');
-      const ctx = await s.sessionAuth.resolveAuthContext(s.sqlClient, req);
-      const auth = appAuth(ctx);
-      await requirePermission({
-        db: s.sqlClient,
-        auth,
-        permission: PERMISSION.billingManage,
-        nowMs: now(),
-      });
-      assert.defined(auth, 'billing auth: auth missing');
-      assert.defined(auth.accountId, 'billing auth: account missing');
-      return { accountId: auth.accountId, deviceId: auth.deviceId };
-    },
     createId,
-    clock,
+    clock: { now },
     log: createLogger({ name: 'billing', now }),
-    notifyUser,
+    notifyUser: (accountId, label, tables) =>
+      notifier(getSqlClient(), now)(accountId, label, tables),
   }).build();
 }
 
 export function createBillingServer(billing: MembershipProviders | null) {
+  const services = billingServices(billing);
   return defineSubServer({
     telemetryEvents: BILLING_TELEMETRY,
     name: 'billing',
@@ -64,6 +68,24 @@ export function createBillingServer(billing: MembershipProviders | null) {
       registerMembershipRecheck(registry, billing);
       registerPaymentAccessCheck(registry);
     },
+    queryRunners: [billingSummaryRunner(() => billing)],
+    mutationExecutors: billingExecutors(services),
+    externalEventHandlers: [
+      {
+        prefix: BILLING_EVENT_SOURCE_PREFIX,
+        handler: (ctx) => {
+          const now = ctx.now;
+          return billingEventHandler({
+            getSqlClient: () => ctx.sql,
+            billing,
+            createId: ctx.createId,
+            clock: { now },
+            log: createLogger({ name: 'billing', now }),
+            notifyUser: services.notifier(ctx.sql, now),
+          });
+        },
+      },
+    ],
     routes: (ctx) =>
       createBillingSubApp(billing, () => ctx.clock.now(), ctx.createId),
   });

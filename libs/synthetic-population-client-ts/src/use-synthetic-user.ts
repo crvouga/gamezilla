@@ -1,56 +1,37 @@
-import { inspectionSchema } from '@libs/synthetic-population-shared-ts/inspection';
-import { createLiveRead } from '@pkgs/async-root-client-ts/live-read';
-import { useCreateId } from '@pkgs/uuid-client-ts/solid';
+import {
+  syntheticPopulationUser,
+  syntheticPopulationUserEvents,
+} from '@libs/synthetic-population-shared-ts/population-queries';
 import { type Accessor, createMemo } from 'solid-js';
-import { useSyntheticPopulationApi } from './synthetic-population-api';
-import { useSyntheticPopulationUpdates } from './use-synthetic-population-updates';
+import type { UserCommand } from './use-population-operations';
+import { usePopulationOperations } from './use-population-operations';
+import { usePopulationRead } from './use-population-read';
 
 export function useSyntheticUser(id: Accessor<string>) {
-  const api = useSyntheticPopulationApi();
-  const createId = useCreateId();
-  const record = createLiveRead(
-    () => id() || undefined,
-    (userId) => api.inspect(userId)
-  );
-  const shown = createMemo(() => {
-    const value = record.shown();
-    return record.failed() && value?.id !== id() ? undefined : value;
-  });
-  useSyntheticPopulationUpdates(record.reread);
-  const snapshot = createMemo(() => {
-    let raw: unknown = shown()?.inspection;
-    if (typeof raw === 'string') {
-      try {
-        raw = JSON.parse(raw);
-      } catch {
-        return null;
-      }
-    }
-    const parsed = inspectionSchema.safeParse(raw);
-    return parsed.success && parsed.data.generation === shown()?.generation
-      ? parsed.data
-      : null;
-  });
-  const command = async (value: 'pause' | 'resume' | 'restart' | 'inspect') => {
-    await api.command(id(), { command: value, operationId: createId() });
-    await record.reread();
-  };
+  const record = usePopulationRead(syntheticPopulationUser, () => ({
+    id: id(),
+  }));
+  const operations = usePopulationOperations();
+  const shown = createMemo(() => record.shown()?.user ?? undefined);
+  const missing = () => record.shown() !== undefined && shown() === undefined;
   return {
     shown,
     loading: record.loading,
-    failed: record.failed,
-    snapshot,
-    command,
+    failed: () => record.failed() || missing(),
+    snapshot: () => shown()?.inspection ?? null,
+    command: (value: UserCommand) => operations.commandUser(id(), value),
     reread: record.reread,
   };
 }
 
 export function useSyntheticUserEvents(id: Accessor<string>) {
-  const api = useSyntheticPopulationApi();
-  const events = createLiveRead(
-    () => id() || undefined,
-    (userId) => api.events(userId)
-  );
-  useSyntheticPopulationUpdates(events.reread);
-  return events;
+  const events = usePopulationRead(syntheticPopulationUserEvents, () => ({
+    id: id(),
+  }));
+  return {
+    shown: () => events.shown()?.events,
+    loading: events.loading,
+    failed: events.failed,
+    reread: events.reread,
+  };
 }

@@ -52,7 +52,8 @@ function useSubscribeButton(props: {
         const failure = billingFailureIn(button.error());
         if (failure === 'has_membership')
           return t`You already have a membership`;
-        if (failure === 'provider_unavailable') return t`Try again in a moment`;
+        if (failure === 'provider_unavailable' || failure === 'expired')
+          return t`Try again in a moment`;
         return t`Couldn't open checkout`;
       },
     },
@@ -80,7 +81,8 @@ function useManageButton(props: {
         return t`Opening…`;
       },
       get error() {
-        return billingFailureIn(button.error()) === 'provider_unavailable'
+        const failure = billingFailureIn(button.error());
+        return failure === 'provider_unavailable' || failure === 'expired'
           ? t`Try again in a moment`
           : t`Couldn't open billing`;
       },

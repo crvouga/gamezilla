@@ -87,15 +87,8 @@ test('machines are kept apart from people on the routes only machines call', () 
   }
 });
 
-test('the product API serves administration under /api/admin and drains its puzzle loads', async () => {
-  const admin = routes.filter((path) => path.startsWith('/api/admin/'));
-  expect(admin).toContain('/api/admin/puzzle-management/sources/:key');
-  expect(admin.some((path) => path.startsWith('/api/admin/observatory/'))).toBe(
-    true
-  );
-  expect(
-    admin.some((path) => path.startsWith('/api/admin/synthetic-population'))
-  ).toBe(true);
+test('the product API serves no administration route and drains its puzzle loads', async () => {
+  expect(routes.filter((path) => path.startsWith('/api/admin'))).toEqual([]);
   expect(
     routes.filter((path) => path.startsWith('/api/puzzle-management'))
   ).toEqual([]);

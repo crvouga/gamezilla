@@ -25,6 +25,7 @@ import {
 } from '@pkgs/sync-engine-shared-ts/standard-schema';
 import { isStorageFullError } from '@pkgs/sync-engine-shared-ts/storage-full-error';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
+import { linkMutationBlobs } from '@pkgs/sync-engine-snapshots-client-ts/mutation-blob-links';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { assertUuid } from '@pkgs/uuid-shared-ts/uuid';
 import { createUuidV7 } from '@pkgs/uuid-shared-ts/uuid-v7';
@@ -241,6 +242,12 @@ async function queueMutation<A>(args: QueueMutationArgs<A>): Promise<{
           optimisticWrites: capture.tables.length > 0,
         });
         await recordOptimisticOwnRows(txc, mutationId, capture, createdAt);
+        await linkMutationBlobs(txc, {
+          mutationId,
+          args: args.value,
+          acceptsBlobs: args.mutation.execution === 'server',
+          nowMs: args.env.now().getTime(),
+        });
       });
       queued = true;
     } catch (e) {

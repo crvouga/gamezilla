@@ -1,0 +1,29 @@
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
+import type { SessionReader } from './live-session-reads';
+import type {
+  SyntheticPopulationPort,
+  SyntheticPopulationPortFactory,
+} from './ports';
+
+export function readerOf(ctx: QueryCtx): SessionReader {
+  return {
+    query: async <T extends Record<string, unknown>>(query: Sql<T>) =>
+      (await ctx.db.query(query)) as unknown as T[],
+  };
+}
+
+const readsMintNoIds: CreateId = () => {
+  throw new Error('A read never mints ids.');
+};
+
+export function populationForRead(
+  ctx: QueryCtx,
+  population: SyntheticPopulationPortFactory
+): SyntheticPopulationPort {
+  return population({
+    clock: { now: () => ctx.env.now().getTime() },
+    createId: readsMintNoIds,
+  });
+}

@@ -32,6 +32,13 @@ export function createHttpRequestControls() {
       pending.delete(id);
       for (const item of held ?? []) item.finish(outcome === 'fail');
     },
+    dropHeld(actor: string) {
+      for (const [id, held] of [...pending]) {
+        if (!id.startsWith(`${actor}:`)) continue;
+        pending.delete(id);
+        for (const item of held) item.finish(true);
+      }
+    },
     wrap(actor: string, inner: ServerHttp): ServerHttp {
       return (input, init) => {
         const id = key(actor, requestMethod(input, init), requestPath(input));

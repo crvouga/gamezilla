@@ -32,8 +32,7 @@ export type ObservatoryPorts = {
   readonly createId: CreateId;
   readonly population: SyntheticPopulationPort;
   readonly presenceChanged: () => Promise<void>;
-  readonly frameChanged: (sessionId: string) => Promise<void>;
-  readonly wakeAccount: (accountId: string) => Promise<void>;
+  readonly frameChanged: () => Promise<void>;
 };
 
 export function isoAt(ms: number): string {

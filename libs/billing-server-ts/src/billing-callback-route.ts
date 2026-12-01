@@ -1,20 +1,21 @@
 import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
 import { billingNotConfigured } from '@libs/billing-shared-ts/billing-route-deps';
-import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
-import { schedulePaymentAccessCheck } from '@libs/billing-shared-ts/payment-access';
-import { recordPaymentEvidence } from '@libs/billing-shared-ts/payment-evidence';
 import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { BillingCallbackOutcome } from '@pkgs/observability-root-shared-ts/billing-metrics';
 import { BILLING_CALLBACKS_METRIC } from '@pkgs/observability-root-shared-ts/billing-metrics';
 import { createServiceRecorder } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { createMetric } from '@pkgs/observability-root-shared-ts/metric-contract';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import statement from '@pkgs/sql-root-shared-ts/sql';
+import {
+  processExternalEvents,
+  recordExternalEvent,
+} from '@pkgs/sync-engine-server-ts/external-events';
+import { sha256Hex } from '@pkgs/sync-engine-shared-ts/canonical';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
-import { applyCurrentMembership } from './apply-membership-change';
-import { settleDeletedAccountPayments } from './settle-deleted-payments';
+import { billingEventHandler } from './billing-event-handler';
+
+export const BILLING_EVENT_SOURCE_PREFIX = 'billing:';
 
 function countCallback(outcome: BillingCallbackOutcome): void {
   createMetric(BILLING_CALLBACKS_METRIC)(1, { 'app.outcome': outcome });
@@ -25,43 +26,17 @@ function countCallback(outcome: BillingCallbackOutcome): void {
     );
 }
 
-async function settleIfClosed(
-  sql: SqlClient,
-  deps: BillingRouteDeps & { readonly provider: MembershipBilling },
-  customerId: string
-): Promise<boolean> {
-  const closures = await sql.query(
-    statement<{
-      account_id: string;
-      confirmed_at: string;
-    }>`SELECT account_id, confirmed_at FROM billing_account_closures WHERE provider = ${deps.provider.provider} AND customer_id = ${customerId} LIMIT 1`
-  );
-  const closure = closures[0];
-  if (closure === undefined) return false;
-  await sql.transaction((tx) =>
-    settleDeletedAccountPayments({
-      tx,
-      provider: deps.provider,
-      customerId,
-      accountId: closure.account_id,
-      confirmedAtMs: Date.parse(closure.confirmed_at),
-      nowMs: deps.clock.now(),
-    })
-  );
-  return true;
-}
-
-async function handleBillingCallback(
+async function acceptCallback(
   c: Context,
   deps: BillingRouteDeps & { readonly provider: MembershipBilling },
   log: Logger
 ): Promise<Response> {
   const { provider } = deps;
-  const callback = {
+  const rawBody = await c.req.text();
+  const result = await provider.readCallback({
     headers: c.req.raw.headers,
-    rawBody: await c.req.text(),
-  };
-  const result = await provider.readCallback(callback);
+    rawBody,
+  });
   if (result.kind === 'unverified') {
     log.warn('billing callback: signature verification failed', {
       provider: provider.provider,
@@ -69,63 +44,22 @@ async function handleBillingCallback(
     countCallback('unverified');
     return c.json({ error: 'Invalid callback signature' }, 400);
   }
-  if (result.kind === 'ignored') {
-    return c.json({ received: true }, 200);
-  }
-  if (result.provider !== provider.provider) {
-    throw new Error(
-      `billing callback: ${provider.provider} reported a ${result.provider} change`
-    );
-  }
-  const sql = deps.getSqlClient();
-  const accountId = await new CustomerLinks(sql).accountOf(
-    result.provider,
-    result.customerId
-  );
-  if (await settleIfClosed(sql, deps, result.customerId))
-    return c.json({ received: true }, 200);
-  if (accountId === null) {
-    log.warn('billing callback: no account is linked to the customer', {
-      provider: provider.provider,
-      kind: result.kind,
-    });
-    return c.json({ received: true }, 200);
-  }
-  if (result.kind === 'payments') {
-    const payments = await provider.readPayments(result.customerId);
-    if (await settleIfClosed(sql, deps, result.customerId))
-      return c.json({ received: true }, 200);
-    await sql.transaction(async (tx) => {
-      const nowMs = deps.clock.now();
-      await recordPaymentEvidence(tx, accountId, provider.provider, {
-        payments,
-        nowMs,
-      });
-      await schedulePaymentAccessCheck(tx, {
-        provider: provider.provider,
-        customerId: result.customerId,
-        accountId,
-        paidAtMs: result.paidAtMs,
-        nowMs,
-      });
-    });
-    return c.json({ received: true }, 200);
-  }
-  const applied = await applyCurrentMembership({
-    sql,
-    clock: deps.clock,
-    accountId,
-    change: result,
-    read: async () => {
-      const current = await provider.readCallback(callback);
-      return current.kind === 'membership' ? current : null;
-    },
+  if (result.kind === 'ignored') return c.json({ received: true }, 200);
+  const source = `${BILLING_EVENT_SOURCE_PREFIX}${provider.provider}`;
+  const eventDeps = {
+    db: deps.getSqlClient(),
+    now: () => deps.clock.now(),
+    createId: deps.createId,
+  };
+  const recorded = await recordExternalEvent(eventDeps, {
+    source,
+    eventId: sha256Hex(rawBody),
+    orderKey: null,
+    payload: JSON.stringify(result),
   });
-  if (applied)
-    await deps.notifyUser(accountId, 'billing:membership', [
-      'billing_subscriptions',
-    ]);
-  else await settleIfClosed(sql, deps, result.customerId);
+  if (recorded === 'too_large')
+    return c.json({ error: 'Callback payload too large' }, 413);
+  await processExternalEvents(eventDeps, source, billingEventHandler(deps));
   return c.json({ received: true }, 200);
 }
 
@@ -148,7 +82,7 @@ export class BillingCallbackRoutes {
       }
       let response: Response;
       try {
-        response = await handleBillingCallback(c, { ...deps, provider }, log);
+        response = await acceptCallback(c, { ...deps, provider }, log);
       } catch (error: unknown) {
         countCallback('failed');
         throw error;

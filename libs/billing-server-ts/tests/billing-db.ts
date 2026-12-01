@@ -1,0 +1,19 @@
+import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
+import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
+import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
+import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
+import { syncEngineServerSchema } from '@pkgs/sync-engine-shared-ts/tables';
+
+export async function openBillingDb(): Promise<SqlClient> {
+  const db = SqlClientImplBunSqlite.open(':memory:');
+  await db.connect();
+  await reconcileSqliteSchema(
+    db,
+    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
+  );
+  await reconcileSqliteSchema(db, syncEngineServerSchema);
+  return db;
+}
