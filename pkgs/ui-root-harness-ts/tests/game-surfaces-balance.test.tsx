@@ -1,18 +1,27 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { GamePlayerBar } from '@pkgs/ui-root-client-ts/game-player-bar';
-import { GameActions, GameSection } from '@pkgs/ui-root-client-ts/game-section';
-import { GameStat } from '@pkgs/ui-root-client-ts/game-stat';
+import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
+import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
+import { GameStat } from '@pkgs/game-ui-client-ts/game-stat';
+import { PuzzleScreen } from '@pkgs/game-ui-client-ts/puzzle-screen';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
-import { PuzzleScreen } from '@pkgs/ui-root-client-ts/puzzle-screen';
 import { screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
-const UI_SRC = join(import.meta.dirname, '../../ui-root-client-ts/src');
+const UI_SOURCE_ROOTS = [
+  'ui-root-client-ts',
+  'game-ui-client-ts',
+  'game-board-ui-client-ts',
+  'space-ui-client-ts',
+].map((name) => join(import.meta.dirname, '../../' + name + '/src'));
+const uiPath = (file: string): string =>
+  UI_SOURCE_ROOTS.map((dir) => join(dir, file)).find((path) =>
+    existsSync(path)
+  ) ?? join(UI_SOURCE_ROOTS[0] ?? '', file);
 
 function rule(file: string, selector: string): string {
-  const css = readFileSync(join(UI_SRC, file), 'utf8');
+  const css = readFileSync(uiPath(file), 'utf8');
   const start = css.indexOf(`${selector} {`);
   if (start < 0) throw new Error(`no rule ${selector}`);
   const open = css.indexOf('{', start);
@@ -44,7 +53,7 @@ describe('game surfaces', () => {
       section.contains(screen.getByRole('button', { name: 'Start game' }))
     ).toBe(true);
     const css = readFileSync(
-      join(UI_SRC, 'game-section/game-section.module.css'),
+      uiPath('game-section/game-section.module.css'),
       'utf8'
     );
     expect(css).toMatch(
@@ -66,7 +75,7 @@ describe('game surfaces', () => {
   test("a phone's setup picture is a slim row, the thumbnail beside its label", () => {
     const media = rule('game-section/game-section.module.css', '.sectionMedia');
     const pairCss = readFileSync(
-      join(UI_SRC, 'game-section/game-section.module.css'),
+      uiPath('game-section/game-section.module.css'),
       'utf8'
     );
     const wide = pairCss.slice(
@@ -75,7 +84,7 @@ describe('game surfaces', () => {
     expect(wide).toMatch(/\.sectionMedia \{[^}]*gap: var\(--ui-space-4\);/);
     expect(media).toContain('--game-board-preview-measure: 48px');
     const pair = readFileSync(
-      join(UI_SRC, 'game-section/game-section.module.css'),
+      uiPath('game-section/game-section.module.css'),
       'utf8'
     );
     expect(pair).toMatch(
@@ -88,7 +97,7 @@ describe('game surfaces', () => {
   // regression: light-cycles-rider-cards-uneven
   test('players on a phone share one row when two, rows of two from three', () => {
     const css = readFileSync(
-      join(UI_SRC, 'game-player-rail/game-player-rail.module.css'),
+      uiPath('game-player-rail/game-player-rail.module.css'),
       'utf8'
     );
     const phone = css.slice(
@@ -116,7 +125,7 @@ describe('game surfaces', () => {
 
   test('beside a narrow board four or more chips stand in rows of two', () => {
     const css = readFileSync(
-      join(UI_SRC, 'game-session-layout/game-session-layout.module.css'),
+      uiPath('game-session-layout/game-session-layout.module.css'),
       'utf8'
     );
     expect(
@@ -140,7 +149,7 @@ describe('game surfaces', () => {
   // regression: battleship-phone-targets-small
   test("a phone's Battleship grid gives its room to the targets", () => {
     const css = readFileSync(
-      join(UI_SRC, 'cell-grid-board/cell-grid-board-battleship.module.css'),
+      uiPath('cell-grid-board/cell-grid-board-battleship.module.css'),
       'utf8'
     );
     const phone = css.slice(
@@ -188,9 +197,9 @@ describe('game surfaces', () => {
       '  .layout[data-has-stage="true"][data-has-aside="true"] > .rail'
     );
     expect(rail).toMatch(/align-self:\s*start;/);
-    expect(
-      readFileSync(join(UI_SRC, 'game-ui.module.css'), 'utf8')
-    ).not.toContain('.railFoot');
+    expect(readFileSync(uiPath('game-ui.module.css'), 'utf8')).not.toContain(
+      '.railFoot'
+    );
   });
 
   // regression: rating-track-invisible-dark
@@ -290,7 +299,7 @@ describe('game surfaces', () => {
 
   // regression: game-rail-short-of-edge
   test("the rail beside a wide board runs to the column's edge and its moves grow beside the board", () => {
-    const css = readFileSync(join(UI_SRC, 'game-ui.module.css'), 'utf8');
+    const css = readFileSync(uiPath('game-ui.module.css'), 'utf8');
     const wide = css.slice(
       css.indexOf('@container game-column (min-width: 880px)')
     );
@@ -316,10 +325,7 @@ describe('game surfaces', () => {
 
   // regression: light-cycles-you-badge-wraps
   test("a rail's chips share their row's height, a stacked chip's lines from its top", () => {
-    const source = readFileSync(
-      join(UI_SRC, 'game-player-rail/index.tsx'),
-      'utf8'
-    );
+    const source = readFileSync(uiPath('game-player-rail/index.tsx'), 'utf8');
     const frame = source.slice(source.indexOf('const CHIP_FRAME ='));
     expect(frame.slice(0, frame.indexOf(';'))).toMatch(/\bflex-1'/);
     expect(source).toMatch(/class="box min-w-0 flex-1"\s*role=/);
@@ -335,7 +341,7 @@ describe('game surfaces', () => {
   // regression: setup-seat-cards-uneven
   test("a wide setup's preview card is no taller than its players, and seat rows stay level", () => {
     const css = readFileSync(
-      join(UI_SRC, 'game-section/game-section.module.css'),
+      uiPath('game-section/game-section.module.css'),
       'utf8'
     );
     const wide = css.slice(
@@ -363,7 +369,7 @@ describe('game surfaces', () => {
   // regression: matchmaking-columns-misaligned
   test("a split setup card's two halves start on one line", () => {
     const css = readFileSync(
-      join(UI_SRC, 'game-setup-panel/game-setup-panel.module.css'),
+      uiPath('game-setup-panel/game-setup-panel.module.css'),
       'utf8'
     );
     const wide = css.slice(

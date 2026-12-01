@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
-import { FixedGameSession } from '@pkgs/ui-root-client-ts/game-session-layout';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';

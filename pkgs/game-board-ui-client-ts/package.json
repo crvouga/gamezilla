@@ -1,0 +1,51 @@
+{
+  "name": "@pkgs/game-board-ui-client-ts",
+  "version": "0.0.0",
+  "private": true,
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "type": "module",
+  "exports": {
+    "./fixtures/*": [
+      "./storybook/fixtures/*.tsx",
+      "./storybook/fixtures/*.ts"
+    ],
+    "./*": [
+      "./src/*/index.ts",
+      "./src/*/index.tsx",
+      "./src/*.ts",
+      "./src/*.tsx",
+      "./src/*.d.ts"
+    ],
+    "./*.css": "./src/*.css"
+  },
+  "scripts": {
+    "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
+    "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
+    "test": "bun test --tsconfig-override ../../tsconfig.json --conditions=browser --conditions=development --preload @pkgs/bun-test-solid-client-ts/preload --parallel tests"
+  },
+  "dependencies": {
+    "@lingui/core": "catalog:",
+    "@pkgs/game-ui-client-ts": "workspace:*",
+    "@pkgs/lingui-solid-client-ts": "workspace:*",
+    "@pkgs/ui-root-client-ts": "workspace:*",
+    "@pkgs/ui-root-shared-ts": "workspace:*",
+    "@solidjs/web": "catalog:",
+    "@ui-sdk/core": "catalog:",
+    "@ui-sdk/solid": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@pkgs/bun-test-solid-client-ts": "workspace:*",
+    "@pkgs/clock-client-ts": "workspace:*",
+    "@solidjs/testing-library": "catalog:",
+    "@types/bun": "catalog:",
+    "@typescript/native": "catalog:",
+    "storybook": "catalog:",
+    "storybook-solidjs-vite": "catalog:",
+    "typescript": "catalog:"
+  },
+  "category": "client",
+  "language": "typescript"
+}

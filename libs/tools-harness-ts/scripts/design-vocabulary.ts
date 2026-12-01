@@ -307,8 +307,15 @@ const PRODUCT_PACKAGES = [
   /^pkgs\/(feedback|harness-console)-client-ts$/,
 ];
 
+const DESIGN_SYSTEM_PACKAGES: ReadonlySet<string> = new Set([
+  'pkgs/ui-root-client-ts',
+  'pkgs/game-ui-client-ts',
+  'pkgs/game-board-ui-client-ts',
+  'pkgs/space-ui-client-ts',
+]);
+
 export function designProfile(pkg: string): DesignProfile | null {
-  if (pkg === 'pkgs/ui-root-client-ts') return 'design-system';
+  if (DESIGN_SYSTEM_PACKAGES.has(pkg)) return 'design-system';
   if (PRODUCT_PACKAGES.some((pattern) => pattern.test(pkg))) return 'product';
   if (/^pkgs\/[a-z0-9-]+-client-ts$/.test(pkg)) return 'component';
   return null;

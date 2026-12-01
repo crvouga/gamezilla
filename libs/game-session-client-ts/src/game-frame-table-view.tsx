@@ -1,27 +1,27 @@
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
 import { t } from '@lingui/core/macro';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GameClock } from '@pkgs/ui-root-client-ts/game-clock';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
 import {
   GAME_PLAYER_COMPACT_AVATAR_SIZE,
   GamePlayerBar,
-} from '@pkgs/ui-root-client-ts/game-player-bar';
-import type { GameSeatStat } from '@pkgs/ui-root-client-ts/game-player-parts';
+} from '@pkgs/game-ui-client-ts/game-player-bar';
+import type { GameSeatStat } from '@pkgs/game-ui-client-ts/game-player-parts';
 import {
   GAME_PLAYER_CHIP_AVATAR_SIZE,
   GamePlayerChip,
   GamePlayerRail,
-} from '@pkgs/ui-root-client-ts/game-player-rail';
+} from '@pkgs/game-ui-client-ts/game-player-rail';
 import {
   GameSessionIdentity,
   GameSessionParticipant,
   GameSessionParticipants,
-} from '@pkgs/ui-root-client-ts/game-session-layout';
+} from '@pkgs/game-ui-client-ts/game-session-layout';
 import {
   GAME_TABLE_SEAT_AVATAR_SIZE,
   GameTableSeat,
-} from '@pkgs/ui-root-client-ts/game-table-seat';
+} from '@pkgs/game-ui-client-ts/game-table-seat';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';

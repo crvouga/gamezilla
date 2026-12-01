@@ -40,6 +40,8 @@ Keep living competitor research with its product area. Follow the [market resear
 
 - **Every package declares its language.** `package.json` carries `"language"` (`typescript`, `swift`, or `neutral` for specs, schemas and data) beside `category`, and native packages declare `"platforms"`. Every package's name ends in its runtime suffix, then its language suffix (`@pkgs/clock-shared-swift`, `@libs/<slice>-client-ts`); apps omit the runtime suffix and neutral packages both. There are no exemptions. Implementations in different languages meet only through neutral packages, and native manifests (`Package.swift`, the Xcode project) name exactly the workspace dependencies `package.json` does. Native tools build; Turborepo runs them through the thin wrappers in `libs/tools-harness-ts/scripts/` (`swift-task.ts`, `xcode-task.ts`). Toolchains are pinned in `mise.toml`, and an Apple build that did not happen is never a pass. Guide: [`docs/POLYGLOT.md`](docs/POLYGLOT.md). CI: `@libs/tools-harness-ts#ci:package-names` (names, one pass over every manifest) and `language-boundaries.ts` in every package's `lint` (dependencies, native manifests).
 
+- **Keep the technology footprint small.** TypeScript on Bun is the one language and runtime; Swift is the one native exception. A new source language, package manager, container file, `mise.toml` tool, infrastructure provider, Worker binding, database client or installed package over 20 MB needs a reasoned entry in [`libs/tools-harness-ts/technology-footprint.json`](libs/tools-harness-ts/technology-footprint.json); `bun run ci:technology-footprint` fails without one. Measurements and the tradeoffs left for a person to decide: [`docs/CI_FIRST_ARCHITECTURE.md`](docs/CI_FIRST_ARCHITECTURE.md).
+
 - **Own every long-lived command.** Use the launch and cleanup entry points in [`README.md`](README.md#laptop). Never start an unmanaged background server, watcher, compiler, database, browser, simulator, or media worker.
 
 - **Heavy suites run hosted, not on the workstation.** Many agents share one machine with limited memory and disk. Browser, visual, Storybook, recording and performance suites run as hosted [Verify Nightly diagnostics](README.md#correctness-machinery) (`gh workflow run verify-nightly.yml --ref <branch> -f group=<group>`) or on the pull request's checks, never locally. Locally, run only typecheck, lint, unit and contract tests, and `bun verify` through its single admission slot. Write logs, evidence and downloaded artifacts under the worktree's `.cache/`, never `/tmp`, and delete them once they are delivered.
@@ -169,7 +171,10 @@ use [`frontend-design`](.agents/skills/frontend-design/SKILL.md), including
 mobile and native app surfaces.
 
 `@pkgs/ui` is the only design-system surface: every component, prop type,
-hook and theme helper is in-house under `pkgs/ui-root-client-ts/src/*`,
+hook and theme helper is in-house under `pkgs/ui-root-client-ts/src/*` (the
+game frame, boards and space shell sit beside it in `@pkgs/game-ui-client-ts`,
+`@pkgs/game-board-ui-client-ts` and `@pkgs/space-ui-client-ts`, with the same
+rules),
 re-exported from individual module exports (`import { Button }
 from '@pkgs/ui-root-client-ts/button'`). Interaction primitives use ui-sdk inside the design system.
 

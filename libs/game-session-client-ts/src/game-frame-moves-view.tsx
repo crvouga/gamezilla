@@ -1,19 +1,19 @@
 import { t } from '@lingui/core/macro';
-import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   GameMoveList,
   type GameMoveListEntry,
-} from '@pkgs/ui-root-client-ts/game-move-list';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
-import { GameSeatSwatch } from '@pkgs/ui-root-client-ts/game-seat-swatch';
-import { GameSection } from '@pkgs/ui-root-client-ts/game-section';
+} from '@pkgs/game-ui-client-ts/game-move-list';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
+import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import {
   FixedGameSession,
   StageDetails,
-} from '@pkgs/ui-root-client-ts/game-session-layout';
-import { GameTurnPill } from '@pkgs/ui-root-client-ts/game-turn-pill';
+} from '@pkgs/game-ui-client-ts/game-session-layout';
+import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
+import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
   ChevronLeftIcon,

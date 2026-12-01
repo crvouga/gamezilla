@@ -8,7 +8,7 @@ import {
 import type {
   TileBoardPiece,
   TileBoardTile,
-} from '@pkgs/ui-root-client-ts/tile-board';
+} from '@pkgs/game-board-ui-client-ts/tile-board';
 import type { useSokobanWords } from './use-sokoban-words';
 
 type Words = ReturnType<typeof useSokobanWords>;

@@ -6,8 +6,8 @@ import type {
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
 import { sameCell } from '@libs/numberlink-shared-ts/numberlink-types';
+import type { PathGridTraceCancellation } from '@pkgs/game-board-ui-client-ts/path-grid-board';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import type { PathGridTraceCancellation } from '@pkgs/ui-root-client-ts/path-grid-board';
 import {
   type Accessor,
   createEffect,

@@ -1,0 +1,208 @@
+import { createFrameResizeObserver } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import { type Accessor, createEffect, createSignal } from 'solid-js';
+
+const SMALLEST_BOARD = 200;
+
+export function boardRoomLimit(room: {
+  width: number;
+  height: number;
+  chrome: number;
+  boardWidth: number;
+  boardHeight: number;
+  smallest?: number | undefined;
+}): number | undefined {
+  if (room.boardWidth <= 0 || room.boardHeight <= 0) return undefined;
+  const tall = room.height - room.chrome;
+  const fitted = Math.floor((tall * room.boardWidth) / room.boardHeight);
+  return Math.max(
+    room.smallest ?? SMALLEST_BOARD,
+    Math.min(Math.floor(room.width), fitted)
+  );
+}
+
+function smallestIn(style: CSSStyleDeclaration): number | undefined {
+  const set = Number.parseFloat(
+    style.getPropertyValue('--game-board-smallest')
+  );
+  return Number.isFinite(set) && set > 0 ? set : undefined;
+}
+
+const ROUNDING_STEP = 4;
+
+const FIT_TRIES = 8;
+
+export function boardRoomFit(
+  room: Parameters<typeof boardRoomLimit>[0] & {
+    heightAt: (width: number) => number;
+    allowWrappedChrome?: boolean;
+  }
+): number | undefined {
+  let board = { width: room.boardWidth, height: room.boardHeight };
+  let limit = boardRoomLimit(room);
+  let stepped = false;
+  for (let tries = 0; tries < FIT_TRIES; tries++) {
+    if (limit === undefined || limit >= board.width) return limit;
+    const height = room.heightAt(limit);
+    if (height >= board.height && !room.allowWrappedChrome) {
+      const rounding =
+        !stepped &&
+        height === board.height &&
+        board.width - limit < ROUNDING_STEP;
+      if (!rounding) return undefined;
+      stepped = true;
+      limit = Math.max(room.smallest ?? SMALLEST_BOARD, limit - ROUNDING_STEP);
+      continue;
+    }
+    board = { width: limit, height };
+    if (height + room.chrome <= room.height) return limit;
+    limit = boardRoomLimit({
+      ...room,
+      boardWidth: board.width,
+      boardHeight: board.height,
+    });
+  }
+  return limit;
+}
+
+type RoomFitCache = {
+  readonly key: string;
+  readonly fit: number | undefined;
+};
+
+export function createBoardRoomFitter(): (
+  room: Parameters<typeof boardRoomFit>[0]
+) => number | undefined {
+  let cache: RoomFitCache | undefined;
+  return (room) => {
+    const key = [
+      room.width,
+      room.height,
+      room.chrome,
+      room.boardWidth,
+      room.boardHeight,
+      room.smallest,
+      room.allowWrappedChrome === true,
+    ].join(' ');
+    if (cache?.key === key) return cache.fit;
+    const fit = boardRoomFit(room);
+    cache = { key, fit };
+    return fit;
+  };
+}
+
+function wholeHeight(
+  element: HTMLElement,
+  round: (height: number) => number,
+  fallback: number
+): number {
+  const exact = element.getBoundingClientRect().height;
+  return exact > 0 ? round(exact) : fallback;
+}
+
+function boardContentHeight(surface: HTMLElement): number {
+  return Math.max(
+    wholeHeight(surface, Math.ceil, surface.offsetHeight),
+    surface.scrollHeight
+  );
+}
+
+function heightAt(
+  stage: HTMLElement,
+  surface: HTMLElement,
+  width: number
+): number {
+  const prior = stage.style.getPropertyValue('--game-board-room');
+  stage.style.setProperty('--game-board-room', `${width}px`);
+  const height = boardContentHeight(surface);
+  if (prior === '') stage.style.removeProperty('--game-board-room');
+  else stage.style.setProperty('--game-board-room', prior);
+  return height;
+}
+
+export function createStageRoomFit(
+  root: Accessor<HTMLElement | undefined>,
+  region: Accessor<HTMLElement | undefined>,
+  board: Accessor<HTMLElement | undefined>
+): Accessor<number | undefined> {
+  const [limit, setLimit] = createSignal<number>();
+  createEffect(
+    () => [root(), region(), board()] as const,
+    ([stage, box, surface]) => {
+      const view = stage?.ownerDocument.defaultView;
+      if (!stage || !box || !surface || !view) return undefined;
+      const read = createRoomFitRead({ stage, box, surface, view }, (next) =>
+        setLimit((last) =>
+          last !== undefined && next !== undefined && Math.abs(last - next) <= 1
+            ? last
+            : next
+        )
+      );
+      read();
+      const observer = createFrameResizeObserver(view, read);
+      for (const target of [stage.parentElement, stage, box, surface])
+        if (target !== null) observer?.observe(target);
+      view.addEventListener('resize', read);
+      return () => {
+        observer?.disconnect();
+        view.removeEventListener('resize', read);
+      };
+    }
+  );
+  return limit;
+}
+
+type RoomFitParts = {
+  readonly stage: HTMLElement;
+  readonly box: HTMLElement;
+  readonly surface: HTMLElement;
+  readonly view: Window;
+};
+
+function drawnBoardWidth(surface: HTMLElement): number {
+  const board =
+    surface.querySelector('[data-board-drawing]') ??
+    (surface.childElementCount === 1 ? surface.firstElementChild : null);
+  if (board instanceof HTMLElement) {
+    const width = board.offsetWidth;
+    if (width > 0) return Math.min(width, surface.offsetWidth);
+  }
+  return surface.offsetWidth;
+}
+
+function createRoomFitRead(
+  parts: RoomFitParts,
+  report: (limit: number | undefined) => void
+): () => void {
+  const { stage, box, surface, view } = parts;
+  const fit = createBoardRoomFitter();
+  return () => {
+    const cell = stage.parentElement;
+    if (cell === null) {
+      report(undefined);
+      return;
+    }
+    const style = view.getComputedStyle(cell);
+    const fixed = style.getPropertyValue('--game-stage-room');
+    if (fixed.trim() !== '1') {
+      report(undefined);
+      return;
+    }
+    report(
+      fit({
+        width: cell.clientWidth,
+        height: Math.min(
+          cell.clientHeight,
+          wholeHeight(cell, Math.floor, cell.clientHeight)
+        ),
+        allowWrappedChrome: stage.dataset['viewportFit'] === 'square',
+        chrome:
+          wholeHeight(stage, Math.ceil, stage.offsetHeight) -
+          wholeHeight(box, Math.floor, box.offsetHeight),
+        boardWidth: drawnBoardWidth(surface),
+        boardHeight: boardContentHeight(surface),
+        smallest: smallestIn(style),
+        heightAt: (width) => heightAt(stage, surface, width),
+      })
+    );
+  };
+}

@@ -3,13 +3,13 @@ import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import {
   WordTileBoard,
   type WordTileBoardCell,
-} from '@pkgs/ui-root-client-ts/word-tile-board';
-import WordTileBoardExample from '@pkgs/ui-root-client-ts/word-tile-board/word-tile-board.example';
+} from '@pkgs/game-board-ui-client-ts/word-tile-board';
+import WordTileBoardExample from '@pkgs/game-board-ui-client-ts/word-tile-board/word-tile-board.example';
+import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
+import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 

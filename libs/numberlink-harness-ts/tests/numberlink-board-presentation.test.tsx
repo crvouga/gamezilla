@@ -6,14 +6,14 @@ import {
   FIVE_BY_FIVE,
   SOLUTION,
 } from '@libs/numberlink-client-ts/numberlink-player.example';
-import { endpointLines } from '@pkgs/ui-root-client-ts/path-grid-board';
+import { endpointLines } from '@pkgs/game-board-ui-client-ts/path-grid-board';
 import { fireEvent } from '@solidjs/testing-library';
 import { playerFixture, renderNumberlink } from './numberlink-client-fixture';
 
 const BOARD_CSS = readFileSync(
   join(
     import.meta.dirname,
-    '../../../pkgs/ui-root-client-ts/src/path-grid-board/path-grid-board.module.css'
+    '../../../pkgs/game-board-ui-client-ts/src/path-grid-board/path-grid-board.module.css'
   ),
   'utf8'
 );

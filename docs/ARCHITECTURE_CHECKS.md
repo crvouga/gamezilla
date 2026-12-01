@@ -10,6 +10,7 @@ Run from the repository root after `bun install --frozen-lockfile`.
 | Does tooling change that graph? | `bun run deps:graph --all --summary` | Includes tracked JavaScript and TypeScript under apps, libs and pkgs, including tests, scripts, config and Storybook |
 | What did the manifests declare? | `bun run deps:graph --declared --json --output .cache/architecture/declared.json` | Sorted direct targets per package across all dependency sections and workspace languages |
 | Which tasks does an edit invalidate? | `bun run cache:explain @libs/profile-client-ts` | Turbo source hashes and downstream task scope |
+| Did the stack grow a language, tool, service or heavy package? | `bun run ci:technology-footprint` | Fails on a new source language, package manager, container file, `mise.toml` tool, OpenTofu provider, Worker binding, database client, other-runtime workflow command, or installed package over 20 MB without an entry and reason in `libs/tools-harness-ts/technology-footprint.json` |
 | Which constraints does a package violate? | `bunx turbo run lint tc test --filter=@libs/profile-client-ts` | Package boundaries, complexity limits, compiler checks and package tests |
 | Where are the exact code clones? | `bun run deps:duplicates` | File pairs and line ranges in `.cache/architecture/jscpd-report.json` |
 | Which files should I examine for complexity? | `bun run deps:complexity` | Ranked files and folders in `.cache/architecture/jscpd-complexity.json` |

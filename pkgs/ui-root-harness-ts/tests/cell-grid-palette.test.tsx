@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
-import CellGridPaletteExample from '@pkgs/ui-root-client-ts/cell-grid-palette/cell-grid-palette.example';
+import CellGridPaletteExample from '@pkgs/game-board-ui-client-ts/cell-grid-palette/cell-grid-palette.example';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
@@ -61,7 +61,7 @@ function paletteRule(selector: string): string {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../ui-root-client-ts/src/cell-grid-palette/cell-grid-palette.module.css'
+      '../../game-board-ui-client-ts/src/cell-grid-palette/cell-grid-palette.module.css'
     ),
     'utf8'
   );
@@ -114,7 +114,7 @@ test("narrow, the group's name is for listeners only", () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../ui-root-client-ts/src/cell-grid-palette/cell-grid-palette.module.css'
+      '../../game-board-ui-client-ts/src/cell-grid-palette/cell-grid-palette.module.css'
     ),
     'utf8'
   );

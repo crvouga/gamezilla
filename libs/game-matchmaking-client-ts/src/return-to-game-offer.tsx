@@ -4,13 +4,13 @@ import { SHARED_MATCHMAKING_SCREEN } from '@libs/game-matchmaking-shared-ts/mult
 import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
 import { useGameScreen } from '@libs/spaces-client-ts/use-game-screen';
-import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
-import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import {
   ReturnToGame,
   type ReturnToGamePlacement,
-} from '@pkgs/ui-root-client-ts/return-to-game';
+} from '@pkgs/game-ui-client-ts/return-to-game';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
+import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo, createSignal, Show } from 'solid-js';

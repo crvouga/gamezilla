@@ -1,4 +1,4 @@
 {
   "summary": "After the premium table theme made onPrimary white, every game board that repaints the brand fill with its light accent (Hearts, Battleship, Connect Four, Light Cycles, Numberlink, Pong, Sokoban, Word Tiles) kept white ink on it: the Hearts `You` tag read at 1.38:1. Each board now pairs on-primary and on-success with its own ink, and Quoridor's dark-green success takes the light ink.",
-  "regressionTest": "pkgs/ui-root-client-ts/tests/game-theme-on-ink-contrast.test.ts"
+  "regressionTest": "pkgs/game-board-ui-client-ts/tests/game-theme-on-ink-contrast.test.ts"
 }

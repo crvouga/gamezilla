@@ -2,6 +2,11 @@ import type {
   SokobanBoard,
   SokobanPosition,
 } from '@libs/sokoban-shared-ts/sokoban-types';
+import {
+  TileBoard,
+  type TileBoardDirection,
+  type TileBoardPiece,
+} from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { WarehouseFit } from '@pkgs/sokoban-board-client-ts/fit';
 import { useWarehouseGestures } from '@pkgs/sokoban-board-client-ts/gestures';
@@ -9,11 +14,6 @@ import { warehouseArt } from '@pkgs/sokoban-board-client-ts/piece';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
-import {
-  TileBoard,
-  type TileBoardDirection,
-  type TileBoardPiece,
-} from '@pkgs/ui-root-client-ts/tile-board';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show } from 'solid-js';
 import {

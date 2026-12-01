@@ -68,6 +68,7 @@
     "@pkgs/equal-shared-ts": 81,
     "@pkgs/feedback-shared-ts": 71,
     "@pkgs/fs-server-ts": 60,
+    "@pkgs/game-ui-client-ts": 55,
     "@pkgs/git-shared-ts": 74,
     "@pkgs/glicko2-shared-ts": 65,
     "@pkgs/harness-root-shared-ts": 100,
@@ -112,6 +113,7 @@
     "@pkgs/solid-context-client-ts": 101,
     "@pkgs/sounds-client-ts": 59,
     "@pkgs/sounds-shared-ts": 70,
+    "@pkgs/space-ui-client-ts": 51,
     "@pkgs/sql-client-postgres-server-ts": 61,
     "@pkgs/sql-client-postgres-shared-ts": 92,
     "@pkgs/sql-client-root-shared-ts": 221,
@@ -160,6 +162,10 @@
         "files": 38,
         "reason": "predates the cache-hygiene gate; it crossed the 100-package line when the User Observatory added its own server, client and harness packages, all of which decide access through it. `bun run cache:explain` lists the files that reach few packages, which are the split"
       },
+      "@pkgs/game-ui-client-ts": {
+        "files": 74,
+        "reason": "split out of @pkgs/ui-root-client-ts, which reran 81 packages for every game-screen edit; every game client lists the frame (game-screen, session layout, player bar, tile), so it cannot shrink below its dependents"
+      },
       "@pkgs/harness-root-shared-ts": {
         "files": 46,
         "reason": "predates the cache-hygiene gate; `bun run cache:explain` lists the files that reach few packages, which are the split"
@@ -173,7 +179,7 @@
         "reason": "predates the cache-hygiene gate; `bun run cache:explain` lists the files that reach few packages, which are the split"
       },
       "@pkgs/ui-root-client-ts": {
-        "files": 475,
+        "files": 333,
         "reason": "predates the cache-hygiene gate; `bun run cache:explain` lists the files that reach few packages, which are the split"
       }
     },
@@ -225,6 +231,10 @@
       "@pkgs/secret-store-shared-ts": {
         "light": 8,
         "reason": "predates the cache-hygiene gate; the files that reach few packages are the split (`bun run cache:explain`)"
+      },
+      "@pkgs/space-ui-client-ts": {
+        "light": 13,
+        "reason": "split out of @pkgs/ui-root-client-ts; its only dependent is @libs/spaces-client-ts, which already reruns 48 packages, so its templates cannot rerun fewer"
       },
       "@pkgs/sql-client-root-shared-ts": {
         "light": 14,

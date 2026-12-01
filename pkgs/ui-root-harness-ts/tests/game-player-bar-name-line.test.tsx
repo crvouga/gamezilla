@@ -1,15 +1,15 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { GamePlayerBar } from '@pkgs/ui-root-client-ts/game-player-bar';
 import { screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
 const LINE_CSS = readFileSync(
   join(
     import.meta.dirname,
-    '../../ui-root-client-ts/src/game-player-bar/game-player-bar.module.css'
+    '../../game-ui-client-ts/src/game-player-bar/game-player-bar.module.css'
   ),
   'utf8'
 );

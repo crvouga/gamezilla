@@ -4,6 +4,12 @@ import {
   passDirection,
 } from '@libs/hearts-shared-ts/hearts-position';
 import { t } from '@lingui/core/macro';
+import {
+  CardTable,
+  type CardTableAction,
+  type CardTablePass,
+} from '@pkgs/game-board-ui-client-ts/card-table';
+import { useGameTableSeat } from '@pkgs/game-ui-client-ts/game-table-seat';
 import { createHeartsInput } from '@pkgs/hearts-board-client-ts/input';
 import type { GamePlayerName } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
@@ -11,12 +17,6 @@ import {
   GAME_SIDES,
   type GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
-import {
-  CardTable,
-  type CardTableAction,
-  type CardTablePass,
-} from '@pkgs/ui-root-client-ts/card-table';
-import { useGameTableSeat } from '@pkgs/ui-root-client-ts/game-table-seat';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal } from 'solid-js';
 import { passActionTo, passHeadingTo, passWaiting } from './hearts-copy';

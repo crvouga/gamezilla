@@ -5,9 +5,9 @@ import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { DiscDropBoard } from '@pkgs/ui-root-client-ts/disc-drop-board';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
-import GameArenaExample from '@pkgs/ui-root-client-ts/game-board-stage/game-arena.example';
+import { DiscDropBoard } from '@pkgs/game-board-ui-client-ts/disc-drop-board';
+import GameArenaExample from '@pkgs/game-board-ui-client-ts/game-arena.example';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
@@ -261,7 +261,7 @@ function boardRule(selector: string): string {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../ui-root-client-ts/src/disc-drop-board/disc-drop-board.module.css'
+      '../../game-board-ui-client-ts/src/disc-drop-board/disc-drop-board.module.css'
     ),
     'utf8'
   );
@@ -280,7 +280,7 @@ test('the landing preview is an empty dashed outline and the drop slot a hollow 
     readFileSync(
       join(
         import.meta.dirname,
-        '../../ui-root-client-ts/src/disc-drop-board/disc-drop-board.module.css'
+        '../../game-board-ui-client-ts/src/disc-drop-board/disc-drop-board.module.css'
       ),
       'utf8'
     )
@@ -307,7 +307,7 @@ test("the prompt under the columns is readable in the board's ink", () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../ui-root-client-ts/src/disc-drop-board/disc-drop-board.module.css'
+      '../../game-board-ui-client-ts/src/disc-drop-board/disc-drop-board.module.css'
     ),
     'utf8'
   );

@@ -1,8 +1,8 @@
+import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { GameSection } from '@pkgs/ui-root-client-ts/game-section';
 import { TournamentsArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { Select } from '@pkgs/ui-root-client-ts/select';

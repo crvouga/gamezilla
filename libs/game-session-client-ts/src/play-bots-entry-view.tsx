@@ -1,13 +1,13 @@
 import { GameSetupMode } from '@libs/spaces-client-ts/game-setup-mode';
 import { t } from '@lingui/core/macro';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import {
   GameLobbyDock,
   GameModeCard,
   GameOpponentCard,
-} from '@pkgs/ui-root-client-ts/game-lobby';
+} from '@pkgs/game-ui-client-ts/game-lobby';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';

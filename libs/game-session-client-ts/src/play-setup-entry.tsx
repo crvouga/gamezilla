@@ -1,10 +1,10 @@
 import { GameSetupMode } from '@libs/spaces-client-ts/game-setup-mode';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import {
   GameLobbyDock,
   GameModeCard,
-} from '@pkgs/ui-root-client-ts/game-lobby';
+} from '@pkgs/game-ui-client-ts/game-lobby';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';

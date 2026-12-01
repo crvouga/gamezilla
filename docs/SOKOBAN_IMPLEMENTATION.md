@@ -16,7 +16,7 @@ and evidence; it is not a second product definition.
 | Shared domain | `@libs/game-puzzle-shared-ts` | drafts, editions, packs, attempts, evidence replay, edition rules, platform pack seeding, draft edit history, pack progress |
 | Shared screens | `@libs/game-puzzle-client-ts` | builder (undo/redo, proof status), player shell (rules-changed stop), library (starter packs) |
 | Shared harness | `@libs/game-puzzle-harness-ts` | `createContentWorld` for any game, builder session, game-facing reads, journey helpers |
-| Design system | `@pkgs/ui-root-client-ts/tile-board` | a steerable tile board (keys, swipes, taps, reduced motion) |
+| Design system | `@pkgs/game-board-ui-client-ts/tile-board` | a steerable tile board (keys, swipes, taps, reduced motion) |
 | Sokoban | `@libs/sokoban-shared-ts`, `-client-ts`, `-harness-ts` | rules, codecs, board edits, bounded solver, starter pack; player, editor, preview; specs, models, contracts |
 
 Sokoban imports no Numberlink code, and shared code names no game.
