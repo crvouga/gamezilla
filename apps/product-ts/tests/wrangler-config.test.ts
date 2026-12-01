@@ -228,7 +228,7 @@ describe('wrangler.toml', () => {
       expect(rendered['assets']).toEqual({
         directory: '../dist',
         binding: 'ASSETS',
-        not_found_handling: 'single-page-application',
+        not_found_handling: 'none',
         run_worker_first: ['/api', '/api/*', '/robots.txt'],
       });
       expect(rendered['triggers']).toEqual({ crons: ['* * * * *'] });

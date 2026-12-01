@@ -15,7 +15,9 @@ function starter(overrides: {
     events,
     value: {
       load: overrides.load,
-      recoverOnce: true,
+      refreshAssets: async () => {
+        events.push('refresh');
+      },
       recoveryAttempted: () => overrides.recoveryAttempted ?? false,
       markRecoveryAttempted: () => events.push('mark'),
       clearRecoveryAttempted: () => events.push('clear'),
@@ -26,15 +28,16 @@ function starter(overrides: {
 }
 
 describe('browser application startup', () => {
-  test('reloads once when the development module import fails', async () => {
+  test('refreshes cached modules, then reloads once when the module import fails', async () => {
     // regression: dev-startup-import-failure-hangs
+    // regression: missing-asset-served-as-immutable-html
     const setup = starter({
       load: () => Promise.reject(new TypeError('module import failed')),
     });
 
     await startBrowserApplication(setup.value);
 
-    expect(setup.events).toEqual(['mark', 'reload']);
+    expect(setup.events).toEqual(['mark', 'refresh', 'reload']);
   });
 
   test('shows the failure after the recovery was already attempted', async () => {
