@@ -77,7 +77,6 @@ function rulesFor(profile: DesignProfile): readonly Rule[] {
 }
 
 const COLOR_SOURCES = [
-  /^src\/board-theme\.ts$/,
   /(^|\/)create-icon\/index\.tsx$/,
   /(^|\/)tokens\.css$/,
   /(^|\/)brand-logos\/index\.tsx$/,

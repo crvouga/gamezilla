@@ -3,14 +3,15 @@ import {
   boardThemeToCssVars,
   defaultBoardTheme,
   mergeBoardTheme,
+  resolveBoardColor,
 } from '@pkgs/chess-board-root-shared-ts/board-theme';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import { compositeOver, contrastRatio } from '@pkgs/ui-root-shared-ts/contrast';
 import { parseCssColor, rgbaToRgb8 } from '@pkgs/ui-root-shared-ts/css-color';
+import { CSS_VAR_COLORS } from '@pkgs/ui-root-shared-ts/css-vars';
 
 function paintedContrast(ink: string, surface: string): number {
-  const foreground = parseCssColor(ink);
-  const background = parseCssColor(surface);
+  const foreground = parseCssColor(resolveBoardColor(ink));
+  const background = parseCssColor(resolveBoardColor(surface));
   if (!foreground || !background) throw new Error('Unresolved test palette');
   return contrastRatio(
     rgbaToRgb8(compositeOver(foreground, background)),
@@ -21,7 +22,7 @@ function paintedContrast(ink: string, surface: string): number {
 // regression: chess-promotion-cancel-low-contrast
 test('Cancel on the promotion chip meets normal-text contrast', () => {
   const { promotion } = defaultBoardTheme();
-  expect(promotion.cancel).toBe(COLOR_PALETTE.boardDark);
+  expect(promotion.cancel).toBe(CSS_VAR_COLORS.boardDark);
   expect(
     paintedContrast(promotion.ink, promotion.cancel)
   ).toBeGreaterThanOrEqual(4.5);

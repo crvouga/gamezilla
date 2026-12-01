@@ -10,52 +10,68 @@ import {
   ON_LIGHT,
   parseColor,
 } from '@pkgs/ui-root-shared-ts/contrast';
+import { CSS_VAR_COLORS } from '@pkgs/ui-root-shared-ts/css-vars';
+
+const COLOR_VAR = /var\((--ui-color-[\w-]+)\)/g;
+
+const PALETTE_BY_VAR: ReadonlyMap<string, string> = new Map(
+  Object.entries(CSS_VAR_COLORS).flatMap(([name, reference]) => {
+    const match = /^var\((--ui-color-[\w-]+)\)$/.exec(reference);
+    const key = name as keyof typeof COLOR_PALETTE;
+    return match?.[1] === undefined ? [] : [[match[1], COLOR_PALETTE[key]]];
+  })
+);
+
+export function resolveBoardColor(value: string): string {
+  return value.replace(
+    COLOR_VAR,
+    (whole, name: string) => PALETTE_BY_VAR.get(name) ?? whole
+  );
+}
 
 function defaultPromotionPalette(squares: {
   lightSquare: string;
   darkSquare: string;
 }): BoardPromotionPalette {
   return {
-    backdrop: 'rgba(20,20,26,0.45)',
+    backdrop: CSS_VAR_COLORS.scrim,
     surface: squares.lightSquare,
     surfaceActive: squares.lightSquare,
     cancel: squares.darkSquare,
-    ink: bestOnColor(squares.darkSquare).fg,
+    ink: bestOnColor(resolveBoardColor(squares.darkSquare)).fg,
   };
 }
 
 export function defaultBoardTheme(): BoardTheme {
-  const {
-    boardLight: lightSquare,
-    boardDark: darkSquare,
-    boardHighlight,
-  } = COLOR_PALETTE;
+  const c = CSS_VAR_COLORS;
+  const lightSquare = c.boardLight;
+  const darkSquare = c.boardDark;
   return {
     lightSquare,
     darkSquare,
-    border: COLOR_PALETTE.surfaceElevated,
-    lastMove: boardHighlight,
-    selected: `color-mix(in srgb, ${COLOR_PALETTE.reward} 75%, transparent)`,
-    premove: 'rgba(244, 42, 50, 0.55)',
-    hover: 'rgba(255, 255, 255, 0.65)',
-    legalMoveDot: COLOR_PALETTE.boardMoveDot,
-    legalMoveCaptureRing: COLOR_PALETTE.boardMoveDot,
-    check: 'rgba(255, 0, 0, 0.9)',
+    border: c.surfaceElevated,
+    lastMove: c.boardHighlight,
+    selected: c.boardSelected,
+    premove: c.boardPremove,
+    hover: c.boardHover,
+    legalMoveDot: c.boardMoveDot,
+    legalMoveCaptureRing: c.boardMoveDot,
+    check: c.boardCheck,
     feedback: {
-      check: COLOR_PALETTE.success,
-      cross: COLOR_PALETTE.destructive,
-      exclamation: COLOR_PALETTE.warning,
-      doubleExclam: COLOR_PALETTE.info,
-      question: COLOR_PALETTE.tint,
-      questionExclam: COLOR_PALETTE.reward,
-      dot: COLOR_PALETTE.textSecondary,
+      check: c.success,
+      cross: c.destructive,
+      exclamation: c.warning,
+      doubleExclam: c.info,
+      question: c.tint,
+      questionExclam: c.reward,
+      dot: c.textSecondary,
     },
     arrows: {
-      primary: COLOR_PALETTE.success,
-      secondary: COLOR_PALETTE.info,
-      alt: COLOR_PALETTE.reward,
-      danger: COLOR_PALETTE.destructive,
-      muted: COLOR_PALETTE.textSecondary,
+      primary: c.success,
+      secondary: c.info,
+      alt: c.reward,
+      danger: c.destructive,
+      muted: c.textSecondary,
     },
     promotion: defaultPromotionPalette({ lightSquare, darkSquare }),
   };
@@ -81,20 +97,14 @@ export function mergeBoardTheme(
 }
 
 function mixHex(a: string, b: string, amount: number): string {
-  const parse = (hex: string) =>
-    /^#[0-9a-f]{6}$/i.test(hex)
-      ? [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16))
-      : null;
-  const from = parse(a);
-  const to = parse(b);
+  const from = parseColor(a);
+  const to = parseColor(b);
   if (from === null || to === null) return a;
-  return `#${from
-    .map((channel, i) =>
-      Math.round(channel + ((to[i] ?? channel) - channel) * amount)
-        .toString(16)
-        .padStart(2, '0')
-    )
-    .join('')}`;
+  const channel = (start: number, end: number): string =>
+    Math.round(start + (end - start) * amount)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${channel(from.r, to.r)}${channel(from.g, to.g)}${channel(from.b, to.b)}`;
 }
 
 function readableInk(tonal: string, square: string): string {
@@ -106,21 +116,21 @@ function readableInk(tonal: string, square: string): string {
 }
 
 function coordinateInks(theme: BoardTheme): Record<string, string> {
+  const border = resolveBoardColor(theme.border);
+  const light = resolveBoardColor(theme.lightSquare);
+  const dark = resolveBoardColor(theme.darkSquare);
   return {
     '--chess-coord-on-light': readableInk(
-      mixHex(theme.border, '#000000', 0.32),
-      theme.lightSquare
+      mixHex(border, ON_LIGHT.fg, 0.32),
+      light
     ),
-    '--chess-coord-on-dark': readableInk(
-      mixHex(theme.lightSquare, '#ffffff', 0.7),
-      theme.darkSquare
-    ),
+    '--chess-coord-on-dark': readableInk(mixHex(light, ON_DARK.fg, 0.7), dark),
   };
 }
 
 function focusBand(theme: BoardTheme): string {
-  const light = parseColor(theme.lightSquare);
-  const dark = parseColor(theme.darkSquare);
+  const light = parseColor(resolveBoardColor(theme.lightSquare));
+  const dark = parseColor(resolveBoardColor(theme.darkSquare));
   const weakest = (ink: string): number => {
     const rgb = parseColor(ink);
     if (!rgb || !light || !dark) return 0;
