@@ -6,6 +6,7 @@ import {
 import { useDecisionRead } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { queryRegionPair } from '@pkgs/sync-engine-client-ts/query-region';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Switch } from 'solid-js';
@@ -14,7 +15,6 @@ import {
   ProfileMatchActivityView,
 } from './profile-match-activity-view';
 import { MatchActivityPlaceholder } from './profile-match-placeholders';
-import { matchRegionPair } from './profile-match-region';
 import { useProfileMatchGame } from './use-profile-match-game';
 
 export function SyncedMatchActivity(props: {
@@ -26,7 +26,7 @@ export function SyncedMatchActivity(props: {
   const describeGame = useProfileMatchGame();
   const state = createMemo(
     (): MatchActivityState =>
-      matchRegionPair(record(), activity(), (totals, latest) => ({
+      queryRegionPair(record(), activity(), (totals, latest) => ({
         ...totals,
         recent: latest.recent.map((entry) => {
           const game = describeGame(entry.gameId);

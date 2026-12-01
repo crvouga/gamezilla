@@ -30,6 +30,7 @@ import {
 } from '@apps/product-ts/live-journey-step-evidence';
 import { markLiveDeviceSynthetic } from '@apps/product-ts/live-synthetic-device';
 import { measureAppOpening } from '@apps/product-ts/measure-app-opening';
+import { measureScreenOpenings } from '@apps/product-ts/measure-screen-openings';
 import { prepareCriticalJourneyAccess } from '@apps/product-ts/prepare-critical-journey-access';
 import type { EnvFile, EnvOrigins } from '@libs/infra-shared-ts/env-file';
 import {
@@ -37,6 +38,7 @@ import {
   oauthCallbackOrigin,
 } from '@libs/infra-shared-ts/env-file';
 import { envFile } from '@libs/infra-shared-ts/envs';
+import { appScreenPaths } from '@libs/runtime-harness-ts/app-screen-paths';
 import {
   atTabShell,
   confirmSignedIn,
@@ -203,6 +205,12 @@ function liveJourneyHost(
     showsPuzzleAnswers: false,
     open: (access) => openLiveDevice(target, devices, access),
     openAndChooseSettings: () => measureAppOpening(target, devices),
+    reopenEachScreen: async () =>
+      measureScreenOpenings(
+        await ensureHost(target, devices),
+        target.webOrigin,
+        appScreenPaths()
+      ),
     peerDevice: peer,
     openPeer: peer.open,
     act: async (name, gestures) => {

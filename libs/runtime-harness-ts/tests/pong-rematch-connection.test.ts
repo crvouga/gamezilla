@@ -59,6 +59,7 @@ test('accepting a rematch waits for the connection before the command', async ()
     elapse: unused,
     open: unused,
     openAndChooseSettings: unused,
+    reopenEachScreen: unused,
     openPeer: unused,
     act,
     actAsGuest: act,

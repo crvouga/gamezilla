@@ -5,6 +5,10 @@ import {
   type GameTileMotif,
 } from '@pkgs/game-ui-client-ts/game-tile';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import {
+  drawRegion,
+  type QueryRegion,
+} from '@pkgs/sync-engine-client-ts/query-region';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Card } from '@pkgs/ui-root-client-ts/card';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
@@ -18,7 +22,6 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { MatchActivityPlaceholder } from './profile-match-placeholders';
-import type { MatchRegion } from './profile-match-region';
 import { SavedResultsCaption } from './saved-results-caption';
 
 export type MatchActivityEntry = {
@@ -33,7 +36,7 @@ export type MatchActivityValues = {
   readonly drawn: number;
   readonly recent: readonly MatchActivityEntry[];
 };
-export type MatchActivityState = MatchRegion<MatchActivityValues>;
+export type MatchActivityState = QueryRegion<MatchActivityValues>;
 
 function MatchActivityRow(props: {
   readonly entry: MatchActivityEntry;
@@ -187,31 +190,26 @@ export function ProfileMatchActivityView(props: {
   readonly state: MatchActivityState;
   readonly onRetry: () => void;
 }): JSX.Element {
-  const pending = () =>
-    props.state.kind === 'not_downloaded' ? props.state : undefined;
-  const ready = () => (props.state.kind === 'ready' ? props.state : undefined);
   return (
-    <Switch>
-      <Match when={props.state.kind === 'reading'}>
-        <MatchActivityPlaceholder />
-      </Match>
-      <Match when={pending()}>
-        {(state) => (
-          <MatchRecordPending sync={state().sync} onRetry={props.onRetry} />
-        )}
-      </Match>
-      <Match when={props.state.kind === 'denied'}>
-        <EmptyState
-          align="start"
-          variant="compact"
-          title={<Trans>Match results are unavailable</Trans>}
-          body={<Trans>This account can’t see match results right now.</Trans>}
-          dataSet={{ testid: 'profile-match-activity-denied' }}
-        />
-      </Match>
-      <Match when={ready()}>
-        {(record) => <MatchRecord state={record()} />}
-      </Match>
-    </Switch>
+    <>
+      {drawRegion(props.state, {
+        reading: () => <MatchActivityPlaceholder />,
+        notDownloaded: (sync) => (
+          <MatchRecordPending sync={sync} onRetry={props.onRetry} />
+        ),
+        denied: () => (
+          <EmptyState
+            align="start"
+            variant="compact"
+            title={<Trans>Match results are unavailable</Trans>}
+            body={
+              <Trans>This account can’t see match results right now.</Trans>
+            }
+            dataSet={{ testid: 'profile-match-activity-denied' }}
+          />
+        ),
+        ready: (record) => <MatchRecord state={record} />,
+      })}
+    </>
   );
 }

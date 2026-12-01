@@ -1,6 +1,10 @@
 import type { MatchStanding } from '@libs/game-matchmaking-shared-ts/profile-match-queries';
 import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import {
+  drawRegion,
+  type QueryRegion,
+} from '@pkgs/sync-engine-client-ts/query-region';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
@@ -13,7 +17,6 @@ import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
 import { MatchLeaderboardPlaceholder } from './profile-match-placeholders';
-import type { MatchRegion } from './profile-match-region';
 import { SavedResultsCaption } from './saved-results-caption';
 
 export type GameMatchLeaderboard = {
@@ -27,7 +30,7 @@ export type MatchLeaderboardValues = {
   readonly games: readonly GameMatchLeaderboard[];
 };
 
-export type MatchLeaderboardState = MatchRegion<MatchLeaderboardValues>;
+export type MatchLeaderboardState = QueryRegion<MatchLeaderboardValues>;
 
 const INITIAL_PLACES = 3;
 
@@ -141,54 +144,41 @@ export function ProfileMatchLeaderboardView(props: {
   readonly name: (person: string) => JSX.Element;
   readonly onRetry: () => void;
 }): JSX.Element {
-  const ready = () => (props.state.kind === 'ready' ? props.state : undefined);
-  const pending = () =>
-    props.state.kind === 'not_downloaded' ? props.state : undefined;
   return (
     <GameSection
       title={<Trans>Match leaderboard</Trans>}
       trailing={<TournamentsArt />}
       dataSet={{ testid: 'profile-match-leaderboard' }}
     >
-      <Switch>
-        <Match when={props.state.kind === 'reading'}>
-          <MatchLeaderboardPlaceholder />
-        </Match>
-        <Match when={pending()}>
-          {(state) => (
-            <Switch>
-              <Match when={state().sync === 'downloading'}>
-                <MatchLeaderboardPlaceholder />
-              </Match>
-              <Match when={state().sync !== 'downloading'}>
-                <ErrorState
-                  variant="compact"
-                  title={<Trans>Your results aren’t on this device yet</Trans>}
-                  body={<Trans>Check your connection and try again.</Trans>}
-                  retry={{ onClick: () => props.onRetry() }}
-                />
-              </Match>
-            </Switch>
-          )}
-        </Match>
-        <Match when={props.state.kind === 'denied'}>
+      {drawRegion(props.state, {
+        reading: () => <MatchLeaderboardPlaceholder />,
+        notDownloaded: (sync) =>
+          sync === 'downloading' ? (
+            <MatchLeaderboardPlaceholder />
+          ) : (
+            <ErrorState
+              variant="compact"
+              title={<Trans>Your results aren’t on this device yet</Trans>}
+              body={<Trans>Check your connection and try again.</Trans>}
+              retry={{ onClick: () => props.onRetry() }}
+            />
+          ),
+        denied: () => (
           <Text tone="secondary" testId="profile-leaderboard-denied">
             <Trans>This account can’t see match results right now.</Trans>
           </Text>
-        </Match>
-        <Match when={ready()}>
-          {(state) => (
-            <StackVertical gap="xs">
-              <SavedResultsCaption notice={state().notice} />
-              <Standings
-                values={state().values}
-                myId={props.myId}
-                name={props.name}
-              />
-            </StackVertical>
-          )}
-        </Match>
-      </Switch>
+        ),
+        ready: (state) => (
+          <StackVertical gap="xs">
+            <SavedResultsCaption notice={state.notice} />
+            <Standings
+              values={state.values}
+              myId={props.myId}
+              name={props.name}
+            />
+          </StackVertical>
+        ),
+      })}
     </GameSection>
   );
 }

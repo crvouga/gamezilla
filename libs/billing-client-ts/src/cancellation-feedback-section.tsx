@@ -11,6 +11,7 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { CancellationFeedbackForm } from './cancellation-feedback-form';
@@ -80,7 +81,11 @@ export function CancellationFeedbackSection(): JSX.Element {
       );
   };
   return (
-    <Show when={canManage() && !isLoading() && row()?.id} keyed>
+    <Show
+      when={canManage() && !isLoading() && row()?.id}
+      keyed
+      fallback={<AbsentWhilePending reason="unknown-until-arrival" />}
+    >
       {(id) => (
         <CancellationFeedbackForm
           saved={saved()}

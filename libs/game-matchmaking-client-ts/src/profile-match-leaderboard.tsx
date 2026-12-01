@@ -5,7 +5,9 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { AccountAutomationBadge } from '@libs/profile-client-ts/account-automation-badge';
 import { useProfileColumn } from '@libs/profile-client-ts/use-profile-column';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { queryRegion } from '@pkgs/sync-engine-client-ts/query-region';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
 import {
@@ -13,7 +15,6 @@ import {
   ProfileMatchLeaderboardView,
 } from './profile-match-leaderboard-view';
 import { MatchLeaderboardSectionPlaceholder } from './profile-match-placeholders';
-import { matchRegion } from './profile-match-region';
 import { useProfileMatchGame } from './use-profile-match-game';
 import { useShownName } from './use-shown-name';
 
@@ -23,7 +24,10 @@ function Opponent(props: { readonly person: string }): JSX.Element {
   return (
     <>
       {name()}{' '}
-      <Show when={!kind.isLoading()}>
+      <Show
+        when={!kind.isLoading()}
+        fallback={<AbsentWhilePending reason="trailing" />}
+      >
         <AccountAutomationBadge
           profileId={props.person}
           isBot={kind.value() === 'synthetic'}
@@ -43,7 +47,7 @@ export function SyncedMatchLeaderboard(props: {
   const describeGame = useProfileMatchGame();
   const state = createMemo(
     (): MatchLeaderboardState =>
-      matchRegion(board(), (result) => ({
+      queryRegion(board(), (result) => ({
         entries: result.overall.entries,
         games: result.games.map((game) => ({
           id: game.id,

@@ -21,6 +21,7 @@ test('publication cleanup withdraws from the current library without reloading i
     showsPuzzleAnswers: false,
     open: async () => {},
     openAndChooseSettings: unused,
+    reopenEachScreen: unused,
     openPeer: unused,
     peerDevice: {
       spaceLink: unused,

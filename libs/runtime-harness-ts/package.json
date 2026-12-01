@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@libs/account-privacy-harness-ts": "workspace:*",
+    "@libs/app-root-client-ts": "workspace:*",
     "@libs/app-root-shared-ts": "workspace:*",
     "@libs/battleship-harness-ts": "workspace:*",
     "@libs/billing-harness-ts": "workspace:*",
@@ -52,6 +53,7 @@
     "@libs/search-harness-ts": "workspace:*",
     "@libs/sokoban-harness-ts": "workspace:*",
     "@libs/spaces-harness-ts": "workspace:*",
+    "@libs/sub-client-ts": "workspace:*",
     "@libs/test-ids-shared-ts": "workspace:*",
     "@pkgs/chess-board-core-shared-ts": "workspace:*",
     "@pkgs/gherkin-shared-ts": "workspace:*",

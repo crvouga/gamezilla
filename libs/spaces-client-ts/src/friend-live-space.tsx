@@ -1,5 +1,6 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
@@ -118,7 +119,10 @@ function FriendLiveSpaceStatusFor(props: {
 }): JSX.Element {
   const live = useLiveSpaceTitles();
   return (
-    <Show when={!live.isLoading()}>
+    <Show
+      when={!live.isLoading()}
+      fallback={<AbsentWhilePending reason="unknown-until-arrival" />}
+    >
       <FriendLiveSpaceStatusView
         hosting={props.hosting}
         title={live.titles().get(props.spaceId) ?? null}
@@ -152,7 +156,10 @@ export function FriendLiveSpaceJoin(props: {
 }): JSX.Element {
   const friend = useFriendLiveSpace(() => props.hostAccountId);
   return (
-    <Show when={!friend.isLoading()}>
+    <Show
+      when={!friend.isLoading()}
+      fallback={<AbsentWhilePending reason="unknown-until-arrival" />}
+    >
       <Show when={friend.live()?.spaceId} keyed fallback={props.fallback}>
         {(spaceId) => (
           <FriendLiveSpaceJoinFor

@@ -8,7 +8,7 @@ export type SavedResultsNotice = {
   readonly validatedAt: string;
 };
 
-export type MatchRegion<T> =
+export type QueryRegion<T> =
   | { readonly kind: 'reading' }
   | {
       readonly kind: 'not_downloaded';
@@ -20,6 +20,30 @@ export type MatchRegion<T> =
       readonly values: T;
       readonly notice: SavedResultsNotice | null;
     };
+
+export type RegionDraws<T, Drawn> = {
+  readonly reading: () => Drawn;
+  readonly notDownloaded: (
+    sync: Extract<QueryRegion<T>, { kind: 'not_downloaded' }>['sync']
+  ) => Drawn;
+  readonly denied: () => Drawn;
+  readonly ready: (state: Extract<QueryRegion<T>, { kind: 'ready' }>) => Drawn;
+};
+
+/**
+ * What a region draws in every state. Each state is a required entry, so a
+ * view that forgets one (and leaves a hole that the page jumps over when the
+ * data arrives) does not compile.
+ */
+export function drawRegion<T, Drawn>(
+  region: QueryRegion<T>,
+  draws: RegionDraws<T, Drawn>
+): Drawn {
+  if (region.kind === 'reading') return draws.reading();
+  if (region.kind === 'not_downloaded') return draws.notDownloaded(region.sync);
+  if (region.kind === 'denied') return draws.denied();
+  return draws.ready(region);
+}
 
 type Reads = readonly QueryState<unknown>[];
 
@@ -46,7 +70,7 @@ function noticeFor(
 
 type Available<V> = Extract<QueryState<V>, { availability: 'available' }>;
 
-function pendingRegion(reads: Reads): MatchRegion<never> | null {
+function pendingRegion(reads: Reads): QueryRegion<never> | null {
   if (reads.some((read) => read.availability === 'reading'))
     return { kind: 'reading' };
   if (reads.some((read) => read.availability === 'denied'))
@@ -57,10 +81,10 @@ function pendingRegion(reads: Reads): MatchRegion<never> | null {
   return null;
 }
 
-export function matchRegion<A, T>(
+export function queryRegion<A, T>(
   read: QueryState<A>,
   project: (value: A) => T
-): MatchRegion<T> {
+): QueryRegion<T> {
   const pending = pendingRegion([read]);
   if (pending !== null) return pending;
   const available = read as Available<A>;
@@ -71,11 +95,11 @@ export function matchRegion<A, T>(
   };
 }
 
-export function matchRegionPair<A, B, T>(
+export function queryRegionPair<A, B, T>(
   first: QueryState<A>,
   second: QueryState<B>,
   project: (first: A, second: B) => T
-): MatchRegion<T> {
+): QueryRegion<T> {
   const pending = pendingRegion([first, second]);
   if (pending !== null) return pending;
   const a = first as Available<A>;

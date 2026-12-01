@@ -4,6 +4,7 @@ import { LIMIT } from '@libs/permissions-shared-ts/permission-catalog';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { AbsentWhilePending } from '@pkgs/ui-root-client-ts/absent-while-pending';
 import { usePathname, useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createEffect, createMemo, Show } from 'solid-js';
@@ -171,7 +172,7 @@ export function MeetHostedSpaces(): JSX.Element {
   );
 
   return (
-    <Show when={settled()}>
+    <Show when={settled()} fallback={<AbsentWhilePending reason="invisible" />}>
       <SpaceProbe testId={Handles.spacesHostingLive}>
         {live.value().join(' ')}
       </SpaceProbe>
