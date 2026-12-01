@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import type { Arguments } from '@pkgs/ui-quality-check-shared-ts/arguments';
 import { textReport } from '@pkgs/ui-quality-check-shared-ts/text';
 import type { CheckerOptions } from '@pkgs/ui-quality-check-shared-ts/ui-quality-check-types';

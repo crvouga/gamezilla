@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import type { OnlineNowFilter } from '@libs/observatory-shared-ts/live-session';
 import {
   ADMINISTRATION_PATH,

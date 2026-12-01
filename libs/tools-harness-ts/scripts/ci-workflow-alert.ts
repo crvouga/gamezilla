@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok filesystem process environment
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import {
   type FailedCheck,

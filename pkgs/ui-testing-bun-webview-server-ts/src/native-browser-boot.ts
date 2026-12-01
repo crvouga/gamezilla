@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok platform
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import { browserCallDiagnostics } from './browser-call-diagnostics';

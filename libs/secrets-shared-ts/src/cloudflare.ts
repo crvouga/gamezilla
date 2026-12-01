@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random network environment
 import { cliHttp } from './cli-io';
 export const HEX32_RE = /^[0-9a-f]{32}$/;
 

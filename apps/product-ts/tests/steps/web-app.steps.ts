@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { expect } from 'bun:test';
 import { httpProbe } from '@libs/secrets-server-ts/http-probe';
 import { Then } from './define';

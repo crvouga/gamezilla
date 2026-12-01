@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process
 import { writeFile } from 'node:fs/promises';
 import { benchmark } from '@pkgs/ui-quality-check-server-ts/benchmark';
 import type { CheckerOptions } from '@pkgs/ui-quality-check-shared-ts/ui-quality-check-types';

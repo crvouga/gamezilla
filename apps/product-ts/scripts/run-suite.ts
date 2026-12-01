@@ -1,3 +1,4 @@
+// @io-wall-ok clock
 import { join } from 'node:path';
 
 import { parallelMap } from './pool';

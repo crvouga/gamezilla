@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok platform
 export function installMotionPreference() {
   const matchMedia = window.matchMedia.bind(window);
   let reduced = false;

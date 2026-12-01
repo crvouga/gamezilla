@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock
 import {
   CopyObjectCommand,
   HeadObjectCommand,

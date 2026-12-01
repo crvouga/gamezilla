@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { resolve } from 'node:path';
 import { build, preview } from 'vite';
 

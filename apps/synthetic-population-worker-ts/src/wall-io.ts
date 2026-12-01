@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok random network
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 
 export function workerWallPorts() {

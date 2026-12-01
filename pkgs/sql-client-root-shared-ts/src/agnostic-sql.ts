@@ -32,6 +32,56 @@ export const AGNOSTIC_SQL_BANS: readonly AgnosticSqlBan[] = [
   { kind: 'TIMESTAMPTZ type', re: /\bTIMESTAMPTZ\b/i },
 ];
 
+export const NONDETERMINISTIC_SQL_BANS: readonly AgnosticSqlBan[] = [
+  { kind: 'now()', re: /\bnow\s*\(\s*\)/i },
+  {
+    kind: 'CURRENT_TIMESTAMP / CURRENT_DATE / CURRENT_TIME',
+    re: /\bcurrent_(?:timestamp|date|time)\b/i,
+  },
+  { kind: 'LOCALTIME / LOCALTIMESTAMP', re: /\blocal(?:time|timestamp)\b/i },
+  {
+    kind: 'clock_timestamp / statement_timestamp / transaction_timestamp / timeofday',
+    re: /\b(?:clock_timestamp|statement_timestamp|transaction_timestamp|timeofday)\s*\(/i,
+  },
+  {
+    kind: 'database-generated id function',
+    re: /\b(?:gen_random_uuid|gen_random_bytes|uuid_generate_v\w+|uuid_generate)\s*\(/i,
+  },
+  { kind: 'random()', re: /\brandom\s*\(\s*\)/i },
+  {
+    kind: 'sequence function',
+    re: /\b(?:nextval|currval|lastval|setval)\s*\(/i,
+  },
+  {
+    kind: 'serial or identity column',
+    re: /\b(?:small|big)?serial\b|\bgenerated\s+(?:always|by\s+default)\s+as\s+identity\b/i,
+  },
+  {
+    kind: "SQLite 'now' time modifier",
+    re: /\b(?:date|time|datetime|julianday|unixepoch)\s*\([^)]*'now'/i,
+  },
+  { kind: 'last_insert_rowid()', re: /\blast_insert_rowid\s*\(/i },
+  {
+    kind: 'DEFAULT expression',
+    re: /\bdefault\s*\(|\bdefault\s+(?:now|current_|gen_|uuid|random)/i,
+  },
+  {
+    kind: 'trigger',
+    re: /\bcreate\s+(?:or\s+replace\s+)?(?:constraint\s+)?trigger\b/i,
+  },
+  {
+    kind: 'pg_sleep / txid / backend pid',
+    re: /\b(?:pg_sleep\w*|txid_current\w*|pg_backend_pid)\s*\(/i,
+  },
+];
+
+export function findNondeterministicSql(sqlText: string): string | null {
+  for (const ban of NONDETERMINISTIC_SQL_BANS) {
+    if (ban.re.test(sqlText)) return ban.kind;
+  }
+  return null;
+}
+
 export class NonAgnosticSqlError extends Error {
   readonly kind: string;
   readonly sql: string;
@@ -47,7 +97,7 @@ export class NonAgnosticSqlError extends Error {
 }
 
 export function assertAgnosticSql(sqlText: string): void {
-  for (const ban of AGNOSTIC_SQL_BANS) {
+  for (const ban of [...AGNOSTIC_SQL_BANS, ...NONDETERMINISTIC_SQL_BANS]) {
     if (ban.re.test(sqlText)) {
       throw new NonAgnosticSqlError({ kind: ban.kind, sql: sqlText });
     }
@@ -55,7 +105,7 @@ export function assertAgnosticSql(sqlText: string): void {
 }
 
 export function findAgnosticSqlBan(sqlText: string): string | null {
-  for (const ban of AGNOSTIC_SQL_BANS) {
+  for (const ban of [...AGNOSTIC_SQL_BANS, ...NONDETERMINISTIC_SQL_BANS]) {
     if (ban.re.test(sqlText)) return ban.kind;
   }
   return null;

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers environment
 import { gcDevOwner } from './dev-owner-gc';
 import {
   bootAttended,

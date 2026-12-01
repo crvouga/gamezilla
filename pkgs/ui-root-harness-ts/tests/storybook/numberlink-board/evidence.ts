@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { writeFile } from 'node:fs/promises';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';

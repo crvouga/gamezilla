@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers random
 
 import { expect } from 'bun:test';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-// @io-wall-ok
+// @io-wall-ok clock timers filesystem process
 
 import { existsSync } from 'node:fs';
 import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { timingMicroseconds } from '../../../storybook/timing-measurement';
 import { refuseTraceSnapshots } from '../../../storybook/timing-trace';

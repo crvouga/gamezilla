@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { join } from 'node:path';
 
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';

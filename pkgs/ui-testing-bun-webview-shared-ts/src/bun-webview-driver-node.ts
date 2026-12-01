@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers platform
 
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { controlIsEnabled } from '@pkgs/ui-testing-root-shared-ts/control-is-enabled';

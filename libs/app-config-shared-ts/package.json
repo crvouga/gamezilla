@@ -31,5 +31,10 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/live-client-bundle-guard.ts": "Reads the build environment for the live bundle guard at its call site.",
+    "src/resolve-local-preview-api-origin.ts": "Reads LOCAL_PREVIEW_API_ORIGIN once so callers pass the origin on as a value.",
+    "src/test-hooks.ts": "The one place that reads the build flag enabling test hooks."
+  }
 }

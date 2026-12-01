@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { resolve } from 'node:path';
 import { getConfig } from '@lingui/conf';
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';

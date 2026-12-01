@@ -1,3 +1,4 @@
+// @io-wall-ok process environment
 import * as os from 'node:os';
 import type {
   LockIdentityProvider,

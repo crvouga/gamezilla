@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { KvImplWeb } from '@pkgs/kv-web-client-ts/impl-kv-web';
 import {
   createOfflineNetworkController,

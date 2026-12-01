@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 export const timingTrace = {
   mode: 'on',
   snapshots: false,

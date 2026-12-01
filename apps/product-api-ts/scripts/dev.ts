@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 
 import { type ChildProcess, spawn } from 'node:child_process';
 import { join } from 'node:path';

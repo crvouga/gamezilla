@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok filesystem process environment
 import { appendFileSync } from 'node:fs';
 import { failureIssueTitle, fileFailureIssue } from './ci-failure-issue';
 import { GAME_SPEC_NIGHTS } from './nightly-game-spec-turn';

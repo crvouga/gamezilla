@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 

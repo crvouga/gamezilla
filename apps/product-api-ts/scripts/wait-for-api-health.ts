@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network filesystem process environment
 
 import { existsSync, readFileSync } from 'node:fs';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';

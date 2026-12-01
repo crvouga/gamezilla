@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem environment
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { VerifyPlan } from './verify-shards';

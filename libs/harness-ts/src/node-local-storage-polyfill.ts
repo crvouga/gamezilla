@@ -1,3 +1,4 @@
+// @io-wall-ok storage
 type StorageEntry = {
   readonly map: Map<string, string>;
 };

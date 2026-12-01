@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers network
 import {
   BROWSER_FAILURE_LAYOUT,
   browserFailureLog,
@@ -18,7 +19,6 @@ import {
   createJourneyStepRecorder,
   type JourneyStepRecorder,
 } from '@apps/product-ts/live-journey-step-evidence';
-// @io-wall-ok
 
 import type { Device, LiveTarget } from '@apps/product-ts/live-browser';
 import {

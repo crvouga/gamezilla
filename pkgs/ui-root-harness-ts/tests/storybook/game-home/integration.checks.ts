@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network
 import { readFileSync } from 'node:fs';
 import {
   expect,

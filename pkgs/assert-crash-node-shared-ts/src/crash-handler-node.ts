@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import type { CrashHandler } from '@pkgs/assert-root-shared-ts/crash-handler';
 
 export class NodeCrashHandler implements CrashHandler {

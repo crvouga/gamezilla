@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createLeaderTransport } from '@pkgs/sql-client-sqlite-web-client-ts/db-host-leader';

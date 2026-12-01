@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { openPgClient } from '@pkgs/sql-client-postgres-server-ts/connect';
 import { PostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 import sql from '@pkgs/sql-root-shared-ts/sql';

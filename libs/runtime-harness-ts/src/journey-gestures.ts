@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import {
   chooseGlobalMenuItem,
   expectShellShown,

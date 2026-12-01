@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import { assertCommitDateIso } from '@pkgs/git-shared-ts/git';
 
 export function formatCommitDate(iso: string, locale: string): string {

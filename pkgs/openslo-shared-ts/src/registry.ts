@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import type { BurnTier } from './alert-policy';
 import type { Measurement } from './evaluate';
 import type { AlertPolicy, Slo } from './model';

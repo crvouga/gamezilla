@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 import { fileURLToPath } from 'node:url';
 import {
   ChessPuzzleValidationJob,

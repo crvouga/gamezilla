@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

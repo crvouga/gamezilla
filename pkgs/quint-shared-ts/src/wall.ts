@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random environment
 const DEFAULT_SEED = 424_242;
 
 export const DEFAULT_REPLAY_TRACES = 1;

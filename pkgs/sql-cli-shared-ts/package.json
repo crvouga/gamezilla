@@ -24,5 +24,9 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/create-sql-cli.ts": "Wires the SQL CLI to the process output printer.",
+    "src/print-result.ts": "Prints query results to the process output streams."
+  }
 }

@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { AttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
 import { isBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';

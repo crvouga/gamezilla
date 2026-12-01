@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers process environment
 
 import type { ConftestRunner } from '@libs/infra-shared-ts/plan-policy';
 import { providerInstallIsTransient } from '@libs/infra-shared-ts/plan-retry';

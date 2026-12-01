@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 
 import { afterAll, afterEach } from 'bun:test';
 import { AsyncLocalStorage } from 'node:async_hooks';

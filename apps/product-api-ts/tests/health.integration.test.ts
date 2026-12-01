@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network
 import { expect, test } from 'bun:test';
 
 const DEFAULT_LOCAL_PREVIEW_API_ORIGIN = 'http://localhost:8788';

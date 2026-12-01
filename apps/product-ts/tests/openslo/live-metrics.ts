@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers network
 
 import { envFile } from '@libs/infra-shared-ts/envs';
 import { alertingBinding } from '@libs/observability-server-ts/slo-alerts';

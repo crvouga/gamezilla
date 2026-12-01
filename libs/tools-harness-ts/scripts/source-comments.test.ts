@@ -30,7 +30,13 @@ test('strings, templates, regular expressions, JSX text and the interpreter line
 });
 
 test('machine directives accept the consumed payload only', () => {
-  expect(sourceCommentViolations('wall.ts', '// @io-wall-ok')).toEqual([]);
+  expect(
+    sourceCommentViolations('wall.ts', '// @io-wall-ok clock timers')
+  ).toEqual([]);
+  expect(sourceCommentViolations('wall.ts', '// @io-wall-ok')).toHaveLength(1);
+  expect(
+    sourceCommentViolations('wall.ts', '// @io-wall-ok everything')
+  ).toHaveLength(1);
   expect(
     sourceCommentViolations('api.test.ts', '// @ts-expect-error')
   ).toHaveLength(1);

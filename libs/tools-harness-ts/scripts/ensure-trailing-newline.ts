@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process
 import { readFileSync, writeFileSync } from 'node:fs';
 
 for (const path of process.argv.slice(2)) {

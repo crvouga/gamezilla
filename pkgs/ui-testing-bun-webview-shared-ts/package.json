@@ -25,5 +25,10 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/browser-key.ts": "Reads the host platform to pick the browser key chord.",
+    "src/bun-webview-driver-node.ts": "Wires the real browser driver to the wall clock and timers.",
+    "src/bun-webview-driver.ts": "Drives a real browser webview, pressing keys by host platform."
+  }
 }

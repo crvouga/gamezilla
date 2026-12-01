@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { expect } from 'bun:test';
 import {
   CLIENT_CONFIG_KEYS,

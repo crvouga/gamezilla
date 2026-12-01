@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process environment platform
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

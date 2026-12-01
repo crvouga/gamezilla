@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock platform
 import { join } from 'node:path';
 import { withSimulationBots } from '@libs/game-simulation-shared-ts/simulation-bots';
 import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';

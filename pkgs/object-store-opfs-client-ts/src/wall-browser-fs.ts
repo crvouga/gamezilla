@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import type { CacheStorageLike } from '@pkgs/object-store-opfs-shared-ts/impl-cache-api';
 import { createCacheApiObjectStore } from '@pkgs/object-store-opfs-shared-ts/impl-cache-api';
 import { createOpfsObjectStore } from '@pkgs/object-store-opfs-shared-ts/impl-opfs';

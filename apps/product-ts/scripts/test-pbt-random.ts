@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+// @io-wall-ok process environment
 import { availableParallelism } from 'node:os';
 
 import { discoverPbtTests } from './discover';

@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import {
   isOpfsSahPoolSupported,
   OpfsSahPoolBackend,

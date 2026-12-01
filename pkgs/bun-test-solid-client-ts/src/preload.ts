@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok environment dynamic
 
 import './register';
 import { afterEach, expect, mock } from 'bun:test';

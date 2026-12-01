@@ -1,3 +1,4 @@
+// @io-wall-ok timers
 import { describe, expect, test } from 'bun:test';
 import { parseArgs } from '@pkgs/observability-cli-shared-ts/args';
 import { runCommand } from '@pkgs/observability-cli-shared-ts/commands';

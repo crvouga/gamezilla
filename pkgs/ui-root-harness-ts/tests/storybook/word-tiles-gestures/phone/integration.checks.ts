@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { expect, type Page, test } from '@playwright/test';
 import {
   markEvidencePhase,

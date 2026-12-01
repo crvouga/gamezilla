@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { expect, test } from '@playwright/test';
 import { timingTrace } from '../../../storybook/timing-trace';
 import { openPong, recordPong } from './evidence';

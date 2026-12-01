@@ -22,5 +22,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/crash-handler-node.ts": "Node crash handler: exits the process on a fatal assertion."
+  }
 }

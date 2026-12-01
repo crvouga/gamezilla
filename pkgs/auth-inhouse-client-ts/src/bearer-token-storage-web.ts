@@ -1,3 +1,4 @@
+// @io-wall-ok storage
 import {
   type AuthClientStorage,
   createInMemoryAuthClientStorage,

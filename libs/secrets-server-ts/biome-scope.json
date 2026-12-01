@@ -6,9 +6,6 @@
   "plugin:./libs/tools-harness-ts/biome-plugins/no-bare-fs.grit": [
     "!**/libs/secrets-server-ts/src/**"
   ],
-  "plugin:./libs/tools-harness-ts/biome-plugins/no-bare-io.grit": [
-    "!**/libs/secrets-server-ts/src/**"
-  ],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-wall-io-defaults.grit": [
     "!**/libs/secrets-server-ts/src/**"
   ],

@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 export const PROFILE_ENV = 'VERIFY_PROFILE';
 
 export type VerifyProfileName = 'release' | 'nightly';

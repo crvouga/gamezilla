@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random network environment
 import { cliHttp } from './cli-io';
 import { cfHeaders, HEX32_RE } from './cloudflare';
 import type { SecretInput } from './secret';

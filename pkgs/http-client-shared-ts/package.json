@@ -26,5 +26,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/global.ts": "The wall HttpClient over the platform fetch."
+  }
 }

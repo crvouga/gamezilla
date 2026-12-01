@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok environment
 import { requireReleaseWorkflow } from '@libs/infra-server-ts/release-context';
 import { REPO_ROOT } from '@libs/secrets-server-ts/paths';
 import { runAsync } from '@libs/secrets-server-ts/subprocess';

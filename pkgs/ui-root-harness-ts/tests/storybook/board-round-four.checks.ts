@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';

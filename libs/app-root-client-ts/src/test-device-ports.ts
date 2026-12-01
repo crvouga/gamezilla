@@ -1,3 +1,4 @@
+// @io-wall-ok build
 import {
   controllableWebMotionPreference,
   wallWebMotionPreference,

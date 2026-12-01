@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { join, resolve } from 'node:path';
 import type { DmnDecision } from '@pkgs/dmn-shared-ts/model';
 import { findDecision, parseDmn } from '@pkgs/dmn-shared-ts/model';

@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import type { ProductHarnessLogBuffer } from '@pkgs/harness-console-shared-ts/ports';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { LogLine } from '@pkgs/ui-root-client-ts/log-line';

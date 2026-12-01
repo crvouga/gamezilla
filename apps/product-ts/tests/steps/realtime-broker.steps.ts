@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { expect } from 'bun:test';
 import { parseClientConfigRows } from '@libs/app-config-shared-ts/parse-client-config';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';

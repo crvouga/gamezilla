@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import type { CheckerOptions } from '@pkgs/ui-quality-check-shared-ts/ui-quality-check-types';
 import { createUIQualityChecker } from './api';
 import { discoverInputs, inputKind } from './discover';

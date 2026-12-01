@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 export type Haptics = {
   readonly light: () => void;
   readonly medium: () => void;

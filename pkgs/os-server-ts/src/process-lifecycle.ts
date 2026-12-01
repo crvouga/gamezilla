@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 export function processLifecycle() {
   return {
     env: process.env as Readonly<Record<string, string | undefined>>,

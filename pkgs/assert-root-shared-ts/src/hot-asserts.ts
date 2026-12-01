@@ -1,3 +1,4 @@
+// @io-wall-ok build
 import { Assert } from './assert';
 
 const crashAssert: Assert = Assert.crash();
@@ -9,10 +10,8 @@ export function isDevBuild(): boolean {
   const dev = (globalThis as { __DEV__?: unknown }).__DEV__;
   if (typeof dev === 'boolean') return dev;
   if (typeof process !== 'undefined') {
-    const env = (process as { env?: { NODE_ENV?: string } }).env;
-    if (env && typeof env.NODE_ENV === 'string') {
-      return env.NODE_ENV !== 'production';
-    }
+    const mode = process.env.NODE_ENV;
+    if (typeof mode === 'string') return mode !== 'production';
   }
   return false;
 }

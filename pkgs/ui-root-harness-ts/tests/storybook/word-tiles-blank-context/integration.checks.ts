@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { expect, test } from '@playwright/test';
 import { auditAccessibility, recordEvidence } from '../word-tiles/evidence';
 import { retainEvidence } from '../word-tiles/retained-evidence';

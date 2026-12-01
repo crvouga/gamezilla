@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok storage
 import { createClient } from '@libs/app-root-client-ts/create-client';
 import { createInMemoryClientPorts } from '@libs/app-root-client-ts/in-memory-client-ports';
 import { wallClientEnv } from '@libs/app-root-client-ts/wall-client-env';

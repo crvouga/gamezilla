@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers random network filesystem process environment
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

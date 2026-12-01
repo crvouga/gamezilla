@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network
 import { expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

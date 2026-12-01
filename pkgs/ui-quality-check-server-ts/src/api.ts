@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { resolveOptions } from '@pkgs/ui-quality-check-shared-ts/config';
 import type {
   ImageInput,

@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import type { Clock } from '@pkgs/clock-shared-ts/types';

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem dynamic
 import type { ConformanceNeed } from './game-conformance';
 
 export async function loadSpecificationNeeds(): Promise<

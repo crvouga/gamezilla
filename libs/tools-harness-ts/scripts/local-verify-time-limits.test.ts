@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random
 import { expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { verifyDeadlineMs } from '@pkgs/quint-shared-ts/wall';
