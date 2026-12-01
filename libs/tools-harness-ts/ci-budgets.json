@@ -175,6 +175,24 @@
           "file": "populate.yml"
         }
       ]
+    },
+    "scanning": {
+      "targetSeconds": {
+        "min": 60,
+        "max": 1800
+      },
+      "ceilingSeconds": 3600,
+      "cancelOnBreach": true,
+      "workflows": [
+        {
+          "file": "codeql",
+          "platform": true
+        },
+        {
+          "file": "dependabot-updates",
+          "platform": true
+        }
+      ]
     }
   },
   "throughput": {

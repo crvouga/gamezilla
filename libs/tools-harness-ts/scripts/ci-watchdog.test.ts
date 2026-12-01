@@ -107,6 +107,23 @@ describe('finding breaches', () => {
     ).toBe('rollback');
   });
 
+  // regression: watchdog-flags-platform-managed-runs
+  test('a run GitHub manages itself has a budget and a stuck one is cancelled', () => {
+    const scan = run({
+      path: 'dynamic/github-code-scanning/codeql',
+      displayTitle: 'CodeQL',
+      status: 'queued',
+    });
+    const { breaches, unbudgeted } = findBreaches(
+      BUDGETS,
+      [scan],
+      START + 4000
+    );
+    expect(unbudgeted).toEqual([]);
+    expect(breaches.map((b) => b.stage)).toEqual(['scanning']);
+    expect(findBreaches(BUDGETS, [scan], START + 3000).breaches).toEqual([]);
+  });
+
   test('a workflow outside every stage is reported as unbudgeted', () => {
     const rogue = run({ path: '.github/workflows/rogue.yml@refs/heads/main' });
     expect(findBreaches(BUDGETS, [rogue], START).unbudgeted).toEqual([rogue]);

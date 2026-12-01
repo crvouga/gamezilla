@@ -13,6 +13,7 @@ CI duration and deployment throughput are correctness properties of this reposit
 | `nightly` | Verify Nightly, Verify Full | 15–30 min | 60 min | 45 min | 39 min |
 | `health` | Health | 5–30 min | | 40 min | 39 min |
 | `reporting` | CI Failure Issues, CI Watchdog, CI Budget Guard | | | 2 min | |
+| `scanning` | GitHub-managed CodeQL and Dependabot runs | 1–30 min | | 60 min | |
 | `infra` | Infra (apply and restore drill) | 1–10 min | | 30 min | |
 | `operations` | Populate (resumable data load) | | | 350 min | |
 
