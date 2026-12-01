@@ -39,7 +39,7 @@ locals {
   }
   kept_account_ids = {
     for key, name in local.kept_account_names : key => [
-      for account in local.adopt_routing ? jsondecode(data.http.kept_service_accounts[0].response_body).serviceAccounts : [] :
+      for account in flatten([for response in data.http.kept_service_accounts : jsondecode(response.response_body).serviceAccounts]) :
       tostring(account.id) if account.name == name
     ]
   }
@@ -48,7 +48,7 @@ locals {
   kept_check_ids = {
     for pair in setproduct(keys(local.envs), ["app-shell", "api-ready", "broker"]) :
     "${pair[0]}-${pair[1]}" => [
-      for check in local.adopt_grafana ? jsondecode(data.http.kept_checks[0].response_body) : [] :
+      for check in flatten([for response in data.http.kept_checks : jsondecode(response.response_body)]) :
       tostring(check.id) if check.job == "${pair[1]}-${pair[0]}"
     ]
   }

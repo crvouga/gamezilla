@@ -1,0 +1,4 @@
+{
+  "summary": "Grafana check adoption failed because a conditional tried to unify a six-element heterogeneous JSON tuple with an empty tuple. Iterate the counted lookup responses instead, preserving heterogeneous object shapes and empty disabled adoption.",
+  "regressionTest": "libs/infra-shared-ts/tests/grafana-adoption-collections.test.ts"
+}
