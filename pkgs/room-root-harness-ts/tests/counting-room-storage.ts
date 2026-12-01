@@ -3,6 +3,16 @@ import { MemoryRoomStorage } from './memory-room-storage';
 
 export class CountingRoomStorage extends MemoryRoomStorage {
   lastSeqReads = 0;
+  readonly loadRequests: { afterSeq: number; limit: number | undefined }[] = [];
+
+  override async loadEventsAfter(
+    topic: string,
+    afterSeq: number,
+    limit?: number
+  ): Promise<LogEntry[]> {
+    this.loadRequests.push({ afterSeq, limit });
+    return super.loadEventsAfter(topic, afterSeq, limit);
+  }
 
   override async getLastSeq(): Promise<number> {
     this.lastSeqReads += 1;

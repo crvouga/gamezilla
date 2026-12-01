@@ -452,6 +452,23 @@ validated by the runtime before becoming a trusted command. Client checkpoint
 storage separately supports client-owned live execution; it does not by
 itself give a client authority over the server.
 
+`RoomStorage` has one contract for every adapter, executed by the
+[conformance suite](../room-formal-harness-ts/README.md): a commit is all or
+nothing and must continue the log contiguously; recommitting an id that already
+committed is a no-op, and committing an id that has a stored refusal fails; a
+stored refusal never replaces an earlier verdict; `loadEventsAfter` takes a page
+limit and a welcome reads one page; everything a completed call acknowledged is
+visible after a restart. An adapter that cannot meet a clause declares the
+capability it lacks instead of weakening the clause.
+
+Command ids a connection sends are 1 to 128 characters of letters, digits,
+hyphen and underscore. Ids the room mints (`availability:`, `presence:`,
+`schedule:`) and ids trusted services choose through `injectCommand` or the
+service binding sit outside that set, so a participant cannot decide a verdict
+the room needs. A frame over `MAX_CLIENT_FRAME_BYTES` closes the socket. The
+trust boundary, threat model and known limits are in the
+[assurance case](../room-formal-harness-ts/README.md#threat-model).
+
 Memory adapters expose `InMemoryRoomStorage`, `InMemoryClientStorage` and
 `LoopbackRoomTransport`. Web client storage uses segmented committed history;
 `createSegmentedCommittedLog` from `/segmented-committed-log` is available to

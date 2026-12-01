@@ -13,6 +13,16 @@ export const TASK_TOOLCHAINS: readonly TaskToolchain[] = [
     directory: 'pkgs/db-schema-root-harness-ts',
     tools: ['http:lean', 'http:apalache', 'java'],
   },
+  {
+    taskId: '@pkgs/room-formal-harness-ts#test',
+    directory: 'pkgs/room-formal-harness-ts',
+    tools: ['http:lean', 'http:apalache', 'java'],
+  },
+  {
+    taskId: '@pkgs/room-formal-harness-ts#formal-nightly',
+    directory: 'pkgs/room-formal-harness-ts',
+    tools: ['http:apalache', 'java'],
+  },
 ];
 
 export function toolchainsFor(

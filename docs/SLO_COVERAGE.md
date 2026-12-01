@@ -21,7 +21,8 @@ section in [`SLO_RUNBOOK.md`](SLO_RUNBOOK.md).
 | **Service** | the server, judging background work, notices, payments, privacy requests and the reconciliation of saved changes when they happen | `app.service.target`, `sync.work.target` (cohort `server`) | Occurrences | expected |
 | **Probes** | Grafana Synthetic Monitoring: the app shell and API readiness once a minute, taking turns between two probe locations; the live-updates broker every ten minutes | `probe_success`, `probe_duration_seconds` | Timeslices (1 min, 10 min) | alerts (10 / 20 min, broker 40 / 90 min) |
 | **Checks** | the Health workflow, once a day: every `@synthetic` feature and the critical journeys, one sample per check | `synthetic.check.result` | Timeslices; every check must pass | alerts (26 h / 50 h) |
-| **Scheduled work** | the server's outbox drain, every minute | `outbox.drain.runs` | Occurrences | alerts (10 / 20 min) |
+| **Scheduled work** | the server's outbox drain, every minute, and the age of the oldest ready work it took up | `outbox.drain.runs`, `outbox.ready.age` | Occurrences; Timeslices (1 min) for the age | alerts (10 / 20 min) |
+| **Reconciliation** | the server's membership reconciliation rounds against the payment company, whatever its webhooks did | `billing.reconciliation.rounds`, `billing.reconciliation.oldest.age`, `billing.reconciliation.scan.age`, `app.service.target` (`membership-reflected`) | Occurrences; Timeslices (1 min) for the ages | alerts (30 min / 2 h) |
 | **Restore drills** | the Infra workflow, Mondays and Thursdays: the newest production backup restored to a separate branch and compared with production | `synthetic.check.result` (check `runtime.restoring-a-copy`) | Timeslices; every drill must succeed | alerts (5 d / 8 d) |
 
 A device or service outcome is `good`, `bad` or `unknown`. Unknown evidence
@@ -50,9 +51,10 @@ supports the team. All windows are 7 days.
 | Spaces and live updates | [`specs/spaces/spaces-and-live-updates.openslo.yaml`](../specs/spaces/spaces-and-live-updates.openslo.yaml) | hosting and joining, live updates reaching everyone: every check passes; the broker answers 99.99% of ten-minute checks | checks, probes | 0 |
 | Playing every game | [`specs/journeys/game-journeys.openslo.yaml`](../specs/journeys/game-journeys.openslo.yaml) | every game's journey passes, each its own slice | checks | 0 |
 | Live play | [`specs/games/live-play.openslo.yaml`](../specs/games/live-play.openslo.yaml) | frames on time during play 99%; matched game ready 99% ≤ 5 s; next puzzle ready 99% ≤ 1 s | device | 0 |
-| Background work and notices | [`specs/runtime/background-work.openslo.yaml`](../specs/runtime/background-work.openslo.yaml) | drain rounds finish 99.99%; queued work starts 99.9% ≤ 1 min; no delivery given up (100%); notices sent 99.9% ≤ 1 min | scheduled work, service | 1 |
+| Background work and notices | [`specs/runtime/background-work.openslo.yaml`](../specs/runtime/background-work.openslo.yaml) | drain rounds finish 99.99%; queued work starts 99.9% ≤ 1 min; no ready work waits over 5 min in 99.9% of minutes; no delivery given up (100%); notices sent 99.9% ≤ 1 min | scheduled work, service | 1 |
 | Outside services and stored files | [`specs/runtime/outside-services.openslo.yaml`](../specs/runtime/outside-services.openslo.yaml) | every check passes | checks | 1 |
 | Paying | [`specs/billing/payments.openslo.yaml`](../specs/billing/payments.openslo.yaml) | every check passes; payment confirmations handled 99.99%; access 99.9% ≤ 30 s after paying | checks, service | 1 |
+| Memberships without webhooks | [`specs/billing/membership-recovery.openslo.yaml`](../specs/billing/membership-recovery.openslo.yaml) | membership changes shown 99% ≤ 15 min of the payment company; no known change waits over 15 min in 99.5% of minutes; a full recheck within 30 min in 99.5% of minutes; recheck rounds finish 99% | reconciliation | 1 |
 | Privacy requests | [`specs/profile/privacy-requests.openslo.yaml`](../specs/profile/privacy-requests.openslo.yaml) | every deletion and data copy finished by its promised time (100%) | service | 1 |
 | Copies of the data | [`specs/runtime/data-copies.openslo.yaml`](../specs/runtime/data-copies.openslo.yaml) | a backup taken within the last day, every check; the latest backup brought back whole, every drill | checks, restore drills | 1 |
 | Bug reports reaching the team | [`specs/feedback/receiving-bug-reports.openslo.yaml`](../specs/feedback/receiving-bug-reports.openslo.yaml) | every check passes | checks | 1 |
@@ -104,6 +106,23 @@ objectives above.
   device and server already judged, now declared in `specs/` and judged over
   7 days instead of a 28-day window the metrics backend cannot hold.
 
+- **Webhooks are performance, never correctness.** Every membership is
+  kept correct by reconciliation, which asks the payment company itself on
+  a schedule, so a webhook that is refused, missing or late only delays.
+  The recovery objectives are judged with no webhook at all: fifteen
+  minutes is a full discovery scan at least every ten minutes plus one
+  round, and half an hour between full scans is three missed scans. Their
+  99.5% of minutes (about 50 a week) absorbs one payment company incident
+  of under an hour; a longer one breaks the promise truthfully. Webhook
+  signals (refused, not arriving, arriving after reconciliation) and the
+  backlog and provider-unreachable gauges push as warnings and never page.
+  A silent reconciler pages: without it nothing restores a missed change.
+- **Stuck work is seen while it waits.** `queued-work-starts-promptly` is
+  judged when work starts, so work that never starts was invisible until it
+  did. `queued-work-never-sits-stuck` judges the oldest ready work every
+  minute for every outbox consumer, billing or not; five minutes is five
+  missed drain rounds.
+
 ## Alerting
 
 | Cadence | Page (critical) | Ticket (warning) |
@@ -125,6 +144,8 @@ objectives above.
   privacy deadlines) has no budget: one observed violation pages.
 - Every rule of a sliced indicator burns per slice (route group, check, probe
   job, platform).
+- Webhook health, the reconciliation backlog and an unreachable payment
+  company are warnings: they push, never page.
 - Routing: tier 0 and 1 critical alerts in production page through Grafana
   IRM; other critical alerts and tier 0 and 1 warnings push; tier 2 warnings
   go to the daily digest.

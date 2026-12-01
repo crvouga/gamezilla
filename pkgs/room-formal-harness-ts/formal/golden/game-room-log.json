@@ -1,0 +1,141 @@
+{
+  "module": "game-room",
+  "entries": [
+    {
+      "seq": 1,
+      "event": {
+        "type": "game-room-evt/claimed",
+        "payload": {
+          "owner": "alice"
+        }
+      },
+      "actor": {
+        "id": "alice",
+        "clientId": "scheduler"
+      },
+      "ts": 2000
+    },
+    {
+      "seq": 2,
+      "event": {
+        "type": "game-room-evt/tally-changed",
+        "payload": {
+          "by": 1
+        }
+      },
+      "actor": {
+        "id": "alice",
+        "clientId": "scheduler"
+      },
+      "ts": 3000
+    },
+    {
+      "seq": 3,
+      "event": {
+        "type": "game-room-evt/tally-changed",
+        "payload": {
+          "by": 1
+        }
+      },
+      "actor": {
+        "id": "bob",
+        "clientId": "scheduler"
+      },
+      "ts": 4000
+    },
+    {
+      "seq": 4,
+      "event": {
+        "type": "game-room-evt/tally-changed",
+        "payload": {
+          "by": -1
+        }
+      },
+      "actor": {
+        "id": "bob",
+        "clientId": "scheduler"
+      },
+      "ts": 5000
+    },
+    {
+      "seq": 5,
+      "event": {
+        "type": "game-room-evt/note-sealed",
+        "payload": {
+          "to": "bob",
+          "text": "for bob"
+        }
+      },
+      "actor": {
+        "id": "alice",
+        "clientId": "scheduler"
+      },
+      "ts": 6000
+    },
+    {
+      "seq": 6,
+      "event": {
+        "type": "game-room-evt/turned-away",
+        "payload": {
+          "person": "eve"
+        }
+      },
+      "actor": {
+        "id": "alice",
+        "clientId": "scheduler"
+      },
+      "ts": 7000
+    },
+    {
+      "seq": 7,
+      "event": {
+        "type": "game-room-evt/match-started",
+        "payload": {
+          "whiteMs": 60000,
+          "blackMs": 60000,
+          "turnStartedAt": 8000
+        }
+      },
+      "actor": {
+        "id": "white",
+        "clientId": "scheduler"
+      },
+      "ts": 8000
+    },
+    {
+      "seq": 8,
+      "event": {
+        "type": "game-room-evt/moved",
+        "payload": {
+          "playerToMove": "black",
+          "whiteMs": 59000,
+          "blackMs": 60000,
+          "turnStartedAt": 9000
+        }
+      },
+      "actor": {
+        "id": "white",
+        "clientId": "scheduler"
+      },
+      "ts": 9000
+    },
+    {
+      "seq": 9,
+      "event": {
+        "type": "game-room-evt/moved",
+        "payload": {
+          "playerToMove": "white",
+          "whiteMs": 59000,
+          "blackMs": 59000,
+          "turnStartedAt": 10000
+        }
+      },
+      "actor": {
+        "id": "black",
+        "clientId": "scheduler"
+      },
+      "ts": 10000
+    }
+  ],
+  "stateHash": "398b357d570a3e22"
+}

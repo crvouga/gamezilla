@@ -1,5 +1,13 @@
 import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
-import { OUTBOX_DRAIN_RUNS_METRIC } from '@pkgs/observability-root-shared-ts/outbox-metrics';
+import {
+  RECONCILIATION_OLDEST_AGE_METRIC,
+  RECONCILIATION_ROUNDS_METRIC,
+  RECONCILIATION_SCAN_AGE_METRIC,
+} from '@pkgs/observability-root-shared-ts/billing-metrics';
+import {
+  OUTBOX_DRAIN_RUNS_METRIC,
+  OUTBOX_READY_AGE_METRIC,
+} from '@pkgs/observability-root-shared-ts/outbox-metrics';
 import type { OpenSloDoc } from '@pkgs/openslo-shared-ts/model';
 import { ENVIRONMENT_PLACEHOLDER, logsPath, tracesPath } from './alert-links';
 import type { AlertRule } from './alert-rule';
@@ -121,7 +129,7 @@ export const EVIDENCE_SOURCES: readonly EvidenceSource[] = [
     key: 'background-drain',
     what: "The server's scheduled background work (the outbox drain, every minute)",
     metric: OUTBOX_DRAIN_RUNS_METRIC.name,
-    alsoWrites: [],
+    alsoWrites: [OUTBOX_READY_AGE_METRIC.name],
     scope: [],
     sliceBy: null,
     push: '10m',
@@ -130,6 +138,23 @@ export const EVIDENCE_SOURCES: readonly EvidenceSource[] = [
     firstLook:
       "the Worker's cron trigger and its recent invocations in Cloudflare, then whether telemetry export works at all (OBSERVABILITY_ENABLED, the collector token)",
     investigate: `bun obs platform --service ${technicalName(['prod'])} --window 1h`,
+  },
+  {
+    key: 'membership-rechecks',
+    what: "The server's rounds that recheck memberships against the payment provider",
+    metric: RECONCILIATION_ROUNDS_METRIC.name,
+    alsoWrites: [
+      RECONCILIATION_OLDEST_AGE_METRIC.name,
+      RECONCILIATION_SCAN_AGE_METRIC.name,
+    ],
+    scope: [],
+    sliceBy: null,
+    push: '30m',
+    page: '2h',
+    owner: 'billing',
+    firstLook:
+      "the Worker's cron trigger, then the `billing reconciliation` logs: with no rounds, a membership the payment provider changed is only reflected if its webhook arrives",
+    investigate: 'bun obs last --errors --window 2h --source prod',
   },
 ];
 

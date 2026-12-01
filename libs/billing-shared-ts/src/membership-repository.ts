@@ -23,4 +23,22 @@ export class MembershipRepository {
     `);
     return governingRow(rows);
   }
+
+  async unendedSubscriptionIds(
+    accountId: string,
+    provider: string
+  ): Promise<readonly string[]> {
+    const rows = await this.tx.query(sql<{
+      readonly provider_subscription_id: string;
+    }>`
+      SELECT provider_subscription_id
+      FROM billing_subscriptions
+      WHERE account_id = ${accountId}
+        AND provider = ${provider}
+        AND status <> ${'ended'}
+        AND deleted_at IS NULL
+      ORDER BY provider_subscription_id
+    `);
+    return rows.map((row) => row.provider_subscription_id);
+  }
 }

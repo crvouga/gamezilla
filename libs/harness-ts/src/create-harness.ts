@@ -2,8 +2,11 @@ import type { ClientEnv } from '@libs/app-env-client-ts/client-env';
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import { createClient } from '@libs/app-root-client-ts/create-client';
 import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
+import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
+import type { NotificationGate } from '@pkgs/harness-root-shared-ts/notification-policy';
+import { createNotificationGate } from '@pkgs/harness-root-shared-ts/notification-policy';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import { createInMemoryBus } from '@pkgs/pubsub-root-shared-ts/in-memory';
@@ -88,6 +91,7 @@ export type Harness = {
   readonly loadBalancer: HarnessLoadBalancer;
   readonly idps: HarnessIdps;
   readonly billing: HarnessBillingProviders | null;
+  readonly notifications: NotificationGate;
   emulators(): readonly HarnessEmulator[];
   readonly teamRules: HarnessTeamRules;
   client(id: string): Promise<ClientEnv>;
@@ -127,6 +131,7 @@ type HarnessKernel = {
   readonly composition: HarnessComposition;
   readonly idps: HarnessIdps;
   readonly billing: HarnessBillingProviders | null;
+  readonly notifications: NotificationGate;
   readonly emulators: () => readonly HarnessEmulator[];
   readonly teamRules: HarnessTeamRules;
   readonly seed: bigint;
@@ -186,6 +191,7 @@ function serverEnvBuilder(deps: {
   readonly net: ReturnType<typeof createHarnessNet>;
   readonly billing: HarnessBillingProviders | null;
   readonly egress: HarnessServerEgress;
+  readonly notifications: NotificationGate;
 }): (id: string) => Promise<ServerEnv> {
   const { session, idps, net, billing } = deps;
   return (id) =>
@@ -198,6 +204,7 @@ function serverEnvBuilder(deps: {
         shared: deps.shared,
         pubSubBus: deps.pubSubBus,
         serverEvents: deps.serverEvents,
+        notifications: deps.notifications,
         vendorFetch: harnessIdpFetchFrom({
           idps,
           net,
@@ -242,6 +249,26 @@ function createHarnessDeviceState() {
   };
 }
 
+async function openKernelNotifiers(args: {
+  readonly composition: HarnessComposition;
+  readonly session: Session;
+  readonly timers: Timers;
+  readonly toApi: (netNode: string) => ServerHttp;
+}): Promise<{
+  readonly notifications: NotificationGate;
+  readonly billing: HarnessBillingProviders | null;
+}> {
+  const notifications = createNotificationGate({ timers: args.timers });
+  const billing = await openHarnessBillingProviders({
+    offer: args.composition.billingOffer,
+    clock: args.session.ports.clock,
+    timers: args.timers,
+    toApi: args.toApi,
+    notifications,
+  });
+  return { notifications, billing };
+}
+
 async function bootHarnessKernel(
   session: Session,
   opts: CreateHarnessOptions
@@ -267,9 +294,9 @@ async function bootHarnessKernel(
     clock: session.ports.clock,
     moderation: teamRules.moderation,
   });
-  const billing = await openHarnessBillingProviders({
-    offer: composition.billingOffer,
-    clock: session.ports.clock,
+  const { notifications, billing } = await openKernelNotifiers({
+    composition,
+    session,
     timers,
     toApi: (node) => loadBalancer.fetchFrom(node),
   });
@@ -293,6 +320,7 @@ async function bootHarnessKernel(
       billing,
       egress: serverEgress,
       serverEvents: opts.serverEvents,
+      notifications,
     }),
     disposed: () => disposed.value,
   });
@@ -306,6 +334,7 @@ async function bootHarnessKernel(
     composition,
     idps,
     billing,
+    notifications,
     emulators: () =>
       harnessEmulators({ idps, billing, shared: shared.emulators }),
     teamRules,
@@ -342,6 +371,7 @@ async function disposeHarness(args: {
   for (const handle of args.clientSql.values()) await handle.disconnect();
   args.clientSql.clear();
   await kernel.billing?.dispose();
+  kernel.notifications.dispose();
   await kernel.serverSql.disconnect();
 }
 
@@ -389,6 +419,7 @@ function createHarnessHandle(kernel: HarnessKernel): Harness {
     loadBalancer: kernel.loadBalancer,
     idps,
     billing: kernel.billing,
+    notifications: kernel.notifications,
     emulators: kernel.emulators,
     teamRules: kernel.teamRules,
     client,
@@ -427,18 +458,10 @@ function createHarnessHandle(kernel: HarnessKernel): Harness {
       kernel.unusableDeviceData.add(id);
     },
     unansweredServerRequests: () => kernel.serverEgress.unanswered(),
-    crash: (id) => {
-      net.crash(id);
-    },
-    restart: (id) => {
-      net.restart(id);
-    },
-    partition: (a, b) => {
-      net.partition(a, b);
-    },
-    heal: (a, b) => {
-      net.heal(a, b);
-    },
+    crash: (id) => net.crash(id),
+    restart: (id) => net.restart(id),
+    partition: (a, b) => net.partition(a, b),
+    heal: (a, b) => net.heal(a, b),
     dispose: async () => {
       await disposeHarness({ kernel, liveClients, clientSql });
     },

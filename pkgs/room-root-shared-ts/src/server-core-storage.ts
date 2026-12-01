@@ -19,7 +19,11 @@ export interface RoomStorage {
     erasure: RoomIdentityErasure,
     invalidation: { commandId: string; entry: LogEntry }
   ): Promise<void>;
-  loadEventsAfter(topic: string, afterSeq: number): Promise<LogEntry[]>;
+  loadEventsAfter(
+    topic: string,
+    afterSeq: number,
+    limit?: number
+  ): Promise<LogEntry[]>;
   getLastSeq(topic: string): Promise<number>;
   commitCommand(
     topic: string,
