@@ -67,7 +67,7 @@ function createAddressNavigationState(
     readonly search: string;
     readonly hash: string;
   },
-  replace: (to: string) => void
+  go: (to: string, options: { replace: boolean; scroll: boolean }) => void
 ): NavigationStateStore {
   let pendingSearch: string | null = null;
   createEffect(
@@ -86,9 +86,9 @@ function createAddressNavigationState(
       const search = query.toString();
       if (search === current) return;
       pendingSearch = search;
-      replace(
-        `${address.pathname}${search === '' ? '' : `?${search}`}${address.hash}`
-      );
+      const to = `${address.pathname}${search === '' ? '' : `?${search}`}${address.hash}`;
+      screenScrollMemory.forget(screenKeyOf(to));
+      go(to, { replace: true, scroll: false });
     },
   };
 }
@@ -175,9 +175,7 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
     },
     canGoBack,
   };
-  const navigationState = createAddressNavigationState(location, (to) => {
-    screenScrollMemory.forget(screenKeyOf(to));
-    go(to, { replace: true, scroll: false });
+  const navigationState = createAddressNavigationState(location, go);
   });
   const register = (handler: () => void, fallback: string): (() => void) => {
     if (depth === 0 && props.documentHistory) {
