@@ -38,3 +38,16 @@ test('Infra applies alerting before production and Health detects drift under th
   ).toBe(true);
   expect(drift.steps.some((step) => step.run?.includes('#apply:'))).toBe(false);
 });
+
+test('Health detects drift in every stack CI applies without a global stack going unchecked', () => {
+  const drift = jobs('health.yml')['health-repository-policy']!;
+  const infra = jobs('infra.yml');
+  const appliesFleet = Object.values(infra).some((job) =>
+    job.steps.some((step) => step.run?.includes('#apply:fleet'))
+  );
+  expect(appliesFleet).toBe(true);
+  expect(drift.steps.some((step) => step.run?.includes('#drift:fleet'))).toBe(
+    true
+  );
+  expect(drift.steps.some((step) => step.run?.includes('#apply:'))).toBe(false);
+});

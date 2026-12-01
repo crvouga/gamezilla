@@ -1,0 +1,590 @@
+{
+  "strengthClasses": [
+    "machine-checked-refinement",
+    "machine-checked-proof",
+    "bounded-model-checking",
+    "runtime-enforced",
+    "empirically-tested",
+    "external-assumption",
+    "unverified"
+  ],
+  "unavailable": ["machine-checked-refinement"],
+  "invariants": [
+    {
+      "id": "SYNC-01",
+      "title": "no-silent-loss",
+      "claim": "Every mutation acknowledged as locally saved is queued, has a durable verdict, or was discarded by an explicit specified exit (revocation).",
+      "floor": [
+        "machine-checked-proof",
+        "bounded-model-checking",
+        "empirically-tested"
+      ],
+      "lean": [
+        "syncproofs.no_silent_loss",
+        "syncproofs.client_belief_sound",
+        "syncproofs.inv_run"
+      ],
+      "tla": [
+        {
+          "config": "protocol-safety.cfg",
+          "property": "NoSilentLoss"
+        },
+        {
+          "config": "protocol-safety.cfg",
+          "property": "NoPhantomConfirmation"
+        }
+      ],
+      "enforcement": [
+        "pkgs/sync-engine-client-ts/src/mutation-upload-queue.ts",
+        "pkgs/sync-engine-client-ts/src/create-mutation-client.ts"
+      ],
+      "conformance": ["pkgs/sync-engine-harness-ts/src/abstract-state.ts"],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/long-offline.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/durable-crash-points.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/offline-convergence.model.test.ts"
+      ],
+      "infrastructure": [
+        "pkgs/sync-engine-harness-ts/tests/constraint-batch-rollback.test.ts"
+      ],
+      "mutants": [
+        {
+          "id": "model-ackbeforedurable",
+          "description": "TLA+ model: Client drops the queue entry before storing a rejection",
+          "killedBy": "pkgs/sync-engine-harness-ts/formal/tla/protocol-mutant-ackbeforedurable.cfg"
+        }
+      ],
+      "assumptions": [
+        "Local database durably persists committed transactions",
+        "Server database commits atomically and durably"
+      ],
+      "limitations": [
+        "Revocation discards unsent work by product spec (note-conflicts.feature); the model keeps it as the explicit forgotten exit",
+        "Platform storage eviction and device loss are outside the guarantee",
+        "Real-infrastructure evidence uses the Mockingbird Postgres simulator, not Hyperdrive or Durable Objects"
+      ]
+    },
+    {
+      "id": "SYNC-02",
+      "title": "at-most-once-effect",
+      "claim": "A mutation changes server state at most once, whatever the network duplicates, reorders or replays.",
+      "floor": [
+        "machine-checked-proof",
+        "bounded-model-checking",
+        "empirically-tested"
+      ],
+      "lean": ["syncproofs.at_most_once_effect"],
+      "tla": [
+        {
+          "config": "protocol-safety.cfg",
+          "property": "AtMostOnceEffect"
+        }
+      ],
+      "enforcement": ["pkgs/sync-engine-server-ts/src/replay-mutation.ts"],
+      "conformance": ["pkgs/sync-engine-harness-ts/src/abstract-state.ts"],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/long-offline.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/durable-crash-points.test.ts"
+      ],
+      "infrastructure": [
+        "pkgs/sync-engine-harness-ts/tests/constraint-batch-rollback.test.ts"
+      ],
+      "mutants": [
+        {
+          "id": "model-ttl",
+          "description": "TLA+ model: Age-based verdict expiry re-applies a retried mutation",
+          "killedBy": "pkgs/sync-engine-harness-ts/formal/tla/protocol-mutant-ttl.cfg"
+        },
+        {
+          "id": "model-nonatomicverdict",
+          "description": "TLA+ model: Verdict and effect recorded in separate steps",
+          "killedBy": "pkgs/sync-engine-harness-ts/formal/tla/protocol-mutant-nonatomicverdict.cfg"
+        }
+      ],
+      "assumptions": ["Mutation ids are unique"],
+      "limitations": [
+        "Exactly-once is for logical effect through durable dedup, not network delivery",
+        "Dedup records are never pruned today, so server metadata grows without bound (SYNC-13)"
+      ]
+    },
+    {
+      "id": "SYNC-03",
+      "title": "verdict-stability",
+      "claim": "A recorded server verdict never changes; a rejected mutation never applies and an applied one never rejects.",
+      "floor": [
+        "machine-checked-proof",
+        "bounded-model-checking",
+        "empirically-tested"
+      ],
+      "lean": [
+        "syncproofs.verdict_stable_over_run",
+        "syncproofs.processBatch_stable"
+      ],
+      "tla": [
+        {
+          "config": "protocol-safety.cfg",
+          "property": "VerdictStability"
+        }
+      ],
+      "enforcement": [
+        "pkgs/sync-engine-server-ts/src/stored-replay-verdict.ts",
+        "pkgs/sync-engine-server-ts/src/replay-mutation.ts"
+      ],
+      "conformance": ["pkgs/sync-engine-harness-ts/src/abstract-state.ts"],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/write-refusal-acknowledgement.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [],
+      "assumptions": ["Mutation determinism"],
+      "limitations": [
+        "Mutation determinism is assumed, not verified for product mutation bodies"
+      ]
+    },
+    {
+      "id": "SYNC-04",
+      "title": "duplicate-harmless",
+      "claim": "Reprocessing a recorded mutation returns its stored verdict and leaves server state unchanged.",
+      "floor": [
+        "machine-checked-proof",
+        "bounded-model-checking",
+        "empirically-tested"
+      ],
+      "lean": [
+        "syncproofs.processBatch_idempotent",
+        "syncproofs.handle_idempotent",
+        "syncproofs.redelivery_harmless"
+      ],
+      "tla": [
+        {
+          "config": "protocol-safety.cfg",
+          "property": "DuplicateHarmless"
+        }
+      ],
+      "enforcement": [
+        "pkgs/sync-engine-server-ts/src/stored-replay-verdict.ts"
+      ],
+      "conformance": [],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/malformed-verdicts-regression.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [],
+      "assumptions": [],
+      "limitations": []
+    },
+    {
+      "id": "SYNC-05",
+      "title": "pending-durable",
+      "claim": "Crash, restart, upgrade, expired credentials, offline periods of any length and refused saves never remove a queue entry; only receipt of a verdict (or revocation) does.",
+      "floor": [
+        "machine-checked-proof",
+        "bounded-model-checking",
+        "empirically-tested"
+      ],
+      "lean": [
+        "syncproofs.run_keeps_queue",
+        "syncproofs.step_queue_removal",
+        "syncproofs.crash_durable",
+        "syncproofs.save_queues",
+        "syncproofs.refused_save_unchanged"
+      ],
+      "tla": [
+        {
+          "config": "protocol-safety.cfg",
+          "property": "PendingDurable"
+        },
+        {
+          "config": "protocol-safety.cfg",
+          "property": "StorageFullRefusal"
+        }
+      ],
+      "enforcement": [
+        "pkgs/sync-engine-client-ts/src/mutation-upload-queue.ts",
+        "pkgs/sync-engine-client-ts/src/local-schema-migrate.ts"
+      ],
+      "conformance": ["pkgs/sync-engine-harness-ts/src/abstract-state.ts"],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/long-offline.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/durable-crash-points.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [
+        {
+          "id": "expired-credentials-wipe-queue",
+          "description": "Treat an expired credential like a revocation",
+          "killedBy": "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts"
+        }
+      ],
+      "assumptions": ["Local transactions are durable"],
+      "limitations": [
+        "Unsent work is lost on revocation by product spec",
+        "Pending queue size is bounded only by local storage; a full device refuses writes before saving (STORAGE_FULL)"
+      ]
+    },
+    {
+      "id": "SYNC-06",
+      "title": "no-stale-regression",
+      "claim": "A snapshot whose checkpoint is not newer than the stored one changes nothing; stored checkpoints are monotone.",
+      "floor": [
+        "machine-checked-proof",
+        "bounded-model-checking",
+        "empirically-tested"
+      ],
+      "lean": [
+        "syncproofs.merge_stale_identity",
+        "syncproofs.merge_duplicate",
+        "syncproofs.merge_reordered",
+        "syncproofs.step_client_ckpt",
+        "syncproofs.step_srv_ckpt_mono"
+      ],
+      "tla": [
+        {
+          "config": "protocol-safety.cfg",
+          "property": "NoStaleRegression"
+        }
+      ],
+      "enforcement": ["pkgs/sync-engine-client-ts/src/merge.ts"],
+      "conformance": ["pkgs/sync-engine-harness-ts/src/invariant-tracker.ts"],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/push-delivery-order.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [
+        {
+          "id": "model-stalemerge",
+          "description": "TLA+ model: Merge without the checkpoint comparison",
+          "killedBy": "pkgs/sync-engine-harness-ts/formal/tla/protocol-mutant-stalemerge.cfg"
+        }
+      ],
+      "assumptions": ["Checkpoints are issued by one monotone allocator"],
+      "limitations": [
+        "Row-image fanout is lossy by design and carries no correctness obligation"
+      ]
+    },
+    {
+      "id": "SYNC-07",
+      "title": "view-derivation",
+      "claim": "The optimistic view is the replay of the pending queue over the cache, so a full resync equals an incremental merge of the same snapshot.",
+      "floor": ["machine-checked-proof", "empirically-tested"],
+      "lean": [
+        "syncproofs.merge_view",
+        "syncproofs.full_resync_equals_incremental",
+        "syncproofs.wipe_resync_preserves_pending",
+        "syncproofs.view_history_independent"
+      ],
+      "tla": [],
+      "enforcement": [
+        "pkgs/sync-engine-client-ts/src/merge.ts",
+        "pkgs/sync-engine-client-ts/src/replay-savepoint.ts"
+      ],
+      "conformance": [
+        "pkgs/sync-engine-harness-ts/tests/cache-recovery.test.ts"
+      ],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/offline-convergence.model.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/cache-recovery.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [],
+      "assumptions": [
+        "Cache is within the snapshot scope: rows absent from a snapshot persist by design"
+      ],
+      "limitations": [
+        "Merging into an arbitrary cache does not equal merging into an empty one; only the in-scope form is proved",
+        "A non-MutationError thrown while replaying a queued mutation aborts the merge; not modelled"
+      ]
+    },
+    {
+      "id": "SYNC-08",
+      "title": "rejection-isolation",
+      "claim": "A refused mutation changes neither server state nor the replay outcome of other pending mutations.",
+      "floor": ["machine-checked-proof", "empirically-tested"],
+      "lean": [
+        "syncproofs.refused_isolation",
+        "syncproofs.process1_rejected_db"
+      ],
+      "tla": [],
+      "enforcement": ["pkgs/sync-engine-client-ts/src/replay-savepoint.ts"],
+      "conformance": [],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/rebase-refusal-isolation.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [],
+      "assumptions": [],
+      "limitations": []
+    },
+    {
+      "id": "SYNC-09",
+      "title": "no-resurrection",
+      "claim": "A stale or replayed snapshot cannot turn a tombstone back into a live row; absence is not deletion.",
+      "floor": [
+        "machine-checked-proof",
+        "empirically-tested",
+        "bounded-model-checking"
+      ],
+      "lean": [
+        "syncproofs.no_resurrection",
+        "syncproofs.tombstone_verbatim",
+        "syncproofs.upsert_absent"
+      ],
+      "tla": [
+        {
+          "config": "protocol-safety.cfg",
+          "property": "NoResurrection"
+        }
+      ],
+      "enforcement": ["pkgs/sync-engine-client-ts/src/merge-upsert.ts"],
+      "conformance": [],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/returning-query-regression.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [
+        {
+          "id": "model-resurrect",
+          "description": "TLA+ model: Stale snapshot upserts live over a tombstone",
+          "killedBy": "pkgs/sync-engine-harness-ts/formal/tla/protocol-mutant-resurrect.cfg"
+        }
+      ],
+      "assumptions": [],
+      "limitations": [
+        "Hard deletes of domain rows are forbidden by NO_HARD_DELETE; tombstone garbage collection is not implemented, so nothing collects tombstones"
+      ]
+    },
+    {
+      "id": "SYNC-10",
+      "title": "fail-closed-version",
+      "claim": "An unaccepted protocol version produces upgrade_required, changes nothing on the server and keeps the client queue.",
+      "floor": [
+        "machine-checked-proof",
+        "empirically-tested",
+        "bounded-model-checking"
+      ],
+      "lean": [
+        "syncproofs.handle_unaccepted",
+        "syncproofs.unaccepted_version_noop",
+        "syncproofs.client_upgrade_keeps_work"
+      ],
+      "tla": [
+        {
+          "config": "protocol-safety.cfg",
+          "property": "FailClosedVersion"
+        }
+      ],
+      "enforcement": ["pkgs/sync-engine-server-ts/src/sync-protocol-gate.ts"],
+      "conformance": [],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/upgrade-http-auth.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/long-offline.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [
+        {
+          "id": "model-noversiongate",
+          "description": "TLA+ model: Server accepts an unknown protocol version",
+          "killedBy": "pkgs/sync-engine-harness-ts/formal/tla/protocol-mutant-noversiongate.cfg"
+        }
+      ],
+      "assumptions": [
+        "Only protocol version 3 is accepted today; there is no compatibility window"
+      ],
+      "limitations": [
+        "A client too old to speak the protocol cannot sync until upgraded, but its pending queue survives"
+      ]
+    },
+    {
+      "id": "SYNC-11",
+      "title": "auth-expiry-preserves-work",
+      "claim": "Expired or unrefreshable credentials never change the queue or stored rejections, and a save needs no credentials.",
+      "floor": [
+        "machine-checked-proof",
+        "empirically-tested",
+        "bounded-model-checking"
+      ],
+      "lean": [
+        "syncproofs.auth_expiry_preserves_work",
+        "syncproofs.recv_requires_valid",
+        "syncproofs.save_without_credentials"
+      ],
+      "tla": [
+        {
+          "config": "protocol-safety.cfg",
+          "property": "AuthExpiryPreservesWork"
+        }
+      ],
+      "enforcement": [
+        "pkgs/sync-engine-client-ts/src/create-local-sync-engine.ts"
+      ],
+      "conformance": [],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/long-offline.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [
+        {
+          "id": "expired-credentials-wipe-queue",
+          "description": "Treat an expired credential like a revocation",
+          "killedBy": "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts"
+        },
+        {
+          "id": "model-expirywipes",
+          "description": "TLA+ model: Credential expiry clears the queue",
+          "killedBy": "pkgs/sync-engine-harness-ts/formal/tla/protocol-mutant-expirywipes.cfg"
+        }
+      ],
+      "assumptions": [],
+      "limitations": [
+        "Revocation (not expiry) wipes the identity database by product spec"
+      ]
+    },
+    {
+      "id": "SYNC-12",
+      "title": "convergence",
+      "claim": "Under fair delivery, valid credentials and an accepted version, every saved mutation reaches a client-held verdict and the client view equals the replay of its queue over the server state.",
+      "floor": [
+        "machine-checked-proof",
+        "empirically-tested",
+        "bounded-model-checking"
+      ],
+      "lean": ["syncproofs.progress_head"],
+      "tla": [
+        {
+          "config": "protocol-liveness.cfg",
+          "property": "LiveResolved"
+        },
+        {
+          "config": "protocol-liveness.cfg",
+          "property": "LiveConverged"
+        }
+      ],
+      "enforcement": [],
+      "conformance": [],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/offline-convergence.model.test.ts",
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [
+        {
+          "id": "model-liveness-mutant-nofairness",
+          "description": "TLA+ model: Without fairness the liveness result would hold vacuously; it must fail",
+          "killedBy": "pkgs/sync-engine-harness-ts/formal/tla/protocol-liveness-mutant-nofairness.cfg"
+        }
+      ],
+      "assumptions": [
+        "Eventual delivery, valid credentials, accepted protocol version"
+      ],
+      "limitations": [
+        "Safety of the liveness result is bounded: one client, MaxFaults=1, weak fairness on the listed actions (docs/FORMAL_TLA.md)",
+        "The Lean theorem is an existence-of-progress proof, not liveness"
+      ]
+    },
+    {
+      "id": "SYNC-13",
+      "title": "bounded-dedup",
+      "claim": "Server dedup metadata can be bounded by a client-acknowledged watermark without double effects; age-based pruning is unsound.",
+      "floor": ["machine-checked-proof", "bounded-model-checking"],
+      "lean": [
+        "syncproofs.compaction_at_most_once",
+        "syncproofs.compaction_no_silent_loss",
+        "syncproofs.stale_never_hits_queue",
+        "syncproofs.watermark_below_queue",
+        "syncproofs.below_watermark_no_effect",
+        "syncproofs.unconditional_pruning_double_effect"
+      ],
+      "tla": [
+        {
+          "config": "protocol-safety-watermark.cfg",
+          "property": "AtMostOnceEffect"
+        },
+        {
+          "config": "protocol-safety-watermark.cfg",
+          "property": "NoSilentLoss"
+        },
+        {
+          "config": "protocol-safety-watermark.cfg",
+          "property": "UnknownOnlyAfterRestore"
+        }
+      ],
+      "enforcement": [],
+      "conformance": [],
+      "dst": [],
+      "infrastructure": [],
+      "mutants": [
+        {
+          "id": "model-naivewatermark",
+          "description": "TLA+ model: Dropping verdicts without a per-client sequence guard re-applies a delayed duplicate",
+          "killedBy": "pkgs/sync-engine-harness-ts/formal/tla/protocol-mutant-naivewatermark.cfg"
+        }
+      ],
+      "assumptions": [
+        "Client sequence numbers survive local wipes (a client identity epoch is required first)"
+      ],
+      "limitations": [
+        "DESIGN ONLY: production never prunes sync_engine_mutations_applied, so its growth is unbounded",
+        "A device restored from an old backup becomes an explicit unknown outcome under the watermark design"
+      ]
+    },
+    {
+      "id": "SYNC-14",
+      "title": "authorization-boundary",
+      "claim": "A snapshot contains only rows authorised when it is produced; revoking access stops future delivery and does not erase delivered rows.",
+      "floor": ["machine-checked-proof", "empirically-tested"],
+      "lean": [
+        "syncproofs.project_authorised",
+        "syncproofs.snapshot_authorised",
+        "syncproofs.authz_change_keeps_delivered",
+        "syncproofs.upsert_no_invention",
+        "syncproofs.view_no_invention"
+      ],
+      "tla": [],
+      "enforcement": ["pkgs/sync-engine-server-ts/src/run-query.ts"],
+      "conformance": [],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/denied-subscription-regression.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [],
+      "assumptions": [
+        "The authorisation predicate itself (@libs/permissions) is correct"
+      ],
+      "limitations": ["Information already delivered cannot be erased"]
+    },
+    {
+      "id": "SYNC-15",
+      "title": "clock-skew-tolerance",
+      "claim": "A skewed, reset or hostile client clock never loses or duplicates work and never decides conflict outcomes.",
+      "floor": ["empirically-tested"],
+      "lean": [],
+      "tla": [],
+      "enforcement": ["pkgs/sync-engine-server-ts/src/replay-mutation.ts"],
+      "conformance": [],
+      "dst": [
+        "pkgs/sync-engine-harness-ts/tests/long-offline.property.test.ts"
+      ],
+      "infrastructure": [],
+      "mutants": [],
+      "assumptions": [
+        "Conflicts are decided by serialized arrival at the server, never by comparing client timestamps"
+      ],
+      "limitations": [
+        "KNOWN GAP: the default contentRulesTime is created, so the moderation rule set is chosen from the client-asserted createdAt; a hostile client can select an older rule set. Bounding createdAt to [last server contact of the device, server now] needs a per-device last-seen record that does not exist",
+        "Rows written by replay carry the client-asserted created_at and updated_at",
+        "Not proved in Lean or TLA+"
+      ]
+    }
+  ]
+}

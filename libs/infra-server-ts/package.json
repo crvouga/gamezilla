@@ -21,6 +21,7 @@
     "apply:foundation": "bun run scripts/tofu.ts apply --stack foundation",
     "apply:repository-policy": "bun run scripts/tofu.ts apply --stack bootstrap --repository-policy",
     "apply:restore-drill": "bun run scripts/tofu.ts apply --stack restore-drill",
+    "drift:fleet": "bun run scripts/tofu.ts drift --stack fleet",
     "drift:alerting": "bun run scripts/tofu.ts drift --stack bootstrap --alerting",
     "drift:repository-policy": "bun run scripts/tofu.ts drift --stack bootstrap --repository-policy",
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
