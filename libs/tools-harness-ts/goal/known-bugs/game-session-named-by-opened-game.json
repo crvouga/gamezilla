@@ -1,4 +1,4 @@
 {
   "summary": "Opening Pong while a Quoridor game was unfinished showed and played it under the bar title Pong with no reason given, and once it ended both people got Open table or Waiting for the host instead of its result.",
-  "regressionTest": "libs/games-harness-ts/tests/game-session-recovery.test.ts"
+  "regressionTest": "libs/game-session-client-ts/tests/game-session-other-game.test.tsx"
 }

@@ -2,27 +2,21 @@ import { expect, test } from 'bun:test';
 import {
   goBackInGame,
   openGameChoice,
-  openGameSessions,
   switchSpaceGame,
 } from '@libs/game-session-harness-ts/game-navigation';
-import { operateGameSession } from '@libs/game-session-harness-ts/game-session-controls';
-import {
-  establishGameSession,
-  returnToGameSessions,
-} from '@libs/game-session-harness-ts/game-session-lineup';
-import {
-  gameSessionView,
-  readGameSessionProbe,
-} from '@libs/game-session-harness-ts/game-session-probe';
-import { restartApp } from '@libs/harness-ts/actions';
+import { establishGameSession } from '@libs/game-session-harness-ts/game-session-lineup';
+import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
-import type { ProductHarness } from '@libs/harness-ts/harness';
-import { bringToFront } from '@libs/harness-ts/observations';
 import { PONG_HARNESS_GAME } from '@libs/pong-harness-ts/pong-harness-game';
 import { QUORIDOR_HARNESS_GAME } from '@libs/quoridor-harness-ts/quoridor-harness-game';
-import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
-import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { openConformanceHarness } from './conformance-world';
+
+const startBotGame = scenarioAction({
+  name: 'startBotGameFromItsEntry',
+  act: async (s) => {
+    await (await actorUi(s, 'alice')).get('game-session-start').tap();
+  },
+});
 
 const playBot = scenarioAction({
   name: 'playBotFromGameSessionSetup',
@@ -35,7 +29,7 @@ const playBot = scenarioAction({
 });
 
 // regression: game-session-hidden-by-game-choice
-test('Pong opens the unfinished Quoridor setup, then starts a bot game once it is cancelled', async () => {
+test('leaving the Quoridor setup for Pong leaves nothing to finish, so Pong starts a bot game at once', async () => {
   await using s = await openConformanceHarness();
   await s.apply(establishGameSession, QUORIDOR_HARNESS_GAME.shared.id, {
     second: 'open',
@@ -44,26 +38,6 @@ test('Pong opens the unfinished Quoridor setup, then starts a bot game once it i
   });
   const original = await s.read(gameSessionView, 'alice');
   await s.apply(switchSpaceGame, 'alice', 'pong');
-  const options = await s.read(async (world) => {
-    const ui = await actorUi(world, 'alice');
-    return {
-      title: await ui.get('game-session-mode').text(),
-      bot: await ui.get('play-bots-setup-seats').isVisible(),
-    };
-  });
-  expect(options.title).toContain('Quoridor');
-  expect(options.bot).toBe(false);
-  expect((await s.read(gameSessionView, 'alice')).current).toEqual(
-    original.current
-  );
-  const link = await s.read(readSpaceLink, 'alice');
-  if (link === null) throw new Error('Alice has no space to reopen');
-  await s.apply(restartApp, 'alice');
-  await s.apply(returnToGameSessions, 'pong', 'alice', link);
-  expect((await s.read(gameSessionView, 'alice')).current).toEqual(
-    original.current
-  );
-  await s.apply(operateGameSession, 'alice', { operation: 'cancel' });
   await s.apply(playBot);
   const pong = await s.until((world) => gameSessionView(world, 'alice'), {
     pred: (seen) => seen.current?.status === 'active',
@@ -75,79 +49,49 @@ test('Pong opens the unfinished Quoridor setup, then starts a bot game once it i
   ).toBe(true);
 }, 120_000);
 
-async function shownGame(world: ProductHarness, actor: string) {
-  const ui = await actorUi(world, actor);
-  await bringToFront(world, actor);
-  const why = ui.get('game-session-other-game');
-  const bar = ui.get(Handles.spaceTitle);
-  return {
-    bar: (await bar.isVisible()) ? await bar.text() : null,
-    why: (await why.isVisible()) ? await why.text() : null,
-    result: await ui.get('game-session-outcome').isVisible(),
-    status: (await readGameSessionProbe(world, actor))?.current?.status,
-  };
-}
+const openChoice = (screen: 'vs-human' | 'vs-bot') =>
+  scenarioAction({
+    name: `openGameChoice-${screen}`,
+    act: async (s) => {
+      await Promise.resolve(openGameChoice.act(s, 'alice', screen));
+    },
+  });
 
-// regression: game-session-named-by-opened-game
-test('an unfinished Quoridor game opened under Pong is named, explained and finished as Quoridor for both people', async () => {
+// regression: play-friends-setup-leaks-into-bots
+test('leaving a friend table cancels it, and Play Bots opens on its own entry with nothing of the table', async () => {
   await using s = await openConformanceHarness();
   await s.apply(establishGameSession, QUORIDOR_HARNESS_GAME.shared.id, {
+    second: 'open',
+    ready: false,
     active: false,
   });
-  await s.apply(switchSpaceGame, 'alice', 'pong');
-  await s.apply(openGameSessions, 'bob', 'pong');
-  const people = ['alice', 'bob'] as const;
-  const setUp = [];
-  for (const who of people) setUp.push(await s.read(shownGame, who));
-  await s.apply(operateGameSession, 'alice', { operation: 'start' });
-  const played = await s.read(gameSessionView, 'bob');
-  const playing = await s.read(shownGame, 'bob');
-  const inMenu = await s.read(async (world) => {
-    const ui = await actorUi(world, 'bob');
-    await ui.get('game-session-commands').tap();
-    const why = await ui.get('game-session-other-game').text();
-    await ui.get('game-session-resume').tap();
-    return why;
+  const table = await s.read(gameSessionView, 'alice');
+  expect(table.current?.mode).toBe('vs-human');
+  await s.apply(goBackInGame, 'alice');
+  await s.apply(openChoice('vs-human'));
+  const left = await s.until((world) => gameSessionView(world, 'alice'), {
+    pred: (seen) => seen.current?.status === 'cancelled',
   });
-  await s.apply(operateGameSession, 'alice', { operation: 'resign' });
-  const over = [];
-  for (const who of people)
-    over.push(
-      await s.until((world) => shownGame(world, who), {
-        pred: (seen) => seen.status !== 'active',
-      })
-    );
-  const why =
-    'A game of Classic Quoridor is still being set up in this space. It has to be finished or cancelled before a game of Pong can start.';
-  expect({
-    setUp,
-    board: QUORIDOR_HARNESS_GAME.shared.registration.rules.recognizes(
-      played.displayFen
-    ),
-    playing,
-    inMenu,
-    over,
-  }).toEqual({
-    setUp: people.map(() => ({
-      bar: 'Classic Quoridor',
-      why,
-      result: false,
-      status: 'configuring',
-    })),
-    board: true,
-    playing: {
-      bar: 'Classic Quoridor',
-      why: null,
-      result: false,
-      status: 'active',
-    },
-    inMenu:
-      'A game of Classic Quoridor is still under way in this space. It has to be finished or cancelled before a game of Pong can start.',
-    over: people.map(() => ({
-      bar: 'Classic Quoridor',
-      why: null,
-      result: true,
-      status: 'completed',
-    })),
+  expect(left.current?.id).toBe(table.current?.id);
+  await s.apply(goBackInGame, 'alice');
+  await s.apply(openChoice('vs-bot'));
+  const shown = await s.read(async (world) => {
+    const ui = await actorUi(world, 'alice');
+    return {
+      botEntry: await ui.get('play-bots-mode').isVisible(),
+      friendTable: await ui.get('game-session-mode').isVisible(),
+      friendEntry: await ui.get('play-friend-mode').isVisible(),
+    };
   });
+  expect(shown).toEqual({
+    botEntry: true,
+    friendTable: false,
+    friendEntry: false,
+  });
+  await s.apply(startBotGame);
+  const bots = await s.until((world) => gameSessionView(world, 'alice'), {
+    pred: (seen) => seen.current?.status === 'active',
+  });
+  expect(bots.current?.mode).toBe('vs-bot');
+  expect(bots.current?.id).not.toBe(table.current?.id);
 }, 120_000);
