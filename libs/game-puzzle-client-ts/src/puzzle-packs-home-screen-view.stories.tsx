@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import {
   COUNT_TO_SEVEN,
@@ -9,6 +9,10 @@ import {
   withLibraryConnection,
 } from './content-library-story.example';
 import { PuzzlePacksHomeScreenView } from './puzzle-packs-home-screen-view';
+import {
+  MANY_STARTER_PACKS,
+  PagedPacksExample,
+} from './puzzle-packs-paging.example';
 
 const meta = {
   id: 'screens-puzzle-packs-home',
@@ -27,12 +31,58 @@ export const Populated: Story = {};
 /** The stored library has not been read yet: one activity indicator. */
 export const Loading: Story = { args: { status: 'loading' } };
 
-/** A first visit: only the shipped packs; nothing published has loaded. */
-export const Empty: Story = { args: LIBRARY_STORY_EMPTY };
+/** Nothing at all yet: no packs and nothing published, so the one empty state with its art. */
+export const Empty: Story = {
+  args: { ...LIBRARY_STORY_EMPTY, bundledPacks: [] },
+};
 
-/** More published puzzles and packs wait on a further page. */
+/** A first visit: only the shipped packs; no empty art under a list that has rows. */
+export const StarterPacksOnly: Story = { args: LIBRARY_STORY_EMPTY };
+
+/** A long list of packs, scrolled to its end with nothing more to load: no spinner. */
+export const EndOfList: Story = {
+  args: { bundledPacks: MANY_STARTER_PACKS },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByTestId('content-starter-packs');
+    await expect(canvas.queryByTestId('content-more-published')).toBeNull();
+  },
+};
+
+/** More published puzzles and packs wait on a further page: a spinner ends the list. */
 export const MorePages: Story = {
   args: { more: { owned: false, attempts: false, published: true } },
+};
+
+/** The next page is arriving under a list that has rows: the spinner, never the empty art. */
+export const LoadingMore: Story = {
+  args: {
+    bundledPacks: MANY_STARTER_PACKS,
+    published: [],
+    syncing: true,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId('content-more-published')
+    ).toBeVisible();
+    await expect(canvas.queryByText('No published puzzles yet')).toBeNull();
+  },
+};
+
+/** Scrolling loads each page ahead of the end; the spinner goes after the last page. */
+export const LoadsAsYouScroll: Story = {
+  render: () => <PagedPacksExample />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByTestId('content-more-published');
+    await waitFor(async () => {
+      const spinner = canvas.queryByTestId('content-more-published');
+      spinner?.scrollIntoView();
+      await expect(spinner).toBeNull();
+    });
+    await expect(canvas.queryByText('No published puzzles yet')).toBeNull();
+  },
 };
 
 /** Syncing failed while online: the packs stay playable, reconnect retries. */
@@ -106,12 +156,13 @@ export const PlayPublished: Story = {
   },
 };
 
-/** Loading the next page asks for it. */
+/** Bringing the spinner into view asks for the next page. */
 export const LoadMore: Story = {
   args: { more: { owned: false, attempts: false, published: true } },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByTestId('content-more-published'));
-    await expect(args.onMorePublished).toHaveBeenCalled();
+    const spinner = await canvas.findByTestId('content-more-published');
+    spinner.scrollIntoView();
+    await waitFor(() => expect(args.onMorePublished).toHaveBeenCalled());
   },
 };

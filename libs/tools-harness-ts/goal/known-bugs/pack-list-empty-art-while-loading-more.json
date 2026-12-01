@@ -1,0 +1,4 @@
+{
+  "summary": "The pack list ended in a Load more button, and while the next page arrived the empty-state art for 'No published puzzles yet' appeared under a list that already showed the starter packs.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/content-library-layout.test.tsx"
+}

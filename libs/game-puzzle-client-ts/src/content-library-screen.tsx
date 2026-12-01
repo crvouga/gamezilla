@@ -233,6 +233,7 @@ export function ContentLibraryScreen(): JSX.Element {
         gameId: game.id,
         documents: pages.published.documents(),
       })}
+      syncing={data.isFetching()}
       more={{
         owned: pages.owned.hasMore(),
         attempts: pages.attempts.hasMore(),
