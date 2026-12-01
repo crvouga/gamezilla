@@ -205,7 +205,7 @@ const METRIC_AUDITS = [
 ] as const;
 
 const DIAGNOSTIC_LIMIT = 12;
-const REQUEST_LIMIT = 40;
+const REQUEST_LIMIT = 150;
 const COST_LIMIT = 10;
 
 type Audits = Readonly<Record<string, LighthouseAudit>>;
