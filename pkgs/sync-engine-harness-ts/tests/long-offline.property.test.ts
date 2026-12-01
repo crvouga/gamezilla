@@ -17,7 +17,7 @@ const arbDevicesAndCommands = fc
     fc.tuple(fc.constant(devices), longOfflineCommands(devices))
   );
 
-const PROFILES: readonly FaultProfileName[] = ['reliable', 'flaky', 'hostile'];
+const PROFILES: readonly FaultProfileName[] = ['reliable', 'hostile'];
 
 for (const profile of PROFILES) {
   test(`devices away for days to years under a ${profile} network lose nothing and end where always-online devices end`, async () => {

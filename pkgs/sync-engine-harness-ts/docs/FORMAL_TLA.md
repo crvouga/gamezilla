@@ -48,14 +48,14 @@ mutation eventually has a client-held outcome or was forgotten) and
 
 | Configuration | Bounds | Purpose |
 | --- | --- | --- |
-| `protocol-safety` | 1 client, 2 mutations, queue 2, batch 2, 2 versions, 2 faults; loss, disconnect, expiry, deploy, other writer, revoke | Production behaviour (`keep`: dedup records never pruned) under every fault |
-| `protocol-safety-clients` | 2 clients, 1 mutation each, 2 faults (loss, other writer) | Interference between clients |
+| `protocol-safety` | 1 client, 2 mutations, queue 2, batch 2, 2 versions, 1 fault of any kind (loss, disconnect, expiry, deploy, other writer, revoke) | Production behaviour (`keep`: dedup records never pruned) under every fault, one at a time |
+| `protocol-safety-clients` | 2 clients, 1 mutation each, 1 fault (loss or another writer) | Interference between clients |
 | `protocol-safety-watermark` | 1 client, 2 mutations, backup restore | The designed bounded-dedup protocol, including a device restored from backup |
 | `protocol-liveness` | 1 client, 2 mutations, 1 fault; weak fairness on send, process, respond, receive, merge, reconnect, refresh, auto-upgrade | Progress |
 | `protocol-liveness-mutant-nofairness` | same, no fairness | Must fail: shows the liveness result is not vacuous |
-| `protocol-mutant-*` | minimal | Each removes one safety mechanism and must violate the named property |
-| `protocol-witness-*` | minimal | Reachability witnesses (rejection, forgotten work, unknown outcome occur), so invariants are not satisfied by never reaching those states |
-| `protocol-nightly-*` | larger (2 mutations per client, 3 faults, watermark with message loss) | Run by `formal-nightly` in the nightly coverage suite |
+| `protocol-mutant-ttl`, `-expirywipes` | minimal | Pull request mutants: age-based dedup expiry re-applies a mutation; expiry clearing the queue loses work |
+| `protocol-mutant-*`, `protocol-witness-*` (nightly) | minimal | The remaining mutants, each of which must violate its named property, and reachability witnesses (rejection, forgotten work, unknown outcome occur) so invariants are not satisfied vacuously |
+| `protocol-nightly-*` | two faults, two mutations per client, three faults, watermark with message loss | Run by `formal-nightly` in the nightly coverage suite |
 
 Mutants: age-based verdict expiry (`ttl`) and dropping verdicts without a
 per-client sequence guard (`naivewatermark`) both re-apply a mutation

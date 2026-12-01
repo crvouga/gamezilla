@@ -35,7 +35,7 @@
         "SYNC-10",
         "SYNC-11"
       ],
-      "note": "1 client, MaxFaults=2: drop, offline, expiry, deploy/rollback, other writes, revoke, version change"
+      "note": "1 client, 2 mutations, queue 2, batch 2, 2 versions, 1 fault of any kind (loss, disconnect, expiry, deploy, other writer, revoke); 2 faults run nightly"
     },
     {
       "id": "safety-two-clients",
@@ -68,7 +68,7 @@
         "SYNC-10",
         "SYNC-11"
       ],
-      "note": "2 clients, 1 mutation each, up to 2 faults (message loss or another writer) (pull request depth); 2 mutations each runs nightly"
+      "note": "2 clients, 1 mutation each, 1 fault (message loss or another writer); 2 faults and 2 mutations run nightly"
     },
     {
       "id": "safety-watermark-restore",
@@ -116,61 +116,6 @@
       "violationMessage": "Invariant AtMostOnceEffect is violated."
     },
     {
-      "id": "mutant-naive-watermark",
-      "config": "protocol-mutant-naivewatermark.cfg",
-      "kind": "mutant",
-      "properties": ["AtMostOnceEffect"],
-      "violates": "AtMostOnceEffect",
-      "expect": "violation",
-      "role": "mutant",
-      "note": "watermark pruning without a per-client seq guard re-applies a delayed duplicate",
-      "violationMessage": "Invariant AtMostOnceEffect is violated."
-    },
-    {
-      "id": "mutant-ack-before-durable",
-      "config": "protocol-mutant-ackbeforedurable.cfg",
-      "kind": "mutant",
-      "properties": ["NoSilentLoss"],
-      "violates": "NoSilentLoss",
-      "expect": "violation",
-      "role": "mutant",
-      "note": "queue entry dropped before the rejection is durable",
-      "violationMessage": "Invariant NoSilentLoss is violated."
-    },
-    {
-      "id": "mutant-non-atomic-verdict",
-      "config": "protocol-mutant-nonatomicverdict.cfg",
-      "kind": "mutant",
-      "properties": ["AtMostOnceEffect"],
-      "violates": "AtMostOnceEffect",
-      "expect": "violation",
-      "role": "mutant",
-      "note": "effect and verdict committed separately, crash between",
-      "violationMessage": "Invariant AtMostOnceEffect is violated."
-    },
-    {
-      "id": "mutant-stale-merge",
-      "config": "protocol-mutant-stalemerge.cfg",
-      "kind": "mutant",
-      "properties": ["NoStaleRegression"],
-      "violates": "NoStaleRegression",
-      "expect": "violation",
-      "role": "mutant",
-      "note": "merge without checkpoint comparison",
-      "violationMessage": "Action property NoStaleRegression is violated."
-    },
-    {
-      "id": "mutant-no-version-gate",
-      "config": "protocol-mutant-noversiongate.cfg",
-      "kind": "mutant",
-      "properties": ["FailClosedVersion"],
-      "violates": "FailClosedVersion",
-      "expect": "violation",
-      "role": "mutant",
-      "note": "unaccepted protocol version still processed",
-      "violationMessage": "Action property FailClosedVersion is violated."
-    },
-    {
       "id": "mutant-expiry-wipes",
       "config": "protocol-mutant-expirywipes.cfg",
       "kind": "mutant",
@@ -180,50 +125,6 @@
       "role": "mutant",
       "note": "credential expiry clears the queue",
       "violationMessage": "Action property AuthExpiryPreservesWork is violated."
-    },
-    {
-      "id": "mutant-resurrect",
-      "config": "protocol-mutant-resurrect.cfg",
-      "kind": "mutant",
-      "properties": ["NoResurrection"],
-      "violates": "NoResurrection",
-      "expect": "violation",
-      "role": "mutant",
-      "note": "merge skips snapshot tombstones",
-      "violationMessage": "Invariant NoResurrection is violated."
-    },
-    {
-      "id": "witness-unknown-outcome",
-      "config": "protocol-witness-unknown.cfg",
-      "kind": "mutant",
-      "properties": ["NoUnknownOutcome"],
-      "violates": "NoUnknownOutcome",
-      "expect": "violation",
-      "role": "witness",
-      "note": "reachability witness: the stale-answer path is exercised",
-      "violationMessage": "Invariant NoUnknownOutcome is violated."
-    },
-    {
-      "id": "witness-rejection",
-      "config": "protocol-witness-rejected.cfg",
-      "kind": "mutant",
-      "properties": ["NeverRejected"],
-      "violates": "NeverRejected",
-      "expect": "violation",
-      "role": "witness",
-      "note": "reachability witness: legitimate rejections occur",
-      "violationMessage": "Invariant NeverRejected is violated."
-    },
-    {
-      "id": "witness-forgotten",
-      "config": "protocol-witness-forgotten.cfg",
-      "kind": "mutant",
-      "properties": ["NeverForgotten"],
-      "violates": "NeverForgotten",
-      "expect": "violation",
-      "role": "witness",
-      "note": "reachability witness: the specified revocation exit is exercised",
-      "violationMessage": "Invariant NeverForgotten is violated."
     },
     {
       "id": "liveness-single-client",
@@ -320,6 +221,147 @@
     {
       "id": "nightly-two-clients-two-mutations",
       "config": "protocol-nightly-clients-mut2.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoSilentLoss",
+        "AtMostOnceEffect",
+        "NoResurrection",
+        "NoPhantomConfirmation",
+        "UnknownOnlyAfterRestore",
+        "VerdictStability",
+        "DuplicateHarmless",
+        "PendingDurable",
+        "NoStaleRegression",
+        "FailClosedVersion",
+        "AuthExpiryPreservesWork",
+        "StorageFullRefusal"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "mutant-naive-watermark",
+      "config": "protocol-mutant-naivewatermark.cfg",
+      "kind": "mutant",
+      "properties": ["AtMostOnceEffect"],
+      "violates": "AtMostOnceEffect",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "watermark pruning without a per-client seq guard re-applies a delayed duplicate",
+      "violationMessage": "Invariant AtMostOnceEffect is violated."
+    },
+    {
+      "id": "mutant-ack-before-durable",
+      "config": "protocol-mutant-ackbeforedurable.cfg",
+      "kind": "mutant",
+      "properties": ["NoSilentLoss"],
+      "violates": "NoSilentLoss",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "queue entry dropped before the rejection is durable",
+      "violationMessage": "Invariant NoSilentLoss is violated."
+    },
+    {
+      "id": "mutant-non-atomic-verdict",
+      "config": "protocol-mutant-nonatomicverdict.cfg",
+      "kind": "mutant",
+      "properties": ["AtMostOnceEffect"],
+      "violates": "AtMostOnceEffect",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "effect and verdict committed separately, crash between",
+      "violationMessage": "Invariant AtMostOnceEffect is violated."
+    },
+    {
+      "id": "mutant-stale-merge",
+      "config": "protocol-mutant-stalemerge.cfg",
+      "kind": "mutant",
+      "properties": ["NoStaleRegression"],
+      "violates": "NoStaleRegression",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "merge without checkpoint comparison",
+      "violationMessage": "Action property NoStaleRegression is violated."
+    },
+    {
+      "id": "mutant-no-version-gate",
+      "config": "protocol-mutant-noversiongate.cfg",
+      "kind": "mutant",
+      "properties": ["FailClosedVersion"],
+      "violates": "FailClosedVersion",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "unaccepted protocol version still processed",
+      "violationMessage": "Action property FailClosedVersion is violated."
+    },
+    {
+      "id": "mutant-resurrect",
+      "config": "protocol-mutant-resurrect.cfg",
+      "kind": "mutant",
+      "properties": ["NoResurrection"],
+      "violates": "NoResurrection",
+      "expect": "violation",
+      "role": "mutant",
+      "note": "merge skips snapshot tombstones",
+      "violationMessage": "Invariant NoResurrection is violated."
+    },
+    {
+      "id": "witness-unknown-outcome",
+      "config": "protocol-witness-unknown.cfg",
+      "kind": "mutant",
+      "properties": ["NoUnknownOutcome"],
+      "violates": "NoUnknownOutcome",
+      "expect": "violation",
+      "role": "witness",
+      "note": "reachability witness: the stale-answer path is exercised",
+      "violationMessage": "Invariant NoUnknownOutcome is violated."
+    },
+    {
+      "id": "witness-rejection",
+      "config": "protocol-witness-rejected.cfg",
+      "kind": "mutant",
+      "properties": ["NeverRejected"],
+      "violates": "NeverRejected",
+      "expect": "violation",
+      "role": "witness",
+      "note": "reachability witness: legitimate rejections occur",
+      "violationMessage": "Invariant NeverRejected is violated."
+    },
+    {
+      "id": "witness-forgotten",
+      "config": "protocol-witness-forgotten.cfg",
+      "kind": "mutant",
+      "properties": ["NeverForgotten"],
+      "violates": "NeverForgotten",
+      "expect": "violation",
+      "role": "witness",
+      "note": "reachability witness: the specified revocation exit is exercised",
+      "violationMessage": "Invariant NeverForgotten is violated."
+    },
+    {
+      "id": "nightly-keep-faults2",
+      "config": "protocol-nightly-keep-faults2.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "NoSilentLoss",
+        "AtMostOnceEffect",
+        "NoResurrection",
+        "NoPhantomConfirmation",
+        "UnknownOnlyAfterRestore",
+        "VerdictStability",
+        "DuplicateHarmless",
+        "PendingDurable",
+        "NoStaleRegression",
+        "FailClosedVersion",
+        "AuthExpiryPreservesWork",
+        "StorageFullRefusal"
+      ],
+      "expect": "pass"
+    },
+    {
+      "id": "nightly-clients-faults2",
+      "config": "protocol-nightly-clients-faults2.cfg",
       "kind": "safety",
       "properties": [
         "TypeOK",

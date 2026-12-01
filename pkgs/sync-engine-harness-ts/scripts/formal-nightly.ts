@@ -9,6 +9,7 @@ type NightlyCheck = {
   readonly id: string;
   readonly config: string;
   readonly expect: 'pass' | 'violation';
+  readonly violationMessage?: string;
 };
 
 const manifest = JSON.parse(
@@ -30,7 +31,10 @@ for (const [index, check] of checks.entries()) {
   const run = 'error' in result ? undefined : (result as TlcRun);
   const passed =
     run !== undefined &&
-    (check.expect === 'pass' ? run.exitCode === 0 : run.exitCode !== 0);
+    (check.expect === 'pass'
+      ? run.exitCode === 0
+      : run.exitCode !== 0 &&
+        run.output.includes(check.violationMessage ?? ''));
   console.log(
     `${passed ? 'ok    ' : 'FAILED'} ${check.id} (${check.config}): ${String(run?.distinctStates ?? 'no run')} distinct states`
   );
