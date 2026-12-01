@@ -147,7 +147,7 @@
         "reason": "predates the cache-hygiene gate; `bun run cache:explain` lists the files that reach few packages, which are the split"
       },
       "@libs/game-puzzle-shared-ts": {
-        "files": 110,
+        "files": 109,
         "reason": "predates the cache-hygiene gate; `bun run cache:explain` lists the files that reach few packages, which are the split"
       },
       "@libs/game-session-shared-ts": {
@@ -179,7 +179,7 @@
         "reason": "predates the cache-hygiene gate; `bun run cache:explain` lists the files that reach few packages, which are the split"
       },
       "@pkgs/ui-root-client-ts": {
-        "files": 334,
+        "files": 330,
         "reason": "predates the cache-hygiene gate; `bun run cache:explain` lists the files that reach few packages, which are the split"
       }
     },
