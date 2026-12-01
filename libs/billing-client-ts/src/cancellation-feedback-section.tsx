@@ -43,7 +43,7 @@ export function CancellationFeedbackSection(): JSX.Element {
   const canManage = useCan(PERMISSION.billingManage);
   const engine = useSyncEngine();
   const mutations = useMutationClient();
-  const query = createQuery(
+  const { rows, isLoading } = createQuery(
     () => sql<FeedbackQueryRow>`
     SELECT membership.id, membership.status, membership.current_period_end,
       membership.cancel_at_period_end, membership.canceled_at,
@@ -55,9 +55,10 @@ export function CancellationFeedbackSection(): JSX.Element {
     ORDER BY membership.updated_at DESC LIMIT 50
   `
   );
-  const row = createMemo(() => canceledGoverning(query.rows()));
+  const row = createMemo(() => canceledGoverning(rows()));
   const delivery = useFeedbackDelivery(() => row()?.id ?? '');
   const saved = (): CancellationFeedback | null => {
+    if (delivery.isLoading()) return null;
     const rejected = delivery.rejectedAnswer();
     if (rejected !== null) return rejected;
     const current = row();
@@ -79,7 +80,7 @@ export function CancellationFeedbackSection(): JSX.Element {
       );
   };
   return (
-    <Show when={canManage() && row()?.id} keyed>
+    <Show when={canManage() && !isLoading() && row()?.id} keyed>
       {(id) => (
         <CancellationFeedbackForm
           saved={saved()}

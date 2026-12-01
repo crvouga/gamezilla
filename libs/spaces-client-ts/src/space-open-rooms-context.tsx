@@ -115,7 +115,7 @@ function SpaceRoomCandidate(props: {
   const admitted = createMemo(
     () =>
       props.isOpen &&
-      (host() === myId() ||
+      (host.value() === myId() ||
         feedback() === null ||
         feedback()?.status === 'confirmed')
   );
@@ -126,7 +126,7 @@ function SpaceRoomCandidate(props: {
   return (
     <Show
       when={
-        (props.isOpen && host() === myId()) ||
+        (props.isOpen && host.value() === myId()) ||
         (rooms.viewingIds().has(props.spaceId) &&
           (props.isOpen || preview().status === 'live'))
       }

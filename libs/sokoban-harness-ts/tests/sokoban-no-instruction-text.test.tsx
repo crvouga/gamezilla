@@ -8,8 +8,7 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 
 const CORRIDOR = JSON.stringify({ format: 1, rows: ['#@$ .'] });
 
-// regression: sokoban-phone-hint-three-lines
-test("on a phone the board's hint is one short sentence", () => {
+test('the board carries no instruction paragraph, on a phone or anywhere', () => {
   const start = sokobanPuzzleContent.rules.initial(CORRIDOR);
   if (!start.accepted) throw new Error('corridor refused');
   const time = createHarnessClock();
@@ -30,10 +29,10 @@ test("on a phone the board's hint is one short sentence", () => {
   ));
   try {
     const board = view.getByTestId('sokoban-board');
-    const help = document.getElementById(
-      board.getAttribute('aria-describedby') ?? ''
+    expect(board.getAttribute('aria-describedby')).toBeNull();
+    expect(view.container.textContent).not.toMatch(
+      /Swipe, tap|arrow keys, W A S D/
     );
-    expect(help?.textContent).toBe('Swipe, tap or use the pad.');
   } finally {
     view.unmount();
   }

@@ -31,6 +31,7 @@ export type {
   PathGridBoardProps,
   PathGridEndpoint,
   PathGridLine,
+  PathGridRejection,
   PathGridTone,
   PathGridTraceCancellation,
 } from '../path-grid-pointer';
@@ -68,6 +69,11 @@ function PathCell(props: {
       data-joined={joined() || undefined}
       data-connected={String(props.endpoint?.connected === true)}
       data-selected={String(props.index === props.board.selectedCell)}
+      data-rejected={
+        props.board.rejected?.cell === props.index
+          ? String(props.board.rejected.count % 2)
+          : undefined
+      }
       aria-current={
         props.index === props.board.selectedCell ? 'true' : undefined
       }
@@ -112,6 +118,28 @@ function PathCell(props: {
   );
 }
 
+function GhostCable(props: {
+  line: PathGridLine;
+  columns: number;
+}): JSX.Element {
+  const points = createMemo(() =>
+    props.line.cells
+      .map(
+        (cell) =>
+          `${((cell % props.columns) + 0.5) * 100},${(Math.floor(cell / props.columns) + 0.5) * 100}`
+      )
+      .join(' ')
+  );
+  return (
+    <polyline
+      class={styles['ghost']}
+      data-ghost={props.line.id}
+      data-tone={props.line.tone}
+      points={points()}
+    />
+  );
+}
+
 function NumberlinkCable(props: {
   line: PathGridLine;
   columns: number;
@@ -146,9 +174,11 @@ function NumberlinkCable(props: {
       <Show when={tip() !== undefined}>
         <circle
           class={styles['tip']}
+          data-loose-end={props.line.id}
+          data-active={String(props.line.provisional === true)}
           cx={x(tip() ?? 0)}
           cy={y(tip() ?? 0)}
-          r="11"
+          r={props.line.provisional === true ? 22 : 11}
         />
       </Show>
     </g>
@@ -164,7 +194,14 @@ function PathLines(props: { board: PathGridBoardProps }): JSX.Element {
     >
       <For keyed={false} each={props.board.lines}>
         {(line) => (
-          <NumberlinkCable line={line()} columns={props.board.columns} />
+          <Show
+            when={line().ghost !== true}
+            fallback={
+              <GhostCable line={line()} columns={props.board.columns} />
+            }
+          >
+            <NumberlinkCable line={line()} columns={props.board.columns} />
+          </Show>
         )}
       </For>
     </svg>
@@ -196,6 +233,14 @@ function boardControls(
     () => props.disabled,
     () => untrack(interrupt)
   );
+  const releaseElsewhere = (event: PointerEvent): void => {
+    if (pointer.owns(event.pointerId) || viewport.points.has(event.pointerId))
+      navigation.up(event);
+  };
+  const loseElsewhere = (event: PointerEvent): void => {
+    if (pointer.owns(event.pointerId) || viewport.points.has(event.pointerId))
+      navigation.lost(event);
+  };
   onCleanup(() => {
     root?.removeEventListener('wheel', navigation.wheel);
     root?.ownerDocument.removeEventListener(
@@ -203,6 +248,8 @@ function boardControls(
       navigation.outside,
       true
     );
+    root?.ownerDocument.removeEventListener('pointerup', releaseElsewhere);
+    root?.ownerDocument.removeEventListener('pointercancel', loseElsewhere);
     root?.ownerDocument.defaultView?.removeEventListener('blur', interrupt);
     pointer.cancel();
   });
@@ -228,6 +275,8 @@ function boardControls(
         navigation.outside,
         true
       );
+      element.ownerDocument.addEventListener('pointerup', releaseElsewhere);
+      element.ownerDocument.addEventListener('pointercancel', loseElsewhere);
       element.ownerDocument.defaultView?.addEventListener('blur', interrupt);
     },
   };

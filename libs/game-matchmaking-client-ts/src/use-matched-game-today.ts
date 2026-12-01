@@ -6,7 +6,12 @@ import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 export function useMatchedGameToday() {
   const myId = useMyId();
   const begun = createQuery(() => begunGamesSql(myId()));
-  return useMatchedGameAllowance(() =>
+  const allowance = useMatchedGameAllowance(() =>
     begun.rows().map((row) => row.created_at)
   );
+  return {
+    decision: allowance.decision,
+    left: () => (begun.isLoading() ? null : allowance.left()),
+    isLoading: begun.isLoading,
+  };
 }

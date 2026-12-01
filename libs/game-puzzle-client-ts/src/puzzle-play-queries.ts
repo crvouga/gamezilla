@@ -77,12 +77,17 @@ export type PuzzleEntityView = {
   rating: number;
   ratingDeviation: number;
   themes: readonly string[];
+  isLoading: boolean;
 };
 
 function puzzleEntityView(
-  row: Accessor<PuzzleEntityRow | null>
+  row: Accessor<PuzzleEntityRow | null>,
+  isLoading: Accessor<boolean>
 ): PuzzleEntityView {
   return {
+    get isLoading() {
+      return isLoading();
+    },
     get fen() {
       return row()?.fen ?? '';
     },
@@ -103,20 +108,24 @@ function puzzleEntityView(
 
 function useHydratePuzzleById(
   puzzleId: Accessor<string>,
-  row: Accessor<PuzzleEntityRow | null>
+  row: Accessor<PuzzleEntityRow | null>,
+  isLoading: Accessor<boolean>
 ): void {
   const sync = useSyncEngineInstance();
-  createEffect(puzzleId, (id) => {
-    if (id.length === 0 || untrack(row) !== null) return;
-    const handle = sync.subscribeQueries([
-      { name: PUZZLE_BY_ID_QUERY_NAME, params: { id } },
-    ]);
-    return () => handle.unsubscribe();
-  });
+  createEffect(
+    () => (isLoading() ? '' : puzzleId()),
+    (id) => {
+      if (id.length === 0 || untrack(row) !== null) return;
+      const handle = sync.subscribeQueries([
+        { name: PUZZLE_BY_ID_QUERY_NAME, params: { id } },
+      ]);
+      return () => handle.unsubscribe();
+    }
+  );
 }
 
 export function usePuzzleEntity(puzzleId: Accessor<string>): PuzzleEntityView {
-  const { rows } = createQuery(
+  const { rows, isLoading } = createQuery(
     () => sql<PuzzleEntityRow>`
     SELECT fen, moves, rating, rating_deviation, themes
     FROM chess_puzzles
@@ -125,14 +134,14 @@ export function usePuzzleEntity(puzzleId: Accessor<string>): PuzzleEntityView {
   `
   );
   const row = (): PuzzleEntityRow | null => rows()[0] ?? null;
-  useHydratePuzzleById(puzzleId, row);
-  return puzzleEntityView(row);
+  useHydratePuzzleById(puzzleId, row, isLoading);
+  return puzzleEntityView(row, isLoading);
 }
 
 export function useReviewPuzzleEntity(
   puzzleId: Accessor<string>
 ): PuzzleEntityView {
-  const { rows } = createQuery(
+  const { rows, isLoading } = createQuery(
     () => sql<PuzzleEntityRow>`
     SELECT fen, moves, rating, rating_deviation, themes
     FROM chess_puzzles
@@ -140,8 +149,8 @@ export function useReviewPuzzleEntity(
   `
   );
   const row = (): PuzzleEntityRow | null => rows()[0] ?? null;
-  useHydratePuzzleById(puzzleId, row);
-  return puzzleEntityView(row);
+  useHydratePuzzleById(puzzleId, row, isLoading);
+  return puzzleEntityView(row, isLoading);
 }
 
 export function usePuzzleInteractions(puzzleId: Accessor<string>): {
@@ -171,7 +180,10 @@ export function usePuzzleInteractions(puzzleId: Accessor<string>): {
   };
 }
 
-export function usePuzzleAllInteractions(): Accessor<PuzzleInteractionRow[]> {
+export function usePuzzleAllInteractions(): {
+  rows: Accessor<PuzzleInteractionRow[]>;
+  isLoading: Accessor<boolean>;
+} {
   const myId = useMyId();
   const { namespace } = usePuzzleGame();
   const query = () => sql<InteractionSqlRow>`
@@ -189,8 +201,11 @@ export function usePuzzleAllInteractions(): Accessor<PuzzleInteractionRow[]> {
       ORDER BY at DESC
       LIMIT ${INTERACTION_HISTORY_LIMIT}
     `;
-  const { rows } = createQuery(query);
-  return createMemo(() => rows().map(interactionRowFromSql));
+  const { rows, isLoading } = createQuery(query);
+  return {
+    rows: createMemo(() => rows().map(interactionRowFromSql)),
+    isLoading: createMemo(() => myId().length > 0 && isLoading()),
+  };
 }
 
 export function usePuzzleEntityAndInteractions(puzzleId: Accessor<string>): {
@@ -199,6 +214,7 @@ export function usePuzzleEntityAndInteractions(puzzleId: Accessor<string>): {
   rating: number;
   ratingDeviation: number;
   themes: readonly string[];
+  isLoading: boolean;
   interactions: PuzzleInteractionRow[];
   interactionsReady: boolean;
 } {

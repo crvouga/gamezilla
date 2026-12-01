@@ -1,5 +1,4 @@
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
 import styles from './warehouse.module.css';
 
 type Piece = 'actor' | 'object' | 'settled';
@@ -24,7 +23,7 @@ function Worker(): JSX.Element {
   );
 }
 
-function Cargo(props: { readonly delivered: boolean }): JSX.Element {
+function Cargo(): JSX.Element {
   return (
     <>
       <path class={styles['wood']} d="M0 22h40v18H0z" />
@@ -39,31 +38,32 @@ function Cargo(props: { readonly delivered: boolean }): JSX.Element {
         <circle cx="6" cy="34" r="2" />
         <circle cx="34" cy="6" r="2" />
       </g>
-      <Show when={props.delivered}>
+      <g class={styles['delivered']}>
         <circle class={styles['ink']} cx="25" cy="25" r="14" />
         <path class={styles['check']} d="m17 25 5 5 11-12" />
-      </Show>
+      </g>
     </>
   );
 }
 
-function WarehousePiece(props: { readonly tone: Piece }): JSX.Element {
+function WarehouseWorker(): JSX.Element {
   return (
     <svg class={styles['piece']} viewBox="0 0 40 40" aria-hidden="true">
-      <Switch>
-        <Match when={props.tone === 'actor'}>
-          <Worker />
-        </Match>
-        <Match when={props.tone !== 'actor'}>
-          <Cargo delivered={props.tone === 'settled'} />
-        </Match>
-      </Switch>
+      <Worker />
+    </svg>
+  );
+}
+
+function WarehouseCargo(): JSX.Element {
+  return (
+    <svg class={styles['piece']} viewBox="0 0 40 40" aria-hidden="true">
+      <Cargo />
     </svg>
   );
 }
 
 export const warehouseArt = {
-  actor: () => <WarehousePiece tone="actor" />,
-  object: () => <WarehousePiece tone="object" />,
-  settled: () => <WarehousePiece tone="settled" />,
+  actor: WarehouseWorker,
+  object: WarehouseCargo,
+  settled: WarehouseCargo,
 } satisfies Record<Piece, () => JSX.Element>;

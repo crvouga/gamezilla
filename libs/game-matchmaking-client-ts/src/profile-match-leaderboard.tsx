@@ -19,10 +19,12 @@ function Opponent(props: { readonly person: string }): JSX.Element {
   return (
     <>
       {name()}{' '}
-      <AccountAutomationBadge
-        profileId={props.person}
-        isBot={kind() === 'synthetic'}
-      />
+      <Show when={!kind.isLoading()}>
+        <AccountAutomationBadge
+          profileId={props.person}
+          isBot={kind.value() === 'synthetic'}
+        />
+      </Show>
     </>
   );
 }

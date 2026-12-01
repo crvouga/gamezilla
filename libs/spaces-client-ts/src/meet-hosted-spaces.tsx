@@ -6,7 +6,7 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { usePathname, useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
-import { type Accessor, createEffect, createMemo } from 'solid-js';
+import { type Accessor, createEffect, createMemo, Show } from 'solid-js';
 import { useHostingInvite } from './hosting-invite';
 import { hostingOverLimit } from './hosting-over-limit';
 import { SpaceProbe } from './space-probe';
@@ -35,7 +35,12 @@ function idsOf(rows: readonly IdRow[]): ReadonlySet<string> {
   return new Set(rows.map((row) => row.id));
 }
 
-function useLiveHostedIds(): Accessor<readonly string[]> {
+type Read<T> = {
+  readonly value: Accessor<T>;
+  readonly isLoading: Accessor<boolean>;
+};
+
+function useLiveHostedIds(): Read<readonly string[]> {
   const myId = useMyId();
   const query = createQuery(
     () => sql<IdRow>`
@@ -46,10 +51,13 @@ function useLiveHostedIds(): Accessor<readonly string[]> {
     ORDER BY created_at ASC
   `
   );
-  return createMemo(() => query.rows().map((row) => row.id));
+  return {
+    value: createMemo(() => query.rows().map((row) => row.id)),
+    isLoading: query.isLoading,
+  };
 }
 
-function useRejectedCreateIds(): Accessor<ReadonlySet<string>> {
+function useRejectedCreateIds(): Read<ReadonlySet<string>> {
   const query = createQuery(
     () => sql<ArgsRow>`
     SELECT m.args AS args
@@ -60,7 +68,7 @@ function useRejectedCreateIds(): Accessor<ReadonlySet<string>> {
       AND m.name = ${'createSpace'}
   `
   );
-  return createMemo(() => {
+  const value = createMemo(() => {
     const ids = new Set<string>();
     for (const row of query.rows()) {
       const id = spaceIdFromArgs(row.args);
@@ -68,9 +76,10 @@ function useRejectedCreateIds(): Accessor<ReadonlySet<string>> {
     }
     return ids;
   });
+  return { value, isLoading: query.isLoading };
 }
 
-function useFlaggedHosted(): Accessor<boolean> {
+function useFlaggedHosted(): Read<boolean> {
   const myId = useMyId();
   const query = createQuery(
     () => sql<IdRow>`
@@ -82,10 +91,13 @@ function useFlaggedHosted(): Accessor<boolean> {
     LIMIT 1
   `
   );
-  return createMemo(() => query.rows().length > 0);
+  return {
+    value: createMemo(() => query.rows().length > 0),
+    isLoading: query.isLoading,
+  };
 }
 
-function useEndedHostedIds(): Accessor<ReadonlySet<string>> {
+function useEndedHostedIds(): Read<ReadonlySet<string>> {
   const myId = useMyId();
   const query = createQuery(
     () => sql<IdRow>`
@@ -94,7 +106,10 @@ function useEndedHostedIds(): Accessor<ReadonlySet<string>> {
       AND (host_member_id = ${myId()} OR host_account_id = ${myId()})
   `
   );
-  return createMemo(() => idsOf(query.rows()));
+  return {
+    value: createMemo(() => idsOf(query.rows())),
+    isLoading: query.isLoading,
+  };
 }
 
 /**
@@ -109,14 +124,23 @@ export function MeetHostedSpaces(): JSX.Element {
   const ended = useEndedHostedIds();
   const flagged = useFlaggedHosted();
   const invited = useHostingInvite();
-  const over = createMemo(() =>
-    hostingOverLimit({
-      live: live(),
-      flagged: flagged(),
-      rejected: rejected(),
-      ended: ended(),
-      invited: invited.decision() !== null,
-    })
+  const settled = createMemo(
+    () =>
+      !live.isLoading() &&
+      !rejected.isLoading() &&
+      !ended.isLoading() &&
+      !flagged.isLoading()
+  );
+  const over = createMemo(
+    () =>
+      settled() &&
+      hostingOverLimit({
+        live: live.value(),
+        flagged: flagged.value(),
+        rejected: rejected.value(),
+        ended: ended.value(),
+        invited: invited.decision() !== null,
+      })
   );
   const decision = useLimitDecision(LIMIT.hostedSpaces, () => (over() ? 1 : 0));
   createEffect(
@@ -129,11 +153,16 @@ export function MeetHostedSpaces(): JSX.Element {
   createEffect(
     () => {
       const current = routeSpaceId(path());
-      const earliest = live()[0];
-      if (current === null || earliest === undefined || current === earliest)
+      const earliest = live.value()[0];
+      if (
+        !settled() ||
+        current === null ||
+        earliest === undefined ||
+        current === earliest
+      )
         return null;
-      const refused = rejected().has(current);
-      const collapsed = flagged() && ended().has(current);
+      const refused = rejected.value().has(current);
+      const collapsed = flagged.value() && ended.value().has(current);
       return refused || collapsed ? earliest : null;
     },
     (earliest) => {
@@ -142,8 +171,10 @@ export function MeetHostedSpaces(): JSX.Element {
   );
 
   return (
-    <SpaceProbe testId={Handles.spacesHostingLive}>
-      {live().join(' ')}
-    </SpaceProbe>
+    <Show when={settled()}>
+      <SpaceProbe testId={Handles.spacesHostingLive}>
+        {live.value().join(' ')}
+      </SpaceProbe>
+    </Show>
   );
 }

@@ -149,23 +149,28 @@ export function CatalogueLoadScreen(
           />
         )}
       </Show>
-      <CatalogueLoadScreenView
-        frame={frame()}
-        copy={props.client.copy}
-        stage={stage()}
-        place={nav.place()}
-        onOpen={nav.open}
-        link={catalogueLoadLink({ online: load.online(), ready: load.ready() })}
-        denial={stage() === 'denied' ? denial() : undefined}
-        pool={load.pool()}
-        job={load.job()}
-        source={file.source()}
-        onSelectFile={load.selectFile}
-        onSave={file.save}
-        onRecheck={load.recheck}
-        onStart={load.start}
-        onStop={load.stop}
-      />
+      <Show when={!load.loading()}>
+        <CatalogueLoadScreenView
+          frame={frame()}
+          copy={props.client.copy}
+          stage={stage()}
+          place={nav.place()}
+          onOpen={nav.open}
+          link={catalogueLoadLink({
+            online: load.online(),
+            ready: load.ready(),
+          })}
+          denial={stage() === 'denied' ? denial() : undefined}
+          pool={load.pool()}
+          job={load.job()}
+          source={file.source()}
+          onSelectFile={load.selectFile}
+          onSave={file.save}
+          onRecheck={load.recheck}
+          onStart={load.start}
+          onStop={load.stop}
+        />
+      </Show>
     </>
   );
 }
