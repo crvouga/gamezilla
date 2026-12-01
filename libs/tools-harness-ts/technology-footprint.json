@@ -55,7 +55,6 @@
     "node-sql-parser": "SQL AST for write sets and wake topics",
     "ffmpeg-static": "encodes the evidence video of the app-opening measurement",
     "@biomejs/cli-*": "formatter and linter",
-    "jscpd-*": "duplicate detection report",
     "@crvouga/mockingbird-service-postgres": "in-process Postgres emulator for tests",
     "@turbo/*": "task runner",
     "@typescript/typescript-*": "native TypeScript compiler",

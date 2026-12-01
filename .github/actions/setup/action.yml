@@ -165,7 +165,6 @@ runs:
       if: inputs.workspace == 'true'
       shell: bash
       env:
-        ONNXRUNTIME_NODE_INSTALL: skip
         TURBO_CACHE_DIR: .cache/setup-generation
       run: bun install --frozen-lockfile
 

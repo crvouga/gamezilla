@@ -71,7 +71,7 @@ structure, and they take the churn off the 84-package cone.
 
 ### 2. Dependencies
 
-A clean `bun install` went from 1,730 MB and 726 packages to 1,398 MB and 713:
+A clean `bun install` went from 1,730 MB and 726 packages to 1,305 MB and 710:
 
 - `@pkgs/ui-quality-check-server-ts` and `-shared-ts` removed. No workspace package,
   workflow or Turbo task consumed them (the README already listed them as outside every
@@ -79,6 +79,9 @@ A clean `bun install` went from 1,730 MB and 726 packages to 1,398 MB and 713:
   their model, carried 10 pinned regressions and a 351 MB model, and drew Dependabot pull
   requests that each ran Verify PR.
 - `@antithesishq/bombadil` (42 MB) was declared at the root and imported nowhere.
+- `jscpd` (94 MB with its two native binaries) and its `deps:duplicates` / `deps:complexity`
+  tasks removed. They ran in the Nightly coverage group, wrote reports no gate reads, and cost
+  Nightly time. `knip` stays: it is JavaScript only and its unused-code report is cheap.
 - `.nvmrc` pinned Node 22 while `mise.toml` pins Node 26.
 
 Bun does not record `libc` in `bun.lock`, so every musl twin of a native package is installed
@@ -109,39 +112,25 @@ Every failure says what to do. The policy file is the justification record; addi
 the explicit approval. The existing `language-boundaries`, `package-names`,
 `cache-hygiene` and `deps:cycles` gates cover package boundaries, hubs and cycles.
 
-## Requests for the CI workstream
+## Decisions
 
-These touch workflows or the CI stage list, which that workstream owns.
+Made against the goal of the smallest, fastest-to-verify system that keeps the product intact.
 
-1. **Add `@libs/tools-harness-ts#ci:technology-footprint` to `PR_TASKS`** in
-   `libs/tools-harness-ts/scripts/ci-stage.ts`. It is cached and runs in under a second, and
-   a new language or service should be refused before merge, not at night.
-2. **Install less in Verify PR.** `bun install --frozen-lockfile --filter '!<package>'` works
-   with the frozen lockfile. Remaining packages with heavy installs that a pull request rarely
-   needs: `jscpd` (94 MB, nightly report only), `ffmpeg-static` (76 MB, evidence videos),
-   `@cloudflare/workerd-linux-64` (134 MB, only for tasks that run the Worker). Setup is the
-   largest fixed cost and scales with this payload.
-3. **Drop `ONNXRUNTIME_NODE_INSTALL` from `.github/actions/setup`**; the package that needed
-   it is gone.
-4. **Shallow checkout.** `fetch-depth: 0` with `filter: blob:none` costs 7–12 s. The PR gate
-   needs the merge base only; fetching the base and head commits by SHA at depth 1 plus
-   `git merge-base` through the API likely avoids most of that.
-5. **Release and Health ceilings.** `ci-duration.ts` and `docs/CI_REQUIREMENTS.md` still hold
-   Release at 600 s and Health at 2,400 s; the target in force is Release 300 s.
-6. **77 of the last 100 Nightly runs failed** (13 green). It cannot gate a merge, but the
-   cache-hygiene failure is fixed here; the remaining causes are not application structure.
-
-## Needs a decision
-
-Nothing below was changed; each is a product or infrastructure tradeoff.
-
-| Candidate | Cost it carries | Why it may be worth removing | Why it may stay |
-| --- | --- | --- | --- |
-| Swift iOS client and `clock-shared-swift` | A second toolchain (Swift, Xcode, macOS runners); CI does not check it (`CI_REQUIREMENTS.md#runner-operating-systems`) | Unverified code is not delivered code | It is the only native shell |
-| JVM model checkers (Alloy, Apalache via Quint) | Java, two downloaded solvers, 39 TLA files, nightly shards only | Quint can replay traces without a solver | Symbolic checking finds what replay cannot |
-| `@libs/infra-shared-ts` OpenTofu plus Rego policy | A language (HCL) and three tools (`opentofu`, `conftest`, `tflint`) | The environment is one Worker and one database | Infrastructure as code is a hard rule |
-| `node-sql-parser` (89 MB) | Largest runtime dependency of the sync engine | Write sets could come from a small SQL tokenizer | It derives write sets and topics from SQL, as the rule requires |
-| `jscpd` and `knip` | 94 MB of native binaries (`jscpd`) for two nightly reports no gate reads | Delete both | Findings feed the redundancy review |
+| Question | Decision | Why |
+| --- | --- | --- |
+| Swift client and `clock-shared-swift` | Keep | 190 lines in nine files. Hosted CI never installs Swift (`MISE_DISABLE_TOOLS`) or runs it, so it adds nothing to any budget; deleting it would remove the iOS shell and 54 files of native machinery for no CI gain |
+| JVM model checkers (Alloy, Apalache) | Keep | Only the Nightly shards that select a model task install Java (`verify-full.yml`); Verify PR and Release never do. They check correctness nothing else checks |
+| OpenTofu, Rego, tflint | Keep | Infrastructure as code is a hard rule; they run in the Infra workflow and a few repository gates |
+| `node-sql-parser` (89 MB) | Keep | It derives write sets and wake topics from SQL, as the sync rule requires; replacing it is a rewrite of that rule, not a simplification. Its weight is capped by the footprint gate |
+| `jscpd` | Remove (done) | See above |
+| `knip` | Keep | Cheap, JavaScript only |
+| `ffmpeg-static` (76 MB) | Keep, listed | Encodes the evidence video of the app-opening measurement; its only user is `apps/product-ts` |
+| `game-ui` and `space-ui` as hubs | Accept | Every game client uses the frame; the space templates have one dependent that already reruns 48 packages |
+| Footprint gate in Verify PR | Done | `ci:technology-footprint` is in `PR_TASKS` (cached, under a second) |
+| `ONNXRUNTIME_NODE_INSTALL` in setup | Removed | Its package is gone |
+| Shallow checkout (`fetch-depth: 0`, 7–12 s) | Not changed | The affected-task selection and the changed-file checks use `PR_BASE...PR_HEAD`, which needs the merge base; a shallow fetch can pick a wrong base when a branch is not current with `main`. Measure on a hosted run before trading correctness for seconds |
+| Skipping heavy installs in Verify PR | Not applicable | After the removals no package over 20 MB is a root-only or leaf-only dependency that `bun install --filter` could skip |
+| Release and Health ceilings | Left to the CI workstream | `ci-duration.ts` and `CI_REQUIREMENTS.md` still allow Release 600 s and Health 2,400 s |
 
 ## Not changed, with reasons
 
@@ -150,3 +139,12 @@ Nothing below was changed; each is a product or infrastructure tradeoff.
 - Test architecture: in-process, virtual time, Quint models and the `games-harness` shards
   (`verify-task-costs.json`: 18,079 task-seconds in 1,416 tasks cold, of which a pull request
   runs only the affected misses). Sharding is already balanced by measured cost.
+
+## Verification
+
+The Storybook, visual, browser and full-gate suites run hosted only. The branch's pull request
+runs Verify PR; the Storybook and gate groups of Verify Nightly are dispatched on the same
+revision (`gh workflow run verify-nightly.yml --ref <branch> -f group=<group>`). Wall-clock
+comparison needs hosted runs of the same edit before and after, so it is read from those runs
+rather than estimated: compare a Verify PR run that edits one game-board file with the 96 s
+median recorded above for edits to the design system.
