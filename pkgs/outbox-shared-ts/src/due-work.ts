@@ -6,7 +6,12 @@ import { reconciledEvents } from './ensure-deliveries';
 export async function hasDueOutboxWork(
   args: Pick<
     DrainOutboxDeps,
-    'db' | 'clock' | 'registry' | 'eventIds' | 'causationIds'
+    | 'db'
+    | 'clock'
+    | 'registry'
+    | 'eventIds'
+    | 'causationIds'
+    | 'reconcileSinceMs'
   >
 ): Promise<boolean> {
   const consumers = args.registry.all();

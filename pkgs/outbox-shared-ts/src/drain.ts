@@ -42,6 +42,7 @@ export type DrainOutboxDeps = {
   readonly limit?: number;
   readonly eventIds?: readonly string[];
   readonly causationIds?: readonly string[];
+  readonly reconcileSinceMs?: number;
   readonly observeDelivery?: ObserveDelivery;
   readonly observePhase?: ObserveOutboxPhase;
   readonly measureDelivery?: (info: {
