@@ -38,7 +38,6 @@ import {
   oauthCallbackOrigin,
 } from '@libs/infra-shared-ts/env-file';
 import { envFile } from '@libs/infra-shared-ts/envs';
-import { appScreenPaths } from '@libs/runtime-harness-ts/app-screen-paths';
 import {
   atTabShell,
   confirmSignedIn,
@@ -205,12 +204,16 @@ function liveJourneyHost(
     showsPuzzleAnswers: false,
     open: (access) => openLiveDevice(target, devices, access),
     openAndChooseSettings: () => measureAppOpening(target, devices),
-    reopenEachScreen: async () =>
-      measureScreenOpenings(
+    reopenEachScreen: async () => {
+      const { appScreenPaths } = await import(
+        '@libs/runtime-harness-ts/app-screen-paths'
+      );
+      return measureScreenOpenings(
         await ensureHost(target, devices),
         target.webOrigin,
         appScreenPaths()
-      ),
+      );
+    },
     peerDevice: peer,
     openPeer: peer.open,
     act: async (name, gestures) => {
