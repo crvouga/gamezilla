@@ -9,10 +9,11 @@ import {
   createConnectionCause,
   useConnectionNoticeLabel,
 } from './connection-copy';
+import { createSettledConnectionCause } from './connection-settle';
 
 /** A reserved header slot keeps content still as connectivity changes. */
 export function ConnectionNotice(): JSX.Element {
-  const cause = createConnectionCause();
+  const cause = createSettledConnectionCause(createConnectionCause());
   return <ConnectionStatusIndicator cause={cause()} />;
 }
 
