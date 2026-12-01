@@ -221,8 +221,8 @@ test('where Event Timing and long tasks exist, the page times nothing itself', (
   expect(counted).toEqual(['idle-quiet:good']);
 });
 
-// regression: observability-sdk-in-startup-chunk
 describe('an app that became usable before telemetry started', () => {
+  // regression: launch-measured-from-late-telemetry-start
   test('is measured to the moment it became usable, not to the moment telemetry arrived', () => {
     const clock = virtualClock();
     rememberAppUsable(clock.now);
