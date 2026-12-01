@@ -48,6 +48,9 @@
   "devDependencies": {
     "@libs/observatory-server-ts": "workspace:*",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
+    "@pkgs/secure-storage-root-client-ts": "workspace:*",
+    "@pkgs/secure-storage-root-shared-ts": "workspace:*",
+    "@solidjs/testing-library": "catalog:",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
     "storybook": "catalog:",

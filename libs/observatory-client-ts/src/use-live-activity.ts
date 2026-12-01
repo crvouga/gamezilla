@@ -1,3 +1,4 @@
+import { useAccountIdRead } from '@libs/auth-client-ts/use-current-account-id';
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type {
   LiveActivity,
@@ -32,15 +33,16 @@ function useGameName(): (control: string | null) => string | null {
   };
 }
 
-export function useLiveActivity(): Accessor<LiveHeartbeat> {
+export function useLiveActivity(): Accessor<LiveHeartbeat | null> {
   const location = useLocation();
+  const account = useAccountIdRead();
   const myId = useMyId();
   const gameName = useGameName();
-  const searching = createQuery(
+  const { rows: searchingRows, isLoading: searchingLoading } = createQuery(
     () => sql<ControlRow>`SELECT time_control FROM chess_opponent_searches
       WHERE owner_id = ${myId()} AND standing = ${'waiting'} AND deleted_at IS NULL LIMIT 1`
   );
-  const playing = createQuery(
+  const { rows: playingRows, isLoading: playingLoading } = createQuery(
     () => sql<ControlRow>`SELECT g.time_control FROM chess_multiplayer_games AS g
       JOIN chess_multiplayer_players AS p ON p.game_id = g.id
       WHERE p.owner_id = ${myId()} AND p.deleted_at IS NULL AND g.deleted_at IS NULL
@@ -48,8 +50,10 @@ export function useLiveActivity(): Accessor<LiveHeartbeat> {
   );
   return createMemo(
     () => {
-      const looking = searching.rows()[0];
-      const game = playing.rows()[0];
+      if (!account.isHydrated() || searchingLoading() || playingLoading())
+        return null;
+      const looking = searchingRows()[0];
+      const game = playingRows()[0];
       const activity: LiveActivity =
         game !== undefined
           ? 'playing'
@@ -65,7 +69,12 @@ export function useLiveActivity(): Accessor<LiveHeartbeat> {
     },
     {
       equals: (a, b) =>
-        a.place === b.place && a.activity === b.activity && a.game === b.game,
+        a === b ||
+        (a !== null &&
+          b !== null &&
+          a.place === b.place &&
+          a.activity === b.activity &&
+          a.game === b.game),
     }
   );
 }

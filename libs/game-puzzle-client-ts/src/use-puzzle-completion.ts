@@ -12,11 +12,12 @@ export function usePuzzleCompletion(args: {
   puzzleId: Accessor<string>;
   interactions: Accessor<readonly PuzzleInteractionRow[]>;
   allInteractions: Accessor<readonly PuzzleInteractionRow[]>;
+  loading: Accessor<boolean>;
   status: Accessor<PuzzlePlayStatus | 'loading'>;
 }): Accessor<PuzzleCompletion | null> {
   const myId = useMyId();
   const ratingEvents = usePuzzleRatingEvents();
-  const { profileRating } = usePuzzleProfileRatings(myId);
+  const { profileRating, isLoading } = usePuzzleProfileRatings(myId);
   return createMemo(() => {
     const status = args.status();
     if (
@@ -25,11 +26,12 @@ export function usePuzzleCompletion(args: {
     ) {
       return null;
     }
+    if (args.loading() || ratingEvents.isLoading() || isLoading()) return null;
     return derivePuzzleCompletion({
       interactions: args.interactions(),
       puzzleId: args.puzzleId(),
       allInteractions: args.allInteractions(),
-      ratingEvents: ratingEvents(),
+      ratingEvents: ratingEvents.events(),
       profileRating: profileRating(),
     });
   });

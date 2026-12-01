@@ -99,13 +99,13 @@ export function FriendLiveSpaceJoinView(props: {
 export function FriendLiveSpaceStatus(props: {
   readonly hostAccountId: string;
 }): JSX.Element {
-  const live = useFriendLiveSpace(() => props.hostAccountId);
+  const friend = useFriendLiveSpace(() => props.hostAccountId);
   return (
-    <Show when={live()?.spaceId} keyed>
+    <Show when={friend.live()?.spaceId} keyed>
       {(spaceId) => (
         <FriendLiveSpaceStatusFor
           spaceId={spaceId}
-          hosting={live()?.hosting ?? false}
+          hosting={friend.live()?.hosting ?? false}
         />
       )}
     </Show>
@@ -116,12 +116,14 @@ function FriendLiveSpaceStatusFor(props: {
   readonly spaceId: string;
   readonly hosting: boolean;
 }): JSX.Element {
-  const titles = useLiveSpaceTitles();
+  const live = useLiveSpaceTitles();
   return (
-    <FriendLiveSpaceStatusView
-      hosting={props.hosting}
-      title={titles().get(props.spaceId) ?? null}
-    />
+    <Show when={!live.isLoading()}>
+      <FriendLiveSpaceStatusView
+        hosting={props.hosting}
+        title={live.titles().get(props.spaceId) ?? null}
+      />
+    </Show>
   );
 }
 
@@ -148,15 +150,17 @@ export function FriendLiveSpaceJoin(props: {
   readonly hostAccountId: string;
   readonly fallback?: JSX.Element;
 }): JSX.Element {
-  const live = useFriendLiveSpace(() => props.hostAccountId);
+  const friend = useFriendLiveSpace(() => props.hostAccountId);
   return (
-    <Show when={live()?.spaceId} keyed fallback={props.fallback}>
-      {(spaceId) => (
-        <FriendLiveSpaceJoinFor
-          spaceId={spaceId}
-          hostAccountId={props.hostAccountId}
-        />
-      )}
+    <Show when={!friend.isLoading()}>
+      <Show when={friend.live()?.spaceId} keyed fallback={props.fallback}>
+        {(spaceId) => (
+          <FriendLiveSpaceJoinFor
+            spaceId={spaceId}
+            hostAccountId={props.hostAccountId}
+          />
+        )}
+      </Show>
     </Show>
   );
 }

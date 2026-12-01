@@ -1,0 +1,4 @@
+{
+  "summary": "A hook that read local rows without their loading flag handed its screen an empty list or default value until the local database answered, so screens drew an empty or wrong state for a frame on every reload. Lint now refuses any createQuery whose loading flag is not read, so a reader has to report loading before it reports data.",
+  "regressionTest": "libs/tools-harness-ts/scripts/unsettled-queries.test.ts"
+}

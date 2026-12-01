@@ -95,7 +95,7 @@ export function SpaceJoinPrompt(props: SpaceJoinPromptProps): JSX.Element {
         status={snapshot().status as SpaceJoinStatus}
         connection={connection()}
         needsConnection={joinOffline() || connection() === 'offline'}
-        space={space()}
+        space={space().loading ? null : space()}
         canLeave={canLeave()}
         joinPending={join.pending()}
         joinDisabled={props.spaceId.length === 0}

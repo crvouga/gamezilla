@@ -60,7 +60,7 @@ function friendshipStatusSql(
 
 export function useFriendshipStatus(
   targetUserId: Accessor<string>
-): Accessor<FriendshipStatus> {
+): Accessor<FriendshipStatus | null> {
   const { paintReady } = useSyncEngine();
   const myId = useMyId();
   const enabled = createMemo(() => {
@@ -72,12 +72,13 @@ export function useFriendshipStatus(
       myId() !== target
     );
   });
-  const query = createQuery(() =>
+  const { rows, isLoading } = createQuery(() =>
     enabled() ? friendshipStatusSql(myId(), targetUserId()) : noneStatusSql()
   );
-  const row = createMemo(() => query.rows()[0] ?? null);
   return createMemo(() => {
-    if (!paintReady() || !enabled()) return 'none';
-    return row()?.status ?? 'none';
+    if (!paintReady()) return null;
+    if (!enabled()) return 'none';
+    if (isLoading()) return null;
+    return rows()[0]?.status ?? 'none';
   });
 }
