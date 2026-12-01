@@ -1,0 +1,4 @@
+{
+  "summary": "Whenever the stage of a space screen changed (loading becoming the screen, a game board arriving), the space's own rows were torn down and rebuilt, so the whole screen blinked.",
+  "regressionTest": "libs/spaces-client-ts/tests/space-screen-frame.test.tsx"
+}

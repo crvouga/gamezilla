@@ -7,13 +7,15 @@ import {
 import { SpaceScreenFrame } from '@libs/spaces-client-ts/space-screen-frame';
 import { ClaimSpaceShell } from '@libs/spaces-client-ts/space-shell-claim';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { cleanup } from '@solidjs/testing-library';
+import { cleanup, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
+import { createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
 
@@ -118,4 +120,63 @@ test('a screen not on a template sits under the space’s top bar, with no row o
   expect(stage?.contains(byTestId(container, 'board'))).toBe(true);
   expect(container.querySelector('h1, h2, [role="heading"]')).toBeNull();
   expect(byTestId(container, Handles.spaceTitle)?.textContent).toBe('Chess');
+});
+
+// regression: space-screen-code-loading-covers-space
+test('while a screen in the space is still arriving, only the stage loads and the space’s rows stay', async () => {
+  let arrive = (): void => {};
+  const Board = deferredComponent(
+    () =>
+      new Promise<{ readonly Board: () => JSX.Element }>((resolve) => {
+        arrive = () =>
+          resolve({
+            Board: () => <StackVertical testId="board">{null}</StackVertical>,
+          });
+      }),
+    'Board'
+  );
+  const { container } = renderFrame('ready', () => <Board />);
+  const stage = container.querySelector('[data-space-row="stage"]');
+  const close = byTestId(container, Handles.spaceClose);
+  expect(close).not.toBeNull();
+  expect(stage?.contains(byTestId(container, Handles.spaceLoading))).toBe(true);
+  arrive();
+  await waitFor(() => expect(byTestId(container, 'board')).not.toBeNull());
+  expect(byTestId(container, Handles.spaceLoading)).toBeNull();
+  expect(
+    container
+      .querySelector('[data-space-row="stage"]')
+      ?.contains(byTestId(container, 'board'))
+  ).toBe(true);
+  expect(byTestId(container, Handles.spaceClose)).toBe(close);
+});
+
+// regression: space-rows-remount-when-stage-changes
+test('the space’s rows are the same rows when the stage goes from loading to ready', () => {
+  const time = createHarnessClock();
+  const [status, setStatus] = createSignal<SpaceDetailStatus>('loading');
+  const { container } = renderWithI18n(() => (
+    <ClockProvider clock={time.clock} timers={time.timers}>
+      <ThemeProvider fixedLayout={{ width: 390, height: 800 }}>
+        <SpaceScreenChromeValueProvider
+          value={{
+            ...chrome('ready'),
+            get status() {
+              return status();
+            },
+          }}
+        >
+          <SpaceScreenFrame>
+            <StackVertical testId="games">{null}</StackVertical>
+          </SpaceScreenFrame>
+        </SpaceScreenChromeValueProvider>
+      </ThemeProvider>
+    </ClockProvider>
+  ));
+  const close = byTestId(container, Handles.spaceClose);
+  expect(close).not.toBeNull();
+  setStatus('ready');
+  flush();
+  expect(byTestId(container, 'games')).not.toBeNull();
+  expect(byTestId(container, Handles.spaceClose)).toBe(close);
 });

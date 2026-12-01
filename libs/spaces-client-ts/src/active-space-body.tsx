@@ -1,6 +1,6 @@
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal } from 'solid-js';
+import { createEffect, createSignal, Show } from 'solid-js';
 
 import { GamesMainMenu } from './games-main-menu';
 import { SpaceScreenChromeProvider } from './space-screen-chrome';
@@ -14,19 +14,28 @@ import { useSpaceHostConnection } from './use-space-host-connection';
 
 export type ActiveSpaceBodyProps = {
   spaceId: string;
+  live: boolean;
   onRequestEnd: () => void;
   onRequestLeave: () => void;
   onPressHome: () => void;
 };
 
-/**
- * Body of an active space session: the space's chrome and frame around the
- * games main menu. Session UI is provided via {@link SpaceSessionUiProvider};
- * room state uses registry hooks under {@link SpaceRoomProvider}.
- */
-export function ActiveSpaceBody(props: ActiveSpaceBodyProps): JSX.Element {
+function ActiveSpaceEffects(props: { spaceId: string }): JSX.Element {
   useAnnounceJoinedOnSync(() => props.spaceId);
   useNoteSpaceActivity();
+  return null;
+}
+
+/**
+ * Body of a space session: the space's chrome and frame around the games
+ * main menu. Session UI is provided via {@link SpaceSessionUiProvider}; room
+ * state uses registry hooks under {@link SpaceRoomProvider}.
+ *
+ * The same body shows the space while it is still being found out (`live`
+ * false: the frame's loading stage) and once the viewer's session is open
+ * (`live` true), so the rows around the stage never unmount between the two.
+ */
+export function ActiveSpaceBody(props: ActiveSpaceBodyProps): JSX.Element {
   const connection = useSpaceHostConnection();
   const engine = useSyncEngine();
   const [keptMenu, setKeptMenu] = createSignal(false);
@@ -53,12 +62,15 @@ export function ActiveSpaceBody(props: ActiveSpaceBodyProps): JSX.Element {
 
   const gamesLoading = (): boolean =>
     connection() === 'loading' && engine.status().online && !keptMenu();
-  const status = () => (gamesLoading() ? 'loading' : 'ready');
+  const status = () => (!props.live || gamesLoading() ? 'loading' : 'ready');
   const hostOffline = (): boolean =>
-    connection() === 'host-offline' && engine.status().online;
+    props.live && connection() === 'host-offline' && engine.status().online;
 
   return (
     <SpaceSessionUiProvider value={sessionUi}>
+      <Show when={props.live}>
+        <ActiveSpaceEffects spaceId={props.spaceId} />
+      </Show>
       <SpaceQuietHost>
         <SpaceScreenChromeProvider
           status={status()}

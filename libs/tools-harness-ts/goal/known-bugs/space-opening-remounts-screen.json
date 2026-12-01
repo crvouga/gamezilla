@@ -1,0 +1,4 @@
+{
+  "summary": "Opening a space showed one loading screen and then swapped to a different, freshly built space screen, so the screen blinked when the space finished loading.",
+  "regressionTest": "libs/spaces-client-ts/tests/space-detail-phases.test.tsx"
+}

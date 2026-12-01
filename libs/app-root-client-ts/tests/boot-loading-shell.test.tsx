@@ -144,3 +144,30 @@ test('work deferred out of the opening starts only once the app has replaced it'
     dispose();
   }
 });
+
+// regression: loading-shell-text-flash
+test('a wait after the opening shows the activity indicator, never bare text', () => {
+  const time = createHarnessClock();
+  const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
+  const view = render(() => (
+    <ClockProvider clock={time.clock} timers={time.timers}>
+      <I18nProvider i18n={i18n}>
+        <ThemeProvider>
+          <SpinnerProvider>
+            <BootLoadingShell />
+          </SpinnerProvider>
+        </ThemeProvider>
+      </I18nProvider>
+    </ClockProvider>
+  ));
+  try {
+    expect(
+      view.container.querySelectorAll('[data-activity-indicator]')
+    ).toHaveLength(1);
+    expect(
+      view.container.querySelector('[data-component="LoadingState"]')
+    ).not.toBeNull();
+  } finally {
+    view.unmount();
+  }
+});
