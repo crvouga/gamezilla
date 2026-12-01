@@ -1,7 +1,14 @@
 import type { StripeWebhookEvent } from '@crvouga/mockingbird-service-stripe';
 import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
+import type {
+  NotificationGate,
+  NotificationRoute,
+} from '@pkgs/harness-root-shared-ts/notification-policy';
 import Stripe from 'stripe';
+import { HARNESS_NOTIFICATION_CHANNELS } from './notification-channels';
+
+const MISCONFIGURED_SECRET = 'whsec_misconfigured';
 
 const DELIVERY_BACKOFF_MS = [
   1000, 5000, 30_000, 120_000, 600_000, 3_600_000,
@@ -24,8 +31,22 @@ type Delivery = {
 export type StripeWebhookRelay = {
   publish(event: StripeWebhookEvent): void;
   resend(eventId: string): void;
+  settled(): Promise<void>;
   dispose(): void;
 };
+
+function routed(
+  endpoint: StripeWebhookEndpoint,
+  route: NotificationRoute
+): StripeWebhookEndpoint {
+  if (route === 'wrong-endpoint') {
+    return { ...endpoint, url: `${endpoint.url}-misconfigured` };
+  }
+  if (route === 'wrong-secret') {
+    return { ...endpoint, secret: MISCONFIGURED_SECRET };
+  }
+  return endpoint;
+}
 
 function subscribed(
   endpoint: StripeWebhookEndpoint,
@@ -37,38 +58,46 @@ function subscribed(
   );
 }
 
+async function deliverOnce(
+  delivery: Delivery,
+  deps: { readonly send: ServerHttp; readonly clock: Clock }
+): Promise<boolean> {
+  const header = await Stripe.webhooks.generateTestHeaderStringAsync({
+    payload: delivery.event.body,
+    secret: delivery.endpoint.secret,
+    timestamp: Math.floor(deps.clock.now() / 1000),
+  });
+  try {
+    const response = await deps.send(delivery.endpoint.url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'stripe-signature': header,
+      },
+      body: delivery.event.body,
+    });
+    await response.body?.cancel();
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function createStripeWebhookRelay(deps: {
   readonly endpoints: () => readonly StripeWebhookEndpoint[];
   readonly send: ServerHttp;
   readonly clock: Clock;
   readonly timers: Timers;
+  readonly notifications: NotificationGate;
 }): StripeWebhookRelay {
   const sent = new Map<string, StripeWebhookEvent>();
   const queue: Delivery[] = [];
   let wake: unknown = null;
   let draining = false;
+  let delivering: Promise<void> = Promise.resolve();
 
-  const attempt = async (delivery: Delivery): Promise<boolean> => {
-    const header = await Stripe.webhooks.generateTestHeaderStringAsync({
-      payload: delivery.event.body,
-      secret: delivery.endpoint.secret,
-      timestamp: Math.floor(deps.clock.now() / 1000),
-    });
-    try {
-      const response = await deps.send(delivery.endpoint.url, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'stripe-signature': header,
-        },
-        body: delivery.event.body,
-      });
-      await response.body?.cancel();
-      return response.ok;
-    } catch {
-      return false;
-    }
-  };
+  const attempt = (delivery: Delivery) =>
+    deliverOnce(delivery, { send: deps.send, clock: deps.clock });
 
   const schedule = (): void => {
     if (wake !== null) deps.timers.clearTimeout(wake);
@@ -78,7 +107,7 @@ export function createStripeWebhookRelay(deps: {
     wake = deps.timers.setTimeout(
       () => {
         wake = null;
-        void drain();
+        if (!draining) delivering = drain();
       },
       Math.max(0, next.dueAtMs - deps.clock.now())
     );
@@ -110,25 +139,38 @@ export function createStripeWebhookRelay(deps: {
     }
   };
 
-  const enqueue = (event: StripeWebhookEvent): void => {
+  const enqueue = (event: StripeWebhookEvent, route: NotificationRoute) => {
     for (const endpoint of deps.endpoints()) {
       if (!subscribed(endpoint, event)) continue;
-      queue.push({ event, endpoint, attempts: 0, dueAtMs: deps.clock.now() });
+      queue.push({
+        event,
+        endpoint: routed(endpoint, route),
+        attempts: 0,
+        dueAtMs: deps.clock.now(),
+      });
     }
     if (!draining) schedule();
+  };
+
+  const notify = (event: StripeWebhookEvent): void => {
+    void deps.notifications.notify(
+      HARNESS_NOTIFICATION_CHANNELS.billingWebhook,
+      (route) => enqueue(event, route)
+    );
   };
 
   return {
     publish(event) {
       sent.set(event.id, event);
-      enqueue(event);
+      notify(event);
     },
+    settled: () => delivering,
     resend(eventId) {
       const event = sent.get(eventId);
       if (event === undefined) {
         throw new Error(`billing: no webhook event ${eventId} was sent`);
       }
-      enqueue(event);
+      notify(event);
     },
     dispose() {
       if (wake !== null) deps.timers.clearTimeout(wake);

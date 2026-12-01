@@ -126,6 +126,12 @@ export const SERVICE_TARGETS = [
     limit: 0,
     unit: 'outcome',
   },
+  {
+    id: 'membership-reflected',
+    stage: 'membership-reconciled',
+    limit: 900_000,
+    unit: 'ms',
+  },
 ] as const satisfies readonly Target<string>[];
 
 export type ServiceStage = (typeof SERVICE_TARGETS)[number]['stage'];

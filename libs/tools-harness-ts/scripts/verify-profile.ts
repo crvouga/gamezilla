@@ -85,6 +85,7 @@ export const NIGHTLY_SUITES = {
       '@pkgs/db-indexes-root-shared-ts#mutants',
       '@pkgs/sync-engine-harness-ts#mutation-evidence',
       '@pkgs/sync-engine-harness-ts#formal-nightly',
+      '@pkgs/room-formal-harness-ts#formal-nightly',
       '@libs/billing-harness-ts#formal-nightly',
     ],
     deadlineSeconds: SHARD_DEADLINE_SECONDS,
@@ -95,6 +96,7 @@ export const NIGHTLY_SUITES = {
     summary: 'Hot-path benchmarks and the production Lighthouse audit',
     tasks: [
       '@pkgs/room-root-harness-ts#bench',
+      '@pkgs/room-formal-harness-ts#bench',
       '@pkgs/sync-engine-harness-ts#bench',
       '@libs/pong-harness-ts#bench',
       '@pkgs/sql-root-shared-ts#perf',

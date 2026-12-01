@@ -1,0 +1,371 @@
+{
+  "toolchain": "4.36.0",
+  "model": "Abstract server kernel over an arbitrary game (Game S C E): authorize, handle, reduce, audience and availability are uninterpreted functions; identities, ids and sequence numbers are naturals; storage is an atomic commit of log plus outcome table; projection uses an abstract withheld event. Id classes are residues modulo 3 (client 0, minted 1, trusted 2). Security-relevant ghost field Entry.fromConn records provenance.",
+  "theorems": [
+    {
+      "id": "ROOM-LEAN-01",
+      "name": "roomproofs.inv_init",
+      "file": "roomproofs/invariants.lean",
+      "class": "universal-room",
+      "claim": "The empty server satisfies the room invariant bundle (contiguous log, state = fold of log, durable outcomes backed by the log, unreserved connections, client-originated entries unreserved, system ids fresh)."
+    },
+    {
+      "id": "ROOM-LEAN-02",
+      "name": "roomproofs.run_preserves",
+      "file": "roomproofs/invariants.lean",
+      "class": "universal-room",
+      "claim": "Composition: every finite sequence of kernel actions (client command, injected command, availability change, connection register/unregister, restart) preserves the room invariant bundle, for every game."
+    },
+    {
+      "id": "ROOM-LEAN-03",
+      "name": "roomproofs.reachable_inv",
+      "file": "roomproofs/invariants.lean",
+      "class": "universal-room",
+      "claim": "Every server reachable from the empty server by any action sequence satisfies the invariant bundle."
+    },
+    {
+      "id": "ROOM-LEAN-04",
+      "name": "roomproofs.reachable_log_contiguous",
+      "file": "roomproofs/invariants.lean",
+      "class": "universal-room",
+      "claim": "Log sequence numbers are contiguous from 1 in every reachable state (no gap, no duplicate, no reordering)."
+    },
+    {
+      "id": "ROOM-LEAN-05",
+      "name": "roomproofs.reachable_seq_is_position",
+      "file": "roomproofs/invariants.lean",
+      "class": "universal-room",
+      "claim": "In every reachable state the entry at position i has seq i+1, so the tip equals the log length."
+    },
+    {
+      "id": "ROOM-LEAN-06",
+      "name": "roomproofs.reachable_state_is_fold_of_log",
+      "file": "roomproofs/invariants.lean",
+      "class": "universal-room",
+      "claim": "The committed state is the fold of the game's reduce over the committed events from the initial state, in every reachable state."
+    },
+    {
+      "id": "ROOM-LEAN-07",
+      "name": "roomproofs.committed_state_is_function_of_log",
+      "file": "roomproofs/recovery.lean",
+      "class": "universal-room",
+      "claim": "Two invariant-satisfying servers with the same committed log have the same committed state: client optimistic state, submitted timestamps, connection identity and connection order cannot enter authoritative state."
+    },
+    {
+      "id": "ROOM-LEAN-08",
+      "name": "roomproofs.client_command_idempotent",
+      "file": "roomproofs/dedup.lean",
+      "class": "universal-room",
+      "claim": "Applying the same client frame twice yields the same server as applying it once (idempotent logical effect), for every outcome including refusals."
+    },
+    {
+      "id": "ROOM-LEAN-09",
+      "name": "roomproofs.replay_returns_first_outcome",
+      "file": "roomproofs/dedup.lean",
+      "class": "universal-room",
+      "claim": "A repeated client command id on an admitted writable connection returns the first recorded outcome and leaves the server unchanged."
+    },
+    {
+      "id": "ROOM-LEAN-10",
+      "name": "roomproofs.retry_replays_committed_outcome",
+      "file": "roomproofs/dedup.lean",
+      "class": "universal-room",
+      "claim": "After a command commits, a retry of the same frame is answered with exactly the committed entries and appends nothing."
+    },
+    {
+      "id": "ROOM-LEAN-11",
+      "name": "roomproofs.run_dedup_stable",
+      "file": "roomproofs/dedup.lean",
+      "class": "universal-room",
+      "claim": "A recorded outcome for a command id is never overwritten or removed by any action sequence (modelled storage; identity erasure is outside the model)."
+    },
+    {
+      "id": "ROOM-LEAN-12",
+      "name": "roomproofs.refusal_quiet",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "A client command that does not commit leaves log, committed state and connections unchanged and does not add or alter any committed outcome."
+    },
+    {
+      "id": "ROOM-LEAN-13",
+      "name": "roomproofs.log_grows_only_for_writers",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "If a client frame extends the log, its connection exists, can write, is not a presence connection, and a dependent connection had an authority connection present."
+    },
+    {
+      "id": "ROOM-LEAN-14",
+      "name": "roomproofs.non_writer_cannot_extend",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "A connection that cannot write (presence, or dependent without authority) cannot change the server through a command frame."
+    },
+    {
+      "id": "ROOM-LEAN-15",
+      "name": "roomproofs.unknown_connection_cannot_extend",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "A frame on an unregistered connection cannot change the server."
+    },
+    {
+      "id": "ROOM-LEAN-16",
+      "name": "roomproofs.frame_identity_must_match_connection",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "A frame whose claimed identity differs from the connection's registered actor changes nothing; identity is bound to the connection, never taken from the frame."
+    },
+    {
+      "id": "ROOM-LEAN-50",
+      "name": "roomproofs.decided_command_replayed_while_authority_away",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "A dependent connection that resends a command id with a stored outcome receives that outcome, unchanged state, whether or not an authority connection is present: a decided command is never answered refused. Presence-only connections are still refused."
+    },
+    {
+      "id": "ROOM-LEAN-17",
+      "name": "roomproofs.presence_connection_never_writes",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "A presence-view connection can never write."
+    },
+    {
+      "id": "ROOM-LEAN-18",
+      "name": "roomproofs.dependent_connection_needs_authority",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "A dependent or dependent-read connection can write only while some authority connection is registered."
+    },
+    {
+      "id": "ROOM-LEAN-19",
+      "name": "roomproofs.commit_actor_trusted",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "Every entry committed by a client frame carries the registered connection's actor and the server stamp; no actor is taken from the frame."
+    },
+    {
+      "id": "ROOM-LEAN-20",
+      "name": "roomproofs.commit_actor_is_registered_unreserved",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "Every client-committed entry has a non-reserved actor, so a client can never author as the scheduler, presence or service identity."
+    },
+    {
+      "id": "ROOM-LEAN-21",
+      "name": "roomproofs.client_entries_never_reserved",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "In every invariant-satisfying log, entries tagged as coming from a connection never carry a reserved system identity (ghost provenance tag)."
+    },
+    {
+      "id": "ROOM-LEAN-22",
+      "name": "roomproofs.reserved_actor_never_registered",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "Registering a connection whose actor is a reserved system identity is refused."
+    },
+    {
+      "id": "ROOM-LEAN-23",
+      "name": "roomproofs.registered_connections_are_unreserved",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "Every registered connection has a non-reserved actor."
+    },
+    {
+      "id": "ROOM-LEAN-24",
+      "name": "roomproofs.frame_timestamp_ignored",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "The result of a client command is identical for every submitted timestamp."
+    },
+    {
+      "id": "ROOM-LEAN-25",
+      "name": "roomproofs.committed_timestamp_is_server_clock",
+      "file": "roomproofs/authority.lean",
+      "class": "universal-room",
+      "claim": "Every committed entry's timestamp is the server clock reading, not a client value."
+    },
+    {
+      "id": "ROOM-LEAN-26",
+      "name": "roomproofs.system_commit_fresh",
+      "file": "roomproofs/dedup.lean",
+      "class": "universal-room",
+      "claim": "With client, minted and trusted id classes disjoint, the next availability command id has no recorded outcome in any invariant-satisfying state, so the storage no-op path is unreachable for it."
+    },
+    {
+      "id": "ROOM-LEAN-27",
+      "name": "roomproofs.mint_always_commits",
+      "file": "roomproofs/dedup.lean",
+      "class": "universal-room",
+      "claim": "When the game returns availability events, the availability commit always extends the log by exactly those events and records its outcome; it never silently no-ops."
+    },
+    {
+      "id": "ROOM-LEAN-28",
+      "name": "roomproofs.acknowledged_commit_survives_restart",
+      "file": "roomproofs/recovery.lean",
+      "class": "universal-room",
+      "claim": "After a client command is acknowledged as committed, a restart (memory loss, rebuild from storage) still holds its outcome and entries."
+    },
+    {
+      "id": "ROOM-LEAN-29",
+      "name": "roomproofs.retry_after_restart_replays_first_outcome",
+      "file": "roomproofs/recovery.lean",
+      "class": "universal-room",
+      "claim": "A client retry after a restart is answered with the first committed outcome and does not change the server."
+    },
+    {
+      "id": "ROOM-LEAN-30",
+      "name": "roomproofs.restart_state_unchanged",
+      "file": "roomproofs/recovery.lean",
+      "class": "universal-room",
+      "claim": "Restart (hydrate from storage) reproduces the committed state exactly."
+    },
+    {
+      "id": "ROOM-LEAN-31",
+      "name": "roomproofs.restart_idempotent",
+      "file": "roomproofs/recovery.lean",
+      "class": "universal-room",
+      "claim": "Restarting twice equals restarting once."
+    },
+    {
+      "id": "ROOM-LEAN-32",
+      "name": "roomproofs.run_log_prefix",
+      "file": "roomproofs/recovery.lean",
+      "class": "universal-room",
+      "claim": "The committed log is only ever extended: every earlier log is a prefix of every later log."
+    },
+    {
+      "id": "ROOM-LEAN-33",
+      "name": "roomproofs.unreadable_projects_to_withheld",
+      "file": "roomproofs/projection.lean",
+      "class": "universal-room",
+      "claim": "If the viewer is not in an event's audience, the projected entry is the withheld entry whatever the event was."
+    },
+    {
+      "id": "ROOM-LEAN-34",
+      "name": "roomproofs.project_noninterference",
+      "file": "roomproofs/projection.lean",
+      "class": "universal-room",
+      "claim": "Two logs that differ only in events the viewer may not read, with equal sequence, actor, timestamp and provenance metadata, project identically for that viewer (confidentiality of event content)."
+    },
+    {
+      "id": "ROOM-LEAN-35",
+      "name": "roomproofs.project_length",
+      "file": "roomproofs/projection.lean",
+      "class": "universal-room",
+      "claim": "Projection preserves the number of entries."
+    },
+    {
+      "id": "ROOM-LEAN-36",
+      "name": "roomproofs.project_preserves_seqs",
+      "file": "roomproofs/projection.lean",
+      "class": "universal-room",
+      "claim": "Projection preserves sequence positions."
+    },
+    {
+      "id": "ROOM-LEAN-37",
+      "name": "roomproofs.projectEntry_metadata",
+      "file": "roomproofs/projection.lean",
+      "class": "universal-room",
+      "claim": "Projection leaves sequence number, actor, timestamp and provenance visible: who acted and when is NOT hidden for withheld events."
+    },
+    {
+      "id": "ROOM-LEAN-38",
+      "name": "roomproofs.project_no_private",
+      "file": "roomproofs/projection.lean",
+      "class": "universal-room",
+      "claim": "When every event is readable the projection is the identity, matching the production shortcut."
+    },
+    {
+      "id": "ROOM-LEAN-39",
+      "name": "roomproofs.project_prefix",
+      "file": "roomproofs/projection.lean",
+      "class": "universal-room",
+      "claim": "Projection preserves the prefix relation between logs."
+    },
+    {
+      "id": "ROOM-LEAN-40",
+      "name": "roomproofs.lossy_frames_never_corrupt_client_log",
+      "file": "roomproofs/client.lean",
+      "class": "universal-room",
+      "claim": "Any sequence of frames, whether lost, duplicated, reordered, stale or gapped, applied by the model client leaves its log a prefix of the server's visible log."
+    },
+    {
+      "id": "ROOM-LEAN-41",
+      "name": "roomproofs.sync_converges",
+      "file": "roomproofs/client.lean",
+      "class": "universal-room",
+      "claim": "Repeated sync from the client's own tip, with any positive frame cap, converges the client log to the full server log in at most the remaining entries' many rounds."
+    },
+    {
+      "id": "ROOM-LEAN-42",
+      "name": "roomproofs.projected_client_converges",
+      "file": "roomproofs/client.lean",
+      "class": "universal-room",
+      "claim": "The same convergence holds for the projected (audience-filtered) log a given viewer receives."
+    },
+    {
+      "id": "ROOM-LEAN-43",
+      "name": "roomproofs.client_prefix_survives_server_steps",
+      "file": "roomproofs/client.lean",
+      "class": "universal-room",
+      "claim": "A client log that is a prefix of the server log stays a prefix across any server actions."
+    },
+    {
+      "id": "ROOM-LEAN-44",
+      "name": "roomproofs.reachable_game_safe",
+      "file": "roomproofs/obligations.lean",
+      "class": "game-obligation",
+      "claim": "If a game proves its own invariant P holds initially and is preserved by every accepted handle and availability batch (GameSafe), P holds in every reachable committed state. The framework proves the lifting; P itself is the game's obligation."
+    },
+    {
+      "id": "ROOM-LEAN-45",
+      "name": "roomproofs.run_game_safe",
+      "file": "roomproofs/obligations.lean",
+      "class": "game-obligation",
+      "claim": "Same lifting from any invariant-satisfying server on which P already holds."
+    },
+    {
+      "id": "ROOM-LEAN-46",
+      "name": "roomproofs.unguarded_client_can_claim_system_id",
+      "file": "roomproofs/negative.lean",
+      "class": "negative",
+      "claim": "Counterexample: when client ids are not separated from system ids, a client frame (recorded as a rejection) claims the id the next availability command will use."
+    },
+    {
+      "id": "ROOM-LEAN-47",
+      "name": "roomproofs.class_guard_blocks_system_id_claim",
+      "file": "roomproofs/negative.lean",
+      "class": "negative",
+      "claim": "The same frame under the id-class guard records nothing."
+    },
+    {
+      "id": "ROOM-LEAN-48",
+      "name": "roomproofs.unchecked_system_commit_diverges",
+      "file": "roomproofs/negative.lean",
+      "class": "negative",
+      "claim": "Counterexample: a system commit on a claimed id leaves the storage no-op in place while memory advances: committed state 1 but fold of the log 0."
+    },
+    {
+      "id": "ROOM-LEAN-49",
+      "name": "roomproofs.checked_system_commit_fails_closed",
+      "file": "roomproofs/negative.lean",
+      "class": "negative",
+      "claim": "The checked system commit refuses instead, leaving state and log unchanged."
+    }
+  ],
+  "notProved": [
+    "Refinement of the production TypeScript to this model is established only by tests (differential and trace validation), not by a machine-checked proof.",
+    "Game rules: handle and reduce purity, determinism, termination and totality, legal-move and turn-order correctness are game obligations; the model treats them as uninterpreted. Only the lifting of a game-supplied invariant is proved.",
+    "Storage atomicity and durability: the model commits log, event entries and outcome record in one atomic step; that the Durable Object transaction and other adapters give this is an external assumption.",
+    "Id classes: the production guard is syntactic (client ids are 1 to 128 characters of letters, digits, hyphen and underscore; every id the room mints contains a colon), checked by tests; ids chosen by trusted services through injectCommand or the room-service binding are assumed to be outside the client id space or unguessable (A-TRUSTED-IDS), not enforced.",
+    "Authentication, grants and the authorize predicate are an opaque host function; session expiry, gateway header overwriting and transport integrity are not modelled.",
+    "Identity erasure rewrites the log and outcome table and is outside the model.",
+    "Real-time signals and runtime simulation (receive, publish, checkpoint, commit) are not modelled; transient input handling has no theorem here.",
+    "Timers and effects: schedule effects, alarm delivery and recoverEffects are not modelled.",
+    "Confidentiality covers event content only: sequence, actor, timestamp and provenance of withheld events remain visible, and so do dedup replay frames' commandId and timing.",
+    "Liveness and fairness: no progress property is proved here; safety only.",
+    "Resource bounds (roster size, pending queue, frame sizes, rate limits) are not modelled.",
+    "Multi-room isolation is by construction (one server value per topic) and not a theorem.",
+    "Protocol and schema version compatibility, deployment and rollback races are not modelled."
+  ]
+}

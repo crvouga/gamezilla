@@ -1,0 +1,4 @@
+{
+  "summary": "A connection could register under the identity the room uses for its scheduler, presence and service actors, which authorization treats as exempt from membership checks. Hosts now refuse such an identity at upgrade and the server refuses it at registration.",
+  "regressionTest": "pkgs/room-root-harness-ts/tests/room-authority-hardening.test.ts"
+}

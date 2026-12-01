@@ -1,0 +1,27 @@
+{
+  "$schema": "https://v2-11-3.turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "src": {
+      "dependsOn": [
+        "@pkgs/bun-test-solid-client-ts#src",
+        "@pkgs/clock-shared-ts#src",
+        "@pkgs/fs-server-ts#src",
+        "@pkgs/keyword-shared-ts#src",
+        "@pkgs/message-shared-ts#src",
+        "@pkgs/os-server-ts#src",
+        "@pkgs/room-adapter-durable-object-shared-ts#src",
+        "@pkgs/room-adapter-memory-shared-ts#src",
+        "@pkgs/room-root-harness-ts#src",
+        "@pkgs/room-root-server-ts#src",
+        "@pkgs/room-root-shared-ts#src"
+      ]
+    },
+    "bench": {
+      "cache": false
+    },
+    "formal-nightly": {
+      "cache": false
+    }
+  }
+}

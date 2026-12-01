@@ -1,0 +1,4 @@
+{
+  "summary": "Fired schedules committed under a bare generated id, indistinguishable from a client id. They now carry the schedule: prefix, outside the client id space.",
+  "regressionTest": "pkgs/room-root-harness-ts/tests/room-authority-hardening.test.ts"
+}

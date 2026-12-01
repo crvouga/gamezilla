@@ -50,8 +50,13 @@ export class MemoryRoomStorage implements RoomStorage {
     });
   }
 
-  async loadEventsAfter(_t: string, afterSeq: number): Promise<LogEntry[]> {
-    return this.entries.filter((e) => e.seq > afterSeq);
+  async loadEventsAfter(
+    _t: string,
+    afterSeq: number,
+    limit?: number
+  ): Promise<LogEntry[]> {
+    const after = this.entries.filter((e) => e.seq > afterSeq);
+    return limit === undefined ? after : after.slice(0, limit);
   }
 
   async getLastSeq(): Promise<number> {
@@ -63,6 +68,9 @@ export class MemoryRoomStorage implements RoomStorage {
     id: string,
     batch: LogEntry[]
   ): Promise<void> {
+    const decided = this.dedup.get(id);
+    if (decided?.kind === 'committed') return;
+    if (decided !== undefined) throw new Error(`${id} was already refused`);
     for (const e of batch) this.entries.push(e);
     this.dedup.set(id, { kind: 'committed', entries: [...batch] });
   }
@@ -79,6 +87,6 @@ export class MemoryRoomStorage implements RoomStorage {
     id: string,
     o: Extract<CommandDedupOutcome, { kind: 'rejected' }>
   ): Promise<void> {
-    this.dedup.set(id, o);
+    if (!this.dedup.has(id)) this.dedup.set(id, o);
   }
 }

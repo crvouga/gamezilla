@@ -315,6 +315,7 @@ The shared package defines the contracts used by all of these layers.
 | `@pkgs/room-adapter-durable-object-shared-ts` | Durable Object storage, schedule and platform contracts used by the host adapter |
 | `@pkgs/room-adapter-memory-shared-ts` | In-memory client/server storage and loopback transport for deterministic execution |
 | `@pkgs/room-root-harness-ts` | `/boot-loopback` for an in-process client/server pair; `/system` and `/module-conformance` for fault scenarios and rule validation. Adapter harness packages verify their respective hosts. |
+| `@pkgs/room-formal-harness-ts` | Lean proofs, TLA+ models, the machine-readable assurance case, adversarial simulation, storage-contract conformance and source mutants for the whole room family. See its [README](pkgs/room-formal-harness-ts/README.md) for the authority model, threat model and known limits. |
 
 ### One game definition for turns and continuous play
 

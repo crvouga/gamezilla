@@ -10,6 +10,14 @@ import { ROOM_ERROR_TYPE, ROOM_ERROR_TYPES } from './types';
 
 export const WIRE_VERSION = 1 as const;
 
+export const MAX_WIRE_ID_LENGTH = 128;
+
+const CLIENT_COMMAND_ID = /^[A-Za-z0-9_-]+$/;
+
+export function isClientCommandId(id: string): boolean {
+  return id.length <= MAX_WIRE_ID_LENGTH && CLIENT_COMMAND_ID.test(id);
+}
+
 export const ROOM_WIRE_KIND = {
   command: 'command',
   sync: 'sync',
@@ -155,12 +163,18 @@ function parseClientCommand(
   const ts = raw['ts'];
   if (!isNonEmptyString(id) || !isFiniteNumber(ts)) return null;
   if (!('payload' in raw)) return null;
+  const kind =
+    raw['kind'] === ROOM_WIRE_KIND.signal
+      ? ROOM_WIRE_KIND.signal
+      : ROOM_WIRE_KIND.command;
+  const admissible =
+    kind === ROOM_WIRE_KIND.signal
+      ? id.length <= MAX_WIRE_ID_LENGTH
+      : isClientCommandId(id);
+  if (!admissible) return null;
   return {
     v: WIRE_VERSION,
-    kind:
-      raw['kind'] === ROOM_WIRE_KIND.signal
-        ? ROOM_WIRE_KIND.signal
-        : ROOM_WIRE_KIND.command,
+    kind,
     id,
     ts,
     payload: raw['payload'] as RoomCommandPayload,

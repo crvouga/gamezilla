@@ -1,0 +1,4 @@
+{
+  "summary": "A bug report was saved for sending again only after its first send had answered, so closing the app while that first send was in flight left the report as an unsent draft that nothing ever delivered.",
+  "regressionTest": "pkgs/feedback-client-ts/tests/controller.test.ts"
+}

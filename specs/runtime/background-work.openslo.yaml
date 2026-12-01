@@ -191,3 +191,54 @@ spec:
   objectives:
     - displayName: At least 99.9% meet this promise
       target: 0.999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: minutes-with-no-queued-work-stuck-over-five-minutes
+  displayName: Minutes with no queued work stuck
+spec:
+  description: >-
+    Each minute, the longest any piece of queued work that was ready to
+    start had waited when the app took it up. Work that never starts is
+    counted here while it waits, not only once it starts. This is the share
+    of minutes in which nothing had waited more than five minutes.
+  ratioMetric:
+    counter: false
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Minutes in which no ready piece of queued work had waited more
+            than five minutes.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every minute the app reported its oldest ready queued work.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: queued-work-never-sits-stuck
+  displayName: Queued work never sits stuck
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    Queued work never sits stuck. At least 99.9% of minutes meet this
+    promise over the last seven days. A minute with no report is not a
+    pass.
+  service: runtime
+  indicatorRef: minutes-with-no-queued-work-stuck-over-five-minutes
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Timeslices
+  objectives:
+    - displayName: At least 99.9% of minutes meet this promise
+      target: 0.999
+      timeSliceTarget: 1
+      timeSliceWindow: 1m

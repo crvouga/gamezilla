@@ -14,7 +14,22 @@ export const TASK_TOOLCHAINS: readonly TaskToolchain[] = [
     tools: ['http:lean', 'http:apalache', 'java'],
   },
   {
+    taskId: '@pkgs/room-formal-harness-ts#test',
+    directory: 'pkgs/room-formal-harness-ts',
+    tools: ['http:lean', 'http:apalache', 'java'],
+  },
+  {
+    taskId: '@pkgs/room-formal-harness-ts#formal-nightly',
+    directory: 'pkgs/room-formal-harness-ts',
+    tools: ['http:apalache', 'java'],
+  },
+  {
     taskId: '@libs/billing-harness-ts#test',
+    directory: '.',
+    tools: ['http:apalache', 'java'],
+  },
+  {
+    taskId: '@libs/billing-harness-ts#formal-nightly',
     directory: '.',
     tools: ['http:apalache', 'java'],
   },
