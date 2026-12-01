@@ -5,11 +5,11 @@ import {
   useAppFrameGlobalStatus,
   useAppFrameNotifications,
 } from '@pkgs/ui-root-client-ts/app-frame-chrome';
-import { BackIconButton } from '@pkgs/ui-root-client-ts/back-icon-button';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
+  ChevronLeftIcon,
   CircleStopIcon,
   LogOutIcon,
   Minimize2Icon,
@@ -270,9 +270,10 @@ function Where(props: SpaceBarProps): JSX.Element {
 
 /**
  * `SpaceBar` -- an open space's bar. It replaces the `AppBar` while the
- * space is open (the two never stack, so the board keeps its height): back,
- * the app's status and its notifications bell (an invitation is never invisible mid-game), then
- * People, Settings, Minimize and End (or Leave). It is the app bar's
+ * space is open (the two never stack, so the board keeps its height): back
+ * and its notifications bell (an invitation is never invisible mid-game),
+ * the app's status after them so its reserved slot never opens a gap between
+ * the two, then People, Settings, Minimize and End (or Leave). It is the app bar's
  * plastic, but the lighter raised plate washed with the space's accent, so
  * a person always knows they are inside a space. Minimize shrinks the
  * space into its `LiveSpacePill` (`runShellTransition`). It draws no
@@ -292,15 +293,17 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
         dataSet={{ component: 'SpaceBar', 'space-row': 'actions' }}
       >
         <div class={barStyles['spaceBarContext']}>
-          <BackIconButton
+          <BarButton
+            action="back"
             label={props.backLabel ?? t`Back to spaces`}
-            size={44}
-            onClick={() => props.onBack()}
-            dataSet={spaceDataSet({ action: 'back' }, props.testIds?.back)}
+            shortLabel={t`Back`}
+            icon={ChevronLeftIcon}
+            onPress={() => props.onBack()}
+            testId={props.testIds?.back}
           />
           <Where {...props} />
-          {globalStatus()}
           {notifications()}
+          {globalStatus()}
         </div>
         <SpaceTools {...props} />
       </BarSurface>
