@@ -1,0 +1,4 @@
+{
+  "summary": "With every webhook lost, a membership the provider had ended stayed trialing or active locally even after the app asked the server to check with the provider. The refresh only applied a live membership and never re-read memberships already recorded, so a cancellation became known only through its webhook or the day-later recheck. Reconciling an account now also re-reads every recorded membership that has not ended and applies the provider's answer through the same projection, and a provider that cannot answer changes nothing.",
+  "regressionTest": "libs/billing-server-ts/tests/membership-refresh-ended.test.ts"
+}
