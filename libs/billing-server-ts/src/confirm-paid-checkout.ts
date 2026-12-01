@@ -3,7 +3,10 @@ import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
 import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
 import { isMembershipLive } from '@pkgs/billing-root-shared-ts/precedence';
 import type { Reconcile } from '@pkgs/notification-adapter-shared-ts/notification-route';
-import { applyCurrentMembership } from './apply-membership-change';
+import {
+  applyCurrentMembership,
+  transactWith,
+} from './apply-membership-change';
 
 export type ConfirmPaidCheckoutResult =
   | { readonly kind: 'confirmed' }
@@ -68,7 +71,7 @@ export async function confirmPaidCheckout(args: {
     ]);
   }
   const applied = await applyCurrentMembership({
-    sql,
+    transact: transactWith(sql),
     clock: deps.clock,
     accountId,
     change: paid.change,

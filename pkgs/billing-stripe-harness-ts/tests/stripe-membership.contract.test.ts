@@ -6,12 +6,12 @@ import {
   CONTRACT_OFFER,
   CONTRACT_PERIOD_END_MS,
 } from '@pkgs/billing-root-shared-ts/contract-fixtures';
+import { describeMembershipBillingContract } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
 import type {
   ContractCallbackKind,
   ContractSubscription,
   MembershipBillingContractHarness,
-} from '@pkgs/billing-root-shared-ts/membership-billing-contract';
-import { describeMembershipBillingContract } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
+} from '@pkgs/billing-root-shared-ts/membership-contract-harness';
 
 import type { PinnedSubscription } from '@pkgs/billing-stripe-harness-ts/stripe-test-mode';
 import { StripeTestMode } from '@pkgs/billing-stripe-harness-ts/stripe-test-mode';
@@ -51,6 +51,9 @@ function stripeSubscription(
         ? 'legacy_price'
         : (CONTRACT_OFFER.prices[subscription.priceKey]?.catalogPriceId ??
           'legacy_price'),
+    ...(subscription.accountId === undefined
+      ? {}
+      : { accountId: subscription.accountId }),
   };
 }
 

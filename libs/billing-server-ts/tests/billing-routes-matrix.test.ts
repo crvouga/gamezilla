@@ -42,7 +42,9 @@ function outboxRun(query: {
   readonly values: unknown[];
 }): string {
   if (!query.sql.includes('INSERT INTO outbox_events')) return 'other';
-  return String(query.values[0]).startsWith('billing-recheck:')
+  const id = String(query.values[0]);
+  if (id.startsWith('billing-checkout:')) return 'checkout:pending';
+  return id.startsWith('billing-recheck:')
     ? 'recheck:scheduled'
     : 'telemetry:subscription';
 }
@@ -129,6 +131,7 @@ function stubBilling(
       });
     },
     readMembership: () => Promise.resolve(null),
+    listLiveMemberships: async () => ({ memberships: [], cursor: null }),
     readPaidCheckout: () => Promise.resolve(null),
     readCallback: () => {
       world.providerCalls.push('callback');
@@ -238,10 +241,14 @@ function expectedCheckout(caller: Caller, session: SessionAnswer): Outcome {
   const providerCalls = [`checkout:${customer}`];
   if (session === 'throws') return { status: 503, ...NONE, providerCalls };
   const linked = caller === 'no_customer';
+  const opened = session === 'ok';
   return {
-    status: session === 'ok' ? 200 : 502,
+    status: opened ? 200 : 502,
     providerCalls,
-    runs: linked ? ['link'] : [],
+    runs: [
+      ...(linked ? ['link'] : []),
+      ...(opened ? ['checkout:pending'] : []),
+    ],
     notified: linked ? ['acc_1:auth_external_accounts'] : [],
   };
 }

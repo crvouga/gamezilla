@@ -59,6 +59,6 @@ export function describeMembershipSourceContract(
 ): void {
   describe(`${name} is an authoritative membership source`, () =>
     describeAuthoritativeSourceContract(() => openSource(open), {
-      discovers: false,
+      discovers: true,
     }));
 }

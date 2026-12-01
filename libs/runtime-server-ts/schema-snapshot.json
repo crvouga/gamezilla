@@ -57,6 +57,16 @@
         "provider": "text",
         "refunded_minor": "integer"
       },
+      "billing_reconciliation_progress": {
+        "cursor": "text",
+        "failures": "integer",
+        "generation": "integer",
+        "last_full_scan_at": "timestamp",
+        "provider": "text",
+        "retry_at": "timestamp",
+        "scan_started_at": "timestamp",
+        "unavailable_since": "timestamp"
+      },
       "billing_subscriptions": {
         "account_id": "text",
         "cancel_at_period_end": "boolean",
@@ -555,6 +565,7 @@
       ["billing_account_closures", "provider", "subscription_id"],
       ["billing_cancellation_feedback", "subscription_id"],
       ["billing_payment_evidence", "provider", "payment_id"],
+      ["billing_reconciliation_progress", "provider"],
       ["billing_subscriptions", "provider", "provider_subscription_id"],
       ["chess_game_session_seats", "owner_id", "space_id"],
       ["chess_multiplayer_commands", "owner_id", "request_id"],

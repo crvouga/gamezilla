@@ -1,28 +1,79 @@
-# Membership reconciliation and stale entitlement
+# Membership reconciliation
 
-The payment provider is the source of truth for a membership.
-`billing_subscriptions` is our last reading of it. Notifications are hints
-(`docs/NOTIFICATION_INDEPENDENCE.md`). This document covers what paid access a
-row grants when the provider can no longer confirm it. The product rule is
+Provider notifications (webhooks, the checkout return page) are hints. The
+provider is the source of truth, and every path that learns about a membership
+applies it through one entry point, `reconcileMembershipChange`
+(`src/reconcile-membership-change.ts`): settle a closed account's payments,
+find the owning account (the customer link, or the account the checkout tagged
+the subscription with when the link was never written and that account still
+exists), then project the provider's current reading with
+`applyCurrentMembership` and notify through the sync path.
+
+| Path | When it runs | What it reads |
+| --- | --- | --- |
+| Callback route | a verified provider notification | the subscription it names |
+| Billing screen refresh | the person opens billing with no membership showing | the customer's live membership |
+| Checkout return | the person comes back from a paid checkout | the checkout session |
+| Membership re-check (`billing-membership-recheck`) | a day after a projected live membership's period ends | that subscription |
+| Checkout settlement (`billing-checkout-settlement`) | an hour after a checkout URL is handed out, and again once it can no longer be paid | the customer's live membership |
+| Discovery (`billing-membership-discovery`) | every five minutes on the cron outbox drain; a full scan at most every ten minutes per provider | every live membership, page by page |
+
+## Discovery
+
+`registerMembershipDiscovery` is a recurring outbox consumer: each scheduled
+round inserts one event per five-minute slot with a deterministic id, so
+overlapping rounds and retries never multiply it. A run claims each provider's
+row in `billing_reconciliation_progress` by bumping its `generation`; a run
+that loses the claim does nothing. It then lists live memberships from the
+saved cursor (`MembershipBilling.listLiveMemberships`), skips each one the app
+already holds identically (or holds for a deleted account), reads the rest
+with `readMembership` and reconciles them. Projections, the cursor and the
+claim commit in the delivery's transaction, so a crash rolls all of it back
+and the next run resumes from the last committed cursor.
+
+A provider failure keeps the cursor, records when the provider became
+unreachable (`unavailable_since`) and sets `retry_at` with a backoff of 1, 2,
+5 and then 10 minutes; the delivery itself succeeds, so an outage never parks
+it.
+
+## Metrics
+
+Each discovery run reports one round through `recordReconciliationRound`
+(`src/reconciliation-metrics.ts`, contracts in
+`@pkgs/observability-root-shared-ts/billing-metrics`):
+
+| Metric | Source |
+| --- | --- |
+| `billing.reconciliation.rounds` | `success`, `provider_unavailable` when any provider refused, `failure` when the run threw |
+| `billing.reconciliation.backlog` | checkout settlements and re-checks past due and not yet done |
+| `billing.reconciliation.oldest.age` | how long the oldest of those has been due |
+| `billing.reconciliation.scan.age` | since the stalest provider last completed a full scan (or since discovery first ran for it) |
+| `billing.provider.unavailable` | how long the longest-unreachable provider has been failing; 0 while all answer |
+| `billing.webhook.timeliness` (`missed`) | each membership discovery found missing or stale and applied |
+
+## Stale entitlement
+
+`billing_subscriptions` is our last reading of the provider. This section
+covers what paid access a row grants when the provider can no longer confirm
+it. The product rule is
 [`specs/billing/unreachable-payment-provider.feature`](../../../specs/billing/unreachable-payment-provider.feature).
 
-## Last confirmation
+### Last confirmation
 
 `billing_subscriptions.confirmed_at` is the last moment a provider reading
 was projected onto the row. Every provider reading goes through
 `BillingSubscriptionRepository.upsert`, which writes it from the injected
-clock:
-
-- the provider callback (`reconcileBillingCallback`);
-- the checkout return and the billing-screen refresh
-  (`reconcileAccountMembership`, `confirmPaidCheckout`);
-- the outbox re-check (`billing-membership-recheck`);
-- any discovery scan that projects through `applyMembershipChange`.
+clock. That covers every path in the table above, through `reconcileMembershipChange` and
+`applyCurrentMembership`. Discovery skips a membership the app already holds
+identically, so it does not refresh `confirmed_at` for that membership. That
+is enough: before the period end the period itself covers the membership, and
+after a renewal the reading differs and is projected. The re-check a day after
+the period end covers a membership whose reading never changes.
 
 A failed or unverifiable reading never writes the row, so it never moves
 `confirmed_at`.
 
-## Four states
+### Four states
 
 `membershipConfirmation` in `@pkgs/billing-root-shared-ts/precedence` reads a
 row at a moment. Let *verified through* be the later of `confirmed_at` and
@@ -49,7 +100,7 @@ the app keeps trying, and it offers Check again. In these states the screen
 also asks the provider itself (`askProvider`), just as it does for a missing
 membership.
 
-## Durations
+### Durations
 
 - **Grace (7 days, `billing_grace_period_ms`).** This is the same grace that a
   delinquent or ended membership gets after its period end, and that an
@@ -68,7 +119,7 @@ membership.
   delay before the screen calls it stale. The renewal notification usually
   confirms it before then anyway.
 
-## Rows stored before `confirmed_at` existed
+### Rows stored before `confirmed_at` existed
 
 The column was added without a default or a backfill (no SQL that mints
 time). A row whose `confirmed_at` is null is treated as confirmed at the

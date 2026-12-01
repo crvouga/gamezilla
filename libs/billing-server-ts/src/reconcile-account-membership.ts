@@ -5,7 +5,8 @@ import type {
   MembershipBilling,
   MembershipChange,
 } from '@pkgs/billing-root-shared-ts/membership';
-import { applyCurrentMembership } from './apply-membership-change';
+import { transactWith } from './apply-membership-change';
+import { reconcileMembershipChange } from './reconcile-membership-change';
 
 export type ReconcileAccountMembershipResult =
   | { readonly kind: 'live' }
@@ -79,13 +80,16 @@ async function project(args: {
   readonly change: MembershipChange;
 }): Promise<boolean> {
   const { deps, provider, change } = args;
-  return await applyCurrentMembership({
-    sql: deps.getSqlClient(),
+  const reconciliation = await reconcileMembershipChange({
+    transact: transactWith(deps.getSqlClient()),
     clock: deps.clock,
-    accountId: args.accountId,
+    createId: deps.createId,
+    provider,
     change,
     read: () => provider.readMembership(change.subscriptionId),
+    accountHint: args.accountId,
   });
+  return reconciliation.kind === 'projected' && reconciliation.applied;
 }
 
 export async function reconcileAccountMembership(args: {
