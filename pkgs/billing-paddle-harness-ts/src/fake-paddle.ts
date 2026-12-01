@@ -20,6 +20,7 @@ export type FakePaddleSubscription = {
   readonly canceledAtMs: number | null;
   readonly pausedAtMs: number | null;
   readonly catalogPriceId: string | null;
+  readonly accountId?: string;
 };
 
 export type FakePaddleTransaction = {
@@ -133,7 +134,10 @@ export class FakePaddle {
       id: s.id,
       status: s.status,
       customer_id: s.customerId,
-      custom_data: null,
+      custom_data:
+        s.accountId === undefined
+          ? null
+          : { [PADDLE_CUSTOM_DATA.accountId]: s.accountId },
       current_billing_period:
         s.periodEndMs === null
           ? null
@@ -157,11 +161,19 @@ export class FakePaddle {
     };
   }
 
-  private page<T>(url: URL, all: readonly T[], idOf: (t: T) => string) {
+  private page<T>(url: URL, listed: readonly T[], idOf: (t: T) => string) {
     const perPage = Number(url.searchParams.get('per_page') ?? PAGE_DEFAULT);
     const after = url.searchParams.get('after');
+    const byId = url.searchParams.get('order_by') === 'id[ASC]';
+    const all = byId
+      ? [...listed].sort((a, b) => (idOf(a) < idOf(b) ? -1 : 1))
+      : listed;
     const start =
-      after === null ? 0 : all.findIndex((item) => idOf(item) === after) + 1;
+      after === null
+        ? 0
+        : byId
+          ? all.filter((item) => idOf(item) <= after).length
+          : all.findIndex((item) => idOf(item) === after) + 1;
     const data = all.slice(start, start + perPage);
     const hasMore = start + perPage < all.length;
     const last = data[data.length - 1];

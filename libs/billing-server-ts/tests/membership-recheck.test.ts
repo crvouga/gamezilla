@@ -57,6 +57,7 @@ function stubProvider(
       reads.push(id);
       return current();
     },
+    listLiveMemberships: async () => ({ memberships: [], cursor: null }),
     readPaidCheckout: async () => null,
   };
   return { provider, reads };

@@ -7,12 +7,16 @@ import type {
   MembershipBilling,
   ReadCallbackInput,
 } from '@pkgs/billing-root-shared-ts/membership';
+import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { Reconcile } from '@pkgs/notification-adapter-shared-ts/notification-route';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import statement from '@pkgs/sql-root-shared-ts/sql';
-import { applyCurrentMembership } from './apply-membership-change';
+import { transactWith } from './apply-membership-change';
+import {
+  notifyReconciled,
+  reconcileMembershipChange,
+} from './reconcile-membership-change';
 import { countWebhookTimeliness } from './reconciliation-metrics';
-import { settleDeletedAccountPayments } from './settle-deleted-payments';
+import { settleClosedCustomer } from './settle-deleted-payments';
 import { webhookTimeliness } from './webhook-timeliness';
 
 export type BillingCallbackHint = {
@@ -32,31 +36,19 @@ export type ReconcileBillingCallback = Reconcile<
   BillingCallbackReconciliation
 >;
 
-async function settleIfClosed(
+function settleIfClosed(
   sql: SqlClient,
   deps: BillingRouteDeps,
   provider: MembershipBilling,
   customerId: string
 ): Promise<boolean> {
-  const closures = await sql.query(
-    statement<{
-      account_id: string;
-      confirmed_at: string;
-    }>`SELECT account_id, confirmed_at FROM billing_account_closures WHERE provider = ${provider.provider} AND customer_id = ${customerId} LIMIT 1`
-  );
-  const closure = closures[0];
-  if (closure === undefined) return false;
-  await sql.transaction((tx) =>
-    settleDeletedAccountPayments({
-      tx,
+  return sql.transaction((tx) =>
+    settleClosedCustomer(tx, {
       provider,
       customerId,
-      accountId: closure.account_id,
-      confirmedAtMs: Date.parse(closure.confirmed_at),
       nowMs: deps.clock.now(),
     })
   );
-  return true;
 }
 
 async function reconcilePayments(
@@ -88,12 +80,49 @@ async function reconcilePayments(
   return 'payments';
 }
 
+async function reconcileMembershipCallback(
+  deps: BillingRouteDeps,
+  log: Logger,
+  hint: BillingCallbackHint & {
+    readonly change: Extract<CallbackResult, { kind: 'membership' }>;
+  }
+): Promise<BillingCallbackReconciliation> {
+  const { provider, callback, change } = hint;
+  const sql = deps.getSqlClient();
+  const timeliness = await webhookTimeliness(sql, change);
+  const reconciliation = await reconcileMembershipChange({
+    transact: transactWith(sql),
+    clock: deps.clock,
+    createId: deps.createId,
+    provider,
+    change,
+    read: async () => {
+      const current = await provider.readCallback(callback);
+      return current.kind === 'membership' ? current : null;
+    },
+    accountHint: null,
+  });
+  if (reconciliation.kind === 'settled') return 'settled';
+  if (reconciliation.kind === 'unowned') {
+    log.warn('billing callback: no account is linked to the customer', {
+      provider: provider.provider,
+      kind: change.kind,
+    });
+    return 'unlinked';
+  }
+  countWebhookTimeliness(timeliness);
+  await notifyReconciled(deps.notifyUser, reconciliation);
+  return 'membership';
+}
+
 export function reconcileBillingCallback(
   deps: BillingRouteDeps
 ): ReconcileBillingCallback {
   const log = deps.log.child({ route: 'billing:callback' });
   return async (hint) => {
-    const { provider, callback, change } = hint;
+    const { provider, change } = hint;
+    if (change.kind === 'membership')
+      return await reconcileMembershipCallback(deps, log, { ...hint, change });
     const sql = deps.getSqlClient();
     const accountId = await new CustomerLinks(sql).accountOf(
       change.provider,
@@ -108,25 +137,6 @@ export function reconcileBillingCallback(
       });
       return 'unlinked';
     }
-    if (change.kind === 'payments')
-      return await reconcilePayments(deps, sql, { ...hint, change }, accountId);
-    const timeliness = await webhookTimeliness(sql, change);
-    const applied = await applyCurrentMembership({
-      sql,
-      clock: deps.clock,
-      accountId,
-      change,
-      read: async () => {
-        const current = await provider.readCallback(callback);
-        return current.kind === 'membership' ? current : null;
-      },
-    });
-    countWebhookTimeliness(timeliness);
-    if (applied)
-      await deps.notifyUser(accountId, 'billing:membership', [
-        'billing_subscriptions',
-      ]);
-    else await settleIfClosed(sql, deps, provider, change.customerId);
-    return 'membership';
+    return await reconcilePayments(deps, sql, { ...hint, change }, accountId);
   };
 }

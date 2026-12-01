@@ -5,5 +5,6 @@
 over a billing provider's `membershipSource`: a live membership reads back
 without any notification, a customer with none reads `null`, reads repeat, and
 an unreachable provider throws. Every provider harness runs it beside
-`describeMembershipBillingContract`, with the same harness. Paginated discovery
-joins it (`discovers: true`) when the membership port gains it.
+`describeMembershipBillingContract`, with the same harness. The source
+discovers (`discovers: true`): it pages through each configured provider's
+`listLiveMemberships` in turn and finds every live membership's customer once.

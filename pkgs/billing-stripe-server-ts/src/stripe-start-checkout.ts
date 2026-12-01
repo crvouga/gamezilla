@@ -10,6 +10,7 @@ import {
   liveStripeSubscription,
   reusableStripeCheckout,
 } from './stripe-checkout-reuse';
+import { STRIPE_ACCOUNT_METADATA_KEY } from './stripe-membership-listing';
 
 export async function startStripeCheckout(args: {
   readonly stripe: Stripe;
@@ -62,7 +63,7 @@ export async function startStripeCheckout(args: {
       customer,
       client_reference_id: input.accountId,
       subscription_data: {
-        metadata: { accountId: input.accountId },
+        metadata: { [STRIPE_ACCOUNT_METADATA_KEY]: input.accountId },
         ...((spec.trialPeriodDays ?? 0) > 0
           ? { trial_period_days: spec.trialPeriodDays }
           : {}),

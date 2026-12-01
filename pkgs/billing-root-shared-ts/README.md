@@ -22,6 +22,16 @@ vocabulary:
   `MembershipChange`. The adapter verifies authenticity itself; no signature
   scheme crosses the port.
 
+- `listLiveMemberships({ cursor, limit })` → one page of the provider's live
+  memberships (`subscriptionId`, `customerId`, the `accountId` the checkout
+  tagged it with when known, and its `Membership`) plus the cursor for the
+  next page, `null` once the listing is complete. Background discovery uses it
+  to find memberships the app was never told about, so a listing must reach
+  every live membership by following cursors; a membership created during a
+  listing may wait for the next one. Stripe pages subscriptions with
+  `starting_after`; Paddle pages `/subscriptions` by id with `after`. Both
+  providers can enumerate, so the port has no unsupported variant.
+
 ## Several providers at once
 
 `MembershipProviders` (`createMembershipProviders`) is what the app holds:
@@ -101,7 +111,9 @@ subscription rather than trusting the payload — except that an *ended*
 callback is final even when the re-read lags; a callback about a
 subscription the provider does not know is `ignored`; and a provider outage
 makes `readCallback` throw (so the delivery is retried) and a retry after it
-succeeds.
+succeeds; and listing pages through every live membership exactly once,
+leaves ended ones out, carries the account a checkout tagged, and throws
+while the provider is unreachable.
 
 A provider whose object model cannot express a situation declares it, with
 the reason, instead of skipping it (`unreachable`): Paddle creates a

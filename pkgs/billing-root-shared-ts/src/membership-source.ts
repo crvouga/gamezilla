@@ -5,10 +5,67 @@ import type {
 } from './membership';
 import type { MembershipProviders } from './providers';
 
+export type ProviderDiscoveryPage<Key> = {
+  readonly keys: readonly Key[];
+  readonly next: string | null;
+};
+
 export type ProviderRead<Key, Fact> = {
   readonly authority: string;
   readonly readAuthoritative: (key: Key) => Promise<Fact | null>;
+  readonly discover?: (
+    cursor: string | null
+  ) => Promise<ProviderDiscoveryPage<Key>>;
 };
+
+export const MEMBERSHIP_DISCOVERY_SOURCE_PAGE = 100;
+
+type MembershipCursor = {
+  readonly provider: string;
+  readonly cursor: string | null;
+};
+
+function readMembershipCursor(
+  providers: readonly string[],
+  cursor: string | null
+): MembershipCursor | null {
+  if (cursor === null) {
+    const first = providers[0];
+    return first === undefined ? null : { provider: first, cursor: null };
+  }
+  const parsed = JSON.parse(cursor) as MembershipCursor;
+  if (!providers.includes(parsed.provider)) {
+    throw new Error(`billing: discovery cursor names '${parsed.provider}'`);
+  }
+  return parsed;
+}
+
+async function discoverMemberships(
+  providers: MembershipProviders | null,
+  cursor: string | null
+): Promise<ProviderDiscoveryPage<MembershipKey>> {
+  const ids = [...(providers?.byId.keys() ?? [])];
+  const at = readMembershipCursor(ids, cursor);
+  if (at === null) return { keys: [], next: null };
+  const page = await configured(providers, at.provider).listLiveMemberships({
+    cursor: at.cursor,
+    limit: MEMBERSHIP_DISCOVERY_SOURCE_PAGE,
+  });
+  const following = ids[ids.indexOf(at.provider) + 1];
+  const next: MembershipCursor | null =
+    page.cursor !== null
+      ? { provider: at.provider, cursor: page.cursor }
+      : following === undefined
+        ? null
+        : { provider: following, cursor: null };
+  return {
+    keys: page.memberships.map((listing) => ({
+      provider: at.provider,
+      customerId: listing.customerId,
+    })),
+    next: next === null ? null : JSON.stringify(next),
+  };
+}
 
 export type MembershipKey = {
   readonly provider: string;
@@ -35,6 +92,7 @@ export function membershipSource(
       await configured(providers, key.provider).readLiveMembership(
         key.customerId
       ),
+    discover: (cursor) => discoverMemberships(providers, cursor),
   };
 }
 
