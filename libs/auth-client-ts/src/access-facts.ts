@@ -8,10 +8,7 @@ import { createSecureStorageItem } from '@pkgs/secure-storage-root-client-ts/sol
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
-import {
-  useAccountIdRead,
-  useCurrentAccountId,
-} from './use-current-account-id';
+import { useAccountIdRead } from './use-current-account-id';
 
 function readIsAnonFlag(value: unknown): boolean {
   return value === true || value === 1 || value === '1' || value === 't';
@@ -25,10 +22,11 @@ export function useIsSignedIn(): Accessor<boolean> {
 export function useSignInState(): Accessor<boolean | null> {
   const account = useAccountIdRead();
   const token = createSecureStorageItem(SESSION_TOKEN_KEY);
-  const isAnon = useIsAnon();
+  const anon = useAnonState();
   return createMemo(() => {
-    if (!account.isHydrated() || !token.isHydrated()) return null;
-    return resolveIsSignedIn(account.value(), token.value() || null, isAnon());
+    const isAnon = anon();
+    if (isAnon === null) return null;
+    return resolveIsSignedIn(account.value(), token.value() || null, isAnon);
   });
 }
 
@@ -45,26 +43,28 @@ export function useHasAuthSession(): Accessor<boolean> {
 }
 
 export function useIsAnon(): Accessor<boolean> {
+  const anon = useAnonState();
+  return () => anon() !== false;
+}
+
+export function useAnonState(): Accessor<boolean | null> {
+  const account = useAccountIdRead();
+  const token = createSecureStorageItem(SESSION_TOKEN_KEY);
   const hasSession = useHasAuthSession();
-  const accountId = useCurrentAccountId();
-  const myId = createMemo(() => resolveMyId(accountId()));
-  const watchId = createMemo(() => {
-    const id = myId();
-    return id.length > 0 ? id : '';
-  });
-  const rows = createQuery(
+  const myId = createMemo(() => resolveMyId(account.value()));
+  const { rows, isLoading } = createQuery(
     () => sql<{ is_anon: number | boolean | null }>`
     SELECT is_anon
     FROM auth_users
-    WHERE id = ${watchId()}
+    WHERE id = ${myId()}
   `
   );
-  const row = createMemo(() => rows.rows()[0] ?? null);
   return createMemo(() => {
+    if (!account.isHydrated() || !token.isHydrated()) return null;
     if (hasSession()) return false;
-    const id = myId();
-    if (id.length === 0) return true;
-    const current = row();
+    if (myId().length === 0) return true;
+    if (isLoading()) return null;
+    const current = rows()[0] ?? null;
     if (current === null) return true;
     return readIsAnonFlag(current.is_anon);
   });

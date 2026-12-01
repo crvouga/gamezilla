@@ -1,4 +1,5 @@
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
+import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
@@ -40,14 +41,21 @@ function UserProfileAvatarInner(props: {
   vividBackdrop: boolean;
 }): JSX.Element {
   const raw = useProfileColumn(() => props.profileId, 'avatarConfig');
-  const avatarConfig = createMemo(() => parseAvatarConfig(raw()));
+  const avatarConfig = createMemo(() => parseAvatarConfig(raw.value()));
   return (
-    <DeviceAvatar
-      avatarConfig={avatarConfig()}
-      seedFallback={props.profileId}
-      name={props.name}
-      size={props.size}
-      vividBackdrop={props.vividBackdrop}
-    />
+    <Show
+      when={!raw.isLoading()}
+      fallback={
+        <Skeleton width={props.size} height={props.size} shape="circle" />
+      }
+    >
+      <DeviceAvatar
+        avatarConfig={avatarConfig()}
+        seedFallback={props.profileId}
+        name={props.name}
+        size={props.size}
+        vividBackdrop={props.vividBackdrop}
+      />
+    </Show>
   );
 }

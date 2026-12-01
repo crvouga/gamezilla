@@ -33,6 +33,7 @@ export type CatalogueLoad = {
   readonly decision: Accessor<Decision>;
   readonly online: Accessor<boolean>;
   readonly ready: Accessor<boolean>;
+  readonly loading: Accessor<boolean>;
   readonly pool: Accessor<number | null>;
   readonly job: Accessor<CatalogueLoadJob | null>;
   readonly source: Accessor<CatalogueSourceCheck>;

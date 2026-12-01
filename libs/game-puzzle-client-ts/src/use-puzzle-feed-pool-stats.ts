@@ -41,6 +41,8 @@ export function usePuzzleFeedPoolStats(
   return {
     matched: createMemo(() => matched.rows()[0]?.value ?? 0),
     total: createMemo(() => total.rows()[0]?.value ?? 0),
-    isLoading: createMemo(() => matched.isLoading() || total.isLoading()),
+    isLoading: createMemo(
+      () => profile.isLoading() || matched.isLoading() || total.isLoading()
+    ),
   };
 }
