@@ -8,20 +8,25 @@ import {
 
 type ScheduledRoundArgs = Omit<
   Parameters<typeof drainAndNotifyOutbox>[0],
-  'eventIds' | 'causationIds' | 'eventTypes'
+  'eventIds' | 'causationIds' | 'eventTypes' | 'reconcileSinceMs'
 >;
 
 export async function runScheduledOutboxRound(
   args: ScheduledRoundArgs
 ): Promise<number> {
-  const round = await runOutboxDrainRound(args, async () => {
-    await syncOutboxSubscriptions(args.db, {
-      clock: args.clock,
-      registry: args.consumerRegistry ?? getOutboxConsumerRegistry(),
-    });
-    const processed = await drainAndNotifyOutbox(args);
-    await reconcileConfirmedChanges(args);
-    return processed;
-  });
+  const registry = args.consumerRegistry ?? getOutboxConsumerRegistry();
+  const round = await runOutboxDrainRound(
+    { ...args, registry },
+    async ({ reconcileSinceMs }) => {
+      await syncOutboxSubscriptions(args.db, { clock: args.clock, registry });
+      const processed = await drainAndNotifyOutbox({
+        ...args,
+        consumerRegistry: registry,
+        reconcileSinceMs,
+      });
+      await reconcileConfirmedChanges(args);
+      return processed;
+    }
+  );
   return round.ran ? round.value : 0;
 }
