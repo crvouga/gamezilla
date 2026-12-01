@@ -32,7 +32,6 @@ describe('room Durable Object: hostile input', () => {
   test.each(['room:scheduler', 'room:presence', 'room-service'])(
     'an upgrade claiming the reserved identity %p is refused',
     async (identity) => {
-      // regression: room-connection-registers-as-system-identity
       const response = await roomObject().fetch(upgrade(identity));
       expect(response.status).toBe(403);
     }

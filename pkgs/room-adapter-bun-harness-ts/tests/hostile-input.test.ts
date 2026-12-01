@@ -21,7 +21,6 @@ function host() {
 test.each(['room:scheduler', 'room:presence', 'room-service'])(
   'a socket claiming the reserved identity %p is not accepted',
   (actorId) => {
-    // regression: room-connection-registers-as-system-identity
     expect(
       host().accept({
         topic: 'literal-room',
@@ -34,7 +33,6 @@ test.each(['room:scheduler', 'room:presence', 'room-service'])(
 );
 
 test('a frame over the platform message limit closes the socket', async () => {
-  // regression: room-oversize-frame-parsed
   const room = host();
   const data = room.accept({
     topic: 'literal-room',
