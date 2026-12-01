@@ -182,7 +182,6 @@ describe('email link identity', () => {
       expect(removed.status).toBe(200);
       expect(await removed.json()).toMatchObject({
         removed: true,
-        providerRevoked: false,
         identities: [{ provider: 'google' }],
       });
       const res = await fixture.post('email/confirm', { token: sent });

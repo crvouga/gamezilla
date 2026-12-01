@@ -56,6 +56,7 @@ export async function emailLinkFixture(
     readonly fabric?: Fabric;
     readonly emailSignIn?: boolean;
     readonly mailDown?: boolean;
+    readonly onProviderTokenReleased?: CreateAuthAppDeps['onProviderTokenReleased'];
   } = {}
 ) {
   const { clock } = createHarnessClock({ startMs: Date.UTC(2026, 0, 1) });
@@ -73,6 +74,9 @@ export async function emailLinkFixture(
     trustedOrigins: [APP_ORIGIN],
     providers: {},
     http: { fetch: () => Promise.reject(new Error('Unexpected egress')) },
+    ...(options.onProviderTokenReleased === undefined
+      ? {}
+      : { onProviderTokenReleased: options.onProviderTokenReleased }),
     ...(options.emailSignIn === false
       ? {}
       : {

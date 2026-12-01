@@ -1,3 +1,4 @@
+import type { AuthProviderEnv } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -23,6 +24,7 @@ export type CreateAuthAppDeps = {
   readonly syntheticMonitor?: SyntheticMonitorConfig;
   readonly emailLinks?: EmailLinkDelivery;
   readonly onUserChanged?: (userId: string) => Promise<void>;
+  readonly onProviderTokenReleased?: AuthProviderEnv['onProviderTokenReleased'];
 };
 
 export type AuthAppCtx = {

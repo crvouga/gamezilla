@@ -1,6 +1,7 @@
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import type {
   AuthProvider,
+  AuthProviderEnv,
   AuthProviderModule,
 } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
@@ -51,6 +52,7 @@ export async function createAuthProvider(args: {
     auth: AuthProvider,
     externalUserId: string
   ) => Promise<void>;
+  readonly onProviderTokenReleased: AuthProviderEnv['onProviderTokenReleased'];
 }): Promise<AuthProvider> {
   const { secretStore } = args;
   const apiOrigin = await resolveApiOrigin(secretStore, args.apiUrlOverride);
@@ -76,6 +78,7 @@ export async function createAuthProvider(args: {
     http: args.http,
     getSql: () => requireRequestStore().sqlClient,
     onUserChanged: (externalUserId) => args.onUserChanged(auth, externalUserId),
+    onProviderTokenReleased: args.onProviderTokenReleased,
   });
   return auth;
 }

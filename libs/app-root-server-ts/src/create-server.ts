@@ -10,6 +10,10 @@ import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
 import { AuthApiRoutes } from '@libs/auth-server-ts/auth-routes';
 import { registerAccountDeletionConsumers } from '@libs/auth-shared-ts/account-deletion-consumers';
 import type { ApiHonoEnv } from '@libs/auth-shared-ts/api-hono-env';
+import {
+  recordReleasedProviderToken,
+  registerProviderTokenRevocationConsumer,
+} from '@libs/auth-shared-ts/provider-token-revocation';
 import type { AuthContext } from '@libs/auth-shared-ts/types';
 import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
 import { permissionPolicyForAdmins } from '@libs/permissions-shared-ts/permission-policy';
@@ -313,6 +317,10 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
       createId: env.createId,
       http: { fetch: env.fetch },
       onUserChanged: pushChangedAuthUser,
+      onProviderTokenReleased: recordReleasedProviderToken({
+        clock: env.clock,
+        createId: env.createId,
+      }),
     }),
     createTtsAppForServer(env),
     createLlmAppForServer(env),
@@ -321,6 +329,7 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
   ]);
 
   registerAccountDeletionConsumers(args.servers.outboxConsumers, auth.server);
+  registerProviderTokenRevocationConsumer(args.servers.outboxConsumers, auth);
   const desiredClientConfig =
     args.clientConfigOwner === 'external'
       ? null

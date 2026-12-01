@@ -22,6 +22,7 @@ const DEVICE = '00000000-0000-4000-8000-000000001235';
 const AT = '2026-10-14T12:00:00.000Z';
 const auth: AuthProvider = {
   signInMethods: [],
+  revokeProviderToken: async () => 'rejected',
   server: {
     provider: 'idp',
     verifySessionToken: async (token) =>
