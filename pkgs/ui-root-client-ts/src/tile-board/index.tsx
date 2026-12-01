@@ -39,8 +39,8 @@ export type TileBoardProps = {
   readonly onTile?: ((index: number) => void) | undefined;
   /**
    * `compact` (default): tiles of at most 44px. `fill`: the board is the
-   * screen's hero, as wide as what holds it (tiles up to 80px) while it
-   * still fits the viewport's height, its pieces scaled with the tiles.
+   * screen's hero and takes the whole box that holds it, width and height,
+   * its tiles square and centred, its pieces scaled with the tiles.
    */
   readonly size?: 'compact' | 'fill' | undefined;
 };

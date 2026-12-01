@@ -79,22 +79,18 @@ test('an unreadable puzzle invokes its library navigation callback', () => {
   expect(destinations).toEqual(['library']);
 });
 
-// regression: sokoban-solved-library-action
-// regression: sokoban-solved-below-controls
-test('solving offers library navigation before movement controls and still permits moves', () => {
-  const { view, destinations } = fixture(
-    JSON.stringify({ format: 1, rows: ['#@$ .'] })
-  );
+test('solving is announced to assistive technology only and still permits moves', () => {
+  const { view } = fixture(JSON.stringify({ format: 1, rows: ['#@$ .'] }));
   const board = view.getByTestId('sokoban-board');
+  expect(view.queryByTestId('sokoban-solved')).toBeNull();
   fireEvent.keyDown(board, { key: 'ArrowRight' });
   fireEvent.keyDown(board, { key: 'ArrowRight' });
   const solved = view.getByTestId('sokoban-solved');
-  expect(
-    solved.compareDocumentPosition(view.getByTestId('sokoban-move')) &
-      Node.DOCUMENT_POSITION_FOLLOWING
-  ).not.toBe(0);
-  fireEvent.click(view.getByRole('button', { name: 'More puzzles' }));
-  expect(destinations).toEqual(['library']);
+  expect(solved.closest('[role="status"]')?.classList.contains('sr-only')).toBe(
+    true
+  );
+  expect(solved.textContent).toBe('All crates are on goals');
+  expect(view.queryByRole('button', { name: 'More puzzles' })).toBeNull();
   fireEvent.keyDown(board, { key: 'ArrowLeft' });
   expect(view.getByTestId('sokoban-counts').getAttribute('data-moves')).toBe(
     '3'
