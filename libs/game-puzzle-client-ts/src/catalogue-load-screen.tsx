@@ -5,6 +5,7 @@ import {
   type ScreenPlaceNavigation,
   useScreenPlace,
 } from '@pkgs/turn-game-client-ts/use-screen-place';
+import { useNavigationState } from '@pkgs/ui-root-client-ts/app-router';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
 import {
@@ -116,7 +117,11 @@ export function CatalogueLoadScreen(
       job: load.job()?.status ?? null,
     })
   );
-  const nav = useScreenPlace(CATALOGUE_LOAD_PLACES, stage);
+  const nav = useScreenPlace(
+    CATALOGUE_LOAD_PLACES,
+    stage,
+    useNavigationState('catalogue-load-place')
+  );
   const denial = useDenialView({
     get decision() {
       return load.decision();

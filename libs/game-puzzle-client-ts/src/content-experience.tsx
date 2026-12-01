@@ -6,17 +6,11 @@ import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useScreenPlace } from '@pkgs/turn-game-client-ts/use-screen-place';
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { createPuzzleContentCatalog } from '@pkgs/turn-game-shared-ts/puzzle-content-catalog';
+import { useNavigationState } from '@pkgs/ui-root-client-ts/app-router';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { useConfirmNavigation } from '@pkgs/ui-root-client-ts/pending-navigation';
 import type { JSX } from '@solidjs/web';
-import {
-  type Accessor,
-  createMemo,
-  createSignal,
-  Match,
-  Show,
-  Switch,
-} from 'solid-js';
+import { type Accessor, createMemo, Match, Show, Switch } from 'solid-js';
 import { ContentAttemptScreen } from './content-attempt-screen';
 import { ContentAuthorScreen } from './content-author-screen';
 import { ContentConnectionStatus } from './content-connection-status';
@@ -32,6 +26,8 @@ import {
   type ContentSection,
   type ContentSubject,
   contentStageOf,
+  decodeContentTrail,
+  encodeContentTrail,
   openContentSubject,
 } from './content-places';
 import { contentSubscriptionPlan } from './content-subscription-plan';
@@ -85,14 +81,19 @@ function useContentNavigation(
   section: Accessor<ContentSection>,
   onBack: () => void
 ) {
-  const [trail, setTrail] = createSignal<readonly ContentSubject[]>([
-    { kind: 'library' },
-  ]);
+  const trailState = useNavigationState('puzzle-trail');
+  const trail = createMemo(() =>
+    decodeContentTrail(section(), trailState.value())
+  );
+  const setTrail = (next: readonly ContentSubject[]): void =>
+    trailState.set(encodeContentTrail(section(), next));
   const subject = createMemo(
     (): ContentSubject => trail().at(-1) ?? { kind: 'library' }
   );
-  const nav = useScreenPlace(CONTENT_PLACES, () =>
-    contentStageOf(subject(), section())
+  const nav = useScreenPlace(
+    CONTENT_PLACES,
+    () => contentStageOf(subject(), section()),
+    useNavigationState('puzzle-place')
   );
   const confirm = useConfirmNavigation();
   const show = (next: readonly ContentSubject[]): void =>

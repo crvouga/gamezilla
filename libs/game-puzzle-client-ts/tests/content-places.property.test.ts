@@ -6,6 +6,8 @@ import {
   type ContentStage,
   type ContentSubject,
   contentPlaceOf,
+  decodeContentTrail,
+  encodeContentTrail,
   openContentSubject,
   contentStageOf as stageOf,
 } from '@libs/game-puzzle-client-ts/content-places';
@@ -275,5 +277,36 @@ describe('puzzle library places', () => {
     expect(
       placeBehind(CONTENT_PLACES, 'build', { screen: 'playtests' })
     ).toEqual({ screen: 'creations' });
+  });
+});
+
+describe('puzzle library trail kept in the address', () => {
+  const trail = fc
+    .array(subject, { maxLength: 6 })
+    .map((opened) => opened.reduce(openContentSubject, [{ kind: 'library' }]));
+
+  test('what is opened comes back unchanged after a refresh', () => {
+    assertProperty(
+      'trail round trip',
+      fc.property(trail, fc.constantFrom(...SECTIONS), (opened, section) => {
+        expect(
+          decodeContentTrail(section, encodeContentTrail(section, opened))
+        ).toEqual(opened);
+      })
+    );
+  });
+
+  test('a trail kept for another section, or garbled, opens the library', () => {
+    const library: readonly ContentSubject[] = [{ kind: 'library' }];
+    const kept = encodeContentTrail('play', [
+      { kind: 'library' },
+      { kind: 'attempt', attemptId: 'attempt-a' },
+    ]);
+    expect(decodeContentTrail('build', kept)).toEqual(library);
+    expect(decodeContentTrail('play', 'not json')).toEqual(library);
+    expect(
+      decodeContentTrail('play', '{"section":"play","trail":[{}]}')
+    ).toEqual(library);
+    expect(decodeContentTrail('play', undefined)).toEqual(library);
   });
 });
