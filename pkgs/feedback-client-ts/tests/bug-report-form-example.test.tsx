@@ -42,3 +42,31 @@ test('the feedback example retains each keystroke through submission', async () 
   view.getByRole('button', { name: 'Send bug report' }).click();
   expect(send).toHaveBeenCalledTimes(1);
 });
+
+// regression: success-and-loading-states-bypass-state-components
+test('a sent bug report is said by the shared success state, not a banner', () => {
+  const view = renderWithI18n(() => (
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+      <EditableBugReport
+        description=""
+        screenshots={[]}
+        adding={0}
+        phase="done"
+        notice="sent"
+        waiting={0}
+        onDescribe={() => {}}
+        onSend={() => {}}
+        onAddPicture={() => {}}
+        onRemoveScreenshot={() => {}}
+        onDiscard={() => {}}
+        onClose={() => {}}
+      />
+    </ThemeProvider>
+  ));
+  const success = view.getByTestId('bug-report-notice');
+  expect(success.closest('[data-component="SuccessState"]')).not.toBeNull();
+  expect(success.textContent).toContain(
+    'Thank you. The team has your bug report.'
+  );
+  expect(view.container.querySelector('[data-component="Notice"]')).toBeNull();
+});

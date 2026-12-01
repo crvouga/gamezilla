@@ -7,16 +7,10 @@ import { Show } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';
-import {
-  CircleAlertIcon,
-  CircleCheckIcon,
-  InfoIcon,
-  TriangleAlertIcon,
-  XIcon,
-} from '../icons';
+import { CircleAlertIcon, InfoIcon, TriangleAlertIcon, XIcon } from '../icons';
 import { useClaimAlertDismissal } from '../toast-stack/index';
 
-export type NoticeTone = 'neutral' | 'info' | 'success' | 'warning' | 'error';
+export type NoticeTone = 'neutral' | 'info' | 'warning' | 'error';
 
 export type NoticeProps = {
   children: JSX.Element;
@@ -67,11 +61,6 @@ const TONE: Record<NoticeTone, NoticeToneSpec> = {
     iconColor: 'info',
     icon: InfoIcon,
   },
-  success: {
-    surface: 'bg-success-surface',
-    iconColor: 'success',
-    icon: CircleCheckIcon,
-  },
   warning: {
     surface: 'bg-warning-surface',
     iconColor: 'warning',
@@ -95,6 +84,8 @@ const TONE: Record<NoticeTone, NoticeToneSpec> = {
  * (`role="alert"`). Give it an `id` so a field can point at it through
  * `aria-describedby`. `onDismiss` adds a close control at the end of the
  * first line, for a notice the person may put away once they have read it.
+ * A success is never a `Notice`: it is `SuccessState`, so every confirmation
+ * looks the same.
  *
  * @example
  * ```tsx
@@ -129,7 +120,6 @@ export function Notice(props: NoticeProps): JSX.Element {
           'box flex-1 min-w-0 gap-1 textCaption',
           {
             'text-info': props.tone === 'info',
-            'text-success': props.tone === 'success',
             'text-warning': props.tone === 'warning',
             'text-destructive': props.tone === 'error',
           },

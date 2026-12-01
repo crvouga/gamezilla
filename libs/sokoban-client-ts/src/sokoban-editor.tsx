@@ -18,6 +18,7 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EditorWorkbench } from '@pkgs/ui-root-client-ts/editor-workbench';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
@@ -121,9 +122,13 @@ function Feedback(props: { editor: Editor; board: SokobanBoard }) {
       <Show
         when={corrections().length > 0}
         fallback={
-          <Notice tone="success" dataSet={{ testid: 'sokoban-ready' }}>
-            <Trans>Nothing to correct. Playtest the board to prove it.</Trans>
-          </Notice>
+          <SuccessState
+            variant="compact"
+            dataSet={{ testid: 'sokoban-ready' }}
+            title={
+              <Trans>Nothing to correct. Playtest the board to prove it.</Trans>
+            }
+          />
         }
       >
         <Notice tone="warning" dataSet={{ testid: 'sokoban-corrections' }}>
