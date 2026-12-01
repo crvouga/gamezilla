@@ -30,10 +30,12 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
+import type { Accessor } from 'solid-js';
 import { usePermissionInputs } from './use-permission-subject';
 import { usePrivacyDecision } from './use-privacy-decision';
 
 export type Permissions = {
+  readonly isLoading: Accessor<boolean>;
   readonly can: (action: AppPolicyKey) => Decision;
   readonly remaining: (quota: AppQuota) => number | null;
   readonly consume: (
@@ -61,32 +63,41 @@ function isDenialMeta(meta: unknown): meta is QuotaDenialMeta {
   return typeof decision === 'object' && decision !== null;
 }
 
-export function usePermissions(): Permissions {
-  const { policy, subject } = usePermissionInputs();
-  const privacyDecision = usePrivacyDecision();
-  const clock = useClock();
-  const myId = useMyId();
-  const signedIn = useIsSignedIn();
-  const createId = useCreateId();
-  const mutationClient = useMutationClient();
-  const ledger = createQuery(
+function useQuotaLedger(myId: Accessor<string>): {
+  readonly usedIn: (quota: string, startMs: number) => number;
+  readonly isLoading: Accessor<boolean>;
+} {
+  const { rows, isLoading } = createQuery(
     () => sql<LedgerRow>`
     SELECT quota, amount, consumed_at
     FROM permissions_quota_ledger
     WHERE owner_id = ${myId()} AND deleted_at IS NULL
   `
   );
-
   const usedIn = (quota: string, startMs: number): number =>
     unitsSince(
-      ledger.rows().filter((row) => row.quota === quota),
+      rows().filter((row) => row.quota === quota),
       startMs
     );
+  return { usedIn, isLoading };
+}
+
+export function usePermissions(): Permissions {
+  const { policy, subject, isLoading: inputsLoading } = usePermissionInputs();
+  const privacyDecision = usePrivacyDecision();
+  const clock = useClock();
+  const myId = useMyId();
+  const signedIn = useIsSignedIn();
+  const createId = useCreateId();
+  const mutationClient = useMutationClient();
+  const ledger = useQuotaLedger(myId);
+  const isLoading = (): boolean => inputsLoading() || ledger.isLoading();
 
   const quotaDecision = (quota: AppQuota, amount: number): Decision => {
     const nowMs = clock.now();
     const window = quotaWindowOf(policy(), subject(), quota, { nowMs });
-    const used = window === undefined ? 0 : usedIn(quota, window.startMs);
+    const used =
+      window === undefined ? 0 : ledger.usedIn(quota, window.startMs);
     return decideQuota(policy(), subject(), quota, { used, nowMs, amount });
   };
 
@@ -137,8 +148,10 @@ export function usePermissions(): Permissions {
   };
 
   return {
+    isLoading,
     can,
-    remaining: (quota) => quotaDecision(quota, 0).remaining ?? null,
+    remaining: (quota) =>
+      isLoading() ? null : (quotaDecision(quota, 0).remaining ?? null),
     consume,
     gate: (action, onDenied) => {
       const decision = can(action);

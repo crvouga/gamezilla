@@ -45,6 +45,7 @@ import {
   type ToolchainManifest,
 } from './toolchain-policy';
 import { readTurboTasks } from './turbo-config';
+import { unsettledQueryViolations } from './unsettled-queries';
 import { unusedWorkspaceDependencies } from './unused-dependencies';
 
 const REPO_ROOT = resolve(import.meta.dir, '../../..');
@@ -158,6 +159,19 @@ function designVocabularyOk(
     pkg,
     'UI speaks the design vocabulary — screens compose @pkgs/ui-root-client-ts components, and every type role, surface, step and color is a token (libs/tools-harness-ts/scripts/design-vocabulary.ts)',
     profile === null || !ui ? [] : designVocabularyViolations(sources, profile)
+  );
+}
+
+function unsettledQueriesOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'a screen must never draw before the local database has answered (libs/tools-harness-ts/scripts/unsettled-queries.ts)',
+    unsettledQueryViolations(
+      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
+    )
   );
 }
 
@@ -351,6 +365,7 @@ async function lintPackage(pkg: string): Promise<boolean> {
         sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
       )
     ),
+    unsettledQueriesOk(pkg, sources),
     unusedDependenciesOk(pkg, language, files === null ? null : pkgFiles),
     toolchainOk(pkg, files, sources),
     clean(

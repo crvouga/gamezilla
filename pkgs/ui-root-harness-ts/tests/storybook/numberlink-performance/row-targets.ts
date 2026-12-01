@@ -28,11 +28,6 @@ export function rowTargets(page: Page, row: number) {
       end: target(y * 20 + 19),
       board: bounds(board),
       room: bounds(board.closest('[data-game-board]')),
-      progress: document.querySelector('[data-testid="numberlink-progress"]')
-        ?.textContent,
-      feedback: document.querySelector(
-        '[data-testid="numberlink-drawing-status"]'
-      )?.textContent,
     };
   }, row);
 }

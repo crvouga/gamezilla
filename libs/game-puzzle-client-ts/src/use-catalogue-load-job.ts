@@ -62,6 +62,7 @@ export function useCatalogueLoadJob(offer: CatalogueSourceOffer) {
     decision,
     connection,
     ready,
+    loading: () => decision().allowed && query.isLoading(),
     ...sourceUpload,
     job: stopping.job,
     source,

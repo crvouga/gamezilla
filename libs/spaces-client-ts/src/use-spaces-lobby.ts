@@ -35,7 +35,10 @@ export function useSpacesLobby(): SpacesLobbyRead {
   );
   return {
     status: () =>
-      hosted.isLoading() || joinable.isLoading() || open.isLoading()
+      hosted.isLoading() ||
+      joinable.isLoading() ||
+      open.isLoading() ||
+      cards().some((card) => card().loading)
         ? 'loading'
         : 'ready',
     hostedCount: hosted.count,

@@ -80,9 +80,8 @@
 .board[data-size="fill"] {
   width: min(
     100%,
-    calc(var(--tile-board-columns) * 5rem),
     calc(
-      min(60dvh, 100dvh - 24rem) *
+      var(--board-fit-block-size, min(60dvh, 100dvh - 24rem)) *
       var(--tile-board-columns) /
       var(--tile-board-rows)
     )

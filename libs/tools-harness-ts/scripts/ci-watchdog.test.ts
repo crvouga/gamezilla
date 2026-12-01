@@ -107,6 +107,23 @@ describe('finding breaches', () => {
     ).toBe('rollback');
   });
 
+  // regression: watchdog-flags-platform-managed-runs
+  test('a run GitHub manages itself has a budget and a stuck one is cancelled', () => {
+    const scan = run({
+      path: 'dynamic/github-code-scanning/codeql',
+      displayTitle: 'CodeQL',
+      status: 'queued',
+    });
+    const { breaches, unbudgeted } = findBreaches(
+      BUDGETS,
+      [scan],
+      START + 4000
+    );
+    expect(unbudgeted).toEqual([]);
+    expect(breaches.map((b) => b.stage)).toEqual(['scanning']);
+    expect(findBreaches(BUDGETS, [scan], START + 3000).breaches).toEqual([]);
+  });
+
   test('a workflow outside every stage is reported as unbudgeted', () => {
     const rogue = run({ path: '.github/workflows/rogue.yml@refs/heads/main' });
     expect(findBreaches(BUDGETS, [rogue], START).unbudgeted).toEqual([rogue]);
@@ -269,6 +286,24 @@ describe('the watchdog run', () => {
     } finally {
       removeTree(dir);
     }
+  });
+
+  // regression: watchdog-flags-platform-managed-runs
+  test('a run GitHub refuses to cancel is reported and does not fail the watchdog', () => {
+    const result = runWatchdog({
+      budgets: BUDGETS,
+      gh: (args) => {
+        if (args.some((arg) => arg.endsWith('/cancel')))
+          throw new Error(
+            'Cannot cancel a workflow run that is completed (HTTP 409)'
+          );
+        return args.includes('status=queued') ? JSON.stringify(run()) : '';
+      },
+      repo: 'o/r',
+      nowSeconds: START + 130,
+    });
+    expect(result.failed).toBe(false);
+    expect(result.report).toContain('GitHub refuses to cancel this run');
   });
 
   test('the command line cancels through the real gh interface', () => {

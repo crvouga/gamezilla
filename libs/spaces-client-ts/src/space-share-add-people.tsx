@@ -47,10 +47,9 @@ export function SpaceShareAddPeople(props: {
   const candidates = createMemo((): readonly SpaceAddCandidate[] =>
     [
       ...new Map(
-        [...known(), ...search.results].map((profile: FoundProfile) => [
-          profile.userId,
-          profile,
-        ])
+        [...known.profiles(), ...search.results].map(
+          (profile: FoundProfile) => [profile.userId, profile]
+        )
       ).values(),
     ]
       .filter((profile) => !props.listedIds.has(profile.userId))
@@ -87,7 +86,7 @@ export function SpaceShareAddPeople(props: {
       query={query()}
       onQueryChange={setQuery}
       candidates={candidates()}
-      searching={search.searching}
+      searching={search.searching || known.isLoading()}
       addition={state()}
       searchDenied={
         <Show when={!search.canSearch}>

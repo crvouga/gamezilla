@@ -48,7 +48,7 @@ export function PrivacyScreen(): JSX.Element {
   };
   return (
     <PrivacyScreenView
-      status={privacy.isLoading() ? 'loading' : 'ready'}
+      status={privacy.isLoading() || deletion.isLoading() ? 'loading' : 'ready'}
       row={privacy.row()}
       exportPhase={exportChoice.phase()}
       exportAccess={exportAccess()}
