@@ -69,6 +69,7 @@ describe('postgres index-only planner', () => {
   });
 
   test('a valid index the running build does not declare is left alone', () => {
+    // regression: db-schema-older-build-drops-newer-index
     const newerBuildIndex = indexFingerprintName('notes', ['slug'], false);
     const catalog: IntrospectedCatalog = {
       tables: new Map([['notes', notesTable]]),

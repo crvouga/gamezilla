@@ -126,6 +126,7 @@ describe('sqlite reconcile integration', () => {
   });
 
   test('a failure after the first DDL statement leaves the database exactly as it was', async () => {
+    // regression: sqlite-reconcile-partial-schema-on-failure
     const { client } = openMemoryClient();
     await sqlite(notesSchema({ body: 'text' }), client).reconcile();
     await client.run(raw(`INSERT INTO notes (id, body) VALUES ('1', 'hi')`));

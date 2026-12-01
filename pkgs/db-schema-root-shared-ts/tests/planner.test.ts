@@ -193,6 +193,7 @@ describe('planClient — fresh create and additive columns', () => {
 
 describe('planClient — a rename whose source column never existed', () => {
   test('copies nothing instead of reading an absent column', () => {
+    // regression: db-schema-backfill-reads-absent-source-column
     const schema = declared([
       defineTable({
         domain: 'alpha',
@@ -333,6 +334,7 @@ describe('planServer — fail-closed drift on extra and retired columns', () => 
   });
 
   test('a unique index is created only together with its new table', () => {
+    // regression: db-schema-unique-index-on-existing-table
     const schema = declared([
       defineTable({
         domain: 'alpha',
