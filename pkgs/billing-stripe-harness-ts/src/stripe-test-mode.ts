@@ -22,6 +22,7 @@ export type PinnedSubscription = {
   readonly currentPeriodEndS: number;
   readonly endedAtS: number | null;
   readonly lookupKey: string;
+  readonly accountId?: string;
 };
 
 type Clock = NonNullable<StripeRuntimeOptions['clock']>;
@@ -152,7 +153,10 @@ export class StripeTestMode {
       ended_at: subscription.endedAtS,
       item_ids: [itemId],
       latest_invoice: null,
-      metadata: {},
+      metadata:
+        subscription.accountId === undefined
+          ? {}
+          : { accountId: subscription.accountId },
       pause_collection: null,
       schedule: null,
       start_date: nowS,

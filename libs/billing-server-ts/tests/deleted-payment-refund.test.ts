@@ -41,6 +41,7 @@ test('a partial or pending refund does not complete withdrawal', async () => {
         refunds++;
       },
       readMembership: async () => null,
+      listLiveMemberships: async () => ({ memberships: [], cursor: null }),
       readPaidCheckout: async () => null,
       readCallback: async () => ({
         kind: 'payments',
