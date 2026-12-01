@@ -149,10 +149,15 @@ the same structure under both themes, so no component branches on the
 aesthetic. `flat-theme.ts` and `css-resolution.ts` are the whole mechanism; a
 real second theme is another map of the same names.
 
-Known boundary: the chess board still derives its colors from a
-`BoardTheme` object (an option its spec defines), so a runtime override of the
-palette variables does not repaint it; retiring that option is a `spec:`
-change followed by turning `board-theme.ts` into token references.
+The same proof runs in a real browser over every story: `verifyStoryScenario`
+applies the flat contract to the page (`tests/storybook/flat-theme-check.ts`,
+values from `flat-values.ts`, shared with the DOM test) and fails a story in
+which anything still casts a shadow or drops one.
+
+The chess board's colors are palette tokens too: `defaultBoardTheme()` holds
+`var(--ui-color-*)` references, so a palette override repaints it. The
+`theme` option its spec defines stays a caller's choice of colors, like a
+player's color, and only that choice is literal.
 
 ### Illustrations and controls
 

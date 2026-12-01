@@ -1,17 +1,9 @@
 import { materialVariables } from '@pkgs/ui-root-shared-ts/document-palette';
+import { flatValue } from './storybook/flat-values';
 
 export const THEME_CONTRACT: readonly string[] = materialVariables().map(
   ([name]) => name
 );
-
-const RECESSED_EDGE =
-  'inset 0 0 0 var(--ui-ring-hairline) var(--ui-color-text-secondary)';
-
-function flatValue(name: string): string {
-  if (name === '--ui-elev-inset') return RECESSED_EDGE;
-  if (name.startsWith('--ui-lighting-')) return '0';
-  return 'none';
-}
 
 export function flatTheme(): ReadonlyMap<string, string> {
   return new Map(
