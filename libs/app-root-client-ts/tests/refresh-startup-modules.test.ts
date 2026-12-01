@@ -15,7 +15,6 @@ function addToDocument(markup: string): void {
   document.head.insertAdjacentHTML('beforeend', markup);
 }
 
-// regression: missing-asset-served-as-immutable-html
 test('the modules and styles the page starts from are listed once, same origin only', () => {
   const origin = new URL(document.baseURI).origin;
   addToDocument(`
@@ -34,7 +33,6 @@ test('the modules and styles the page starts from are listed once, same origin o
   ]);
 });
 
-// regression: missing-asset-served-as-immutable-html
 test('every startup module is re-fetched past the HTTP cache so a cached HTML copy is replaced', async () => {
   addToDocument(`
     <link rel="modulepreload" href="/assets/element-targets-Drog8A--.js">

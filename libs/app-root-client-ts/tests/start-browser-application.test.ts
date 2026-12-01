@@ -30,7 +30,6 @@ function starter(overrides: {
 describe('browser application startup', () => {
   test('refreshes cached modules, then reloads once when the module import fails', async () => {
     // regression: dev-startup-import-failure-hangs
-    // regression: missing-asset-served-as-immutable-html
     const setup = starter({
       load: () => Promise.reject(new TypeError('module import failed')),
     });
