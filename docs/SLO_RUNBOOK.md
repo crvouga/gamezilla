@@ -1313,6 +1313,30 @@ ready: for people it is no longer true that queued work starts promptly.
 **First steps.** The scheduled drain (`background-work-gets-done`) and the
 age of the oldest ready item.
 
+## queued-work-never-sits-stuck
+
+**Measures.** Every drain reports the age of the oldest ready piece of
+queued work it took up (`outbox.ready.age`, seconds; 0 when nothing is
+ready). Good minutes are those where nothing had waited more than five
+minutes. Unlike `queued-work-starts-promptly`, which is judged only when
+work starts, this sees work that has not started while it waits. It covers
+every outbox consumer, billing or not.
+
+**Target and window:**
+[queued-work-never-sits-stuck](../specs/runtime/background-work.openslo.yaml).
+99.9% of one-minute slices over 7 days, about ten minutes a week. The drain
+runs every minute, so five minutes is five missed rounds.
+
+**Breach means.** Durable work is ready and not being taken up: the drain is
+failing, a claim lease keeps expiring, or one consumer's work blocks the
+round.
+
+**What recovers it, and how to confirm.** Ready work stays in the outbox
+until a drain commits it, so nothing is lost. Check
+`background-work-gets-done` and the `Scheduled outbox drain keeps failing`
+alert; once a drain succeeds the oldest age falls back to seconds and the
+page clears after its short window. Never edit outbox rows by hand.
+
 ## no-delivery-is-given-up
 
 **Measures.** Each piece of work the app tries to hand on, whether it got
@@ -1382,6 +1406,124 @@ what was bought at once.
 
 **First steps.** The confirmation handling and the entitlement write: `bun
 obs slow --since 1h --source prod`.
+
+## memberships-follow-the-payment-company
+
+**Measures.** Each membership change at the payment company (a payment, a
+renewal, a cancellation), the time from the payment company making it to
+the app showing it, judged when reconciliation applies it. Server target
+`app.service.target{app_service_target="membership-reflected"}`, recorded
+through `recordMembershipReflected` in
+`libs/billing-server-ts/src/reconciliation-metrics.ts`.
+
+**Target and window:**
+[memberships-follow-the-payment-company](../specs/billing/membership-recovery.openslo.yaml).
+Fifteen minutes at 99% over 7 days. The bound assumes no webhook arrives at
+all: a full discovery scan at least every ten minutes plus one round's own
+time fits inside fifteen minutes, and the 1% budget absorbs a payment
+company incident of a few hours in a week. `paying-unlocks-at-once` is the
+fast path (thirty seconds, through the webhook); this objective is the
+floor that holds without it.
+
+**Breach means.** People who paid, renewed or cancelled waited more than
+fifteen minutes to see it, so the recovery path itself is slow, not just
+the webhooks.
+
+**What recovers it, and how to confirm.** Nothing needs a person.
+Reconciliation runs on its schedule and applies every change the payment
+company reports, whatever its webhooks did. Confirm with
+`no-membership-change-waits-long` and `memberships-are-rechecked-regularly`:
+when both are green the backlog is draining, and this objective's budget
+recovers as the bad events age out. If they are red, follow their sections.
+
+## no-membership-change-waits-long
+
+**Measures.** Every minute, reconciliation reports the age of the oldest
+membership change it already knows about and has not yet applied (a change
+announced by a webhook whose recheck failed, or found by a scan and not yet
+written). Good minutes are those where nothing had waited more than fifteen
+minutes. Gauge `billing.reconciliation.oldest.age` (seconds), 0 when nothing
+waits.
+
+**Target and window:**
+[no-membership-change-waits-long](../specs/billing/membership-recovery.openslo.yaml).
+99.5% of one-minute slices over 7 days: about 50 minutes a week, enough for
+one payment company incident of under an hour. A change waits only after
+reconciliation has seen it, so a stall shows here within fifteen minutes.
+
+**Breach means.** Reconciliation knows of paid changes it cannot apply:
+the payment company does not answer, or rounds fail.
+
+**What recovers it, and how to confirm.** Each round retries every waiting
+change; nothing is lost and nothing needs replaying. Check
+`billing.provider.unavailable` (the payment company is down: the next round
+catches up on its own once it answers) and `membership-rechecks-finish` (our
+rounds fail: read the error with `bun obs last --errors --window 1h --source
+prod` and ship a fix through Release). The page clears once the gauge stays
+under fifteen minutes for its short window.
+
+## memberships-are-rechecked-regularly
+
+**Measures.** Every minute, the time since the last full discovery scan of
+the payment company finished. Good minutes are those within half an hour.
+Gauge `billing.reconciliation.scan.age` (seconds).
+
+**Target and window:**
+[memberships-are-rechecked-regularly](../specs/billing/membership-recovery.openslo.yaml).
+99.5% of one-minute slices over 7 days. Half an hour is three missed
+ten-minute scans: one slow or failed scan never breaks it, a stopped scanner
+does within half an hour.
+
+**Breach means.** A change the payment company made and no webhook
+announced is not being discovered. This is the webhook-independent path,
+so its breach is a correctness risk, not a performance one.
+
+**What recovers it, and how to confirm.** The next successful scan resets
+the age to zero; scans are idempotent, so a late one finds everything the
+missed ones would have. If the gauge stopped arriving entirely, the
+`Evidence quiet` alert for membership rechecks fires as well: see [The
+team's evidence has gone quiet](../libs/observability-server-ts/README.md#the-teams-evidence-has-gone-quiet).
+
+## membership-rechecks-finish
+
+**Measures.** Each reconciliation round that reached the payment company,
+whether it finished. Rounds that found the payment company unreachable are
+counted apart (`app_outcome="provider_unavailable"`) and are not failures:
+the round is retried and the wait shows in the objectives above. Counter
+`billing.reconciliation.rounds`.
+
+**Target and window:**
+[membership-rechecks-finish](../specs/billing/membership-recovery.openslo.yaml).
+99% over 7 days. A round is retried on the next schedule, so an occasional
+failure only delays; a steady failure rate burns the budget within hours.
+
+**Breach means.** Our own reconciliation code or database fails, not the
+payment company.
+
+**What recovers it, and how to confirm.** Read the failure (`bun obs last
+--errors --window 1h --source prod`); if it began with a release, ship a fix
+or revert through Release. Waiting changes are applied by the first round
+that succeeds afterwards; no data repair is needed.
+
+## Webhook health is performance
+
+Webhooks from the payment company are a latency shortcut. Reconciliation
+keeps every membership correct without them, so no webhook signal is an
+objective and none pages: each pushes as a warning (`route="push"`) from
+`libs/observability-server-ts/src/pipeline-alerts.ts`.
+
+| Alert | Signal | Means |
+| --- | --- | --- |
+| Billing webhooks are being refused | `billing.callbacks` unverified or failed, 3 in 1 h | signature failures: the signing secret no longer matches the endpoint |
+| Billing webhooks are not arriving | `billing.webhook.timeliness` missed 3 in 6 h, none first | endpoint missing or disabled at the payment company |
+| Billing webhooks arrive after reconciliation | late 3 in 6 h and more than first | the payment company delivers slowly |
+| Membership reconciliation backlog is growing | `billing.reconciliation.backlog` above 25 for 30 min | rounds are not keeping up |
+| The billing provider is unreachable | `billing.provider.unavailable` above 15 min | the payment company is down |
+
+None needs a person to restore correctness. `billing:sync` recreates or
+re-enables the webhook endpoint on every release; the rest recover as the
+payment company answers again. Their runbooks are in
+[`libs/observability-server-ts/README.md`](../libs/observability-server-ts/README.md#alert-runbooks).
 
 ## privacy-requests-are-kept
 
