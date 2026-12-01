@@ -1,0 +1,4 @@
+{
+  "summary": "No pull request check ran the production build, so a Vite plugin that threw under Node (the runtime of vite build) merged and every Release failed until it was repaired. The production Vite configuration is now resolved under real Node in the unit tests, which runs every plugin's config hook the way vite build does.",
+  "regressionTest": "apps/product-ts/tests/vite-config-node.test.ts"
+}
