@@ -45,45 +45,61 @@ function packValue(
   );
 }
 
+function EditionDetails(props: {
+  edition: ContentLibraryEdition;
+  showKind?: boolean;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.showKind === true || props.edition.difficulty !== ''}
+      fallback={
+        <Show when={props.edition.description}>
+          <Text variant="inherit">{props.edition.description}</Text>
+        </Show>
+      }
+    >
+      <ContentRowCaption description={props.edition.description}>
+        <Show when={props.showKind}>
+          <ContentKindChip kind={props.edition.kind} />
+        </Show>
+        <Show when={props.edition.difficulty}>
+          {(difficulty) => <ContentDifficultyChip difficulty={difficulty()} />}
+        </Show>
+      </ContentRowCaption>
+    </Show>
+  );
+}
+
 function EditionRow(props: {
   view: View;
   edition: ContentLibraryEdition;
   testid: string;
   showKind?: boolean;
+  plain?: boolean;
 }): JSX.Element {
   return (
     <MenuRow
       leading={
-        <ContentThumbnail
-          kind={props.edition.kind}
-          size="md"
-          preview={props.edition.preview}
-          renderPreview={props.view.renderPreview}
-        />
+        <Show when={props.plain !== true}>
+          <ContentThumbnail
+            kind={props.edition.kind}
+            size="md"
+            preview={props.edition.preview}
+            renderPreview={props.view.renderPreview}
+          />
+        </Show>
       }
       title={props.edition.title}
       caption={
-        <Show
-          when={props.showKind === true || props.edition.difficulty !== ''}
-          fallback={
-            <Show when={props.edition.description}>
-              <Text variant="inherit">{props.edition.description}</Text>
-            </Show>
-          }
-        >
-          <ContentRowCaption description={props.edition.description}>
-            <Show when={props.showKind}>
-              <ContentKindChip kind={props.edition.kind} />
-            </Show>
-            <Show when={props.edition.difficulty}>
-              {(difficulty) => (
-                <ContentDifficultyChip difficulty={difficulty()} />
-              )}
-            </Show>
-          </ContentRowCaption>
+        <Show when={props.plain !== true}>
+          <EditionDetails
+            edition={props.edition}
+            showKind={props.showKind === true}
+          />
         </Show>
       }
       value={packValue(props.edition.progress)}
+      hideChevron={props.plain === true}
       disabled={
         props.view.starting !== undefined &&
         props.view.starting === props.edition.id
@@ -111,6 +127,7 @@ function StarterPacks(props: { view: View }): JSX.Element {
               view={props.view}
               edition={pack}
               testid={`content-bundled-${pack.document_id}`}
+              plain
             />
           )}
         </For>

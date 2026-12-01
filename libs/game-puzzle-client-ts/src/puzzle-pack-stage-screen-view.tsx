@@ -137,7 +137,9 @@ function AttemptAlerts(props: PuzzlePackStageScreenViewProps): JSX.Element {
 function AttemptRule(props: PuzzlePackStageScreenViewProps): JSX.Element {
   return (
     <Show when={props.attempt.description}>
-      <P testId="puzzle-attempt-rule">{props.attempt.description}</P>
+      <P variant="caption" tone="secondary" testId="puzzle-attempt-rule">
+        {props.attempt.description}
+      </P>
     </Show>
   );
 }
@@ -176,9 +178,6 @@ function AttemptFacts(props: PuzzlePackStageScreenViewProps): JSX.Element {
             dataSet={{ testid: 'puzzle-attempt-position' }}
           />
         )}
-      </Show>
-      <Show when={props.attempt.difficulty}>
-        {(difficulty) => <Badge intent="neutral" label={difficulty()} />}
       </Show>
     </>
   );
@@ -249,7 +248,7 @@ function AttemptStage(props: PuzzlePackStageScreenViewProps): JSX.Element {
           <>
             <AttemptRule {...props} />
             <AttemptFiguresLine {...props} />
-            <ContentAttemptSaveStatus {...props} />
+            <ContentAttemptSaveStatus {...props} quietWhenSaved />
           </>
         }
         actions={

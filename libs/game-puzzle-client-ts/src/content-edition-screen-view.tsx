@@ -88,7 +88,11 @@ export function ContentEditionScreenView(
             documentid: edition().documentId,
           }}
           title={edition().title}
-          subtitle={edition().difficulty || undefined}
+          subtitle={
+            edition().kind === 'puzzle'
+              ? edition().difficulty || undefined
+              : undefined
+          }
         >
           <Show when={!props.available}>
             <Notice dataSet={{ testid: 'content-edition-withdrawn' }}>
@@ -98,7 +102,7 @@ export function ContentEditionScreenView(
               </Trans>
             </Notice>
           </Show>
-          <Show when={edition().description}>
+          <Show when={edition().kind === 'puzzle' && edition().description}>
             {(description) => <P>{description()}</P>}
           </Show>
           <Show

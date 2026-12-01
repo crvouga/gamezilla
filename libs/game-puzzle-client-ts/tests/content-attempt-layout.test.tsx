@@ -358,3 +358,24 @@ test('a puzzle on its own has no pack place, and a board that draws its figures 
   });
   expect(screen.queryByTestId('puzzle-attempt-status-figures')).toBeNull();
 });
+
+test('the stage draws no difficulty or saved line; the progress place says the difficulty', () => {
+  mount(390, 'attempt');
+  const stage = screen.getByTestId('content-attempt');
+  expect(stage.textContent).not.toContain('Easy');
+  const save = screen.getByTestId('content-position-save-status');
+  expect(save.closest('[data-component="VisuallyHidden"]')).not.toBe(null);
+  expect(save.textContent).toBe('Progress saved on this device.');
+  cleanup();
+  mount(390, 'attempt', { saving: true });
+  expect(
+    screen
+      .getByTestId('content-position-save-status')
+      .closest('[data-component="VisuallyHidden"]')
+  ).toBe(null);
+  cleanup();
+  mount(390, 'progress');
+  expect(screen.getByTestId('puzzle-attempt-difficulty').textContent).toBe(
+    'Easy'
+  );
+});
