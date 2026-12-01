@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { expect } from 'bun:test';
 import { workerName } from '@libs/infra-shared-ts/wrangler';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';

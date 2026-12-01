@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { join } from 'node:path';
 import { PRODUCT_CONFIG } from '@libs/db-shared-ts/product-config';
 import { assertNonProdDatabaseUrlForTooling as assertToolingNonProd } from '@pkgs/database-url-policy-server-ts/database-url-policy-tooling';

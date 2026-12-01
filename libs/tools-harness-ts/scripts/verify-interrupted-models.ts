@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { copyModelEvidence } from './verify-model-evidence';

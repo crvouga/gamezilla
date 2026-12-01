@@ -3696,6 +3696,9 @@
         "@pkgs/sync-engine-shared-ts": "workspace:*",
       },
       "devDependencies": {
+        "@pkgs/db-schema-postgres-shared-ts": "workspace:*",
+        "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
+        "@pkgs/sql-client-root-shared-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "typescript": "catalog:",
@@ -4272,6 +4275,7 @@
         "@pkgs/property-shared-ts": "workspace:*",
         "@pkgs/quint-server-ts": "workspace:*",
         "@pkgs/quint-shared-ts": "workspace:*",
+        "@pkgs/sql-client-root-shared-ts": "workspace:*",
         "@pkgs/ui-root-shared-ts": "workspace:*",
         "@pkgs/ui-testing-bun-webview-server-ts": "workspace:*",
         "@solidjs/web": "catalog:",
@@ -5766,6 +5770,7 @@
         "fast-check": "catalog:",
       },
       "devDependencies": {
+        "@pkgs/property-shared-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "typescript": "catalog:",
@@ -7487,6 +7492,7 @@
       "devDependencies": {
         "@pkgs/fs-server-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-web-client-ts": "workspace:*",
+        "@pkgs/vite-workspace-resolver-server-ts": "workspace:*",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "typescript": "catalog:",

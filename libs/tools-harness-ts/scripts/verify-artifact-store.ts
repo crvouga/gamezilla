@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem environment
 import {
   constants,
   copyFileSync,

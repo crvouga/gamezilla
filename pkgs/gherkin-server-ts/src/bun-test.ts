@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import { describe, test } from 'bun:test';
 import type { Layer } from '@pkgs/conformance-shared-ts/evidence';
 import type { StepOutcome } from '@pkgs/gherkin-shared-ts/failure';

@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { Database } from 'bun:sqlite';
 
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';

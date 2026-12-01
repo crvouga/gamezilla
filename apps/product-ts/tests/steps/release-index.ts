@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network
 import '@libs/runtime-harness-ts/journeys.steps';
 import '@libs/runtime-harness-ts/quoridor-journey.steps';
 import './battleship.steps';

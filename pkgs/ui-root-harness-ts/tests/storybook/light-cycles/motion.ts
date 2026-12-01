@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { finishMeasurements, startMeasurements } from './measure';
 import { logEvidence, longTasks, percentile } from './summary';

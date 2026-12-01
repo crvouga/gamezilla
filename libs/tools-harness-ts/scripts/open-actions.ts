@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok process
 import { spawnSync } from 'node:child_process';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 

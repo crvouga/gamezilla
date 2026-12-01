@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok clock process environment
 import {
   githubRepository,
   type HygienePull,

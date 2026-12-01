@@ -1,3 +1,4 @@
+// @io-wall-ok filesystem
 import { join, sep } from 'node:path';
 
 const TEST_GLOB = new Bun.Glob('**/*.test.{ts,tsx}');

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok filesystem environment
 import { appendFileSync } from 'node:fs';
 import { dataOutputLines } from '@libs/infra-server-ts/release-outputs';
 

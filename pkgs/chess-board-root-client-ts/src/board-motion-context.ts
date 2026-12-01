@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 import type {
   AnimateTransform,
   BoardMotionEnvironment,

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok random network storage platform dynamic
 
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { createCacheApiObjectStore } from '@pkgs/object-store-opfs-shared-ts/impl-cache-api';

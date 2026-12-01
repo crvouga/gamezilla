@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import { useClientConfig } from '@libs/app-config-client-ts/use-client-config';
 import { useCurrentUser } from '@libs/auth-client-ts/use-current-user';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';

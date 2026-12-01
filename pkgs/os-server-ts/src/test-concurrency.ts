@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 import { availableParallelism, totalmem } from 'node:os';
 
 const GIB = 1024 * 1024 * 1024;

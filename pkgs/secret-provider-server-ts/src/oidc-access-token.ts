@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';

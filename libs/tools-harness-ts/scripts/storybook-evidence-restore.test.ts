@@ -1,3 +1,4 @@
+// @io-wall-ok random
 import { expect, test } from 'bun:test';
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import {

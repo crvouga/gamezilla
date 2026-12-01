@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 
 export const wallWait = {

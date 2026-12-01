@@ -22,5 +22,9 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/force-color-env.ts": "Reads terminal colour variables for CLI output.",
+    "src/platform.ts": "Reads the host platform once for path and tool selection."
+  }
 }

@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 export const PROFILE_ENV = 'VERIFY_PROFILE';
 
 export type VerifyProfileName = 'release' | 'nightly';
@@ -82,6 +83,8 @@ export const NIGHTLY_SUITES = {
       '//#task:deps:cycles',
       '//#task:deps:unused',
       '@pkgs/db-indexes-root-shared-ts#mutants',
+      '@pkgs/sync-engine-harness-ts#mutation-evidence',
+      '@pkgs/sync-engine-harness-ts#formal-nightly',
     ],
     deadlineSeconds: SHARD_DEADLINE_SECONDS,
     shards: 1,

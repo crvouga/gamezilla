@@ -1,4 +1,3 @@
-// @io-wall-ok
 const { spawn } = require('node:child_process');
 const { writeFileSync } = require('node:fs');
 const { join } = require('node:path');

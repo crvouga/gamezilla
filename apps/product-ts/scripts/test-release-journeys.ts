@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network filesystem process environment
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

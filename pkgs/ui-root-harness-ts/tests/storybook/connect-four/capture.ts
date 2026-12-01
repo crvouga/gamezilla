@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
 

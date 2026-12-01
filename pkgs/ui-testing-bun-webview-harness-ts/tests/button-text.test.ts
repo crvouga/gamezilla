@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers
 // regression: webview-button-text-empty
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';

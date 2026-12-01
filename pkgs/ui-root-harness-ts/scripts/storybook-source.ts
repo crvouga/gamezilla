@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';

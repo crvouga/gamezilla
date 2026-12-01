@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { recordExperience } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import {
   busyShare,

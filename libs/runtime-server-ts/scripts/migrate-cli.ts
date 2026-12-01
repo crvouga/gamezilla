@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 // @api-wall-ok
 
 import { migratePostgresApp } from '@libs/runtime-server-ts/migrate';

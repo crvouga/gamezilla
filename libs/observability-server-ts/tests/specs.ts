@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { parseObjectiveFiles } from '@libs/observability-server-ts/objective-files';

@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { join } from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';

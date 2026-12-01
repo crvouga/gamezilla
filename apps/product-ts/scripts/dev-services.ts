@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import type { ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
 import { infraEnv, startOpenAi, startPostgres, startS3 } from './boot-infra';

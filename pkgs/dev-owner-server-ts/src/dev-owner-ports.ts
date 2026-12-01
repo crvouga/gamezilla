@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process environment
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ownerDir, writeOwnerRecord } from './dev-owner-state';

@@ -1,9 +1,4 @@
 {
-  "plugin:./libs/tools-harness-ts/biome-plugins/no-bare-io.grit": [
-    "!**/apps/product-api-ts/src/product-server.ts",
-    "!**/apps/product-api-ts/src/pubsub-hub.ts",
-    "!**/apps/product-api-ts/src/worker-telemetry.ts"
-  ],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-wall-io-defaults.grit": [
     "!**/apps/product-api-ts/src/product-server.ts",
     "!**/apps/product-api-ts/src/pubsub-hub.ts",

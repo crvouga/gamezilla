@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 export type CompletionCandidate = {
   readonly label: string;
   readonly kind: 'keyword' | 'table' | 'column';

@@ -1,3 +1,4 @@
+// @io-wall-ok process locale
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 

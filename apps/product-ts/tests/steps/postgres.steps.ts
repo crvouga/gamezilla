@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 
 import { expect } from 'bun:test';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 import { cancellationFeedbackReportCommand } from '@libs/billing-server-ts/cancellation-feedback-report';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { openPgClient } from '@pkgs/sql-client-postgres-server-ts/connect';

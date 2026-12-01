@@ -1,3 +1,4 @@
+// @io-wall-ok process environment
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';

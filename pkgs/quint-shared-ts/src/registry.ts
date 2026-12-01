@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import type { QuintValue } from './itf';
 
 export type TraceContext = {

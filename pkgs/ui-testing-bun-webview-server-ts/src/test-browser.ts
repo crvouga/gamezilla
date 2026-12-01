@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process environment platform
 
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';

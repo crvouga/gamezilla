@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock process platform
 import { openPerformanceFixture } from '@pkgs/sync-engine-harness-ts/sync-performance-fixture';
 
 const fixture = await openPerformanceFixture();

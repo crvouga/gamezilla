@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
 export type DatabaseUrlPolicyOptions = {

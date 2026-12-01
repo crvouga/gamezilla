@@ -23,5 +23,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/assert-property.ts": "Reads the property seed and budget variables the runner is given."
+  }
 }

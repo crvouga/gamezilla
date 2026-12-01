@@ -1,3 +1,4 @@
+// @io-wall-ok dynamic
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type {
   PreparedStatement,

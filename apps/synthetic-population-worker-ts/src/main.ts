@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network
 import { workerWallPorts } from './wall-io';
 
 const wall = workerWallPorts();

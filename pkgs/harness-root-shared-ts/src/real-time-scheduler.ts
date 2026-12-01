@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import type { VirtualClock } from './clock';
 import type { Scheduler as VirtualScheduler } from './scheduler';
 import type { Scheduler } from './scheduler-api';

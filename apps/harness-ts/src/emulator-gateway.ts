@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok random platform
 
 import {
   HARNESS_EMULATOR_DASHBOARD_PATH,

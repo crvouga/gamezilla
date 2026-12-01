@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+// @io-wall-ok filesystem process
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { bundleBudgetViolations } from './bundle-budget';

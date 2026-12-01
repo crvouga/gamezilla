@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import type { DatabaseUrlPolicyOptions } from '@pkgs/database-url-policy-shared-ts/database-url-policy';
 import { assertNonProdDatabaseUrl } from '@pkgs/database-url-policy-shared-ts/database-url-policy';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';

@@ -1,3 +1,4 @@
+// @io-wall-ok scheduling
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { WaitPump } from '@pkgs/ui-testing-root-shared-ts/wait';
 

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network
 import { classifyHttpFetchError } from './errors';
 import type { HttpClient } from './types';
 

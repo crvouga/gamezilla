@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers network filesystem process environment
 import { type ChildProcess, spawn } from 'node:child_process';
 import {
   existsSync,

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process environment platform
 import { realpathSync } from 'node:fs';
 import { processSnapshot } from './dev-owner-state';
 

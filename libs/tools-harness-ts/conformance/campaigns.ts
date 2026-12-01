@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SpecFile } from '@pkgs/conformance-shared-ts/proofs';

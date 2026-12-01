@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { join, resolve } from 'node:path';
 import type { ModelParameters } from '@pkgs/quint-shared-ts/registry';
 import { copyModelInput } from './copy-model-input';

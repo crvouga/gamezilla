@@ -1,3 +1,4 @@
+// @io-wall-ok storage
 import { wrapSecureStorage } from '@pkgs/secure-storage-root-shared-ts/contract';
 import type { SecureStorage } from '@pkgs/secure-storage-root-shared-ts/interface';
 

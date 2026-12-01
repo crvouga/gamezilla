@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { chromeScreencast } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-screencast';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
@@ -54,6 +53,7 @@ export async function openBrowserTab(
   const driver = new BunWebviewDriver({
     view,
     baseUrl: target.webOrigin,
+    drawnBoxes: true,
     popupOptions: { dataStore, backend: CHROME_BACKEND },
     timers: wallTimers,
   });

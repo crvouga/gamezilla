@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+// @io-wall-ok process
 
 import { spawn, spawnSync } from 'node:child_process';
 import { platform } from 'node:os';

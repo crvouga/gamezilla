@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const research = new Bun.Glob('{apps,libs,pkgs}/*/docs/**/MARKET_RESEARCH.md');

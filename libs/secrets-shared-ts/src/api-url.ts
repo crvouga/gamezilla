@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import type { SecretInput } from './secret';
 import { requireNonEmpty, Secret } from './secret';
 

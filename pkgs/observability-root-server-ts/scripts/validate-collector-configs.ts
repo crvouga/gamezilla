@@ -1,5 +1,4 @@
 #!/usr/bin/env bun
-// @io-wall-ok
 
 import { join } from 'node:path';
 

@@ -1,4 +1,3 @@
-// @io-wall-ok
 import type { Page } from '@playwright/test';
 
 export async function contrastDiagnostic(page: Page, selectors: string[]) {

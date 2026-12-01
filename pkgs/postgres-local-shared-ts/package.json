@@ -21,5 +21,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/ports.ts": "Reads the local Postgres port variable for dev tooling."
+  }
 }

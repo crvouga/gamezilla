@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers random
 
 import { expect } from 'bun:test';
 import { crossOriginFetch } from '@apps/product-ts/cross-origin-fetch';

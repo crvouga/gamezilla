@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok process
 
 import { spawnSync } from 'node:child_process';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';

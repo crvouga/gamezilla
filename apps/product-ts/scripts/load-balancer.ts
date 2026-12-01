@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network
 
 import type { EdgeLatency, Lagged } from './edge-latency';
 import { lagged, NO_EDGE_LATENCY } from './edge-latency';

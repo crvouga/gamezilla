@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers network filesystem process environment
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
