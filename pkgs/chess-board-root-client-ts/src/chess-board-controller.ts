@@ -3,7 +3,6 @@ import type {
   BoardOrientation,
   Square,
 } from '@pkgs/chess-board-core-shared-ts/types';
-import { createBoardHaptics } from '@pkgs/chess-board-root-client-ts/chess-board-haptics';
 import type { MotionPolicy } from '@pkgs/chess-board-root-shared-ts/board-motion';
 import { resolveMotionPolicy } from '@pkgs/chess-board-root-shared-ts/board-motion';
 import {
@@ -21,6 +20,7 @@ import {
 import type { PointerSession } from '@pkgs/chess-board-root-shared-ts/pointer-session';
 import { createPointerSession } from '@pkgs/chess-board-root-shared-ts/pointer-session';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
 import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import {
   type Accessor,
@@ -208,7 +208,7 @@ function createInput(args: {
     readonly setTouch: (t: boolean) => void;
     readonly hidden: Accessor<boolean>;
   };
-  readonly haptics: ReturnType<typeof createBoardHaptics>;
+  readonly haptics: HapticsPort;
 }): Input {
   const { props, parts } = args;
   const [hoverEl, setHover] = createSignal<HTMLElement | undefined>();
@@ -268,13 +268,14 @@ function createInput(args: {
 export function createBoardController(args: {
   readonly props: ChessBoardProps;
   readonly timers: Timers;
+  readonly haptics: HapticsPort;
 }): BoardController {
   const props = args.props;
   const [host, setHost] = createSignal<HTMLElement | undefined>();
   const boardPx = useBoardPx(host, () => props.size);
   const orientation = () => props.orientation ?? 'white';
   const { motion, animator, hidden } = createMotion(props);
-  const haptics = createBoardHaptics(() => true);
+  const haptics = args.haptics;
   let touch = false;
   const model = createModel({
     props,
@@ -282,7 +283,7 @@ export function createBoardController(args: {
     timers: args.timers,
     boardPx,
     onIllegal: () => {
-      if (touch) haptics.illegal();
+      if (touch) haptics.error();
     },
   });
   const session = createPointerSession(model.actions);

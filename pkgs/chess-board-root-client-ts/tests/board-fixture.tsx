@@ -11,6 +11,8 @@ import type { BoardMotionEnvironment } from '@pkgs/chess-board-root-shared-ts/bo
 import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-board-types';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { HapticsProvider } from '@pkgs/device-client-ts/solid';
+import { createRecordingHaptics } from '@pkgs/device-shared-ts/haptics';
 import { AudioPlaybackProvider } from '@pkgs/sounds-client-ts/solid';
 import type {
   AudioPlaybackPort,
@@ -90,18 +92,21 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
     props.orientation ?? 'white'
   );
   const moves: string[] = [];
+  const haptics = createRecordingHaptics();
   const result = renderWithI18n(() => (
     <ClockProvider clock={clock} timers={timers}>
       <ThemeProvider>
         <AudioPlaybackProvider value={noopAudio()}>
           <BoardMotionProvider value={staticMotion()}>
-            <ChessBoard
-              {...props}
-              size={BOARD_PX}
-              orientation={orientation()}
-              dataSet={{ testid: TEST_ID }}
-              onMove={(m) => moves.push(`${m.from}${m.to}`)}
-            />
+            <HapticsProvider value={haptics}>
+              <ChessBoard
+                {...props}
+                size={BOARD_PX}
+                orientation={orientation()}
+                dataSet={{ testid: TEST_ID }}
+                onMove={(m) => moves.push(`${m.from}${m.to}`)}
+              />
+            </HapticsProvider>
           </BoardMotionProvider>
         </AudioPlaybackProvider>
       </ThemeProvider>
@@ -136,6 +141,7 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
     container: result.container,
     clock,
     moves,
+    haptics,
     setOrientation(next: 'white' | 'black'): void {
       setOrientation(next);
       flush();

@@ -15,6 +15,8 @@ import {
 import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import type { AuthSessionState } from '@pkgs/auth-root-shared-ts/auth-session-state';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
+import { useAppLifecycle } from '@pkgs/device-client-ts/solid';
+import { onAppResume } from '@pkgs/device-shared-ts/web-app-lifecycle';
 import {
   useHttpClient,
   useOptionalOriginAvailability,
@@ -216,17 +218,6 @@ function useReconcileAuthSession(args: {
   );
 }
 
-function subscribeToForeground(onForeground: () => void): () => void {
-  if (typeof document === 'undefined') return () => undefined;
-  const onVisibilityChange = (): void => {
-    if (document.visibilityState === 'visible') onForeground();
-  };
-  document.addEventListener('visibilitychange', onVisibilityChange);
-  return () => {
-    document.removeEventListener('visibilitychange', onVisibilityChange);
-  };
-}
-
 function useRefreshOnAppForeground(args: {
   enabled: Accessor<boolean>;
   port: AuthClientPort;
@@ -234,11 +225,12 @@ function useRefreshOnAppForeground(args: {
   externalUserId: Accessor<string | null>;
   deps: Accessor<AuthBridgeRefreshDeps>;
 }): void {
+  const lifecycle = useAppLifecycle();
   createEffect(
     () => args.enabled(),
     (enabled) => {
       if (!enabled) return;
-      return subscribeToForeground(() => {
+      return onAppResume(lifecycle, () => {
         void (async () => {
           const deps = args.deps();
           const token = await new SessionBearerTokenResolver(
