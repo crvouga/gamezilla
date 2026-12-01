@@ -1,0 +1,4 @@
+{
+  "summary": "The game screen's offline notice appeared the instant a connection that had been working dropped, then vanished when it came back. It now appears only after the connection has stayed lost for a few seconds; a game that has not connected yet still says so at once.",
+  "regressionTest": "libs/game-session-client-ts/tests/settled-connection-loss.test.tsx"
+}

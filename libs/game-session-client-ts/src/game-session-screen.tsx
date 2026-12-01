@@ -17,7 +17,11 @@ import {
   useFrameBoard,
 } from './game-frame-play';
 import { useFrameResult } from './game-frame-result';
-import type { FramePeople, FramePhase } from './game-frame-view-types';
+import type {
+  FrameConnection,
+  FramePeople,
+  FramePhase,
+} from './game-frame-view-types';
 import { useFrameWatcherCount } from './game-frame-watchers';
 import { GameSessionBack } from './game-session-back';
 import { useRefusalText } from './game-session-error';
@@ -29,6 +33,7 @@ import { GameSessionTest } from './game-session-test';
 import { PlayBotsScreenView } from './play-bots-screen-view';
 import { PlayFriendScreenView } from './play-friend-screen-view';
 import { SessionDenial } from './session-screen-view';
+import { createLossAfterFirstConnection } from './settled-connection-loss';
 import {
   useFrameBoardState,
   useFrameNext,
@@ -152,6 +157,11 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
   const other = useOtherGame(model, shown.name);
   const Screen = dynamic(() => views[model.current()?.mode ?? props.mode]);
   const leave = returnFromGameSession(model, props.onBackFromBoard);
+  const connectionLost = createLossAfterFirstConnection(
+    () => frameConnection(model) !== 'online'
+  );
+  const connection = (): FrameConnection =>
+    connectionLost() ? frameConnection(model) : 'online';
   return (
     <>
       <GameSessionBack
@@ -174,7 +184,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
         }}
         viewerSide={model.mySide()}
         watchers={watchers()}
-        connection={frameConnection(model)}
+        connection={connection()}
         error={refusal(model.error(), model.current()?.fen)}
         stopped={model.simulation.error()}
         onReopen={() => model.simulation.restart()}
