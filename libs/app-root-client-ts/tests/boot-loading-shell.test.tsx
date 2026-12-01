@@ -40,7 +40,7 @@ function openDocument(content: () => JSX.Element) {
       <ClockProvider clock={time.clock} timers={time.timers}>
         <I18nProvider i18n={i18n}>
           <ThemeProvider>
-            <BrowserOpening root={root}>
+            <BrowserOpening root={root} timers={time.timers}>
               <PassiveActivity>{content()}</PassiveActivity>
             </BrowserOpening>
           </ThemeProvider>

@@ -8,6 +8,7 @@ import {
 import {
   createWallOfflineHttp,
   wallCreateId,
+  watchStartupStallOnWall,
 } from '@libs/app-root-client-ts/wall-client-env';
 import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
 import { technicalKey } from '@libs/product-identity-shared-ts/technical-names';
@@ -15,6 +16,7 @@ import { bugReportEndpoint } from '@pkgs/feedback-client-ts/sender';
 import { bootBrowserBugReports } from '@pkgs/feedback-client-ts/wall';
 
 const STARTUP_RECOVERY_KEY = technicalKey('dev-startup-recovery', ':');
+const STARTUP_STALL_RELOAD_KEY = technicalKey('startup-stall-reload', ':');
 const offline = wallOfflineNetworkController();
 const startupHttp = createWallOfflineHttp(offline, {
   fetch: (input, init) => globalThis.fetch(input, init),
@@ -44,6 +46,17 @@ function startApplication(): Promise<void> {
       }),
   });
 }
+
+watchStartupStallOnWall({
+  document,
+  reload: () => location.reload(),
+  autoReloadAttempted: () =>
+    sessionStorage.getItem(STARTUP_STALL_RELOAD_KEY) === 'attempted',
+  markAutoReloadAttempted: () =>
+    sessionStorage.setItem(STARTUP_STALL_RELOAD_KEY, 'attempted'),
+  clearAutoReloadAttempted: () =>
+    sessionStorage.removeItem(STARTUP_STALL_RELOAD_KEY),
+});
 
 bootBrowserBugReports({
   build: import.meta.env.VITE_COMMIT_HASH ?? 'unknown',
