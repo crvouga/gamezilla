@@ -330,7 +330,7 @@
       "cache": false,
       "dependsOn": ["build"]
     },
-    "deploy": {
+    "release:prepare": {
       "cache": false,
       "dependsOn": [
         "release:upload",
@@ -340,6 +340,10 @@
         "@apps/product-api-ts#publish:permission-policy",
         "@libs/billing-server-ts#billing:sync"
       ]
+    },
+    "deploy": {
+      "cache": false,
+      "dependsOn": ["release:prepare"]
     },
     "verify:worker-bundle": {
       "dependsOn": ["^src", "build"],

@@ -38,6 +38,7 @@
     "kill-dev": "bun run scripts/kill-dev.ts",
     "lighthouse": "bun run scripts/lighthouse-audit.ts",
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
+    "release:prepare": "bun run scripts/release-prepared.ts",
     "release:upload": "bun run scripts/deploy.ts upload",
     "setup": "bunx --no-install @libs/web-dev-env-server-ts",
     "synthetic": "bun run scripts/health.ts --synthetic",

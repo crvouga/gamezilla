@@ -1,0 +1,260 @@
+import { describe, expect, test } from 'bun:test';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  budgetInvariantViolations,
+  type CiBudgets,
+  looseningViolations,
+  MANDATED_MAX_SECONDS,
+  stageForJob,
+  stageForRun,
+} from './ci-budgets';
+import {
+  type Draft,
+  editBudgets,
+  loadBudgets,
+  REPOSITORY_ROOT,
+  serializedJobOf,
+  stageOf,
+} from './ci-budgets-fixture';
+
+const ROOT = REPOSITORY_ROOT;
+const load = loadBudgets;
+const edit = editBudgets;
+
+describe('the budget file', () => {
+  test('keeps the mandated absolute maximums', () => {
+    const budgets = load();
+    expect(MANDATED_MAX_SECONDS).toEqual({
+      pr: 120,
+      release: 300,
+      nightly: 3600,
+    });
+    expect(budgets.mandatedMaxSeconds).toEqual(MANDATED_MAX_SECONDS);
+    expect(budgets.stages['pr']?.ceilingSeconds).toBeLessThanOrEqual(120);
+    expect(budgets.stages['release']?.ceilingSeconds).toBeLessThanOrEqual(300);
+    expect(budgets.stages['nightly']?.ceilingSeconds).toBeLessThanOrEqual(3600);
+  });
+
+  test('keeps the mandated target ranges', () => {
+    const { stages } = load();
+    expect(stages['pr']?.targetSeconds).toEqual({ min: 30, max: 60 });
+    expect(stages['release']?.targetSeconds).toEqual({ min: 120, max: 180 });
+    expect(stages['nightly']?.targetSeconds).toEqual({ min: 900, max: 1800 });
+  });
+
+  test('satisfies every invariant', () => {
+    expect(budgetInvariantViolations(load())).toEqual([]);
+  });
+
+  test('names exactly the checks the main ruleset requires', () => {
+    const directory = join(
+      ROOT,
+      'libs/infra-shared-ts/tofu/modules/repository/required-checks'
+    );
+    const contexts = readdirSync(directory)
+      .map(
+        (file) =>
+          (
+            JSON.parse(readFileSync(join(directory, file), 'utf8')) as {
+              context: string;
+            }
+          ).context
+      )
+      .sort();
+    expect(Object.keys(load().requiredChecks).sort()).toEqual(contexts);
+  });
+
+  // regression: release-budget-above-mandated-ceiling
+  test('a ceiling above the mandated maximum is refused', () => {
+    const budgets = edit((d) => {
+      stageOf(d, 'release').ceilingSeconds = 301;
+    });
+    expect(budgetInvariantViolations(budgets).join('\n')).toContain(
+      'release: ceiling 301s exceeds the mandated 300s'
+    );
+  });
+
+  test('a command stop at or after the ceiling is refused', () => {
+    const budgets = edit((d) => {
+      stageOf(d, 'pr').stopSeconds = 120;
+    });
+    expect(budgetInvariantViolations(budgets).join('\n')).toContain(
+      'pr: commands must stop before the ceiling'
+    );
+  });
+
+  test('a stage that slips out of the mandated set is refused', () => {
+    const budgets = edit((d) => {
+      delete d.stages['nightly'];
+    });
+    expect(budgetInvariantViolations(budgets).join('\n')).toContain(
+      'nightly: the stage is missing'
+    );
+  });
+
+  test('one workflow job cannot belong to two stages', () => {
+    const budgets = edit((d) => {
+      stageOf(d, 'reporting').workflows.push({ file: 'verify-pr.yml' });
+    });
+    expect(budgetInvariantViolations(budgets).join('\n')).toContain(
+      'verify-pr.yml'
+    );
+  });
+
+  test('a throughput requirement below 500 a day is refused', () => {
+    const budgets = edit((d) => {
+      d.throughput.requiredDeploymentsPerDay = 499;
+    });
+    expect(budgetInvariantViolations(budgets).join('\n')).toContain('500');
+  });
+
+  test('a rollback allowance above 30 seconds is refused', () => {
+    const budgets = edit((d) => {
+      d.throughput.rollbackSeconds = 31;
+    });
+    expect(budgetInvariantViolations(budgets).join('\n')).toContain('30s');
+  });
+});
+
+describe('stage lookup', () => {
+  const budgets = load();
+
+  test('pull request and nightly runs map to their stage', () => {
+    expect(
+      stageForRun(budgets, {
+        file: 'verify-pr.yml',
+        displayTitle: 'Verify PR · pr #4',
+      })?.name
+    ).toBe('pr');
+    expect(
+      stageForRun(budgets, {
+        file: 'verify-nightly.yml',
+        displayTitle: 'Verify Nightly · diagnostic gate',
+      })?.name
+    ).toBe('nightly');
+  });
+
+  test('a release and a rollback share a file but not a stage', () => {
+    expect(
+      stageForRun(budgets, {
+        file: 'deploy.yml',
+        displayTitle: 'Release · push',
+      })?.name
+    ).toBe('release');
+    expect(
+      stageForRun(budgets, {
+        file: 'deploy.yml',
+        displayTitle: 'Release · rollback',
+      })?.name
+    ).toBe('rollback');
+  });
+
+  test('a workflow outside every stage has no budget', () => {
+    expect(
+      stageForRun(budgets, { file: 'new.yml', displayTitle: 'New' })
+    ).toBeUndefined();
+    expect(stageForJob(budgets, 'new.yml', 'job')).toBeUndefined();
+  });
+});
+
+describe('loosening', () => {
+  const base = load();
+
+  test('an unchanged file loosens nothing', () => {
+    expect(looseningViolations(base, load())).toEqual([]);
+  });
+
+  test('a lower ceiling and a shorter serialized section tighten', () => {
+    const head = edit((d) => {
+      stageOf(d, 'pr').ceilingSeconds = 100;
+      stageOf(d, 'pr').stopSeconds = 90;
+      serializedJobOf(d, 'release-promote').budgetSeconds = 30;
+    });
+    expect(looseningViolations(base, head)).toEqual([]);
+  });
+
+  test.each([
+    [
+      'a higher ceiling',
+      (d: Draft<CiBudgets>) => {
+        stageOf(d, 'pr').ceilingSeconds = 121;
+      },
+      'pr ceiling rose',
+    ],
+    [
+      'a later stop',
+      (d: Draft<CiBudgets>) => {
+        stageOf(d, 'release').stopSeconds = 295;
+      },
+      'release stop rose',
+    ],
+    [
+      'a longer target',
+      (d: Draft<CiBudgets>) => {
+        stageOf(d, 'pr').targetSeconds.max = 90;
+      },
+      'pr target maximum rose',
+    ],
+    [
+      'a removed stage',
+      (d: Draft<CiBudgets>) => {
+        delete d.stages['health'];
+      },
+      'stage health was removed',
+    ],
+    [
+      'an uncovered workflow',
+      (d: Draft<CiBudgets>) => {
+        stageOf(d, 'pr').workflows = [];
+      },
+      'pr no longer covers verify-pr.yml',
+    ],
+    [
+      'no cancellation',
+      (d: Draft<CiBudgets>) => {
+        stageOf(d, 'nightly').cancelOnBreach = false;
+      },
+      'nightly no longer cancels',
+    ],
+    [
+      'fewer deployments',
+      (d: Draft<CiBudgets>) => {
+        d.throughput.requiredDeploymentsPerDay = 400;
+      },
+      'requiredDeploymentsPerDay fell',
+    ],
+    [
+      'a slower rollback',
+      (d: Draft<CiBudgets>) => {
+        d.throughput.rollbackSeconds = 45;
+      },
+      'rollbackSeconds rose',
+    ],
+    [
+      'a longer serialized section',
+      (d: Draft<CiBudgets>) => {
+        serializedJobOf(d, 'release-promote').budgetSeconds = 90;
+      },
+      'release-promote serialized budget rose',
+    ],
+    [
+      'a dropped required check',
+      (d: Draft<CiBudgets>) => {
+        delete d.requiredChecks['budget:guard'];
+      },
+      'budget:guard was removed',
+    ],
+    [
+      'a grandfathered reclassification',
+      (d: Draft<CiBudgets>) => {
+        stageOf(d, 'pr').grandfathered = true;
+      },
+      'pr was reclassified',
+    ],
+  ])('%s is refused', (_name, change, expected) => {
+    expect(looseningViolations(base, edit(change)).join('\n')).toContain(
+      expected
+    );
+  });
+});

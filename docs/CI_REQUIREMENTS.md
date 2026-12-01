@@ -17,18 +17,9 @@ Commit the cost file with any change to this document it calls for. The budgets 
 
 Health measures elapsed time from GitHub workflow creation through the final verdict. Queueing, setup, verification and deployment count. Each admitted job checks the original workflow creation time before setup. Shell commands use the remaining time across jobs; a command that times out fails verification. GitHub controls queue admission, action cleanup and publication of the final check status. A run still waiting past its ceiling counts as a breach. Health reports the last 24 hours, identifies each late run and fails its duration check when any run exceeds its ceiling. Health reports nearest-rank p50, p95 and p99 for successful deliveries with their sample size. A failed or cancelled run never establishes a successful delivery time.
 
-| Stage | Target | Hard ceiling |
-| --- | --- | --- |
-| Pull request | under 1 minute | 2 minutes |
-| Production Release on main | under 5 minutes | 10 minutes |
-| Health | under 30 minutes | 40 minutes |
-| Complete Nightly | under 30 minutes | 45 minutes |
+The budgets are declared once in [`libs/tools-harness-ts/ci-budgets.json`](../libs/tools-harness-ts/ci-budgets.json) and explained, with their enforcement layers, in [CI budgets](CI_BUDGETS.md). A pull request has a 120 second ceiling (target 30–60 seconds), Release on main 300 seconds (target 120–180 seconds), Nightly 45 minutes (target 15–30 minutes; the architectural maximum is 60). Health has a 40 minute ceiling. PR commands stop at 110 seconds, Release commands at 290 seconds and Nightly and Health commands at minute 39, to reserve time for GitHub to publish the verdict.
 
-PR commands stop at 110 seconds to reserve time for GitHub to publish the required check. Health commands stop at minute 39.
-
-Nightly commands stop 39 minutes after workflow creation. The remaining six minutes allow GitHub to cancel outstanding work and publish its verdict. Nightly gate shard jobs also have a 35-minute runner timeout because a runner can stop responding during verification.
-
-Release uses one runner with a 10-minute timeout. It requires five minutes of remaining time before setup and again before starting the deployment or rollback. The production command stops at 9 minutes 50 seconds from workflow creation. Both hostnames are probed concurrently after cutover.
+Each admitted job checks the original workflow creation time before setup, and shell commands use the remaining time across jobs. A watchdog cancels any run older than its ceiling, including one still queued. Release verifies deployment and the production smoke check inside its budget and recovers production when it fails ([deployment throughput](CI_BUDGETS.md#deployment-throughput)).
 
 Focused diagnostic runs measure their selected suite separately. The capacity model below estimates cold work on a hypothetical warm pool. The hosted budgets use observed runs on GitHub Free. GitHub controls when an eligible job receives a runner.
 

@@ -1,0 +1,200 @@
+import { expect, test } from 'bun:test';
+import { type PromotePorts, promote } from '@libs/infra-server-ts/promote';
+import type { CommitRelation } from '@libs/infra-server-ts/promotion';
+import { recover } from '@libs/infra-server-ts/recover';
+import type { CloudflareCall } from '@libs/infra-server-ts/rollback';
+
+const OLD_VERSION = '11111111-1111-4111-8111-111111111111';
+const NEW_VERSION = '22222222-2222-4222-8222-222222222222';
+const OLD_COMMIT = 'a'.repeat(40);
+const NEW_COMMIT = 'b'.repeat(40);
+const URLS = ['https://app.test/api/health', 'https://api.app.test/api/health'];
+const REQUEST = {
+  accountId: 'acct',
+  workerName: 'app-prod',
+  healthUrls: URLS,
+  versionId: NEW_VERSION,
+  commit: NEW_COMMIT,
+};
+
+type Posted = {
+  readonly versions: readonly { version_id: string }[];
+  readonly annotations: Record<string, string>;
+};
+
+function world(options: {
+  readonly relation: CommitRelation;
+  readonly liveCommit?: string | undefined;
+  readonly healthy?: (version: string) => boolean;
+  readonly moveAfterFirstRead?: boolean;
+}) {
+  let live = OLD_VERSION;
+  const posts: Posted[] = [];
+  let reads = 0;
+  const call: CloudflareCall = async (method, path, body) => {
+    if (method === 'POST') {
+      const posted = body as Posted;
+      posts.push(posted);
+      live = posted.versions[0]!.version_id;
+      return {};
+    }
+    if (path.endsWith('/deployments')) {
+      reads += 1;
+      const moved = options.moveAfterFirstRead && reads > 1;
+      return {
+        deployments: [
+          {
+            created_on: '2026-12-01T00:00:00Z',
+            versions: [
+              { version_id: moved ? NEW_VERSION : live, percentage: 100 },
+            ],
+            annotations: {},
+          },
+        ],
+      };
+    }
+    return {
+      annotations: {
+        'workers/message':
+          'liveCommit' in options ? options.liveCommit : OLD_COMMIT,
+      },
+    };
+  };
+  const ports: PromotePorts = {
+    call,
+    relation: async () => options.relation,
+    probe: async () => (options.healthy ?? (() => true))(live),
+    sleep: async () => undefined,
+    log: () => undefined,
+  };
+  return { ports, posts, live: () => live };
+}
+
+test('a newer commit switches traffic with exactly one atomic deployment', async () => {
+  const w = world({ relation: 'ahead' });
+  const outcome = await promote(w.ports, REQUEST);
+  expect(outcome).toEqual({ kind: 'promoted', from: OLD_VERSION });
+  expect(w.posts).toHaveLength(1);
+  expect(w.posts[0]?.versions).toEqual([
+    { version_id: NEW_VERSION, percentage: 100 },
+  ] as never);
+  expect(w.posts[0]?.annotations['workers/message']).toBe(NEW_COMMIT);
+});
+
+test('an older or identical commit changes nothing', async () => {
+  for (const relation of ['behind', 'identical'] as const) {
+    const w = world({ relation });
+    const outcome = await promote(w.ports, REQUEST);
+    expect(outcome.kind).toBe('skipped');
+    expect(w.posts).toHaveLength(0);
+    expect(w.live()).toBe(OLD_VERSION);
+  }
+});
+
+test('a diverged or unordered candidate deploys nothing and fails', async () => {
+  const diverged = world({ relation: 'diverged' });
+  await expect(promote(diverged.ports, REQUEST)).rejects.toThrow('diverged');
+  expect(diverged.posts).toHaveLength(0);
+});
+
+test('production moving between the decision and the switch deploys nothing', async () => {
+  const w = world({ relation: 'ahead', moveAfterFirstRead: true });
+  await expect(promote(w.ports, REQUEST)).rejects.toThrow('production moved');
+  expect(w.posts).toHaveLength(0);
+});
+
+test('a candidate that is already live is a no-op', async () => {
+  const w = world({ relation: 'ahead' });
+  const outcome = await promote(w.ports, {
+    ...REQUEST,
+    versionId: OLD_VERSION,
+  });
+  expect(outcome).toEqual({ kind: 'skipped', reason: 'already live' });
+  expect(w.posts).toHaveLength(0);
+});
+
+test('production with no recorded commit accepts the first promotion', async () => {
+  const w = world({ relation: 'diverged', liveCommit: undefined });
+  await expect(promote(w.ports, REQUEST)).resolves.toMatchObject({
+    kind: 'promoted',
+  });
+  expect(w.posts).toHaveLength(1);
+});
+
+test('a failed smoke check rolls back to the previous version and fails', async () => {
+  const w = world({
+    relation: 'ahead',
+    healthy: (version) => version !== NEW_VERSION,
+  });
+  await expect(promote(w.ports, REQUEST)).rejects.toThrow(
+    `rolled back to ${OLD_VERSION}; recovery health checks passed`
+  );
+  expect(w.posts).toHaveLength(2);
+  expect(w.posts[1]?.versions[0]?.version_id).toBe(OLD_VERSION);
+  expect(w.posts[1]?.annotations['workers/message']).toMatch(/^rollback\b/);
+  expect(w.live()).toBe(OLD_VERSION);
+});
+
+test('malformed identifiers deploy nothing', async () => {
+  const w = world({ relation: 'ahead' });
+  await expect(
+    promote(w.ports, { ...REQUEST, versionId: 'latest' })
+  ).rejects.toThrow('not a Worker version id');
+  await expect(
+    promote(w.ports, { ...REQUEST, commit: 'main' })
+  ).rejects.toThrow('not a commit SHA');
+  expect(w.posts).toHaveLength(0);
+});
+
+function recovery(healthy: boolean) {
+  const history = [
+    {
+      created_on: '2026-12-01T00:00:00Z',
+      versions: [{ version_id: OLD_VERSION, percentage: 100 }],
+      annotations: { 'workers/message': OLD_COMMIT },
+    },
+    {
+      created_on: '2026-12-01T00:01:00Z',
+      versions: [{ version_id: NEW_VERSION, percentage: 100 }],
+      annotations: { 'workers/message': NEW_COMMIT },
+    },
+  ];
+  const posts: unknown[] = [];
+  let live = NEW_VERSION;
+  return {
+    posts,
+    options: {
+      accountId: 'acct',
+      workerName: 'app-prod',
+      healthUrls: URLS,
+      call: (async (method: string, _path: string, body?: unknown) => {
+        if (method === 'POST') {
+          posts.push(body);
+          live = OLD_VERSION;
+          return {};
+        }
+        return { deployments: history };
+      }) as CloudflareCall,
+      ports: {
+        probe: async () => healthy || live === OLD_VERSION,
+        sleep: async () => undefined,
+      },
+    },
+  };
+}
+
+test('recovery leaves a healthy production alone', async () => {
+  const r = recovery(true);
+  await expect(recover(r.options)).resolves.toEqual({ action: 'none' });
+  expect(r.posts).toHaveLength(0);
+});
+
+test('recovery rolls an unhealthy production back to the earlier version', async () => {
+  const r = recovery(false);
+  await expect(recover(r.options)).resolves.toEqual({
+    action: 'rolled-back',
+    from: NEW_VERSION,
+    to: OLD_VERSION,
+  });
+  expect(r.posts).toHaveLength(1);
+});

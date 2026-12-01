@@ -17,7 +17,11 @@ test('the local release runner refuses before launching credential or deployment
     'bun run apps/product-ts/scripts/release.ts'
   );
   const result = Bun.spawnSync(
-    [process.execPath, join(ROOT, 'apps/product-ts/scripts/release.ts')],
+    [
+      process.execPath,
+      join(ROOT, 'apps/product-ts/scripts/release.ts'),
+      'build',
+    ],
     {
       cwd: ROOT,
       env: { ...process.env, GITHUB_ACTIONS: 'false', SECRETS_ENV: 'prd' },
