@@ -1,0 +1,4 @@
+{
+  "summary": "Release builds failed with 'ReferenceError: Bun is not defined' for six consecutive commits (production stayed on the version from 12:13 UTC on 2026-12-01). The SQLite worker bundling used Bun.build inside a Vite plugin, and 'vite build' runs under Node, so no Bun global exists there. Unit tests ran under Bun and no pull request check ran the production build, so the defect reached main. Fixed: the workers bundle through Vite's own build API, and a regression test runs the bundling under real Node.",
+  "regressionTest": "pkgs/sql-client-sqlite-web-server-ts/tests/sqlite-web-assets.test.ts"
+}
