@@ -85,6 +85,7 @@ export const NIGHTLY_SUITES = {
       '@pkgs/db-indexes-root-shared-ts#mutants',
       '@pkgs/sync-engine-harness-ts#mutation-evidence',
       '@pkgs/sync-engine-harness-ts#formal-nightly',
+      '@libs/billing-harness-ts#formal-nightly',
     ],
     deadlineSeconds: SHARD_DEADLINE_SECONDS,
     shards: 1,

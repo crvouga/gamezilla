@@ -13,6 +13,11 @@ export const TASK_TOOLCHAINS: readonly TaskToolchain[] = [
     directory: 'pkgs/db-schema-root-harness-ts',
     tools: ['http:lean', 'http:apalache', 'java'],
   },
+  {
+    taskId: '@libs/billing-harness-ts#test',
+    directory: '.',
+    tools: ['http:apalache', 'java'],
+  },
 ];
 
 export function toolchainsFor(
