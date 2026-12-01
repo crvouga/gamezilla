@@ -6,7 +6,6 @@ import type { JSX } from '@solidjs/web';
 import { createFileInputController, fileInput } from '@ui-sdk/core/file-input';
 import { createParts } from '@ui-sdk/solid/primitive';
 import { Show } from 'solid-js';
-import styles from './file-drop-zone.module.css';
 
 const DropParts = createParts(fileInput, {
   root: 'div',
@@ -69,10 +68,10 @@ export function FileDropZone(props: FileDropZoneProps): JSX.Element {
       />
       <DropParts.Dropzone
         class={(zone) => [
-          styles['zone'],
+          'relative min-w-0 rounded-control outline-2 outline-dashed outline-offset-4 outline-transparent',
           {
-            [styles['accepting'] ?? '']: zone.dragAccept,
-            [styles['rejecting'] ?? '']: zone.dragReject,
+            'outline-focus-ring': zone.dragAccept,
+            'outline-destructive': zone.dragReject,
           },
         ]}
         {...dataAttrs({ component: 'FileDropZone', ...props.dataSet })}
@@ -83,8 +82,16 @@ export function FileDropZone(props: FileDropZoneProps): JSX.Element {
               chooser.open();
             })}
             <Show when={zone.dragging}>
-              <div class={styles['overlay']} data-slot="drop-overlay">
-                <span class={styles['overlayText']}>
+              <div
+                class="box absolute inset-0 z-1 flex items-center justify-center p-4 rounded-control bg-surface-overlay shadow-float pointer-events-none"
+                data-slot="drop-overlay"
+              >
+                <span
+                  class={[
+                    'text textLabel text-center',
+                    zone.dragReject ? 'text-destructive' : 'text-text',
+                  ]}
+                >
                   {zone.dragReject ? props.rejectLabel : props.dragLabel}
                 </span>
               </div>
