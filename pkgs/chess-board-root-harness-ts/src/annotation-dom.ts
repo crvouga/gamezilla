@@ -24,9 +24,11 @@ export function readAnnotationDom(host: HTMLElement) {
     ),
   ].flatMap((el) => {
     const token = parseChessBoardPaint(el.textContent)[0];
-    return token?.startsWith('highlight')
-      ? [{ token, color: el.style.backgroundColor, ring: el.style.boxShadow }]
-      : [];
+    if (token === undefined || !token.startsWith('highlight')) return [];
+    const color = el.style.getPropertyValue('--cell-highlight');
+    return [
+      { token, color, ring: token.startsWith('highlight:ring') ? color : '' },
+    ];
   });
   const badges = [
     ...host.querySelectorAll<SVGGElement>(
