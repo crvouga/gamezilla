@@ -1,0 +1,4 @@
+{
+  "summary": "Numberlink's saved-progress line, drawing hint, error notice and solved notice appeared and vanished around the board while playing, shifting the layout. The player now adds no text around the board; refusals flash the cell instead.",
+  "regressionTest": "libs/numberlink-harness-ts/tests/numberlink-drawing-feedback.test.tsx"
+}

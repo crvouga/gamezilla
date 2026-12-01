@@ -1,0 +1,4 @@
+{
+  "summary": "Dragging a Numberlink stroke past the board edge cancelled it and threw the whole path away. The pointer stays captured and is clamped to the nearest edge cell, so only release saves the stroke.",
+  "regressionTest": "libs/numberlink-harness-ts/tests/numberlink-pointer-boundary.test.tsx"
+}

@@ -1,4 +1,4 @@
 {
-  "summary": "Phone Numberlink guidance omitted redraw and shortening, and path removal required a keyboard.",
+  "summary": "Phone Numberlink players could not remove a path without a keyboard. The remove-a-path chooser sits under the board.",
   "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/stories.checks.ts"
 }

@@ -24,7 +24,9 @@ test('storybook integration: play Sokoban catalog from Receiving dock', async ({
   ])
     await board.press(key);
   await counts(page, 5, 2);
-  await expect(page.getByTestId('sokoban-solved')).toBeVisible();
+  await expect(page.getByTestId('sokoban-solved')).toHaveText(
+    'All crates are on goals'
+  );
   await capture(page, info, 'sokoban-catalog-solved');
 
   await page.getByTestId('content-open-progress').click();

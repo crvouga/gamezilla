@@ -1,0 +1,4 @@
+{
+  "summary": "A crate pushed onto a goal swapped its whole drawing for a different one, recreating its DOM on delivery and flashing. Both crate states now share one drawing and the delivered mark is a style change.",
+  "regressionTest": "libs/sokoban-harness-ts/tests/sokoban-input.contract.test.tsx"
+}

@@ -47,7 +47,6 @@ test.each([
       <SokobanPlayBoard
         board={board}
         position={position()}
-        describedBy="directions"
         onDirection={(direction) => {
           const next = applySokobanMove(layout, position(), direction);
           if (!next.valid) throw new Error('Refused regression move');

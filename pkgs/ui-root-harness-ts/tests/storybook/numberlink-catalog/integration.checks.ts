@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { capture, openBoard } from '../numberlink-board/evidence';
+import {
+  capture,
+  expectConnectedPairs,
+  openBoard,
+} from '../numberlink-board/evidence';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -43,7 +47,7 @@ test('storybook integration: play the Numberlink catalog from First threads', as
     }
     await page.keyboard.press('Enter');
   }
-  await expect(page.getByTestId('numberlink-solved')).toBeVisible();
+  await expectConnectedPairs(page, ROUTES.length);
   await capture(page, info, 'numberlink-catalog-solved');
   await page.getByTestId('content-open-progress').click();
   await expect(page.getByTestId('puzzle-attempt-pack-place')).toHaveText(
@@ -69,6 +73,12 @@ for (const [story, name] of [
     const box = await board.boundingBox();
     expect(box?.width ?? 0).toBeLessThanOrEqual(390);
     if (story.endsWith('solved'))
-      await expect(page.getByTestId('numberlink-solved')).toBeVisible();
+      await expect(
+        page
+          .locator(
+            '[data-testid^="numberlink-board-cell-"][data-connected="true"]'
+          )
+          .first()
+      ).toBeVisible();
     await capture(page, info, name);
   });
