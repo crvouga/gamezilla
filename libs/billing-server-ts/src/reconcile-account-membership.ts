@@ -1,44 +1,95 @@
 import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
 import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
+import { MembershipRepository } from '@libs/billing-shared-ts/membership-repository';
 import type {
   MembershipBilling,
   MembershipChange,
 } from '@pkgs/billing-root-shared-ts/membership';
 import { transactWith } from './apply-membership-change';
-import {
-  notifyReconciled,
-  reconcileMembershipChange,
-} from './reconcile-membership-change';
+import { reconcileMembershipChange } from './reconcile-membership-change';
 
 export type ReconcileAccountMembershipResult =
   | { readonly kind: 'live' }
   | { readonly kind: 'none' }
   | { readonly kind: 'unavailable' };
 
-type ProviderReading =
-  | { readonly kind: 'live'; readonly change: MembershipChange }
-  | { readonly kind: 'none' }
-  | { readonly kind: 'unavailable' };
+type ProviderReadings = {
+  readonly live: MembershipChange | null;
+  readonly known: readonly MembershipChange[];
+};
 
-async function readProvider(
+class ProviderUnavailable extends Error {}
+
+async function fromProvider<T>(
   deps: BillingRouteDeps,
   provider: MembershipBilling,
-  customerId: string
-): Promise<ProviderReading> {
+  read: () => Promise<T>
+): Promise<T> {
   try {
-    const change = await provider.readLiveMembership(customerId);
-    const ownLiveChange =
-      change !== null &&
-      change.provider === provider.provider &&
-      change.customerId === customerId;
-    return ownLiveChange ? { kind: 'live', change } : { kind: 'none' };
+    return await read();
   } catch (error) {
     deps.log.error('billing membership refresh: provider unavailable', {
       provider: provider.provider,
       errorType: error instanceof Error ? error.name : typeof error,
     });
-    return { kind: 'unavailable' };
+    throw new ProviderUnavailable();
   }
+}
+
+function ownedBy(
+  provider: MembershipBilling,
+  customerId: string,
+  change: MembershipChange | null
+): change is MembershipChange {
+  return (
+    change !== null &&
+    change.provider === provider.provider &&
+    change.customerId === customerId
+  );
+}
+
+async function readProvider(args: {
+  readonly deps: BillingRouteDeps;
+  readonly provider: MembershipBilling;
+  readonly accountId: string;
+  readonly customerId: string;
+}): Promise<ProviderReadings> {
+  const { deps, provider, customerId } = args;
+  const live = await fromProvider(deps, provider, () =>
+    provider.readLiveMembership(customerId)
+  );
+  const ownLive = ownedBy(provider, customerId, live) ? live : null;
+  const stored = await new MembershipRepository(
+    deps.getSqlClient()
+  ).unendedSubscriptionIds(args.accountId, provider.provider);
+  const known: MembershipChange[] = [];
+  for (const subscriptionId of stored) {
+    if (subscriptionId === ownLive?.subscriptionId) continue;
+    const change = await fromProvider(deps, provider, () =>
+      provider.readMembership(subscriptionId)
+    );
+    if (ownedBy(provider, customerId, change)) known.push(change);
+  }
+  return { live: ownLive, known };
+}
+
+async function project(args: {
+  readonly deps: BillingRouteDeps;
+  readonly provider: MembershipBilling;
+  readonly accountId: string;
+  readonly change: MembershipChange;
+}): Promise<boolean> {
+  const { deps, provider, change } = args;
+  const reconciliation = await reconcileMembershipChange({
+    transact: transactWith(deps.getSqlClient()),
+    clock: deps.clock,
+    createId: deps.createId,
+    provider,
+    change,
+    read: () => provider.readMembership(change.subscriptionId),
+    accountHint: args.accountId,
+  });
+  return reconciliation.kind === 'projected' && reconciliation.applied;
 }
 
 export async function reconcileAccountMembership(args: {
@@ -46,28 +97,40 @@ export async function reconcileAccountMembership(args: {
   readonly accountId: string;
 }): Promise<ReconcileAccountMembershipResult> {
   const { deps, accountId } = args;
-  const sql = deps.getSqlClient();
-  const links = new CustomerLinks(sql);
+  const links = new CustomerLinks(deps.getSqlClient());
   let unavailable = false;
+  let live = false;
+  let applied = false;
   for (const provider of deps.billing?.byId.values() ?? []) {
     const customerId = await links.customerOf(accountId, provider.provider);
     if (customerId === null) continue;
-    const reading = await readProvider(deps, provider, customerId);
-    if (reading.kind === 'unavailable') unavailable = true;
-    if (reading.kind !== 'live') continue;
-    const { change } = reading;
-    const reconciliation = await reconcileMembershipChange({
-      transact: transactWith(sql),
-      clock: deps.clock,
-      createId: deps.createId,
+    let readings: ProviderReadings;
+    try {
+      readings = await readProvider({ deps, provider, accountId, customerId });
+    } catch (error) {
+      if (!(error instanceof ProviderUnavailable)) throw error;
+      unavailable = true;
+      continue;
+    }
+    for (const change of readings.known) {
+      applied =
+        (await project({ deps, provider, accountId, change })) || applied;
+    }
+    if (readings.live === null) continue;
+    const projected = await project({
+      deps,
       provider,
-      change,
-      read: () => provider.readMembership(change.subscriptionId),
-      accountHint: accountId,
+      accountId,
+      change: readings.live,
     });
-    await notifyReconciled(deps.notifyUser, reconciliation);
-    if (reconciliation.kind === 'projected' && reconciliation.applied)
-      return { kind: 'live' };
+    applied = projected || applied;
+    live = projected || live;
   }
+  if (applied) {
+    await deps.notifyUser(accountId, 'billing:membership', [
+      'billing_subscriptions',
+    ]);
+  }
+  if (live) return { kind: 'live' };
   return { kind: unavailable ? 'unavailable' : 'none' };
 }
