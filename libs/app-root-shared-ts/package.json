@@ -58,5 +58,15 @@
     "vite": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/api-servers.ts": "Reads the build-time API origins the client boots with.",
+    "src/api-url.ts": "Reads the build-time API origin the client boots with.",
+    "src/app-metadata.ts": "Reads the build metadata the bundler injects.",
+    "src/identity-boot.ts": "Reads the browser user agent once while identity boots.",
+    "src/sync-owner-lock.ts": "Wraps the browser cross-tab lock the sync owner holds.",
+    "src/test-local-sql.ts": "Reads the build flag that exposes the local SQL test hook.",
+    "src/test-mutations.ts": "Reads the build flag that exposes the mutation test hook.",
+    "src/write-clipboard-text.ts": "The clipboard port: writes through the browser clipboard."
+  }
 }

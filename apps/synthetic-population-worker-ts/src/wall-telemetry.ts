@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 import { createNodeTelemetry } from '@pkgs/observability-root-server-ts/node-node';

@@ -1,3 +1,4 @@
+import { findNondeterministicSql } from '@pkgs/sql-client-root-shared-ts/agnostic-sql';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { classify, hasReturningClause } from './classify';
@@ -29,6 +30,16 @@ function withReturning(query: Sql<unknown>): Sql<QueryRow> {
   return sql<QueryRow>`${query} RETURNING *`;
 }
 
+function rejectNondeterministicSql(query: Sql<unknown>): void {
+  const kind = findNondeterministicSql(query.sql);
+  if (kind === null) return;
+  throw new MutationError(
+    'NONDETERMINISTIC_SQL',
+    `Mutation SQL may not mint time, ids or randomness (${kind}); pass the value in as a bound parameter from env.now() or createId.`,
+    { kind }
+  );
+}
+
 export function wrapMutationDb(
   tx: MutationDb,
   env: MutationEnv
@@ -54,6 +65,7 @@ export function wrapMutationDb(
 
   const wrapped: MutationDb = {
     query: async (query) => {
+      rejectNondeterministicSql(query);
       const classified = classify(query);
       if (classified.kind === 'delete') {
         if (!FRAMEWORK_TABLE_SET.has(classified.table)) {
@@ -75,6 +87,7 @@ export function wrapMutationDb(
       return tx.query(query);
     },
     run: async (query) => {
+      rejectNondeterministicSql(query);
       const classified = classify(query);
       if (classified.kind === 'delete') {
         if (!FRAMEWORK_TABLE_SET.has(classified.table)) {

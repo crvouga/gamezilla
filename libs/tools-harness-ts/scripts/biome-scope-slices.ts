@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok filesystem process
 import { spawnSync } from 'node:child_process';
 import {
   existsSync,

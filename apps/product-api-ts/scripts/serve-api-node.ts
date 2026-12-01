@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-// @io-wall-ok
+// @io-wall-ok random network process environment
 
 import workerHandler from '@apps/product-api-ts/server';
 import { ensureWorkerTelemetry } from '@apps/product-api-ts/worker-telemetry';

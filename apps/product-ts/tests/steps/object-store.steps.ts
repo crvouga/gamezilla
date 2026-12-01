@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import { expect } from 'bun:test';
 import { PRODUCT_CONFIG } from '@libs/db-shared-ts/product-config';
 import { envResourceNames } from '@libs/infra-shared-ts/naming';

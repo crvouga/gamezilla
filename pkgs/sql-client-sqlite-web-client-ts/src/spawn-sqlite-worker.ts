@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 
 import type { SqliteWorkerHandle } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-sql-owner';
 import { SQLITE_WORKER_URL } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-url';

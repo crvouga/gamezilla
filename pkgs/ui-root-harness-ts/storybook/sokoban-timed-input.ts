@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers
 import type { Page } from '@playwright/test';
 
 export type TimedStep = (page: Page, index: number) => Promise<number>;

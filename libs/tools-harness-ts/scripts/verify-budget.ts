@@ -1,3 +1,4 @@
+// @io-wall-ok filesystem environment
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { verificationTimeLimitsEnabled } from '@pkgs/quint-shared-ts/wall';

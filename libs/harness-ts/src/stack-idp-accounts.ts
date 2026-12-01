@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import { harnessIdpAccountId } from './idp';
 
 export type StackIdpOrigins = {

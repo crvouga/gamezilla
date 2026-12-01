@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 export type CommitRelation = 'ahead' | 'identical' | 'behind' | 'diverged';
 
 export type PromotionDecision =

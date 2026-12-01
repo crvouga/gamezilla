@@ -1,4 +1,3 @@
-// @io-wall-ok
 import type { PointerButton } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { UiTestError } from '@pkgs/ui-testing-root-shared-ts/ui-test-error';
 import type { BunWebView } from './bun-webview-host';

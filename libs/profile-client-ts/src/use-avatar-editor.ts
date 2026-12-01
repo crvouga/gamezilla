@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 import { useDeviceId } from '@libs/auth-client-ts/use-device-id';
 import {
   AvatarSeedGenerator,

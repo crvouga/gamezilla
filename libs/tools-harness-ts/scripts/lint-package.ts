@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok filesystem process environment
 import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -21,6 +21,7 @@ import {
   workspaceDeps,
 } from './biome-scope';
 import { designProfile, designVocabularyViolations } from './design-vocabulary';
+import { determinismLintViolations } from './determinism-lint';
 import { isSourceOf } from './languages';
 import { macrosOutsideCatalog } from './lingui-scope';
 import { packageBoundaryViolations } from './package-boundaries';
@@ -312,6 +313,32 @@ function unusedDependenciesOk(
   );
 }
 
+function determinismOk(
+  pkg: string,
+  manifest: PackageManifest,
+  files: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'nondeterminism enters only through declared boundaries — read docs/DETERMINISM.md for the pattern each message points to',
+    determinismLintViolations({ root: REPO_ROOT, pkg, manifest, files })
+  );
+}
+
+type PackageManifest = {
+  scripts?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  specDomains?: readonly string[];
+  category?: string;
+  language?: string;
+  wallModules?: Record<string, string>;
+  externalDeclarations?: Record<
+    string,
+    { reads: readonly string[]; reason: string }
+  >;
+};
+
 function toolchainOk(
   pkg: string,
   files: readonly string[] | null,
@@ -333,13 +360,7 @@ function toolchainOk(
 
 async function lintPackage(pkg: string): Promise<boolean> {
   const files = listFiles(['--', pkg]);
-  const manifest = readJson<{
-    language?: string;
-    scripts?: Record<string, string>;
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-    specDomains?: readonly string[];
-  }>(`${pkg}/package.json`);
+  const manifest = readJson<PackageManifest>(`${pkg}/package.json`);
   const language = manifest.language;
   const tools = externalTools(pkg, language, files ?? []);
   const pkgFiles = (files ?? []).map((path) => path.slice(pkg.length + 1));
@@ -399,6 +420,7 @@ async function lintPackage(pkg: string): Promise<boolean> {
       spawnedCliViolations({ manifest, sources })
     ),
     clean(pkg, TASK_RUNNER_RULE, packageScriptViolations({ pkg, scripts })),
+    determinismOk(pkg, manifest, modules),
     clean(
       pkg,
       'package boundaries violated — turbo builds its graph from package.json, so this is a cache invalidation everywhere downstream',

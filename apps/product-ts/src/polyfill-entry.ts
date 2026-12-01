@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok build
 
 import { BrowserCrashHandler } from '@pkgs/assert-crash-browser-client-ts/crash-handler-browser';
 import { setHotAssertsEnabled } from '@pkgs/assert-root-shared-ts/hot-asserts';

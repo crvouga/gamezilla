@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 /// <reference lib="dom" />
 
 import { CRASH_OVERLAY_STYLES } from '@pkgs/assert-crash-browser-shared-ts/crash-handler-browser-styles';

@@ -1,3 +1,4 @@
+// @io-wall-ok build
 export type ComponentDataSet = Record<string, string>;
 
 export type ComponentDataAttrs = Record<`data-${string}`, string>;

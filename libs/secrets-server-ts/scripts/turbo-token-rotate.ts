@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok filesystem process
 import { join } from 'node:path';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';

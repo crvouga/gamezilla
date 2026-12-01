@@ -38,25 +38,6 @@
     "!**/libs/secrets-shared-ts/src/tts-secrets.ts",
     "!**/libs/secrets-shared-ts/src/turbo-token.ts"
   ],
-  "plugin:./libs/tools-harness-ts/biome-plugins/no-bare-io.grit": [
-    "!**/libs/secrets-shared-ts/src/cli-io.ts",
-    "!**/libs/secrets-shared-ts/src/node-options.ts",
-    "!**/libs/secrets-shared-ts/src/api-url.ts",
-    "!**/libs/secrets-shared-ts/src/auth-secrets.ts",
-    "!**/libs/secrets-shared-ts/src/cf-account-id.ts",
-    "!**/libs/secrets-shared-ts/src/cf-api-token.ts",
-    "!**/libs/secrets-shared-ts/src/cloudflare.ts",
-    "!**/libs/secrets-shared-ts/src/feedback-secrets.ts",
-    "!**/libs/secrets-shared-ts/src/hyperdrive-id.ts",
-    "!**/libs/secrets-shared-ts/src/infra-secrets.ts",
-    "!**/libs/secrets-shared-ts/src/obs-query-env.ts",
-    "!**/libs/secrets-shared-ts/src/secret.ts",
-    "!**/libs/secrets-shared-ts/src/secrets-envs.ts",
-    "!**/libs/secrets-shared-ts/src/shared-reconcile.ts",
-    "!**/libs/secrets-shared-ts/src/shared-secrets.ts",
-    "!**/libs/secrets-shared-ts/src/tts-secrets.ts",
-    "!**/libs/secrets-shared-ts/src/turbo-token.ts"
-  ],
   "plugin:./libs/tools-harness-ts/biome-plugins/no-wall-io-defaults.grit": [
     "!**/libs/secrets-shared-ts/src/cli-io.ts",
     "!**/libs/secrets-shared-ts/src/node-options.ts",

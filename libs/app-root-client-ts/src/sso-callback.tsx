@@ -1,3 +1,4 @@
+// @io-wall-ok storage
 import { useAuthClientPort } from '@libs/auth-client-ts/auth-client-provider';
 import {
   readSignInPendingSync,
@@ -15,7 +16,7 @@ export default function SsoCallbackRoute(): JSX.Element {
   const clock = useClock();
   onSettled(() => {
     const target = signInReturnHrefFromPending(
-      readSignInPendingSync(() => clock.now())
+      readSignInPendingSync(globalThis.localStorage, () => clock.now())
     );
     void (port.completeHostedAuthRedirect?.() ?? Promise.resolve())
       .catch(() => undefined)

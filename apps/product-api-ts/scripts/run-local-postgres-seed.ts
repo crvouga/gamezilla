@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok random process
 
 import { ChessPuzzleLoadFileSeeder } from '@libs/chess-puzzle-server-ts/chess-puzzle-load-file-seeder';
 import { chessPackageRootFromLoadFileModule } from '@libs/chess-puzzle-server-ts/load-file';

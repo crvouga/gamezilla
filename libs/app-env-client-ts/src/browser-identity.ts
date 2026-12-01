@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import {
   recordFeedbackTrace,
   registerFeedbackContext,

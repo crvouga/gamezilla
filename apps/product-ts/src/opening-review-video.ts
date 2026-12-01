@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok environment
 import { join } from 'node:path';
 import type { OpeningResult } from '@libs/runtime-harness-ts/journey-types';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';

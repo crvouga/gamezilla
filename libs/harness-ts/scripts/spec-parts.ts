@@ -1,3 +1,4 @@
+// @io-wall-ok locale
 import type { ReplayPlan } from '@pkgs/quint-server-ts/trace-runs';
 import { sliceReplays } from '@pkgs/quint-server-ts/trace-runs';
 

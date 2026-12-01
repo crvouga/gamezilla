@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import { expect, test } from 'bun:test';
 import net from 'node:net';
 import { startLoadBalancer } from './load-balancer';

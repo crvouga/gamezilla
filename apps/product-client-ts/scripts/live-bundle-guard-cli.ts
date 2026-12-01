@@ -1,3 +1,4 @@
+// @io-wall-ok process
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 

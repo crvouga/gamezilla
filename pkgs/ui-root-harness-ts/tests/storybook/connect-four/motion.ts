@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { captureBoard, openBoard } from './capture';
 

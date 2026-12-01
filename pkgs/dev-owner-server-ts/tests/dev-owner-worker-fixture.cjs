@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers
 const fs = require('node:fs');
 const { Worker, isMainThread, workerData } = require('node:worker_threads');
 

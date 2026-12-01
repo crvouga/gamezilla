@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock timers random network environment
 
 import { cliCreateId, cliHttp } from './cli-io';
 import {

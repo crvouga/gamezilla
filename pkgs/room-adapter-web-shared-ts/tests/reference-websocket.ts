@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { WebSocketRoomTransport } from '@pkgs/room-adapter-web-shared-ts/websocket-transport';

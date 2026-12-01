@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process
 import { openLocalVerifyLease } from './local-verify-lease';
 import { watchLocalVerifyCancellation } from './local-verify-process';
 

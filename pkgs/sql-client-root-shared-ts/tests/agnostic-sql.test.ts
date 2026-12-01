@@ -98,3 +98,56 @@ describe('SqlClientImplAgnostic', () => {
     ).rejects.toBeInstanceOf(NonAgnosticSqlError);
   });
 });
+
+describe('SQL never mints time, ids or randomness', () => {
+  const banned: readonly (readonly [string, string])[] = [
+    ['INSERT INTO t (at) VALUES (now())', 'now()'],
+    ['INSERT INTO t (at) VALUES (NOW ( ))', 'now()'],
+    [
+      'UPDATE t SET at = CURRENT_TIMESTAMP',
+      'CURRENT_TIMESTAMP / CURRENT_DATE / CURRENT_TIME',
+    ],
+    ['SELECT current_date', 'CURRENT_TIMESTAMP / CURRENT_DATE / CURRENT_TIME'],
+    ['SELECT localtimestamp', 'LOCALTIME / LOCALTIMESTAMP'],
+    [
+      'SELECT clock_timestamp()',
+      'clock_timestamp / statement_timestamp / transaction_timestamp / timeofday',
+    ],
+    [
+      'INSERT INTO t (id) VALUES (gen_random_uuid())',
+      'database-generated id function',
+    ],
+    ['SELECT uuid_generate_v4()', 'database-generated id function'],
+    ['SELECT id FROM t ORDER BY random()', 'random()'],
+    ["SELECT nextval('seq')", 'sequence function'],
+    ['CREATE TABLE t (id BIGSERIAL PRIMARY KEY)', 'serial or identity column'],
+    [
+      'CREATE TABLE t (id int GENERATED ALWAYS AS IDENTITY)',
+      'serial or identity column',
+    ],
+    ["SELECT date('now', '-1 day')", "SQLite 'now' time modifier"],
+    ["SELECT julianday('now')", "SQLite 'now' time modifier"],
+    ['SELECT last_insert_rowid()', 'last_insert_rowid()'],
+    ['CREATE TABLE t (at text DEFAULT (now()))', 'now()'],
+    [
+      'CREATE TABLE t (at text DEFAULT CURRENT_TIMESTAMP)',
+      'CURRENT_TIMESTAMP / CURRENT_DATE / CURRENT_TIME',
+    ],
+    ['CREATE TRIGGER x AFTER INSERT ON t BEGIN SELECT 1; END', 'trigger'],
+    ['SELECT pg_sleep(1)', 'pg_sleep / txid / backend pid'],
+  ];
+  for (const [text, kind] of banned)
+    test(`${text} is refused`, () => {
+      expect(findAgnosticSqlBan(text)).toBe(kind);
+      expect(() => assertAgnosticSql(text)).toThrow(NonAgnosticSqlError);
+    });
+
+  test('values bound from the application are accepted', () => {
+    for (const text of [
+      'INSERT INTO t (id, created_at) VALUES (?, ?)',
+      'SELECT id FROM t WHERE created_at < ? ORDER BY created_at, id LIMIT 10',
+      "INSERT INTO t (note) VALUES ('knows the current_state of random access')",
+    ])
+      expect(findAgnosticSqlBan(text)).toBeNull();
+  });
+});

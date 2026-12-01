@@ -1,3 +1,4 @@
+// @io-wall-ok network
 import { afterEach, describe, expect, test } from 'bun:test';
 import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';

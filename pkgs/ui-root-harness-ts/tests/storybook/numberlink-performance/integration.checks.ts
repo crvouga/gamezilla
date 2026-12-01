@@ -1,3 +1,4 @@
+// @io-wall-ok clock
 import { expect, test } from '@playwright/test';
 import {
   attachJson,

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process environment
 import { realpathSync } from 'node:fs';
 import { spawnOwned } from './dev-owner-spawn';
 import { ownerParents, ownerProcess } from './dev-owner-state';

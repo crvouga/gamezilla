@@ -1,3 +1,4 @@
+// @io-wall-ok timers
 import {
   clearInterval as nodeClearInterval,
   clearTimeout as nodeClearTimeout,

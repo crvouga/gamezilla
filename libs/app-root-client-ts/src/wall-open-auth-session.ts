@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 export type OpenAuthSessionResult = {
   readonly type: 'success' | 'cancel' | 'dismiss' | 'locked';
   readonly url?: string | null;

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment dynamic
 const cp = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { KNOWN_BUGS_DIR } from '../goal/known-bugs';

@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers
 import { expect, type Page } from '@playwright/test';
 
 type Measurements = {

@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { Device, LiveTarget } from './live-browser';
 import { openDevice } from './live-browser';

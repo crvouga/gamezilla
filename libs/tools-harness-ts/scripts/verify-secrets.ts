@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok process environment
 import { spawnSync } from 'node:child_process';
 import { isAbsolute, join } from 'node:path';
 import { SECRETS_RANGE_ENV, secretsScanRange } from './secrets-scan-range';

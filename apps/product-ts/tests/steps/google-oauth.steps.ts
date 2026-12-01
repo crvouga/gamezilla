@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok random
 
 import { expect } from 'bun:test';
 import {

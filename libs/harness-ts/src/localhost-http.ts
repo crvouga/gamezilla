@@ -1,3 +1,4 @@
+// @io-wall-ok network environment
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import type { Harness } from './create-harness';
 import { localhostRoomBridge } from './localhost-room-bridge';

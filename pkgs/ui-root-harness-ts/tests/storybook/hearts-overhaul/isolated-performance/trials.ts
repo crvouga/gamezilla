@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { attachHeartsText } from '../attachments';
 import {

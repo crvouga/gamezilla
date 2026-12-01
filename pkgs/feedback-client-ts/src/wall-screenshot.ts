@@ -1,5 +1,3 @@
-// @io-wall-ok
-
 import type { ScreenBox, ScreenshotFile } from '@pkgs/feedback-shared-ts/types';
 import type { ScreenshotOptions, ScreenshotPort } from './ports';
 

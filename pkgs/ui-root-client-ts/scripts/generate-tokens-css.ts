@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem process
 import path from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';

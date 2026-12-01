@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem
 import { resolve } from 'node:path';
 
 const result = await Bun.build({

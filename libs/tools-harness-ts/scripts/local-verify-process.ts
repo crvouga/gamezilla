@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 import type { ChildProcess } from 'node:child_process';
 import type { EventEmitter } from 'node:events';
 import { join } from 'node:path';

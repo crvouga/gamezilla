@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { writeFile } from 'node:fs/promises';
 import {
   expect,

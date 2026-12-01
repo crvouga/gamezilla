@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 

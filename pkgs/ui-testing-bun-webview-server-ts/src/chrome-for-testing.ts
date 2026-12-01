@@ -1,3 +1,4 @@
+// @io-wall-ok platform
 import { join } from 'node:path';
 
 export const CHROME_FOR_TESTING_TOOL = 'http:chrome-for-testing';

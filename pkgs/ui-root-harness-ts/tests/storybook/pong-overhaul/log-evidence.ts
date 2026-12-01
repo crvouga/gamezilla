@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { type Page, test } from '@playwright/test';

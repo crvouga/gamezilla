@@ -1,3 +1,4 @@
+// @io-wall-ok filesystem
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { packageSpecInventory } from '@libs/harness-ts/replay-plans';

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok
+// @io-wall-ok network process environment
 
 import { resolve } from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/server';

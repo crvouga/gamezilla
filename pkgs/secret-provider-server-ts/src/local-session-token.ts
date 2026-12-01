@@ -1,3 +1,4 @@
+// @io-wall-ok environment
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { capture } from '@pkgs/os-server-ts/command';
 import {

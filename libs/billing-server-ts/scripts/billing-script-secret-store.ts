@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { join } from 'node:path';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';

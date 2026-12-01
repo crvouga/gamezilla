@@ -6,7 +6,7 @@ import { openMainSqlClient } from '@libs/app-env-client-ts/open-main-sql-client'
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { canSubscribeToTopic } from '@libs/sub-shared-ts/sync';
 
-// @io-wall-ok
+// @io-wall-ok random network platform
 
 import type {
   ClientEnv,

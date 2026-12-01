@@ -34,5 +34,8 @@
   },
   "category": "isomorphic",
   "game": "chess",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/render-counts.ts": "Reads the development flag that enables render counters."
+  }
 }

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok environment
 
 import {
   SECRETS_RANGE_ENV,

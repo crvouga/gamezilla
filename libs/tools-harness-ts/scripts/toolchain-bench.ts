@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process filesystem clock timers
 import { type ChildProcess, spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism, totalmem } from 'node:os';

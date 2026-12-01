@@ -1,3 +1,4 @@
+// @io-wall-ok clock timers random network
 import { cliHttp } from './cli-io';
 
 function gitHubHeaders(token: string): Record<string, string> {

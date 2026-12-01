@@ -1,4 +1,3 @@
-// @io-wall-ok
 import { expect, test } from '@playwright/test';
 
 // regression: board-stage-centred-off-title-edge

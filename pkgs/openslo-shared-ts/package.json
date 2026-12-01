@@ -23,5 +23,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/registry.ts": "Process-wide binding registry shared across module copies."
+  }
 }

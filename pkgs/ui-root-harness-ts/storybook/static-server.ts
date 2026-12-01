@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok network filesystem environment
 import { resolve, sep } from 'node:path';
 import { storybookTestNetwork } from './network';
 

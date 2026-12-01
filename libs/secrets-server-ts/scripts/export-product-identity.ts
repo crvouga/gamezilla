@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem environment
 import { appendFileSync } from 'node:fs';
 import { configuredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 

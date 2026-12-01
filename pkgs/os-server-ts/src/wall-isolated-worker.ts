@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok process environment
 export type IsolatedWorker = {
   post(value: unknown): void;
   subscribe(listener: (value: unknown) => void): () => void;

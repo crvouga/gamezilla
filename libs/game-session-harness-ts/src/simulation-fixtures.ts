@@ -1,3 +1,4 @@
+// @io-wall-ok storage
 import type { GameRegistration } from '@libs/game-session-shared-ts/game-definition';
 import { RecoverSimulation } from '@libs/game-session-shared-ts/simulation-recovery';
 import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';

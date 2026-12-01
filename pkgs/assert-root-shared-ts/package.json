@@ -21,5 +21,8 @@
     "typescript": "catalog:"
   },
   "category": "isomorphic",
-  "language": "typescript"
+  "language": "typescript",
+  "wallModules": {
+    "src/hot-asserts.ts": "Reads the build mode that turns hot-path assertions on."
+  }
 }

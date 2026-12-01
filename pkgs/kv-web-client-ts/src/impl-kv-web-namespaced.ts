@@ -1,3 +1,4 @@
+// @io-wall-ok storage
 import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
 import type { Keyword } from '@pkgs/keyword-shared-ts/keyword';
 import { assertNamespacedKeyword } from '@pkgs/keyword-shared-ts/keyword';

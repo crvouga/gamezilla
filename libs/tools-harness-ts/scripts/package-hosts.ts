@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok filesystem platform
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 

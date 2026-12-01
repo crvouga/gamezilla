@@ -60,13 +60,13 @@ export function signInReturnHrefFromPending(
   );
 }
 
-export function readSignInPendingSync(now: () => number): SignInPending | null {
-  if (typeof globalThis.localStorage === 'undefined') return null;
+export function readSignInPendingSync(
+  storage: Pick<Storage, 'getItem'> | undefined,
+  now: () => number
+): SignInPending | null {
+  if (storage === undefined) return null;
   try {
-    return parseSignInPending(
-      globalThis.localStorage.getItem(SIGN_IN_PENDING_KEY),
-      now
-    );
+    return parseSignInPending(storage.getItem(SIGN_IN_PENDING_KEY), now);
   } catch {
     return null;
   }

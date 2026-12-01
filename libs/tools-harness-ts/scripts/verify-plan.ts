@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok clock filesystem
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { captureAudit } from './audit-snapshot';

@@ -1,4 +1,4 @@
-// @io-wall-ok
+// @io-wall-ok timers
 import { JOURNEY_WAIT_MS } from '@libs/runtime-harness-ts/journey-gestures';
 import type { OpeningResult } from '@libs/runtime-harness-ts/journey-types';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
