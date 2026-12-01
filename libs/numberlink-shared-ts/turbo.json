@@ -7,6 +7,10 @@
         "@libs/game-session-shared-ts#src",
         "@pkgs/turn-game-shared-ts#src"
       ]
+    },
+    "import:tsunagi": {
+      "cache": false,
+      "passThroughEnv": ["*"]
     }
   }
 }

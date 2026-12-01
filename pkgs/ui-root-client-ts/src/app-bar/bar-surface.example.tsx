@@ -130,7 +130,7 @@ function ShellSections(): JSX.Element {
           onMinimize={noop}
         />
       </ExampleSection>
-      <ExampleSection title="State C: the app bar with a minimized space's live pill">
+      <ExampleSection title="State C: the app bar with a minimized space's live pill inside it">
         <AppBar
           leading={<AppLogo name="acme" size={32} />}
           items={NAV}
@@ -167,7 +167,7 @@ function ShellSections(): JSX.Element {
           />
         </StackHorizontal>
       </ExampleSection>
-      <ExampleSection title="Phone: the tab bar, the pill docked above it">
+      <ExampleSection title="Phone: the tab bar, the pill floating above it">
         <BottomTabBar
           aria-label="Navigation"
           dock={

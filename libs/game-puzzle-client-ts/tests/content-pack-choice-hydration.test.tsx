@@ -8,7 +8,7 @@ import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { type Accessor, createSignal, flush } from 'solid-js';
 
 // regression: published-pack-start-before-membership-hydration
-test('a published pack uses its cached edition without derived membership rows', () => {
+test('a published or platform pack uses its cached edition without derived membership rows', () => {
   using db = new Database(':memory:');
   db.run(`CREATE TABLE puzzle_content_revisions (
     id TEXT, definition TEXT, deleted_at TEXT
@@ -57,7 +57,17 @@ test('a published pack uses its cached edition without derived membership rows',
   for (const listener of listeners) listener();
   flush();
   expect(ready()).toBe(false);
+
   setPack('bundled:sokoban:starter:edition');
+  flush();
+  expect(ready()).toBe(false);
+  db.run('INSERT INTO puzzle_content_revisions VALUES (?, ?, NULL)', [
+    'bundled:sokoban:starter:edition',
+    JSON.stringify({
+      items: [{ puzzleId: 'first', revisionId: 'first-puzzle' }],
+    }),
+  ]);
+  for (const listener of listeners) listener();
   flush();
   expect(ready()).toBe(true);
   setPack(null);

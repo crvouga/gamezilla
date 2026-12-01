@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { sokobanWarehousePacks } from '@libs/sokoban-shared-ts/sokoban-catalog';
 import {
   decodeSokobanBoard,
   encodeSokobanBoard,
@@ -63,7 +64,7 @@ test('invalid widths, runs, fields and unsupported versions cannot be imported',
 });
 
 test('all 512 warehouse puzzles ship in canonical notation with distinct layouts', () => {
-  const warehouses = game.bundledPacks!.slice(1);
+  const warehouses = sokobanWarehousePacks;
   const puzzles = warehouses.flatMap((pack) => pack.puzzles);
   expect(warehouses.length).toBe(8);
   expect(new Set(puzzles.map((p) => p.definition)).size).toBe(512);

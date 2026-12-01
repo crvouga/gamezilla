@@ -18,6 +18,8 @@ vendored: each keeps its license in its own package (`node_modules`).
 | Sound effects (CC0 1.0) | [`pkgs/sounds-shared-ts/docs/LICENSES.md`](pkgs/sounds-shared-ts/docs/LICENSES.md) |
 | Chess piece artwork (Colin M.L. Burnett) | [`pkgs/chess-board-root-harness-ts/docs/PIECE_LICENSES.md`](pkgs/chess-board-root-harness-ts/docs/PIECE_LICENSES.md) |
 | UIClip-derived model assets, ONNX Runtime, Sharp, FFmpeg | [`pkgs/ui-quality-check-server-ts/NOTICE.md`](pkgs/ui-quality-check-server-ts/NOTICE.md), [`MODEL.md`](pkgs/ui-quality-check-server-ts/MODEL.md) |
+| Tsunagi Numberlink levels (MIT) | [Numberlink puzzle sources](libs/numberlink-shared-ts/docs/NUMBERLINK_SOURCES.md) |
+| DeepMind Boxoban levels (Apache-2.0) | [Sokoban puzzle sources](libs/sokoban-shared-ts/docs/SOKOBAN_SOURCES.md) |
 | ENABLE word list (public domain) | [`libs/word-tiles-shared-ts/docs/WORD_TILES.md`](libs/word-tiles-shared-ts/docs/WORD_TILES.md) |
 | Infrastructure-map logos (CC0, CC BY 4.0) | Credited where they render (`libs/infra-shared-ts/src/infra-render.ts`) |
 

@@ -3,8 +3,6 @@ import type {
   BundledPuzzlePack,
   PuzzleContent,
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
-import type { PuzzleContentCatalog } from '@pkgs/turn-game-shared-ts/puzzle-content-catalog';
-import type { ContentLibrary } from './content-library';
 import type { ContentDocument, ContentRevision } from './content-types';
 
 export const BUNDLED_OWNER_ID = 'bundled';
@@ -29,7 +27,7 @@ type Shipped = {
 
 function editionOf(
   gameId: string,
-  game: PuzzleContent,
+  game: Pick<PuzzleContent, 'rulesVersion'>,
   kind: 'puzzle' | 'pack',
   shipped: Shipped
 ): { document: ContentDocument; revision: ContentRevision } {
@@ -69,7 +67,7 @@ function editionOf(
 
 function packEditions(
   gameId: string,
-  game: PuzzleContent,
+  game: Pick<PuzzleContent, 'rulesVersion'>,
   pack: BundledPuzzlePack
 ) {
   const puzzles = pack.puzzles.map((puzzle: BundledPuzzle) =>
@@ -91,36 +89,17 @@ function packEditions(
   ];
 }
 
-type ShippedLibrary = Pick<ContentLibrary, 'documents' | 'revisions'>;
-const editionsByPack = new WeakMap<
-  BundledPuzzlePack,
-  {
-    gameId: string;
-    version: number;
-    editions: ReturnType<typeof packEditions>;
-  }
->();
+export type PlatformEditions = {
+  readonly documents: readonly ContentDocument[];
+  readonly revisions: readonly ContentRevision[];
+};
 
-function shippedPack(
+export function platformEditions(
   gameId: string,
-  game: PuzzleContent,
-  pack: BundledPuzzlePack
-) {
-  const cached = editionsByPack.get(pack);
-  if (cached?.gameId === gameId && cached.version === game.rulesVersion)
-    return cached.editions;
-  const editions = packEditions(gameId, game, pack);
-  editionsByPack.set(pack, { gameId, version: game.rulesVersion, editions });
-  return editions;
-}
-
-export function bundledContent(
-  gameId: string,
-  game: PuzzleContent
-): ShippedLibrary {
-  const editions = (game.bundledPacks ?? []).flatMap((pack) =>
-    shippedPack(gameId, game, pack)
-  );
+  game: Pick<PuzzleContent, 'rulesVersion'>,
+  packs: readonly BundledPuzzlePack[]
+): PlatformEditions {
+  const editions = packs.flatMap((pack) => packEditions(gameId, game, pack));
   return {
     documents: editions.map((entry) => entry.document),
     revisions: editions.map((entry) => entry.revision),
@@ -129,27 +108,4 @@ export function bundledContent(
 
 export function isBundledContent(id: string): boolean {
   return id.startsWith(PREFIX);
-}
-
-export function findBundledContent(
-  catalog: PuzzleContentCatalog,
-  id: string
-): Pick<ContentLibrary, 'documents' | 'revisions'> | null {
-  if (!isBundledContent(id)) return null;
-  const gameId = id.slice(PREFIX.length).split(':')[0] ?? '';
-  const game = catalog.byId(gameId);
-  return game === undefined ? null : bundledContent(gameId, game);
-}
-
-export function withBundledContent(
-  library: ContentLibrary,
-  gameId: string,
-  game: PuzzleContent
-): ContentLibrary {
-  const shipped = bundledContent(gameId, game);
-  return {
-    ...library,
-    documents: [...shipped.documents, ...library.documents],
-    revisions: [...shipped.revisions, ...library.revisions],
-  };
 }

@@ -158,7 +158,27 @@ function publishedEditions(
     .map((edition) => withPreview(content, play, edition));
 }
 
-/** A section's own lists wired to the synced content, attempts and their pages. */
+function platformPackPreviews(
+  content: ContentLibrary,
+  play: AttemptLibrary,
+  gameId: string
+) {
+  const publishedAt = new Map(
+    content.documents.map((doc) => [doc.id, doc.published_at ?? ''])
+  );
+  return discoverContent(content, gameId)
+    .filter(
+      (edition) => edition.kind === 'pack' && isBundledContent(edition.id)
+    )
+    .sort(
+      (a, b) =>
+        (publishedAt.get(a.document_id) ?? '').localeCompare(
+          publishedAt.get(b.document_id) ?? ''
+        ) || a.id.localeCompare(b.id)
+    )
+    .map((edition) => withPreview(content, play, edition));
+}
+
 export function ContentLibraryScreen(): JSX.Element {
   const game = useContentGame();
   const nav = useContentPlace();
@@ -185,12 +205,9 @@ export function ContentLibraryScreen(): JSX.Element {
       limit: pages.attempts.limit(),
       mode,
     });
+
   const bundled = createMemo(() =>
-    discoverContent(data.content(), game.id)
-      .filter(
-        (edition) => edition.kind === 'pack' && isBundledContent(edition.id)
-      )
-      .map((edition) => withPreview(data.content(), data.play(), edition))
+    platformPackPreviews(data.content(), data.play(), game.id)
   );
   const preview = game.client.Preview;
   const Preview = dynamic(() => preview);

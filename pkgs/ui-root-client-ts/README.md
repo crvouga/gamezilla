@@ -168,9 +168,10 @@ preserve its interactive target when changing the size of its glyph.
    raised plastic washed with the space's accent, so a person
    always knows they are inside a space, and it keeps the notifications
    bell in sight (`AppFrameChromeProvider` `notifications`). **C, a space is
-   minimized:** the app bar returns with the space's `LiveSpacePill`
-   (`usePublishLiveSpace`); on a phone the pill docks above the tab bar
-   (`BottomTabBar` `dock`). Minimizing runs through `runShellTransition`:
+   minimized:** the app bar returns with the space's `LiveSpacePill` inside
+   it, before the account (`usePublishLiveSpace`); on a phone the pill floats
+   above the tab bar (`BottomTabBar` `dock`). Neither takes room in the
+   layout, so a space appearing or ending never moves the page. Minimizing runs through `runShellTransition`:
    the open space and its pill share the `live-space` view-transition name,
    so the space shrinks into the pill, a plain fade under reduced motion.
    Reopening from the pill is immediate.

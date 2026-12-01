@@ -89,7 +89,8 @@ export const KeyboardNavigation: Story = {
 
 /**
  * State C, a space minimized: the app bar returns with the space's live
- * return control below it, leaving the destinations room to breathe.
+ * return control inside it, before the account, so the bar keeps its height
+ * and nothing below it moves.
  */
 export const LiveSpace: Story = {
   render: (args) => (
@@ -109,13 +110,10 @@ export const LiveSpace: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole('button', { name: 'Return to Chess, your turn' })
-    ).toBeVisible();
-    await expect(
-      within(canvas.getByRole('banner')).queryByRole('button', {
+      within(canvas.getByRole('banner')).getByRole('button', {
         name: 'Return to Chess, your turn',
       })
-    ).toBeNull();
+    ).toBeVisible();
   },
 };
 
