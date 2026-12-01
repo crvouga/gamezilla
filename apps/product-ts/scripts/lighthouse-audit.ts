@@ -167,6 +167,8 @@ type LighthouseReport = {
 type LighthouseAudit = {
   readonly title?: string;
   readonly score?: number | null;
+  readonly scoreDisplayMode?: string;
+  readonly errorMessage?: string;
   readonly numericValue?: number;
   readonly numericUnit?: string;
   readonly displayValue?: string;
@@ -184,10 +186,22 @@ const METRIC_AUDITS = [
 
 const DIAGNOSTIC_LIMIT = 12;
 
+function erroredAudits(report: LighthouseReport): readonly string[] {
+  return Object.entries(report.audits ?? {})
+    .filter(([, audit]) => audit.scoreDisplayMode === 'error')
+    .map(([id, audit]) => `${id}: ${audit.errorMessage ?? 'no message'}`);
+}
+
 function runtimeErrorSuffix(report: LighthouseReport): string {
   const error = report.runtimeError;
-  if (error === undefined || error === null) return '';
-  return ` (${error.code ?? 'RUNTIME_ERROR'}: ${error.message ?? 'no message'})`;
+  const audits = erroredAudits(report);
+  const reasons = [
+    ...(error === undefined || error === null
+      ? []
+      : [`${error.code ?? 'RUNTIME_ERROR'}: ${error.message ?? 'no message'}`]),
+    ...audits,
+  ];
+  return reasons.length === 0 ? '' : ` (${reasons.join('; ')})`;
 }
 
 export function categoryScores(
@@ -298,12 +312,10 @@ export async function auditDist(dist: string): Promise<{
     await site.close();
   }
   const report = JSON.parse(readFileSync(out, 'utf8')) as LighthouseReport;
+  const diagnostics = performanceDiagnostics(report);
+  console.log(diagnostics.join('\n'));
   const scores = categoryScores(report);
-  return {
-    scores,
-    failures: lighthouseFailures(scores),
-    diagnostics: performanceDiagnostics(report),
-  };
+  return { scores, failures: lighthouseFailures(scores), diagnostics };
 }
 
 if (import.meta.main) {
@@ -313,7 +325,6 @@ if (import.meta.main) {
     console.log(`${category} ${String(score)}`);
   }
   if (result.failures.length > 0) {
-    console.log(result.diagnostics.join('\n'));
     console.error(result.failures.join('\n'));
     process.exit(1);
   }

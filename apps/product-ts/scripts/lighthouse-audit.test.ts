@@ -37,6 +37,21 @@ test('a Lighthouse report with no score names why Lighthouse could not score it'
   ).toThrow('no performance score (NO_FCP: The page did not paint.)');
 });
 
+test('a report with no score names the audits that errored', () => {
+  expect(() =>
+    categoryScores({
+      categories: { performance: { score: null } },
+      audits: {
+        'largest-contentful-paint': {
+          scoreDisplayMode: 'error',
+          errorMessage: 'NO_LCP',
+        },
+        'speed-index': { scoreDisplayMode: 'numeric', score: 1 },
+      },
+    })
+  ).toThrow('no performance score (largest-contentful-paint: NO_LCP)');
+});
+
 test('the audit server serves robots.txt and the app document', async () => {
   const dist = mkdtempSync(join(tmpdir(), 'lighthouse-dist-'));
   writeFileSync(
