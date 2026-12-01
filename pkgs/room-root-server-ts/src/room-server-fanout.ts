@@ -107,17 +107,16 @@ export async function sendWelcomeFrame(args: {
   readonly view: EntryView;
 }): Promise<void> {
   try {
-    const all = await args.storage.loadEventsAfter(args.topic, args.fromSeq);
-    const tip = all.length > 0 ? all[all.length - 1]!.seq : await args.tip();
-    const entries =
-      all.length > MAX_WELCOME_ENTRIES_PER_FRAME
-        ? all.slice(0, MAX_WELCOME_ENTRIES_PER_FRAME)
-        : all;
+    const entries = await args.storage.loadEventsAfter(
+      args.topic,
+      args.fromSeq,
+      MAX_WELCOME_ENTRIES_PER_FRAME
+    );
     args.send({
       v: WIRE_VERSION,
       kind: ROOM_WIRE_KIND.welcome,
       fromSeq: args.fromSeq,
-      lastSeq: tip,
+      lastSeq: await args.tip(),
       entries: args.view(entries),
     });
     args.send({

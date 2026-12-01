@@ -1,3 +1,4 @@
+import { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { ROOM_PRESENCE_IDENTITY } from '@pkgs/room-root-shared-ts/builtin';
 import { RoomCacheInvalidated } from '@pkgs/room-root-shared-ts/cache-invalidation';
@@ -20,6 +21,7 @@ import type { RoomStorage } from '@pkgs/room-root-shared-ts/server-core-storage'
 import {
   ROOM_SERVICE_GRANT,
   ROOM_SERVICE_IDENTITY,
+  withoutServiceGrant,
 } from '@pkgs/room-root-shared-ts/service-identity';
 import type {
   RoomActor,
@@ -32,6 +34,7 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
+import { planAvailabilityCommit } from './room-server-availability';
 import { processRoomCommand } from './room-server-command';
 import {
   addRoomConnection,
@@ -57,6 +60,8 @@ import { routeRoomMessage } from './room-server-message';
 import { restoreRoomLiveCheckpoint } from './room-server-recovery';
 import { RoomServerRuntime, roomRuntimePorts } from './room-server-runtime';
 import { publishRoomSignal, receiveRoomSignal } from './room-server-signals';
+
+const crash: Assert = Assert.crash();
 
 export class RoomServer<
   S extends RoomState,
@@ -203,18 +208,16 @@ export class RoomServer<
   }
 
   private async availabilitySerial(available: boolean): Promise<void> {
-    const change = this.module.availabilityChange?.(
-      this.committedState,
+    const change = await planAvailabilityCommit({
+      module: this.module,
+      storage: this.storage,
+      topic: this.topic,
+      state: this.committedState,
       available,
-      this.clock.now()
-    );
-    if (change === null || change === undefined) return;
-    await this.commit({
-      actor: { id: ROOM_SERVICE_IDENTITY, clientId: 'host' },
-      commandId: `availability:${String(this.clock.now())}:${String(this.lastSeq + 1)}`,
-      events: change.events,
-      effects: change.effects ?? [],
+      now: this.clock.now(),
+      lastSeq: this.lastSeq,
     });
+    if (change !== null) await this.commit(change);
   }
 
   registerConnection(
@@ -223,14 +226,13 @@ export class RoomServer<
     actor: RoomActor,
     options?: RoomConnectionOptions
   ): void {
+    const grants = withoutServiceGrant(options?.grants ?? NO_GRANTS);
     addRoomConnection(this.connections, {
       id,
       send,
       actor,
-      grants: options?.grants ?? NO_GRANTS,
-      view: this.module.connectionView?.(options?.grants ?? NO_GRANTS) ?? {
-        mode: 'full',
-      },
+      grants,
+      view: this.module.connectionView?.(grants) ?? { mode: 'full' },
     });
     if (options?.silent !== true) this.broadcastRoster();
   }
@@ -491,6 +493,11 @@ export class RoomServer<
   ): Promise<void> {
     const conn = this.connections.get(connectionId);
     if (conn === undefined) return Promise.resolve();
+    crash.ok(
+      String(identity) === conn.actor.id,
+      'handleClientMessage identity must be the identity the connection registered with',
+      { connectionId, actor: conn.actor.id }
+    );
     return routeRoomMessage(conn, raw, {
       sync: (fromSeq) =>
         this.enqueue(() => this.sendWelcomeSerial(connectionId, fromSeq)),

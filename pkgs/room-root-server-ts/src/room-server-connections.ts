@@ -4,6 +4,7 @@ import {
   type RoomConnection,
   rejectedFrame,
 } from '@pkgs/room-root-shared-ts/room-server-types';
+import { isReservedRoomIdentity } from '@pkgs/room-root-shared-ts/service-identity';
 import {
   ROOM_ERROR_TYPE,
   type RoomActor,
@@ -20,6 +21,11 @@ export function addRoomConnection(
     id: connection.id,
   });
   crash.ok(actor.id.length > 0, 'RoomActor.id must be non-empty', { actor });
+  crash.ok(
+    !isReservedRoomIdentity(actor.id),
+    'RoomActor.id is reserved for the room itself and cannot be a connection',
+    { actor }
+  );
   crash.ok(actor.clientId.length > 0, 'RoomActor.clientId must be non-empty', {
     actor,
   });

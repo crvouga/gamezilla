@@ -1,0 +1,4 @@
+{
+  "summary": "A dependent connection that resent an already committed command while the authority was away was told the command was refused, though it had committed. The connection check ran before the dedup lookup, so a lost reply followed by an authority departure made a durable command look refused. The recorded outcome is now replayed first.",
+  "regressionTest": "pkgs/room-root-harness-ts/tests/room-authority-hardening.test.ts"
+}

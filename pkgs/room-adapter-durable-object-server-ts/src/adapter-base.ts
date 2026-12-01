@@ -22,6 +22,8 @@ import { newWebSocketPair } from '@pkgs/room-adapter-durable-object-shared-ts/ty
 import { decodeRoomGrants } from '@pkgs/room-root-server-ts/grants-header';
 import { handleRoomService } from '@pkgs/room-root-server-ts/handle-room-service';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
+import { exceedsClientFrameLimit } from '@pkgs/room-root-shared-ts/bounds';
+import { isReservedRoomIdentity } from '@pkgs/room-root-shared-ts/service-identity';
 import type {
   RoomCommandPayload,
   RoomEvent,
@@ -45,6 +47,7 @@ const crash: Assert = Assert.crash();
 
 const WS_CLOSE = {
   invalidFrame: 1003,
+  frameTooLarge: 1009,
   sessionLost: WS_CLOSE_SESSION_LOST,
   sessionTakenOver: 4000,
 } as const;
@@ -222,6 +225,9 @@ export class RoomDurableObjectAdapterBase<
     if (identity === null) {
       return errorResponse(401, 'missing or invalid identity header');
     }
+    if (isReservedRoomIdentity(identityRaw)) {
+      return errorResponse(403, 'identity is reserved for the room itself');
+    }
     return { identity, identityRaw };
   }
 
@@ -246,6 +252,11 @@ export class RoomDurableObjectAdapterBase<
         meta,
         utf8Encoder.encode(text).byteLength,
         async (span) => {
+          if (exceedsClientFrameLimit(text)) {
+            span.setAttribute(ATTR.APP_ROOM_OUTCOME, 'frame_too_large');
+            ws.close(WS_CLOSE.frameTooLarge, 'frame too large');
+            return;
+          }
           const parsed = parseJsonOrNull(text);
           if (parsed === null) {
             span.setAttribute(ATTR.APP_ROOM_OUTCOME, 'invalid_frame');
