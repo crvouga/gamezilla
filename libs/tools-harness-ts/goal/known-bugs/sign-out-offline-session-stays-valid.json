@@ -1,0 +1,4 @@
+{
+  "summary": "Signing out while the server was unreachable cleared the token on the device but never told the server, so that session stayed valid server-side until it expired, up to 30 days later.",
+  "regressionTest": "pkgs/auth-inhouse-client-ts/tests/sign-out-revocation.test.ts"
+}
