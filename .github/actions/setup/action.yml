@@ -135,6 +135,10 @@ runs:
         path: ~/.local/share/mise
         key: ${{ steps.tool-snapshot.outputs.key }}
 
+    - name: Install the formal verification toolchain
+      if: inputs.tools == ''
+      uses: ./.github/actions/formal-toolchain
+
     - name: Restore OpenTofu providers
       if: inputs.tofu-providers == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

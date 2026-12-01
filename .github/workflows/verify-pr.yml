@@ -105,6 +105,19 @@ jobs:
           secrets-environment: dev
           secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
           secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Detect whether the pull request reaches the formal verification
+        id: formal
+        if: steps.scope.outputs.docs != 'true'
+        run: |
+          if bunx turbo run test --filter="...[$PR_BASE...$PR_HEAD]" --dry=json \
+            | jq -e '.tasks[] | select(.taskId == "@pkgs/db-schema-root-harness-ts#test")' > /dev/null; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install the formal verification toolchain
+        if: steps.formal.outputs.needed == 'true'
+        uses: ./.github/actions/formal-toolchain
       - name: Check branding in changed workspace files
         if: steps.scope.outputs.docs != 'true'
         run: |

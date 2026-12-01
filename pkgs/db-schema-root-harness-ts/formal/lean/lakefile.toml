@@ -1,5 +1,5 @@
 name = "DbSchemaFormal"
-defaultTargets = ["DbSchema"]
+defaultTargets = ["dbschema"]
 
 [[lean_lib]]
-name = "DbSchema"
+name = "dbschema"

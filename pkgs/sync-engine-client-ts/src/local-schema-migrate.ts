@@ -1,15 +1,16 @@
 // @sql-vendor-ok
+
+import { asPhysicalIdent } from '@pkgs/db-schema-root-shared-ts/index-fingerprint';
 import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
 import { readSqliteTableNames } from '@pkgs/db-schema-sqlite-shared-ts/catalog';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import { unsafe } from '@pkgs/sql-root-shared-ts/sql';
+import { raw, unsafe } from '@pkgs/sql-root-shared-ts/sql';
 import {
   FRAMEWORK_CACHE_TABLE_NAMES,
   FRAMEWORK_DURABLE_TABLE_NAMES,
 } from '@pkgs/sync-engine-shared-ts/framework-server-ddl';
-import { dropSqliteTables } from './drop-local-tables';
 import {
   ensureFrameworkSchema,
   markPendingForCacheReplay,
@@ -17,6 +18,27 @@ import {
   RETIRED_LOCAL_TABLES,
   SCHEMA_EPOCH,
 } from './local-schema';
+
+async function dropSqliteTables(
+  client: SqlClient,
+  names: readonly string[],
+  existing: ReadonlySet<string>
+): Promise<void> {
+  const physical = new Map(
+    Array.from(existing, (name) => [name.toLowerCase(), name])
+  );
+  for (const name of names) {
+    const key = name.toLowerCase();
+    for (const candidate of [key, `_old_${key}`]) {
+      const table = physical.get(candidate);
+      if (table !== undefined) {
+        await client.run(
+          raw(`DROP TABLE IF EXISTS "${asPhysicalIdent(table)}"`)
+        );
+      }
+    }
+  }
+}
 
 const VERSION_STRIDE = 1_000;
 const DURABLE_TABLES = new Set<string>(FRAMEWORK_DURABLE_TABLE_NAMES);

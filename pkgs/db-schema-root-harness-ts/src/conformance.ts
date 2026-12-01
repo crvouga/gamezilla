@@ -1,5 +1,5 @@
-import { printBackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
 import type { BackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
+import { printBackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { fingerprintForIndexDef } from '@pkgs/db-schema-root-shared-ts/index-fingerprint';
 import type { ServerOperation } from '@pkgs/db-schema-root-shared-ts/operations';
@@ -166,10 +166,17 @@ export function exprJson(expr: BackfillExpression): ExprJson {
       const [first, second] = expr.parts;
       if (first === undefined || second === undefined)
         throw new Error('concat needs two parts');
-      return { k: 'app2', f: 'concat', a: exprJson(first), b: exprJson(second) };
+      return {
+        k: 'app2',
+        f: 'concat',
+        a: exprJson(first),
+        b: exprJson(second),
+      };
     }
     default:
-      throw new Error(`expression ${expr.kind} is outside the modelled fragment`);
+      throw new Error(
+        `expression ${expr.kind} is outside the modelled fragment`
+      );
   }
 }
 

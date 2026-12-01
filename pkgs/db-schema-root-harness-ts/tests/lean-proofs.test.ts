@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { loadAssuranceCase } from '@pkgs/db-schema-root-harness-ts/assurance-case';
 import {
   ALLOWED_AXIOMS,
   buildLean,
@@ -9,7 +10,6 @@ import {
   modulesInBuildOrder,
   printAxioms,
 } from '@pkgs/db-schema-root-harness-ts/lean-proofs';
-import { loadAssuranceCase } from '@pkgs/db-schema-root-harness-ts/assurance-case';
 import { resolveToolchain } from '@pkgs/db-schema-root-harness-ts/toolchain';
 
 const toolchain = resolveToolchain();
@@ -49,9 +49,16 @@ describe('Lean proofs', () => {
     const axioms = printAxioms(toolchain, [...new Set(cited)]);
     for (const name of new Set(cited)) {
       const used = axioms.get(name);
-      expect({ name, found: used !== undefined }).toEqual({ name, found: true });
+      expect({ name, found: used !== undefined }).toEqual({
+        name,
+        found: true,
+      });
       for (const axiom of used ?? []) {
-        expect({ name, axiom, allowed: ALLOWED_AXIOMS.includes(axiom) }).toEqual({
+        expect({
+          name,
+          axiom,
+          allowed: ALLOWED_AXIOMS.includes(axiom),
+        }).toEqual({
           name,
           axiom,
           allowed: true,

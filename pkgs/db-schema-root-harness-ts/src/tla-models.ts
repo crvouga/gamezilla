@@ -5,7 +5,7 @@ import { capture } from '@pkgs/os-server-ts/command';
 import { FORMAL_ROOT, type Toolchain, WORK_ROOT } from './toolchain';
 
 export const TLA_ROOT = join(FORMAL_ROOT, 'tla');
-export const TLA_MODULE = 'MC.tla';
+export const TLA_MODULE = 'mc.tla';
 
 export type TlcOutcome =
   | {

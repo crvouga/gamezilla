@@ -6,7 +6,7 @@ import { FORMAL_ROOT, type Toolchain, WORK_ROOT } from './toolchain';
 
 export const LEAN_ROOT = join(FORMAL_ROOT, 'lean');
 export const LEAN_BUILD_DIR = join(WORK_ROOT, 'lean-build');
-export const ROOT_MODULE = 'DbSchema';
+export const ROOT_MODULE = 'dbschema';
 export const ALLOWED_AXIOMS: readonly string[] = [
   'propext',
   'Classical.choice',
@@ -40,7 +40,7 @@ export function modulesInBuildOrder(
     if (visiting.has(module)) throw new Error(`import cycle at ${module}`);
     visiting.add(module);
     for (const dependency of moduleImports(read(module))) {
-      if (dependency.startsWith(`${ROOT_MODULE}`)) visit(dependency);
+      if (dependency.startsWith(ROOT_MODULE)) visit(dependency);
     }
     visiting.delete(module);
     order.push(module);
@@ -97,7 +97,11 @@ export function runLeanFile(
   toolchain: Toolchain,
   file: string,
   args: readonly string[] = []
-): { readonly status: number | null; readonly stdout: string; readonly stderr: string } {
+): {
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+} {
   return capture(leanBinary(toolchain), [...args, file], {
     cwd: LEAN_ROOT,
     env: leanEnv(toolchain),
@@ -118,7 +122,9 @@ export function printAxioms(
   writeFileSync(file, `${source}\n`);
   const result = runLeanFile(toolchain, file);
   if (result.status !== 0) {
-    throw new Error(`lean rejected the axiom probe:\n${result.stdout}${result.stderr}`);
+    throw new Error(
+      `lean rejected the axiom probe:\n${result.stdout}${result.stderr}`
+    );
   }
   const axioms = new Map<string, readonly string[]>();
   for (const line of result.stdout.split('\n')) {
@@ -140,9 +146,11 @@ export function printAxioms(
 }
 
 export function runVectorGenerator(toolchain: Toolchain): string {
-  const result = runLeanFile(toolchain, join(LEAN_ROOT, 'DbSchema', 'Vectors.lean'), [
-    '--run',
-  ]);
+  const result = runLeanFile(
+    toolchain,
+    join(LEAN_ROOT, 'dbschema', 'vectors.lean'),
+    ['--run']
+  );
   if (result.status !== 0 || result.stderr.trim().length > 0) {
     throw new Error(`vector generation failed:\n${result.stderr}`);
   }
@@ -150,9 +158,7 @@ export function runVectorGenerator(toolchain: Toolchain): string {
 }
 
 export function forbiddenLeanConstructs(source: string): readonly string[] {
-  const code = source
-    .replace(/\/-[\s\S]*?-\//g, '')
-    .replace(/--.*$/gm, '');
+  const code = source.replace(/\/-[\s\S]*?-\//g, '').replace(/--.*$/gm, '');
   const found: string[] = [];
   for (const word of [
     'sorry',
@@ -169,7 +175,9 @@ export function forbiddenLeanConstructs(source: string): readonly string[] {
     'syntax',
     'set_option',
   ]) {
-    if (new RegExp(`(^|[^A-Za-z0-9_'.])${word}([^A-Za-z0-9_']|$)`, 'm').test(code))
+    if (
+      new RegExp(`(^|[^A-Za-z0-9_'.])${word}([^A-Za-z0-9_']|$)`, 'm').test(code)
+    )
       found.push(word);
   }
   return found;

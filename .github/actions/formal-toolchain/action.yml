@@ -1,0 +1,19 @@
+name: Formal verification toolchain
+description: Lean, the JVM and Apalache (which bundles TLC), pinned by mise and restored from cache
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the pinned formal toolchain
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.local/share/mise/installs/http-lean
+          ~/.local/share/mise/installs/http-apalache
+          ~/.local/share/mise/installs/java
+        key: formal-toolchain-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.toml', 'pkgs/db-schema-root-harness-ts/mise.toml') }}
+
+    - name: Install the pinned formal toolchain
+      shell: bash
+      working-directory: pkgs/db-schema-root-harness-ts
+      run: mise install --yes http:lean http:apalache java
