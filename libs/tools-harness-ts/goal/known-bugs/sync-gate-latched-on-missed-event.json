@@ -1,0 +1,4 @@
+{
+  "summary": "The client kept its own copy of online and foreground state that changed only on browser events and stopped its reconcile tick while hidden, so one missed online or visibilitychange event left query reconciliation and the mutation upload drain stalled until the app was reloaded.",
+  "regressionTest": "pkgs/sync-engine-client-ts/tests/subscription-runtime.test.ts"
+}

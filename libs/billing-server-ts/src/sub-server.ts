@@ -11,6 +11,8 @@ import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { registerBillingPrivacyConsumers } from './account-privacy-consumers';
 import { BillingApp } from './billing-app';
+import { registerCheckoutSettlement } from './checkout-settlement-consumer';
+import { registerMembershipDiscovery } from './membership-discovery-consumer';
 import { registerMembershipRecheck } from './membership-recheck-consumer';
 import { registerPaymentAccessCheck } from './payment-access-consumer';
 
@@ -62,6 +64,8 @@ export function createBillingServer(billing: MembershipProviders | null) {
     registerOutbox: (registry) => {
       registerBillingPrivacyConsumers(registry, billing);
       registerMembershipRecheck(registry, billing);
+      registerMembershipDiscovery(registry, billing);
+      registerCheckoutSettlement(registry, billing);
       registerPaymentAccessCheck(registry);
     },
     routes: (ctx) =>

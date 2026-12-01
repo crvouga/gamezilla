@@ -74,7 +74,10 @@ export function withNetworkState(
   });
   return {
     isForeground: lifecycle.isForeground,
-    isOnline: () => online,
+    isOnline: () => {
+      report();
+      return online;
+    },
     subscribe: (cb) => {
       listeners.add(cb);
       return () => {

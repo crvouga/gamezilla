@@ -1,0 +1,4 @@
+{
+  "summary": "Starting a checkout left no durable record, so a payment whose return page never loaded and whose webhook was lost depended on someone opening the billing screen. Fixed by recording a pending-checkout obligation in the outbox when the checkout URL is handed out; an hour later (and again once the checkout can no longer be paid) the checkout-settlement consumer reads the customer's live membership from the provider and reconciles it through the shared entry point.",
+  "regressionTest": "libs/billing-server-ts/tests/checkout-settlement.test.ts"
+}

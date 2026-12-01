@@ -47,6 +47,7 @@ function provider(
     refundPayment: async () => {},
     readCallback: async () => ({ kind: 'ignored' }),
     readMembership: async () => (paid === null ? null : paid.change),
+    listLiveMemberships: async () => ({ memberships: [], cursor: null }),
     readPaidCheckout: async () => {
       if (throws) throw new Error('provider down');
       return paid;
