@@ -447,3 +447,45 @@ describe('offer summary', () => {
     expect(formatMinorUnits(1050, 'jpy', 'en-US')).toBe('¥1,050');
   });
 });
+
+describe('billing view: asking the payment provider', () => {
+  const ASKING: ReadonlySet<RowKind> = new Set<RowKind>([
+    'none',
+    'incomplete',
+    'ended',
+  ]);
+
+  for (const kind of KINDS) {
+    test(`a signed-in account with ${kind} ${ASKING.has(kind) ? 'asks' : 'does not ask'}`, () => {
+      // regression: billing-subscribed-shows-free
+      const view = buildBillingView(inputFor('account', kind, true, true));
+      expect(view.askProvider).toBe(ASKING.has(kind));
+    });
+  }
+
+  test('a person who may not manage billing never asks', () => {
+    expect(
+      buildBillingView(inputFor('guest', 'none', true, false)).askProvider
+    ).toBe(false);
+  });
+
+  test('billing switched off never asks', () => {
+    expect(
+      buildBillingView(inputFor('account', 'none', false, true)).askProvider
+    ).toBe(false);
+  });
+
+  test('an offline person waits until the connection is back', () => {
+    const input = inputFor('account', 'none', true, true);
+    expect(buildBillingView({ ...input, online: false }).askProvider).toBe(
+      false
+    );
+  });
+
+  test('a membership still loading from the local database waits', () => {
+    const input = inputFor('account', 'none', true, true);
+    expect(
+      buildBillingView({ ...input, row: null, loading: true }).askProvider
+    ).toBe(false);
+  });
+});

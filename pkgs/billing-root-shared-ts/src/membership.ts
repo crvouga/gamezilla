@@ -81,6 +81,7 @@ export interface MembershipBilling {
   refundPayment(paymentId: string): Promise<void>;
   startCheckout(input: StartCheckoutInput): Promise<StartCheckoutResult>;
   closeCheckouts(customerId: string): Promise<MembershipChange | null>;
+  readLiveMembership(customerId: string): Promise<MembershipChange | null>;
   openPortal(input: OpenPortalInput): Promise<{ readonly url: string }>;
   readCallback(input: ReadCallbackInput): Promise<CallbackResult>;
   readMembership(subscriptionId: string): Promise<MembershipChange | null>;
