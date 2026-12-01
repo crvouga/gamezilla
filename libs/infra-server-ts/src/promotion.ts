@@ -66,6 +66,12 @@ export function rollbackMessage(commit: string): string {
   return `rollback: ${commit} failed its smoke check`;
 }
 
+const ROLLBACK_MESSAGE = /^rollback\b/i;
+
+export function isRollbackMessage(message: string | undefined): boolean {
+  return ROLLBACK_MESSAGE.test(message ?? '');
+}
+
 export type RecordedDeployment = {
   readonly created_on: string;
   readonly versions: readonly {

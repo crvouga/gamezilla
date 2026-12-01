@@ -1,5 +1,6 @@
 // @io-wall-ok timers network filesystem process environment locale
 import { appendFileSync, readFileSync } from 'node:fs';
+import { isRollbackMessage } from '../src/promotion.ts';
 import { requireReleaseWorkflow } from '../src/release-context.ts';
 import {
   RECOVERY_SMOKE_POLICY,
@@ -34,7 +35,7 @@ export function liveVersion(deployment: Deployment): string | undefined {
 }
 
 export function isRollback(deployment: Deployment): boolean {
-  return /^rollback\b/i.test(deployment.annotations?.[MESSAGE] ?? '');
+  return isRollbackMessage(deployment.annotations?.[MESSAGE]);
 }
 
 export function rollbackTarget(

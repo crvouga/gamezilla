@@ -160,20 +160,65 @@ jobs:
       idle: ${{ steps.deploying.outputs.idle }}
     steps:
       - *budget
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            mise.toml
+            libs/tools-harness-ts/scripts/health-admission.ts
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+        with:
+          version: 2026.9.13
+          install_args: bun
+          cache_key_prefix: mise-watchdog-v1
       - name: deploying
         id: deploying
         env:
           GH_TOKEN: ${{ github.token }}
           GH_EVENT: ${{ github.event_name }}
-        run: |
-          active=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml \
-            --json status --jq '[.[] | select(.status != "completed")] | length')
-          if [ "$GH_EVENT" = "schedule" ] && [ "$active" != "0" ]; then
-            echo "A deploy is under way ($active run(s)); this scheduled check yields to it." >> "$GITHUB_STEP_SUMMARY"
-            echo "idle=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "idle=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: bun libs/tools-harness-ts/scripts/health-admission.ts
+
+  health-reconcile:
+    name: health:reconcile
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      actions: write # read Release and watched runs, and request a Release of main when production is behind it
+      contents: read
+      issues: write # report failed runs no completion event reported, and an absent Verify Nightly
+      id-token: write # mint the OIDC token Infisical trusts (production deployment history)
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - *budget
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
+        with:
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          tools: bun gh
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Release main when production is behind it
+        env:
+          PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun libs/infra-server-ts/scripts/production-catch-up.ts
+      - name: Report failed runs and an absent Verify Nightly that no event reported
+        if: ${{ !cancelled() }}
+        env:
+          CI_TRIAGE_OWNER: ${{ vars.CI_TRIAGE_OWNER || github.repository_owner }}
+        run: bun libs/tools-harness-ts/scripts/ci-run-sweep.ts
 
   health-prd:
     name: health:prd
@@ -281,7 +326,7 @@ jobs:
 
   health-verdict:
     name: health:verdict
-    needs: [health-repository-policy, health-idle, health-prd, health-objectives]
+    needs: [health-repository-policy, health-idle, health-reconcile, health-prd, health-objectives]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
