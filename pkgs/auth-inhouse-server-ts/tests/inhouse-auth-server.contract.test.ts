@@ -40,7 +40,7 @@ async function openInhouseHarness(): Promise<AuthServerContractHarness> {
       fetch: () => Promise.reject(new Error('contract: no outbound HTTP')),
     },
     getSql: () => sqlClient,
-    onUserChanged: () => Promise.resolve(),
+    onUserChanged: () => Promise.resolve(() => Promise.resolve()),
     onProviderTokenReleased: () => Promise.resolve(),
   });
   const repo = new IdpRepository(sqlClient, clock, createId, SECRET);

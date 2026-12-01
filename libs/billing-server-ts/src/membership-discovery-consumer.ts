@@ -1,4 +1,5 @@
 import {
+  CLOSED_CUSTOMERS_CHECKED_PER_RUN,
   MEMBERSHIP_DISCOVERY_EVERY_MS,
   MEMBERSHIP_DISCOVERY_PAGE_SIZE,
   MEMBERSHIP_DISCOVERY_PAGES_PER_RUN,
@@ -21,6 +22,7 @@ import { isTransientConflict } from '@pkgs/sql-client-root-shared-ts/transient-c
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { transactWithin } from './apply-membership-change';
 import { CHECKOUT_SETTLEMENT_CONSUMER } from './checkout-settlement-consumer';
+import { settleClosedCustomerPayments } from './closed-customer-payments';
 import { MEMBERSHIP_RECHECK_CONSUMER } from './membership-recheck-consumer';
 import type { MembershipReconciliation } from './reconcile-membership-change';
 import {
@@ -52,11 +54,13 @@ type DiscoveryTally = { accountIds: string[]; missed: number };
 export type DiscoveryLimits = {
   readonly pageSize: number;
   readonly pagesPerRun: number;
+  readonly closedCustomersPerRun: number;
 };
 
 export const DISCOVERY_LIMITS: DiscoveryLimits = {
   pageSize: MEMBERSHIP_DISCOVERY_PAGE_SIZE,
   pagesPerRun: MEMBERSHIP_DISCOVERY_PAGES_PER_RUN,
+  closedCustomersPerRun: CLOSED_CUSTOMERS_CHECKED_PER_RUN,
 };
 
 function sameMembership(
@@ -258,6 +262,12 @@ async function discoverEverywhere(
   let unavailable = false;
   for (const provider of providers?.byId.values() ?? []) {
     const found = await discoverMemberships(ctx, provider, limits);
+    if (!found.unavailable)
+      await settleClosedCustomerPayments(ctx.tx, {
+        provider,
+        nowMs: ctx.clock.now(),
+        limit: limits.closedCustomersPerRun,
+      });
     for (const id of found.accountIds) accountIds.add(id);
     for (let n = 0; n < found.missed; n += 1) countWebhookTimeliness('missed');
     unavailable ||= found.unavailable;

@@ -16,6 +16,8 @@ export type ReleasedProviderToken = {
 
 export type ProviderTokenRevocation = 'revoked' | 'rejected' | 'unavailable';
 
+export type AfterUserChangeCommitted = () => Promise<void>;
+
 export type AuthProviderEnv = {
   readonly readSecret: (name: string) => Promise<string | null>;
   readonly isProduction: boolean;
@@ -27,7 +29,10 @@ export type AuthProviderEnv = {
   readonly createId: CreateId;
   readonly http: HttpClient;
   readonly getSql: () => SqlClient;
-  readonly onUserChanged: (externalUserId: string) => Promise<void>;
+  readonly onUserChanged: (
+    externalUserId: string,
+    tx: SqlTx
+  ) => Promise<AfterUserChangeCommitted>;
   readonly onProviderTokenReleased: (
     released: ReleasedProviderToken,
     tx: SqlTx

@@ -1,0 +1,4 @@
+{
+  "summary": "After Apple reported an account deletion, ending the account's devices and refreshing its sign-in methods ran only after commit inside the notification request, so a crash, timeout or failure there lost the follow-up for good: a replayed notification is skipped as already seen.",
+  "regressionTest": "libs/auth-server-ts/tests/changed-auth-user-consumer.test.ts"
+}

@@ -54,7 +54,7 @@ test('auth composition trusts both configured web hosts, without trusting other 
           throw new Error('unexpected HTTP');
         },
       },
-      onUserChanged: async () => {},
+      onUserChanged: async () => async () => {},
       onProviderTokenReleased: async () => {},
     })
   ).rejects.toBe(captured);

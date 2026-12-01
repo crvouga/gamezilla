@@ -23,7 +23,7 @@ export type CreateAuthAppDeps = {
   readonly callbackOrigin?: string;
   readonly syntheticMonitor?: SyntheticMonitorConfig;
   readonly emailLinks?: EmailLinkDelivery;
-  readonly onUserChanged?: (userId: string) => Promise<void>;
+  readonly onUserChanged?: AuthProviderEnv['onUserChanged'];
   readonly onProviderTokenReleased?: AuthProviderEnv['onProviderTokenReleased'];
 };
 

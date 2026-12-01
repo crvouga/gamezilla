@@ -106,7 +106,9 @@ export class RoomDurableObjectAdapterBase<
     this.ctx = ctx;
     this._env = env;
     this.config = config;
-    this.alarmHub = new DoAlarmHub(ctx.storage);
+    this.alarmHub = new DoAlarmHub(ctx.storage, [
+      ...config.modulesByName.keys(),
+    ]);
     this.telemetry = config.telemetry(env);
   }
 
