@@ -14,7 +14,7 @@ export function artifactProtection(): Plugin {
     name: 'artifact-protection',
     apply: 'build',
     enforce: 'post',
-    config: () => ({ build: { sourcemap: false } }),
+    
     transformIndexHtml: {
       order: 'post',
       handler: () => [
