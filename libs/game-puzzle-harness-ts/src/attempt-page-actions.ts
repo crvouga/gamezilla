@@ -37,7 +37,6 @@ type ListEndWatcher = {
   disconnected: boolean;
 };
 
-/** A list end asks for its next page when the person scrolls it into reach. */
 function watchListEnds(): {
   readonly scrollToListEnd: () => void;
   readonly restore: () => void;
