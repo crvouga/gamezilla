@@ -58,12 +58,13 @@ test('main still measures after live probes finish and branch probes remain enab
   expect(runsObjective('refs/heads/main')).toBe(true);
 });
 
-// regression: deploy-and-health-share-the-environment
-test('a scheduled check yields to a release under way', () => {
+test('the production check is admitted by the Release-aware admission decision', () => {
   const health = readFileSync(
     join(import.meta.dirname, '../../../.github/workflows/health.yml'),
     'utf8'
   );
-  expect(health).toContain('--workflow deploy.yml');
-  expect(health).toContain('"$GH_EVENT" = "schedule"');
+  expect(health).toContain(
+    'bun libs/tools-harness-ts/scripts/health-admission.ts'
+  );
+  expect(health).toContain('GH_EVENT: ${{ github.event_name }}');
 });

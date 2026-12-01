@@ -49,8 +49,8 @@ package against the returned message tag and an injected `LogRecordExporter`.
 The existing outbox stores the event, deduplicates the versioned key and owns
 bounded retries. Delivery completes only after a successful exporter callback.
 Exporter failures do not undo an already committed business operation. The
-existing outbox's exhausted deliveries need operational reconciliation; there
-is no new automatic dead-letter replay mechanism here. At-least-once export
+existing outbox retries an exhausted delivery every hour until it succeeds;
+there is no separate dead-letter replay mechanism here. At-least-once export
 can create physical duplicates after an acknowledgement or transaction is
 lost. Deduplicate by `(event name, event.version, event.id)` in queries. Never
 reuse this identity for different facts. Financial and security source records

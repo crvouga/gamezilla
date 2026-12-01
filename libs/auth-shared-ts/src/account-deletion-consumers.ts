@@ -9,8 +9,8 @@ export function registerAccountDeletionConsumers(
   registry.register({
     id: 'auth-delete-identity',
     on: deletedIdentity,
-    handler: async (_ctx, payload) => {
-      await auth.deleteUser(payload.externalId);
+    handler: async (ctx, payload) => {
+      await auth.deleteUser(payload.externalId, ctx.tx);
     },
   });
 }

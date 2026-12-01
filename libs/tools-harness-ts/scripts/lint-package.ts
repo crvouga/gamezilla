@@ -25,6 +25,7 @@ import { determinismLintViolations } from './determinism-lint';
 import { isSourceOf } from './languages';
 import { layoutStabilityViolations } from './layout-stability';
 import { macrosOutsideCatalog } from './lingui-scope';
+import { notificationIndependenceViolations } from './notification-independence';
 import { packageBoundaryViolations } from './package-boundaries';
 import {
   isPlatformGoverned,
@@ -185,6 +186,19 @@ function layoutStabilityOk(
     pkg,
     'a region must hold its place while its data is pending — nothing on screen may move when it settles (libs/tools-harness-ts/scripts/layout-stability.ts)',
     layoutStabilityViolations(
+      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
+    )
+  );
+}
+
+function notificationIndependenceOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'notifications are hints: an adapter only verifies and calls its reconcile entry point, and no handler leaves an obligation in memory (libs/tools-harness-ts/scripts/notification-independence.ts)',
+    notificationIndependenceViolations(
       sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
     )
   );
@@ -401,6 +415,7 @@ async function lintPackage(pkg: string): Promise<boolean> {
     ),
     unsettledQueriesOk(pkg, sources),
     layoutStabilityOk(pkg, [...sources, ...stylesheets]),
+    notificationIndependenceOk(pkg, sources),
     unusedDependenciesOk(pkg, language, files === null ? null : pkgFiles),
     toolchainOk(pkg, files, sources),
     clean(

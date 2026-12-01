@@ -50,6 +50,9 @@
         "@pkgs/sql-root-shared-ts#src",
         "@pkgs/sync-engine-client-ts#src"
       ]
+    },
+    "formal-nightly": {
+      "cache": false
     }
   }
 }
