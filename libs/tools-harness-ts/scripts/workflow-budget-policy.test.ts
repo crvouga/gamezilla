@@ -40,7 +40,9 @@ describe('the repository workflows', () => {
   test('every workflow file is bound by exactly the stages that list it', () => {
     const bound = new Set(
       Object.values(budgets().stages).flatMap((stage) =>
-        stage.workflows.map((binding) => binding.file)
+        stage.workflows
+          .filter((binding) => binding.platform !== true)
+          .map((binding) => binding.file)
       )
     );
     expect([...bound].sort()).toEqual(Object.keys(repository()).sort());

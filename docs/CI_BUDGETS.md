@@ -13,6 +13,7 @@ CI duration and deployment throughput are correctness properties of this reposit
 | `nightly` | Verify Nightly, Verify Full | 15–30 min | 60 min | 45 min | 39 min |
 | `health` | Health | 5–30 min | | 40 min | 39 min |
 | `reporting` | CI Failure Issues, CI Watchdog, CI Budget Guard | | | 2 min | |
+| `scanning` | GitHub-managed CodeQL and Dependabot runs | 1–30 min | | 60 min | |
 | `infra` | Infra (apply and restore drill) | 1–10 min | | 30 min | |
 | `operations` | Populate (resumable data load) | | | 350 min | |
 
@@ -72,6 +73,7 @@ The pipeline must sustain at least 500 successful production deployments a day w
 ## Limits of the platform
 
 - GitHub schedules cron on a best-effort basis; a five-minute watchdog can run late. Health also sweeps for overdue runs (`ci-watchdog-cli.ts --sweep`), as does every Release's index job, so a run is cancelled within about one Release or one cron cycle, whichever comes first. The in-job admission check, `timeout-minutes` and the closing step do not depend on any of it, and a cancelled or pending run cannot merge.
+- GitHub can leave a run it owns stuck in `queued` and answer every cancel with HTTP 409 (a CodeQL run has sat queued since 2026-11-21). The watchdog reports such a run on every pass without failing, and cancels it the moment GitHub allows.
 - Before its first job starts, a run executes no code of ours. A run waiting for a runner is only observable and cancellable from outside: that is the watchdog's job.
 - `pull_request_target` is allowed for exactly one workflow, the guard, which checks out the base branch only and never runs pull request code (`workflow-pinning.test.ts`). It is the only mechanism a pull request cannot edit; everything else a pull request can change is also covered by the guard's comparison.
 - A signature proves possession of the administrator's key, not intent: if an agent could use that key it could authorize. Keep the signing key off agent machines (a hardware key or a separate account).

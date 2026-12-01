@@ -8,6 +8,7 @@ export type WorkflowBinding = {
   readonly titles?: readonly string[];
   readonly jobs?: readonly string[];
   readonly reusable?: boolean;
+  readonly platform?: boolean;
 };
 
 export type JobAdmission = {
