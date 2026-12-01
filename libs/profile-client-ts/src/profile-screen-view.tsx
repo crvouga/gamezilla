@@ -4,12 +4,15 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
-import { SettingsArt, ThemeArt } from '@pkgs/ui-root-client-ts/illustration';
+import { SettingsArt } from '@pkgs/ui-root-client-ts/illustration';
+import { Layer } from '@pkgs/ui-root-client-ts/layer';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
 import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
-import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
@@ -111,6 +114,7 @@ function StandInNoticeView(props: { readonly alias: string }): JSX.Element {
   );
 }
 
+const EDIT_BADGE_ICON_SIZE = 14;
 const COMPACT_AVATAR_SIZE = 64;
 const WIDE_AVATAR_SIZE = 96;
 
@@ -175,14 +179,36 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
       screenId="profile"
       breadcrumbs={[{ name: <Trans>Profile</Trans> }]}
       avatar={
-        <ProfileAvatarFigure>
-          <DeviceAvatar
-            avatarConfig={props.identity?.avatarConfig ?? null}
-            seedFallback={props.identity?.profileId ?? 'pending'}
-            size={layout() === 'wide' ? WIDE_AVATAR_SIZE : COMPACT_AVATAR_SIZE}
-            vividBackdrop={false}
-          />
-        </ProfileAvatarFigure>
+        <Pressable
+          onPress={() => props.onChangeAvatar()}
+          radius="full"
+          aria-label={t`Change avatar`}
+          testId="profile-change-avatar"
+        >
+          <StackVertical>
+            <ProfileAvatarFigure>
+              <DeviceAvatar
+                avatarConfig={props.identity?.avatarConfig ?? null}
+                seedFallback={props.identity?.profileId ?? 'pending'}
+                size={
+                  layout() === 'wide' ? WIDE_AVATAR_SIZE : COMPACT_AVATAR_SIZE
+                }
+                vividBackdrop={false}
+              />
+            </ProfileAvatarFigure>
+            <Layer
+              inset="parent"
+              align="end"
+              justify="end"
+              passThrough
+              aria-hidden
+            >
+              <Surface tone="elevated" radius="full" border padding="xs">
+                <SquarePenIcon size={EDIT_BADGE_ICON_SIZE} />
+              </Surface>
+            </Layer>
+          </StackVertical>
+        </Pressable>
       }
       identity={
         <>
@@ -216,14 +242,6 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
             icon={SquarePenIcon}
             onClick={() => props.onEditProfile()}
             dataSet={{ testid: Handles.profileEdit }}
-          />
-          <Button
-            title={t`Change avatar`}
-            dataSet={{ testid: 'profile-change-avatar' }}
-            icon={ThemeArt}
-            intent="neutral"
-            variant="ghost"
-            onClick={props.onChangeAvatar}
           />
         </StackHorizontal>
       }

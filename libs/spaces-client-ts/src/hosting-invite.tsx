@@ -9,6 +9,7 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { useUnheardRefusals } from '@pkgs/sync-engine-client-ts/use-unheard-refusals';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import {
@@ -22,6 +23,7 @@ import {
 
 import { SpaceProbe } from './space-probe';
 import { openSpaceDetail, useSpaceRouteId } from './space-routes';
+import { takeUnattempted } from './take-unattempted';
 import { useHostedSpaceCount } from './use-hosted-space-count';
 
 type HostedRow = { readonly id: string; readonly host_id: string | null };
@@ -106,6 +108,22 @@ function HostingCollapse(props: {
   const router = useRouter();
   const routeId = useSpaceRouteId();
   const collapsing = { current: false };
+  const attempted = new Set<string>();
+  const collapseMutationIds = new Set<string>();
+  const unheard = useUnheardRefusals();
+
+  createEffect(
+    () =>
+      unheard
+        .refusals()
+        .filter((refusal) => collapseMutationIds.has(refusal.mutationId)),
+    (refused) => {
+      for (const refusal of refused) {
+        collapseMutationIds.delete(refusal.mutationId);
+        void unheard.acknowledge(refusal);
+      }
+    }
+  );
 
   createEffect(
     () => {
@@ -121,7 +139,9 @@ function HostingCollapse(props: {
       )
         return null;
       const keep = ids[0];
-      const drop = spacesFromAnotherDevice(spaces.rows());
+      const drop = spacesFromAnotherDevice(spaces.rows()).filter(
+        (id) => !attempted.has(id)
+      );
       if (keep === undefined || drop.length === 0) return null;
       return { keep, drop, decision, note: props.note, routeId: routeId() };
     },
@@ -130,8 +150,14 @@ function HostingCollapse(props: {
       collapsing.current = true;
       void collapseExtraSpaces({
         ...plan,
-        mutate: (spaceId) =>
-          mutationClient.mutate(endSpaceMutation, { spaceId }),
+        drop: takeUnattempted(attempted, plan.drop),
+        mutate: async (spaceId) => {
+          const result = await mutationClient.mutate(endSpaceMutation, {
+            spaceId,
+          });
+          if (result.ok) collapseMutationIds.add(result.mutationId);
+          return result;
+        },
         openKept: (spaceId) => openSpaceDetail(router, spaceId),
       }).finally(() => {
         collapsing.current = false;
