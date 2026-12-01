@@ -94,7 +94,6 @@ describe('createWebAppLifecycle', () => {
     expect(resumed).toBe(1);
   });
 
-  // regression: sync-gate-latched-on-missed-event
   test('a transition whose event never fired is reported when the state is next read', () => {
     const t = createFakeTarget({ visibility: 'hidden', onLine: false });
     const lifecycle = createWebAppLifecycle(t);
