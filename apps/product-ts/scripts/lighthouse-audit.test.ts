@@ -105,6 +105,18 @@ test('a failing performance audit reports its metrics and what each slow audit c
             ],
           },
         },
+        'long-tasks': {
+          score: 1,
+          details: {
+            items: [
+              {
+                url: 'http://127.0.0.1:1/assets/main-a.js',
+                duration: 900.2,
+                startTime: 3000,
+              },
+            ],
+          },
+        },
         'uses-text-compression': { score: 1, displayValue: 'fine' },
         'no-display-value': { score: 0 },
       },
@@ -115,6 +127,7 @@ test('a failing performance audit reports its metrics and what each slow audit c
     'unused-javascript Potential savings of 800 KiB saves 1200 ms',
     'bootup-time Unattributable 13',
     'bootup-time /assets/main-a.js?x=1 800',
+    'long-task /assets/main-a.js 900 ms at 3000 ms',
     'requests 1 of which 0 hashed scripts totalling 0 B',
     'request 200 /api/query 512 B at 10-90 ms',
   ]);

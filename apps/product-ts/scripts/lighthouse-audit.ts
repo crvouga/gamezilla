@@ -185,6 +185,10 @@ type LighthouseItem = {
   readonly networkRequestTime?: number;
   readonly networkEndTime?: number;
   readonly total?: number;
+  readonly scripting?: number;
+  readonly scriptParseCompile?: number;
+  readonly duration?: number;
+  readonly startTime?: number;
   readonly wastedBytes?: number;
 };
 
@@ -222,6 +226,14 @@ function isHashedScript(item: LighthouseItem): boolean {
   );
 }
 
+function scriptLine(item: LighthouseItem): string {
+  return `script ${shortUrl(item.url)} ${String(item.transferSize)} B`;
+}
+
+function taskLine(item: LighthouseItem): string {
+  return `long-task ${shortUrl(item.url)} ${String(Math.round(item.duration ?? 0))} ms at ${String(Math.round(item.startTime ?? 0))} ms`;
+}
+
 function requestLines(audits: Audits): readonly string[] {
   const requests = audits['network-requests']?.details?.items ?? [];
   const scripts = requests.filter(isHashedScript);
@@ -231,6 +243,10 @@ function requestLines(audits: Audits): readonly string[] {
   );
   return [
     `requests ${String(requests.length)} of which ${String(scripts.length)} hashed scripts totalling ${String(scriptBytes)} B`,
+    ...[...scripts]
+      .sort((a, b) => (b.transferSize ?? 0) - (a.transferSize ?? 0))
+      .slice(0, COST_LIMIT)
+      .map(scriptLine),
     ...requests
       .filter((item) => !isHashedScript(item))
       .slice(0, REQUEST_LIMIT)
@@ -334,6 +350,9 @@ export function performanceDiagnostics(
     ...slow,
     ...costLines(audits, 'bootup-time', 'total'),
     ...costLines(audits, 'unused-javascript', 'wastedBytes'),
+    ...(audits['long-tasks']?.details?.items ?? [])
+      .slice(0, COST_LIMIT)
+      .map(taskLine),
     ...requestLines(audits),
   ];
 }
