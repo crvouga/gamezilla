@@ -1,43 +1,47 @@
-import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
 import { membershipRecheckDue } from '@libs/billing-shared-ts/membership-recheck';
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 
-import { projectMembershipChange } from './apply-membership-change';
+import { transactWithin } from './apply-membership-change';
+import {
+  reconciledAccounts,
+  reconcileMembershipChange,
+} from './reconcile-membership-change';
+
+export const MEMBERSHIP_RECHECK_CONSUMER = 'billing-membership-recheck';
 
 export function registerMembershipRecheck(
   registry: OutboxConsumerRegistry,
   providers: MembershipProviders | null
 ): void {
   registry.register({
-    id: 'billing-membership-recheck',
+    id: MEMBERSHIP_RECHECK_CONSUMER,
     on: membershipRecheckDue,
     handler: async (ctx, payload) => {
       const provider = providers?.byId.get(payload.provider);
       if (provider === undefined) return;
       const change = await provider.readMembership(payload.subscriptionId);
       if (change === null || change.provider !== provider.provider) return;
-      const accountId = await new CustomerLinks(ctx.tx).accountOf(
-        change.provider,
-        change.customerId
-      );
-      if (accountId === null) return;
-      const applied = await projectMembershipChange({
-        tx: ctx.tx,
+      const reconciliation = await reconcileMembershipChange({
+        transact: transactWithin(ctx.tx),
         clock: ctx.clock,
-        accountId,
+        createId: ctx.createId,
+        provider,
         change,
+        read: () => Promise.resolve(change),
+        accountHint: null,
       });
+      const accountIds = reconciledAccounts(reconciliation);
       createLogger({
         name: 'billing',
         now: () => ctx.clock.now(),
       }).info('billing membership rechecked', {
         provider: change.provider,
         status: change.membership.status,
-        projected: applied,
+        outcome: reconciliation.kind,
       });
-      return applied ? { notifyUserIds: [accountId] } : undefined;
+      return accountIds.length > 0 ? { notifyUserIds: accountIds } : undefined;
     },
   });
 }

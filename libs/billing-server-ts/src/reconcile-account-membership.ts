@@ -4,7 +4,11 @@ import type {
   MembershipBilling,
   MembershipChange,
 } from '@pkgs/billing-root-shared-ts/membership';
-import { applyCurrentMembership } from './apply-membership-change';
+import { transactWith } from './apply-membership-change';
+import {
+  notifyReconciled,
+  reconcileMembershipChange,
+} from './reconcile-membership-change';
 
 export type ReconcileAccountMembershipResult =
   | { readonly kind: 'live' }
@@ -52,18 +56,18 @@ export async function reconcileAccountMembership(args: {
     if (reading.kind === 'unavailable') unavailable = true;
     if (reading.kind !== 'live') continue;
     const { change } = reading;
-    const applied = await applyCurrentMembership({
-      sql,
+    const reconciliation = await reconcileMembershipChange({
+      transact: transactWith(sql),
       clock: deps.clock,
-      accountId,
+      createId: deps.createId,
+      provider,
       change,
       read: () => provider.readMembership(change.subscriptionId),
+      accountHint: accountId,
     });
-    if (!applied) continue;
-    await deps.notifyUser(accountId, 'billing:membership', [
-      'billing_subscriptions',
-    ]);
-    return { kind: 'live' };
+    await notifyReconciled(deps.notifyUser, reconciliation);
+    if (reconciliation.kind === 'projected' && reconciliation.applied)
+      return { kind: 'live' };
   }
   return { kind: unavailable ? 'unavailable' : 'none' };
 }

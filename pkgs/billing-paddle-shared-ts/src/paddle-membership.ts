@@ -1,8 +1,9 @@
 import type {
   CallbackResult,
-  Membership,
   MembershipBilling,
   MembershipChange,
+  MembershipListPage,
+  MembershipListRequest,
   OpenPortalInput,
   ReadCallbackInput,
   StartCheckoutInput,
@@ -20,6 +21,8 @@ import { membershipStatusOf } from './membership-status';
 import type { PaddleFetch } from './paddle-api';
 import { PaddleApi, paddleOriginForApiKey } from './paddle-api';
 import { PaddleApiError } from './paddle-api-error';
+import { listLivePaddleMemberships } from './paddle-membership-listing';
+import { toMembership } from './paddle-subscription-fields';
 import type { RefundAdjustment, RefundLineItem } from './refund-plan';
 import { planPaddleRefund } from './refund-plan';
 import { verifyPaddleSignature } from './signature';
@@ -47,40 +50,6 @@ export type PaddleMembershipBillingOptions = {
 
 function readString(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null;
-}
-
-function readTimeMs(value: string | null | undefined): number | null {
-  if (typeof value !== 'string') return null;
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
-}
-
-function accessEndMs(
-  subscription: PaddleSubscription,
-  ended: boolean
-): number | null {
-  const periodEndMs = readTimeMs(subscription.current_billing_period?.ends_at);
-  if (!ended) return periodEndMs;
-  const stoppedMs =
-    readTimeMs(subscription.canceled_at) ?? readTimeMs(subscription.paused_at);
-  if (stoppedMs === null) return periodEndMs;
-  return periodEndMs === null ? stoppedMs : Math.min(periodEndMs, stoppedMs);
-}
-
-function toMembership(
-  subscription: PaddleSubscription,
-  forcedEnded: boolean
-): Membership {
-  const status = forcedEnded
-    ? 'ended'
-    : membershipStatusOf(subscription.status);
-  const scheduled = subscription.scheduled_change?.action;
-  return {
-    status,
-    periodEndMs: accessEndMs(subscription, status === 'ended'),
-    endsAtPeriodEnd:
-      status !== 'ended' && (scheduled === 'cancel' || scheduled === 'pause'),
-  };
 }
 
 export class PaddleMembershipBilling implements MembershipBilling {
@@ -437,6 +406,12 @@ export class PaddleMembershipBilling implements MembershipBilling {
   async readMembership(subscriptionId: string) {
     const subscription = await this.current(subscriptionId);
     return subscription === null ? null : this.changeOf(subscription, false);
+  }
+
+  listLiveMemberships(
+    request: MembershipListRequest
+  ): Promise<MembershipListPage> {
+    return listLivePaddleMemberships(this.api, request);
   }
 
   readPaidCheckout(_sessionId: string): Promise<null> {

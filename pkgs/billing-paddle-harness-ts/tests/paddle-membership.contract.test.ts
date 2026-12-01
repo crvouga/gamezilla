@@ -8,12 +8,12 @@ import {
   CONTRACT_OFFER,
   CONTRACT_PERIOD_END_MS,
 } from '@pkgs/billing-root-shared-ts/contract-fixtures';
+import { describeMembershipBillingContract } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
 import type {
   ContractCallbackKind,
   ContractSubscription,
   MembershipBillingContractHarness,
-} from '@pkgs/billing-root-shared-ts/membership-billing-contract';
-import { describeMembershipBillingContract } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
+} from '@pkgs/billing-root-shared-ts/membership-contract-harness';
 
 type Shape = Omit<
   FakePaddleSubscription,
@@ -88,6 +88,9 @@ function paddleSubscription(
         ? 'legacy_price'
         : (CONTRACT_OFFER.prices[subscription.priceKey]?.catalogPriceId ??
           null),
+    ...(subscription.accountId === undefined
+      ? {}
+      : { accountId: subscription.accountId }),
   };
 }
 

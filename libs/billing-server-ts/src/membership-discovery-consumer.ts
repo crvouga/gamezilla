@@ -1,0 +1,261 @@
+import {
+  MEMBERSHIP_DISCOVERY_EVERY_MS,
+  MEMBERSHIP_DISCOVERY_PAGE_SIZE,
+  MEMBERSHIP_DISCOVERY_PAGES_PER_RUN,
+  MEMBERSHIP_FULL_SCAN_INTERVAL_MS,
+  membershipDiscoveryBackoffMs,
+  membershipDiscoveryDue,
+} from '@libs/billing-shared-ts/membership-discovery';
+import type { MembershipRow } from '@libs/billing-shared-ts/membership-row';
+import type {
+  Membership,
+  MembershipBilling,
+  MembershipListing,
+} from '@pkgs/billing-root-shared-ts/membership';
+import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
+import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
+import { readOverdueOutboxWork } from '@pkgs/outbox-shared-ts/overdue';
+import { defineRecurringOutboxConsumer } from '@pkgs/outbox-shared-ts/recurring';
+import type { OutboxConsumerCtx } from '@pkgs/outbox-shared-ts/types';
+import { isTransientConflict } from '@pkgs/sql-client-root-shared-ts/transient-conflict';
+import sql from '@pkgs/sql-root-shared-ts/sql';
+import { transactWithin } from './apply-membership-change';
+import { CHECKOUT_SETTLEMENT_CONSUMER } from './checkout-settlement-consumer';
+import { MEMBERSHIP_RECHECK_CONSUMER } from './membership-recheck-consumer';
+import {
+  reconciledAccounts,
+  reconcileMembershipChange,
+} from './reconcile-membership-change';
+import {
+  countDiscovered,
+  countProviderUnavailable,
+  recordReconciliationHealth,
+} from './reconciliation-metrics';
+import type { DiscoveryProgress } from './reconciliation-progress';
+import { ReconciliationProgressRepository } from './reconciliation-progress';
+
+export const MEMBERSHIP_DISCOVERY_CONSUMER = 'billing-membership-discovery';
+
+export const RECONCILIATION_OBLIGATION_CONSUMERS: readonly string[] = [
+  CHECKOUT_SETTLEMENT_CONSUMER,
+  MEMBERSHIP_RECHECK_CONSUMER,
+];
+
+type Discovery = {
+  readonly accountIds: readonly string[];
+  readonly discovered: number;
+};
+
+type DiscoveryTally = { accountIds: string[]; discovered: number };
+
+export type DiscoveryLimits = {
+  readonly pageSize: number;
+  readonly pagesPerRun: number;
+};
+
+export const DISCOVERY_LIMITS: DiscoveryLimits = {
+  pageSize: MEMBERSHIP_DISCOVERY_PAGE_SIZE,
+  pagesPerRun: MEMBERSHIP_DISCOVERY_PAGES_PER_RUN,
+};
+
+function sameMembership(
+  row: Omit<MembershipRow, 'price_key'> & {
+    readonly deleted_at: string | Date | null;
+  },
+  membership: Membership
+): boolean {
+  const periodEndMs =
+    row.current_period_end === null
+      ? null
+      : new Date(row.current_period_end).getTime();
+  return (
+    row.status === membership.status &&
+    periodEndMs === membership.periodEndMs &&
+    Boolean(Number(row.cancel_at_period_end)) === membership.endsAtPeriodEnd
+  );
+}
+
+async function settledLocally(
+  ctx: OutboxConsumerCtx,
+  provider: MembershipBilling,
+  listing: MembershipListing
+): Promise<boolean> {
+  const rows = await ctx.tx.query(sql<{
+    status: string | null;
+    current_period_end: string | null;
+    cancel_at_period_end: number | boolean | null;
+    deleted_at: string | Date | null;
+  }>`
+    SELECT status, current_period_end, cancel_at_period_end, deleted_at
+      FROM billing_subscriptions
+     WHERE id = ${`${provider.provider}:${listing.subscriptionId}`}
+  `);
+  const row = rows[0];
+  return (
+    row !== undefined &&
+    (row.deleted_at !== null || sameMembership(row, listing.membership))
+  );
+}
+
+async function reconcileListing(
+  ctx: OutboxConsumerCtx,
+  provider: MembershipBilling,
+  listing: MembershipListing
+): Promise<readonly string[] | null> {
+  if (await settledLocally(ctx, provider, listing)) return null;
+  const change = await provider.readMembership(listing.subscriptionId);
+  if (change === null || change.provider !== provider.provider) return [];
+  return reconciledAccounts(
+    await reconcileMembershipChange({
+      transact: transactWithin(ctx.tx),
+      clock: ctx.clock,
+      createId: ctx.createId,
+      provider,
+      change,
+      read: () => Promise.resolve(change),
+      accountHint: listing.accountId,
+    })
+  );
+}
+
+async function discoverPage(
+  ctx: OutboxConsumerCtx,
+  provider: MembershipBilling,
+  scan: {
+    readonly cursor: string | null;
+    readonly limit: number;
+    readonly tally: DiscoveryTally;
+  }
+): Promise<string | null> {
+  const page = await provider.listLiveMemberships({
+    cursor: scan.cursor,
+    limit: scan.limit,
+  });
+  for (const listing of page.memberships) {
+    const reconciled = await reconcileListing(ctx, provider, listing);
+    if (reconciled === null) continue;
+    scan.tally.discovered += 1;
+    scan.tally.accountIds.push(...reconciled);
+  }
+  return page.cursor;
+}
+
+function discoveryDue(progress: DiscoveryProgress, nowMs: number): boolean {
+  if (progress.retryAtMs !== null && progress.retryAtMs > nowMs) return false;
+  if (progress.cursor !== null || progress.lastFullScanAtMs === null)
+    return true;
+  return progress.lastFullScanAtMs + MEMBERSHIP_FULL_SCAN_INTERVAL_MS <= nowMs;
+}
+
+async function scanPages(
+  ctx: OutboxConsumerCtx,
+  provider: MembershipBilling,
+  scan: {
+    readonly claimed: DiscoveryProgress;
+    readonly limits: DiscoveryLimits;
+  }
+): Promise<Discovery & { readonly progress: DiscoveryProgress }> {
+  const nowMs = ctx.clock.now();
+  const { claimed, limits } = scan;
+  let progress: DiscoveryProgress = {
+    ...claimed,
+    scanStartedAtMs:
+      claimed.cursor === null ? nowMs : (claimed.scanStartedAtMs ?? nowMs),
+  };
+  const tally: DiscoveryTally = { accountIds: [], discovered: 0 };
+  for (let page = 0; page < limits.pagesPerRun; page += 1) {
+    let cursor: string | null;
+    try {
+      cursor = await discoverPage(ctx, provider, {
+        cursor: progress.cursor,
+        limit: limits.pageSize,
+        tally,
+      });
+    } catch (error) {
+      if (isTransientConflict(error)) throw error;
+      countProviderUnavailable();
+      const failures = progress.failures + 1;
+      progress = {
+        ...progress,
+        failures,
+        retryAtMs: nowMs + membershipDiscoveryBackoffMs(failures),
+      };
+      break;
+    }
+    progress = {
+      ...progress,
+      cursor,
+      failures: 0,
+      retryAtMs: null,
+      ...(cursor === null
+        ? { lastFullScanAtMs: progress.scanStartedAtMs }
+        : {}),
+    };
+    if (cursor === null) break;
+  }
+  return { ...tally, progress };
+}
+
+export async function discoverMemberships(
+  ctx: OutboxConsumerCtx,
+  provider: MembershipBilling,
+  limits: DiscoveryLimits = DISCOVERY_LIMITS
+): Promise<Discovery> {
+  const nowMs = ctx.clock.now();
+  const progress = new ReconciliationProgressRepository(ctx.tx);
+  const claimed = await progress.claim(provider.provider, nowMs);
+  if (claimed === null || !discoveryDue(claimed, nowMs))
+    return { accountIds: [], discovered: 0 };
+  const scanned = await scanPages(ctx, provider, { claimed, limits });
+  await progress.save(scanned.progress, nowMs);
+  return scanned;
+}
+
+export async function reportReconciliationHealth(
+  ctx: OutboxConsumerCtx
+): Promise<void> {
+  const nowMs = ctx.clock.now();
+  const overdue = await readOverdueOutboxWork(ctx.tx, {
+    consumerIds: RECONCILIATION_OBLIGATION_CONSUMERS,
+    nowMs,
+  });
+  const scans = await new ReconciliationProgressRepository(ctx.tx).all();
+  const scanAgeMs = Math.max(
+    0,
+    ...scans.map((scan) => nowMs - (scan.lastFullScanAtMs ?? scan.createdAtMs))
+  );
+  recordReconciliationHealth({
+    backlog: overdue.count,
+    oldestAgeS:
+      overdue.oldestDueAtMs === null
+        ? 0
+        : Math.max(0, nowMs - overdue.oldestDueAtMs) / 1000,
+    scanAgeS: scanAgeMs / 1000,
+  });
+}
+
+export function registerMembershipDiscovery(
+  registry: OutboxConsumerRegistry,
+  providers: MembershipProviders | null,
+  limits: DiscoveryLimits = DISCOVERY_LIMITS
+): void {
+  registry.register(
+    defineRecurringOutboxConsumer({
+      id: MEMBERSHIP_DISCOVERY_CONSUMER,
+      on: membershipDiscoveryDue,
+      everyMs: MEMBERSHIP_DISCOVERY_EVERY_MS,
+      handler: async (ctx) => {
+        const accountIds = new Set<string>();
+        let discovered = 0;
+        for (const provider of providers?.byId.values() ?? []) {
+          const found = await discoverMemberships(ctx, provider, limits);
+          for (const id of found.accountIds) accountIds.add(id);
+          discovered += found.discovered;
+        }
+        countDiscovered(discovered);
+        await reportReconciliationHealth(ctx);
+        return { notifyUserIds: [...accountIds].sort() };
+      },
+    })
+  );
+}

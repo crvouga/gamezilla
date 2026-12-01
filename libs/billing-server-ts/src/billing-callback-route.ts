@@ -3,18 +3,24 @@ import { billingNotConfigured } from '@libs/billing-shared-ts/billing-route-deps
 import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
 import { schedulePaymentAccessCheck } from '@libs/billing-shared-ts/payment-access';
 import { recordPaymentEvidence } from '@libs/billing-shared-ts/payment-evidence';
-import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
+import type {
+  CallbackResult,
+  MembershipBilling,
+} from '@pkgs/billing-root-shared-ts/membership';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { BillingCallbackOutcome } from '@pkgs/observability-root-shared-ts/billing-metrics';
 import { BILLING_CALLBACKS_METRIC } from '@pkgs/observability-root-shared-ts/billing-metrics';
 import { createServiceRecorder } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { createMetric } from '@pkgs/observability-root-shared-ts/metric-contract';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import statement from '@pkgs/sql-root-shared-ts/sql';
 import type { Context } from 'hono';
 import { Hono } from 'hono';
-import { applyCurrentMembership } from './apply-membership-change';
-import { settleDeletedAccountPayments } from './settle-deleted-payments';
+import { transactWith } from './apply-membership-change';
+import {
+  notifyReconciled,
+  reconcileMembershipChange,
+} from './reconcile-membership-change';
+import { settleClosedCustomer } from './settle-deleted-payments';
 
 function countCallback(outcome: BillingCallbackOutcome): void {
   createMetric(BILLING_CALLBACKS_METRIC)(1, { 'app.outcome': outcome });
@@ -25,30 +31,18 @@ function countCallback(outcome: BillingCallbackOutcome): void {
     );
 }
 
-async function settleIfClosed(
+function settleIfClosed(
   sql: SqlClient,
   deps: BillingRouteDeps & { readonly provider: MembershipBilling },
   customerId: string
 ): Promise<boolean> {
-  const closures = await sql.query(
-    statement<{
-      account_id: string;
-      confirmed_at: string;
-    }>`SELECT account_id, confirmed_at FROM billing_account_closures WHERE provider = ${deps.provider.provider} AND customer_id = ${customerId} LIMIT 1`
-  );
-  const closure = closures[0];
-  if (closure === undefined) return false;
-  await sql.transaction((tx) =>
-    settleDeletedAccountPayments({
-      tx,
+  return sql.transaction((tx) =>
+    settleClosedCustomer(tx, {
       provider: deps.provider,
       customerId,
-      accountId: closure.account_id,
-      confirmedAtMs: Date.parse(closure.confirmed_at),
       nowMs: deps.clock.now(),
     })
   );
-  return true;
 }
 
 async function handleBillingCallback(
@@ -72,6 +66,39 @@ async function handleBillingCallback(
   if (result.kind === 'ignored') {
     return c.json({ received: true }, 200);
   }
+  if (result.kind === 'membership') {
+    const reconciliation = await reconcileMembershipChange({
+      transact: transactWith(deps.getSqlClient()),
+      clock: deps.clock,
+      createId: deps.createId,
+      provider,
+      change: result,
+      read: async () => {
+        const current = await provider.readCallback(callback);
+        return current.kind === 'membership' ? current : null;
+      },
+      accountHint: null,
+    });
+    if (reconciliation.kind === 'unowned')
+      log.warn('billing callback: no account is linked to the customer', {
+        provider: provider.provider,
+        kind: result.kind,
+      });
+    await notifyReconciled(deps.notifyUser, reconciliation);
+    return c.json({ received: true }, 200);
+  }
+  return await handlePaymentsCallback(c, { ...deps, log }, result);
+}
+
+async function handlePaymentsCallback(
+  c: Context,
+  deps: BillingRouteDeps & {
+    readonly provider: MembershipBilling;
+    readonly log: Logger;
+  },
+  result: Extract<CallbackResult, { kind: 'payments' }>
+): Promise<Response> {
+  const { provider } = deps;
   if (result.provider !== provider.provider) {
     throw new Error(
       `billing callback: ${provider.provider} reported a ${result.provider} change`
@@ -85,47 +112,29 @@ async function handleBillingCallback(
   if (await settleIfClosed(sql, deps, result.customerId))
     return c.json({ received: true }, 200);
   if (accountId === null) {
-    log.warn('billing callback: no account is linked to the customer', {
+    deps.log.warn('billing callback: no account is linked to the customer', {
       provider: provider.provider,
       kind: result.kind,
     });
     return c.json({ received: true }, 200);
   }
-  if (result.kind === 'payments') {
-    const payments = await provider.readPayments(result.customerId);
-    if (await settleIfClosed(sql, deps, result.customerId))
-      return c.json({ received: true }, 200);
-    await sql.transaction(async (tx) => {
-      const nowMs = deps.clock.now();
-      await recordPaymentEvidence(tx, accountId, provider.provider, {
-        payments,
-        nowMs,
-      });
-      await schedulePaymentAccessCheck(tx, {
-        provider: provider.provider,
-        customerId: result.customerId,
-        accountId,
-        paidAtMs: result.paidAtMs,
-        nowMs,
-      });
-    });
+  const payments = await provider.readPayments(result.customerId);
+  if (await settleIfClosed(sql, deps, result.customerId))
     return c.json({ received: true }, 200);
-  }
-  const applied = await applyCurrentMembership({
-    sql,
-    clock: deps.clock,
-    accountId,
-    change: result,
-    read: async () => {
-      const current = await provider.readCallback(callback);
-      return current.kind === 'membership' ? current : null;
-    },
+  await sql.transaction(async (tx) => {
+    const nowMs = deps.clock.now();
+    await recordPaymentEvidence(tx, accountId, provider.provider, {
+      payments,
+      nowMs,
+    });
+    await schedulePaymentAccessCheck(tx, {
+      provider: provider.provider,
+      customerId: result.customerId,
+      accountId,
+      paidAtMs: result.paidAtMs,
+      nowMs,
+    });
   });
-  if (applied)
-    await deps.notifyUser(accountId, 'billing:membership', [
-      'billing_subscriptions',
-    ]);
-  else await settleIfClosed(sql, deps, result.customerId);
   return c.json({ received: true }, 200);
 }
 

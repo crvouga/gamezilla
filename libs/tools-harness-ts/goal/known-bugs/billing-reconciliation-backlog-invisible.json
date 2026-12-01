@@ -1,0 +1,4 @@
+{
+  "summary": "Nothing measured how far billing had fallen behind its providers: unsettled checkouts and overdue re-checks, how long the oldest had waited, how stale the last full provider scan was, or how often providers refused reads. Fixed by emitting billing.reconciliation.backlog, billing.reconciliation.oldest.age, billing.reconciliation.scan.age, billing.reconciliation.provider.unavailable and billing.reconciliation.discovered from the discovery run (names in libs/billing-server-ts/src/reconciliation-metrics.ts).",
+  "regressionTest": "libs/billing-server-ts/tests/checkout-settlement.test.ts"
+}
