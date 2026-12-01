@@ -41,6 +41,7 @@ function provider(
     refundPayment: async () => {},
     readLiveMembership: async () => null,
     readMembership: async () => null,
+    listLiveMemberships: async () => ({ memberships: [], cursor: null }),
     readPaidCheckout: async () => null,
     readCallback: async () => ({ kind: 'ignored' }),
     readPayments: async () => [],

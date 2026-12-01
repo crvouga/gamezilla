@@ -65,9 +65,26 @@ export const billingCancellationFeedback = defineTable({
   uniqueIndexes: [['subscription_id']],
 });
 
+export const billingReconciliationProgress = defineTable({
+  domain: 'billing',
+  name: 'billing_reconciliation_progress',
+  columns: {
+    provider: 'text',
+    cursor: 'text',
+    generation: 'integer',
+    scan_started_at: 'timestamp',
+    last_full_scan_at: 'timestamp',
+    retry_at: 'timestamp',
+    failures: 'integer',
+    unavailable_since: 'timestamp',
+  },
+  uniqueIndexes: [['provider']],
+});
+
 export const BILLING_TABLES = [
   billingCancellationFeedback,
   billingSubscriptions,
   billingAccountClosures,
   billingPaymentEvidence,
+  billingReconciliationProgress,
 ] as const;

@@ -17,9 +17,14 @@ import { OperationRefused } from '@libs/permissions-shared-ts/server';
 import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import { Hono } from 'hono';
 
-export const BILLING_ROUTE_TABLES = [...BILLING_TABLES, ...AUTH_TABLES];
+export const BILLING_ROUTE_TABLES = [
+  ...BILLING_TABLES,
+  ...AUTH_TABLES,
+  ...OUTBOX_TABLES,
+];
 
 const PROVIDER = 'conformance';
 
@@ -43,6 +48,7 @@ const stubProvider: MembershipBilling = {
   openPortal: () => Promise.resolve({ url: 'https://pay.test/portal' }),
   readCallback: () => Promise.resolve({ kind: 'ignored' }),
   readMembership: () => Promise.resolve(null),
+  listLiveMemberships: async () => ({ memberships: [], cursor: null }),
   readPaidCheckout: () => Promise.resolve(null),
 };
 

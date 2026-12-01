@@ -54,8 +54,8 @@ return): nothing waits on its delivery, because the person retries.
   it declares `discover`, pages to an end and finds every present fact once.
   `describeMembershipSourceContract` (`@pkgs/billing-root-harness-ts`) runs
   it over `membershipSource` in every billing provider's contract test, beside
-  `describeMembershipBillingContract`; paginated discovery joins it when the
-  membership port gains it (`discovers: true`).
+  `describeMembershipBillingContract`, including paginated discovery
+  (`discovers: true`) through the membership port's `listLiveMemberships`.
 
 Path matching is by segment, so the product's own `/notifications` inbox is not
 mistaken for a provider's. The shape check cannot see a provider route whose

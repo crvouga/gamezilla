@@ -43,6 +43,7 @@ const TABLE_NAMES = [
   'billing_account_closures',
   'billing_cancellation_feedback',
   'billing_payment_evidence',
+  'billing_reconciliation_progress',
   'billing_subscriptions',
   'chess_game_session_seats',
   'chess_multiplayer_commands',
