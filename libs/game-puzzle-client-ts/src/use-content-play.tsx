@@ -1,4 +1,4 @@
-import { chooseAttemptOpening } from '@libs/game-puzzle-shared-ts/attempt-opening';
+import { chooseAttemptOpening } from '@libs/game-puzzle-shared-ts/attempt-library';
 import { startPuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/start-attempt-mutation';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
