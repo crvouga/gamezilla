@@ -1,4 +1,5 @@
 import { IDP_PROVIDER_APPLE } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
+import type { AfterUserChangeCommitted } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { Context } from 'hono';
 import type { AppleNotification } from './apple-notifications';
 import { verifyAppleNotification } from './apple-notifications';
@@ -8,7 +9,10 @@ import { IdpRepository } from './idp-repository';
 import { syncUserProfile } from './user-profile-sync';
 
 type ApplyResult =
-  | { readonly result: 'applied'; readonly changedUserId: string | null }
+  | {
+      readonly result: 'applied';
+      readonly afterCommit: AfterUserChangeCommitted | null;
+    }
   | { readonly result: 'replayed' | 'unknown_identity' };
 
 async function apply(
@@ -30,7 +34,7 @@ async function apply(
     if (identity === null) return { result: 'unknown_identity' };
     if (event.type === 'consent-revoked') {
       await users.deleteSessionsForUser(identity.userId);
-      return { result: 'applied', changedUserId: null };
+      return { result: 'applied', afterCommit: null };
     }
     if (event.type === 'account-delete') {
       await identities.removeIdentity(IDP_PROVIDER_APPLE, event.sub);
@@ -45,7 +49,9 @@ async function apply(
         event.type === 'email-enabled'
       );
     }
-    return { result: 'applied', changedUserId: identity.userId };
+    const afterCommit =
+      (await ctx.deps.onUserChanged?.(identity.userId, tx)) ?? null;
+    return { result: 'applied', afterCommit };
   });
 }
 
@@ -70,8 +76,6 @@ export async function handleAppleNotification(
     return c.json({ error: 'invalid_signature' }, 401);
   }
   const applied = await apply(ctx, event);
-  if (applied.result === 'applied' && applied.changedUserId !== null) {
-    await ctx.deps.onUserChanged?.(applied.changedUserId);
-  }
+  if (applied.result === 'applied') await applied.afterCommit?.();
   return c.json({ ok: true, result: applied.result }, 200);
 }

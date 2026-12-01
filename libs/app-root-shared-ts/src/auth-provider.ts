@@ -1,11 +1,13 @@
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import type {
+  AfterUserChangeCommitted,
   AuthProvider,
   AuthProviderModule,
 } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
+import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { DeploymentProtection } from './env';
 import { requireRequestStore } from './request-scope';
@@ -48,9 +50,9 @@ export async function createAuthProvider(args: {
   readonly createId: CreateId;
   readonly http: HttpClient;
   readonly onUserChanged: (
-    auth: AuthProvider,
-    externalUserId: string
-  ) => Promise<void>;
+    externalUserId: string,
+    tx: SqlTx
+  ) => Promise<AfterUserChangeCommitted>;
 }): Promise<AuthProvider> {
   const { secretStore } = args;
   const apiOrigin = await resolveApiOrigin(secretStore, args.apiUrlOverride);
@@ -75,7 +77,7 @@ export async function createAuthProvider(args: {
     createId: args.createId,
     http: args.http,
     getSql: () => requireRequestStore().sqlClient,
-    onUserChanged: (externalUserId) => args.onUserChanged(auth, externalUserId),
+    onUserChanged: args.onUserChanged,
   });
   return auth;
 }
