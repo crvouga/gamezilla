@@ -1,0 +1,4 @@
+{
+  "summary": "The header connection notice showed offline or the product as out of reach the instant the startup probe, a socket reconnect or one failed request made the connection look missing, then vanished again. A missing connection now shows only once it has lasted a few seconds.",
+  "regressionTest": "libs/app-root-client-ts/tests/connection-settle.test.tsx"
+}
