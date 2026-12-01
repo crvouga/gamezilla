@@ -1,0 +1,4 @@
+{
+  "summary": "A screen inside a space whose code had not arrived suspended the whole app, replacing the space's rows with an app-wide loading screen instead of loading only the stage.",
+  "regressionTest": "libs/spaces-client-ts/tests/space-screen-frame.test.tsx"
+}

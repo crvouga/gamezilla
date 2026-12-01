@@ -9,10 +9,11 @@ import { closeSpaceDetail } from './space-routes';
 
 export type ActiveSpaceProps = {
   spaceId: string;
+  live: boolean;
 };
 
 /**
- * Wrapper around an active space session. Its chrome owns share, rename and
+ * Wrapper around a space session, `live` once the viewer's session is open. Its chrome owns share, rename and
  * the people in it; end/leave confirms live in their slice modal providers
  * so they stay mounted through loading → success when membership changes.
  */
@@ -25,9 +26,10 @@ export function ActiveSpace(props: ActiveSpaceProps): JSX.Element {
   };
 
   return (
-    <StackVertical grow testId={Handles.spaceActive}>
+    <StackVertical grow testId={props.live ? Handles.spaceActive : undefined}>
       <ActiveSpaceBody
         spaceId={props.spaceId}
+        live={props.live}
         onRequestEnd={() => requestEndSpace(props.spaceId)}
         onRequestLeave={() => requestLeaveSpace(props.spaceId)}
         onPressHome={onPressHome}

@@ -1,9 +1,10 @@
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
+import { Show } from 'solid-js';
 import { ActiveSpace } from './active-space';
 import { useSpacePresence } from './public-use-space-presence';
 import { useReopenLostHostSession } from './reopen-lost-host-session';
 import { SpaceDetailInitialLoading } from './space-detail-initial-loading';
+import { SpaceDetailPhases } from './space-detail-phases';
 import { SpaceEndedScreen } from './space-ended-screen';
 import { SpaceJoinPrompt } from './space-join-prompt';
 import { SpaceManagementProvider } from './space-management-context';
@@ -38,29 +39,21 @@ function SpaceDetailBody(props: { readonly spaceId: string }): JSX.Element {
   const presence = useSpacePresence(() => props.spaceId);
   useReopenLostHostSession(() => props.spaceId);
 
-  const joinedEnded = (): boolean => {
-    const current = presence();
-    return current.status === 'join' && current.ended;
-  };
   return (
-    <Switch>
-      <Match when={presence().status === 'loading'}>
-        <SpaceDetailInitialLoading spaceId={props.spaceId} />
-      </Match>
-      <Match when={presence().status === 'active'}>
+    <SpaceDetailPhases
+      presence={presence()}
+      stage={(live) => (
         <ReachableSpace spaceId={props.spaceId}>
-          <ActiveSpace spaceId={props.spaceId} />
+          <ActiveSpace spaceId={props.spaceId} live={live()} />
         </ReachableSpace>
-      </Match>
-      <Match when={joinedEnded()}>
-        <SpaceEndedScreen spaceId={props.spaceId} />
-      </Match>
-      <Match when={true}>
+      )}
+      ended={<SpaceEndedScreen spaceId={props.spaceId} />}
+      join={
         <SpaceJoinPrompt
           spaceId={props.spaceId}
           linkAnswered={linkAnswered()}
         />
-      </Match>
-    </Switch>
+      }
+    />
   );
 }

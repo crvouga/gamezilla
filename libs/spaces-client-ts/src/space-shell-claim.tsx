@@ -62,7 +62,9 @@ function createClaims(): SpaceShellClaims & { claimed: Accessor<boolean> } {
  * then bare. The children are created once, before the first branch is
  * chosen (so a claim made in their setup is already counted), and the same
  * nodes move between the branches when the claim flips: nothing below
- * remounts.
+ * remounts. The shell reads the content only inside its own slot, so a
+ * change to the content (a loading stage becoming the screen) never rebuilds
+ * the shell around it.
  */
 export function SpaceShellClaimFrame(
   props: SpaceShellClaimFrameProps
@@ -78,7 +80,7 @@ export function SpaceShellClaimFrame(
     return claims.claimed();
   });
   return (
-    <Show when={bare()} fallback={props.shell(content())}>
+    <Show when={bare()} fallback={props.shell(<>{content()}</>)}>
       {content()}
     </Show>
   );

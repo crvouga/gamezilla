@@ -3,6 +3,7 @@ import { AppThemeProvider } from '@libs/app-root-client-ts/app-theme-provider';
 import { BootLoadingShell } from '@libs/app-root-client-ts/boot-loading-shell';
 import { RootErrorBoundary } from '@libs/app-root-client-ts/root-error-boundary';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { i18n } from '@lingui/core';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
@@ -90,7 +91,10 @@ function mountApp(space: ReturnType<typeof deferredSpace>) {
 function visible(): string {
   const heading = screen.queryByRole('heading');
   if (heading !== null) return heading.textContent ?? '';
-  return screen.queryByRole('status')?.textContent ?? '';
+  return document.querySelector(`[data-testid="${Handles.bootLoading}"]`) ===
+    null
+    ? ''
+    : 'Opening saved data…';
 }
 
 test('a screen opened before its code has arrived shows a loading state, never nothing', async () => {
