@@ -154,3 +154,35 @@ describe('rings', () => {
     expect(focus).toBeLessThan(band);
   });
 });
+
+describe('finish lighting', () => {
+  const finishes = materialVariables().filter(([name]) =>
+    name.startsWith('--ui-finish-')
+  );
+
+  test('a lit layer is weighted by the crown and a shaded one by the shade', () => {
+    for (const [name, value] of finishes) {
+      for (const layer of value.split('color-mix(')) {
+        const head = layer.slice(0, 200);
+        if (/^in srgb, var\(--ui-color-(?:highlight|sheen)\)/.test(head)) {
+          expect(head, name).toContain('var(--ui-lighting-crown)');
+        }
+        if (/^in srgb, var\(--ui-color-shadow-inner\)/.test(head)) {
+          expect(head, name).toContain('var(--ui-lighting-shade)');
+        }
+      }
+    }
+  });
+
+  test('no finish paints a lit or shaded token outside the lighting weight', () => {
+    for (const [name, value] of finishes) {
+      const bare = value.replace(
+        /color-mix\(in srgb, var\(--ui-color-(?:highlight|sheen|shadow-inner)\) calc\(var\(--ui-lighting-(?:crown|shade)\) \* 100%\), transparent\)/g,
+        ''
+      );
+      expect(bare, name).not.toMatch(
+        /var\(--ui-color-(?:highlight|sheen|shadow-inner)\)/
+      );
+    }
+  });
+});
