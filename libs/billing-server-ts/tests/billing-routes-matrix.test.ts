@@ -131,7 +131,7 @@ function stubBilling(
       });
     },
     readMembership: () => Promise.resolve(null),
-    listLiveMemberships: async () => ({ memberships: [], cursor: null }),
+    listMemberships: async () => ({ memberships: [], cursor: null }),
     readPaidCheckout: () => Promise.resolve(null),
     readCallback: () => {
       world.providerCalls.push('callback');

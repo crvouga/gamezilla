@@ -7,4 +7,4 @@ without any notification, a customer with none reads `null`, reads repeat, and
 an unreachable provider throws. Every provider harness runs it beside
 `describeMembershipBillingContract`, with the same harness. The source
 discovers (`discovers: true`): it pages through each configured provider's
-`listLiveMemberships` in turn and finds every live membership's customer once.
+`listMemberships` in turn and finds every live membership's customer once.

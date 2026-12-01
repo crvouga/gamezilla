@@ -15,7 +15,10 @@ import type {
   MembershipPayment,
   MembershipStatus,
 } from '@pkgs/billing-root-shared-ts/membership';
-import { isMembershipLive } from '@pkgs/billing-root-shared-ts/precedence';
+import {
+  isMembershipListed,
+  isMembershipLive,
+} from '@pkgs/billing-root-shared-ts/precedence';
 import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
@@ -31,6 +34,7 @@ import type {
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
+import { clientConfigFixture } from './client-config-fixture';
 
 export const DISCOVERY_NOW_MS = Date.parse('2026-12-01T00:00:00.000Z');
 export const MINUTE_MS = 60_000;
@@ -86,13 +90,23 @@ export class ScriptedProvider implements MembershipBilling {
     };
   }
 
-  async listLiveMemberships(
+  async listMemberships(
     request: MembershipListRequest
   ): Promise<MembershipListPage> {
     await this.pause;
     this.reachable();
     const live = [...this.subscriptions.values()]
-      .filter((subscription) => isMembershipLive(subscription.status))
+      .filter((subscription) =>
+        isMembershipListed(
+          this.changeOf(subscription).membership,
+          request.endedSinceMs
+        )
+      )
+      .filter(
+        (subscription) =>
+          request.customerId === null ||
+          subscription.customerId === request.customerId
+      )
       .filter((subscription) => subscription.id > (request.cursor ?? ''))
       .sort((a, b) => (a.id < b.id ? -1 : 1));
     const page = live.slice(0, request.limit);
@@ -188,7 +202,12 @@ export async function openDiscoveryWorld(
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
+    registerTables([
+      ...AUTH_TABLES,
+      ...BILLING_TABLES,
+      ...OUTBOX_TABLES,
+      clientConfigFixture,
+    ])
   );
   const time = { now: DISCOVERY_NOW_MS };
   const clock = { now: () => time.now };

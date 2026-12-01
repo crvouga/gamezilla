@@ -52,7 +52,7 @@ test('a callback read before a newer one committed never overwrites it', async (
       cancelMembership: async () => {},
       refundPayment: async () => {},
       readMembership: async () => null,
-      listLiveMemberships: async () => ({ memberships: [], cursor: null }),
+      listMemberships: async () => ({ memberships: [], cursor: null }),
       readPaidCheckout: async () => null,
       readCallback: async () => ({
         kind: 'membership',
