@@ -1,0 +1,9 @@
+language js
+
+`<Loading fallback={$fallback}>$children</Loading>` as $el where {
+  $fallback <: not or {
+    `null`,
+    r"(?s)^<(?:LoadingState|BootLoadingShell|StageLoading)\b.*"
+  },
+  register_diagnostic(span=$el, message="A Loading fallback is null or a delayed loading state (LoadingState, BootLoadingShell): anything else is painted the instant a wait begins and flashes when the wait is short.", severity="error")
+}

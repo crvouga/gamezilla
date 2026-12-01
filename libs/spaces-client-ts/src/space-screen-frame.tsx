@@ -36,7 +36,7 @@ export function SpaceScreenFrame(props: {
   useSetAppFrameHeader(false);
   return (
     <SpaceShellClaimFrame
-      shell={(content) => (
+      shell={(Content) => (
         <SpaceShell
           spaceName={chrome.spaceName}
           title={chrome.title}
@@ -53,7 +53,7 @@ export function SpaceScreenFrame(props: {
           nameAs="context"
           stage="fixed"
         >
-          {content}
+          <Content />
         </SpaceShell>
       )}
     >

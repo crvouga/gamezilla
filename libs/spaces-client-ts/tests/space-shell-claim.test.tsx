@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import {
   ClaimSpaceShell,
   SpaceShellClaimFrame,
+  type SpaceShellSlot,
 } from '@libs/spaces-client-ts/space-shell-claim';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -12,8 +13,10 @@ import { createSignal, flush, onSettled, Show } from 'solid-js';
 
 afterEach(cleanup);
 
-const shell = (content: JSX.Element): JSX.Element => (
-  <StackVertical testId="shell">{content}</StackVertical>
+const shell = (Content: SpaceShellSlot): JSX.Element => (
+  <StackVertical testId="shell">
+    <Content />
+  </StackVertical>
 );
 
 function shells(container: HTMLElement): number {
@@ -38,9 +41,9 @@ test('a claiming screen is rendered bare from its first render', () => {
   const seen: number[] = [];
   const { container, getByTestId } = renderWithI18n(() => (
     <SpaceShellClaimFrame
-      shell={(content) => {
+      shell={(Content) => {
         seen.push(1);
-        return shell(content);
+        return shell(Content);
       }}
     >
       <ClaimSpaceShell />

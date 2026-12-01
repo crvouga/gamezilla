@@ -27,9 +27,15 @@ export function ClaimSpaceShell(): null {
   return null;
 }
 
+export type SpaceShellSlot = () => JSX.Element;
+
 export type SpaceShellClaimFrameProps = {
-  /** The default shell around unclaimed content. */
-  readonly shell: (content: JSX.Element) => JSX.Element;
+  /**
+   * The default shell around unclaimed content. It receives the content as a
+   * slot to render, never as an element it could read itself: a shell that
+   * read the content would be rebuilt whenever the content changed.
+   */
+  readonly shell: (Content: SpaceShellSlot) => JSX.Element;
   readonly children: JSX.Element;
 };
 
@@ -62,9 +68,9 @@ function createClaims(): SpaceShellClaims & { claimed: Accessor<boolean> } {
  * then bare. The children are created once, before the first branch is
  * chosen (so a claim made in their setup is already counted), and the same
  * nodes move between the branches when the claim flips: nothing below
- * remounts. The shell reads the content only inside its own slot, so a
- * change to the content (a loading stage becoming the screen) never rebuilds
- * the shell around it.
+ * remounts. The shell renders the content through its slot, so a change to
+ * the content (a loading stage becoming the screen) never rebuilds the shell
+ * around it.
  */
 export function SpaceShellClaimFrame(
   props: SpaceShellClaimFrameProps
@@ -75,12 +81,13 @@ export function SpaceShellClaimFrame(
       {props.children}
     </SpaceShellClaimContext>
   ));
+  const Content: SpaceShellSlot = () => <>{content()}</>;
   const bare = createMemo(() => {
     content();
     return claims.claimed();
   });
   return (
-    <Show when={bare()} fallback={props.shell(<>{content()}</>)}>
+    <Show when={bare()} fallback={props.shell(Content)}>
       {content()}
     </Show>
   );
