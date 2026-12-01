@@ -25,11 +25,7 @@ function serverStatements(): readonly string[] {
 function clientStatements(): readonly string[] {
   const plan = planClient(appSchema._declared, EMPTY);
   if (!plan.ok) throw new Error('the declared schema does not plan');
-  return plan.operations.flatMap((operation) =>
-    emitClientOperation(operation, appSchema._declared).map(
-      (statement) => statement.sql
-    )
-  );
+  return plan.operations.map((operation) => emitClientOperation(operation).sql);
 }
 
 describe('the declared schema leaves every application-owned value to the application', () => {
