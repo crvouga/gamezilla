@@ -18,6 +18,7 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { Hono } from 'hono';
+import { clientConfigFixture } from './client-config-fixture';
 
 const NOW = Date.parse('2026-09-21T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -223,7 +224,12 @@ async function openTwoProviders(): Promise<TwoProviders> {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
+    registerTables([
+      ...AUTH_TABLES,
+      ...BILLING_TABLES,
+      ...OUTBOX_TABLES,
+      clientConfigFixture,
+    ])
   );
   const two = new TwoProviders(db);
   await two.stripe.seedPrices(

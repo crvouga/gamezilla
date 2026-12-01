@@ -34,6 +34,7 @@ import {
   useNotificationPolicy,
 } from './billing-convergence-steps';
 import { type BillingWorld, MEMBER_ACCOUNT } from './billing-world';
+import { clientConfigFixture } from './client-config-fixture';
 
 const APP_SERVER = 'server-a';
 
@@ -62,7 +63,12 @@ async function openDatabase(): Promise<SqlClient> {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
+    registerTables([
+      ...AUTH_TABLES,
+      ...BILLING_TABLES,
+      ...OUTBOX_TABLES,
+      clientConfigFixture,
+    ])
   );
   return db;
 }

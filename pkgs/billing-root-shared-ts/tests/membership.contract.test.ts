@@ -23,6 +23,7 @@ import type {
   ContractSubscription,
   MembershipBillingContractHarness,
 } from '@pkgs/billing-root-shared-ts/membership-contract-harness';
+import { isMembershipListed } from '@pkgs/billing-root-shared-ts/precedence';
 
 type Phase =
   | 'trial'
@@ -202,15 +203,22 @@ class OtherProviderBilling implements MembershipBilling {
     );
   }
 
-  listLiveMemberships(
-    request: MembershipListRequest
-  ): Promise<MembershipListPage> {
+  listMemberships(request: MembershipListRequest): Promise<MembershipListPage> {
     if (this.world.down) {
       return Promise.reject(new Error('other provider: 503'));
     }
     const live = [...this.world.plans.values()]
       .filter((plan) => plan.ref > (request.cursor ?? ''))
-      .filter((plan) => STATUS_OF[plan.phase] !== 'ended')
+      .filter(
+        (plan) =>
+          request.customerId === null || plan.holder === request.customerId
+      )
+      .filter((plan) =>
+        isMembershipListed(
+          this.changeOf(plan, false).membership,
+          request.endedSinceMs
+        )
+      )
       .sort((a, b) => (a.ref < b.ref ? -1 : 1));
     const page = live.slice(0, request.limit);
     return Promise.resolve({

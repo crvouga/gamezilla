@@ -76,6 +76,31 @@ describe('billing converges without any notification', () => {
     expect(outcome.entitled).toBe(true);
   });
 
+  test('a membership cancelled before the app ever heard of it still earns its grace', async () => {
+    // regression: billing-cancelled-membership-never-discovered
+    const schedule: readonly BillingStep[] = [
+      { kind: 'start-checkout' },
+      { kind: 'pay-at-provider' },
+      { kind: 'cancel-now' },
+    ];
+    const delivered = await settledOutcome(
+      0,
+      DELIVER_EVERY_NOTIFICATION,
+      schedule
+    );
+    const silent = await settledOutcome(
+      0,
+      SUPPRESS_EVERY_NOTIFICATION,
+      schedule
+    );
+    expect(silent.divergences).toEqual([]);
+    expect(silent.effects).toEqual(delivered.effects);
+    expect(silent.effects.memberships.map((row) => row.status)).toEqual([
+      'ended',
+    ]);
+    expect(silent.entitled).toBe(delivered.entitled);
+  });
+
   test(
     'after reconciliation the local membership equals what the provider reports',
     async () => {

@@ -25,6 +25,7 @@ import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { clientConfigFixture } from './client-config-fixture';
 
 const ACCOUNT = '11111111-1111-4111-8111-111111111777';
 const PROVIDER = 'model';
@@ -124,7 +125,7 @@ function providerOf(world: ProviderWorld): MembershipBilling {
     closeCheckouts: async () => null,
     readPayments: async () => [],
     readPaidCheckout: async () => null,
-    listLiveMemberships: async () => ({ memberships: [], cursor: null }),
+    listMemberships: async () => ({ memberships: [], cursor: null }),
     readLiveMembership: async () => {
       const reading = world.pending;
       if (reading?.st === 'active') world.pending = null;
@@ -185,7 +186,12 @@ async function openWorld(world: ProviderWorld, time: { now: number }) {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
+    registerTables([
+      ...AUTH_TABLES,
+      ...BILLING_TABLES,
+      ...OUTBOX_TABLES,
+      clientConfigFixture,
+    ])
   );
   await db.run(
     sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${`billing:${PROVIDER}:${CUSTOMER}`}, ${ACCOUNT}, ${`billing:${PROVIDER}`}, ${CUSTOMER})`
