@@ -1,9 +1,9 @@
+import { describe } from 'bun:test';
+import type { ContractSituation } from '@pkgs/billing-root-shared-ts/contract-fixtures';
+import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
+import { membershipSource } from '@pkgs/billing-root-shared-ts/membership-source';
+import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { describeAuthoritativeSourceContract } from '@pkgs/notification-adapter-shared-ts/authoritative-source-contract';
-import type { ContractSituation } from './contract-fixtures';
-import { checkoutInput } from './contract-fixtures';
-import type { MembershipBilling } from './membership';
-import { membershipSource } from './membership-source';
-import { createMembershipProviders } from './providers';
 
 export type MembershipSourceContractHarness = {
   readonly billing: MembershipBilling;
@@ -22,7 +22,14 @@ async function openSource(
   const harness = await open();
   const { billing } = harness;
   const customer = async () =>
-    (await billing.startCheckout(checkoutInput('acct-1', null))).customerId;
+    (
+      await billing.startCheckout({
+        accountId: 'acct-1',
+        customerId: null,
+        email: 'acct-1@people.test',
+        returnUrl: 'https://app.test/more/billing',
+      })
+    ).customerId;
   return {
     source: membershipSource(
       createMembershipProviders({ all: [billing], checkout: billing.provider })
@@ -47,9 +54,11 @@ async function openSource(
 }
 
 export function describeMembershipSourceContract(
+  name: string,
   open: () => Promise<MembershipSourceContractHarness>
 ): void {
-  describeAuthoritativeSourceContract(() => openSource(open), {
-    discovers: false,
-  });
+  describe(`${name} is an authoritative membership source`, () =>
+    describeAuthoritativeSourceContract(() => openSource(open), {
+      discovers: false,
+    }));
 }

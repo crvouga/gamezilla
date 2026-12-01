@@ -4774,6 +4774,7 @@
       },
       "devDependencies": {
         "@crvouga/mockingbird-service-paddle": "catalog:",
+        "@pkgs/billing-root-harness-ts": "workspace:*",
         "@pkgs/billing-root-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/property-shared-ts": "workspace:*",
@@ -4813,12 +4814,24 @@
         "typescript": "catalog:",
       },
     },
+    "pkgs/billing-root-harness-ts": {
+      "name": "@pkgs/billing-root-harness-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/billing-root-shared-ts": "workspace:*",
+        "@pkgs/notification-adapter-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "pkgs/billing-root-shared-ts": {
       "name": "@pkgs/billing-root-shared-ts",
       "version": "0.0.0",
       "dependencies": {
         "@pkgs/logger-shared-ts": "workspace:*",
-        "@pkgs/notification-adapter-shared-ts": "workspace:*",
       },
       "devDependencies": {
         "@pkgs/property-shared-ts": "workspace:*",
@@ -4837,6 +4850,7 @@
         "stripe": "catalog:",
       },
       "devDependencies": {
+        "@pkgs/billing-root-harness-ts": "workspace:*",
         "@pkgs/billing-root-shared-ts": "workspace:*",
         "@pkgs/billing-stripe-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
@@ -9375,6 +9389,8 @@
     "@pkgs/billing-paddle-shared-ts": ["@pkgs/billing-paddle-shared-ts@workspace:pkgs/billing-paddle-shared-ts"],
 
     "@pkgs/billing-providers-server-ts": ["@pkgs/billing-providers-server-ts@workspace:pkgs/billing-providers-server-ts"],
+
+    "@pkgs/billing-root-harness-ts": ["@pkgs/billing-root-harness-ts@workspace:pkgs/billing-root-harness-ts"],
 
     "@pkgs/billing-root-shared-ts": ["@pkgs/billing-root-shared-ts@workspace:pkgs/billing-root-shared-ts"],
 

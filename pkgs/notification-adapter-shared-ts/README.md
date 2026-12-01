@@ -52,9 +52,10 @@ return): nothing waits on its delivery, because the person retries.
   authority reads a present fact, reads an absent one as `null`, reads
   repeatably, throws rather than answering `null` when unreachable, and, when
   it declares `discover`, pages to an end and finds every present fact once.
-  `describeMembershipBillingContract` runs it for every billing provider over
-  `membershipSource`; paginated discovery joins it when the membership port
-  gains it (`discovers: true`).
+  `describeMembershipSourceContract` (`@pkgs/billing-root-harness-ts`) runs
+  it over `membershipSource` in every billing provider's contract test, beside
+  `describeMembershipBillingContract`; paginated discovery joins it when the
+  membership port gains it (`discovers: true`).
 
 Path matching is by segment, so the product's own `/notifications` inbox is not
 mistaken for a provider's. The shape check cannot see a provider route whose

@@ -3,10 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "src": {
-      "dependsOn": [
-        "@pkgs/logger-shared-ts#src",
-        "@pkgs/notification-adapter-shared-ts#src"
-      ]
+      "dependsOn": ["@pkgs/logger-shared-ts#src"]
     }
   }
 }

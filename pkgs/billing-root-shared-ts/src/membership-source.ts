@@ -1,10 +1,14 @@
-import type { AuthoritativeSource } from '@pkgs/notification-adapter-shared-ts/authoritative-source';
 import type {
   MembershipBilling,
   MembershipChange,
   PaidCheckout,
 } from './membership';
 import type { MembershipProviders } from './providers';
+
+export type ProviderRead<Key, Fact> = {
+  readonly authority: string;
+  readonly readAuthoritative: (key: Key) => Promise<Fact | null>;
+};
 
 export type MembershipKey = {
   readonly provider: string;
@@ -24,7 +28,7 @@ function configured(
 
 export function membershipSource(
   providers: MembershipProviders | null
-): AuthoritativeSource<MembershipKey, MembershipChange> {
+): ProviderRead<MembershipKey, MembershipChange> {
   return {
     authority: 'the billing provider’s live membership',
     readAuthoritative: async (key) =>
@@ -36,7 +40,7 @@ export function membershipSource(
 
 export function paidCheckoutSource(
   providers: MembershipProviders | null
-): AuthoritativeSource<string, PaidCheckout> {
+): ProviderRead<string, PaidCheckout> {
   return {
     authority: 'the checkout provider’s paid checkout session',
     readAuthoritative: async (sessionId) => {

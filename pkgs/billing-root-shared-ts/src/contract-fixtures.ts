@@ -5,17 +5,6 @@ export const CONTRACT_NOW_MS = 1_800_000_000_000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const CONTRACT_RETURN_URL = 'https://app.test/more/billing';
-
-export function checkoutInput(accountId: string, customerId: string | null) {
-  return {
-    accountId,
-    customerId,
-    email: `${accountId}@people.test`,
-    returnUrl: CONTRACT_RETURN_URL,
-  };
-}
-
 export const CONTRACT_PERIOD_END_MS = CONTRACT_NOW_MS + 7 * DAY_MS;
 
 export const CONTRACT_ENDED_AT_MS = CONTRACT_NOW_MS - DAY_MS;
