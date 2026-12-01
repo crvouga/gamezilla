@@ -5,6 +5,7 @@ import {
   billingNotConfigured,
   billingProviderUnavailable,
 } from '@libs/billing-shared-ts/billing-route-deps';
+import { recordPendingCheckout } from '@libs/billing-shared-ts/checkout-settlement';
 import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
 import { MembershipRepository } from '@libs/billing-shared-ts/membership-repository';
 import type {
@@ -20,7 +21,10 @@ import {
 import type { Context } from 'hono';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { applyCurrentMembership } from './apply-membership-change';
+import {
+  applyCurrentMembership,
+  transactWith,
+} from './apply-membership-change';
 
 const checkoutBodySchema = z.object({
   returnUrl: z.url(),
@@ -108,7 +112,7 @@ async function membershipPending(
     change.provider === at.provider &&
     change.customerId === checkout.customerId &&
     (await applyCurrentMembership({
-      sql: deps.getSqlClient(),
+      transact: transactWith(deps.getSqlClient()),
       clock: deps.clock,
       accountId,
       change,
@@ -156,6 +160,31 @@ async function settleOtherProviders(
       });
   }
   return null;
+}
+
+async function sendToCheckout(
+  c: Context,
+  deps: CheckoutDeps,
+  accountId: string,
+  checkout: Extract<StartCheckoutResult, { kind: 'checkout' }>
+): Promise<Response> {
+  if (checkout.url.length === 0) {
+    return c.json({ error: 'Billing checkout URL missing' }, 502);
+  }
+  const startedAtMs = deps.clock.now();
+  await deps.getSqlClient().transaction((tx) =>
+    recordPendingCheckout(
+      tx,
+      {
+        provider: deps.provider.provider,
+        accountId,
+        customerId: checkout.customerId,
+        startedAtMs,
+      },
+      { stage: 'grace', nowMs: startedAtMs }
+    )
+  );
+  return c.json({ url: checkout.url }, 200);
 }
 
 async function handleBillingCheckout(
@@ -208,10 +237,7 @@ async function handleBillingCheckout(
       checkout,
     });
   }
-  if (checkout.url.length === 0) {
-    return c.json({ error: 'Billing checkout URL missing' }, 502);
-  }
-  return c.json({ url: checkout.url }, 200);
+  return await sendToCheckout(c, deps, auth.accountId, checkout);
 }
 
 export class BillingCheckoutRoutes {

@@ -1,6 +1,7 @@
 import { SYNTHETIC_MONITOR_CODE_PATH } from '@pkgs/auth-inhouse-shared-ts/synthetic-monitor';
+import { defineInteractiveReturn } from '@pkgs/notification-adapter-shared-ts/notification-route';
 import { Hono } from 'hono';
-import { handleAppleNotification } from './apple-notification-handler';
+import { appleNotificationRoute } from './apple-notification-route';
 import {
   handleGetSession,
   handleSessionExchange,
@@ -16,6 +17,7 @@ import {
   handleUnlink,
 } from './identity-handlers';
 import { handleOauthCallback, handleOauthLaunch } from './oauth-handlers';
+import { reconcileAppleNotification } from './reconcile-apple-notification';
 import { createOauthProviders } from './registry';
 import { handleSyntheticMonitorCode } from './synthetic-monitor';
 
@@ -38,8 +40,14 @@ export function createAuthApp(deps: CreateAuthAppDeps): Hono {
     })
   );
   app.get('/auth/oauth/launch', (c) => handleOauthLaunch(c, ctx));
-  app.get('/auth/callback/:provider', (c) => handleOauthCallback(c, ctx));
-  app.post('/auth/callback/:provider', (c) => handleOauthCallback(c, ctx));
+  app.on(
+    ['GET', 'POST'],
+    '/auth/callback/:provider',
+    defineInteractiveReturn(
+      'the browser of the person signing in carries the authorization code back and shows them the result; a lost return leaves them signed out and they sign in again',
+      (c) => handleOauthCallback(c, ctx)
+    )
+  );
   app.post('/auth/session', (c) => handleSessionExchange(c, ctx));
   app.get('/auth/session', (c) => handleGetSession(c, ctx));
   app.post('/auth/sign-out', (c) => handleSignOut(c, ctx));
@@ -48,7 +56,10 @@ export function createAuthApp(deps: CreateAuthAppDeps): Hono {
   app.post('/auth/identities/unlink', (c) => handleUnlink(c, ctx));
   app.post('/auth/link/ticket', (c) => handleLinkTicket(c, ctx));
   app.post('/auth/link/separate', (c) => handleCreateSeparate(c, ctx));
-  app.post('/auth/apple/notifications', (c) => handleAppleNotification(c, ctx));
+  app.post(
+    '/auth/apple/notifications',
+    appleNotificationRoute(ctx.oauth.apple, reconcileAppleNotification(deps))
+  );
   app.post(SYNTHETIC_MONITOR_CODE_PATH, (c) =>
     handleSyntheticMonitorCode(c, ctx)
   );
