@@ -28,9 +28,9 @@ export type ConvergenceReal = {
   readonly scenario: FaultScenario;
 };
 
-type Cmd = fc.AsyncCommand<ConvergenceModel, ConvergenceReal>;
+export type Cmd = fc.AsyncCommand<ConvergenceModel, ConvergenceReal>;
 
-function deviceOf(model: ConvergenceModel, device: number): string {
+export function deviceOf(model: ConvergenceModel, device: number): string {
   return model.devices[device % model.devices.length]!;
 }
 
@@ -46,7 +46,7 @@ async function write(
   await performWorkloadStep(s, model.devices, step, { n, ledger });
 }
 
-function writeCmd(step: ModelWrite): Cmd {
+export function writeCmd(step: ModelWrite): Cmd {
   return {
     check: () => true,
     run: (m, r) => write(m, r, step),
@@ -103,7 +103,7 @@ function waitCmd(ms: number): Cmd {
   };
 }
 
-async function cutOff(
+export async function cutOff(
   s: Run<SyncHarness>,
   id: string,
   mode: 'signal' | 'silent'
@@ -135,7 +135,7 @@ export function arbConvergenceCommands(
   );
 }
 
-async function openModelDevices(
+export async function openModelDevices(
   s: Run<SyncHarness>,
   count: number
 ): Promise<string[]> {
