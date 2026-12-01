@@ -39,6 +39,11 @@ export function membershipRecheckAtMs(
   return Math.max(afterPeriod, nowMs + MEMBERSHIP_RECHECK_MIN_INTERVAL_MS);
 }
 
+export type MembershipRecheckTarget = {
+  readonly provider: string;
+  readonly subscriptionId: string;
+};
+
 export async function scheduleMembershipRecheck(
   tx: SqlTx,
   change: MembershipChange,
@@ -46,16 +51,24 @@ export async function scheduleMembershipRecheck(
 ): Promise<void> {
   const atMs = membershipRecheckAtMs(change, nowMs);
   if (atMs === null) return;
-  const id = `billing-recheck:${change.provider}:${change.subscriptionId}:${String(atMs)}`;
+  await scheduleMembershipRecheckAt(tx, change, { atMs, nowMs });
+}
+
+export async function scheduleMembershipRecheckAt(
+  tx: SqlTx,
+  target: MembershipRecheckTarget,
+  at: { readonly atMs: number; readonly nowMs: number }
+): Promise<void> {
+  const id = `billing-recheck:${target.provider}:${target.subscriptionId}:${String(at.atMs)}`;
   await new Outbox({
     tx,
-    env: { now: () => new Date(nowMs), createId: () => id },
+    env: { now: () => new Date(at.nowMs), createId: () => id },
   }).send({
     id,
     message: membershipRecheckDue({
-      provider: change.provider,
-      subscriptionId: change.subscriptionId,
+      provider: target.provider,
+      subscriptionId: target.subscriptionId,
     }),
-    availableAt: new Date(atMs),
+    availableAt: new Date(at.atMs),
   });
 }
