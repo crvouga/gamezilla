@@ -79,6 +79,7 @@ rings, icons and seat colors) and keeps the seat colors apart in lightness.
 | Control height | 32 / 44 / 52; every control keeps a 44px hit area |
 | Depth | Composite elevations: `--ui-elev-card`, `--ui-elev-button` / `-button-pressed` (the lip reads `--ui-lip`, set per key; an element setting it carries `data-face` or `data-lip`), `--ui-elev-inset`, `-piece`, `-bevel`, `-bar`, `-overlay`; `--ui-drop-piece` / `-lifted` for drawn silhouettes |
 | Ring | `--ui-ring-hairline` 1, `edge` 2, `focus` 3, `band` 4: the only widths of an outline drawn as a `box-shadow` layer |
+| Feedback | `--ui-motion-lift` (hover, a key rises 1px), `-press` (a key sinks 3px), `-raise` (a tile or card rises 4px), `-nudge` (a pill presses to 97%): the only transforms a surface takes under a pointer |
 | Motion | `fast` 120ms feedback, `normal` 250ms state, `slow` 320ms surfaces; keys, switch knobs, selected segments and settling pieces overshoot on `spring` `cubic-bezier(.34, 1.56, .64, 1)`; a surface leaving reverses its entrance on the exit curve; `celebrate` 900ms only for a game event; transform and opacity only; off under reduced motion |
 | Breakpoints | sm 640, md 768, lg 1024, xl 1280 |
 
@@ -120,6 +121,36 @@ rounded plate with no finish or elevation, a ring at a literal width, scripted
 lit edges face it; the farther a surface stands from the table the longer its
 cast) and fails on a finish or elevation that no role owns. The
 **Foundations/ThemeTokens** story draws one sample of every role.
+
+### Swapping the aesthetic
+
+The look is a theme: a set of custom properties, and only those, decide it.
+The contract is `materialVariables()` in `document-palette.ts`: every
+`--ui-finish-*`, `--ui-elev-*`, `--ui-drop-*`, the physical feedback of a
+pressed or hovered surface (`--ui-motion-lift`, `-press`, `-raise`, `-nudge`)
+and the lighting a drawing takes (`--ui-lighting-crown`, `-shade`). Stylesheets
+read them and never write a shadow, gradient or lift of their own; a drawn
+gradient is an `SvgFinish`, which departs from its tone by the lighting.
+
+A screen says what a thing is: `Surface kind="canvas | panel | well | frame |
+mark"`, `Pressable shape="control | card | chip | round"`, `Pane card`. It
+never says a radius, border or fill (`design-composition.ts` rejects `radius`,
+`border` and a fill `tone` on `Surface` in product packages, and a product
+package owns no image, font or stylesheet beyond viewport layout).
+
+`theme-substitution.test.tsx` proves it with a test-only flat theme that
+answers the same contract with `none` (a recessed field keeps a hairline edge).
+Over every stylesheet of the design system and each game board, with the flat
+variables resolved, no surface casts a shadow, no finish paints a gradient and
+nothing moves under a pointer; and every fixture of the design system renders
+the same structure under both themes, so no component branches on the
+aesthetic. `flat-theme.ts` and `css-resolution.ts` are the whole mechanism; a
+real second theme is another map of the same names.
+
+Known boundary: the chess board still derives its colors from a
+`BoardTheme` object (an option its spec defines), so a runtime override of the
+palette variables does not repaint it; retiring that option is a `spec:`
+change followed by turning `board-theme.ts` into token references.
 
 ### Illustrations and controls
 

@@ -14,7 +14,7 @@ function SubmitButton(): JSX.Element {
       type="submit"
       paddingX="lg"
       minHeight="control"
-      radius="control"
+      shape="control"
       justify="center"
       self="start"
     >

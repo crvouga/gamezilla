@@ -49,7 +49,7 @@ function Practice(props: {
   };
   return (
     <StackVertical gap="sm">
-      <Surface tone="surface" radius="card" border padding="md" gap="xs">
+      <Surface kind="panel" padding="md" gap="xs">
         <StackHorizontal justify="between" align="center">
           <StackVertical gap="xs">
             <P variant="caption">

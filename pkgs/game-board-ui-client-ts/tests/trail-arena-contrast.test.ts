@@ -98,11 +98,10 @@ test('keyboard focus thickens the arena wall and keeps it visible', () => {
     'pkgs/game-ui-client-ts/src/trail-arena-parts/index.tsx'
   );
   const deck =
-    material.split('`${props.id}-deck`')[1]?.split('</linearGradient>')[0] ??
-    '';
+    material.split('`${props.id}-deck`')[1]?.split('<SvgFinish')[0] ?? '';
   const backgrounds = [
     ...deck.matchAll(
-      /stop-color="var\(--ui-color-game-light-cycles-([a-z]+)\)"/g
+      /(?:color: '|tone=")var\(--ui-color-game-light-cycles-([a-z]+)\)/g
     ),
   ];
   expect(backgrounds.length).toBeGreaterThan(0);

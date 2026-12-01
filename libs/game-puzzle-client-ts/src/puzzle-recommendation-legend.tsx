@@ -53,7 +53,7 @@ export function PuzzleRecommendationLegend(props: {
                 <Pressable
                   align="center"
                   justify="center"
-                  radius="full"
+                  shape="round"
                   aria-label={t`Clear my suggestion`}
                   testId="chess-puzzle-recommendation-clear"
                   onPress={props.onClearMine}

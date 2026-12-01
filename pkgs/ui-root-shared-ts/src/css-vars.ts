@@ -1,5 +1,4 @@
 import { breakpoint } from './breakpoints';
-import { COLOR_PALETTE } from './color-palette';
 import type { ColorTokens } from './colors-types';
 import {
   COLOR_TOKEN_NAMES,
@@ -11,14 +10,12 @@ import {
 import { fonts } from './fonts';
 import { layer } from './layers';
 import { duration, easing } from './motion';
-import type { ElevationLevel, ElevationStyle } from './scale';
 import {
   borderRadius,
   fontLeading,
   fontSize,
   fontWeight,
   lineHeight,
-  makeElevation,
   opacity,
   radiusRole,
   spaceRole,
@@ -39,26 +36,13 @@ export const CSS_VAR_COLORS: ColorTokens = Object.fromEntries(
   COLOR_TOKEN_NAMES.map((name) => [name, colorVar(name)])
 ) as ColorTokens;
 
-const ELEVATION_LEVELS: readonly ElevationLevel[] = [1, 2, 3, 4, 5];
-
-export function cssVarElevation(level: ElevationLevel): ElevationStyle {
-  if (level === 0) return {};
-  return { backgroundColor: `var(--ui-elevation-${level})` };
-}
-
 function paletteLines(): string[] {
-  const elevation = makeElevation(COLOR_PALETTE);
   const lines = ['  color-scheme: dark;'];
   for (const name of COLOR_TOKEN_NAMES) {
     lines.push(`  --ui-color-${kebab(name)}: ${colorValue(name)};`);
   }
   for (const [name, value] of materialVariables()) {
     lines.push(`  ${name}: ${value};`);
-  }
-  for (const level of ELEVATION_LEVELS) {
-    lines.push(
-      `  --ui-elevation-${level}: ${elevation(level).backgroundColor};`
-    );
   }
   lines.push('  --ui-shadow-float: var(--ui-elev-overlay);');
   lines.push('  --ui-on-fg: var(--ui-color-text);');

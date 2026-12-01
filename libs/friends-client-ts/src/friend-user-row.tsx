@@ -159,7 +159,7 @@ export function FriendUserRow(props: FriendUserRowProps): JSX.Element {
             align="center"
             gap="sm"
             grow
-            radius="control"
+            shape="control"
             testId={rowTestID()}
           >
             <FriendUserRowIdentity

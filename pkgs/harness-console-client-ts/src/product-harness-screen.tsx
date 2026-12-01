@@ -97,13 +97,7 @@ export function ProductHarnessScreen(props: {
 
 function CenteredState(props: { readonly children: JSX.Element }) {
   return (
-    <Surface
-      tone="background"
-      grow
-      align="center"
-      justify="center"
-      padding="lg"
-    >
+    <Surface kind="canvas" grow align="center" justify="center" padding="lg">
       {props.children}
     </Surface>
   );

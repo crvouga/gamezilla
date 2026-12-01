@@ -53,8 +53,8 @@ export type PressableProps = SpacingProps &
     direction?: Direction | undefined;
     align?: Align | undefined;
     justify?: Justify | undefined;
-    /** Corner radius; the focus ring and the tint follow it. */
-    radius?: RadiusToken | undefined;
+    /** What kind of thing is pressed; its corners, focus ring and tint follow it. */
+    shape?: PressableShape | undefined;
     /** `false` removes the region from the tab order. Default `true`. */
     tabStop?: boolean | undefined;
     /** Focus entered (`true`) or left (`false`) the region. */
@@ -70,6 +70,15 @@ export type PressableProps = SpacingProps &
     'aria-haspopup'?: PressablePopup | undefined;
   };
 
+export type PressableShape = 'control' | 'card' | 'chip' | 'round';
+
+const SHAPE_RADIUS: Readonly<Record<PressableShape, RadiusToken>> = {
+  control: 'control',
+  card: 'card',
+  chip: 'sm',
+  round: 'full',
+};
+
 function pressableClass(region: PressableProps): string {
   const disabled = region.disabled === true;
   return spaced([
@@ -79,7 +88,9 @@ function pressableClass(region: PressableProps): string {
     flexContainerClass(region),
     flexItemClass(region),
     spacingClass(region),
-    radiusClass(region.radius),
+    radiusClass(
+      region.shape === undefined ? undefined : SHAPE_RADIUS[region.shape]
+    ),
     disabled
       ? region.readableWhenDisabled === true
         ? 'cursor-default'

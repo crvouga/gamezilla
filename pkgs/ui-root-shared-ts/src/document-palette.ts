@@ -28,6 +28,18 @@ export function colorValue(name: ColorTokenName): string {
 
 const ACCENT = `var(--ui-accent, ${colorVar('primary')})`;
 
+export const LIGHTING = {
+  '--ui-lighting-crown': '1',
+  '--ui-lighting-shade': '1',
+} as const;
+
+export const FEEDBACK_MOTION = {
+  '--ui-motion-lift': 'translateY(-1px)',
+  '--ui-motion-press': 'translateY(3px)',
+  '--ui-motion-raise': 'translateY(-4px)',
+  '--ui-motion-nudge': 'scale(0.97)',
+} as const;
+
 export function materialVariables() {
   const v = colorVar;
   const vertical = (top: ColorTokenName, bottom: ColorTokenName) =>
@@ -67,6 +79,9 @@ export function materialVariables() {
     ),
     ['--ui-drop-piece', `drop-shadow(0 2px 2px ${v('shadowSoft')})`] as const,
     ['--ui-drop-lifted', `drop-shadow(0 10px 8px ${v('shadowSoft')})`] as const,
+    ['--ui-drop-halo', `drop-shadow(0 0 1px ${v('boardCardInk')})`] as const,
+    ...Object.entries(FEEDBACK_MOTION),
+    ...Object.entries(LIGHTING),
   ];
 }
 

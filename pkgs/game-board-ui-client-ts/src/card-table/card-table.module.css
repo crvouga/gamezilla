@@ -330,7 +330,7 @@ button.card {
 @media (hover: hover) and (pointer: fine) {
   button.card:not([aria-disabled="true"], [aria-pressed="true"]):hover {
     z-index: 1;
-    transform: translateY(calc(-1 * var(--ui-space-1)));
+    transform: var(--ui-motion-raise);
   }
 }
 button.card[aria-disabled="true"] {
@@ -353,7 +353,7 @@ button.card[aria-pressed="true"] {
   box-shadow:
     0 0 0 var(--ui-ring-focus) var(--ui-color-tint),
     var(--ui-shadow-float);
-  transform: translateY(calc(-1 * var(--ui-space-2)));
+  transform: var(--ui-motion-raise);
 }
 button.card:focus-visible {
   z-index: 2;

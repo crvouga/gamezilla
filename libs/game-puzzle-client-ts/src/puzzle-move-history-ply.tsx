@@ -33,7 +33,7 @@ function HistoryPlyChip(props: HistoryPlyChipProps): JSX.Element {
   };
   return (
     <Pressable
-      radius="sm"
+      shape="chip"
       tint={!props.selected}
       testId={`chess-puzzle-move-ply-${props.ply.plyIndex}`}
       disabled={!props.interactive}
@@ -47,8 +47,8 @@ function HistoryPlyChip(props: HistoryPlyChipProps): JSX.Element {
       }
     >
       <Surface
-        tone={props.selected ? 'tint-subtle' : 'transparent'}
-        radius="sm"
+        kind="mark"
+        selected={props.selected}
         paddingX="sm"
         direction="horizontal"
         align="baseline"

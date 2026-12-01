@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test';
+import { compositionViolations } from './design-composition';
 import {
   materialViolations,
   parseCssRules,
   scriptedPaintViolations,
+  svgPaintViolations,
 } from './design-materials';
 import { designVocabularyViolations } from './design-vocabulary';
 
@@ -155,6 +157,77 @@ describe('rings and scripted paint', () => {
       scriptedPaintViolations(
         'src/a.tsx',
         "const s = { 'box-shadow': `var(${name})`, 'background-color': color };"
+      )
+    ).toEqual([]);
+  });
+});
+
+describe('interaction feedback', () => {
+  test('a surface moves under a pointer only through the theme motion tokens', () => {
+    expect(system('.k:hover { transform: translateY(-1px); }')).toHaveLength(1);
+    expect(system('.k:active { transform: var(--ui-motion-press); }')).toEqual(
+      []
+    );
+    expect(system('.k { transform: translateY(-50%); }')).toEqual([]);
+  });
+});
+
+describe('drawn paint', () => {
+  test('a drawing takes its gradients from SvgFinish', () => {
+    expect(
+      svgPaintViolations(
+        'src/art.tsx',
+        '<linearGradient id="a"><stop offset="0" /></linearGradient>'
+      )
+    ).toHaveLength(1);
+    expect(
+      svgPaintViolations(
+        'src/create-icon/index.tsx',
+        '<linearGradient id="a" />'
+      )
+    ).toEqual([]);
+  });
+
+  test('geometry may be dynamic but never a static literal', () => {
+    expect(
+      scriptedPaintViolations(
+        'src/a.tsx',
+        "const s = { 'border-radius': '9999px' };"
+      )
+    ).toHaveLength(1);
+    expect(
+      scriptedPaintViolations(
+        'src/a.tsx',
+        "const s = { 'font-size': `${size * 0.4}px` };"
+      )
+    ).toEqual([]);
+    expect(
+      scriptedPaintViolations(
+        'src/a.tsx',
+        "const v = ready ? 'outline' : 'solid';"
+      )
+    ).toEqual([]);
+  });
+});
+
+describe('composition: what a screen may say about appearance', () => {
+  const hits = (code: string) =>
+    compositionViolations({ path: 'src/screen.tsx', text: code });
+
+  test('radius and border are refused on any component', () => {
+    expect(hits('const a = <Pressable radius="card" />;')).toHaveLength(1);
+    expect(hits('const a = <Surface border />;')).toHaveLength(1);
+  });
+
+  test('a fill tone is refused on Surface but a text tone is not', () => {
+    expect(hits('const a = <Surface tone="muted" />;')).toHaveLength(1);
+    expect(hits('const a = <P tone="secondary" />;')).toEqual([]);
+  });
+
+  test('what it is, not what it looks like, passes', () => {
+    expect(
+      hits(
+        'const a = <Surface kind="panel" padding="md"><Pressable shape="card" /></Surface>;'
       )
     ).toEqual([]);
   });

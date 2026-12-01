@@ -6,6 +6,8 @@ export type CompositionSource = {
 };
 
 const RESTYLING_ATTRIBUTES = new Set(['class', 'style']);
+const APPEARANCE_ATTRIBUTES = new Set(['radius', 'border']);
+const FILL_OWNERS = new Set(['Surface']);
 
 function tagName(node: ts.JsxTagNameExpression): string | undefined {
   return ts.isIdentifier(node) ? node.text : undefined;
@@ -22,12 +24,22 @@ function lineOf(source: ts.SourceFile, node: ts.Node): number {
 function attributeViolations(
   source: ts.SourceFile,
   path: string,
-  attributes: ts.JsxAttributes
+  attributes: ts.JsxAttributes,
+  owner?: string
 ): string[] {
   const out: string[] = [];
   for (const attribute of attributes.properties) {
     if (!ts.isJsxAttribute(attribute)) continue;
     const name = attribute.name.getText(source);
+    if (
+      APPEARANCE_ATTRIBUTES.has(name) ||
+      (name === 'tone' && owner !== undefined && FILL_OWNERS.has(owner))
+    ) {
+      out.push(
+        `${path}:${lineOf(source, attribute)}: appearance attribute "${name}" — say what it is (\`kind\` on Surface, \`shape\` on Pressable); the design system decides corners, edges and fills`
+      );
+      continue;
+    }
     if (!RESTYLING_ATTRIBUTES.has(name)) continue;
     out.push(
       `${path}:${lineOf(source, attribute)}: restyling attribute "${name}" — compose a design-system component and pick its props or variant; a new look is a new variant in @pkgs/ui-root-client-ts`
@@ -48,7 +60,7 @@ function elementViolations(
           `${path}:${lineOf(source, node)}: raw element <${name}> — use a design-system component (Stack*, Grid, Surface, P / Text, H1–H6, Pressable, Button, Link, …)`,
         ]
       : [];
-  return [...out, ...attributeViolations(source, path, node.attributes)];
+  return [...out, ...attributeViolations(source, path, node.attributes, name)];
 }
 
 export function compositionViolations(

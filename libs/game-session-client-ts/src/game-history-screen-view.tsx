@@ -343,7 +343,7 @@ function HistoryStatistics(props: GameHistoryScreenViewProps): JSX.Element {
     </Show>
   );
   return (
-    <Surface tone="surface" radius="card" border padding="md" gap="xs">
+    <Surface kind="panel" padding="md" gap="xs">
       <P variant="caption" tone="secondary">
         <Trans>All games</Trans>
       </P>

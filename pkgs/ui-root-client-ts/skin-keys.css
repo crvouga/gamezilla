@@ -106,7 +106,7 @@
           [data-face="danger"],
           [data-face="reward"]
         ) {
-        transform: translateY(calc(var(--ui-space-hairline) * -1));
+        transform: var(--ui-motion-lift);
       }
     }
 
@@ -117,7 +117,7 @@
         [data-face="reward"],
         [data-face^="feedback-"]
       ) {
-      transform: translateY(calc(var(--ui-space-hairline) * 3));
+      transform: var(--ui-motion-press);
     }
   }
 
@@ -254,12 +254,12 @@
     @media (hover: hover) and (pointer: fine) {
       :where([data-bar])
         .btn[data-face="neutral-outline"]:enabled:hover:not(:active) {
-        transform: translateY(calc(var(--ui-space-hairline) * -1));
+        transform: var(--ui-motion-lift);
       }
     }
 
     :where([data-bar]) .btn[data-face="neutral-outline"]:enabled:active {
-      transform: translateY(calc(var(--ui-space-hairline) * 3));
+      transform: var(--ui-motion-press);
     }
   }
 

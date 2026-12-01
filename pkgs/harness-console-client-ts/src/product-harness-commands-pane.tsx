@@ -64,9 +64,7 @@ function CommandRow(props: {
 
   return (
     <Surface
-      tone="surface"
-      radius="control"
-      border
+      kind="panel"
       direction="horizontal"
       align="center"
       gap="md"
