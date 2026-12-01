@@ -108,6 +108,7 @@ export function PlaySetupEntry(props: FramePlaceProps): JSX.Element {
         </Show>
       }
     >
+      {props.otherGame}
       <GameSetupMode />
       <GameModeCard
         eyebrow={

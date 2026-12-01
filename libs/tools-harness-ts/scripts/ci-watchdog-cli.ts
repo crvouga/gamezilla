@@ -1,0 +1,177 @@
+#!/usr/bin/env bun
+// @io-wall-ok
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { type CiBudgets, parseCiBudgets } from './ci-budgets';
+import {
+  ACTIVE_STATUSES,
+  type Breach,
+  decideAction,
+  diagnostics,
+  failsWatchdog,
+  findBreaches,
+  type JobSnapshot,
+  type RunSnapshot,
+  violationMarkdown,
+  type WatchdogAction,
+} from './ci-watchdog';
+
+export type Gh = (args: readonly string[]) => string;
+
+export type WatchdogResult = {
+  readonly report: string;
+  readonly failed: boolean;
+};
+
+const RUN_FIELDS =
+  '{id, path, displayTitle: .display_title, status, createdAt: .created_at, url: .html_url}';
+
+const JOB_FIELDS =
+  '{name, status, conclusion, createdAt: .created_at, startedAt: .started_at, completedAt: .completed_at, steps: [.steps[]? | {name, status, startedAt: .started_at, completedAt: .completed_at}]}';
+
+function jsonLines<T>(text: string): readonly T[] {
+  return text
+    .split('\n')
+    .filter((line) => line.trim().length > 0)
+    .map((line) => JSON.parse(line) as T);
+}
+
+export function activeRuns(gh: Gh, repo: string): readonly RunSnapshot[] {
+  const seen = new Map<number, RunSnapshot>();
+  for (const status of ACTIVE_STATUSES) {
+    const output = gh([
+      'api',
+      '--paginate',
+      '-X',
+      'GET',
+      `repos/${repo}/actions/runs`,
+      '-f',
+      `status=${status}`,
+      '-f',
+      'per_page=100',
+      '--jq',
+      `.workflow_runs[] | ${RUN_FIELDS} | tojson`,
+    ]);
+    for (const run of jsonLines<RunSnapshot>(output)) seen.set(run.id, run);
+  }
+  return [...seen.values()];
+}
+
+export function runJobs(
+  gh: Gh,
+  repo: string,
+  run: RunSnapshot
+): readonly JobSnapshot[] {
+  return jsonLines<JobSnapshot>(
+    gh([
+      'api',
+      '--paginate',
+      '-X',
+      'GET',
+      `repos/${repo}/actions/runs/${String(run.id)}/jobs`,
+      '-f',
+      'filter=latest',
+      '-f',
+      'per_page=100',
+      '--jq',
+      `.jobs[] | ${JOB_FIELDS} | tojson`,
+    ])
+  );
+}
+
+function cancel(gh: Gh, repo: string, run: RunSnapshot, force: boolean): void {
+  gh([
+    'api',
+    '-X',
+    'POST',
+    `repos/${repo}/actions/runs/${String(run.id)}/${force ? 'force-cancel' : 'cancel'}`,
+  ]);
+}
+
+function enforce(
+  gh: Gh,
+  repo: string,
+  breach: Breach,
+  action: WatchdogAction
+): string {
+  if (action !== 'cancel' && action !== 'force-cancel') return '';
+  try {
+    cancel(gh, repo, breach.run, action === 'force-cancel');
+    return '';
+  } catch (error) {
+    return `Cancel failed: ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
+
+export function runWatchdog(options: {
+  readonly budgets: CiBudgets;
+  readonly gh: Gh;
+  readonly repo: string;
+  readonly nowSeconds: number;
+}): WatchdogResult {
+  const { budgets, gh, repo, nowSeconds } = options;
+  const { breaches, unbudgeted } = findBreaches(
+    budgets,
+    activeRuns(gh, repo),
+    nowSeconds
+  );
+  const sections: string[] = [];
+  let failed = false;
+  for (const breach of breaches) {
+    const jobs = runJobs(gh, repo, breach.run);
+    const action = decideAction(budgets, breach, jobs);
+    const cancelError = enforce(gh, repo, breach, action);
+    failed = failed || failsWatchdog(action) || cancelError !== '';
+    sections.push(
+      violationMarkdown(breach, action, [
+        ...diagnostics(breach, jobs, nowSeconds),
+        ...(cancelError === '' ? [] : [cancelError]),
+      ])
+    );
+  }
+  for (const run of unbudgeted) {
+    failed = true;
+    sections.push(
+      `### ${run.path} has no CI stage\n\nRun: ${run.url}\n\nAdd the workflow to a stage in libs/tools-harness-ts/ci-budgets.json so it inherits a performance budget.`
+    );
+  }
+  const report =
+    sections.length === 0
+      ? 'Every active run is inside its stage ceiling.'
+      : sections.join('\n\n');
+  return { report, failed };
+}
+
+function ghCommand(args: readonly string[]): string {
+  const result = spawnSync('gh', [...args], { encoding: 'utf8' });
+  if (result.status !== 0)
+    throw new Error(
+      `gh ${args.slice(0, 4).join(' ')} failed: ${result.stderr}`
+    );
+  return result.stdout;
+}
+
+function main(): number {
+  const repo = process.env['GITHUB_REPOSITORY'];
+  if (repo === undefined || repo === '')
+    throw new Error('GITHUB_REPOSITORY is required');
+  const budgets = parseCiBudgets(
+    readFileSync(new URL('../ci-budgets.json', import.meta.url), 'utf8')
+  );
+  const result = runWatchdog({
+    budgets,
+    gh: ghCommand,
+    repo,
+    nowSeconds: Math.floor(Date.now() / 1000),
+  });
+  console.log(result.report);
+  const summary = process.env['GITHUB_STEP_SUMMARY'];
+  if (summary !== undefined && summary !== '')
+    appendFileSync(summary, `${result.report}\n`);
+  const sweeping = process.argv.includes('--sweep');
+  return result.failed && !sweeping ? 1 : 0;
+}
+
+if (import.meta.main) {
+  process.exit(main());
+}

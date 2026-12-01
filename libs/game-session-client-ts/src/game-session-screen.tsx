@@ -1,7 +1,4 @@
-import {
-  gameSessionTerminal,
-  type PlayMode,
-} from '@libs/game-session-shared-ts/game-session-state';
+import type { PlayMode } from '@libs/game-session-shared-ts/game-session-state';
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
 import { UserUsername } from '@libs/profile-client-ts/user-username';
@@ -118,15 +115,11 @@ function returnFromGameSession(
   backFromBoard: FrameProps['onBackFromBoard']
 ) {
   return (): void => {
-    if (model.current() === null || model.current()?.status === 'configuring')
-      model.back();
+    const game = model.current();
+    if (game === null) model.back();
+    else if (game.status === 'configuring') void model.leaveSetup();
     else backFromBoard(model.underWay() || !model.connected());
   };
-}
-
-function finishedOtherMode(props: FrameProps): boolean {
-  const game = props.model.current();
-  return game !== null && gameSessionTerminal(game) && game.mode !== props.mode;
 }
 
 function useFrameEntry(model: FrameProps['model']) {
@@ -157,10 +150,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
   const boardState = useFrameBoardState(model, review, board);
   const shown = useFramePresentationFacts(model);
   const other = useOtherGame(model, shown.name);
-  const previousMode = () => finishedOtherMode(props);
-  const mode = () =>
-    previousMode() ? props.mode : (model.current()?.mode ?? props.mode);
-  const Screen = dynamic(() => views[mode()]);
+  const Screen = dynamic(() => views[model.current()?.mode ?? props.mode]);
   const leave = returnFromGameSession(model, props.onBackFromBoard);
   return (
     <>
@@ -176,7 +166,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
         title={shown.name() ?? props.title}
         goal={shown.goal()}
         otherGame={other.notice()}
-        phase={previousMode() ? 'none' : place.phase()}
+        phase={place.phase()}
         place={place.place()}
         onOpen={place.open}
         onClose={() => {
@@ -245,6 +235,7 @@ export function WiredPlayScreen(
 
 function RoomPlayScreen(props: PlayScreenProps & WiredPlay): JSX.Element {
   const model = useGameSessionScreen(
+    props.mode,
     props.onBack,
     () => props.gameId,
     props.onHistory

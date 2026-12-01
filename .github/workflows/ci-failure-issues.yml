@@ -2,7 +2,7 @@ name: CI Failure Issues
 run-name: "CI Failure Issues · completed"
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers]
-    workflows: [Verify PR, Verify Nightly, Release, Infra, Health]
+    workflows: [Verify PR, Verify Nightly, Release, Infra, Health, CI Watchdog]
     types: [completed]
 permissions:
   contents: none # reporting never reads repository source

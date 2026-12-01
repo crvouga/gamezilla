@@ -21,3 +21,8 @@ export const Populated: Story = {};
 
 /** No playtest on the loaded page: where playtests are started. */
 export const Empty: Story = { args: LIBRARY_STORY_EMPTY };
+
+/** Playtests are still arriving and none is here yet: a spinner, not the empty art. */
+export const Syncing: Story = {
+  args: { ...LIBRARY_STORY_EMPTY, syncing: true },
+};

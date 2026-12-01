@@ -21,6 +21,7 @@ import {
   usePendingNavigation,
 } from '../pending-navigation';
 import { PendingNavigationProvider } from '../pending-navigation-provider/index';
+import { ScreenKeyContext, screenScrollMemory } from '../scroll';
 
 import { DeviceBackContext, prepareDeviceBack } from './device-back';
 
@@ -34,6 +35,9 @@ export type AppRouter = {
 };
 
 const AppRouterContext = createContext<AppRouter | null>(null);
+function screenKeyOf(path: string): string {
+  return path.split('#')[0] ?? path;
+}
 
 export type AppRouterProviderProps = {
   readonly documentHistory?: boolean | undefined;
@@ -78,6 +82,8 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
     event.preventDefault();
     navigation.request(() => event.retry(true));
   });
+  const screenKey = () =>
+    `${normalizePath(location.pathname)}${location.search}`;
   let depth = 0;
   const [canGoBack, setCanGoBack] = createSignal(false);
   const moveDepth = (delta: number): void => {
@@ -90,14 +96,17 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
       if (path === `${location.pathname}${location.search}${location.hash}`)
         return;
       confirmNavigation(() => {
+        screenScrollMemory.forget(screenKeyOf(path));
         go(path);
         moveDepth(1);
       });
     },
     replace(href) {
-      confirmNavigation(() =>
-        go(normalizePath(hrefToPath(href)), { replace: true })
-      );
+      const path = normalizePath(hrefToPath(href));
+      confirmNavigation(() => {
+        screenScrollMemory.forget(screenKeyOf(path));
+        go(path, { replace: true });
+      });
     },
     back() {
       if (depth === 0) return;
@@ -121,7 +130,9 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
   };
   return (
     <DeviceBackContext value={register}>
-      <AppRouterContext value={router}>{props.children}</AppRouterContext>
+      <AppRouterContext value={router}>
+        <ScreenKeyContext value={screenKey}>{props.children}</ScreenKeyContext>
+      </AppRouterContext>
     </DeviceBackContext>
   );
 }

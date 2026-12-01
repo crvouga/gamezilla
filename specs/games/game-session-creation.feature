@@ -17,13 +17,16 @@ Feature: Create a game session
       When Bob creates a game session
       Then Bob is told only the host creates a game session
 
-  Rule: Creating another game session keeps an unfinished one
+  Rule: Going back from a game session being set up cancels it
+    No counter-example: going back never cancels a game session under way, and the host stays on its board.
 
     @regression:game-session-hidden-by-game-choice
-    Scenario: Choosing another game brings the host back to unfinished setup
+    Scenario: Choosing another game cancels the game session the host was setting up
       Given Alice is setting up a game session
       When Alice opens game sessions for a different game
-      Then Alice sees the game she was setting up with its seats unchanged
+      Then the game session Alice was setting up is cancelled
+
+  Rule: Creating another game session keeps an unfinished one
 
     Scenario: A new game follows a cancelled game
       Given Alice has a cancelled game session

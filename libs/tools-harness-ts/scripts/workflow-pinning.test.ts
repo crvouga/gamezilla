@@ -87,6 +87,28 @@ function assertMetadataOnlyReporter(workflow: CompletionReporter): void {
   );
 }
 
+function assertBaseOnlyGuard(workflow: CompletionReporter): void {
+  expect(Object.keys(workflow.on)).toEqual(['pull_request_target']);
+  expect(workflow.permissions).toEqual({ contents: 'read' });
+  expect(Object.keys(workflow.jobs)).toEqual(['budget-guard']);
+  const job = workflow.jobs['budget-guard']!;
+  expect(job.permissions).toEqual({
+    contents: 'read',
+    'pull-requests': 'read',
+    issues: 'read',
+  });
+  for (const step of job.steps) {
+    if (step.uses?.startsWith('actions/checkout@')) {
+      expect(step.with?.['ref']).toBeUndefined();
+      expect(step.with?.['repository']).toBeUndefined();
+      expect(step.with?.['persist-credentials']).toBe(false);
+    }
+    if (typeof step.run === 'string') expect(step.run).not.toContain('${{');
+    expect(JSON.stringify(step)).not.toContain('secrets.');
+    expect(JSON.stringify(step)).not.toMatch(/head\.(?:ref|repo)/);
+  }
+}
+
 test('no workflow has a privileged trigger a fork can start', () => {
   const privileged = [
     'pull_request_target',
@@ -101,6 +123,10 @@ test('no workflow has a privileged trigger a fork can start', () => {
     ) as CompletionReporter;
     if (file === 'ci-failure-issues.yml') {
       assertMetadataOnlyReporter(workflow);
+      continue;
+    }
+    if (file === 'ci-budget-guard.yml') {
+      assertBaseOnlyGuard(workflow);
       continue;
     }
     for (const trigger of privileged)

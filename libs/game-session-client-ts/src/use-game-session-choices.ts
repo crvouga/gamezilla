@@ -48,7 +48,8 @@ function useBotStart(
   });
   const setUp = async (): Promise<GameSession | null> => {
     const shown = options.current();
-    if (shown !== null && !gameSessionTerminal(shown)) return shown;
+    if (shown !== null && !gameSessionTerminal(shown))
+      return shown.mode === 'vs-bot' ? shown : null;
     const id = await create('vs-bot');
     const opened = options.latest();
     return id !== null && opened?.id === id ? opened : null;

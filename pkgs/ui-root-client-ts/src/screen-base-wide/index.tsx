@@ -143,6 +143,7 @@ function WideCanvasBody(props: BodyProps): JSX.Element {
         grow
         fill
         paddingBottom="xl"
+        restorePosition
         dataSet={{ component: 'ScreenBodyScroll' }}
       >
         <div class={['box gap-2', { grow: props.measure === 'full' }]}>

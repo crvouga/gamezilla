@@ -9,7 +9,7 @@ export type WranglerResult = {
 
 export type ReleasePorts = {
   readonly wrangler: (args: readonly string[]) => Promise<WranglerResult>;
-  readonly probe: (url: string) => Promise<boolean>;
+  readonly probe: (url: string, timeoutMs: number) => Promise<boolean>;
   readonly sleep: (ms: number) => Promise<void>;
   readonly log: (line: string) => void;
 };
