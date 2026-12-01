@@ -1,0 +1,374 @@
+{
+  "tlc": "apalache-0.56.1 tlc2.TLC",
+  "module": "reconciliation.tla",
+  "workers": 1,
+  "tlcArguments": ["-deadlock", "-workers", "1"],
+  "checks": [
+    {
+      "id": "safety",
+      "config": "reconciliation-safety.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LocalIsNewestRead",
+        "NoUnsupportedGrant",
+        "ReadsNeverAhead",
+        "StaleNeitherGrantsNorRevokes",
+        "ClientIsSupported",
+        "Recoverability",
+        "ScanNeverSkips",
+        "CrashConsistent",
+        "ExternalAtMostOnce",
+        "OnlyReadsInstall",
+        "VersionMonotone",
+        "ReapplyIsNoop",
+        "AuthorityOnly"
+      ],
+      "expect": "pass",
+      "note": "1 account, 2 reconcilers, 2 provider changes, 1 fault of any kind (crash, outage, live lease expiry, duplicate delivery, handler memory loss); notifications on with drop, delay and reorder; scan on; offline client modelled"
+    },
+    {
+      "id": "safety-commands",
+      "config": "reconciliation-safety-commands.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LocalIsNewestRead",
+        "NoUnsupportedGrant",
+        "ReadsNeverAhead",
+        "StaleNeitherGrantsNorRevokes",
+        "ClientIsSupported",
+        "Recoverability",
+        "ScanNeverSkips",
+        "CrashConsistent",
+        "ExternalAtMostOnce",
+        "OnlyReadsInstall",
+        "VersionMonotone",
+        "ReapplyIsNoop",
+        "AuthorityOnly"
+      ],
+      "expect": "pass",
+      "note": "as safety, with a durable cancel command sent to the provider under an idempotency key whose response may be lost"
+    },
+    {
+      "id": "liveness-notifications-off",
+      "config": "reconciliation-liveness-notifications-off.cfg",
+      "kind": "liveness",
+      "properties": [
+        "TypeOK",
+        "ConvergesEventually",
+        "StaleResolves",
+        "ClientConverges",
+        "CommandsSettle",
+        "AuthorityOnly"
+      ],
+      "expect": "pass",
+      "note": "1 account, 1 reconciler, 2 provider changes, 1 fault, NO notifications; weak fairness on reconciler, scan, recovery, orphaned-lease expiry and client sync; strong fairness on claiming each pending job"
+    },
+    {
+      "id": "liveness-notifications-on",
+      "config": "reconciliation-liveness-notifications-on.cfg",
+      "kind": "liveness",
+      "properties": [
+        "TypeOK",
+        "ConvergesEventually",
+        "StaleResolves",
+        "ClientConverges",
+        "CommandsSettle",
+        "AuthorityOnly"
+      ],
+      "expect": "pass",
+      "note": "same bounds with notifications on (unfair: they may all be dropped); both configurations refine the notification-free AuthorityOnly machine and converge to the same authoritative state"
+    },
+    {
+      "id": "mutant-notify-installs",
+      "config": "reconciliation-mutant-notifyinstalls.cfg",
+      "kind": "mutant",
+      "properties": ["OnlyReadsInstall"],
+      "violates": "OnlyReadsInstall",
+      "expect": "violation",
+      "role": "mutant",
+      "violationMessage": "Action property OnlyReadsInstall is violated.",
+      "note": "a delivered notification writes its payload into the projection"
+    },
+    {
+      "id": "mutant-cursor-first",
+      "config": "reconciliation-mutant-cursorfirst.cfg",
+      "kind": "mutant",
+      "properties": ["ScanNeverSkips"],
+      "violates": "ScanNeverSkips",
+      "expect": "violation",
+      "role": "mutant",
+      "violationMessage": "Invariant ScanNeverSkips is violated.",
+      "note": "the discovery cursor is persisted before the page obligation; a crash between skips the page"
+    },
+    {
+      "id": "mutant-volatile-obligation",
+      "config": "reconciliation-mutant-volatile.cfg",
+      "kind": "mutant",
+      "properties": ["Recoverability"],
+      "violates": "Recoverability",
+      "expect": "violation",
+      "role": "mutant",
+      "violationMessage": "Invariant Recoverability is violated.",
+      "note": "an accepted notification is held only in handler memory; a crash loses the obligation"
+    },
+    {
+      "id": "mutant-no-fence",
+      "config": "reconciliation-mutant-nofence.cfg",
+      "kind": "mutant",
+      "properties": ["LocalIsNewestRead"],
+      "violates": "LocalIsNewestRead",
+      "expect": "violation",
+      "role": "mutant",
+      "violationMessage": "Invariant LocalIsNewestRead is violated.",
+      "note": "apply without the lease fence; a reconciler whose lease expired overwrites a newer read"
+    },
+    {
+      "id": "mutant-complete-first",
+      "config": "reconciliation-mutant-completefirst.cfg",
+      "kind": "mutant",
+      "properties": ["CrashConsistent"],
+      "violates": "CrashConsistent",
+      "expect": "violation",
+      "role": "mutant",
+      "violationMessage": "Invariant CrashConsistent is violated.",
+      "note": "the job is marked done before the projection commits; a crash between leaves a finished job and a stale projection"
+    },
+    {
+      "id": "mutant-no-fairness",
+      "config": "reconciliation-mutant-nofairness.cfg",
+      "kind": "mutant",
+      "properties": ["ConvergesEventually"],
+      "violates": "ConvergesEventually",
+      "expect": "violation",
+      "role": "mutant",
+      "violationMessage": "Temporal properties were violated.",
+      "note": "same model without fairness: stuttering forever violates convergence, so the liveness result is not vacuous"
+    },
+    {
+      "id": "mutant-no-scan",
+      "config": "reconciliation-mutant-noscan.cfg",
+      "kind": "mutant",
+      "properties": ["ConvergesEventually"],
+      "violates": "ConvergesEventually",
+      "expect": "violation",
+      "role": "mutant",
+      "violationMessage": "Temporal properties were violated.",
+      "note": "notifications off and no discovery scan: nothing ever learns of a provider change"
+    },
+    {
+      "id": "mutant-notifications-only",
+      "config": "reconciliation-mutant-notificationsonly.cfg",
+      "kind": "mutant",
+      "properties": ["ConvergesEventually"],
+      "violates": "ConvergesEventually",
+      "expect": "violation",
+      "role": "mutant",
+      "violationMessage": "Temporal properties were violated.",
+      "note": "notifications on but no discovery scan: one dropped notification prevents convergence, so notifications cannot be required"
+    },
+    {
+      "id": "witness-stale",
+      "config": "reconciliation-witness-stale.cfg",
+      "kind": "mutant",
+      "properties": ["NeverStale"],
+      "violates": "NeverStale",
+      "expect": "violation",
+      "role": "witness",
+      "violationMessage": "Invariant NeverStale is violated.",
+      "note": "reachability witness: a projection outlives its period and becomes stale"
+    },
+    {
+      "id": "witness-fenced",
+      "config": "reconciliation-witness-fenced.cfg",
+      "kind": "mutant",
+      "properties": ["NeverFenced"],
+      "violates": "NeverFenced",
+      "expect": "violation",
+      "role": "witness",
+      "violationMessage": "Invariant NeverFenced is violated.",
+      "note": "reachability witness: a reconciler whose lease expired is fenced after a newer read was installed"
+    },
+    {
+      "id": "witness-lost-response",
+      "config": "reconciliation-witness-lostresponse.cfg",
+      "kind": "mutant",
+      "properties": ["NeverLostResponse"],
+      "violates": "NeverLostResponse",
+      "expect": "violation",
+      "role": "witness",
+      "violationMessage": "Invariant NeverLostResponse is violated.",
+      "note": "reachability witness: a provider command succeeds and its response is lost"
+    },
+    {
+      "id": "witness-quiet-convergence",
+      "config": "reconciliation-witness-quietconvergence.cfg",
+      "kind": "mutant",
+      "properties": ["NeverConvergedAtLastVersion"],
+      "violates": "NeverConvergedAtLastVersion",
+      "expect": "violation",
+      "role": "witness",
+      "violationMessage": "Invariant NeverConvergedAtLastVersion is violated.",
+      "note": "reachability witness: with notifications off the projection reaches the final provider state"
+    },
+    {
+      "id": "witness-renewal",
+      "config": "reconciliation-witness-renewal.cfg",
+      "kind": "mutant",
+      "properties": ["NeverRenewalInstalled"],
+      "violates": "NeverRenewalInstalled",
+      "expect": "violation",
+      "role": "witness",
+      "violationMessage": "Invariant NeverRenewalInstalled is violated.",
+      "note": "reachability witness: a renewal for a later period is installed"
+    }
+  ],
+  "nightly": [
+    {
+      "id": "nightly-safety-faults2",
+      "config": "reconciliation-nightly-safety-faults2.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LocalIsNewestRead",
+        "NoUnsupportedGrant",
+        "ReadsNeverAhead",
+        "StaleNeitherGrantsNorRevokes",
+        "ClientIsSupported",
+        "Recoverability",
+        "ScanNeverSkips",
+        "CrashConsistent",
+        "ExternalAtMostOnce",
+        "OnlyReadsInstall",
+        "VersionMonotone",
+        "ReapplyIsNoop",
+        "AuthorityOnly"
+      ],
+      "expect": "pass",
+      "note": "1 account, 2 reconcilers, 3 provider changes, 2 faults, client"
+    },
+    {
+      "id": "nightly-safety-three-reconcilers",
+      "config": "reconciliation-nightly-safety-three.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LocalIsNewestRead",
+        "NoUnsupportedGrant",
+        "ReadsNeverAhead",
+        "StaleNeitherGrantsNorRevokes",
+        "ClientIsSupported",
+        "Recoverability",
+        "ScanNeverSkips",
+        "CrashConsistent",
+        "ExternalAtMostOnce",
+        "OnlyReadsInstall",
+        "VersionMonotone",
+        "ReapplyIsNoop",
+        "AuthorityOnly"
+      ],
+      "expect": "pass",
+      "note": "1 account, 3 reconcilers, 3 provider changes, 2 faults, commands"
+    },
+    {
+      "id": "nightly-safety-two-accounts",
+      "config": "reconciliation-nightly-safety-accounts2.cfg",
+      "kind": "safety",
+      "properties": [
+        "TypeOK",
+        "LocalIsNewestRead",
+        "NoUnsupportedGrant",
+        "ReadsNeverAhead",
+        "StaleNeitherGrantsNorRevokes",
+        "ClientIsSupported",
+        "Recoverability",
+        "ScanNeverSkips",
+        "CrashConsistent",
+        "ExternalAtMostOnce",
+        "OnlyReadsInstall",
+        "VersionMonotone",
+        "ReapplyIsNoop",
+        "AuthorityOnly"
+      ],
+      "expect": "pass",
+      "note": "2 accounts sharing reconcilers, scan cursor and provider outages; 2 changes each, 1 fault"
+    },
+    {
+      "id": "nightly-liveness-notifications-off",
+      "config": "reconciliation-nightly-liveness-off.cfg",
+      "kind": "liveness",
+      "properties": [
+        "TypeOK",
+        "ConvergesEventually",
+        "StaleResolves",
+        "ClientConverges",
+        "CommandsSettle",
+        "AuthorityOnly"
+      ],
+      "expect": "pass",
+      "note": "2 reconcilers, client and commands, notifications off"
+    },
+    {
+      "id": "nightly-liveness-notifications-on",
+      "config": "reconciliation-nightly-liveness-on.cfg",
+      "kind": "liveness",
+      "properties": [
+        "TypeOK",
+        "ConvergesEventually",
+        "StaleResolves",
+        "ClientConverges",
+        "CommandsSettle",
+        "AuthorityOnly"
+      ],
+      "expect": "pass",
+      "note": "2 reconcilers, client and commands, notifications on"
+    },
+    {
+      "id": "nightly-liveness-two-accounts",
+      "config": "reconciliation-nightly-liveness-accounts2.cfg",
+      "kind": "liveness",
+      "properties": [
+        "TypeOK",
+        "ConvergesEventually",
+        "StaleResolves",
+        "ClientConverges",
+        "CommandsSettle",
+        "AuthorityOnly"
+      ],
+      "expect": "pass",
+      "note": "2 accounts, 1 reconciler, notifications off"
+    },
+    {
+      "id": "mutant-any-job",
+      "config": "reconciliation-nightly-mutant-anyjob.cfg",
+      "kind": "mutant",
+      "properties": ["ConvergesEventually"],
+      "violates": "ConvergesEventually",
+      "expect": "violation",
+      "role": "mutant",
+      "violationMessage": "Temporal properties were violated.",
+      "note": "a reconciler may take any pending job (weak fairness only): the scan keeps one account busy and another account starves"
+    }
+  ],
+  "conformance": {
+    "witnesses": [
+      "reconciliation-witness-stale.cfg",
+      "reconciliation-witness-fenced.cfg",
+      "reconciliation-witness-quietconvergence.cfg",
+      "reconciliation-witness-renewal.cfg"
+    ],
+    "simulation": {
+      "config": "reconciliation-traces.cfg",
+      "traces": 40,
+      "depth": 40,
+      "seed": 20261201
+    },
+    "note": "single-account traces only; see docs/RECONCILIATION_ASSURANCE.md for the mapping onto applyCurrentMembership and reconcileAccountMembership"
+  },
+  "outcomeReading": {
+    "pass": "exit code 0 and 'Model checking completed. No error has been found.'",
+    "violation": "non-zero exit code and the violationMessage substring in the output",
+    "note": "TLC does not name the property for temporal violations; liveness and mutant configurations list only the properties under test. Witness configurations omit the VIEW so the action label is part of the checked state."
+  }
+}
