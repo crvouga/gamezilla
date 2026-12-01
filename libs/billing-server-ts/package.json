@@ -29,6 +29,7 @@
     "@pkgs/billing-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
+    "@pkgs/notification-adapter-shared-ts": "workspace:*",
     "@pkgs/observability-root-shared-ts": "workspace:*",
     "@pkgs/outbox-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",

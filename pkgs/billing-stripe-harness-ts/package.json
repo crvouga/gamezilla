@@ -20,6 +20,7 @@
     "stripe": "catalog:"
   },
   "devDependencies": {
+    "@pkgs/billing-root-harness-ts": "workspace:*",
     "@pkgs/billing-root-shared-ts": "workspace:*",
     "@pkgs/billing-stripe-shared-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",

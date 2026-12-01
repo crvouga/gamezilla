@@ -1,28 +1,27 @@
-import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
-import { billingNotConfigured } from '@libs/billing-shared-ts/billing-route-deps';
-import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
-import { schedulePaymentAccessCheck } from '@libs/billing-shared-ts/payment-access';
-import { recordPaymentEvidence } from '@libs/billing-shared-ts/payment-evidence';
-import type {
-  CallbackResult,
-  MembershipBilling,
-} from '@pkgs/billing-root-shared-ts/membership';
+import { membershipSource } from '@pkgs/billing-root-shared-ts/membership-source';
+import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
+import { readableSource } from '@pkgs/notification-adapter-shared-ts/authoritative-source';
+import type {
+  NotificationReading,
+  NotificationReceipt,
+} from '@pkgs/notification-adapter-shared-ts/notification-route';
+import { defineNotificationRoute } from '@pkgs/notification-adapter-shared-ts/notification-route';
 import type { BillingCallbackOutcome } from '@pkgs/observability-root-shared-ts/billing-metrics';
 import { BILLING_CALLBACKS_METRIC } from '@pkgs/observability-root-shared-ts/billing-metrics';
 import { createServiceRecorder } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { createMetric } from '@pkgs/observability-root-shared-ts/metric-contract';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Context } from 'hono';
 import { Hono } from 'hono';
-import { transactWith } from './apply-membership-change';
-import {
-  notifyReconciled,
-  reconcileMembershipChange,
-} from './reconcile-membership-change';
-import { countWebhookTimeliness } from './reconciliation-metrics';
-import { settleClosedCustomer } from './settle-deleted-payments';
-import { webhookTimeliness } from './webhook-timeliness';
+import type {
+  BillingCallbackHint,
+  ReconcileBillingCallback,
+} from './reconcile-billing-callback';
+
+export type BillingCallbackAdapterDeps = {
+  readonly billing: MembershipProviders | null;
+  readonly log: Logger;
+  readonly reconcile: ReconcileBillingCallback;
+};
 
 function countCallback(outcome: BillingCallbackOutcome): void {
   createMetric(BILLING_CALLBACKS_METRIC)(1, { 'app.outcome': outcome });
@@ -33,142 +32,71 @@ function countCallback(outcome: BillingCallbackOutcome): void {
     );
 }
 
-function settleIfClosed(
-  sql: SqlClient,
-  deps: BillingRouteDeps & { readonly provider: MembershipBilling },
-  customerId: string
-): Promise<boolean> {
-  return sql.transaction((tx) =>
-    settleClosedCustomer(tx, {
-      provider: deps.provider,
-      customerId,
-      nowMs: deps.clock.now(),
-    })
-  );
-}
-
-async function handleBillingCallback(
-  c: Context,
-  deps: BillingRouteDeps & { readonly provider: MembershipBilling },
-  log: Logger
-): Promise<Response> {
-  const { provider } = deps;
+async function readBillingCallback(
+  deps: BillingCallbackAdapterDeps,
+  receipt: NotificationReceipt
+): Promise<NotificationReading<BillingCallbackHint>> {
+  if (deps.billing === null) {
+    return {
+      kind: 'reply',
+      reply: { status: 503, body: { error: 'Billing is not configured' } },
+    };
+  }
+  const provider = deps.billing.byId.get(receipt.params['provider'] ?? '');
+  if (provider === undefined) {
+    countCallback('unknown_provider');
+    return {
+      kind: 'reply',
+      reply: { status: 404, body: { error: 'Unknown billing provider' } },
+    };
+  }
   const callback = {
-    headers: c.req.raw.headers,
-    rawBody: await c.req.text(),
+    headers: receipt.request.headers,
+    rawBody: receipt.rawBody,
   };
-  const result = await provider.readCallback(callback);
-  if (result.kind === 'unverified') {
-    log.warn('billing callback: signature verification failed', {
+  const change = await provider.readCallback(callback);
+  if (change.kind === 'unverified') {
+    deps.log.warn('billing callback: signature verification failed', {
       provider: provider.provider,
     });
     countCallback('unverified');
-    return c.json({ error: 'Invalid callback signature' }, 400);
+    return {
+      kind: 'reply',
+      reply: { status: 400, body: { error: 'Invalid callback signature' } },
+    };
   }
-  if (result.kind === 'ignored') {
-    return c.json({ received: true }, 200);
+  if (change.kind === 'ignored') {
+    return { kind: 'reply', reply: { status: 200, body: { received: true } } };
   }
-  if (result.kind === 'membership') {
-    const sql = deps.getSqlClient();
-    const timeliness = await webhookTimeliness(sql, result);
-    const reconciliation = await reconcileMembershipChange({
-      transact: transactWith(sql),
-      clock: deps.clock,
-      createId: deps.createId,
-      provider,
-      change: result,
-      read: async () => {
-        const current = await provider.readCallback(callback);
-        return current.kind === 'membership' ? current : null;
-      },
-      accountHint: null,
-    });
-    if (reconciliation.kind === 'unowned')
-      log.warn('billing callback: no account is linked to the customer', {
-        provider: provider.provider,
-        kind: result.kind,
-      });
-    if (reconciliation.kind === 'projected') countWebhookTimeliness(timeliness);
-    await notifyReconciled(deps.notifyUser, reconciliation);
-    return c.json({ received: true }, 200);
-  }
-  return await handlePaymentsCallback(c, { ...deps, log }, result);
-}
-
-async function handlePaymentsCallback(
-  c: Context,
-  deps: BillingRouteDeps & {
-    readonly provider: MembershipBilling;
-    readonly log: Logger;
-  },
-  result: Extract<CallbackResult, { kind: 'payments' }>
-): Promise<Response> {
-  const { provider } = deps;
-  if (result.provider !== provider.provider) {
+  if (change.provider !== provider.provider) {
     throw new Error(
-      `billing callback: ${provider.provider} reported a ${result.provider} change`
+      `billing callback: ${provider.provider} reported a ${change.provider} change`
     );
   }
-  const sql = deps.getSqlClient();
-  const accountId = await new CustomerLinks(sql).accountOf(
-    result.provider,
-    result.customerId
-  );
-  if (await settleIfClosed(sql, deps, result.customerId))
-    return c.json({ received: true }, 200);
-  if (accountId === null) {
-    deps.log.warn('billing callback: no account is linked to the customer', {
-      provider: provider.provider,
-      kind: result.kind,
-    });
-    return c.json({ received: true }, 200);
-  }
-  const payments = await provider.readPayments(result.customerId);
-  if (await settleIfClosed(sql, deps, result.customerId))
-    return c.json({ received: true }, 200);
-  await sql.transaction(async (tx) => {
-    const nowMs = deps.clock.now();
-    await recordPaymentEvidence(tx, accountId, provider.provider, {
-      payments,
-      nowMs,
-    });
-    await schedulePaymentAccessCheck(tx, {
-      provider: provider.provider,
-      customerId: result.customerId,
-      accountId,
-      paidAtMs: result.paidAtMs,
-      nowMs,
-    });
-  });
-  return c.json({ received: true }, 200);
+  return { kind: 'hint', hint: { provider, callback, change } };
 }
 
 export class BillingCallbackRoutes {
-  private readonly log: Logger;
-
-  constructor(private readonly deps: BillingRouteDeps) {
-    this.log = deps.log.child({ route: 'billing:callback' });
-  }
+  constructor(private readonly deps: BillingCallbackAdapterDeps) {}
 
   build(): Hono {
-    const deps = this.deps;
-    const log = this.log;
-    return new Hono().post('/billing/callback/:provider', async (c) => {
-      if (deps.billing === null) return billingNotConfigured(c);
-      const provider = deps.billing.byId.get(c.req.param('provider'));
-      if (provider === undefined) {
-        countCallback('unknown_provider');
-        return c.json({ error: 'Unknown billing provider' }, 404);
-      }
-      let response: Response;
-      try {
-        response = await handleBillingCallback(c, { ...deps, provider }, log);
-      } catch (error: unknown) {
-        countCallback('failed');
-        throw error;
-      }
-      if (response.ok) countCallback('accepted');
-      return response;
-    });
+    const deps = {
+      ...this.deps,
+      log: this.deps.log.child({ route: 'billing:callback' }),
+    };
+    return new Hono().post(
+      '/billing/callback/:provider',
+      defineNotificationRoute({
+        name: 'billing provider callback',
+        source: readableSource(membershipSource(deps.billing)),
+        read: (receipt) => readBillingCallback(deps, receipt),
+        reconcile: deps.reconcile,
+        reply: () => ({ status: 200, body: { received: true } }),
+        observe: (observation) => {
+          if (observation.kind === 'failed') countCallback('failed');
+          else if (observation.status === 200) countCallback('accepted');
+        },
+      })
+    );
   }
 }

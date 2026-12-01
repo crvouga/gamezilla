@@ -1,6 +1,7 @@
 import type { FakePaddleSubscription } from '@pkgs/billing-paddle-harness-ts/fake-paddle';
 import { FakePaddle } from '@pkgs/billing-paddle-harness-ts/fake-paddle';
 import { PaddleMembershipBilling } from '@pkgs/billing-paddle-shared-ts/paddle-membership';
+import { describeMembershipSourceContract } from '@pkgs/billing-root-harness-ts/membership-source-contract';
 import type { ContractSituation } from '@pkgs/billing-root-shared-ts/contract-fixtures';
 import {
   CONTRACT_ENDED_AT_MS,
@@ -153,3 +154,4 @@ describeMembershipBillingContract(
     },
   }
 );
+describeMembershipSourceContract('PaddleMembershipBilling', openPaddleHarness);

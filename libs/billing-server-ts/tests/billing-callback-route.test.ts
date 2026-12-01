@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { BillingCallbackRoutes } from '@libs/billing-server-ts/billing-callback-route';
+import { reconcileBillingCallback } from '@libs/billing-server-ts/reconcile-billing-callback';
 import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
 import { context, metrics, propagation, trace } from '@opentelemetry/api';
 import {
@@ -132,6 +133,14 @@ function deps(
   };
 }
 
+function adapter(routeDeps: BillingRouteDeps) {
+  return {
+    billing: routeDeps.billing,
+    log: routeDeps.log,
+    reconcile: reconcileBillingCallback(routeDeps),
+  };
+}
+
 const CHANGE: CallbackResult = {
   kind: 'membership',
   provider: 'stub',
@@ -156,14 +165,14 @@ function post(app: ReturnType<BillingCallbackRoutes['build']>) {
 describe('BillingCallbackRoutes', () => {
   it('returns 503 when billing is not configured', async () => {
     const app = new BillingCallbackRoutes(
-      deps(CHANGE, 'acc_1', undefined, { billing: null })
+      adapter(deps(CHANGE, 'acc_1', undefined, { billing: null }))
     ).build();
     expect((await post(app)).status).toBe(503);
   });
 
   it('rejects an unverified callback', async () => {
     const app = new BillingCallbackRoutes(
-      deps({ kind: 'unverified' }, 'acc_1')
+      adapter(deps({ kind: 'unverified' }, 'acc_1'))
     ).build();
     const res = await post(app);
     expect(res.status).toBe(400);
@@ -173,7 +182,7 @@ describe('BillingCallbackRoutes', () => {
   it('acknowledges an ignored callback without writing', async () => {
     const captured: Captured = { statements: [], values: [] };
     const app = new BillingCallbackRoutes(
-      deps({ kind: 'ignored' }, 'acc_1', captured)
+      adapter(deps({ kind: 'ignored' }, 'acc_1', captured))
     ).build();
     const res = await post(app);
     expect(res.status).toBe(200);
@@ -184,12 +193,14 @@ describe('BillingCallbackRoutes', () => {
     const captured: Captured = { statements: [], values: [] };
     const notified: string[] = [];
     const app = new BillingCallbackRoutes(
-      deps(CHANGE, null, captured, {
-        notifyUser: (accountId) => {
-          notified.push(accountId);
-          return Promise.resolve();
-        },
-      })
+      adapter(
+        deps(CHANGE, null, captured, {
+          notifyUser: (accountId) => {
+            notified.push(accountId);
+            return Promise.resolve();
+          },
+        })
+      )
     ).build();
     const res = await post(app);
     expect(res.status).toBe(200);
@@ -202,12 +213,14 @@ describe('BillingCallbackRoutes', () => {
     const notified: Array<{ accountId: string; tables: readonly string[] }> =
       [];
     const app = new BillingCallbackRoutes(
-      deps(CHANGE, 'acc_1', captured, {
-        notifyUser: (accountId, _label, tables) => {
-          notified.push({ accountId, tables });
-          return Promise.resolve();
-        },
-      })
+      adapter(
+        deps(CHANGE, 'acc_1', captured, {
+          notifyUser: (accountId, _label, tables) => {
+            notified.push({ accountId, tables });
+            return Promise.resolve();
+          },
+        })
+      )
     ).build();
     const res = await post(app);
     expect(res.status).toBe(200);
@@ -249,14 +262,16 @@ describe('BillingCallbackRoutes outcomes', () => {
       metricExporter: exporter,
     });
     const refused = new BillingCallbackRoutes(
-      deps({ kind: 'unverified' }, 'acc_1')
+      adapter(deps({ kind: 'unverified' }, 'acc_1'))
     ).build();
     expect((await post(refused)).status).toBe(400);
     expect((await post(refused)).status).toBe(400);
-    const accepted = new BillingCallbackRoutes(deps(CHANGE, 'acc_1')).build();
+    const accepted = new BillingCallbackRoutes(
+      adapter(deps(CHANGE, 'acc_1'))
+    ).build();
     expect((await post(accepted)).status).toBe(200);
     const crossed = new BillingCallbackRoutes(
-      deps({ ...CHANGE, provider: 'other' }, 'acc_1')
+      adapter(deps({ ...CHANGE, provider: 'other' }, 'acc_1'))
     ).build();
     expect((await post(crossed)).status).toBe(500);
     expect(

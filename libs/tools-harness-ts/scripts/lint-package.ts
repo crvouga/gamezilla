@@ -24,6 +24,7 @@ import { designProfile, designVocabularyViolations } from './design-vocabulary';
 import { determinismLintViolations } from './determinism-lint';
 import { isSourceOf } from './languages';
 import { macrosOutsideCatalog } from './lingui-scope';
+import { notificationIndependenceViolations } from './notification-independence';
 import { packageBoundaryViolations } from './package-boundaries';
 import {
   isPlatformGoverned,
@@ -171,6 +172,19 @@ function unsettledQueriesOk(
     pkg,
     'a screen must never draw before the local database has answered (libs/tools-harness-ts/scripts/unsettled-queries.ts)',
     unsettledQueryViolations(
+      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
+    )
+  );
+}
+
+function notificationIndependenceOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  return clean(
+    pkg,
+    'notifications are hints: an adapter only verifies and calls its reconcile entry point, and no handler leaves an obligation in memory (libs/tools-harness-ts/scripts/notification-independence.ts)',
+    notificationIndependenceViolations(
       sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
     )
   );
@@ -386,6 +400,7 @@ async function lintPackage(pkg: string): Promise<boolean> {
       )
     ),
     unsettledQueriesOk(pkg, sources),
+    notificationIndependenceOk(pkg, sources),
     unusedDependenciesOk(pkg, language, files === null ? null : pkgFiles),
     toolchainOk(pkg, files, sources),
     clean(

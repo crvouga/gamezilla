@@ -141,6 +141,7 @@
         "@pkgs/db-migrate-shared-ts": "workspace:*",
         "@pkgs/dev-owner-server-ts": "workspace:*",
         "@pkgs/fs-server-ts": "workspace:*",
+        "@pkgs/notification-adapter-shared-ts": "workspace:*",
         "@pkgs/object-store-node-fs-server-ts": "workspace:*",
         "@pkgs/object-store-root-shared-ts": "workspace:*",
         "@pkgs/postgres-local-shared-ts": "workspace:*",
@@ -1068,6 +1069,7 @@
         "@pkgs/billing-root-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
+        "@pkgs/notification-adapter-shared-ts": "workspace:*",
         "@pkgs/observability-root-shared-ts": "workspace:*",
         "@pkgs/outbox-shared-ts": "workspace:*",
         "@pkgs/sql-client-root-shared-ts": "workspace:*",
@@ -4279,6 +4281,7 @@
         "@pkgs/fs-server-ts": "workspace:*",
         "@pkgs/gherkin-shared-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
+        "@pkgs/notification-adapter-shared-ts": "workspace:*",
         "@pkgs/object-store-node-fs-server-ts": "workspace:*",
         "@pkgs/object-store-root-shared-ts": "workspace:*",
         "@pkgs/observability-root-shared-ts": "workspace:*",
@@ -4661,6 +4664,7 @@
         "@pkgs/db-schema-postgres-shared-ts": "workspace:*",
         "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
+        "@pkgs/notification-adapter-shared-ts": "workspace:*",
         "@pkgs/sql-client-root-shared-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/uuid-shared-ts": "workspace:*",
@@ -4774,6 +4778,7 @@
       },
       "devDependencies": {
         "@crvouga/mockingbird-service-paddle": "catalog:",
+        "@pkgs/billing-root-harness-ts": "workspace:*",
         "@pkgs/billing-root-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/property-shared-ts": "workspace:*",
@@ -4813,6 +4818,19 @@
         "typescript": "catalog:",
       },
     },
+    "pkgs/billing-root-harness-ts": {
+      "name": "@pkgs/billing-root-harness-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@pkgs/billing-root-shared-ts": "workspace:*",
+        "@pkgs/notification-adapter-shared-ts": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "pkgs/billing-root-shared-ts": {
       "name": "@pkgs/billing-root-shared-ts",
       "version": "0.0.0",
@@ -4836,6 +4854,7 @@
         "stripe": "catalog:",
       },
       "devDependencies": {
+        "@pkgs/billing-root-harness-ts": "workspace:*",
         "@pkgs/billing-root-shared-ts": "workspace:*",
         "@pkgs/billing-stripe-shared-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
@@ -6249,6 +6268,18 @@
     "pkgs/ndjson-shared-ts": {
       "name": "@pkgs/ndjson-shared-ts",
       "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
+    "pkgs/notification-adapter-shared-ts": {
+      "name": "@pkgs/notification-adapter-shared-ts",
+      "version": "0.0.0",
+      "dependencies": {
+        "hono": "catalog:",
+      },
       "devDependencies": {
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
@@ -9363,6 +9394,8 @@
 
     "@pkgs/billing-providers-server-ts": ["@pkgs/billing-providers-server-ts@workspace:pkgs/billing-providers-server-ts"],
 
+    "@pkgs/billing-root-harness-ts": ["@pkgs/billing-root-harness-ts@workspace:pkgs/billing-root-harness-ts"],
+
     "@pkgs/billing-root-shared-ts": ["@pkgs/billing-root-shared-ts@workspace:pkgs/billing-root-shared-ts"],
 
     "@pkgs/billing-stripe-harness-ts": ["@pkgs/billing-stripe-harness-ts@workspace:pkgs/billing-stripe-harness-ts"],
@@ -9546,6 +9579,8 @@
     "@pkgs/ndjson-server-ts": ["@pkgs/ndjson-server-ts@workspace:pkgs/ndjson-server-ts"],
 
     "@pkgs/ndjson-shared-ts": ["@pkgs/ndjson-shared-ts@workspace:pkgs/ndjson-shared-ts"],
+
+    "@pkgs/notification-adapter-shared-ts": ["@pkgs/notification-adapter-shared-ts@workspace:pkgs/notification-adapter-shared-ts"],
 
     "@pkgs/object-store-node-fs-server-ts": ["@pkgs/object-store-node-fs-server-ts@workspace:pkgs/object-store-node-fs-server-ts"],
 

@@ -1,3 +1,4 @@
+import { describeMembershipSourceContract } from '@pkgs/billing-root-harness-ts/membership-source-contract';
 import type { ContractSituation } from '@pkgs/billing-root-shared-ts/contract-fixtures';
 import {
   CONTRACT_ENDED_AT_MS,
@@ -111,3 +112,4 @@ async function openStripeHarness(): Promise<MembershipBillingContractHarness> {
 }
 
 describeMembershipBillingContract('StripeMembershipBilling', openStripeHarness);
+describeMembershipSourceContract('StripeMembershipBilling', openStripeHarness);
