@@ -150,7 +150,7 @@
   display: grid;
   place-items: center;
   min-width: 0;
-  min-height: max(18rem, calc(100dvh - 30rem));
+  height: max(18rem, calc(100dvh - 30rem));
 }
 .board > * {
   --board-fit-block-size: 100cqh;
@@ -170,6 +170,6 @@
     gap: var(--ui-space-6);
   }
   .board {
-    min-height: max(20rem, calc(100dvh - 14rem));
+    height: max(20rem, calc(100dvh - 14rem));
   }
 }
