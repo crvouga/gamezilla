@@ -30,6 +30,11 @@ export const MorePages: Story = {
   args: { more: { owned: true, attempts: false, published: false } },
 };
 
+/** Drafts are still arriving and none is here yet: a spinner, not the empty art. */
+export const Syncing: Story = {
+  args: { ...LIBRARY_STORY_EMPTY, syncing: true },
+};
+
 /** Someone signed out: creating and their own content are behind sign-in. */
 export const Denied: Story = {
   args: {
