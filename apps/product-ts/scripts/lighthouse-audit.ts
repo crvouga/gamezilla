@@ -215,10 +215,27 @@ function requestLine(item: LighthouseItem): string {
   return `request ${String(item.statusCode)} ${shortUrl(item.url)} ${String(item.transferSize)} B at ${String(start)}-${String(end)} ms`;
 }
 
+function isHashedScript(item: LighthouseItem): boolean {
+  return (
+    item.statusCode === 200 &&
+    /^\/assets\/[^/]+\.js$/.test(shortUrl(item.url))
+  );
+}
+
 function requestLines(audits: Audits): readonly string[] {
-  return (audits['network-requests']?.details?.items ?? [])
-    .slice(0, REQUEST_LIMIT)
-    .map(requestLine);
+  const requests = audits['network-requests']?.details?.items ?? [];
+  const scripts = requests.filter(isHashedScript);
+  const scriptBytes = scripts.reduce(
+    (total, item) => total + (item.transferSize ?? 0),
+    0
+  );
+  return [
+    `requests ${String(requests.length)} of which ${String(scripts.length)} hashed scripts totalling ${String(scriptBytes)} B`,
+    ...requests
+      .filter((item) => !isHashedScript(item))
+      .slice(0, REQUEST_LIMIT)
+      .map(requestLine),
+  ];
 }
 
 function costLines(

@@ -115,6 +115,7 @@ test('a failing performance audit reports its metrics and what each slow audit c
     'unused-javascript Potential savings of 800 KiB saves 1200 ms',
     'bootup-time Unattributable 13',
     'bootup-time /assets/main-a.js?x=1 800',
+    'requests 1 of which 0 hashed scripts totalling 0 B',
     'request 200 /api/query 512 B at 10-90 ms',
   ]);
 });
