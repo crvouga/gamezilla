@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, beforeAll, expect, test } from 'bun:test';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { NotificationsScreenView } from '@libs/notifications-client-ts/notifications-screen-view';
@@ -7,6 +7,7 @@ import type {
   NotificationSection,
 } from '@libs/notifications-shared-ts/notification';
 import { NEEDS_YOU_SECTION_KEY } from '@libs/notifications-shared-ts/notifications-sections';
+import { prefetchDeferred } from '@pkgs/async-root-shared-ts/deferred';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import type { AppRouter } from '@pkgs/ui-root-client-ts/app-router';
@@ -14,6 +15,8 @@ import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { TestViewportProvider } from '@pkgs/ui-root-client-ts/test-viewport';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, screen } from '@solidjs/testing-library';
+
+beforeAll(prefetchDeferred);
 
 afterEach(cleanup);
 

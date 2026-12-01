@@ -3,6 +3,7 @@ import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-vi
 import { searchResultPhase } from '@libs/search-shared-ts/search-result-phase';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { UserSearchResult } from '@libs/user-search-shared-ts/user-search-types';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
@@ -12,17 +13,21 @@ import { SearchIcon, WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { ScreenBodyVirtualList } from '@pkgs/ui-root-client-ts/screen-body-virtual-list';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
+import { Loading, Match, Show, Switch } from 'solid-js';
 import { SearchRecentQueries } from './search-recent-queries';
 
 const FIELD_ICON_SIZE = 'md';
+
+const SearchResultsList = deferredComponent(
+  () => import('./search-results-list'),
+  'SearchResultsList'
+);
 
 export type PeopleSearchState = {
   readonly searching: boolean;
@@ -62,24 +67,6 @@ export type SearchScreenViewProps = {
   readonly onSelectRecent: (query: string) => void;
   readonly onClearRecent: () => void;
 };
-
-function SearchResultRow(props: {
-  readonly user: UserSearchResult;
-  readonly query: string;
-  readonly render: (user: UserSearchResult, query: string) => JSX.Element;
-}): JSX.Element {
-  return (
-    <StackVertical testId={Handles.searchResultRow}>
-      <StackVertical
-        self="stretch"
-        paddingX="lg"
-        testId={Handles.searchUserResult(props.user.username)}
-      >
-        {props.render(props.user, props.query)}
-      </StackVertical>
-    </StackVertical>
-  );
-}
 
 function SearchResults(props: {
   readonly query: string;
@@ -165,20 +152,13 @@ function SearchResults(props: {
                 </Trans>
               </Notice>
             </Show>
-            <ScreenBodyVirtualList
-              dataSet={{ testid: Handles.searchResults, sensitive: 'true' }}
-              items={props.search.results}
-              keyExtractor={(user) => user.userId}
-              estimateSize={60}
-              panel
-              renderItem={(user) => (
-                <SearchResultRow
-                  user={user}
-                  query={props.query.trim()}
-                  render={props.renderUserRow}
-                />
-              )}
-            />
+            <Loading fallback={<LoadingState variant="compact" />}>
+              <SearchResultsList
+                results={props.search.results}
+                query={props.query.trim()}
+                renderUserRow={props.renderUserRow}
+              />
+            </Loading>
           </Match>
         </Switch>
       </Show>
