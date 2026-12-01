@@ -1,0 +1,4 @@
+{
+  "summary": "A membership re-check that could not confirm the subscription (the provider did not know it, or its customer had no account link) returned without scheduling another, so the only reconciler for lost renewal and cancellation callbacks stopped and an active membership kept granting with nothing ever checking it again.",
+  "regressionTest": "libs/billing-server-ts/tests/membership-recheck.test.ts"
+}
