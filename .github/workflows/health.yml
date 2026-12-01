@@ -183,7 +183,8 @@ jobs:
 
   health-reconcile:
     name: health:reconcile
-    if: github.ref == 'refs/heads/main'
+    needs: [health-prd]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: production
