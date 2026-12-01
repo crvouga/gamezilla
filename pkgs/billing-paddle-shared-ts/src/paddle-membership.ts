@@ -21,7 +21,7 @@ import { membershipStatusOf } from './membership-status';
 import type { PaddleFetch } from './paddle-api';
 import { PaddleApi, paddleOriginForApiKey } from './paddle-api';
 import { PaddleApiError } from './paddle-api-error';
-import { listLivePaddleMemberships } from './paddle-membership-listing';
+import { listPaddleMemberships } from './paddle-membership-listing';
 import { toMembership } from './paddle-subscription-fields';
 import type { RefundAdjustment, RefundLineItem } from './refund-plan';
 import { planPaddleRefund } from './refund-plan';
@@ -408,10 +408,8 @@ export class PaddleMembershipBilling implements MembershipBilling {
     return subscription === null ? null : this.changeOf(subscription, false);
   }
 
-  listLiveMemberships(
-    request: MembershipListRequest
-  ): Promise<MembershipListPage> {
-    return listLivePaddleMemberships(this.api, request);
+  listMemberships(request: MembershipListRequest): Promise<MembershipListPage> {
+    return listPaddleMemberships(this.api, request);
   }
 
   readPaidCheckout(_sessionId: string): Promise<null> {
