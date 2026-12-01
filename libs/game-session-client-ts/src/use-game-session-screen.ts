@@ -9,6 +9,7 @@ import {
   gameSessionPersonSide,
   gameSessionTerminal,
   gameSessionUnderWay,
+  type PlayMode,
 } from '@libs/game-session-shared-ts/game-session-state';
 import { gameSessionChoiceWaits } from '@libs/game-session-shared-ts/game-session-waiting-move';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
@@ -33,24 +34,39 @@ import { useGameSessionPrivateSetup } from './use-game-session-private-setup';
 import { useRoomSimulation } from './use-room-simulation';
 import { useVisibleGameSessions } from './use-visible-game-sessions';
 
+type SelectedGameSessions = GameSessions & {
+  readonly elsewhere: GameSession | null;
+};
+
 function useSelectedGameSessions(
   visible: Accessor<GameSessions>,
-  gameId: Accessor<string>
+  gameId: Accessor<string>,
+  mode: PlayMode
 ) {
   const rules = useTurnGames();
-  return createMemo<GameSessions>((previous) => {
+  return createMemo<SelectedGameSessions>((previous) => {
     const { current, history } = visible();
     const definition =
       current !== null &&
       (!gameSessionTerminal(current) || previous?.current?.id === current.id)
         ? rules.forPosition(current.fen)
         : rules.byId(gameId());
+    const recognized =
+      current !== null && definition.recognizes(current.fen) ? current : null;
+    const here = recognized !== null && belongsToMode(recognized, mode);
     return {
-      current:
-        current !== null && definition.recognizes(current.fen) ? current : null,
+      current: here ? recognized : null,
+      elsewhere:
+        recognized !== null && !here && !gameSessionTerminal(recognized)
+          ? recognized
+          : null,
       history: history.filter((game) => definition.recognizes(game.fen)),
     };
   });
+}
+
+function belongsToMode(game: GameSession, mode: PlayMode): boolean {
+  return game.mode === mode || game.status === 'active';
 }
 
 function useOtherGame(
@@ -118,7 +134,33 @@ function useGameSessionPermissions(scope: Accessor<string>) {
   };
 }
 
+function leavingSetup(leaving: {
+  readonly current: Accessor<GameSession | null>;
+  readonly myId: Accessor<string>;
+  readonly canCancel: Accessor<boolean>;
+  readonly cancel: () => Promise<void>;
+  readonly back: () => void;
+}) {
+  return async (): Promise<void> => {
+    const game = leaving.current();
+    if (
+      game?.status === 'configuring' &&
+      game.creator === leaving.myId() &&
+      leaving.canCancel()
+    )
+      await leaving.cancel().catch(() => undefined);
+    leaving.back();
+  };
+}
+
+function useSpaceConnected(): Accessor<boolean> {
+  return useSpaceRoomSelector(
+    (s) => RoomMetaAttr.isConnected.from(s) && RoomMetaAttr.isSynced.from(s)
+  );
+}
+
 export function useGameSessionScreen(
+  mode: PlayMode,
   back: () => void,
   gameId: Accessor<string>,
   openHistory?: () => void
@@ -129,14 +171,12 @@ export function useGameSessionScreen(
   const scope = (): string => spaceId() ?? '';
   const roomGames = useSpaceRoomSelector(GameSessionsAttr.from);
   const visible = useVisibleGameSessions(roomGames);
-  const games = useSelectedGameSessions(visible, gameId);
+  const games = useSelectedGameSessions(visible, gameId, mode);
   const current = createMemo(() => games().current);
   const members = useSpaceRoomSelector(spaceSeatMemberIds);
   const away = useAwayParticipants();
   const sharedAvailable = useSpaceRoomSelector(GameSessionAvailableAttr.from);
-  const connected = useSpaceRoomSelector(
-    (s) => RoomMetaAttr.isConnected.from(s) && RoomMetaAttr.isSynced.from(s)
-  );
+  const connected = useSpaceConnected();
   useGameSessionProfiles(current, members);
   const permissions = useGameSessionPermissions(scope);
   const canSubmit = createMemo(
@@ -163,6 +203,7 @@ export function useGameSessionScreen(
     games,
     current,
     otherGame: useOtherGame(current, gameId),
+    elsewhere: createMemo(() => games().elsewhere),
     members,
     connected,
     canSubmit,
@@ -189,6 +230,13 @@ export function useGameSessionScreen(
     ...permissions,
     underWay: createMemo(() => gameSessionUnderWay(roomGames())),
     back,
+    leaveSetup: leavingSetup({
+      current,
+      myId,
+      canCancel: permissions.canCancel,
+      cancel: () => choices.choose({ operation: 'cancel' }),
+      back,
+    }),
     openHistory,
   };
 }
