@@ -57,7 +57,6 @@ function mount(path: string) {
   ));
 }
 
-// regression: puzzle-pack-screen-lost-on-refresh
 test('navigation state written by a screen is in the address, beside what is already there, and a refresh reads it back', async () => {
   const user = userEvent.setup();
   mount('/space/7?other=kept');

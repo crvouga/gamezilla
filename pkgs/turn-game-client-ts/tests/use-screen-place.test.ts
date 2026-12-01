@@ -75,7 +75,6 @@ function addressStore() {
   return { value: text, set: setText };
 }
 
-// regression: puzzle-pack-screen-lost-on-refresh
 test('a place opened with a store is still shown by a screen mounted later from the same store', () => {
   const store = addressStore();
   const [stage] = createSignal<Stage>('play');
