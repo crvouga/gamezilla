@@ -13,6 +13,7 @@ import { stripePaidCheckoutReturnUrl } from '@pkgs/billing-root-shared-ts/checko
 import {
   BILLING_WAIT_MS,
   backOnBilling,
+  dismissPlusWelcome,
   payOnCheckoutPage,
   pressBillingButton,
   STRIPE_PAGE,
@@ -128,6 +129,7 @@ export const subscribeToPlus = scenarioAction({
       },
       { maxMs: WAIT_MS, description: 'the new membership and paid access' }
     );
+    await dismissPlusWelcome(s, actorId);
   },
 });
 
