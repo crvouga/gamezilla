@@ -22,8 +22,11 @@ vocabulary:
   `MembershipChange`. The adapter verifies authenticity itself; no signature
   scheme crosses the port.
 
-- `listLiveMemberships({ cursor, limit })` → one page of the provider's live
-  memberships (`subscriptionId`, `customerId`, the `accountId` the checkout
+- `listMemberships({ cursor, limit, endedSinceMs, customerId })` → one page of
+  the provider's live memberships, plus, when `endedSinceMs` is set, ended
+  memberships whose paid period ended at or after it (the ones still inside
+  their grace), narrowed to one customer when `customerId` is set
+  (each with its `subscriptionId`, `customerId`, the `accountId` the checkout
   tagged it with when known, and its `Membership`) plus the cursor for the
   next page, `null` once the listing is complete. Background discovery uses it
   to find memberships the app was never told about, so a listing must reach

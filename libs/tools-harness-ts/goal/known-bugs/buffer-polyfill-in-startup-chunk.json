@@ -1,0 +1,4 @@
+{
+  "summary": "The product startup installed a Buffer polyfill (25 KB minified) that no browser code path needs: the only global Buffer read in the startup closure is already guarded by a typeof check.",
+  "regressionTest": "apps/product-ts/tests/startup-polyfills.test.ts"
+}

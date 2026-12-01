@@ -48,7 +48,7 @@ const stubProvider: MembershipBilling = {
   openPortal: () => Promise.resolve({ url: 'https://pay.test/portal' }),
   readCallback: () => Promise.resolve({ kind: 'ignored' }),
   readMembership: () => Promise.resolve(null),
-  listLiveMemberships: async () => ({ memberships: [], cursor: null }),
+  listMemberships: async () => ({ memberships: [], cursor: null }),
   readPaidCheckout: () => Promise.resolve(null),
 };
 

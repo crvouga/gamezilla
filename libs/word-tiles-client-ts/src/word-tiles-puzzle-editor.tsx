@@ -4,16 +4,12 @@ import {
   parseCell,
 } from '@libs/word-tiles-shared-ts/word-tiles-board';
 import { DEFAULT_LEXICON_KEY } from '@libs/word-tiles-shared-ts/word-tiles-lexicon';
-import {
-  EMPTY_BOARD,
-  newPosition,
-} from '@libs/word-tiles-shared-ts/word-tiles-position';
+import { newPosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import {
   encodePuzzle,
   readPuzzle,
   type WordTilesPuzzle,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
-import { RULESET } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
 import { t } from '@lingui/core/macro';
 import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -31,16 +27,6 @@ import {
   ROW_LABELS,
   squareText,
 } from './word-tiles-cells';
-
-export function initialWordTilesPuzzle(): string {
-  return encodePuzzle({
-    ruleset: RULESET.id,
-    lexicon: DEFAULT_LEXICON_KEY,
-    board: EMPTY_BOARD,
-    rack: 'AEINRST',
-    target: 20,
-  });
-}
 
 type Brush = { readonly letter: string; readonly blank: boolean } | null;
 

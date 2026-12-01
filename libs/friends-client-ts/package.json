@@ -33,6 +33,7 @@
     "@libs/test-ids-shared-ts": "workspace:*",
     "@libs/user-search-shared-ts": "workspace:*",
     "@pkgs/async-root-client-ts": "workspace:*",
+    "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/game-ui-client-ts": "workspace:*",
     "@pkgs/http-client-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",

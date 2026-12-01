@@ -2,16 +2,20 @@
 // @io-wall-ok filesystem process
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { bundleBudgetViolations } from './bundle-budget';
+import { bundleBudgetViolations, staticChunkImports } from './bundle-budget';
 
 const dist = join(import.meta.dirname, '..', 'dist');
 const files = readdirSync(dist, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => {
     const absolute = join(entry.parentPath, entry.name);
+    const path = absolute.slice(dist.length + 1).replaceAll('\\', '/');
     return {
-      path: absolute.slice(dist.length + 1).replaceAll('\\', '/'),
+      path,
       bytes: statSync(absolute).size,
+      ...(path.endsWith('.js')
+        ? { imports: staticChunkImports(readFileSync(absolute, 'utf8')) }
+        : {}),
     };
   });
 const violations = bundleBudgetViolations(

@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from 'bun:test';
-import * as board from '@libs/light-cycles-client-ts/light-cycles-board-view';
+import * as board from '@libs/light-cycles-client-ts/light-cycles-decode';
 import { lightCyclesFrame } from '@libs/light-cycles-client-ts/light-cycles-frame';
 import { LIGHT_CYCLES_SEATS } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import {

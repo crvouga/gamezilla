@@ -28,6 +28,7 @@ bootBrowserObservability({
   env: clientEnv,
   offline,
   timeOriginMs: performance.timeOrigin,
+  startWhen: (start) => start(),
 });
 
 const root = document.getElementById('root');

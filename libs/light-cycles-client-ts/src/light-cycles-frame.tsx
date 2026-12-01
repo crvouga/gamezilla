@@ -25,7 +25,7 @@ import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-pres
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
-import { decodeLightCycles } from './light-cycles-board-view';
+import { decodeLightCycles } from './light-cycles-decode';
 import { riderName, steeringLine } from './light-cycles-view';
 
 const LightCyclesBoard = deferredComponent(

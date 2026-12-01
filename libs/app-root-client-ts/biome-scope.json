@@ -16,9 +16,11 @@
   ],
   "plugin:./libs/tools-harness-ts/biome-plugins/observability-boundary-imports.grit": [
     "!**/libs/app-root-client-ts/src/boot-browser-observability.ts",
+    "!**/libs/app-root-client-ts/src/start-browser-observability.ts",
     "!**/libs/app-root-client-ts/src/wall-client-env.ts"
   ],
   "plugin:./libs/tools-harness-ts/biome-plugins/observability-no-browser-runtime.grit": [
-    "!**/libs/app-root-client-ts/src/boot-browser-observability.ts"
+    "!**/libs/app-root-client-ts/src/boot-browser-observability.ts",
+    "!**/libs/app-root-client-ts/src/start-browser-observability.ts"
   ]
 }
