@@ -194,7 +194,11 @@ export function ContentExperience(props: {
             onPress={nav.back}
             atLibrary={nav.subject().kind === 'library'}
           />
-          <ContentConnectionStatus loading={started() && fetching()}>
+          <ContentConnectionStatus
+            loading={
+              started() && fetching() && nav.subject().kind !== 'library'
+            }
+          >
             <Show
               when={started() && !content.isLoading() && !play.isLoading()}
               fallback={<LoadingState />}

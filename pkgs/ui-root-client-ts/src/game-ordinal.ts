@@ -1,3 +1,6 @@
+import { createBoundedCache } from '@pkgs/ui-root-shared-ts/bounded-cache';
+
+const RULES_CAPACITY = 8;
 const FALLBACK_LOCALE = 'en';
 
 type OrdinalSuffixes = Readonly<Partial<Record<Intl.LDMLPluralRule, string>>>;
@@ -6,7 +9,7 @@ const SUFFIXES: Readonly<Record<string, OrdinalSuffixes>> = {
   en: { one: 'st', two: 'nd', few: 'rd', other: 'th' },
 };
 
-const rules = new Map<string, Intl.PluralRules>();
+const rules = createBoundedCache<string, Intl.PluralRules>(RULES_CAPACITY);
 
 function rulesFor(locale: string): Intl.PluralRules {
   const cached = rules.get(locale);

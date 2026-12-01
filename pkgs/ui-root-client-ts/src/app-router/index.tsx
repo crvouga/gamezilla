@@ -21,6 +21,7 @@ import {
   usePendingNavigation,
 } from '../pending-navigation';
 import { PendingNavigationProvider } from '../pending-navigation-provider/index';
+import { ScreenKeyContext, screenScrollMemory } from '../scroll';
 
 import { DeviceBackContext, prepareDeviceBack } from './device-back';
 
@@ -34,6 +35,9 @@ export type AppRouter = {
 };
 
 const AppRouterContext = createContext<AppRouter | null>(null);
+function screenKeyOf(path: string): string {
+  return path.split('#')[0] ?? path;
+}
 
 type NavigationStateStore = {
   readonly read: (key: string) => string | undefined;
@@ -135,6 +139,8 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
     event.preventDefault();
     navigation.request(() => event.retry(true));
   });
+  const screenKey = () =>
+    `${normalizePath(location.pathname)}${location.search}`;
   let depth = 0;
   const [canGoBack, setCanGoBack] = createSignal(false);
   const moveDepth = (delta: number): void => {
@@ -147,14 +153,17 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
       if (path === `${location.pathname}${location.search}${location.hash}`)
         return;
       confirmNavigation(() => {
+        screenScrollMemory.forget(screenKeyOf(path));
         go(path);
         moveDepth(1);
       });
     },
     replace(href) {
-      confirmNavigation(() =>
-        go(normalizePath(hrefToPath(href)), { replace: true })
-      );
+      const path = normalizePath(hrefToPath(href));
+      confirmNavigation(() => {
+        screenScrollMemory.forget(screenKeyOf(path));
+        go(path, { replace: true });
+      });
     },
     back() {
       if (depth === 0) return;
@@ -166,9 +175,10 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
     },
     canGoBack,
   };
-  const navigationState = createAddressNavigationState(location, (to) =>
-    go(to, { replace: true, scroll: false })
-  );
+  const navigationState = createAddressNavigationState(location, (to) => {
+    screenScrollMemory.forget(screenKeyOf(to));
+    go(to, { replace: true, scroll: false });
+  });
   const register = (handler: () => void, fallback: string): (() => void) => {
     if (depth === 0 && props.documentHistory) {
       prepareDeviceBack(fallback);
@@ -182,9 +192,11 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
   return (
     <DeviceBackContext value={register}>
       <AppRouterContext value={router}>
-        <NavigationStateContext value={navigationState}>
-          {props.children}
-        </NavigationStateContext>
+        <ScreenKeyContext value={screenKey}>
+          <NavigationStateContext value={navigationState}>
+            {props.children}
+          </NavigationStateContext>
+        </ScreenKeyContext>
       </AppRouterContext>
     </DeviceBackContext>
   );

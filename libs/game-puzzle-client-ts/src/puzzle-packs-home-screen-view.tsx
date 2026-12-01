@@ -86,6 +86,8 @@ export type PuzzlePacksHomeScreenViewProps = {
   readonly playtests: readonly ContentLibraryAttempt[];
   readonly published: readonly ContentLibraryEdition[];
   readonly more: ContentLibraryMore;
+  /** The library is still receiving rows from the server. */
+  readonly syncing: boolean;
   /**
    * The game's board preview for a puzzle definition, drawn small at the
    * start of each row; without it a row shows what kind of thing it is.
