@@ -18,6 +18,7 @@ import type {
 import { ATTEMPT_ACTIONS } from './attempt-actions';
 import { ATTEMPT_FIXTURES } from './attempt-fixtures';
 import { ATTEMPT_LIFECYCLE_ACTIONS } from './attempt-lifecycle-actions';
+import { ATTEMPT_REOPEN_ACTIONS } from './attempt-reopen-actions';
 import {
   loadEarlierAttemptsThroughScreen,
   seedEqualTimeAttempts,
@@ -147,6 +148,7 @@ export const contentSystem = defineSystem<
     ...PUBLICATION_LIFECYCLE_ACTIONS,
     ...PACK_PUBLICATION_LIFECYCLE_ACTIONS,
     ...ATTEMPT_LIFECYCLE_ACTIONS,
+    ...ATTEMPT_REOPEN_ACTIONS,
     ...AUTHORING_LIFECYCLE_ACTIONS,
     ...PACK_AUTHORING_LIFECYCLE_ACTIONS,
     ...STALE_EDITOR_ACTIONS,

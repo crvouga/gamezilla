@@ -5,6 +5,7 @@ import {
   restartContentAttempt,
   startStandaloneAttempt,
 } from '@libs/game-puzzle-harness-ts/attempt-actions';
+import { startPuzzleAgain } from '@libs/game-puzzle-harness-ts/attempt-reopen-actions';
 import { arrangePersonalAttempt } from '@libs/game-puzzle-harness-ts/attempt-fixtures';
 import {
   currentAttemptView,
@@ -56,6 +57,10 @@ Given('Bob has undone a puzzle action', async (w) => {
 
 When('Bob starts the standalone puzzle {string}', async (w, title: string) => {
   await w.run.apply(startStandaloneAttempt, 'bob:phone', { title });
+});
+
+When('Bob starts the puzzle {string} again', async (w, title: string) => {
+  await w.run.apply(startPuzzleAgain, 'bob:phone', title);
 });
 
 When('Bob reopens the app', async (w) => {
