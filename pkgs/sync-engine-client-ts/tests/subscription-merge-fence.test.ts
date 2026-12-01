@@ -13,6 +13,8 @@ import {
 } from '@pkgs/sync-engine-client-ts/subscription-runtime-sweep';
 import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
 import { syncEngineLocalSchema } from '@pkgs/sync-engine-shared-ts/tables';
+import { DEFAULT_RETENTION_LIMITS } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
+import { createScopeActivity } from '@pkgs/sync-engine-snapshots-client-ts/scope-activity';
 
 // regression: sync-ack-fence-lost-while-merge-queued
 test.each(['merge', 'database'] as const)(
@@ -67,6 +69,10 @@ test.each(['merge', 'database'] as const)(
         ensureBusWatch: () => {},
         cleanScopes: new Set(),
         isRunning: () => true,
+        activity: createScopeActivity(),
+        recordSources: () => undefined,
+        pinnedScopes: () => new Set(),
+        retention: DEFAULT_RETENTION_LIMITS,
       };
       const entry: SweepEntry = {
         spec: { name: 'example', params: {} },

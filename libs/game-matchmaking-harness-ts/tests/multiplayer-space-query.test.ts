@@ -32,7 +32,8 @@ test('the multiplayer space snapshot passes server SQL enforcement and includes 
         { name: multiplayerSpaceQuery.name, params: { spaceId: SPACE } }
       );
       expect(response.status).toBe('ok');
-      if (response.status !== 'ok') throw new Error('expected snapshot');
+      if (response.status !== 'ok' || !('tables' in response))
+        throw new Error('expected an entity snapshot');
       for (const table of [
         'chess_multiplayer_players',
         'chess_multiplayer_games',

@@ -24,6 +24,7 @@ import {
 } from './multiplayer-room-server';
 import { createMultiplayerTurnReminderConsumer } from './multiplayer-turn-reminder-consumer';
 import { opponentSearchGuard } from './opponent-search-guard';
+import { profileMatchRunners } from './profile-match-runners';
 
 async function gameSessionRoomGrants(
   ctx: RoomGrantsCtx
@@ -49,6 +50,7 @@ export function createGameSessionServer(
   return defineSubServer({
     telemetryEvents: MULTIPLAYER_TELEMETRY,
     name: 'game-session',
+    queryRunners: profileMatchRunners(rules),
     roomGrants: async (ctx) => [
       ...(await gameSessionRoomGrants(ctx)),
       ...(await multiplayerRoomGrants(ctx)),

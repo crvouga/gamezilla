@@ -14,7 +14,7 @@ test('backend cleanup drains an admitted request before disposing its harness', 
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-sync-protocol': '3',
+        'x-sync-protocol': '4',
         'x-anon-id': backend.wall.createId(),
       },
       body: body.readable,

@@ -1,8 +1,12 @@
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type {
+  SqlClient,
+  SqlTx,
+} from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { confirmSnapshot } from '@pkgs/sync-engine-snapshots-client-ts/query-snapshots';
 
 export async function stampScopeConfirmed(
-  db: Pick<SqlClient, 'run'>,
+  db: SqlTx,
   scopeHash: string,
   now: Date
 ): Promise<void> {
@@ -12,6 +16,7 @@ export async function stampScopeConfirmed(
     WHERE scope_hash = ${scopeHash}
       AND deleted_at IS NULL
   `);
+  await confirmSnapshot(db, scopeHash, now.toISOString());
 }
 
 export async function readLastSyncedAtMs(
@@ -26,4 +31,16 @@ export async function readLastSyncedAtMs(
   if (at === null) return null;
   const ms = Date.parse(at);
   return Number.isFinite(ms) ? ms : null;
+}
+
+export async function seedLastSyncedAt(args: {
+  readonly db: Pick<SqlClient, 'query'>;
+  readonly known: () => number | null;
+  readonly apply: (lastSyncedAtMs: number) => void;
+}): Promise<void> {
+  const stored = await readLastSyncedAtMs(args.db).catch(() => null);
+  if (stored === null) return;
+  const known = args.known();
+  if (known !== null && known >= stored) return;
+  args.apply(stored);
 }

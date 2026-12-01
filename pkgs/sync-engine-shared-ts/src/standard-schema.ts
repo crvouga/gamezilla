@@ -64,3 +64,32 @@ export const emptyObjectSchema: StandardSchemaV1<
     },
   },
 };
+
+export class InvalidQueryParams extends Error {
+  constructor(queryName: string, detail: string) {
+    super(`Query ${queryName}: invalid parameters — ${detail}`);
+    this.name = 'InvalidQueryParams';
+  }
+}
+
+export function parseParamsSync(
+  def: {
+    readonly name: string;
+    readonly params?: StandardSchemaV1<unknown, unknown> | undefined;
+  },
+  params: unknown
+): unknown {
+  if (def.params === undefined) return params;
+  const result = def.params['~standard'].validate(params);
+  if (result instanceof Promise)
+    throw new InvalidQueryParams(
+      def.name,
+      'the parameter schema must validate synchronously'
+    );
+  if (result.issues)
+    throw new InvalidQueryParams(
+      def.name,
+      result.issues.map((issue) => issue.message).join('; ')
+    );
+  return result.value;
+}

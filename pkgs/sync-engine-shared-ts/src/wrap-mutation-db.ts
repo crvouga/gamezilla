@@ -2,7 +2,10 @@ import { findNondeterministicSql } from '@pkgs/sql-client-root-shared-ts/agnosti
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { classify, hasReturningClause } from './classify';
-import { FRAMEWORK_TABLE_NAMES } from './framework-server-ddl';
+import {
+  FRAMEWORK_READ_ONLY_TABLE_NAMES,
+  FRAMEWORK_TABLE_NAMES,
+} from './framework-server-ddl';
 import { injectManagedColumns } from './inject-managed-columns';
 import type { MutationDb, MutationEnv } from './mutations-types';
 import { MutationError } from './mutations-types';
@@ -11,6 +14,10 @@ import type { WriteCaptureBag, WriteCaptureSnapshot } from './write-capture';
 import { createWriteCaptureBag } from './write-capture';
 
 const FRAMEWORK_TABLE_SET: ReadonlySet<string> = new Set(FRAMEWORK_TABLE_NAMES);
+
+const READ_ONLY_TABLE_SET: ReadonlySet<string> = new Set(
+  FRAMEWORK_READ_ONLY_TABLE_NAMES
+);
 
 const NON_DOMAIN_WRITE_TABLES: ReadonlySet<string> = new Set([
   ...FRAMEWORK_TABLE_NAMES,
@@ -28,6 +35,15 @@ function withReturning(query: Sql<unknown>): Sql<QueryRow> {
     return query as Sql<QueryRow>;
   }
   return sql<QueryRow>`${query} RETURNING *`;
+}
+
+function rejectReadOnlyTableWrite(table: string): void {
+  if (!READ_ONLY_TABLE_SET.has(table)) return;
+  throw new MutationError(
+    'READ_ONLY_TABLE',
+    `${table} holds authoritative query results; a mutation cannot write it.`,
+    { table }
+  );
 }
 
 function rejectNondeterministicSql(query: Sql<unknown>): void {
@@ -67,6 +83,8 @@ export function wrapMutationDb(
     query: async (query) => {
       rejectNondeterministicSql(query);
       const classified = classify(query);
+      if (classified.kind === 'delete' || classified.kind === 'write')
+        rejectReadOnlyTableWrite(classified.table);
       if (classified.kind === 'delete') {
         if (!FRAMEWORK_TABLE_SET.has(classified.table)) {
           throw new MutationError(
@@ -89,6 +107,8 @@ export function wrapMutationDb(
     run: async (query) => {
       rejectNondeterministicSql(query);
       const classified = classify(query);
+      if (classified.kind === 'delete' || classified.kind === 'write')
+        rejectReadOnlyTableWrite(classified.table);
       if (classified.kind === 'delete') {
         if (!FRAMEWORK_TABLE_SET.has(classified.table)) {
           throw new MutationError(

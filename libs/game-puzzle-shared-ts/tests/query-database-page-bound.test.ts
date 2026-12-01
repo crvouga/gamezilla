@@ -69,7 +69,8 @@ test('puzzleContentPlatformPacks lists no more packs than a library holds, howev
     )?.limit;
     if (budget === undefined)
       throw new Error('A page must declare its row budget');
-    if (result.status !== 'ok') throw new Error('Platform packs did not load');
+    if (result.status !== 'ok' || !('tables' in result))
+      throw new Error('Platform packs did not load');
     expect(result.tables['puzzle_content_publications']).toHaveLength(
       PLATFORM_PACK_LIMIT
     );

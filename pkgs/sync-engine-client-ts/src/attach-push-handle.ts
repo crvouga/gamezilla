@@ -14,7 +14,11 @@ import type { PushMessage } from '@pkgs/sync-engine-shared-ts/v2';
 import type { RowImageCheckpointRaise } from './merge';
 import { applyRowImages } from './merge';
 import type { PushSubscriptions } from './push-subscriptions';
-import { filterScopesByTables, parsePush } from './push-subscriptions';
+import {
+  filterScopesByTables,
+  parsePush,
+  resultScopesAmong,
+} from './push-subscriptions';
 
 async function fenceScopesAtPush(
   bag: PushSubscriptions,
@@ -101,6 +105,7 @@ export async function handlePush(
   if (topicScopes === undefined) return;
   if (payload.optimistic === true) {
     const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
+    for (const result of resultScopesAmong(bag, scopes)) scopes.delete(result);
     if (scopes.size > 0) bag.options.runtime.wakeScopes([...scopes]);
     return;
   }
@@ -128,6 +133,8 @@ export async function handlePush(
   const shown = beginSyncMeasurement('peer');
   if (await tryApplyFanoutRows(bag, topic, payload)) {
     shown(true);
+    const projections = resultScopesAmong(bag, scopes);
+    if (projections.size > 0) bag.options.runtime.wakeScopes([...projections]);
     return;
   }
   bag.pendingPeerShows.set(topic, [

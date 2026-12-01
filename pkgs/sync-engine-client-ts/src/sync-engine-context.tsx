@@ -49,6 +49,7 @@ export function useSyncEngine(): SyncEngineApi {
   return {
     db: engine.db,
     watch: engine.watch.bind(engine),
+    openQuery: (def, params) => engine.openQuery(def, params),
     connect: () => engine.connect(),
     disconnect: () => engine.disconnect(),
     clearLocalData: (options) => engine.clearLocalData(options),

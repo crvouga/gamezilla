@@ -7,6 +7,7 @@ import { withFrameworkTopicMap } from '@pkgs/sync-engine-shared-ts/framework-top
 import { warnPush } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
 import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { attachPush } from './attach-push';
 import type { MergeApplierDeps } from './merge';
@@ -59,7 +60,9 @@ async function resolvePushQueryHydrates(
   registry: QueryRegistry
 ): Promise<void> {
   await Promise.all(
-    Object.values(registry).map((query) => resolveQueryHydrates(query))
+    Object.values(registry).map((query) =>
+      isResultQuery(query) ? Promise.resolve([]) : resolveQueryHydrates(query)
+    )
   );
 }
 

@@ -5,6 +5,7 @@ import type { createEventOutbox } from '@pkgs/observability-root-shared-ts/event
 import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { ResultQueryRunner } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import type { MutationAuthorize } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { Hono } from 'hono';
@@ -57,6 +58,7 @@ export type SubServer = {
   readonly pubsubTopics?: (ctx: PubSubTopicCtx) => Promise<readonly Topic[]>;
   readonly roomGrants?: (ctx: RoomGrantsCtx) => Promise<readonly string[]>;
   readonly authorizeMutation?: MutationAuthorize;
+  readonly queryRunners?: readonly ResultQueryRunner<unknown, unknown>[];
   readonly authorizeSession?: (ctx: SessionAdmissionCtx) => Promise<void>;
 };
 

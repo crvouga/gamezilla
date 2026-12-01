@@ -35,7 +35,7 @@ export const tryDeletedDeviceJoin = scenarioAction({
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'x-sync-protocol': '3',
+        'x-sync-protocol': '4',
         'x-anon-id': String(device),
         Authorization: `Bearer ${String(token)}`,
       },

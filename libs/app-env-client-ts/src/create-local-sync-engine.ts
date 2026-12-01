@@ -22,6 +22,7 @@ import type {
   SyncClientAuth,
 } from '@pkgs/sync-engine-client-ts/sync-http-client';
 import { SyncApiAuthError } from '@pkgs/sync-engine-client-ts/sync-http-client';
+import { prewarmSpecs } from '@pkgs/sync-engine-results-shared-ts/session-queries';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { CreateId, Random } from '@pkgs/uuid-shared-ts/create-id';
 import { traceBrowserStartup } from './browser-boundaries';
@@ -80,8 +81,16 @@ function mutationEnv(args: CreateAppLocalSyncEngineArgs, app: ComposedSubs) {
   };
 }
 
-function sessionQuerySpecs(app: ComposedSubs) {
-  return app.sessionQueries.map((name) => ({ name, params: {} }));
+function sessionQuerySpecs(
+  args: CreateAppLocalSyncEngineArgs,
+  app: ComposedSubs
+) {
+  return [
+    ...app.sessionQueries.map((name) => ({ name, params: {} })),
+    ...prewarmSpecs(app.queries, {
+      actorId: mutationEnv(args, app).actorId,
+    }),
+  ];
 }
 
 function createMembershipChannels(args: {
@@ -202,7 +211,8 @@ function buildEngine(
     mutationRegistry: args.mutationRegistry,
     getMutationEnv: () => mutationEnv(args, app),
     getClientId: () => args.auth.getDeviceId() ?? args.databaseName,
-    sessionQueries: sessionQuerySpecs(app),
+    queryRegistry: app.queries,
+    sessionQueries: sessionQuerySpecs(args, app),
     postQueries: (requests) => postAppQueries({ ...args, requests }),
     postMutations: (mutations) => postMutationBatch({ ...args, mutations }),
     isAuthRevoked: (error) =>

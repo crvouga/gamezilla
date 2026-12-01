@@ -1,63 +1,58 @@
-import { multiplayerOwner } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
-import type { ProfileFinishedMatch } from '@libs/game-matchmaking-shared-ts/profile-finished-matches';
+import { useMyId } from '@libs/auth-client-ts/use-current-user';
+import {
+  matchActivity,
+  matchRecord,
+} from '@libs/game-matchmaking-shared-ts/profile-match-queries';
 import { useCan } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import {
-  type MatchActivityEntry,
   type MatchActivityState,
   ProfileMatchActivityView,
 } from './profile-match-activity-view';
-import { useProfileFinishedMatches } from './use-profile-finished-matches';
-
+import { matchRegionPair } from './profile-match-region';
 import { useProfileMatchGame } from './use-profile-match-game';
 
-const RECENT_MATCHES = 5;
-
-function matchResult(
-  game: ProfileFinishedMatch,
-  viewer: string
-): MatchActivityEntry['result'] {
-  if (game.outcome === 'draw') return 'draw';
-  return multiplayerOwner(game, game.outcome) === viewer ? 'won' : 'lost';
-}
-
-function AllowedMatchActivity(): JSX.Element {
-  const { myId, matches, status, retry } = useProfileFinishedMatches();
+export function SyncedMatchActivity(props: {
+  readonly userId: string;
+}): JSX.Element {
+  const engine = useSyncEngine();
+  const record = createQuery(matchRecord, () => ({ userId: props.userId }));
+  const activity = createQuery(matchActivity, () => ({ userId: props.userId }));
   const describeGame = useProfileMatchGame();
-  const state = createMemo((): MatchActivityState => {
-    const kind = status();
-    if (kind !== 'ready') return { kind };
-    const rows = matches();
-    const viewer = myId();
-    let won = 0;
-    let drawn = 0;
-    for (const row of rows) {
-      const result = matchResult(row, viewer);
-      if (result === 'won') won += 1;
-      if (result === 'draw') drawn += 1;
-    }
-    const recent = rows.slice(0, RECENT_MATCHES).map((row) => {
-      const game = describeGame(row);
-      return {
-        game: game.name,
-        motif: game.motif,
-        result: matchResult(row, viewer),
-        started: row.created_at,
-      };
-    });
-    return { kind, finished: rows.length, won, drawn, recent };
-  });
-  return <ProfileMatchActivityView state={state()} onRetry={retry} />;
+  const state = createMemo(
+    (): MatchActivityState =>
+      matchRegionPair(record(), activity(), (totals, latest) => ({
+        ...totals,
+        recent: latest.recent.map((entry) => {
+          const game = describeGame(entry.gameId);
+          return {
+            game: game.name,
+            motif: game.motif,
+            result: entry.result,
+            started: entry.startedAt,
+          };
+        }),
+      }))
+  );
+  return (
+    <ProfileMatchActivityView
+      state={state()}
+      onRetry={() => void engine.refreshQueries()}
+    />
+  );
 }
 
-/** Match activity from the same participant-owned game records as finding an opponent. */
+/** The person's own match record and latest finishes, read from the synced results. */
 export function ProfileMatchActivity(): JSX.Element {
   const allowed = useCan(PERMISSION.matchmakingView);
+  const myId = useMyId();
   return (
-    <Show when={allowed()}>
-      <AllowedMatchActivity />
+    <Show when={allowed() && myId() !== ''}>
+      <SyncedMatchActivity userId={myId()} />
     </Show>
   );
 }

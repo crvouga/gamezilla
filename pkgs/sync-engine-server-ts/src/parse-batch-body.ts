@@ -9,6 +9,8 @@ export type QueryBatchItem = {
   readonly supportsRetryableErrors?: boolean;
   readonly lastHash?: string;
   readonly checkpoint?: string;
+  readonly version?: number;
+  readonly period?: string;
 };
 
 export type QueryBatchBody = {
@@ -53,6 +55,14 @@ function parseQueryItem(value: unknown): QueryBatchItem | null {
   if (!lastHash.ok) return null;
   const checkpoint = optionalString(value['checkpoint']);
   if (!checkpoint.ok) return null;
+  const period = optionalString(value['period']);
+  if (!period.ok) return null;
+  const version = value['version'];
+  if (
+    version !== undefined &&
+    (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
+  )
+    return null;
   const item: QueryBatchItem = {
     name,
     ...(value['supportsRetryableErrors'] === true
@@ -61,6 +71,8 @@ function parseQueryItem(value: unknown): QueryBatchItem | null {
     params: value['params'] === undefined ? {} : value['params'],
     ...(lastHash.value !== undefined ? { lastHash: lastHash.value } : {}),
     ...(checkpoint.value !== undefined ? { checkpoint: checkpoint.value } : {}),
+    ...(version === undefined ? {} : { version }),
+    ...(period.value === undefined ? {} : { period: period.value }),
   };
   return item;
 }

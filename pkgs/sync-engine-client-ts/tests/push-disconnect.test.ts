@@ -25,6 +25,7 @@ test('push loss checks the server once, even when no mutation is pending', async
   const errors: unknown[] = [];
   const unavailable = new TypeError('server unreachable');
   const runtime = new SubscriptionRuntime({
+    actorId: () => 'actor',
     db,
     postQueries: async (batch) => {
       requests += 1;

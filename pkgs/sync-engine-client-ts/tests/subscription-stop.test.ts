@@ -39,6 +39,7 @@ function fixture(write: () => Promise<void> = async () => undefined) {
     env: { now: () => new Date(0) },
   } as unknown as MergeApplierDeps;
   const runtime = new SubscriptionRuntime({
+    actorId: () => 'actor',
     db,
     postQueries: () => {
       const response = Promise.withResolvers<readonly QueryResponse[]>();

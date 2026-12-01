@@ -5,13 +5,20 @@ import type {
   AppLifecycleEvent,
 } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import { alwaysOnLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
-import { scopeHash } from '@pkgs/sync-engine-shared-ts/canonical';
+import {
+  resultScopeQualifier,
+  scopeHash,
+} from '@pkgs/sync-engine-shared-ts/canonical';
 import type { QueryRetryNotice } from '@pkgs/sync-engine-shared-ts/define-query';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type {
   QueryRequestItem,
   QueryResponse,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import type { RetentionLimits } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
+import { DEFAULT_RETENTION_LIMITS } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
+import type { ScopeActivityStore } from '@pkgs/sync-engine-snapshots-client-ts/scope-activity';
+import { createScopeActivity } from '@pkgs/sync-engine-snapshots-client-ts/scope-activity';
 import type { MergeApplierDeps } from './merge';
 import { detachScope } from './merge';
 import { createQueryNetworkRetry } from './query-network-retry';
@@ -32,6 +39,8 @@ export type QueryRequest = QueryRequestItem;
 export type QuerySubscriptionSpec = {
   readonly name: string;
   readonly params: Readonly<Record<string, unknown>>;
+  readonly version?: number;
+  readonly period?: string;
   readonly settleOnNetworkError?: boolean;
   readonly onQueryNotice?: (notice: QueryRetryNotice | null) => void;
 };
@@ -67,16 +76,35 @@ export type SubscriptionRuntimeOptions = {
   readonly timers: Timers;
   readonly coalesceMs?: number;
   readonly reconcileIntervalMs?: number;
+  readonly retention?: RetentionLimits;
+  readonly actorId: () => string;
 };
 
-function createEntry(spec: QuerySubscriptionSpec): Entry {
+export function scopeOfSpec(
+  spec: QuerySubscriptionSpec,
+  actorId: string
+): string {
+  return scopeHash(
+    spec.name,
+    spec.params,
+    spec.version === undefined
+      ? undefined
+      : resultScopeQualifier({
+          version: spec.version,
+          period: spec.period ?? null,
+          actorId,
+        })
+  );
+}
+
+function createEntry(spec: QuerySubscriptionSpec, scope: string): Entry {
   let resolveFirst = (): void => undefined;
   const firstSync = new Promise<void>((resolve) => {
     resolveFirst = resolve;
   });
   return {
     spec,
-    scope: scopeHash(spec.name, spec.params),
+    scope,
     firstSync,
     resolveFirst,
     firstDone: false,
@@ -146,12 +174,17 @@ export class SubscriptionRuntime {
   private sweepsDone = 0;
   private inFlightDrain: Array<() => void> = [];
   private readonly cleanScopes = new Set<string>();
+  private readonly resultSources = new Map<string, readonly string[]>();
+  readonly activity: ScopeActivityStore = createScopeActivity();
 
   constructor(private readonly options: SubscriptionRuntimeOptions) {
     this.lifecycle = options.lifecycle ?? alwaysOnLifecycle();
     this.timers = options.timers;
-    this.queryOutcomes = createQueryRetryOutcomes(this.timers, (scope) =>
-      this.enqueue([scope])
+    this.queryOutcomes = createQueryRetryOutcomes(
+      this.timers,
+      (scope) => this.enqueue([scope]),
+      (scope, notice) =>
+        this.activity.retry(scope, notice === null ? null : notice.retryAfterMs)
     );
     this.queryRetry = createQueryNetworkRetry(this.timers, () =>
       this.wakeAll()
@@ -182,6 +215,10 @@ export class SubscriptionRuntime {
       onError: this.options.onError,
       onSynced: this.options.onSynced,
       onQueryNotice: (scope, notice) => this.queryOutcomes.set(scope, notice),
+      activity: this.activity,
+      recordSources: (scope, sources) => this.resultSources.set(scope, sources),
+      pinnedScopes: () => new Set(this.entries.keys()),
+      retention: this.options.retention ?? DEFAULT_RETENTION_LIMITS,
       onScopeSettled: (scope) => this.options.onScopeSettled?.(scope),
       ensureBusWatch: () => this.ensureBusWatch(),
       cleanScopes: this.cleanScopes,
@@ -278,6 +315,10 @@ export class SubscriptionRuntime {
     this.enqueue([scope]);
   }
 
+  sourcesOf(scope: string): readonly string[] | null {
+    return this.resultSources.get(scope) ?? null;
+  }
+
   listActive(): readonly ActiveSubscription[] {
     return [...this.entries.values()].map((entry) => ({
       scope: entry.scope,
@@ -367,10 +408,10 @@ export class SubscriptionRuntime {
   }
 
   private ensureEntry(spec: QuerySubscriptionSpec): Entry {
-    const key = scopeHash(spec.name, spec.params);
+    const key = scopeOfSpec(spec, this.options.actorId());
     const existing = this.entries.get(key);
     if (existing !== undefined) return existing;
-    const entry = createEntry(spec);
+    const entry = createEntry(spec, key);
     this.entries.set(key, entry);
     this.emitSubscriptionsChange();
     return entry;
@@ -382,6 +423,7 @@ export class SubscriptionRuntime {
     entry.generation += 1;
     this.entries.delete(entry.scope);
     this.queryOutcomes.remove(entry.scope);
+    this.activity.forget(entry.scope);
     this.emitSubscriptionsChange();
     void detachScope(this.options.getMergeDeps(), entry.scope).catch(
       this.options.onError
@@ -435,6 +477,7 @@ export class SubscriptionRuntime {
     this.inFlightScopes = active.map((e) => e.scope);
     const ctx = this.sweepContext();
     try {
+      this.activity.begin(this.inFlightScopes);
       this.options.onSweepStarted?.(active.map((entry) => entry.scope));
       await runSubscriptionSweep(ctx, active);
       if (ctx.isRunning()) {
@@ -451,6 +494,7 @@ export class SubscriptionRuntime {
         this.options.onError(error);
       }
     } finally {
+      this.activity.end(this.inFlightScopes);
       this.inFlight = false;
       this.inFlightScopes = [];
       this.sweepsDone += 1;
