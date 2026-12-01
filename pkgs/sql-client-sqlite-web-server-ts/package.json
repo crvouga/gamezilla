@@ -28,7 +28,6 @@
     "@pkgs/sql-client-sqlite-web-client-ts": "workspace:*",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
-    "esbuild": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
   },
