@@ -18,6 +18,7 @@ export type BunWebviewDriverOptions = {
   readonly baseUrl?: string;
   readonly readDocumentVisibility?: (expression: string) => Promise<boolean>;
   readonly actorId?: string;
+  readonly drawnBoxes?: boolean;
   readonly popupOptions?: PopupViewOptions;
   readonly timers: Timers;
 };
@@ -25,6 +26,7 @@ export type BunWebviewDriverOptions = {
 export class BunWebviewDriver implements Driver, BunWebviewHost {
   readonly timers: Timers;
   readonly kind = 'bun-webview';
+  readonly drawnBoxes: boolean;
   readonly view: BunWebView;
   private readonly baseUrl: string | undefined;
   private readonly actorId: string | undefined;
@@ -34,8 +36,10 @@ export class BunWebviewDriver implements Driver, BunWebviewHost {
   constructor(options: BunWebviewDriverOptions) {
     this.timers = options.timers;
     this.view = options.view;
+    this.drawnBoxes = options.drawnBoxes === true;
     this.documentHost = {
       timers: options.timers,
+      drawnBoxes: this.drawnBoxes,
       resolveView: () => Promise.resolve(this.view),
       ...(options.readDocumentVisibility && {
         readVisibility: options.readDocumentVisibility,
