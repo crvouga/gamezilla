@@ -36,13 +36,13 @@ export function createSokobanSteering(args: {
     setRefusal(null);
     args.onAction(encodeSokobanAction(direction));
   };
-  const steer = (direction: SokobanDirection): void => {
+  const steer = (direction: SokobanDirection, repeated = false): void => {
     if (!args.disabled()) {
       attempt(direction);
       return;
     }
     if (queued().length >= QUEUE_LIMIT) {
-      setQueueOverflow(true);
+      if (!repeated) setQueueOverflow(true);
       return;
     }
     setQueued((waiting) => [...waiting, direction]);

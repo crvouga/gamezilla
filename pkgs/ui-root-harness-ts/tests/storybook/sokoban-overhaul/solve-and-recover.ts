@@ -58,7 +58,9 @@ export async function solveAndRecover(
   await board.focus();
   for (const key of ['d', 'a', 'a', 'w', 'd', 'd']) await board.press(key);
   await counts(page, 7, 4);
-  await expect(page.getByTestId('sokoban-solved')).toBeVisible();
+  await expect(page.getByTestId('sokoban-solved')).toHaveText(
+    'All crates are on goals'
+  );
   expect(await controlTops(page)).toEqual(resting);
   await expect(page.getByTestId('sokoban-move-down')).toBeInViewport({
     ratio: 1,
