@@ -1,0 +1,4 @@
+{
+  "summary": "A bug report's debug info recorded 'An uncaught error with no details' whenever an image, script, stylesheet or media file failed to load (issues #1423, #1429), because the recorder listens for error events in capture mode and a failed load carries no error value. The line now names the kind of file and its address without the query string.",
+  "regressionTest": "pkgs/feedback-client-ts/tests/debug-recording.test.ts"
+}

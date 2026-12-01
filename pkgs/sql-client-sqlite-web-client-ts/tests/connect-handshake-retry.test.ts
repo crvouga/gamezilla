@@ -1,0 +1,102 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
+import type { OwnerRuntime } from '@pkgs/sql-client-sqlite-web-client-ts/owner-runtime';
+import { createWebSqlClient } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
+import {
+  CONNECT_HANDSHAKE_ATTEMPTS,
+  CONNECT_HANDSHAKE_TIMEOUT_MS,
+} from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
+
+type Port = {
+  onmessage: ((event: { data: unknown }) => void) | null;
+  closed: boolean;
+};
+
+function installSharedWorker(silentConnections: number) {
+  const ports: Port[] = [];
+  class FakeSharedWorker {
+    onerror: unknown = null;
+    readonly port: Port & {
+      start: () => void;
+      close: () => void;
+      postMessage: (message: { id: string; op: string }) => void;
+    };
+    constructor() {
+      const index = ports.length;
+      const port = {
+        onmessage: null as Port['onmessage'],
+        closed: false,
+        start: () => undefined,
+        close: () => {
+          port.closed = true;
+        },
+        postMessage: (message: { id: string; op: string }) => {
+          if (message.op !== 'connect' || index < silentConnections) return;
+          queueMicrotask(() =>
+            port.onmessage?.({
+              data: { id: message.id, ok: true, result: { role: 'proxy' } },
+            })
+          );
+        },
+      };
+      ports.push(port);
+      this.port = port;
+    }
+  }
+  (globalThis as { SharedWorker?: unknown }).SharedWorker = FakeSharedWorker;
+  return ports;
+}
+
+function openClient(silentConnections: number) {
+  const ports = installSharedWorker(silentConnections);
+  const { clock, timers } = createHarnessClock();
+  const client = createWebSqlClient('app', {
+    timers,
+    wipeChannel: 'wipe',
+    logger: createNoopLogger(),
+    sharedWorkerUrl: '/db-host-shared-worker.js',
+    createOwnerRuntime: () => ({}) as OwnerRuntime,
+  });
+  const connectAfter = async (waitMs: number) => {
+    const attempt = client.connect();
+    const settled = attempt.then(
+      () => 'connected' as const,
+      (error: unknown) => error
+    );
+    for (let waited = 0; waited < waitMs; waited += 1_000) {
+      await Bun.sleep(0);
+      clock.advance(1_000);
+    }
+    return settled;
+  };
+  return { ports, connectAfter };
+}
+
+describe('connecting to the database broker', () => {
+  afterEach(() => {
+    delete (globalThis as { SharedWorker?: unknown }).SharedWorker;
+  });
+
+  // regression: local-database-connect-timed-out-on-resume
+  test('a broker that stays silent is retried on a fresh connection', async () => {
+    const { ports, connectAfter } = openClient(1);
+    expect(await connectAfter(CONNECT_HANDSHAKE_TIMEOUT_MS)).toBe('connected');
+    expect(ports).toHaveLength(2);
+    expect(ports[0]?.closed).toBe(true);
+    expect(ports[1]?.closed).toBe(false);
+  });
+
+  // regression: local-database-connect-timed-out-on-resume
+  test('a connection attempt that failed does not block the next attempt', async () => {
+    const { ports, connectAfter } = openClient(CONNECT_HANDSHAKE_ATTEMPTS);
+    const failure = await connectAfter(
+      CONNECT_HANDSHAKE_TIMEOUT_MS * CONNECT_HANDSHAKE_ATTEMPTS
+    );
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).toContain('RPC timed out');
+    expect(ports.every((port) => port.closed)).toBe(true);
+    expect(await connectAfter(CONNECT_HANDSHAKE_TIMEOUT_MS)).toBe('connected');
+    expect(ports).toHaveLength(CONNECT_HANDSHAKE_ATTEMPTS + 1);
+  });
+});

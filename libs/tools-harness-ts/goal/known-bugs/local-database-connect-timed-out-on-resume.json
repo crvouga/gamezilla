@@ -1,0 +1,4 @@
+{
+  "summary": "On a phone that returned to the app, the local database's broker never answered the connect request, the 25 second wait ended in 'Could not start local database: RPC timed out for op \"connect\"' (issue #1429), and the failed connect stayed cached so nothing could retry it. The page now retries the connect on a fresh broker connection up to three times within the same total wait, releases each abandoned connection, and a failed connect no longer blocks the next attempt.",
+  "regressionTest": "pkgs/sql-client-sqlite-web-client-ts/tests/connect-handshake-retry.test.ts"
+}
