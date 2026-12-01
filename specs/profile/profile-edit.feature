@@ -34,8 +34,8 @@ Feature: Edit a profile
 
   Rule: A person can change their avatar directly from their profile
 
-    Scenario: Leaving the avatar shortcut returns to the profile
+    Scenario: Closing the avatar shortcut returns to the profile
       Given Alice is a guest
       When Alice opens the avatar shortcut on their profile
-      And Alice leaves the avatar editor without a change
+      And Alice closes the avatar editor without a change
       Then Alice is back on their own profile

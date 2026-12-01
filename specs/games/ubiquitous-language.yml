@@ -1498,6 +1498,9 @@ terms:
   - term: guest
     from: profile
 
+  - term: profile
+    from: profile
+
   - term: sign in
     from: profile
 
