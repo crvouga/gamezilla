@@ -31,7 +31,7 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   reconcilePostgres,
-  reconcileWorkloadIndexes,
+  reconcileWorkloadIndexesWhenDue,
 } from './reconcile-postgres';
 import { type ClaimOutcome, claimDataRelease } from './release-order';
 
@@ -205,8 +205,8 @@ async function runMigrateOnce(
   const deps = { sqlClient, logger: log, dbScope, clock: wallClock };
   try {
     if (phase === 'indexes') {
-      await reconcileWorkloadIndexes(deps);
-      log.info('postgres workload indexes reconciled');
+      const outcome = await reconcileWorkloadIndexesWhenDue(deps);
+      log.info(`postgres workload indexes ${outcome}`);
       return;
     }
     if (phase === 'packs') {
