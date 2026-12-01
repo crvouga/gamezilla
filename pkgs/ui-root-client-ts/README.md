@@ -149,6 +149,18 @@ the same structure under both themes, so no component branches on the
 aesthetic. `flat-theme.ts` and `css-resolution.ts` are the whole mechanism; a
 real second theme is another map of the same names.
 
+Sizes are named steps, never pixels. An icon is `size="xs | sm | md | lg | xl |
+2xl | 3xl"` with a `tone` and `bold`; an `Avatar` is `xs | sm | md | lg | xl |
+2xl`; a `StatusDot` is `xs | sm | md | lg`; an `IconButton` is `xs | sm | md |
+lg`; a `Skeleton` is a `size` on the avatar scale or a `height` of `caption |
+text | label | title | control | row | media`; an `OverflowMenuButton` is `width="sm
+| md | lg"`. The types refuse a number, and `iconPixels` / `avatarPixels` /
+`iconButtonPixels` / `statusDotPixels` / `skeletonPixels` exist for the design
+system's own computed sizes (a product package may not import them). Outside the
+design system, `design-boundary.test.ts` refuses a raw color, font face or
+shadow in any package; each standalone surface (the fatal-error overlay,
+operator reports, brand marks) is a named entry with its reason.
+
 The same proof runs in a real browser over every story: `verifyStoryScenario`
 applies the flat contract to the page (`tests/storybook/flat-theme-check.ts`,
 values from `flat-values.ts`, shared with the DOM test) and fails a story in
