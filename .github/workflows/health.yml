@@ -114,6 +114,8 @@ jobs:
         run: bunx turbo run @libs/infra-server-ts#drift:repository-policy
       - name: Detect alert delivery and probe configuration drift
         run: bunx turbo run @libs/infra-server-ts#drift:alerting
+      - name: Detect shared services drift through OpenTofu
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#drift:fleet
 
   health-cleanup:
     name: health:cleanup

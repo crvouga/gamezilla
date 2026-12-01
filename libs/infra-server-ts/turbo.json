@@ -42,6 +42,10 @@
       "cache": false,
       "passThroughEnv": ["*"]
     },
+    "drift:fleet": {
+      "cache": false,
+      "passThroughEnv": ["*"]
+    },
     "drift:alerting": {
       "cache": false,
       "passThroughEnv": ["*"]
