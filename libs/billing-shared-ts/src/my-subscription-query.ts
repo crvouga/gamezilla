@@ -10,6 +10,7 @@ export const mySubscription = defineQuery({
       SELECT
         id, account_id, provider, provider_subscription_id, price_key,
         status, current_period_end, cancel_at_period_end, credit_cents, canceled_at,
+        confirmed_at,
         deleted_at
       FROM billing_subscriptions
       WHERE account_id = ${account}`);

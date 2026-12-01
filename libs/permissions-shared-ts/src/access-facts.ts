@@ -1,7 +1,7 @@
 import type { MembershipStatus } from '@pkgs/billing-root-shared-ts/membership';
 import type {
   AccessMoment,
-  MembershipStanding,
+  MembershipReading,
 } from '@pkgs/billing-root-shared-ts/precedence';
 import {
   governingMembership,
@@ -17,13 +17,21 @@ export type SubscriptionSnapshot = {
   readonly status: MembershipStatus;
   readonly currentPeriodEndMs: number | null;
   readonly cancelAtPeriodEnd: boolean;
+  readonly verifiedAtMs: number | null;
 };
 
 export type SubscriptionRow = {
   readonly status: string | null;
   readonly current_period_end: string | null;
   readonly cancel_at_period_end: number | boolean | null;
+  readonly confirmed_at: string | null;
 };
+
+function timestampMs(value: string | null): number | null {
+  if (value === null) return null;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 export function readSubscriptionSnapshot(
   row: SubscriptionRow | undefined
@@ -31,15 +39,12 @@ export function readSubscriptionSnapshot(
   if (row === undefined) return null;
   const status = readMembershipStatus(row.status);
   if (status === null) return null;
-  const parsed =
-    row.current_period_end === null
-      ? Number.NaN
-      : Date.parse(row.current_period_end);
   return {
     status,
-    currentPeriodEndMs: Number.isFinite(parsed) ? parsed : null,
+    currentPeriodEndMs: timestampMs(row.current_period_end),
     cancelAtPeriodEnd:
       row.cancel_at_period_end === true || row.cancel_at_period_end === 1,
+    verifiedAtMs: timestampMs(row.confirmed_at),
   };
 }
 
@@ -50,10 +55,7 @@ export function governingSubscription(
     const snapshot = readSubscriptionSnapshot(row);
     return snapshot === null ? [] : [snapshot];
   });
-  return governingMembership(snapshots, (snapshot) => ({
-    status: snapshot.status,
-    periodEndMs: snapshot.currentPeriodEndMs,
-  }));
+  return governingMembership(snapshots, readingOf);
 }
 
 export type AccessInputs = {
@@ -66,10 +68,11 @@ export type AccessInputs = {
   readonly billingEnabled: boolean;
 };
 
-function standingOf(subscription: SubscriptionSnapshot): MembershipStanding {
+function readingOf(subscription: SubscriptionSnapshot): MembershipReading {
   return {
     status: subscription.status,
     periodEndMs: subscription.currentPeriodEndMs,
+    verifiedAtMs: subscription.verifiedAtMs,
   };
 }
 
@@ -85,7 +88,7 @@ export function resolveAccessFacts(inputs: AccessInputs): Facts {
   const subscription = inputs.signedIn ? inputs.subscription : null;
   const member =
     subscription !== null &&
-    membershipGrantsAccess(standingOf(subscription), momentOf(inputs));
+    membershipGrantsAccess(readingOf(subscription), momentOf(inputs));
   const live = subscription !== null && isMembershipLive(subscription.status);
   return {
     auth: inputs.signedIn ? 'verified' : 'anonymous',
@@ -101,5 +104,5 @@ export function resolveAccessFacts(inputs: AccessInputs): Facts {
 export function accessFactsChangeAtMs(inputs: AccessInputs): number | null {
   const subscription = inputs.subscription;
   if (!inputs.signedIn || subscription === null) return null;
-  return membershipAccessLapsesAtMs(standingOf(subscription), momentOf(inputs));
+  return membershipAccessLapsesAtMs(readingOf(subscription), momentOf(inputs));
 }

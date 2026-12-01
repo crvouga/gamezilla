@@ -40,6 +40,7 @@ export function row(
     price_key: 'subscription_monthly',
     current_period_end: end,
     cancel_at_period_end: cancel ? 1 : 0,
+    confirmed_at: null,
   };
 }
 
