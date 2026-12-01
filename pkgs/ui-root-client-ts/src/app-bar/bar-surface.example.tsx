@@ -16,7 +16,6 @@ import {
   UserIcon,
   UsersIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { SpaceBar } from '@pkgs/ui-root-client-ts/space-shell';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
@@ -119,15 +118,9 @@ function ShellSections(): JSX.Element {
           trailing={<P variant="bodyBold">{'CV'}</P>}
         />
       </ExampleSection>
-      <ExampleSection title="State B: an open space's bar replaces it">
-        <SpaceBar
-          spaceName="crvouga's space"
-          title="Chess"
-          onBack={noop}
-          onMembers={noop}
-          onSettings={noop}
-          onEnd={noop}
-          onMinimize={noop}
+      <ExampleSection title="State B: a screen's own bar replaces it">
+        <AppBar
+          leading={<P variant="bodyBold">{"crvouga's space · Chess"}</P>}
         />
       </ExampleSection>
       <ExampleSection title="State C: the app bar with a minimized space's live pill inside it">

@@ -5,6 +5,7 @@ import type {
 } from '@libs/game-session-shared-ts/game-session-state';
 import { GAME_SESSION_SIDES } from '@libs/game-session-shared-ts/game-session-state';
 import { t } from '@lingui/core/macro';
+import type { GamePlayerState } from '@pkgs/game-ui-client-ts/game-player-parts';
 import {
   useGamePresentation,
   useTurnGames,
@@ -12,7 +13,6 @@ import {
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
 import type { GameSeatStat } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { BotDifficulty } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { GamePlayerState } from '@pkgs/ui-root-client-ts/game-player-parts';
 import { type Accessor, createMemo } from 'solid-js';
 import { frameSwatch } from './game-frame-look';
 import type { FrameBoard } from './game-frame-play';

@@ -4,11 +4,11 @@ import type {
   NumberlinkPath,
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
-import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   PathGridBoard,
   type PathGridBoardProps,
-} from '@pkgs/ui-root-client-ts/path-grid-board';
+} from '@pkgs/game-board-ui-client-ts/path-grid-board';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 

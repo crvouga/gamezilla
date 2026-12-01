@@ -7,8 +7,8 @@ import {
 } from '@libs/battleship-shared-ts/battleship-board';
 import type { Orientation } from '@libs/battleship-shared-ts/battleship-fleet';
 import { t } from '@lingui/core/macro';
+import type { CellGridCell } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
-import type { CellGridCell } from '@pkgs/ui-root-client-ts/cell-grid-board';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 import {
   GLYPHS,

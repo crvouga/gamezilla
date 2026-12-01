@@ -3,7 +3,7 @@ import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render'
 import {
   TileBoard,
   type TileBoardTile,
-} from '@pkgs/ui-root-client-ts/tile-board';
+} from '@pkgs/game-board-ui-client-ts/tile-board';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 

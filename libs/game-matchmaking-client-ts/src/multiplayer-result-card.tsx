@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import {
   GameResultCard,
   type GameResultCardProps,
-} from '@pkgs/ui-root-client-ts/game-stage-overlay';
+} from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';

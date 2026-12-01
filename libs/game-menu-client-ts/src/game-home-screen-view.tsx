@@ -1,13 +1,13 @@
 import type { GameLesson } from '@libs/how-to-play-client-ts/lesson';
 import { GameHowToPlayView } from '@libs/how-to-play-client-ts/tour';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import {
   type GameMenuChoice,
   GameMenuScreen,
-} from '@pkgs/ui-root-client-ts/game-menu-screen';
-import type { GameTileMotif } from '@pkgs/ui-root-client-ts/game-tile';
+} from '@pkgs/game-ui-client-ts/game-menu-screen';
+import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import {
   AutomationArt,
   FriendsArt,

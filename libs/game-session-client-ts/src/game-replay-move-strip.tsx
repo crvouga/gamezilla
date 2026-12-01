@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import {
   GameMoveList,
   type GameMoveListEntry,
-} from '@pkgs/ui-root-client-ts/game-move-list';
+} from '@pkgs/game-ui-client-ts/game-move-list';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import type { GameReplayScreenViewProps } from './game-replay-screen-view';

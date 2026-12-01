@@ -1,11 +1,11 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { t } from '@lingui/core/macro';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import { GameStat } from '@pkgs/game-ui-client-ts/game-stat';
 import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge, type BadgeIntent } from '@pkgs/ui-root-client-ts/badge';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
-import { GameStat } from '@pkgs/ui-root-client-ts/game-stat';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import { HistoryArt } from '@pkgs/ui-root-client-ts/illustration';

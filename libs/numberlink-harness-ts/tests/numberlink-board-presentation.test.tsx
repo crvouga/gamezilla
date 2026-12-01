@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { endpointLines } from '@pkgs/ui-root-client-ts/path-grid-board';
+import { endpointLines } from '@pkgs/game-board-ui-client-ts/path-grid-board';
 import { fireEvent } from '@solidjs/testing-library';
 import { playerFixture } from './numberlink-client-fixture';
 
 const BOARD_CSS = readFileSync(
   join(
     import.meta.dirname,
-    '../../../pkgs/ui-root-client-ts/src/path-grid-board/path-grid-board.module.css'
+    '../../../pkgs/game-board-ui-client-ts/src/path-grid-board/path-grid-board.module.css'
   ),
   'utf8'
 );

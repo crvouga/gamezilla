@@ -1,4 +1,4 @@
-import type { CellGridEdge } from '@pkgs/ui-root-client-ts/cell-grid-board';
+import type { CellGridEdge } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 
 export function hullEdges(
   cells: readonly string[],

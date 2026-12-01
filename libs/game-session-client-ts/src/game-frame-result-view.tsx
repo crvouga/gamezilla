@@ -3,7 +3,7 @@ import {
   GameResultHeadline,
   type GameStandingRow,
   GameStandings,
-} from '@pkgs/ui-root-client-ts/game-result';
+} from '@pkgs/game-ui-client-ts/game-result';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';

@@ -1,17 +1,17 @@
 import { ConnectFourStoryBoard } from '@libs/game-session-client-ts/connect-four-story-board.example';
 import { SpacePersonAvatar } from '@libs/spaces-client-ts/space-person-view';
 import { AVERY, JORDAN } from '@libs/spaces-client-ts/spaces-story.example';
-import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
-import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
-import { GameClock } from '@pkgs/ui-root-client-ts/game-clock';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
 import {
   GAME_PLAYER_AVATAR_SIZE,
   GamePlayerBar,
-} from '@pkgs/ui-root-client-ts/game-player-bar';
-import { GameActions, GameSection } from '@pkgs/ui-root-client-ts/game-section';
-import { GameTurnPill } from '@pkgs/ui-root-client-ts/game-turn-pill';
+} from '@pkgs/game-ui-client-ts/game-player-bar';
+import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
+import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
+import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
+import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';

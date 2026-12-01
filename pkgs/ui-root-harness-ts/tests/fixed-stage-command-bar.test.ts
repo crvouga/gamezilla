@@ -7,7 +7,7 @@ test("a short screen's command bar is never shorter than a full-height command",
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../ui-root-client-ts/src/game-session-layout/fixed-stage.module.css'
+      '../../game-ui-client-ts/src/game-session-layout/fixed-stage.module.css'
     ),
     'utf8'
   );

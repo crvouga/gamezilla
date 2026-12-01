@@ -1,9 +1,9 @@
 import { plural, t } from '@lingui/core/macro';
+import { GameFact, GameFacts } from '@pkgs/game-ui-client-ts/game-facts';
+import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
+import { GameWatchingFooter } from '@pkgs/game-ui-client-ts/game-watching';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { GameFact, GameFacts } from '@pkgs/ui-root-client-ts/game-facts';
-import { GameTurnPill } from '@pkgs/ui-root-client-ts/game-turn-pill';
-import { GameWatchingFooter } from '@pkgs/ui-root-client-ts/game-watching';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';

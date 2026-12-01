@@ -35,8 +35,69 @@ export type AppRouter = {
 };
 
 const AppRouterContext = createContext<AppRouter | null>(null);
+function screenKeyAt(address: {
+  readonly pathname: string;
+  readonly search: string;
+}): string {
+  return `${normalizePath(address.pathname)}${address.search}`;
+}
+
 function screenKeyOf(path: string): string {
   return path.split('#')[0] ?? path;
+}
+
+type NavigationStateStore = {
+  readonly read: (key: string) => string | undefined;
+  readonly write: (key: string, value: string | undefined) => void;
+};
+
+const NavigationStateContext = createContext<NavigationStateStore | null>(null);
+
+export type NavigationState = {
+  readonly value: Accessor<string | undefined>;
+  readonly set: (value: string | undefined) => void;
+};
+
+export function useNavigationState(key: string): NavigationState {
+  const store = useContext(NavigationStateContext);
+  const [held, setHeld] = createSignal<string | undefined>(undefined);
+  if (store === null) return { value: held, set: setHeld };
+  return {
+    value: () => store.read(key),
+    set: (next) => store.write(key, next),
+  };
+}
+
+function createAddressNavigationState(
+  address: {
+    readonly pathname: string;
+    readonly search: string;
+    readonly hash: string;
+  },
+  go: (to: string, options: { replace: boolean; scroll: boolean }) => void
+): NavigationStateStore {
+  let pendingSearch: string | null = null;
+  createEffect(
+    () => address.search,
+    () => {
+      pendingSearch = null;
+    }
+  );
+  return {
+    read: (key) => new URLSearchParams(address.search).get(key) ?? undefined,
+    write: (key, value) => {
+      const current = pendingSearch ?? address.search.replace(/^\?/, '');
+      const query = new URLSearchParams(current);
+      if (value === undefined) query.delete(key);
+      else query.set(key, value);
+      const search = query.toString();
+      if (search === current) return;
+      pendingSearch = search;
+      const to = `${address.pathname}${search === '' ? '' : `?${search}`}${address.hash}`;
+      screenScrollMemory.forget(screenKeyOf(to));
+      go(to, { replace: true, scroll: false });
+    },
+  };
 }
 
 export type AppRouterProviderProps = {
@@ -50,7 +111,10 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
   const navigation = usePendingNavigation();
   const confirmNavigation = useConfirmNavigation();
   let confirmed = false;
-  const go = (to: string | number, options?: { replace: boolean }): void => {
+  const go = (
+    to: string | number,
+    options?: { replace: boolean; scroll?: boolean }
+  ): void => {
     confirmed = true;
     try {
       navigate(to, options);
@@ -82,8 +146,6 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
     event.preventDefault();
     navigation.request(() => event.retry(true));
   });
-  const screenKey = () =>
-    `${normalizePath(location.pathname)}${location.search}`;
   let depth = 0;
   const [canGoBack, setCanGoBack] = createSignal(false);
   const moveDepth = (delta: number): void => {
@@ -118,6 +180,7 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
     },
     canGoBack,
   };
+  const navigationState = createAddressNavigationState(location, go);
   const register = (handler: () => void, fallback: string): (() => void) => {
     if (depth === 0 && props.documentHistory) {
       prepareDeviceBack(fallback);
@@ -131,7 +194,11 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
   return (
     <DeviceBackContext value={register}>
       <AppRouterContext value={router}>
-        <ScreenKeyContext value={screenKey}>{props.children}</ScreenKeyContext>
+        <ScreenKeyContext value={() => screenKeyAt(location)}>
+          <NavigationStateContext value={navigationState}>
+            {props.children}
+          </NavigationStateContext>
+        </ScreenKeyContext>
       </AppRouterContext>
     </DeviceBackContext>
   );

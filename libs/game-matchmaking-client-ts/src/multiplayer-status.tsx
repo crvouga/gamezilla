@@ -14,16 +14,16 @@ import {
   isDailyTimeControl,
   timeControlOf,
 } from '@libs/game-matchmaking-shared-ts/time-control';
+import { GameCountdown } from '@pkgs/game-ui-client-ts/game-countdown';
+import type {
+  GameTurnPillEmphasis,
+  GameTurnPillTone,
+} from '@pkgs/game-ui-client-ts/game-turn-pill';
+import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { GameCountdown } from '@pkgs/ui-root-client-ts/game-countdown';
-import type {
-  GameTurnPillEmphasis,
-  GameTurnPillTone,
-} from '@pkgs/ui-root-client-ts/game-turn-pill';
-import { GameTurnPill } from '@pkgs/ui-root-client-ts/game-turn-pill';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';

@@ -1,5 +1,5 @@
+import { createHeldValue } from '@pkgs/game-ui-client-ts/held-value';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { createHeldValue } from '@pkgs/ui-root-client-ts/held-value';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, onCleanup, Show } from 'solid-js';

@@ -1,8 +1,8 @@
-import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   CellGridBoard,
   type CellGridBoardProps,
-} from '@pkgs/ui-root-client-ts/cell-grid-board';
+} from '@pkgs/game-board-ui-client-ts/cell-grid-board';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { createSignal, onSettled, Show } from 'solid-js';
 import { bindGrid } from './bind';

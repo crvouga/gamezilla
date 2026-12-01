@@ -2,14 +2,14 @@ import { timeControlOf } from '@libs/game-matchmaking-shared-ts/time-control';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { GameSetupMode } from '@libs/spaces-client-ts/game-setup-mode';
 import { t } from '@lingui/core/macro';
-import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { ActionNotice } from '@pkgs/ui-root-client-ts/action-notice';
-import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
 import {
   GameLobbyDock,
   GameModeCard,
-} from '@pkgs/ui-root-client-ts/game-lobby';
+} from '@pkgs/game-ui-client-ts/game-lobby';
+import { Plural, Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { ActionNotice } from '@pkgs/ui-root-client-ts/action-notice';
+import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ClockIcon } from '@pkgs/ui-root-client-ts/icons';
 import {
   RulesArt,

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { GameTile } from '@pkgs/ui-root-client-ts/game-tile';
+import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
 import { cleanup } from '@solidjs/testing-library';
 import { renderUi } from './render';
 

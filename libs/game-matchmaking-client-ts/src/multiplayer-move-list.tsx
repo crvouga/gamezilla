@@ -1,9 +1,9 @@
 import { t } from '@lingui/core/macro';
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   GameMoveList,
   type GameMoveListEntry,
-} from '@pkgs/ui-root-client-ts/game-move-list';
+} from '@pkgs/game-ui-client-ts/game-move-list';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
