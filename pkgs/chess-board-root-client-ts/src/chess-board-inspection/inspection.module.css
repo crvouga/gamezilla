@@ -22,7 +22,8 @@
   display: block;
   padding: var(--ui-space-1) var(--ui-space-2);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-color-surface);
+  background: var(--ui-finish-surface);
+  box-shadow: var(--ui-elev-card);
   color: var(--ui-color-text);
   font-size: var(--ui-font-size-xs);
 }

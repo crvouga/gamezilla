@@ -266,7 +266,7 @@ function stylesheetViolations(
     ...materialViolations(
       file.path,
       code,
-      profile === 'design-system' ? 'design-system' : 'component'
+      profile === 'product' ? 'component' : 'design-system'
     )
   );
   if (
