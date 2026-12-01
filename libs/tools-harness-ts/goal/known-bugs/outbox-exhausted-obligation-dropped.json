@@ -1,0 +1,4 @@
+{
+  "summary": "An outbox delivery that failed eight times in about sixteen minutes was set aside for a year, so a provider or room outage permanently ended self-rescheduling obligations (membership re-checks, deleted-account refunds and erasure, match deadline and live-result projection, opponent formation, catalogue loads).",
+  "regressionTest": "pkgs/outbox-harness-ts/tests/outbox-exhaustion.test.ts"
+}
