@@ -174,7 +174,8 @@ type LighthouseAudit = {
   readonly displayValue?: string;
   readonly details?: {
     readonly overallSavingsMs?: number;
-    readonly items?: readonly LighthouseItem[];
+    readonly items?: readonly (LighthouseItem &
+      Readonly<Record<string, unknown>>)[];
   };
 };
 
@@ -245,6 +246,13 @@ function mainThreadLines(audits: Audits): readonly string[] {
     .sort((a, b) => (b.duration ?? 0) - (a.duration ?? 0))
     .slice(0, COST_LIMIT * 2)
     .map(mainThreadLine);
+}
+
+function recordLines(audits: Audits, id: string): readonly string[] {
+  const record = audits[id]?.details?.items?.[0] ?? {};
+  return Object.entries(record)
+    .filter(([, value]) => typeof value === 'number')
+    .map(([key, value]) => `${id} ${key} ${String(Math.round(Number(value)))}`);
 }
 
 function requestLines(audits: Audits): readonly string[] {
@@ -366,6 +374,8 @@ export function performanceDiagnostics(
     ...(audits['long-tasks']?.details?.items ?? [])
       .slice(0, COST_LIMIT)
       .map(taskLine),
+    ...recordLines(audits, 'metrics'),
+    ...recordLines(audits, 'diagnostics'),
     ...mainThreadLines(audits),
     ...requestLines(audits),
   ];

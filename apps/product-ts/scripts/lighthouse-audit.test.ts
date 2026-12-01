@@ -117,6 +117,10 @@ test('a failing performance audit reports its metrics and what each slow audit c
             ],
           },
         },
+        metrics: {
+          score: 1,
+          details: { items: [{ observedLoad: 4200.4, observedLabel: 'x' }] },
+        },
         'uses-text-compression': { score: 1, displayValue: 'fine' },
         'no-display-value': { score: 0 },
       },
@@ -128,6 +132,7 @@ test('a failing performance audit reports its metrics and what each slow audit c
     'bootup-time Unattributable 13',
     'bootup-time /assets/main-a.js?x=1 800',
     'long-task /assets/main-a.js 900 ms at 3000 ms',
+    'metrics observedLoad 4200',
     'requests 1 of which 0 hashed scripts totalling 0 B',
     'request 200 /api/query 512 B at 10-90 ms',
   ]);
