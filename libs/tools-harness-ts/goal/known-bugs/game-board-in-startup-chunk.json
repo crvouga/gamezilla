@@ -1,0 +1,4 @@
+{
+  "summary": "Pong's frame, Light Cycles' frame and Word Tiles' game client imported a helper from a heavy board or editor view, which defeated that view's lazy load and shipped it in the startup closure (the application chunk and every chunk it imports statically). The helpers now live in their own modules and the Release bundle budget measures the whole startup closure.",
+  "regressionTest": "apps/product-ts/scripts/bundle-budget.test.ts"
+}

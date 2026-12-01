@@ -1,4 +1,3 @@
-import { decodeLightCyclesPosition } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
 import { DirectionPad } from '@pkgs/game-board-ui-client-ts/direction-pad';
@@ -21,6 +20,7 @@ import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createUniqueId, For, Show } from 'solid-js';
+import { decodeLightCycles } from './light-cycles-decode';
 import {
   arenaDescription,
   arenaOverlay,
@@ -31,10 +31,6 @@ import {
   trailCrashes,
   trailRiders,
 } from './light-cycles-view';
-
-export function decodeLightCycles(position: string): LightCyclesState | null {
-  return decodeLightCyclesPosition(position);
-}
 
 function steer(
   controls: GameSimulationControls | undefined,
