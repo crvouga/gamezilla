@@ -82,6 +82,7 @@ async function openWorld(seed: number) {
         : null;
     },
     readPaidCheckout: async () => null,
+    listLiveMemberships: async () => ({ memberships: [], cursor: null }),
   };
   const registry = new OutboxConsumerRegistry();
   registerMembershipRecheck(

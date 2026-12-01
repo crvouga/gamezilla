@@ -60,9 +60,10 @@ export const DISCOVERY_LIMITS: DiscoveryLimits = {
 };
 
 function sameMembership(
-  row: Omit<MembershipRow, 'price_key'> & {
-    readonly deleted_at: string | Date | null;
-  },
+  row: Pick<
+    MembershipRow,
+    'status' | 'current_period_end' | 'cancel_at_period_end'
+  >,
   membership: Membership
 ): boolean {
   const periodEndMs =
