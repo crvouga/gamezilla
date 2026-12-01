@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 
-// regression: release-build-bun-global-under-node
+// regression: release-vite-config-unresolvable-under-node
 test('the production Vite configuration resolves under Node, the runtime of vite build', () => {
   const publicDir = mkdtempSync(join(tmpdir(), 'product-public-'));
   try {
