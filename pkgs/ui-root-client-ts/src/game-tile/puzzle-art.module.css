@@ -332,7 +332,7 @@
   transform: none;
   border-radius: 24%;
   background: var(--ui-color-game-pong-surface);
-  box-shadow: var(--tile-depth);
+  box-shadow: var(--ui-elev-tile);
 }
 .courtTile > span::before,
 .courtTile > span::after {

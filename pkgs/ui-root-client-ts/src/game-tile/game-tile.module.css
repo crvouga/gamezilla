@@ -5,12 +5,6 @@
     transparent 45%,
     color-mix(in srgb, var(--ui-color-shadow-inner) 16%, transparent)
   );
-  --tile-edge:
-    inset 0 1px 0 color-mix(in srgb, var(--ui-color-highlight) 16%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--ui-color-shadow-inner) 28%, transparent);
-  --tile-depth:
-    0 2px 6px color-mix(in srgb, var(--ui-color-shadow-soft) 65%, transparent),
-    var(--tile-edge);
   display: inline-grid;
   flex-shrink: 0;
   place-items: center;
@@ -74,7 +68,7 @@
   inset: 0;
   border-radius: inherit;
   background-image: var(--tile-finish);
-  box-shadow: var(--tile-edge);
+  box-shadow: var(--ui-elev-tile-edge);
   pointer-events: none;
 }
 .art {
@@ -186,7 +180,7 @@
 
 .tile[data-motif="fleet"] {
   background: var(--tile-finish) var(--tile-bg);
-  box-shadow: var(--tile-depth);
+  box-shadow: var(--ui-elev-tile);
   border-radius: var(--ui-radius-card);
   overflow: hidden;
 }
@@ -217,7 +211,7 @@
 }
 .tile[data-motif="cards"] .miniature::after {
   background: var(--tile-finish);
-  box-shadow: var(--tile-edge);
+  box-shadow: var(--ui-elev-tile-edge);
 }
 .tile[data-motif="cards"] .art {
   background: var(--ui-finish-hearts-felt) var(--tile-bg);
@@ -250,7 +244,7 @@
   --tile-3: var(--ui-color-board-card-face);
   --tile-4: var(--ui-color-board-card-ink);
   background: var(--ui-color-board-dark);
-  box-shadow: var(--tile-depth);
+  box-shadow: var(--ui-elev-tile);
   overflow: hidden;
   border-radius: var(--ui-radius-card);
 }
@@ -265,7 +259,7 @@
 }
 .tile[data-motif="checkered"] .miniature::after {
   background-image: var(--tile-finish);
-  box-shadow: var(--tile-edge);
+  box-shadow: var(--ui-elev-tile-edge);
 }
 
 .tile[data-motif="walls"] {
@@ -276,7 +270,7 @@
   height: 100%;
   transform: none;
   border-radius: 22%;
-  box-shadow: var(--tile-depth);
+  box-shadow: var(--ui-elev-tile);
 }
 .tile[data-motif="walls"] .miniature::before {
   display: none;
@@ -284,7 +278,7 @@
 
 .tile[data-motif="discs"] {
   background: var(--ui-color-game-connect-four-canvas);
-  box-shadow: var(--tile-depth);
+  box-shadow: var(--ui-elev-tile);
   overflow: hidden;
 }
 .tile[data-motif="discs"] .miniature {
@@ -302,7 +296,7 @@
 .tile[data-motif="crates"] {
   border-radius: 24%;
   background: var(--ui-color-game-sokoban-canvas);
-  box-shadow: var(--tile-depth);
+  box-shadow: var(--ui-elev-tile);
 }
 .tile[data-motif="crates"] .miniature {
   height: 100%;
@@ -315,13 +309,13 @@
 }
 .tile[data-motif="crates"] .miniature::after {
   background: var(--tile-finish);
-  box-shadow: var(--tile-edge);
+  box-shadow: var(--ui-elev-tile-edge);
 }
 
 .tile[data-motif="letters"] {
   border-radius: var(--ui-radius-card);
   background: var(--ui-finish-surface) var(--ui-color-game-word-tiles-canvas);
-  box-shadow: var(--tile-depth);
+  box-shadow: var(--ui-elev-tile);
   overflow: hidden;
 }
 .tile[data-motif="letters"] .miniature {
@@ -336,7 +330,7 @@
 }
 .tile[data-motif="letters"] .miniature::after {
   background-image: none;
-  box-shadow: var(--tile-edge);
+  box-shadow: var(--ui-elev-tile-edge);
 }
 
 .tile[data-motif="trails"] {
@@ -415,7 +409,7 @@
 
 .tile[data-motif="paths"] {
   background: var(--tile-finish) var(--tile-bg);
-  box-shadow: var(--tile-depth);
+  box-shadow: var(--ui-elev-tile);
   overflow: hidden;
 }
 .tile[data-motif="paths"] .miniature {
@@ -430,5 +424,5 @@
 }
 .tile[data-motif="paths"] .miniature::after {
   background-image: var(--tile-finish);
-  box-shadow: var(--tile-edge);
+  box-shadow: var(--ui-elev-tile-edge);
 }
