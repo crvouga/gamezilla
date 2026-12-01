@@ -1,4 +1,4 @@
 {
-  "summary": "A membership discovery scan interrupted by a provider outage had to lose its place or park its outbox delivery. Fixed by catching provider failures inside the scan, keeping the persisted cursor, backing off per provider (1 to 60 minutes, retry_at in billing_reconciliation_progress) and resuming from the same cursor once the provider answers, so a multi-day outage converges within an hour of recovery.",
+  "summary": "A membership discovery scan interrupted by a provider outage had to lose its place or park its outbox delivery. Fixed by catching provider failures inside the scan, keeping the persisted cursor, backing off per provider (1 to 10 minutes, retry_at and unavailable_since in billing_reconciliation_progress) and resuming from the same cursor once the provider answers, so a multi-day outage converges within minutes of recovery.",
   "regressionTest": "libs/billing-server-ts/tests/membership-discovery.test.ts"
 }

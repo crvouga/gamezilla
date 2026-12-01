@@ -1,11 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import {
-  BILLING_RECONCILIATION_BACKLOG_METRIC,
-  BILLING_RECONCILIATION_OLDEST_AGE_METRIC,
-  BILLING_RECONCILIATION_PROVIDER_UNAVAILABLE_METRIC,
-  BILLING_RECONCILIATION_SCAN_AGE_METRIC,
-} from '@libs/billing-server-ts/reconciliation-metrics';
-import {
   CHECKOUT_OPEN_MS,
   CHECKOUT_SETTLEMENT_GRACE_MS,
   recordPendingCheckout,
@@ -17,6 +11,13 @@ import {
 } from '@opentelemetry/sdk-metrics';
 import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
+import {
+  PROVIDER_UNAVAILABLE_METRIC,
+  RECONCILIATION_BACKLOG_METRIC,
+  RECONCILIATION_OLDEST_AGE_METRIC,
+  RECONCILIATION_ROUNDS_METRIC,
+  RECONCILIATION_SCAN_AGE_METRIC,
+} from '@pkgs/observability-root-shared-ts/billing-metrics';
 import {
   DAY_MS,
   DISCOVERY_NOW_MS,
@@ -109,7 +110,7 @@ describe('billing reconciliation health', () => {
     context.disable();
   });
 
-  test('reports the unsettled backlog, its age, scan freshness and provider failures', async () => {
+  test('reports the unsettled backlog, its age, scan freshness and how long the provider has been down', async () => {
     // regression: billing-reconciliation-backlog-invisible
     const exporter = new InMemoryMetricExporter(
       AggregationTemporality.CUMULATIVE
@@ -134,22 +135,21 @@ describe('billing reconciliation health', () => {
       expect(await w.projections()).toEqual([]);
 
       await runtime.forceFlush();
-      const reported = new Map(
-        exporter
-          .getMetrics()
-          .flatMap((r) => r.scopeMetrics.flatMap((m) => m.metrics))
-          .map((m) => [m.descriptor.name, m.dataPoints.at(-1)?.value])
-      );
-      expect(reported.get(BILLING_RECONCILIATION_BACKLOG_METRIC.name)).toBe(1);
-      expect(reported.get(BILLING_RECONCILIATION_OLDEST_AGE_METRIC.name)).toBe(
-        600
-      );
-      expect(reported.get(BILLING_RECONCILIATION_SCAN_AGE_METRIC.name)).toBe(
-        600
-      );
+      const reported = exporter
+        .getMetrics()
+        .flatMap((r) => r.scopeMetrics.flatMap((m) => m.metrics));
+      const last = (name: string) =>
+        reported.find((m) => m.descriptor.name === name)?.dataPoints.at(-1)
+          ?.value;
+      expect(last(RECONCILIATION_BACKLOG_METRIC.name)).toBe(1);
+      expect(last(RECONCILIATION_OLDEST_AGE_METRIC.name)).toBe(600);
+      expect(last(RECONCILIATION_SCAN_AGE_METRIC.name)).toBe(600);
+      expect(last(PROVIDER_UNAVAILABLE_METRIC.name)).toBe(600);
       expect(
-        reported.get(BILLING_RECONCILIATION_PROVIDER_UNAVAILABLE_METRIC.name)
-      ).toBeGreaterThanOrEqual(3);
+        reported
+          .find((m) => m.descriptor.name === RECONCILIATION_ROUNDS_METRIC.name)
+          ?.dataPoints.map((p) => [p.attributes['app.outcome'], p.value])
+      ).toEqual([['provider_unavailable', 2]]);
 
       w.provider.down = false;
       w.time.now += HOUR_MS;

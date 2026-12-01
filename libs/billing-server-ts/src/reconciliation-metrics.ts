@@ -1,82 +1,45 @@
-import type { MetricContract } from '@pkgs/observability-root-shared-ts/metric-contract';
-import { createMetric } from '@pkgs/observability-root-shared-ts/metric-contract';
+import {
+  PROVIDER_UNAVAILABLE_METRIC,
+  RECONCILIATION_BACKLOG_METRIC,
+  RECONCILIATION_OLDEST_AGE_METRIC,
+  RECONCILIATION_ROUNDS_METRIC,
+  RECONCILIATION_SCAN_AGE_METRIC,
+  type ReconciliationRoundOutcome,
+  WEBHOOK_TIMELINESS_METRIC,
+  type WebhookTimeliness,
+} from '@pkgs/observability-root-shared-ts/billing-metrics';
+import { createServiceRecorder } from '@pkgs/observability-root-shared-ts/experience-metrics';
+import {
+  createMetric,
+  type MetricContract,
+} from '@pkgs/observability-root-shared-ts/metric-contract';
 
-export const BILLING_RECONCILIATION_BACKLOG_METRIC: MetricContract = {
-  name: 'billing.reconciliation.backlog',
-  description:
-    'Billing reconciliation obligations past due and not yet settled: unsettled checkouts and membership re-checks',
-  type: 'gauge',
-  unit: '{obligation}',
-  dimensions: {},
-  environmentScoped: true,
-};
-
-export const BILLING_RECONCILIATION_OLDEST_AGE_METRIC: MetricContract = {
-  name: 'billing.reconciliation.oldest.age',
-  description:
-    'Seconds since the oldest unsettled billing reconciliation obligation fell due; 0 when none is waiting',
-  type: 'gauge',
-  unit: 's',
-  dimensions: {},
-  environmentScoped: true,
-};
-
-export const BILLING_RECONCILIATION_SCAN_AGE_METRIC: MetricContract = {
-  name: 'billing.reconciliation.scan.age',
-  description:
-    'Seconds since the stalest payment provider last finished a full membership discovery scan',
-  type: 'gauge',
-  unit: 's',
-  dimensions: {},
-  environmentScoped: true,
-};
-
-export const BILLING_RECONCILIATION_PROVIDER_UNAVAILABLE_METRIC: MetricContract =
-  {
-    name: 'billing.reconciliation.provider.unavailable',
-    description:
-      'Billing reconciliation reads a payment provider failed or refused; each one backs off and retries',
-    type: 'counter',
-    unit: '{read}',
-    dimensions: {},
-    environmentScoped: true,
-  };
-
-export const BILLING_RECONCILIATION_DISCOVERED_METRIC: MetricContract = {
-  name: 'billing.reconciliation.discovered',
-  description:
-    'Memberships reconciliation found at a payment provider that the app had not recorded or had recorded stale',
-  type: 'counter',
-  unit: '{membership}',
-  dimensions: {},
-  environmentScoped: true,
-};
-
-export const BILLING_RECONCILIATION_METRICS: readonly MetricContract[] = [
-  BILLING_RECONCILIATION_BACKLOG_METRIC,
-  BILLING_RECONCILIATION_OLDEST_AGE_METRIC,
-  BILLING_RECONCILIATION_SCAN_AGE_METRIC,
-  BILLING_RECONCILIATION_PROVIDER_UNAVAILABLE_METRIC,
-  BILLING_RECONCILIATION_DISCOVERED_METRIC,
-];
-
-export type ReconciliationHealth = {
+export type ReconciliationRound = {
+  readonly outcome: ReconciliationRoundOutcome;
   readonly backlog: number;
-  readonly oldestAgeS: number;
-  readonly scanAgeS: number;
+  readonly oldestUnreconciledAgeMs: number;
+  readonly lastFullScanAgeMs: number;
+  readonly providerUnavailableMs: number;
 };
 
-export function recordReconciliationHealth(health: ReconciliationHealth): void {
-  createMetric(BILLING_RECONCILIATION_BACKLOG_METRIC)(health.backlog, {});
-  createMetric(BILLING_RECONCILIATION_OLDEST_AGE_METRIC)(health.oldestAgeS, {});
-  createMetric(BILLING_RECONCILIATION_SCAN_AGE_METRIC)(health.scanAgeS, {});
+function recordAge(contract: MetricContract, ms: number): void {
+  if (Number.isFinite(ms)) createMetric(contract)(Math.max(0, ms) / 1000, {});
 }
 
-export function countProviderUnavailable(): void {
-  createMetric(BILLING_RECONCILIATION_PROVIDER_UNAVAILABLE_METRIC)(1, {});
+export function recordReconciliationRound(round: ReconciliationRound): void {
+  createMetric(RECONCILIATION_ROUNDS_METRIC)(1, {
+    'app.outcome': round.outcome,
+  });
+  createMetric(RECONCILIATION_BACKLOG_METRIC)(Math.max(0, round.backlog), {});
+  recordAge(RECONCILIATION_OLDEST_AGE_METRIC, round.oldestUnreconciledAgeMs);
+  recordAge(RECONCILIATION_SCAN_AGE_METRIC, round.lastFullScanAgeMs);
+  recordAge(PROVIDER_UNAVAILABLE_METRIC, round.providerUnavailableMs);
 }
 
-export function countDiscovered(memberships: number): void {
-  if (memberships > 0)
-    createMetric(BILLING_RECONCILIATION_DISCOVERED_METRIC)(memberships, {});
+export function recordMembershipReflected(lagMs: number | null): void {
+  createServiceRecorder().record('membership-reconciled', lagMs);
+}
+
+export function countWebhookTimeliness(timeliness: WebhookTimeliness): void {
+  createMetric(WEBHOOK_TIMELINESS_METRIC)(1, { 'app.outcome': timeliness });
 }

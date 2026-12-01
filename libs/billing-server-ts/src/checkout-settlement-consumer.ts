@@ -16,28 +16,17 @@ import {
   reconciledAccounts,
   reconcileMembershipChange,
 } from './reconcile-membership-change';
-import { countProviderUnavailable } from './reconciliation-metrics';
 
 export const CHECKOUT_SETTLEMENT_CONSUMER = 'billing-checkout-settlement';
-
-async function readLive(
-  provider: MembershipBilling,
-  customerId: string
-): Promise<MembershipChange | null> {
-  try {
-    return await provider.readLiveMembership(customerId);
-  } catch (error) {
-    countProviderUnavailable();
-    throw error;
-  }
-}
 
 export async function settlePendingCheckout(
   ctx: OutboxConsumerCtx,
   provider: MembershipBilling,
   checkout: PendingCheckout
 ): Promise<readonly string[]> {
-  const live = await readLive(provider, checkout.customerId);
+  const live: MembershipChange | null = await provider.readLiveMembership(
+    checkout.customerId
+  );
   if (
     live === null ||
     live.provider !== provider.provider ||

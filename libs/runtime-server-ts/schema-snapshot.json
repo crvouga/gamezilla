@@ -64,7 +64,8 @@
         "last_full_scan_at": "timestamp",
         "provider": "text",
         "retry_at": "timestamp",
-        "scan_started_at": "timestamp"
+        "scan_started_at": "timestamp",
+        "unavailable_since": "timestamp"
       },
       "billing_subscriptions": {
         "account_id": "text",

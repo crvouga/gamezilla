@@ -173,7 +173,7 @@ describe('the discovery scan', () => {
               await paidWithoutRecord(w, n, n % 2 === 0 ? 'linked' : 'tagged');
             await w.scheduleTick();
             await w.drain(w.crashingAfter(crashAt)).catch(() => undefined);
-            await w.ticksFor(2 * MEMBERSHIP_FULL_SCAN_INTERVAL_MS);
+            await w.ticksFor(60 * MINUTE_MS);
             expect(await w.projections()).toEqual(
               expectedProjections(memberships)
             );

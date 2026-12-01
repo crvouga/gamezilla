@@ -1,0 +1,4 @@
+{
+  "summary": "A client could submit a command id in the namespace the room mints for itself (availability, presence, service ids). The decided-id table is shared, so the room's own commit then hit a stored verdict, and the Durable Object storage silently skipped the write while the server advanced its in-memory log past storage. Client command ids are now restricted to 1 to 128 characters of letters, digits, hyphen and underscore, and everything the room mints contains a colon.",
+  "regressionTest": "pkgs/room-root-harness-ts/tests/room-authority-hardening.test.ts"
+}

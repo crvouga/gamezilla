@@ -20,7 +20,9 @@ import {
   notifyReconciled,
   reconcileMembershipChange,
 } from './reconcile-membership-change';
+import { countWebhookTimeliness } from './reconciliation-metrics';
 import { settleClosedCustomer } from './settle-deleted-payments';
+import { webhookTimeliness } from './webhook-timeliness';
 
 function countCallback(outcome: BillingCallbackOutcome): void {
   createMetric(BILLING_CALLBACKS_METRIC)(1, { 'app.outcome': outcome });
@@ -67,8 +69,10 @@ async function handleBillingCallback(
     return c.json({ received: true }, 200);
   }
   if (result.kind === 'membership') {
+    const sql = deps.getSqlClient();
+    const timeliness = await webhookTimeliness(sql, result);
     const reconciliation = await reconcileMembershipChange({
-      transact: transactWith(deps.getSqlClient()),
+      transact: transactWith(sql),
       clock: deps.clock,
       createId: deps.createId,
       provider,
@@ -84,6 +88,7 @@ async function handleBillingCallback(
         provider: provider.provider,
         kind: result.kind,
       });
+    if (reconciliation.kind === 'projected') countWebhookTimeliness(timeliness);
     await notifyReconciled(deps.notifyUser, reconciliation);
     return c.json({ received: true }, 200);
   }

@@ -76,6 +76,7 @@ export const billingReconciliationProgress = defineTable({
     last_full_scan_at: 'timestamp',
     retry_at: 'timestamp',
     failures: 'integer',
+    unavailable_since: 'timestamp',
   },
   uniqueIndexes: [['provider']],
 });

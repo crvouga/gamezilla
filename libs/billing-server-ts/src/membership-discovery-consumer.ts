@@ -22,14 +22,14 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { transactWithin } from './apply-membership-change';
 import { CHECKOUT_SETTLEMENT_CONSUMER } from './checkout-settlement-consumer';
 import { MEMBERSHIP_RECHECK_CONSUMER } from './membership-recheck-consumer';
+import type { MembershipReconciliation } from './reconcile-membership-change';
 import {
   reconciledAccounts,
   reconcileMembershipChange,
 } from './reconcile-membership-change';
 import {
-  countDiscovered,
-  countProviderUnavailable,
-  recordReconciliationHealth,
+  countWebhookTimeliness,
+  recordReconciliationRound,
 } from './reconciliation-metrics';
 import type { DiscoveryProgress } from './reconciliation-progress';
 import { ReconciliationProgressRepository } from './reconciliation-progress';
@@ -43,10 +43,11 @@ export const RECONCILIATION_OBLIGATION_CONSUMERS: readonly string[] = [
 
 type Discovery = {
   readonly accountIds: readonly string[];
-  readonly discovered: number;
+  readonly missed: number;
+  readonly unavailable: boolean;
 };
 
-type DiscoveryTally = { accountIds: string[]; discovered: number };
+type DiscoveryTally = { accountIds: string[]; missed: number };
 
 export type DiscoveryLimits = {
   readonly pageSize: number;
@@ -101,21 +102,19 @@ async function reconcileListing(
   ctx: OutboxConsumerCtx,
   provider: MembershipBilling,
   listing: MembershipListing
-): Promise<readonly string[] | null> {
+): Promise<MembershipReconciliation | null> {
   if (await settledLocally(ctx, provider, listing)) return null;
   const change = await provider.readMembership(listing.subscriptionId);
-  if (change === null || change.provider !== provider.provider) return [];
-  return reconciledAccounts(
-    await reconcileMembershipChange({
-      transact: transactWithin(ctx.tx),
-      clock: ctx.clock,
-      createId: ctx.createId,
-      provider,
-      change,
-      read: () => Promise.resolve(change),
-      accountHint: listing.accountId,
-    })
-  );
+  if (change === null || change.provider !== provider.provider) return null;
+  return await reconcileMembershipChange({
+    transact: transactWithin(ctx.tx),
+    clock: ctx.clock,
+    createId: ctx.createId,
+    provider,
+    change,
+    read: () => Promise.resolve(change),
+    accountHint: listing.accountId,
+  });
 }
 
 async function discoverPage(
@@ -134,8 +133,9 @@ async function discoverPage(
   for (const listing of page.memberships) {
     const reconciled = await reconcileListing(ctx, provider, listing);
     if (reconciled === null) continue;
-    scan.tally.discovered += 1;
-    scan.tally.accountIds.push(...reconciled);
+    if (reconciled.kind === 'projected' && reconciled.applied)
+      scan.tally.missed += 1;
+    scan.tally.accountIds.push(...reconciledAccounts(reconciled));
   }
   return page.cursor;
 }
@@ -162,7 +162,7 @@ async function scanPages(
     scanStartedAtMs:
       claimed.cursor === null ? nowMs : (claimed.scanStartedAtMs ?? nowMs),
   };
-  const tally: DiscoveryTally = { accountIds: [], discovered: 0 };
+  const tally: DiscoveryTally = { accountIds: [], missed: 0 };
   for (let page = 0; page < limits.pagesPerRun; page += 1) {
     let cursor: string | null;
     try {
@@ -173,27 +173,26 @@ async function scanPages(
       });
     } catch (error) {
       if (isTransientConflict(error)) throw error;
-      countProviderUnavailable();
       const failures = progress.failures + 1;
       progress = {
         ...progress,
         failures,
         retryAtMs: nowMs + membershipDiscoveryBackoffMs(failures),
+        unavailableSinceMs: progress.unavailableSinceMs ?? nowMs,
       };
-      break;
+      return { ...tally, unavailable: true, progress };
     }
     progress = {
       ...progress,
       cursor,
       failures: 0,
       retryAtMs: null,
-      ...(cursor === null
-        ? { lastFullScanAtMs: progress.scanStartedAtMs }
-        : {}),
+      unavailableSinceMs: null,
+      ...(cursor === null ? { lastFullScanAtMs: nowMs } : {}),
     };
     if (cursor === null) break;
   }
-  return { ...tally, progress };
+  return { ...tally, unavailable: false, progress };
 }
 
 export async function discoverMemberships(
@@ -205,14 +204,22 @@ export async function discoverMemberships(
   const progress = new ReconciliationProgressRepository(ctx.tx);
   const claimed = await progress.claim(provider.provider, nowMs);
   if (claimed === null || !discoveryDue(claimed, nowMs))
-    return { accountIds: [], discovered: 0 };
+    return {
+      accountIds: [],
+      missed: 0,
+      unavailable:
+        claimed !== null &&
+        claimed.retryAtMs !== null &&
+        claimed.retryAtMs > nowMs,
+    };
   const scanned = await scanPages(ctx, provider, { claimed, limits });
   await progress.save(scanned.progress, nowMs);
   return scanned;
 }
 
-export async function reportReconciliationHealth(
-  ctx: OutboxConsumerCtx
+export async function reportReconciliationRound(
+  ctx: OutboxConsumerCtx,
+  outcome: 'success' | 'provider_unavailable'
 ): Promise<void> {
   const nowMs = ctx.clock.now();
   const overdue = await readOverdueOutboxWork(ctx.tx, {
@@ -220,18 +227,46 @@ export async function reportReconciliationHealth(
     nowMs,
   });
   const scans = await new ReconciliationProgressRepository(ctx.tx).all();
-  const scanAgeMs = Math.max(
-    0,
-    ...scans.map((scan) => nowMs - (scan.lastFullScanAtMs ?? scan.createdAtMs))
-  );
-  recordReconciliationHealth({
+  const sinceEach = (read: (scan: DiscoveryProgress) => number | null) =>
+    Math.max(
+      0,
+      ...scans.map((scan) => {
+        const at = read(scan);
+        return at === null ? 0 : nowMs - at;
+      })
+    );
+  recordReconciliationRound({
+    outcome,
     backlog: overdue.count,
-    oldestAgeS:
-      overdue.oldestDueAtMs === null
-        ? 0
-        : Math.max(0, nowMs - overdue.oldestDueAtMs) / 1000,
-    scanAgeS: scanAgeMs / 1000,
+    oldestUnreconciledAgeMs:
+      overdue.oldestDueAtMs === null ? 0 : nowMs - overdue.oldestDueAtMs,
+    lastFullScanAgeMs: sinceEach(
+      (scan) => scan.lastFullScanAtMs ?? scan.createdAtMs
+    ),
+    providerUnavailableMs: sinceEach((scan) => scan.unavailableSinceMs),
   });
+}
+
+const UNREPORTED = Number.NaN;
+
+async function discoverEverywhere(
+  ctx: OutboxConsumerCtx,
+  providers: MembershipProviders | null,
+  limits: DiscoveryLimits
+): Promise<readonly string[]> {
+  const accountIds = new Set<string>();
+  let unavailable = false;
+  for (const provider of providers?.byId.values() ?? []) {
+    const found = await discoverMemberships(ctx, provider, limits);
+    for (const id of found.accountIds) accountIds.add(id);
+    for (let n = 0; n < found.missed; n += 1) countWebhookTimeliness('missed');
+    unavailable ||= found.unavailable;
+  }
+  await reportReconciliationRound(
+    ctx,
+    unavailable ? 'provider_unavailable' : 'success'
+  );
+  return [...accountIds].sort();
 }
 
 export function registerMembershipDiscovery(
@@ -245,16 +280,20 @@ export function registerMembershipDiscovery(
       on: membershipDiscoveryDue,
       everyMs: MEMBERSHIP_DISCOVERY_EVERY_MS,
       handler: async (ctx) => {
-        const accountIds = new Set<string>();
-        let discovered = 0;
-        for (const provider of providers?.byId.values() ?? []) {
-          const found = await discoverMemberships(ctx, provider, limits);
-          for (const id of found.accountIds) accountIds.add(id);
-          discovered += found.discovered;
+        try {
+          return {
+            notifyUserIds: await discoverEverywhere(ctx, providers, limits),
+          };
+        } catch (error) {
+          recordReconciliationRound({
+            outcome: 'failure',
+            backlog: UNREPORTED,
+            oldestUnreconciledAgeMs: UNREPORTED,
+            lastFullScanAgeMs: UNREPORTED,
+            providerUnavailableMs: UNREPORTED,
+          });
+          throw error;
         }
-        countDiscovered(discovered);
-        await reportReconciliationHealth(ctx);
-        return { notifyUserIds: [...accountIds].sort() };
       },
     })
   );

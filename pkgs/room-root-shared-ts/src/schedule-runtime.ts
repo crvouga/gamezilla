@@ -150,7 +150,7 @@ export async function fireDueSchedules(args: {
     for (; index < due.length; index++) {
       const entry = due[index]!;
       await args.ctx.injectCommand({
-        id: args.createId(),
+        id: `schedule:${args.createId()}`,
         payload: entry.payload,
         identity: ROOM_SCHEDULER_IDENTITY,
       });

@@ -9,6 +9,7 @@ export type DiscoveryProgress = {
   readonly lastFullScanAtMs: number | null;
   readonly retryAtMs: number | null;
   readonly failures: number;
+  readonly unavailableSinceMs: number | null;
   readonly createdAtMs: number;
 };
 
@@ -20,6 +21,7 @@ type ProgressRow = {
   readonly last_full_scan_at: string | Date | null;
   readonly retry_at: string | Date | null;
   readonly failures: number | string;
+  readonly unavailable_since: string | Date | null;
   readonly created_at: string | Date;
 };
 
@@ -40,6 +42,7 @@ function progressOf(row: ProgressRow): DiscoveryProgress {
     lastFullScanAtMs: msOf(row.last_full_scan_at),
     retryAtMs: msOf(row.retry_at),
     failures: Number(row.failures),
+    unavailableSinceMs: msOf(row.unavailable_since),
     createdAtMs: msOf(row.created_at) ?? 0,
   };
 }
@@ -50,7 +53,7 @@ export class ReconciliationProgressRepository {
   async all(): Promise<readonly DiscoveryProgress[]> {
     const rows = await this.tx.query(sql<ProgressRow>`
       SELECT provider, cursor, generation, scan_started_at, last_full_scan_at,
-             retry_at, failures, created_at
+             retry_at, failures, unavailable_since, created_at
         FROM billing_reconciliation_progress
        WHERE deleted_at IS NULL
        ORDER BY provider
@@ -66,16 +69,17 @@ export class ReconciliationProgressRepository {
     await this.tx.run(sql`
       INSERT INTO billing_reconciliation_progress (
         id, created_at, updated_at, deleted_at, provider, cursor, generation,
-        scan_started_at, last_full_scan_at, retry_at, failures
+        scan_started_at, last_full_scan_at, retry_at, failures,
+        unavailable_since
       ) VALUES (
         ${provider}, ${nowIso}, ${nowIso}, ${null}, ${provider}, ${null}, ${0},
-        ${null}, ${null}, ${null}, ${0}
+        ${null}, ${null}, ${null}, ${0}, ${null}
       )
       ON CONFLICT (id) DO NOTHING
     `);
     const rows = await this.tx.query(sql<ProgressRow>`
       SELECT provider, cursor, generation, scan_started_at, last_full_scan_at,
-             retry_at, failures, created_at
+             retry_at, failures, unavailable_since, created_at
         FROM billing_reconciliation_progress
        WHERE id = ${provider}
     `);
@@ -100,6 +104,7 @@ export class ReconciliationProgressRepository {
              last_full_scan_at = ${isoOf(progress.lastFullScanAtMs)},
              retry_at = ${isoOf(progress.retryAtMs)},
              failures = ${progress.failures},
+             unavailable_since = ${isoOf(progress.unavailableSinceMs)},
              updated_at = ${new Date(nowMs).toISOString()}
        WHERE id = ${progress.provider} AND generation = ${progress.generation}
     `);

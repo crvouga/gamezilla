@@ -2,8 +2,12 @@ import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { handleRoomService } from '@pkgs/room-root-server-ts/handle-room-service';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
+import { exceedsClientFrameLimit } from '@pkgs/room-root-shared-ts/bounds';
 import type { RoomServerConfig } from '@pkgs/room-root-shared-ts/room-server-types';
-import { ROOM_SERVICE_IDENTITY } from '@pkgs/room-root-shared-ts/service-identity';
+import {
+  isReservedRoomIdentity,
+  ROOM_SERVICE_IDENTITY,
+} from '@pkgs/room-root-shared-ts/service-identity';
 import { createTimerScheduleStack } from '@pkgs/room-root-shared-ts/timer-schedule-stack';
 import type {
   RoomActor,
@@ -138,6 +142,26 @@ function createService(
   };
 }
 
+async function routeSocketMessage(
+  entry: Entry | null,
+  sockets: ReadonlyMap<string, HostedSocket>,
+  data: BunRoomSocketData,
+  raw: string
+): Promise<void> {
+  if (entry === null) return;
+  if (exceedsClientFrameLimit(raw)) {
+    sockets.get(data.connId)?.close();
+    return;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return;
+  }
+  await entry.server.handleClientMessage(data.connId, data.actor.id, parsed);
+}
+
 export function createBunRoomHost(deps: BunRoomHostDeps): BunRoomHost {
   const modules = new Map<string, AnyModule>(
     deps.modules.map((module) => [module.name, module])
@@ -160,6 +184,7 @@ export function createBunRoomHost(deps: BunRoomHostDeps): BunRoomHost {
     accept(args) {
       if (args.topic.length === 0) return null;
       if (!modules.has(args.moduleName)) return null;
+      if (isReservedRoomIdentity(args.actorId)) return null;
       return {
         topic: args.topic,
         moduleName: args.moduleName,
@@ -187,21 +212,13 @@ export function createBunRoomHost(deps: BunRoomHostDeps): BunRoomHost {
         { grants: data.grants }
       );
     },
-    async message(data, raw) {
-      const entry = entryFor(data.topic, data.moduleName);
-      if (entry === null) return;
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        return;
-      }
-      await entry.server.handleClientMessage(
-        data.connId,
-        data.actor.id,
-        parsed
-      );
-    },
+    message: (data, raw) =>
+      routeSocketMessage(
+        entryFor(data.topic, data.moduleName),
+        sockets,
+        data,
+        raw
+      ),
     close(data) {
       sockets.delete(data.connId);
       const entry = entries.get(entryKey(data.topic, data.moduleName));

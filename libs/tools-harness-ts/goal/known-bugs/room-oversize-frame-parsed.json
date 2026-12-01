@@ -1,0 +1,4 @@
+{
+  "summary": "The Durable Object and Bun hosts parsed client frames of any size. Both now close the socket on a frame over the platform message limit before parsing it.",
+  "regressionTest": "pkgs/room-adapter-durable-object-harness-ts/tests/hostile-input.test.ts"
+}

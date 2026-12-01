@@ -1,0 +1,4 @@
+{
+  "summary": "The grant that gates service-only commands travelled in a gateway header, so a gateway that forwarded a client value would have given a connection the service's authority. The server now strips it from every connection's grants.",
+  "regressionTest": "pkgs/room-root-harness-ts/tests/room-authority-hardening.test.ts"
+}
