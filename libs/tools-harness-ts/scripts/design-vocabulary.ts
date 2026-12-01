@@ -307,7 +307,7 @@ const PRODUCT_PACKAGES = [
   /^pkgs\/(feedback|harness-console)-client-ts$/,
 ];
 
-const DESIGN_SYSTEM_PACKAGES: ReadonlySet<string> = new Set([
+export const DESIGN_SYSTEM_PACKAGES: ReadonlySet<string> = new Set([
   'pkgs/ui-root-client-ts',
   'pkgs/game-ui-client-ts',
   'pkgs/game-board-ui-client-ts',
