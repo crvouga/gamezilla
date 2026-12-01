@@ -60,7 +60,6 @@ describe('a paid membership the app never recorded', () => {
   });
 
   test('is found after it was cancelled, while its grace still runs, and left alone once the grace is over', async () => {
-    // regression: billing-cancelled-membership-never-discovered
     const w = await openDiscoveryWorld();
     try {
       await w.openAccount('acct-grace');
