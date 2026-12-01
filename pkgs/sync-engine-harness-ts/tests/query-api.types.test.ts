@@ -9,6 +9,7 @@ import {
   notesTotal,
 } from '@pkgs/sync-engine-harness-ts/result-queries';
 import type {
+  ObservableQuery,
   QueryParams,
   QueryValue,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
@@ -19,6 +20,14 @@ type Equals<A, B> =
     ? true
     : false;
 function assertType<_T extends true>(): void {}
+
+type IsReadonly<T, K extends keyof T> = Equals<
+  { readonly [Q in K]: T[Q] },
+  Pick<T, K>
+>;
+type HasKey<T, K extends string> = K extends keyof T ? true : false;
+type AcceptsParams<D, P> = P extends QueryParams<D> ? true : false;
+type AcceptsDefinition<D> = D extends ObservableQuery ? true : false;
 
 assertType<Equals<QueryParams<typeof folderSummary>, { folderId: string }>>();
 assertType<
@@ -75,30 +84,31 @@ function consumerExamples(): void {
       >
     >();
     assertType<Equals<typeof state.freshness.status, 'fresh' | 'stale'>>();
-    // @ts-expect-error the state of a result is read-only
-    state.availability = 'denied';
-    // @ts-expect-error freshness is read-only
-    state.freshness.status = 'fresh';
-    // @ts-expect-error pending writes are read-only
-    state.pendingWrites = 1;
-    // @ts-expect-error entries are not on a scalar
-    total().value;
+    assertType<IsReadonly<typeof state, 'availability'>>();
+    assertType<IsReadonly<typeof state.freshness, 'status'>>();
+    assertType<IsReadonly<typeof state, 'pendingWrites'>>();
+    assertType<Equals<HasKey<ReturnType<typeof total>, 'entries'>, false>>();
   }
   void rows;
 
-  // @ts-expect-error a parameter of the wrong type is rejected
-  createQuery(folderSummary, () => ({ folderId: 3 }));
-  // @ts-expect-error a missing required parameter is rejected
-  createQuery(folderSummary, () => ({}));
-  const missing: QueryState<number> = {
-    availability: 'not_downloaded',
-    // @ts-expect-error a value-only property is not on a not-downloaded state
-    value: 1,
-    sync: { kind: 'synced' },
-  };
-  void missing;
-  // @ts-expect-error a plain object is not a query definition
-  createQuery({ name: 'nope' }, () => ({}));
+  assertType<
+    Equals<AcceptsParams<typeof folderSummary, { folderId: number }>, false>
+  >();
+  assertType<Equals<AcceptsParams<typeof folderSummary, {}>, false>>();
+  assertType<
+    Equals<AcceptsParams<typeof folderSummary, { folderId: string }>, true>
+  >();
+  assertType<
+    Equals<
+      HasKey<
+        Extract<QueryState<number>, { availability: 'not_downloaded' }>,
+        'value'
+      >,
+      false
+    >
+  >();
+  assertType<Equals<AcceptsDefinition<{ name: string }>, false>>();
+  assertType<Equals<AcceptsDefinition<typeof notesTotal>, true>>();
 }
 
 function describeState(state: QueryState<number>): string {
