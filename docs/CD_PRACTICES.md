@@ -57,7 +57,7 @@ the release entrypoints and `libs/infra-server-ts/src/release-health.ts`.
 5. Automate periodic recovery rehearsals and continuing evidence for branch
    lifetime, daily integration, reproducibility, parity, and duration limits.
 
-The existing `ci-duration.py` reports successful creation-to-verdict percentiles,
+The existing `ci-duration.ts` reports successful creation-to-verdict percentiles,
 sample counts, failed and cancelled runs, skipped and incomplete runs, and
 ceiling breaches. Its report is operational evidence, not a substitute for
 the missing deployment stages. No new full gate is enabled by this change;

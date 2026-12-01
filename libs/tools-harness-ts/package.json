@@ -63,6 +63,7 @@
     "@pkgs/ui-root-shared-ts": "workspace:*",
     "@pkgs/ui-testing-bun-webview-server-ts": "workspace:*",
     "@solidjs/web": "catalog:",
+    "@typescript/native": "catalog:",
     "fast-check": "catalog:",
     "postcss": "8.5.31",
     "resolve-pkg-maps": "catalog:",

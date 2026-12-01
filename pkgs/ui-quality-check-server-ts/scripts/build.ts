@@ -1,21 +1,15 @@
 // @io-wall-ok
-import { mkdir } from 'node:fs/promises';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
-import { build } from 'esbuild';
 
 removeTree('dist');
-await mkdir('dist', { recursive: true });
-await build({
-  entryPoints: {
-    api: 'src/api.ts',
-    cli: 'src/cli.ts',
-  },
+const result = await Bun.build({
+  entrypoints: ['src/api.ts', 'src/cli.ts'],
   outdir: 'dist',
-  platform: 'node',
-  target: 'node22',
+  target: 'node',
   format: 'esm',
-  bundle: true,
   splitting: true,
   external: ['sharp', 'ffmpeg-static', 'onnxruntime-node'],
-  sourcemap: true,
+  sourcemap: 'linked',
 });
+if (!result.success)
+  throw new AggregateError(result.logs, 'ui-quality-check build failed');

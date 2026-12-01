@@ -14,7 +14,9 @@
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json"
   },
   "dependencies": {},
-  "devDependencies": {},
+  "devDependencies": {
+    "@typescript/native": "catalog:"
+  },
   "category": "client",
   "language": "typescript"
 }
