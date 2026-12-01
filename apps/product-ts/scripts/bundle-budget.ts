@@ -63,13 +63,13 @@ export const BUNDLE_BUDGETS: readonly BundleBudget[] = [
   },
   {
     name: 'application chunk: decoded bytes of the chunk the opening screen loads before the app is usable',
-    maxBytes: 1_250_000,
+    maxBytes: 1_180_000,
     measure: (files) =>
       totalBytes(files, (path) => APPLICATION_CHUNK.test(path)),
   },
   {
     name: 'startup closure: decoded bytes of the application chunk and every chunk it imports statically',
-    maxBytes: 2_800_000,
+    maxBytes: 2_750_000,
     measure: startupClosureBytes,
   },
   {
