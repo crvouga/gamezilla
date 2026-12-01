@@ -52,6 +52,7 @@ import {
 import type { OfflineNetworkController } from './offline-network-controller';
 import { createOfflineHttp, offlineNetworkError } from './offline-network-http';
 import { setOriginAvailability } from './origin-availability-for-env';
+import { refreshStartupModules } from './refresh-startup-modules';
 import { type StartupStallWatch, watchStartupStall } from './startup-stall';
 import { webDevicePorts } from './test-device-ports';
 import { createWallOpenAuthSession } from './wall-open-auth-session';
@@ -83,6 +84,14 @@ export function watchStartupStallOnWall(
   watch: Omit<StartupStallWatch, 'timers'>
 ): void {
   watchStartupStall({ ...watch, timers: wallTimers });
+}
+
+export function refreshStartupModulesOnWall(document: Document): Promise<void> {
+  return refreshStartupModules({
+    document,
+    timers: wallTimers,
+    fetch: (url, init) => globalThis.fetch(url, init),
+  });
 }
 
 export const wallCreateId = (): string => crypto.randomUUID();

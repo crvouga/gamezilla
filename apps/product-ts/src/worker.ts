@@ -4,13 +4,14 @@ import type {
   ExecutionContext,
   ExportedHandler,
 } from '@libs/app-root-shared-ts/worker-handler';
+import { type AssetFetcher, serveAsset } from './asset-fallback';
 
 export { PubSubHubDurableObject } from '@apps/product-api-ts/pubsub-hub';
 export { RoomServerDurableObject } from '@apps/product-api-ts/room';
 export { RoomStorageArchive } from './room-storage-archive';
 
 export type AppWorkerEnv = ApiWorkerEnv & {
-  readonly ASSETS: { fetch(request: Request): Promise<Response> };
+  readonly ASSETS: AssetFetcher;
 };
 
 export default {
@@ -30,7 +31,7 @@ export default {
         })
       );
     }
-    return env.ASSETS.fetch(request);
+    return serveAsset(request, env.ASSETS);
   },
   scheduled: api.scheduled,
 } satisfies ExportedHandler<AppWorkerEnv>;

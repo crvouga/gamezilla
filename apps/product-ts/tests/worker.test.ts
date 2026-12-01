@@ -26,29 +26,117 @@ describe('application Worker dispatch', () => {
     expect(archive.fetch().status).toBe(410);
     expect(archive.alarm()).toBeUndefined();
   });
-  test('forwards client routes and missing assets to the asset binding', async () => {
-    const forwarded: Request[] = [];
-    const response = new Response('asset', {
-      headers: { 'Cross-Origin-Opener-Policy': 'same-origin' },
+  test('serves a shipped asset exactly as the asset binding returns it', async () => {
+    const response = new Response('export {}', {
+      headers: { 'content-type': 'text/javascript' },
     });
-    const env: AppWorkerEnv = {
-      ASSETS: {
-        fetch: async (request) => {
-          forwarded.push(request);
-          return response;
+    const env: AppWorkerEnv = { ASSETS: { fetch: async () => response } };
+    const request = new Request('https://app.example.test/assets/app-1.js');
+    expect(await worker.fetch(request, env, context)).toBe(response);
+  });
+
+  // regression: missing-asset-served-as-immutable-html
+  describe('when the asset binding has no such file', () => {
+    const document = () =>
+      new Response('<!doctype html>', {
+        headers: { 'content-type': 'text/html' },
+      });
+    const assets = (): { env: AppWorkerEnv; requested: string[] } => {
+      const requested: string[] = [];
+      return {
+        requested,
+        env: {
+          ASSETS: {
+            fetch: async (request) => {
+              const { pathname } = new URL(request.url);
+              requested.push(pathname);
+              return pathname === '/'
+                ? document()
+                : new Response(null, { status: 404 });
+            },
+          },
         },
-      },
+      };
     };
-    for (const path of [
-      '/',
-      '/space/example',
-      '/assets/missing.js',
-      '/apiculture',
-    ]) {
-      const request = new Request(`https://app.example.test${path}`);
-      expect(await worker.fetch(request, env, context)).toBe(response);
-      expect(forwarded.at(-1)).toBe(request);
-    }
+    const ask = (path: string, headers: Record<string, string>) => {
+      const { env, requested } = assets();
+      return {
+        requested,
+        response: worker.fetch(
+          new Request(`https://app.example.test${path}`, { headers }),
+          env,
+          context
+        ),
+      };
+    };
+
+    test('a missing script is a 404 that is never HTML and never cached', async () => {
+      for (const path of ['/assets/space-classes-DzzuQ2xS.js', '/other.js']) {
+        const response = await ask(path, {
+          Accept: '*/*',
+          'Sec-Fetch-Dest': 'script',
+          'Sec-Fetch-Mode': 'cors',
+        }).response;
+        expect(response.status).toBe(404);
+        expect(response.headers.get('content-type')).toBe(
+          'text/plain; charset=utf-8'
+        );
+        expect(response.headers.get('cache-control')).toBe('no-store');
+      }
+    });
+
+    test('a missing module preload without fetch metadata is still a 404', async () => {
+      const response = await ask('/assets/element-targets-Drog8A--.js', {
+        Accept: '*/*',
+      }).response;
+      expect(response.status).toBe(404);
+    });
+
+    test('a page typed into the address bar under /assets/ is a 404', async () => {
+      const response = await ask('/assets/gone.js', {
+        Accept: 'text/html,application/xhtml+xml',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+      }).response;
+      expect(response.status).toBe(404);
+    });
+
+    test('a client route navigation gets the application document', async () => {
+      for (const headers of [
+        { Accept: 'text/html', 'Sec-Fetch-Dest': 'document' },
+        { Accept: 'text/html,application/xhtml+xml' },
+      ]) {
+        const { response, requested } = ask('/space/example', headers);
+        const served = await response;
+        expect(served.status).toBe(200);
+        expect(served.headers.get('content-type')).toBe('text/html');
+        expect(await served.text()).toBe('<!doctype html>');
+        expect(requested).toEqual(['/space/example', '/']);
+      }
+    });
+
+    test('the sign-in callback document keeps its popup-compatible opener policy', async () => {
+      const served = await ask('/sso-callback', {
+        Accept: 'text/html',
+        'Sec-Fetch-Dest': 'document',
+      }).response;
+      expect(served.status).toBe(200);
+      expect(served.headers.get('Cross-Origin-Opener-Policy')).toBe(
+        'same-origin-allow-popups'
+      );
+    });
+
+    test('a non-page request to a client route is a 404, not the document', async () => {
+      const response = await worker.fetch(
+        new Request('https://app.example.test/space/example', {
+          method: 'POST',
+          headers: { Accept: 'text/html' },
+        }),
+        assets().env,
+        context
+      );
+      expect(response.status).toBe(404);
+    });
   });
 
   test('robots.txt is a crawler policy, not the application document', async () => {
