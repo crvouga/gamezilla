@@ -1,0 +1,4 @@
+{
+  "summary": "Payment evidence that must be kept for seven years was recorded only when a payment callback arrived, so a lost callback left a captured renewal with no evidence row until some later callback happened to bring it.",
+  "regressionTest": "libs/billing-server-ts/tests/membership-recheck.test.ts"
+}
