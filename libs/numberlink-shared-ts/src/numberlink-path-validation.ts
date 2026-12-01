@@ -49,7 +49,7 @@ function invalidCell(
   if (ctx.occupied.has(cellKey(cell)))
     return {
       code: 'path_collision',
-      message: 'Paths cannot cross, overlap or revisit a cell.',
+      message: 'A path cannot revisit a cell or share one with another path.',
     };
   const previous = path.cells[index - 1];
   if (

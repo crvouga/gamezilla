@@ -6,9 +6,10 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
-export function useKnownUserProfiles(
-  query: Accessor<string>
-): Accessor<readonly UserSearchResult[]> {
+export function useKnownUserProfiles(query: Accessor<string>): {
+  readonly profiles: Accessor<readonly UserSearchResult[]>;
+  readonly isLoading: Accessor<boolean>;
+} {
   const myId = useMyId();
   const moderation = useModeration();
   const known = createQuery(
@@ -27,7 +28,7 @@ export function useKnownUserProfiles(
     ORDER BY p.username_norm ASC
   `
   );
-  return createMemo(() =>
+  const profiles = createMemo(() =>
     known
       .rows()
       .filter((row) =>
@@ -42,4 +43,5 @@ export function useKnownUserProfiles(
         avatarConfig: row.avatar_config,
       }))
   );
+  return { profiles, isLoading: known.isLoading };
 }

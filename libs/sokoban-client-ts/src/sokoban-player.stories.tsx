@@ -68,17 +68,18 @@ export const InProgress: Story = {
   },
 };
 
-/** Every crate on a goal. */
+/** Every crate on a goal; only assistive technology is told, the screen celebrates. */
 export const Solved: Story = {
   args: { state: playedTwoCrates(SOLVING_MOVES), disabled: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const notice = canvas.getByTestId('sokoban-solved').getBoundingClientRect();
-    const pad = canvas.getByTestId('sokoban-move').getBoundingClientRect();
-    await expect(notice.height).toBeGreaterThan(0);
-    await expect(notice.top).toBeGreaterThanOrEqual(0);
-    await expect(notice.bottom).toBeLessThanOrEqual(window.innerHeight);
-    await expect(notice.bottom).toBeLessThanOrEqual(pad.bottom);
+    const board = canvas.getByTestId('sokoban-board').getBoundingClientRect();
+    const announcement = canvas.getByTestId('sokoban-solved');
+    await expect(announcement).toHaveTextContent('All crates are on goals');
+    await expect(announcement.closest('[role="status"]')).toHaveClass(
+      'sr-only'
+    );
+    await expect(board.height).toBeGreaterThan(0);
     await expect(
       canvas.queryByRole('button', { name: 'More puzzles' })
     ).toBeNull();

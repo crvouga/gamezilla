@@ -1,0 +1,4 @@
+{
+  "summary": "The first scheduled CI Watchdog run failed because GitHub's own CodeQL run (path dynamic/github-code-scanning/codeql, queued for ten days) belonged to no stage, so the watchdog reported it as unbudgeted instead of budgeting and cancelling it.",
+  "regressionTest": "libs/tools-harness-ts/scripts/ci-watchdog.test.ts"
+}

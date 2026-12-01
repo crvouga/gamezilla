@@ -9,6 +9,7 @@ import {
 } from './determinism-imports';
 import {
   determinismViolations,
+  type ExternalDeclaration,
   fileKind,
   isPolicedSource,
 } from './determinism-policy';
@@ -19,6 +20,7 @@ type Manifest = {
   readonly category?: string;
   readonly exports?: PathConditions | null;
   readonly wallModules?: Readonly<Record<string, string>>;
+  readonly externalDeclarations?: Readonly<Record<string, ExternalDeclaration>>;
   readonly dependencies?: Readonly<Record<string, string>>;
   readonly devDependencies?: Readonly<Record<string, string>>;
   readonly peerDependencies?: Readonly<Record<string, string>>;
@@ -71,6 +73,7 @@ export function determinismLintViolations(options: {
     ...determinismViolations({
       category: manifest.category,
       wallModules: manifest.wallModules ?? {},
+      externalDeclarations: manifest.externalDeclarations ?? {},
       files: sources,
       importedCapabilities: importedWallCapabilities({
         pkgDir: pkg,

@@ -1,3 +1,4 @@
+import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, Show } from 'solid-js';
@@ -7,10 +8,12 @@ import { SpaceScreenChromeProvider } from './space-screen-chrome';
 import { SpaceScreenFrame } from './space-screen-frame';
 import type { SpaceSessionUiValue } from './space-session-ui-context';
 import { SpaceSessionUiProvider } from './space-session-ui-context';
+import { spaceStageLoading } from './space-stage-loading';
 import { useAnnounceJoinedOnSync } from './use-announce-joined-on-sync';
 import { useNoteSpaceActivity } from './use-note-space-activity';
 import { SpaceQuietHost } from './use-space-device-quiet';
 import { useSpaceHostConnection } from './use-space-host-connection';
+import { useSpaceRoomSelector } from './use-space-room-selector';
 
 export type ActiveSpaceBodyProps = {
   spaceId: string;
@@ -45,6 +48,11 @@ export function ActiveSpaceBody(props: ActiveSpaceBodyProps): JSX.Element {
       if (known) setKeptMenu(true);
     }
   );
+  const roomSynced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
+  const [roomEverSynced, setRoomEverSynced] = createSignal(false);
+  createEffect(roomSynced, (synced) => {
+    if (synced) setRoomEverSynced(true);
+  });
   const sessionUi: SpaceSessionUiValue = {
     get spaceId() {
       return props.spaceId;
@@ -60,9 +68,17 @@ export function ActiveSpaceBody(props: ActiveSpaceBodyProps): JSX.Element {
     },
   };
 
-  const gamesLoading = (): boolean =>
-    connection() === 'loading' && engine.status().online && !keptMenu();
-  const status = () => (!props.live || gamesLoading() ? 'loading' : 'ready');
+  const status = () =>
+    spaceStageLoading({
+      live: props.live,
+      online: engine.status().online,
+      hostConnection: connection(),
+      menuKept: keptMenu(),
+      roomSynced: roomSynced(),
+      roomEverSynced: roomEverSynced(),
+    })
+      ? 'loading'
+      : 'ready';
   const hostOffline = (): boolean =>
     props.live && connection() === 'host-offline' && engine.status().online;
 

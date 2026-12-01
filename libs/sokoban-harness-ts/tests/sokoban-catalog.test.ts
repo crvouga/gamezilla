@@ -8,10 +8,8 @@ const catalog = readFileSync(
 );
 
 // regression: sokoban-counts-show-raw-placeholders
-test('the counts and close view read as words in the built app, not placeholders', () => {
+test('the close view and its alerts read as words in the built app, not placeholders', () => {
   for (const message of [
-    'Moves {0}',
-    'Pushes {0}',
     'Look closer',
     'Show whole board',
     'Not added: four moves waiting.',

@@ -2,6 +2,7 @@
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { KNOWN_BUGS_DIR } from '../goal/known-bugs';
+import { configCommentViolations } from './config-comments';
 import { isSourceModule, sourceCommentViolations } from './source-comments';
 import {
   isStylesheetOrConfig,
@@ -41,4 +42,11 @@ for (const path of paths) {
     : stylesheetConfigViolations(path, text);
   for (const violation of violations) console.error(violation);
   if (violations.length) process.exitCode = 1;
+}
+
+for (const { path, line } of configCommentViolations(paths, process.cwd())) {
+  console.error(
+    `${path}:${line}: Remove the comment and express its intent in the code.`
+  );
+  process.exitCode = 1;
 }

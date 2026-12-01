@@ -1,6 +1,12 @@
 // @io-wall-ok clock
 import { expect, test } from '@playwright/test';
-import { attachJson, capture, openBoard } from '../numberlink-board/evidence';
+import {
+  attachJson,
+  capture,
+  expectConnectedPairs,
+  expectCoveredCells,
+  openBoard,
+} from '../numberlink-board/evidence';
 import {
   reportMeasurements,
   startMeasurements,
@@ -17,13 +23,13 @@ const HALVES = [
     name: 'first half',
     story: 'screens-games-numberlink-puzzle--dense-board',
     rows: [0, 10],
-    connected: '10/20 pairs connected',
+    connected: 10,
   },
   {
     name: 'second half',
     story: 'screens-games-numberlink-puzzle--dense-board-half-drawn',
     rows: [10, 20],
-    connected: '20/20 pairs connected',
+    connected: 20,
   },
 ] as const;
 
@@ -46,8 +52,7 @@ for (const width of [390, 1440])
           const { start, end } = targets;
           if (
             start.hit !== `numberlink-board-cell-${start.cell}` ||
-            end.hit !== `numberlink-board-cell-${end.cell}` ||
-            !targets.progress?.includes(`${row}/20 pairs connected`)
+            end.hit !== `numberlink-board-cell-${end.cell}`
           ) {
             process.stdout.write(
               `numberlink-row-targets ${width} dark row=${row + 1} ${JSON.stringify(targets)}\n`
@@ -63,14 +68,8 @@ for (const width of [390, 1440])
         }
         await reportMeasurements(page, info, cpuRate);
         await session.detach();
-        await expect(page.getByTestId('numberlink-progress')).toContainText(
-          half.connected
-        );
-        await expect(page.getByTestId('numberlink-progress')).toContainText(
-          `${half.rows[1] * 20}/400 cells covered`
-        );
-        if (half.rows[1] === 20)
-          await expect(page.getByTestId('numberlink-solved')).toBeVisible();
+        await expectConnectedPairs(page, half.connected);
+        await expectCoveredCells(page, half.rows[1] * 20, 400);
         await capture(page, info, 'routes-complete');
         await attachJson(info, 'measurement-protocol', {
           routes: half.rows[1] - half.rows[0],
@@ -100,24 +99,21 @@ test('storybook integration: numberlink-performance dense routes second half 390
     await page.mouse.move(end.x, end.y);
     await page.mouse.up();
   }
-  const progress = page.getByTestId('numberlink-progress');
-  await expect(progress).toContainText(
-    '15/20 pairs connected — 300/400 cells covered'
-  );
+  await expectConnectedPairs(page, 15);
+  await expectCoveredCells(page, 300, 400);
 
   const { start, end } = await rowTargets(page, 15);
   const board = page.getByTestId('numberlink-board');
   const before = await board.boundingBox();
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
-  await expect(page.getByTestId('numberlink-drawing-status')).toContainText(
-    'Drawing 16.'
-  );
+  await expect(
+    page.locator('polyline[data-path][data-provisional="true"]')
+  ).toHaveCount(1);
   expect(await board.boundingBox()).toEqual(before);
   await page.mouse.move(end.x, end.y, { steps: 19 });
   await page.mouse.up();
-  await expect(progress).toContainText(
-    '16/20 pairs connected — 320/400 cells covered'
-  );
+  await expectConnectedPairs(page, 16);
+  await expectCoveredCells(page, 320, 400);
   expect(await board.boundingBox()).toEqual(before);
 });

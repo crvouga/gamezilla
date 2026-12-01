@@ -30,6 +30,8 @@ The capabilities are `clock`, `timers`, `scheduling`, `random`, `network`, `file
 - a package depends on an id, date or random library, or on a driver confined elsewhere (`determinism-dependencies.ts`);
 - source SQL mints time, ids or randomness (`determinism-sql.ts`).
 
+A file that cannot carry its own marker (the budget-enforcement files an administrator must sign for) is declared in its package.json under `"externalDeclarations": { "scripts/x.ts": { "reads": ["clock"], "reason": "…" } }`. The same exactness applies: an undeclared read or a stale entry fails, the file keeps a bare `// @io-wall-ok` or none, declaring in both places fails, and a deterministic (`isomorphic`) package may not use it. Today only `libs/tools-harness-ts` lists entries, all in `ci-budget-guard*`, `ci-budgets-fixture` and `ci-watchdog-cli`.
+
 Locale and time zone: `Intl.*`, `toLocale*`, `localeCompare` need an explicit locale (and, for dates, an explicit `timeZone`); `getHours()` and friends and `new Date(y, m, d)` read the local zone, so use the UTC variants.
 
 Messages say what was read and where the value should come from. Fixtures with positive and negative cases: `determinism-uses.test.ts`, `determinism-policy.test.ts`, `determinism-sql.test.ts`, `determinism-dependencies.test.ts`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok clock filesystem process environment
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { type CiBudgets, parseCiBudgets } from './ci-budgets';
@@ -88,18 +88,30 @@ function cancel(gh: Gh, repo: string, run: RunSnapshot, force: boolean): void {
   ]);
 }
 
+const REFUSED_CANCEL = /\b409\b|cannot cancel/i;
+
+type Enforcement =
+  | { readonly kind: 'none' | 'cancelled' }
+  | { readonly kind: 'refused' | 'failed'; readonly message: string };
+
 function enforce(
   gh: Gh,
   repo: string,
   breach: Breach,
   action: WatchdogAction
-): string {
-  if (action !== 'cancel' && action !== 'force-cancel') return '';
+): Enforcement {
+  if (action !== 'cancel' && action !== 'force-cancel') return { kind: 'none' };
   try {
     cancel(gh, repo, breach.run, action === 'force-cancel');
-    return '';
+    return { kind: 'cancelled' };
   } catch (error) {
-    return `Cancel failed: ${error instanceof Error ? error.message : String(error)}`;
+    const message = error instanceof Error ? error.message : String(error);
+    return REFUSED_CANCEL.test(message)
+      ? {
+          kind: 'refused',
+          message: `GitHub refuses to cancel this run (${message.trim()}); it is reported until GitHub clears it.`,
+        }
+      : { kind: 'failed', message: `Cancel failed: ${message}` };
   }
 }
 
@@ -120,12 +132,15 @@ export function runWatchdog(options: {
   for (const breach of breaches) {
     const jobs = runJobs(gh, repo, breach.run);
     const action = decideAction(budgets, breach, jobs);
-    const cancelError = enforce(gh, repo, breach, action);
-    failed = failed || failsWatchdog(action) || cancelError !== '';
+    const enforcement = enforce(gh, repo, breach, action);
+    failed =
+      failed ||
+      enforcement.kind === 'failed' ||
+      (enforcement.kind !== 'refused' && failsWatchdog(action));
     sections.push(
       violationMarkdown(breach, action, [
         ...diagnostics(breach, jobs, nowSeconds),
-        ...(cancelError === '' ? [] : [cancelError]),
+        ...('message' in enforcement ? [enforcement.message] : []),
       ])
     );
   }

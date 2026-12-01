@@ -6,7 +6,12 @@ import { type Accessor, createMemo } from 'solid-js';
 
 type LiveTitleRow = { readonly id: string; readonly title: string | null };
 
-export function useLiveSpaceTitles(): Accessor<ReadonlyMap<string, string>> {
+export type LiveSpaceTitles = {
+  readonly titles: Accessor<ReadonlyMap<string, string>>;
+  readonly isLoading: Accessor<boolean>;
+};
+
+export function useLiveSpaceTitles(): LiveSpaceTitles {
   const moderation = useModeration();
   const query = createQuery(
     () => sql<LiveTitleRow>`
@@ -15,12 +20,13 @@ export function useLiveSpaceTitles(): Accessor<ReadonlyMap<string, string>> {
       WHERE ended_at IS NULL AND deleted_at IS NULL
     `
   );
-  return createMemo(() => {
-    const titles = new Map<string, string>();
+  const titles = createMemo(() => {
+    const byId = new Map<string, string>();
     for (const row of query.rows()) {
       const title = spaceTitleText(moderation(), row.title, row.id);
-      if (title !== null && title.length > 0) titles.set(row.id, title);
+      if (title !== null && title.length > 0) byId.set(row.id, title);
     }
-    return titles;
+    return byId;
   });
+  return { titles, isLoading: query.isLoading };
 }

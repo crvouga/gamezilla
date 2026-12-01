@@ -14,12 +14,17 @@ function check(
   options: {
     readonly category?: string;
     readonly wallModules?: Record<string, string>;
+    readonly external?: Record<
+      string,
+      { readonly reads: readonly string[]; readonly reason: string }
+    >;
     readonly imports?: (file: PolicyFile) => readonly ImportedCapabilities[];
   } = {}
 ): readonly string[] {
   return determinismViolations({
     category: options.category ?? 'server',
     wallModules: options.wallModules ?? {},
+    externalDeclarations: options.external ?? {},
     files,
     importedCapabilities: options.imports ?? (() => []),
   });
@@ -80,6 +85,66 @@ describe('a file declares exactly what it reads', () => {
   test('every capability is reported once per file', () => {
     const text = 'Date.now(); Date.now(); setTimeout(() => {}, 1);';
     expect(check([{ path: 'src/a.ts', text }])).toHaveLength(2);
+  });
+});
+
+describe('a file that cannot carry its own declaration', () => {
+  const reason = 'Admin-gated: changing the file needs a signed decision.';
+  const read = '// @io-wall-ok\nexport const now = () => Date.now();';
+
+  test('is declared in package.json and held to the same exactness', () => {
+    const external = { 'src/a.ts': { reads: ['clock'], reason } };
+    expect(check([{ path: 'src/a.ts', text: read }], { external })).toEqual([]);
+    expect(
+      check([{ path: 'src/a.ts', text: `${read}\nsetTimeout(f, 1);` }], {
+        external,
+      })
+    ).toEqual([expect.stringContaining('setTimeout reads the timers')]);
+    expect(
+      check([{ path: 'src/a.ts', text: '// @io-wall-ok\nexport {};' }], {
+        external,
+      })
+    ).toEqual([
+      expect.stringContaining('declares "clock" but the file reads nothing'),
+    ]);
+  });
+
+  test('a bare marker still fails without a listing', () => {
+    expect(check([{ path: 'src/a.ts', text: read }])).toContainEqual(
+      expect.stringContaining('must name the capabilities')
+    );
+  });
+
+  test('a listing needs a real reason, known capabilities and a file', () => {
+    expect(
+      check([{ path: 'src/a.ts', text: read }], {
+        external: {
+          'src/a.ts': { reads: ['clock', 'all'], reason: 'short' },
+          'src/gone.ts': { reads: ['clock'], reason },
+        },
+      })
+    ).toEqual([
+      expect.stringContaining('say why'),
+      expect.stringContaining('"all" is not a capability'),
+      expect.stringContaining('no such file'),
+    ]);
+  });
+
+  test('declaring in both places is rejected', () => {
+    expect(
+      check([{ path: 'src/a.ts', text: `// @io-wall-ok clock\nDate.now();` }], {
+        external: { 'src/a.ts': { reads: ['clock'], reason } },
+      })
+    ).toEqual([expect.stringContaining('declare it in one place')]);
+  });
+
+  test('a deterministic package may not use it', () => {
+    expect(
+      check([{ path: 'src/a.ts', text: read }], {
+        category: 'isomorphic',
+        external: { 'src/a.ts': { reads: ['clock'], reason } },
+      })
+    ).toContainEqual(expect.stringContaining('lists wall modules'));
   });
 });
 

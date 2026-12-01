@@ -183,6 +183,8 @@
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/tc-scope.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/turbo-config.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/test-scripts.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/toolchain-policy.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/unsettled-queries.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/unused-dependencies.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lingui-scope.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/languages.ts",
@@ -1756,6 +1758,9 @@
     "//#task:cloc": {
       "cache": false,
       "passThroughEnv": ["*"]
+    },
+    "//#task:toolchain:bench": {
+      "cache": false
     },
     "//#task:kill": {
       "cache": false,

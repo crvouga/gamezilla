@@ -153,9 +153,10 @@ function placementFacts(
     seed: Accessor<number>;
     next: ReturnType<typeof useNextPuzzleId>;
     linked: Accessor<string | null>;
+    ratingsLoading: Accessor<boolean>;
   }
 ): PlacementFacts | null {
-  if (!args.roomReady()) return null;
+  if (!args.roomReady() || state.ratingsLoading()) return null;
   if (args.roomFinished() && !args.seenAttempt() && !state.recordReady())
     return null;
   return {
@@ -231,10 +232,16 @@ function createLinkedPuzzleRequest(state: {
   };
 }
 
-function useAlreadyRatedPuzzle(): (puzzleId: string) => boolean {
-  const ratingEvents = usePuzzleRatingEvents();
-  return (puzzleId) =>
-    ratingEvents().some((event) => event.puzzleId === puzzleId);
+function useAlreadyRatedPuzzle(): {
+  readonly alreadyRated: (puzzleId: string) => boolean;
+  readonly isLoading: Accessor<boolean>;
+} {
+  const { events, isLoading } = usePuzzleRatingEvents();
+  return {
+    alreadyRated: (puzzleId) =>
+      events().some((event) => event.puzzleId === puzzleId),
+    isLoading,
+  };
 }
 
 function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
@@ -243,7 +250,7 @@ function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
   const [avoidFinishedId, setAvoidFinishedId] = createSignal<string | null>(
     null
   );
-  const alreadyRated = useAlreadyRatedPuzzle();
+  const { alreadyRated, isLoading: ratingsLoading } = useAlreadyRatedPuzzle();
   const resultRecord = usePuzzleResultRecorded(args.roomPuzzleId);
   const [linkedDenied, setLinkedDenied] = createSignal(false);
   const [attemptSeed, setAttemptSeed] = createSignal(0);
@@ -294,6 +301,7 @@ function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
         seed: attemptSeed,
         next,
         linked,
+        ratingsLoading,
       }),
     (facts) => {
       if (facts !== null) untrack(() => placeFrom(facts, board));
@@ -465,7 +473,7 @@ export function usePuzzlePlayScreenState(): PuzzlePlayScreenModel {
 
   const alreadyRated = useIsPuzzleAlreadyRated(
     () => placement.activePuzzleId() ?? ''
-  );
+  ).rated;
   const testLoadingStatus = createMemo<PuzzleTestLoadingStatusProps>(() => ({
     myId: myId(),
     nextId: next.puzzleId(),

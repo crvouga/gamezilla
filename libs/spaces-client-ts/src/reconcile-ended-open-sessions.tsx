@@ -34,8 +34,7 @@ export function ReconcileEndedOpenSessions(): null {
 
   createEffect(
     () => {
-      const rows = query.rows();
-      return paintReady() && rows.length > 0;
+      return paintReady() && !query.isLoading() && query.rows().length > 0;
     },
     (due) => {
       if (!due || runningRef.current) return;

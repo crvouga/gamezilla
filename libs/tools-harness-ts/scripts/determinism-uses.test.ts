@@ -33,6 +33,7 @@ describe('every direct use of a nondeterministic API is found', () => {
     ['new XMLHttpRequest()', 'network'],
     ['Bun.serve({ fetch: () => new Response() })', 'network'],
     ['Bun.file("x").text()', 'filesystem'],
+    ['await Bun.build({ entrypoints: ["a.ts"] })', 'filesystem'],
     ['Bun.spawn(["ls"])', 'process'],
     ['process.argv.slice(2)', 'process'],
     ['process.cwd()', 'process'],

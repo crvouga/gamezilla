@@ -220,7 +220,7 @@ async function runLighthouse(url: string, out: string): Promise<void> {
     '--preset=perf',
   ];
   await new Promise<void>((ready, reject) => {
-    const child = spawn('npx', ['--yes', 'lighthouse@12.8.2', ...args], {
+    const child = spawn('bunx', ['lighthouse@12.8.2', ...args], {
       stdio: 'inherit',
       env: { ...process.env, CHROME_PATH: chrome },
     });

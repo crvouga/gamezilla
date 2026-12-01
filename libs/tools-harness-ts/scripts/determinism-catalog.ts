@@ -110,6 +110,7 @@ export const GLOBAL_RULES: ReadonlyMap<string, Capability> = new Map([
   ['Bun.file', 'filesystem'],
   ['Bun.write', 'filesystem'],
   ['Bun.Glob', 'filesystem'],
+  ['Bun.build', 'filesystem'],
   ['Bun.stdin', 'filesystem'],
   ['Bun.stdout', 'filesystem'],
   ['Bun.stderr', 'filesystem'],

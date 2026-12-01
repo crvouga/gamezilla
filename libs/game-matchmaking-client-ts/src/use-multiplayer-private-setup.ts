@@ -38,16 +38,19 @@ export function useMultiplayerPrivateSetup(
     const choice = arranged();
     return choice !== null && choice.gameId === game()?.id ? choice.setup : '';
   });
-  const ownSetup = (): string | null => own.rows()[0]?.setup ?? null;
+  const ownSetup = (): string | null =>
+    own.isLoading() ? null : (own.rows()[0]?.setup ?? null);
   return {
     has: (): boolean => setupRules() !== undefined,
     side,
     own: ownSetup,
+    isLoading: own.isLoading,
     draft,
     choosing: (): boolean => {
       const current = game();
       const mine = side();
       return (
+        !own.isLoading() &&
         current !== null &&
         mine !== null &&
         awaitingSetups(current) &&

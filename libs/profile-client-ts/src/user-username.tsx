@@ -57,8 +57,8 @@ function UserUsernameInner(props: InnerProps): JSX.Element {
   return (
     <UserUsernameView
       profileId={props.profileId}
-      username={username()}
-      isBot={kind() === 'synthetic'}
+      username={username.value()}
+      isBot={kind.value() === 'synthetic'}
       withAt={props.withAt}
       variant={props.variant}
       numberOfLines={props.numberOfLines}

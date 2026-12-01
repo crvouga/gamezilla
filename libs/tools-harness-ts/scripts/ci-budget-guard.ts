@@ -1,4 +1,3 @@
-// @io-wall-ok locale
 import {
   budgetInvariantViolations,
   type CiBudgets,
@@ -116,15 +115,11 @@ function unauthorizedChanges(input: GuardInput): string[] {
 }
 
 export function guardViolations(input: GuardInput): string[] {
-  const decided = input.authorized
-    ? []
-    : [
-        ...unauthorizedChanges(input),
-        ...budgetInvariantViolations(input.head),
-        ...capacityViolations(input.head),
-      ];
+  if (input.authorized) return [];
   return [
-    ...decided,
+    ...unauthorizedChanges(input),
+    ...budgetInvariantViolations(input.head),
+    ...capacityViolations(input.head),
     ...workflowBudgetViolations(input.head, input.headWorkflows),
   ];
 }

@@ -8,7 +8,8 @@ terms:
     definition: >-
       A puzzle game in which a person joins each matching pair of endpoints
       with a continuous path. Paths join neighboring cells horizontally or
-      vertically, never overlap or cross, and stop at their matching endpoint.
+      vertically, never overlap, and stop at their matching endpoint. A path
+      drawn through another path cuts it.
       The usual rule requires every cell to be covered. An author may
       explicitly choose endpoint-only coverage instead.
     published: true
@@ -42,8 +43,9 @@ terms:
     definition: >-
       An ordered continuous line of distinct neighboring cells starting
       at an endpoint. It may be unfinished. Drawing a path for a pair
-      replaces that pair's earlier path, while keeping other paths intact.
-      A refused drawing keeps the whole board as it was.
+      replaces that pair's earlier path, while keeping other paths intact
+      except where it cuts them. A refused drawing keeps the whole board as
+      it was.
     forms: [paths, draws, drawn, drawing, redraws, removes, removal]
   - term: join
     definition: Connect two horizontally or vertically neighboring cells of a path.
@@ -51,6 +53,12 @@ terms:
   - term: end
     definition: Stop a path at its matching endpoint.
     forms: [ends, ending]
+  - term: cut
+    definition: >-
+      Shorten another pair's path where a newly drawn path passes through
+      it. The cut path keeps only the part still attached to the endpoint it
+      started from, and a path left with only that endpoint is removed.
+    forms: [cuts, cutting, cut path, cut paths]
   - term: coverage
     definition: >-
       Whether completing the puzzle requires every cell to be covered or

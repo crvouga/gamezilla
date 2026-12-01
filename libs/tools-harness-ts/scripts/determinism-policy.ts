@@ -13,9 +13,15 @@ export type ImportedCapabilities = {
   readonly capabilities: readonly Capability[];
 };
 
+export type ExternalDeclaration = {
+  readonly reads: readonly string[];
+  readonly reason: string;
+};
+
 export type PolicyInput = {
   readonly category: string | undefined;
   readonly wallModules: Readonly<Record<string, string>>;
+  readonly externalDeclarations?: Readonly<Record<string, ExternalDeclaration>>;
   readonly files: readonly PolicyFile[];
   readonly importedCapabilities: (
     file: PolicyFile
@@ -131,12 +137,20 @@ function stale(
     );
 }
 
-function markerShape(file: PolicyFile, marker: Marker): string[] {
+function markerShape(
+  file: PolicyFile,
+  marker: Marker,
+  external: boolean
+): string[] {
   const messages = marker.unknown.map(
     (word) =>
       `${file.path}:${marker.line}: "${word}" is not a capability; use ${CAPABILITIES.join(', ')}.`
   );
-  if (marker.capabilities.length === 0 && marker.unknown.length === 0)
+  if (
+    !external &&
+    marker.capabilities.length === 0 &&
+    marker.unknown.length === 0
+  )
     messages.push(
       `${file.path}:${marker.line}: "// @io-wall-ok" must name the capabilities the file reads (${CAPABILITIES.join(', ')}); a blanket exemption is not allowed.`
     );
@@ -178,6 +192,61 @@ function wallModuleListing(input: PolicyInput): string[] {
   return messages;
 }
 
+function externalListing(input: PolicyInput): string[] {
+  const present = new Set(input.files.map((file) => file.path));
+  const messages: string[] = [];
+  for (const [path, entry] of Object.entries(
+    input.externalDeclarations ?? {}
+  )) {
+    const where = `package.json "externalDeclarations" ${path}`;
+    if (input.category === 'isomorphic')
+      messages.push(
+        `${where}: a deterministic (isomorphic) package lists wall modules, not external declarations.`
+      );
+    if (!present.has(path)) messages.push(`${where}: no such file.`);
+    if (entry.reason.trim().length < 12)
+      messages.push(
+        `${where}: say why the file cannot carry its own "// @io-wall-ok" line (at least a short sentence).`
+      );
+    for (const word of entry.reads.filter((read) => !isCapability(read)))
+      messages.push(`${where}: "${word}" is not a capability.`);
+    if (entry.reads.length === 0)
+      messages.push(`${where}: name the capabilities the file reads.`);
+  }
+  return messages;
+}
+
+function externalConflicts(
+  file: PolicyFile,
+  marker: Marker | undefined
+): string[] {
+  if (
+    marker === undefined ||
+    (marker.capabilities.length === 0 && marker.unknown.length === 0)
+  )
+    return [];
+  return [
+    `${file.path}:${marker.line}: declared both in the file and under package.json "externalDeclarations" — declare it in one place.`,
+  ];
+}
+
+function externalStale(
+  file: PolicyFile,
+  external: ExternalDeclaration,
+  reads: ReadonlyMap<Capability, Reading>
+): string[] {
+  const allowed = policed(fileKind(file.path));
+  return external.reads
+    .filter(isCapability)
+    .filter(
+      (capability) => !reads.has(capability) || !allowed.includes(capability)
+    )
+    .map(
+      (capability) =>
+        `${file.path}: package.json "externalDeclarations" declares "${capability}" but the file reads nothing of that kind — delete it (an unused declaration hides the next real use).`
+    );
+}
+
 function importedReads(
   file: PolicyFile,
   input: PolicyInput
@@ -198,21 +267,30 @@ function importedReads(
 export function determinismViolations(input: PolicyInput): readonly string[] {
   const sources = input.files.filter((file) => isPolicedSource(file.path));
   const uses = capabilityUses(sources);
-  const messages = wallModuleListing(input);
+  const messages = [...wallModuleListing(input), ...externalListing(input)];
   for (const file of sources) {
     const marker = parseMarker(file.text);
+    const external = input.externalDeclarations?.[file.path];
     const reads = new Map([
       ...importedReads(file, input),
       ...firstReadings(file.path, uses),
     ]);
-    const declared = new Set(marker?.capabilities ?? []);
+    const declared = new Set([
+      ...(marker?.capabilities ?? []),
+      ...(external?.reads.filter(isCapability) ?? []),
+    ]);
     messages.push(...undeclared(file, { reads, declared }));
     if (marker !== undefined) {
       messages.push(
-        ...markerShape(file, marker),
+        ...markerShape(file, marker, external !== undefined),
         ...stale(file, marker, reads)
       );
     }
+    if (external !== undefined)
+      messages.push(
+        ...externalConflicts(file, marker),
+        ...externalStale(file, external, reads)
+      );
     if (isCoreSource(input.category, file.path))
       messages.push(...coreBoundary(file, marker, input.wallModules));
   }
