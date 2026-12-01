@@ -95,7 +95,10 @@ bun test tests
 bun scripts/regenerate-vectors.ts
 ```
 
-`LEAN_HOME`, `APALACHE_HOME` and `JAVA_HOME` override discovery. A missing
+CI installs the pinned tools only when this package's `test` task is going to run
+(`libs/tools-harness-ts/scripts/task-toolchains.ts`, called by `turbo-ci-run`), so a
+pull request that does not reach it pays nothing. `LEAN_HOME`, `APALACHE_HOME` and
+`JAVA_HOME` override discovery. A missing
 toolchain fails the suite; nothing is skipped.
 
 ## Adding capability

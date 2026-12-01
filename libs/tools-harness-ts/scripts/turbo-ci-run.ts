@@ -29,6 +29,7 @@ import { describeRunningTasks } from './running-tasks';
 import { SECRETS_RANGE_ENV, secretsScanRange } from './secrets-scan-range';
 import { solverSlots } from './solver-slots';
 import { MAX_SPEC_PARTS } from './spec-packages';
+import { installTaskToolchains } from './task-toolchains';
 import { captureTurboDryRun } from './turbo-dry-run';
 import type { RunPlan } from './turbo-preflight';
 import {
@@ -471,6 +472,13 @@ async function main(): Promise<void> {
   if (plan !== null && plan.remoteHits.length > 0) {
     await timed('prefetch', () => prefetchRemoteHits(plan, REPO_ROOT, env));
   }
+  if (plan !== null)
+    await timed('toolchains', () =>
+      installTaskToolchains(
+        plan.toExecute.map((task) => task.taskId),
+        REPO_ROOT
+      )
+    );
   const runArgs = turboRunArgs(fullRunArgs, plan, restore);
   const flags = turboCiFlags(cache, TURBO_LOG_ORDER, ui);
 
