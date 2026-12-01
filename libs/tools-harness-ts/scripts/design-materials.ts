@@ -1,4 +1,4 @@
-import { pairingAllowed } from '@pkgs/ui-root-shared-ts/surface-roles';
+import { pairingAllowed } from '@pkgs/ui-root-shared-ts/shadows';
 
 export type MaterialProfile = 'design-system' | 'component';
 
@@ -31,10 +31,7 @@ function lineOf(code: string, offset: number): number {
   return line;
 }
 
-function declarationOf(
-  text: string,
-  line: number
-): CssDeclaration | undefined {
+function declarationOf(text: string, line: number): CssDeclaration | undefined {
   const colon = text.indexOf(':');
   if (colon < 0) return undefined;
   const property = text.slice(0, colon).trim().toLowerCase();
@@ -68,10 +65,7 @@ export function parseCssRules(source: string): readonly CssRule[] {
       flush(i);
       pendingFrom = i + 1;
     } else if (ch === '{') {
-      const selector = code
-        .slice(pendingFrom, i)
-        .trim()
-        .replace(/\s+/g, ' ');
+      const selector = code.slice(pendingFrom, i).trim().replace(/\s+/g, ' ');
       stack.push({ selector, declarations: [] });
       pendingFrom = i + 1;
     } else if (ch === '}') {
@@ -116,7 +110,7 @@ function pairingIssues(rule: CssRule): string[] {
     .filter((finish) => !pairingAllowed(finish, elevations))
     .map(
       (finish) =>
-        `${lineFor(rule, 'box-shadow')}: finish "${finish}" with elevation "${elevations.join(' + ')}" is not a physical surface role — pair them as SURFACE_ROLES in @pkgs/ui-root-shared-ts/surface-roles does`
+        `${lineFor(rule, 'box-shadow')}: finish "${finish}" with elevation "${elevations.join(' + ')}" is not a physical surface role — pair them as SURFACE_ROLES in @pkgs/ui-root-shared-ts/shadows does`
     );
 }
 
@@ -126,7 +120,12 @@ function isFlatPlate(rule: CssRule): boolean {
     return false;
   const fill = valueOf(rule, 'background', 'background-color');
   if (!PLATE_COLOR.test(fill.trim())) return false;
-  const material = valueOf(rule, 'background', 'background-image', 'box-shadow');
+  const material = valueOf(
+    rule,
+    'background',
+    'background-image',
+    'box-shadow'
+  );
   return !/var\(--ui-(?:finish|elev)-/.test(material);
 }
 

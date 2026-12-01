@@ -1,6 +1,9 @@
 import { compositionViolations } from './design-composition';
 import { literalViolations } from './design-literals';
-import { materialViolations, scriptedPaintViolations } from './design-materials';
+import {
+  materialViolations,
+  scriptedPaintViolations,
+} from './design-materials';
 
 export type DesignSource = { readonly path: string; readonly text: string };
 
@@ -262,7 +265,13 @@ function stylesheetViolations(
     }
   }
   out.push(...literalViolations(file.path, code));
-  out.push(...materialViolations(file.path, code, profile === 'design-system' ? 'design-system' : 'component'));
+  out.push(
+    ...materialViolations(
+      file.path,
+      code,
+      profile === 'design-system' ? 'design-system' : 'component'
+    )
+  );
   if (
     !/--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(elev|finish|drop)-[\w-]+\s*:/i.test(
       code

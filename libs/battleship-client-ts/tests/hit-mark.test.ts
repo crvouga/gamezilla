@@ -64,8 +64,12 @@ test('keyboard focus on a Battleship cell is its own inset ink ring', () => {
     own,
     '.board[data-board-theme="battleship"] .cell:focus-visible'
   );
-  expect(focus).toMatch(/inset 0 0 0 3px var\(--color-text\)/);
-  expect(focus).toMatch(/inset 0 0 0 5px var\(--color-background\)/);
+  expect(focus).toMatch(
+    /inset 0 0 0 var\(--ui-ring-focus\) var\(--color-text\)/
+  );
+  expect(focus).toMatch(
+    /inset 0 0 0 var\(--ui-ring-band\) var\(--color-background\)/
+  );
   expect(focus).not.toContain('outline');
   expect(focus).not.toContain('--color-tint');
   expect(

@@ -18,7 +18,7 @@ import { radiusRole, spaceSize } from '@pkgs/ui-root-shared-ts/scale';
 import {
   SURFACE_ROLES,
   type SurfaceRoleName,
-} from '@pkgs/ui-root-shared-ts/surface-roles';
+} from '@pkgs/ui-root-shared-ts/shadows';
 import { textStyles } from '@pkgs/ui-root-shared-ts/typography';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, For, onCleanup } from 'solid-js';
@@ -134,7 +134,9 @@ function RoleSample(props: {
         style={{
           background: `var(--ui-finish-${finish()}) var(--ui-color-surface)`,
           'box-shadow':
-            elevation() === undefined ? 'none' : `var(--ui-elev-${elevation()})`,
+            elevation() === undefined
+              ? 'none'
+              : `var(--ui-elev-${elevation()})`,
         }}
       />
       <p class="text textFootnote line-clamp-1">{props.name}</p>

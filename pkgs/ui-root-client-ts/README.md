@@ -77,9 +77,49 @@ rings, icons and seat colors) and keeps the seat colors apart in lightness.
 | Space | the 4px grid only: `none xs sm md lg xl 2xl 3xl` = 0 4 8 12 16 24 32 48; phone gutter 16 |
 | Radius | 10 (`sm`) wells and board insets, 12 (`control`) keys and fields, 16 (`card`, `sheet`) cards, panels and dialogs, 999 (`full`) pills, badges, switches, avatars |
 | Control height | 32 / 44 / 52; every control keeps a 44px hit area |
-| Depth | Composite elevations: `--ui-elev-card`, `--ui-elev-button` / `-button-pressed` (the lip reads `--ui-lip`, set per key; an element setting it carries `data-face` or `data-lip`), `--ui-elev-inset`, `-piece`, `-lifted`, `-bevel`, `-slot`, `-overlay`; `--ui-drop-piece` / `-lifted` for drawn silhouettes |
+| Depth | Composite elevations: `--ui-elev-card`, `--ui-elev-button` / `-button-pressed` (the lip reads `--ui-lip`, set per key; an element setting it carries `data-face` or `data-lip`), `--ui-elev-inset`, `-piece`, `-bevel`, `-bar`, `-overlay`; `--ui-drop-piece` / `-lifted` for drawn silhouettes |
+| Ring | `--ui-ring-hairline` 1, `edge` 2, `focus` 3, `band` 4: the only widths of an outline drawn as a `box-shadow` layer |
 | Motion | `fast` 120ms feedback, `normal` 250ms state, `slow` 320ms surfaces; keys, switch knobs, selected segments and settling pieces overshoot on `spring` `cubic-bezier(.34, 1.56, .64, 1)`; a surface leaving reverses its entrance on the exit curve; `celebrate` 900ms only for a game event; transform and opacity only; off under reduced motion |
 | Breakpoints | sm 640, md 768, lg 1024, xl 1280 |
+
+### The physical model
+
+One world, one light. Everything is molded stylized plastic and felt on a
+table lit from the upper left: lit edges sit on the upper left of what they
+light, cast shadows fall down and to the right, a recess holds its shadow
+under its upper lip and a bevel gathers shade on its lower right. The
+reference is the Fluent Emoji 3D artwork: soft, glossy, playful, never
+photographic. A surface is exactly one of these roles, and
+[`shadows.ts`](../ui-root-shared-ts/src/shadows.ts) is the only
+place that says which finish and elevation belong to which role.
+
+| Role | Finish | Elevation | It is |
+| --- | --- | --- | --- |
+| `base` | `canvas` | none | the table every surface rests on |
+| `raised` | `surface`, `bar-accent` | `card`, `bar` | panels, cards, lists and bars standing proud of the table |
+| `recessed` | `slot` | `inset` | fields, tracks, counters and sockets pressed into the plastic |
+| `interactive` | `raised`, `action-*` | `button` | a key on its lip; it lifts a hair under a pointer |
+| `pressed` | as `interactive`, or `slot` | `button-pressed` | a key pushed onto its lip, or a choice that stays down |
+| `floating` | `raised`, `surface`, `bar-accent` | `overlay`, `bar` | sheets, menus, toasts and floating bars on a deep cast |
+| `piece` | `piece`, `avatar`, `gloss`, `raised`, `action-*` | `piece`, `card` | counters, knobs, avatars, solid tags, key caps and board frames |
+
+Board materials (`--ui-finish-<game>-*`) belong to the board that owns them
+and may sit on any elevation; `bevel` is the block elevation for game
+pieces. A flat fill is only a tinted wash printed on a surface (a subtle tag,
+a status tint), never a rounded plate. Lettering never sits under the
+`piece` crown gloss: text-bearing fills use the `action-*` or `raised`
+finishes, which `palette-contrast.test.ts` holds to AA.
+
+Flattening or restyling the world is an edit to the finish and elevation
+recipes in `design-tokens.json` and `document-palette.ts`; no screen and no
+component changes. `design-materials.ts` (run by every UI package's `lint`)
+rejects what would break the model: a finish on the wrong role's elevation, a
+rounded plate with no finish or elevation, a ring at a literal width, scripted
+`box-shadow` / `filter` / `background`, `text-shadow` and `backdrop-filter`.
+`surface-roles.test.ts` holds the lighting (nothing is cast toward the light;
+lit edges face it; the farther a surface stands from the table the longer its
+cast) and fails on a finish or elevation that no role owns. The
+**Foundations/ThemeTokens** story draws one sample of every role.
 
 ### Illustrations and controls
 
@@ -157,9 +197,11 @@ preserve its interactive target when changing the size of its glyph.
    panel. Recess typed values and tracks into it. Mold a lower wall on a
    filled key and compress it when pressed. A movable counter catches light
    along its crown, a socket holds shadow along its upper lip. In a component
-   stylesheet pair a `--ui-finish-*` with its `--ui-elev-*` recipe.
-   Piece, slot and action finishes layer over the underlying seat or intent
-   color. Overlay depth separates a sheet from the table.
+   stylesheet pair a `--ui-finish-*` with the `--ui-elev-*` of the same role
+   (see [the physical model](#the-physical-model)) and draw an outline as a
+   `0 0 0 var(--ui-ring-*)` layer. Piece, slot and action finishes layer over
+   the underlying seat or intent color. Overlay depth separates a sheet from
+   the table.
 7. **One bar at a time.** The shell has three states, and only one bar
    shows in each. **A, the app:** wide layouts float the `AppBar`
    (`AppFrame` `header`) at the top of the column: logo, the destinations
@@ -389,6 +431,12 @@ The rules are enforced, so the easy path is the right one:
   fails every UI package that writes an arbitrary value (`w-[37px]`), a raw
   color (TS, TSX or CSS), a step off the 4px grid (`gap-1.5`) or `dark:`.
   Component packages also may not pick type or shadows.
+- The physical model is linted the same way (`libs/tools-harness-ts/scripts/design-materials.ts`):
+  a finish paired with another role's elevation, a rounded surface plate with
+  no finish or elevation, a ring at a literal width, scripted paint, and
+  `text-shadow` / `backdrop-filter` in the design system fail `lint`; board
+  packages keep their own materials and gradients only where the narrow
+  `DRAWN_GRADIENTS` list in `design-vocabulary.ts` names the drawing rule.
 - Product packages (`libs/*-client`, the apps, the feedback and harness
   consoles) may not write a DOM element or a `class` / `classList` / `style`
   attribute at all (`design-composition.ts`): a screen is a composition of

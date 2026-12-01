@@ -42,9 +42,7 @@ for clashing with the app):
 
 | Token | Value | Note |
 | --- | --- | --- |
-| `primaryHalo` | `primaryGlow` at 35% | the glow around the current destination |
 | `--ui-elev-bar` | card recipe, deeper cast shadow | the floating bars |
-| `--ui-elev-glow`, `--ui-elev-status-light` | – | the current tile's halo; the live pill's lit bead |
 | `--ui-finish-bar-accent` | – | a space's bar: raised plastic washed with `--ui-accent` |
 | `--ui-radius-bar` | 18px | |
 | `--ui-bar-height` | 58px | |
@@ -87,6 +85,6 @@ and chess also at 2560×1440.
 
 ## Follow-ups
 
-- The three ring outlines above should read a ring-width token.
+- Ring outlines read the `--ui-ring-*` width tokens (done: `design-materials.ts` enforces it).
 - A light theme is a second primitive set over the same roles; the bars
   read only roles, so they follow it.
