@@ -137,6 +137,7 @@ function ScrollableBody(
       <ScrollView
         grow
         fill
+        restorePosition
         paddingBottom="xl"
         onScroll={props.titleScroll?.onScroll}
         dataSet={{ component: 'ScreenBodyScroll' }}
