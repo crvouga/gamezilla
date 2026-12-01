@@ -126,9 +126,7 @@ function ChipFace(props: GamePlayerChipProps): JSX.Element {
           {props.avatar}
         </Show>
       </span>
-      <span
-        class={`box flex-1 min-w-0 items-start gap-1 ${styles['chipText']}`}
-      >
+      <span class="box flex-1 min-w-0 items-start gap-1">
         <span
           class={`box flex-row items-center gap-1 min-w-0 max-w-full ${styles['chipNameLine']}`}
         >

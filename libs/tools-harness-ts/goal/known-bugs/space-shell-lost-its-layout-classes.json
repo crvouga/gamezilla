@@ -1,0 +1,4 @@
+{
+  "summary": "Moving the space shell into its own package dropped the stylesheet rules that make the shell and its stage fill the screen, so every game screen inside a space collapsed to no height and its board disappeared. The shell now keeps those rules, and a test fails when a design-system component reads a stylesheet class its stylesheet does not declare.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/css-module-classes.test.ts"
+}

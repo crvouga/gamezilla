@@ -25,7 +25,6 @@ import { Show } from 'solid-js';
 import { spaceDataSet } from '../space-data-set';
 import type { SpacePersonCapability } from '../space-person-actions';
 import type { SpaceRole } from '../space-types';
-import barStyles from './space-shell.module.css';
 import styles from './space-shell.module.css';
 
 export type SpaceShellTestIds = {
@@ -187,7 +186,7 @@ function BarButton(props: BarButtonProps): JSX.Element {
 function SpaceTools(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <div class={barStyles['spaceBarTools']} data-space-row="tools">
+    <div class={styles['spaceBarTools']} data-space-row="tools">
       <BarButton
         action="people"
         label={t`People in this space`}
@@ -243,7 +242,7 @@ function Where(props: SpaceBarProps): JSX.Element {
     </span>
   );
   return (
-    <div class={barStyles['spaceBarWhere']}>
+    <div class={styles['spaceBarWhere']}>
       <Show
         when={props.nameAs === 'context'}
         fallback={
@@ -285,14 +284,14 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
   const globalStatus = useAppFrameGlobalStatus();
   const notifications = useAppFrameNotifications();
   return (
-    <div class={barStyles['spaceBarFrame']}>
+    <div class={styles['spaceBarFrame']}>
       <BarSurface
         shape="bar"
         as="header"
         accent={props.accent ?? 'primary'}
         dataSet={{ component: 'SpaceBar', 'space-row': 'actions' }}
       >
-        <div class={barStyles['spaceBarContext']}>
+        <div class={styles['spaceBarContext']}>
           <BarButton
             action="back"
             label={props.backLabel ?? t`Back to spaces`}
