@@ -13,13 +13,13 @@ export type ProfileDiceBearAvatarProps = {
   size: AvatarSizeName;
 };
 
+const DICEBEAR_SOURCE_SIZE = 96;
+
 /**
  * Generates a DiceBear SVG from a stored {@link AvatarConfig} and renders
  * it inside the generic {@link Avatar} primitive. Until the style's art has
  * loaded the avatar is its empty circle.
  */
-const DICEBEAR_SOURCE_SIZE = 96;
-
 export function ProfileDiceBearAvatar(
   props: ProfileDiceBearAvatarProps
 ): JSX.Element {
