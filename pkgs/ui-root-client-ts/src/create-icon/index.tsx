@@ -135,6 +135,17 @@ function stopStyle(stop: FinishStop, tone: string): JSX.CSSProperties {
   };
 }
 
+/**
+ * `SvgFinish` -- the gradient a drawn shape takes its depth from. A `tone`
+ * stop is the shape's own color; `lit` and `shade` stops are weighted by the
+ * theme's `--ui-lighting-crown` and `--ui-lighting-shade`, so a flat theme
+ * draws the plain tone and a skeuomorphic one adds the light.
+ *
+ * @example
+ * ```tsx
+ * <SvgFinish id="disc" tone="var(--ui-color-tint)" shape={{ kind: 'radial', cx: '35%', cy: '30%', r: '70%' }} stops={[{ at: 0, role: 'lit', color: 'white' }, { at: 1, role: 'tone' }]} />
+ * ```
+ */
 export function SvgFinish(props: SvgFinishProps): JSX.Element {
   const body = () => (
     <For each={props.stops}>
