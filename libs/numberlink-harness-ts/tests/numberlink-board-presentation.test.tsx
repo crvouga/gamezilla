@@ -1,14 +1,9 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { NumberlinkPlayer } from '@libs/numberlink-client-ts/numberlink-player';
-import {
-  FIVE_BY_FIVE,
-  SOLUTION,
-} from '@libs/numberlink-client-ts/numberlink-player.example';
 import { endpointLines } from '@pkgs/ui-root-client-ts/path-grid-board';
 import { fireEvent } from '@solidjs/testing-library';
-import { playerFixture, renderNumberlink } from './numberlink-client-fixture';
+import { playerFixture } from './numberlink-client-fixture';
 
 const BOARD_CSS = readFileSync(
   join(
@@ -31,28 +26,6 @@ function declared(selector: string, property: string): string | undefined {
     .find(([name]) => name?.trim() === property)?.[1]
     ?.trim();
 }
-
-// regression: numberlink-solved-notice-shifts-board
-test('solving announces itself below the board, so the board does not move', () => {
-  const view = renderNumberlink(() => (
-    <NumberlinkPlayer
-      definition={JSON.stringify(FIVE_BY_FIVE)}
-      state={JSON.stringify({ paths: SOLUTION })}
-      disabled={false}
-      onAction={() => undefined}
-    />
-  ));
-  try {
-    const board = view.getByTestId('numberlink-board');
-    const solved = view.getByTestId('numberlink-solved');
-    expect(
-      board.compareDocumentPosition(solved) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
-    expect(solved.textContent).toContain('shown above');
-  } finally {
-    view.unmount();
-  }
-});
 
 // regression: numberlink-focus-hidden-on-filled-endpoint
 test('keyboard focus paints above endpoints with a two-tone edge', () => {

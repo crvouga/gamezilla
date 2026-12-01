@@ -1,4 +1,4 @@
 {
   "summary": "Pressing a Numberlink stroke against another pair's endpoint marked the whole stroke refused, so releasing it saved nothing. The stroke now stops at the endpoint and stays committable.",
-  "regressionTest": "libs/numberlink-shared-ts/tests/cut-through.property.test.ts"
+  "regressionTest": "libs/numberlink-shared-ts/tests/cut-through.test.ts"
 }

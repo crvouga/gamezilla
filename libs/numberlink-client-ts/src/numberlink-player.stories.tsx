@@ -8,6 +8,7 @@ import { createSignal, untrack } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { numberlinkContentFrame } from './numberlink-content-frame';
+import { cutThroughWithPointer } from './numberlink-cut-through.example';
 import {
   DENSE_NUMBERLINK,
   LONG_LABEL_NUMBERLINK,
@@ -74,7 +75,6 @@ const meta = {
       )}
       played={hasPaths(args.state)}
       figures={figures(args.definition, args.state)}
-      figuresPlacement={numberlinkContentFrame.figuresPlacement}
       player={<NumberlinkPlayer {...args} />}
       support={<NumberlinkSupport {...args} />}
     />
@@ -177,16 +177,15 @@ export const NextPuzzle: Story = {
   ...Solved,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByTestId('numberlink-solved')).toBeVisible();
+    await expect(
+      canvas.getAllByRole('button', { name: /endpoint .*, connected$/ })
+    ).toHaveLength(10);
     await userEvent.click(canvas.getByTestId('content-open-progress'));
     await userEvent.click(canvas.getByTestId('content-next-puzzle'));
     await userEvent.click(canvas.getByTestId('content-return-board'));
     await expect(
-      canvas.queryByTestId('numberlink-solved')
-    ).not.toBeInTheDocument();
-    await expect(canvas.getByTestId('numberlink-progress')).toHaveTextContent(
-      '0/5 pairs connected'
-    );
+      canvas.queryAllByRole('button', { name: /endpoint .*, connected$/ })
+    ).toHaveLength(0);
   },
 };
 
@@ -234,7 +233,6 @@ function DrawPathsAttempt(props: {
     <StoryPackAttempt
       puzzle={props.puzzle}
       figures={figures(props.args.definition, state())}
-      figuresPlacement={numberlinkContentFrame.figuresPlacement}
       player={
         <NumberlinkPlayer {...props.args} state={state()} onAction={onAction} />
       }
@@ -331,12 +329,9 @@ export const CompleteWithKeyboard: Story = {
         })
       ).toBeInTheDocument();
     }
-    await expect(canvas.getByTestId('numberlink-solved')).toHaveTextContent(
-      'Puzzle solved'
-    );
     await expect(
-      canvas.queryByTestId('numberlink-drawing-status')
-    ).not.toBeInTheDocument();
+      canvas.getAllByRole('button', { name: /endpoint .*, connected$/ })
+    ).toHaveLength(10);
   },
 };
 
@@ -346,24 +341,10 @@ export const RecoverWithPointer: Story = {
   play: async ({ canvasElement }) => recoverWithPointer(canvasElement),
 };
 
-/** Keyboard and backtracking help is discoverable without crowding first use. */
-export const DrawingHelp: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await numberlinkGeometry(canvasElement);
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Drawing and keyboard help' })
-    );
-    const help = within(
-      await within(document.body).findByRole('dialog', {
-        name: 'Drawing and keyboard help',
-      })
-    );
-    await expect(help.getByTestId('numberlink-key-hints')).toBeVisible();
-    await expect(
-      help.getByText(/Start again at an endpoint to redraw/)
-    ).toBeVisible();
-  },
+/** Drawing across another pair's saved path cuts it back, as in Flow Free. */
+export const CutThroughWithPointer: Story = {
+  ...CompleteWithKeyboard,
+  play: async ({ canvasElement }) => cutThroughWithPointer(canvasElement),
 };
 
 /** Three removable paths share a bounded chooser rather than pushing Undo down. */

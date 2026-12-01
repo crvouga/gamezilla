@@ -3,6 +3,7 @@ import {
   accessibility,
   capture,
   center,
+  expectConnectedPairs,
   mousePath,
   openBoard,
 } from '../numberlink-board/evidence';
@@ -35,12 +36,11 @@ test(`storybook integration: numberlink-recovery stationary tap dark`, async ({
   await capture(page, info, 'connected-before-tap');
   await page.getByTestId('numberlink-board-cell-0').click();
   await capture(page, info, 'after-stationary-tap');
-  await expect(page.getByTestId('numberlink-progress')).toContainText(
-    '1/5 pairs connected'
-  );
+  await expectConnectedPairs(page, 1);
 });
 
-test(`storybook integration: numberlink-recovery outside and reentry dark`, async ({
+// regression: numberlink-leaving-board-cancels-trace
+test(`storybook integration: numberlink-recovery leaving the board keeps drawing dark`, async ({
   page,
 }, info) => {
   await openBoard(page);
@@ -61,7 +61,8 @@ test(`storybook integration: numberlink-recovery outside and reentry dark`, asyn
   await capture(page, info, 'after-reentry');
   await expect(
     page.getByTestId('numberlink-board-cell-1')
-  ).toHaveAccessibleName('B1: empty');
+  ).toHaveAccessibleName('B1: path 1, connected');
+  await expectConnectedPairs(page, 1);
 });
 
 test(`storybook integration: numberlink-recovery Escape during mouse drawing dark`, async ({
