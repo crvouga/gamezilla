@@ -214,6 +214,16 @@ describe('pick-up', () => {
     expect(avatar.style.width).toBe(`${(BOARD_PX / 8) * TOUCH_ZOOM}px`);
   });
 
+  test('picking a piece up with a finger gives one selection tick, a mouse gives none', () => {
+    const touch = open();
+    touch.down({ square: 'g1', pointerType: 'touch' });
+    expect(touch.haptics.calls).toEqual(['selection']);
+    touch.unmount();
+    const mouse = open();
+    mouse.down({ square: 'g1' });
+    expect(mouse.haptics.calls).toEqual([]);
+  });
+
   test('the next mouse press after a touch drag is true size again', () => {
     const board = open();
     board.down({ square: 'g1', pointerType: 'touch' });

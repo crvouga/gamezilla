@@ -1,6 +1,7 @@
 import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { ConfigServiceProvider } from '@libs/auth-client-ts/config-service-context';
 import {
+  AppLifecycleProvider,
   ClipboardProvider,
   HapticsProvider,
 } from '@pkgs/device-client-ts/solid';
@@ -27,7 +28,9 @@ export function AppInfrastructureProvider(props: {
             <OriginAvailabilityProvider value={originAvailabilityFor(env)}>
               <ClipboardProvider value={env.clipboard}>
                 <HapticsProvider value={env.haptics}>
-                  {props.children}
+                  <AppLifecycleProvider value={env.lifecycle}>
+                    {props.children}
+                  </AppLifecycleProvider>
                 </HapticsProvider>
               </ClipboardProvider>
             </OriginAvailabilityProvider>

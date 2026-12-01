@@ -1,7 +1,7 @@
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { useParams } from '@solidjs/router';
+import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';
 import {
@@ -12,8 +12,8 @@ import { SyntheticUserReplayScreenView } from './synthetic-user-replay-screen-vi
 import { useSyntheticUser } from './use-synthetic-user';
 
 function ReplayContent(): JSX.Element {
-  const params = useParams();
-  const id = () => params['id'] ?? '';
+  const params = useLocalSearchParams();
+  const id = () => params()['id'] ?? '';
   const api = useSyntheticPopulationApi();
   const user = useSyntheticUser(id);
   const [result, setResult] = createSignal<SyntheticUserReplayResult | null>(

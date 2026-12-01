@@ -1,3 +1,5 @@
+import { createBoundedCache } from '@pkgs/ui-root-shared-ts/bounded-cache';
+import { type Accessor, createContext, onCleanup, useContext } from 'solid-js';
 import type { ElementHandle } from './element-handle';
 import { createElementHandle } from './element-handle';
 
@@ -98,6 +100,106 @@ export function createScrollTarget(): ScrollHandle {
         inline: options?.inline ?? 'nearest',
       });
       return true;
+    },
+  };
+}
+
+export const ScreenKeyContext = createContext<Accessor<string> | null>(null);
+
+export function useScreenKey(): Accessor<string> | undefined {
+  return useContext(ScreenKeyContext) ?? undefined;
+}
+
+export const REMEMBERED_SCREEN_SCROLLS = 24;
+
+export type ScrollMemory = {
+  readonly remember: (screen: string, top: number) => void;
+  readonly recall: (screen: string) => number;
+  readonly forget: (screen: string) => void;
+};
+
+export function createScrollMemory(capacity: number): ScrollMemory {
+  const positions = createBoundedCache<string, number>(capacity);
+  return {
+    remember: (screen, top) => {
+      if (top > 0) positions.set(screen, top);
+      else positions.delete(screen);
+    },
+    recall: (screen) => positions.peek(screen) ?? 0,
+    forget: (screen) => {
+      positions.delete(screen);
+    },
+  };
+}
+
+export const screenScrollMemory = createScrollMemory(REMEMBERED_SCREEN_SCROLLS);
+
+const USER_INPUT_EVENTS = ['pointerdown', 'wheel', 'keydown', 'touchstart'];
+
+export type ScrollRestoration = {
+  readonly ref: (scroller: HTMLElement) => void;
+  readonly onScroll: (event: Event) => void;
+};
+
+function settleAt(
+  scroller: HTMLElement,
+  top: number,
+  arrived: () => void
+): () => void {
+  const reached = (): boolean => {
+    scroller.scrollTop = top;
+    return Math.abs(scroller.scrollTop - top) <= 1;
+  };
+  if (reached()) {
+    arrived();
+    return () => undefined;
+  }
+  const content = scroller.firstElementChild;
+  const observer =
+    typeof ResizeObserver === 'undefined' || content === null
+      ? undefined
+      : new ResizeObserver(() => {
+          if (reached()) arrived();
+        });
+  if (content !== null) observer?.observe(content);
+  const giveUp = (): void => arrived();
+  for (const name of USER_INPUT_EVENTS) {
+    scroller.addEventListener(name, giveUp, { once: true, passive: true });
+  }
+  return () => {
+    observer?.disconnect();
+    for (const name of USER_INPUT_EVENTS) {
+      scroller.removeEventListener(name, giveUp);
+    }
+  };
+}
+
+export function useScrollRestoration(
+  enabled: Accessor<boolean>
+): ScrollRestoration {
+  const screen = useScreenKey();
+  let restoring = false;
+  let key: string | undefined;
+  let stop = (): void => undefined;
+  onCleanup(() => stop());
+  return {
+    ref: (scroller) => {
+      key = enabled() ? screen?.() : undefined;
+      if (key === undefined) return;
+      const target = screenScrollMemory.recall(key);
+      if (target <= 0) return;
+      restoring = true;
+      stop = settleAt(scroller, target, () => {
+        restoring = false;
+        queueMicrotask(stop);
+      });
+    },
+    onScroll: (event) => {
+      if (key === undefined || restoring) return;
+      const scroller = event.currentTarget;
+      if (scroller instanceof HTMLElement) {
+        screenScrollMemory.remember(key, scroller.scrollTop);
+      }
     },
   };
 }

@@ -1,0 +1,4 @@
+{
+  "summary": "The first live Release passed the uploaded Worker version id to promotion as a job output. GitHub skipped the output because a secret value occurs inside the id, so promotion started with no VERSION_ID and failed before switching traffic.",
+  "regressionTest": "libs/infra-server-ts/tests/release-handover.test.ts"
+}

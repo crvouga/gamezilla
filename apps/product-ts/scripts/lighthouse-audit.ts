@@ -52,13 +52,15 @@ function compressible(type: string): boolean {
   );
 }
 
-function send(
-  response: ServerResponse,
-  status: number,
-  body: string | Buffer,
-  type: string,
-  extra: Readonly<Record<string, string>> = {}
-): void {
+type Reply = {
+  readonly status: number;
+  readonly body: string | Buffer;
+  readonly type: string;
+  readonly extra?: Readonly<Record<string, string>>;
+};
+
+function send(response: ServerResponse, reply: Reply): void {
+  const { status, body, type, extra = {} } = reply;
   response.writeHead(status, {
     'content-type': type,
     'cross-origin-opener-policy': 'same-origin',
@@ -84,10 +86,15 @@ function sendFile(
   if (compressible(type) && acceptsGzip(request)) {
     headers['content-encoding'] = 'gzip';
     headers['vary'] = 'accept-encoding';
-    send(response, 200, gzipSync(body), type, headers);
+    send(response, {
+      status: 200,
+      body: gzipSync(body),
+      type,
+      extra: headers,
+    });
     return;
   }
-  send(response, 200, body, type, headers);
+  send(response, { status: 200, body, type, extra: headers });
 }
 
 export function startDistServer(dist: string): Promise<{
@@ -98,7 +105,11 @@ export function startDistServer(dist: string): Promise<{
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
     if (path === '/robots.txt') {
-      send(response, 200, ROBOTS, 'text/plain; charset=utf-8');
+      send(response, {
+        status: 200,
+        body: ROBOTS,
+        type: 'text/plain; charset=utf-8',
+      });
       return;
     }
     const relative = normalize(decodeURIComponent(path)).replace(
@@ -113,7 +124,11 @@ export function startDistServer(dist: string): Promise<{
         ? file
         : join(root, 'index.html');
     if (!inside(target) || !existsSync(target)) {
-      send(response, 404, 'missing', 'text/plain; charset=utf-8');
+      send(response, {
+        status: 404,
+        body: 'missing',
+        type: 'text/plain; charset=utf-8',
+      });
       return;
     }
     sendFile(request, response, target);

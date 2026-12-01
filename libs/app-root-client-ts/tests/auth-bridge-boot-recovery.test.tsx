@@ -17,6 +17,7 @@ import {
 } from '@pkgs/auth-root-shared-ts/auth-session-state';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { AppLifecycleProvider } from '@pkgs/device-client-ts/solid';
 import { HttpClientProvider } from '@pkgs/http-client-client-ts/solid';
 import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
@@ -25,6 +26,7 @@ import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { createInMemorySecureStorage } from '@pkgs/secure-storage-root-shared-ts/impl-memory';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
+import { alwaysOnLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { render } from '@solidjs/testing-library';
 
@@ -75,26 +77,28 @@ async function recovery(onSessionRefresh?: () => void) {
   };
   const view = render(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
-      <IdProvider
-        createId={() => '22222222-2222-4222-8222-222222222222'}
-        random={() => 0.5}
-      >
-        <LoggerProvider value={createNoopLogger()}>
-          <HttpClientProvider value={{ fetch }}>
-            <SecureStorageStoreProvider value={store}>
-              <ConfigServiceProvider
-                value={{ getApiUrl: () => 'http://localhost' }}
-              >
-                <AuthClientProvider port={recoveringPort(onSessionRefresh)}>
-                  <AuthBridge>
-                    <div />
-                  </AuthBridge>
-                </AuthClientProvider>
-              </ConfigServiceProvider>
-            </SecureStorageStoreProvider>
-          </HttpClientProvider>
-        </LoggerProvider>
-      </IdProvider>
+      <AppLifecycleProvider value={alwaysOnLifecycle()}>
+        <IdProvider
+          createId={() => '22222222-2222-4222-8222-222222222222'}
+          random={() => 0.5}
+        >
+          <LoggerProvider value={createNoopLogger()}>
+            <HttpClientProvider value={{ fetch }}>
+              <SecureStorageStoreProvider value={store}>
+                <ConfigServiceProvider
+                  value={{ getApiUrl: () => 'http://localhost' }}
+                >
+                  <AuthClientProvider port={recoveringPort(onSessionRefresh)}>
+                    <AuthBridge>
+                      <div />
+                    </AuthBridge>
+                  </AuthClientProvider>
+                </ConfigServiceProvider>
+              </SecureStorageStoreProvider>
+            </HttpClientProvider>
+          </LoggerProvider>
+        </IdProvider>
+      </AppLifecycleProvider>
     </ClockProvider>
   ));
   return {
