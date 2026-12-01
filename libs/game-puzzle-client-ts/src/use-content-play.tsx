@@ -1,3 +1,4 @@
+import { chooseAttemptOpening } from '@libs/game-puzzle-shared-ts/attempt-opening';
 import { startPuzzleAttemptMutation } from '@libs/game-puzzle-shared-ts/start-attempt-mutation';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
@@ -21,25 +22,6 @@ export type ContentPlay = {
   readonly retry: () => void;
   readonly allowed: Accessor<boolean>;
 };
-
-function savedAttempt(
-  data: ReturnType<typeof useContentLibraryState>,
-  revisionId: string,
-  packRevisionId: string | null
-): string | undefined {
-  const attempts = data
-    .play()
-    .attempts.filter(
-      (attempt) =>
-        attempt.mode === 'ordinary' &&
-        attempt.source_id === revisionId &&
-        attempt.deleted_at === null
-    );
-  return (
-    attempts.find((attempt) => attempt.pack_revision_id === packRevisionId) ??
-    attempts[0]
-  )?.id;
-}
 
 export function useContentPlay(): ContentPlay {
   const { t } = useLingui();
@@ -85,9 +67,15 @@ export function useContentPlay(): ContentPlay {
   };
   const play = (revisionId: string, packRevisionId: string | null): void => {
     if (starting() !== null || !decision().allowed) return;
-    const saved = savedAttempt(data, revisionId, packRevisionId);
-    if (saved !== undefined) {
-      game.open({ kind: 'attempt', attemptId: saved });
+    const opening = chooseAttemptOpening({
+      content: data.content(),
+      play: data.play(),
+      game: game.content,
+      revisionId,
+      packRevisionId,
+    });
+    if (opening.kind === 'resume') {
+      game.open({ kind: 'attempt', attemptId: opening.attemptId });
       return;
     }
     void start(revisionId, packRevisionId);
