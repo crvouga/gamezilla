@@ -18,7 +18,9 @@
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*"
   },
-  "devDependencies": {},
+  "devDependencies": {
+    "@typescript/native": "catalog:"
+  },
   "category": "client",
   "language": "typescript"
 }
