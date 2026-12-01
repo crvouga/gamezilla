@@ -2,6 +2,10 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { installDeviceExperience } from '@pkgs/observability-root-client-ts/experience-device';
 import type { BrowserWindow } from '@pkgs/observability-root-client-ts/experience-frames';
 import {
+  markAppUsable,
+  rememberAppUsable,
+} from '@pkgs/observability-root-client-ts/experience-launch';
+import {
   createExperienceRecorder,
   installExperience,
 } from '@pkgs/observability-root-shared-ts/experience-metrics';
@@ -215,4 +219,34 @@ test('where Event Timing and long tasks exist, the page times nothing itself', (
   clock.advanceTo(60_000);
   expect(painted.frames).toEqual([]);
   expect(counted).toEqual(['idle-quiet:good']);
+});
+
+// regression: observability-sdk-in-startup-chunk
+describe('an app that became usable before telemetry started', () => {
+  test('is measured to the moment it became usable, not to the moment telemetry arrived', () => {
+    const clock = virtualClock();
+    rememberAppUsable(clock.now);
+    clock.advanceTo(1_200);
+    markAppUsable();
+    clock.advanceTo(2_700);
+    const recorded: { stage: string; value: number | boolean | null }[] = [];
+    releases.push(
+      installExperience({
+        record: (stage, value) => recorded.push({ stage, value }),
+        begin: () => () => undefined,
+        dispose: () => undefined,
+      })
+    );
+    releases.push(
+      installDeviceExperience({
+        window: fakeWindow(WEBKIT).window,
+        now: clock.now,
+        timers: clock.timers,
+        paint: fakePaint().paint,
+      })
+    );
+    expect(recorded.filter((entry) => entry.stage === 'cold-launch')).toEqual([
+      { stage: 'cold-launch', value: 1_200 },
+    ]);
+  });
 });

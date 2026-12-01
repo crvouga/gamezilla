@@ -18,6 +18,7 @@
         "@libs/sub-shared-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@pkgs/async-root-client-ts#src",
+        "@pkgs/async-root-shared-ts#src",
         "@pkgs/auth-inhouse-client-ts#src",
         "@pkgs/auth-inhouse-shared-ts#src",
         "@pkgs/auth-root-shared-ts#src",

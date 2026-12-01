@@ -1,7 +1,10 @@
 // @io-wall-ok clock network
 
 import { bootBrowserObservability } from '@libs/app-root-client-ts/boot-browser-observability';
-import { BrowserOpening } from '@libs/app-root-client-ts/browser-opening';
+import {
+  BrowserOpening,
+  useBrowserOpening,
+} from '@libs/app-root-client-ts/browser-opening';
 import { createClient } from '@libs/app-root-client-ts/create-client';
 import { wallClientEnv } from '@libs/app-root-client-ts/wall-client-env';
 import { wallOfflineNetworkController } from '@libs/app-root-client-ts/wall-offline-network';
@@ -31,11 +34,18 @@ function AppBoot(): JSX.Element {
     room: wallSpaceRoomTransport,
     offline,
   });
+  const opening = useBrowserOpening();
   bootBrowserObservability({
     monotonicNow: monotonicClock.now,
     env,
     offline,
     timeOriginMs: performance.timeOrigin,
+    startWhen: (start) =>
+      opening === null
+        ? start()
+        : opening.afterReveal(() => {
+            wallTimers.setTimeout(start, 0);
+          }),
   });
   const client = createClient(env, {
     subs: APP_SUB_CLIENTS,
