@@ -204,6 +204,55 @@ describe('a membership the provider cannot confirm', () => {
   });
 });
 
+describe('a membership whose provider is not configured when its re-check runs', () => {
+  test('keeps its re-check chain and is read once the provider is back', async () => {
+    // regression: billing-recheck-chain-ends-without-provider
+    const periodEnd = NOW + DAY_MS;
+    const { db, time, clock } = await openWorld();
+    try {
+      const ports = createHarnessAdapters({ seed: 14 });
+      const withoutProvider = new OutboxConsumerRegistry();
+      registerMembershipRecheck(withoutProvider, null);
+      await syncOutboxSubscriptions(db, { clock, registry: withoutProvider });
+      await applyMembershipChange({
+        sql: db,
+        clock,
+        accountId: ACCOUNT,
+        change: change(periodEnd),
+      });
+      time.now = periodEnd + MEMBERSHIP_RECHECK_AFTER_PERIOD_END_MS;
+      await drainOutbox({
+        db,
+        clock,
+        createId: ports.createId,
+        registry: withoutProvider,
+      });
+
+      const renewedEnd = periodEnd + 30 * DAY_MS;
+      const { provider, reads } = stubProvider(() => change(renewedEnd));
+      const restored = new OutboxConsumerRegistry();
+      registerMembershipRecheck(
+        restored,
+        createMembershipProviders({ all: [provider], checkout: 'stub' })
+      );
+      time.now += DAY_MS;
+      await drainOutbox({
+        db,
+        clock,
+        createId: ports.createId,
+        registry: restored,
+      });
+
+      expect(reads).toEqual(['sub_ada']);
+      expect(await storedPeriodEnd(db)).toBe(
+        new Date(renewedEnd).toISOString()
+      );
+    } finally {
+      await db.disconnect();
+    }
+  });
+});
+
 describe('a payment whose news never arrived', () => {
   test('is kept as evidence by the re-check that reads the renewal', async () => {
     // regression: billing-payment-evidence-only-from-callbacks

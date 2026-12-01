@@ -1,4 +1,7 @@
-import type { MembershipChange } from '@pkgs/billing-root-shared-ts/membership';
+import type {
+  Membership,
+  MembershipChange,
+} from '@pkgs/billing-root-shared-ts/membership';
 import {
   createMessageNamespace,
   isPlainRecord,
@@ -29,13 +32,12 @@ export const membershipRecheckDue = createMessageNamespace(
 );
 
 export function membershipRecheckAtMs(
-  change: MembershipChange,
+  membership: Pick<Membership, 'status' | 'periodEndMs'>,
   nowMs: number
 ): number | null {
-  if (change.membership.status === 'ended') return null;
+  if (membership.status === 'ended') return null;
   const afterPeriod =
-    (change.membership.periodEndMs ?? nowMs) +
-    MEMBERSHIP_RECHECK_AFTER_PERIOD_END_MS;
+    (membership.periodEndMs ?? nowMs) + MEMBERSHIP_RECHECK_AFTER_PERIOD_END_MS;
   return Math.max(afterPeriod, nowMs + MEMBERSHIP_RECHECK_MIN_INTERVAL_MS);
 }
 
@@ -49,7 +51,7 @@ export async function scheduleMembershipRecheck(
   change: MembershipChange,
   nowMs: number
 ): Promise<void> {
-  const atMs = membershipRecheckAtMs(change, nowMs);
+  const atMs = membershipRecheckAtMs(change.membership, nowMs);
   if (atMs === null) return;
   await scheduleMembershipRecheckAt(tx, change, { atMs, nowMs });
 }
