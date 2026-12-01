@@ -30,11 +30,6 @@ export type RegionDraws<T, Drawn> = {
   readonly ready: (state: Extract<QueryRegion<T>, { kind: 'ready' }>) => Drawn;
 };
 
-/**
- * What a region draws in every state. Each state is a required entry, so a
- * view that forgets one (and leaves a hole that the page jumps over when the
- * data arrives) does not compile.
- */
 export function drawRegion<T, Drawn>(
   region: QueryRegion<T>,
   draws: RegionDraws<T, Drawn>

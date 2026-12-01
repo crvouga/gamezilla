@@ -5,7 +5,6 @@ const screen = (body: string) => [
   { path: 'libs/x-client-ts/src/x-screen.tsx', text: body },
 ];
 
-// regression: layout-shift-profile-match-reading
 test('a Show that draws nothing until the data settles is refused', () => {
   const found = layoutStabilityViolations(
     screen(

@@ -54,11 +54,6 @@ async function open(
   );
 }
 
-/**
- * Opens every screen twice on a device that has already opened the app: the
- * first pass lets each screen download what it shows, the second reopens it
- * the way a returning person does and records whether anything moved.
- */
 export async function measureScreenOpenings(
   device: Device,
   webOrigin: string,
