@@ -39,6 +39,7 @@ export const outboxDrainRounds = defineTable({
   columns: {
     holder: 'text',
     held_until: 'timestamp',
+    reconciled_until: 'timestamp',
   },
 });
 

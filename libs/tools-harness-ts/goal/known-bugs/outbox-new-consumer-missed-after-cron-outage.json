@@ -1,0 +1,4 @@
+{
+  "summary": "A newly deployed outbox consumer missed every event written while the scheduled round was down for more than an hour after the deploy, because delivery reconciliation looked back only one hour from now instead of from the last completed round.",
+  "regressionTest": "pkgs/outbox-harness-ts/tests/new-consumer-backfill.test.ts"
+}
