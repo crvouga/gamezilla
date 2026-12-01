@@ -20,7 +20,7 @@ export type StageBudget = {
   readonly ceilingSeconds: number;
   readonly stopSeconds?: number;
   readonly cancelOnBreach: boolean;
-  readonly grandfathered?: boolean;
+  readonly forceCancel?: boolean;
   readonly minimumRemainingSeconds?: Readonly<Record<string, JobAdmission>>;
   readonly recoveryJobs?: readonly string[];
   readonly workflows: readonly WorkflowBinding[];
@@ -266,8 +266,8 @@ function stageLoosening(
     ...(base.cancelOnBreach && !head.cancelOnBreach
       ? [`${name} no longer cancels a run that breaches its ceiling`]
       : []),
-    ...(!base.grandfathered && head.grandfathered
-      ? [`${name} was reclassified as grandfathered`]
+    ...(base.forceCancel !== false && head.forceCancel === false
+      ? [`${name} no longer force-cancels a stalled run`]
       : []),
   ];
 }

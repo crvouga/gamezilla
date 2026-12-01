@@ -15,6 +15,7 @@ const REQUEST = {
   healthUrls: URLS,
   versionId: NEW_VERSION,
   commit: NEW_COMMIT,
+  crons: ['* * * * *'],
 };
 
 type Posted = {
@@ -27,38 +28,65 @@ function world(options: {
   readonly liveCommit?: string | undefined;
   readonly healthy?: (version: string) => boolean;
   readonly moveAfterFirstRead?: boolean;
+  readonly schedules?: readonly string[];
 }) {
   let live = OLD_VERSION;
   const posts: Posted[] = [];
+  const puts: unknown[] = [];
   let reads = 0;
   const call: CloudflareCall = async (method, path, body) => {
+    if (method === 'PUT') {
+      puts.push(body);
+      return {};
+    }
     if (method === 'POST') {
       const posted = body as Posted;
       posts.push(posted);
       live = posted.versions[0]!.version_id;
       return {};
     }
-    if (path.endsWith('/deployments')) {
-      reads += 1;
-      const moved = options.moveAfterFirstRead && reads > 1;
+    if (path.endsWith('/schedules')) {
       return {
-        deployments: [
-          {
-            created_on: '2026-12-01T00:00:00Z',
-            versions: [
-              { version_id: moved ? NEW_VERSION : live, percentage: 100 },
-            ],
-            annotations: {},
-          },
-        ],
+        schedules: (options.schedules ?? ['* * * * *']).map((cron) => ({
+          cron,
+        })),
       };
     }
-    return {
-      annotations: {
-        'workers/message':
-          'liveCommit' in options ? options.liveCommit : OLD_COMMIT,
+    reads += 1;
+    const moved = options.moveAfterFirstRead && reads > 1;
+    const releasedLive = [
+      {
+        created_on: '2026-12-01T00:00:00Z',
+        versions: [{ version_id: OLD_VERSION, percentage: 100 }],
+        annotations:
+          'liveCommit' in options
+            ? options.liveCommit === undefined
+              ? {}
+              : { 'workers/message': options.liveCommit }
+            : { 'workers/message': OLD_COMMIT },
       },
-    };
+    ];
+    const deployments = [
+      ...releasedLive,
+      ...posts.map((posted, index) => ({
+        created_on: `2026-12-01T00:0${String(index + 1)}:00Z`,
+        versions: posted.versions.map((v) => ({
+          version_id: v.version_id,
+          percentage: 100,
+        })),
+        annotations: posted.annotations,
+      })),
+      ...(moved
+        ? [
+            {
+              created_on: '2026-12-01T00:30:00Z',
+              versions: [{ version_id: NEW_VERSION, percentage: 100 }],
+              annotations: { 'workers/message': NEW_COMMIT },
+            },
+          ]
+        : []),
+    ];
+    return { deployments };
   };
   const ports: PromotePorts = {
     call,
@@ -67,7 +95,7 @@ function world(options: {
     sleep: async () => undefined,
     log: () => undefined,
   };
-  return { ports, posts, live: () => live };
+  return { ports, posts, puts, live: () => live };
 }
 
 test('a newer commit switches traffic with exactly one atomic deployment', async () => {
@@ -197,4 +225,45 @@ test('recovery rolls an unhealthy production back to the earlier version', async
     to: OLD_VERSION,
   });
   expect(r.posts).toHaveLength(1);
+});
+
+test('a changed cron schedule is applied exactly once after the switch is verified', async () => {
+  const w = world({ relation: 'ahead', schedules: ['* * * * *'] });
+  await promote(w.ports, { ...REQUEST, crons: ['*/5 * * * *', '0 * * * *'] });
+  expect(w.puts).toEqual([[{ cron: '*/5 * * * *' }, { cron: '0 * * * *' }]]);
+});
+
+test('an unchanged cron schedule issues no write, whatever its order', async () => {
+  const w = world({ relation: 'ahead', schedules: ['0 * * * *', '* * * * *'] });
+  await promote(w.ports, { ...REQUEST, crons: ['* * * * *', '0 * * * *'] });
+  expect(w.puts).toEqual([]);
+});
+
+test('removing every cron clears the schedule', async () => {
+  const w = world({ relation: 'ahead' });
+  await promote(w.ports, { ...REQUEST, crons: [] });
+  expect(w.puts).toEqual([[]]);
+});
+
+test('a rolled-back promotion never touches the schedule', async () => {
+  const w = world({
+    relation: 'ahead',
+    healthy: (version) => version !== NEW_VERSION,
+    schedules: [],
+  });
+  await expect(promote(w.ports, REQUEST)).rejects.toThrow('rolled back');
+  expect(w.puts).toEqual([]);
+});
+
+test('a superseded commit leaves the schedule alone', async () => {
+  const w = world({ relation: 'behind', schedules: [] });
+  await promote(w.ports, REQUEST);
+  expect(w.puts).toEqual([]);
+});
+
+test('re-running a promotion that is already live still converges the schedule', async () => {
+  const w = world({ relation: 'ahead', schedules: [] });
+  await promote(w.ports, { ...REQUEST, versionId: OLD_VERSION });
+  expect(w.posts).toHaveLength(0);
+  expect(w.puts).toEqual([[{ cron: '* * * * *' }]]);
 });

@@ -64,3 +64,67 @@ export function promotionMessage(commit: string): string {
 export function rollbackMessage(commit: string): string {
   return `rollback: ${commit} failed its smoke check`;
 }
+
+export type RecordedDeployment = {
+  readonly created_on: string;
+  readonly versions: readonly {
+    readonly version_id: string;
+    readonly percentage: number;
+  }[];
+  readonly annotations?: Readonly<Record<string, string>> | undefined;
+};
+
+const DEPLOYMENT_MESSAGE = 'workers/message';
+
+function leadingVersion(deployment: RecordedDeployment): string | undefined {
+  return [...deployment.versions].sort((a, b) => b.percentage - a.percentage)[0]
+    ?.version_id;
+}
+
+export function liveRelease(
+  deployments: readonly RecordedDeployment[]
+): LiveRelease {
+  const newestFirst = [...deployments].sort((a, b) =>
+    b.created_on.localeCompare(a.created_on)
+  );
+  const versionId = newestFirst[0] && leadingVersion(newestFirst[0]);
+  if (versionId === undefined) return { versionId, commit: undefined };
+  const releasing = newestFirst.find(
+    (deployment) =>
+      leadingVersion(deployment) === versionId &&
+      commitOf(deployment.annotations?.[DEPLOYMENT_MESSAGE]) !== undefined
+  );
+  return {
+    versionId,
+    commit: commitOf(releasing?.annotations?.[DEPLOYMENT_MESSAGE]),
+  };
+}
+
+export function parseCrons(wranglerToml: string): readonly string[] {
+  const section = /^\[triggers\]\s*$([\s\S]*?)(?=^\[|(?![\s\S]))/m.exec(
+    wranglerToml
+  )?.[1];
+  if (section === undefined) return [];
+  const list = /^\s*crons\s*=\s*\[([^\]]*)\]/m.exec(section)?.[1];
+  if (list === undefined) return [];
+  const crons = JSON.parse(`[${list}]`) as unknown;
+  if (
+    !Array.isArray(crons) ||
+    !crons.every((cron) => typeof cron === 'string' && cron.trim() !== '')
+  ) {
+    throw new Error('wrangler.toml [triggers] crons must be non-empty strings');
+  }
+  return crons as string[];
+}
+
+export function sameCrons(
+  live: readonly string[],
+  declared: readonly string[]
+): boolean {
+  const left = [...new Set(live)].sort();
+  const right = [...new Set(declared)].sort();
+  return (
+    left.length === right.length &&
+    left.every((cron, index) => cron === right[index])
+  );
+}

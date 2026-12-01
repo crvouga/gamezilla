@@ -6,6 +6,7 @@ import {
   authorizedByAdmin,
   BUDGET_FILE,
   guardViolations,
+  type HeadCommit,
   isProtected,
   type LabelEvent,
   PROTECTED_PATHS,
@@ -121,6 +122,20 @@ describe('guarding a pull request', () => {
   });
 });
 
+function signed(
+  committedAt: string,
+  overrides: Partial<HeadCommit> = {}
+): HeadCommit {
+  return {
+    committedAt,
+    verified: true,
+    reason: 'valid',
+    committer: 'owner',
+    author: 'owner',
+    ...overrides,
+  };
+}
+
 describe('who may authorize', () => {
   const admins = new Set(['owner']);
   const label = (event: string, actor: string, at: string): LabelEvent => ({
@@ -134,7 +149,7 @@ describe('who may authorize', () => {
       authorizedByAdmin({
         events: [label('labeled', 'owner', '2026-12-01T10:05:00Z')],
         adminActors: admins,
-        headCommittedAt: '2026-12-01T10:00:00Z',
+        head: signed('2026-12-01T10:00:00Z'),
       })
     ).toBe(true);
   });
@@ -144,7 +159,7 @@ describe('who may authorize', () => {
       authorizedByAdmin({
         events: [label('labeled', 'agent', '2026-12-01T10:05:00Z')],
         adminActors: admins,
-        headCommittedAt: '2026-12-01T10:00:00Z',
+        head: signed('2026-12-01T10:00:00Z'),
       })
     ).toBe(false);
   });
@@ -154,7 +169,7 @@ describe('who may authorize', () => {
       authorizedByAdmin({
         events: [label('labeled', 'owner', '2026-12-01T10:05:00Z')],
         adminActors: admins,
-        headCommittedAt: '2026-12-01T10:06:00Z',
+        head: signed('2026-12-01T10:06:00Z'),
       })
     ).toBe(false);
   });
@@ -167,7 +182,25 @@ describe('who may authorize', () => {
           label('unlabeled', 'owner', '2026-12-01T10:07:00Z'),
         ],
         adminActors: admins,
-        headCommittedAt: '2026-12-01T10:00:00Z',
+        head: signed('2026-12-01T10:00:00Z'),
+      })
+    ).toBe(false);
+  });
+
+  test.each([
+    ['an unsigned head commit', { verified: false, reason: 'unsigned' }],
+    [
+      "a commit GitHub signed on a token holder's behalf",
+      { committer: 'web-flow' },
+    ],
+    ['a commit an agent authored', { author: 'agent' }],
+    ['a signature that does not validate', { reason: 'bad_signature' }],
+  ])('%s does not authorize even with the label', (_name, overrides) => {
+    expect(
+      authorizedByAdmin({
+        events: [label('labeled', 'owner', '2026-12-01T10:05:00Z')],
+        adminActors: admins,
+        head: signed('2026-12-01T10:00:00Z', overrides),
       })
     ).toBe(false);
   });
@@ -177,7 +210,7 @@ describe('who may authorize', () => {
       authorizedByAdmin({
         events: [],
         adminActors: admins,
-        headCommittedAt: '2026-12-01T10:00:00Z',
+        head: signed('2026-12-01T10:00:00Z'),
       })
     ).toBe(false);
   });
@@ -233,7 +266,12 @@ describe('the pull request run', () => {
             })
           );
         if (joined.includes('/issues/7/events')) return '';
-        if (joined.includes('/commits/abc')) return '2026-12-01T10:00:00Z';
+        if (joined.includes('/commits/abc'))
+          return JSON.stringify({
+            committedAt: '2026-12-01T10:00:00Z',
+            verified: false,
+            reason: 'unsigned',
+          });
         return '';
       },
     });

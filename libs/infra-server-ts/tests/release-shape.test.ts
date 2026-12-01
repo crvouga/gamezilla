@@ -2,7 +2,11 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { rollbackWorstCaseSeconds } from '@libs/infra-server-ts/release-health';
-import { releaseOutputLines } from '@libs/infra-server-ts/release-outputs';
+import {
+  dataOutputLines,
+  parseClaimRecord,
+  releaseOutputLines,
+} from '@libs/infra-server-ts/release-outputs';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
@@ -74,8 +78,9 @@ test('the serialized promotion installs no workspace and ships through one scrip
   expect(promote.steps.some((s) => s.run?.includes('scripts/promote.ts'))).toBe(
     true
   );
-  expect(promote.needs).toBe('release-build');
+  expect(promote.needs).toEqual(['release-build', 'release-data']);
   expect(promote.if).toContain("outputs.mode == 'version'");
+  expect(promote.if).toContain("needs.release-data.outputs.data == 'applied'");
 });
 
 test('every release job declares its remaining-time minimums from the budget file', () => {
@@ -129,9 +134,64 @@ test('a built version reports its mode and id to the promotion', () => {
   ]);
 });
 
-test('cron schedules are script settings that a version promotion does not apply', () => {
+test('release data is published by one serialized job that every shipping job waits for', () => {
+  const data = deploy.jobs['release-data']!;
+  expect(data.concurrency).toEqual({
+    group: 'release-data',
+    'cancel-in-progress': false,
+  });
+  expect(data.steps.some((s) => s.run?.includes('deploy:local data'))).toBe(
+    true
+  );
+  const build = deploy.jobs['release-build']!;
+  expect(build.steps.some((s) => s.run?.includes('deploy:local data'))).toBe(
+    false
+  );
+  for (const id of [
+    'release-promote',
+    'release-promote-migration',
+    'release-indexes',
+  ]) {
+    const job = deploy.jobs[id]!;
+    expect(job.needs, id).toEqual(['release-build', 'release-data']);
+    expect(job.if, id).toContain(
+      "needs.release-data.outputs.data == 'applied'"
+    );
+  }
+  expect(deploy.jobs['release-recover']?.if).toContain(
+    "needs.release-data.result == 'failure'"
+  );
+});
+
+test('the promotion reads the committed cron schedule through its sparse checkout', () => {
+  const promote = deploy.jobs['release-promote']!;
+  expect(promote.steps.some((s) => s.run?.includes('scripts/promote.ts'))).toBe(
+    true
+  );
+  const sparse = deploy.jobs['release-promote']!.steps.find((s) =>
+    s.uses?.startsWith('actions/checkout@')
+  ) as { with?: { 'sparse-checkout'?: string } } | undefined;
+  expect(sparse?.with?.['sparse-checkout']).toContain(
+    'apps/product-ts/wrangler.toml'
+  );
+});
+
+test('the worker declares no routes or domains a promotion would have to apply', () => {
   const wrangler = Bun.TOML.parse(
     readFileSync(join(ROOT, 'apps/product-ts/wrangler.toml'), 'utf8')
-  ) as { triggers?: { crons?: string[] } };
-  expect(wrangler.triggers?.crons).toEqual(['* * * * *']);
+  ) as Record<string, unknown>;
+  for (const key of ['routes', 'route', 'custom_domains', 'zone_id']) {
+    expect(wrangler[key], key).toBeUndefined();
+  }
+});
+
+test('a build reports whether its data was published', () => {
+  expect(dataOutputLines('applied')).toEqual(['data=applied']);
+  expect(parseClaimRecord('{"sequence":9,"outcome":"claimed"}')).toBe(
+    'applied'
+  );
+  expect(parseClaimRecord('{"sequence":9,"outcome":"superseded"}')).toBe(
+    'superseded'
+  );
+  expect(() => parseClaimRecord('{}')).toThrow('no outcome');
 });

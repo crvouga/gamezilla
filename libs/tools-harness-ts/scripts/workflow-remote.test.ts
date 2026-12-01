@@ -53,6 +53,7 @@ describe('WORKFLOW_DISPATCH', () => {
       'release-build',
       'release-promote',
       'release-promote-migration',
+      'release-data',
       'release-indexes',
       'release-recover',
       'deploy-rollback',

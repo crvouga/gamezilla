@@ -332,8 +332,11 @@
     },
     "release:prepare": {
       "cache": false,
+      "dependsOn": ["release:upload"]
+    },
+    "release:data": {
+      "cache": false,
       "dependsOn": [
-        "release:upload",
         "@libs/runtime-server-ts#migrate:schema",
         "@libs/runtime-server-ts#migrate:packs",
         "@libs/chess-puzzle-server-ts#initialize:catalog",

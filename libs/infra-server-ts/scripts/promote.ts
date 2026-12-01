@@ -3,11 +3,14 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import {
   COMMIT_SHA,
   type CommitRelation,
-  commitOf,
   decidePromotion,
+  type LiveRelease,
+  liveRelease,
+  parseCrons,
   parseRelation,
   promotionMessage,
   rollbackMessage,
+  sameCrons,
 } from '../src/promotion.ts';
 import { requireReleaseWorkflow } from '../src/release-context.ts';
 import {
@@ -21,7 +24,6 @@ import {
   cloudflare,
   type Deployment,
   healthy,
-  liveVersion,
   productTargets,
   required,
 } from './rollback.ts';
@@ -45,16 +47,12 @@ export type PromoteRequest = {
   readonly healthUrls: readonly string[];
   readonly versionId: string;
   readonly commit: string;
+  readonly crons: readonly string[];
 };
 
 export type PromoteOutcome =
   | { readonly kind: 'promoted'; readonly from: string | undefined }
   | { readonly kind: 'skipped'; readonly reason: string };
-
-type Live = {
-  readonly versionId: string | undefined;
-  readonly commit: string | undefined;
-};
 
 function deploymentsPath(request: PromoteRequest): string {
   return `/accounts/${request.accountId}/workers/scripts/${request.workerName}/deployments`;
@@ -63,26 +61,33 @@ function deploymentsPath(request: PromoteRequest): string {
 async function readLive(
   ports: PromotePorts,
   request: PromoteRequest
-): Promise<Live> {
+): Promise<LiveRelease> {
   const listed = (await ports.call('GET', deploymentsPath(request))) as {
     readonly deployments?: readonly Deployment[];
   };
-  const newest = [...(listed.deployments ?? [])].sort((a, b) =>
-    b.created_on.localeCompare(a.created_on)
-  )[0];
-  const versionId = newest === undefined ? undefined : liveVersion(newest);
-  if (versionId === undefined) return { versionId, commit: undefined };
-  const detail = (await ports.call(
-    'GET',
-    `/accounts/${request.accountId}/workers/scripts/${request.workerName}/versions/${versionId}`
-  )) as { readonly annotations?: Readonly<Record<string, string>> };
-  return {
-    versionId,
-    commit: commitOf(
-      detail.annotations?.[MESSAGE],
-      newest?.annotations?.[MESSAGE]
-    ),
+  return liveRelease(listed.deployments ?? []);
+}
+
+function schedulesPath(request: PromoteRequest): string {
+  return `/accounts/${request.accountId}/workers/scripts/${request.workerName}/schedules`;
+}
+
+export async function syncSchedules(
+  ports: PromotePorts,
+  request: PromoteRequest
+): Promise<boolean> {
+  const current = (await ports.call('GET', schedulesPath(request))) as {
+    readonly schedules?: readonly { readonly cron: string }[];
   };
+  const live = (current.schedules ?? []).map((entry) => entry.cron);
+  if (sameCrons(live, request.crons)) return false;
+  await ports.call(
+    'PUT',
+    schedulesPath(request),
+    request.crons.map((cron) => ({ cron }))
+  );
+  ports.log(`Cron schedules now ${request.crons.join(', ') || 'none'}.`);
+  return true;
 }
 
 async function switchTraffic(
@@ -136,6 +141,7 @@ export async function promote(
   validate(request);
   const live = await readLive(ports, request);
   if (live.versionId === request.versionId) {
+    await syncSchedules(ports, request);
     return { kind: 'skipped', reason: 'already live' };
   }
   const relation =
@@ -165,7 +171,10 @@ export async function promote(
     request.healthUrls,
     PROMOTION_SMOKE_POLICY
   );
-  if (failed.length === 0) return { kind: 'promoted', from: live.versionId };
+  if (failed.length === 0) {
+    await syncSchedules(ports, request);
+    return { kind: 'promoted', from: live.versionId };
+  }
   if (live.versionId === undefined) {
     throw new Error(
       `${failed.join(', ')} did not answer ok, and there is no earlier version to roll back to`
@@ -223,6 +232,12 @@ async function main(): Promise<void> {
     healthUrls,
     versionId: required('VERSION_ID'),
     commit: required('COMMIT_SHA'),
+    crons: parseCrons(
+      readFileSync(
+        new URL('../../../apps/product-ts/wrangler.toml', import.meta.url),
+        'utf8'
+      )
+    ),
   };
   const outcome = await promote(
     {

@@ -246,11 +246,11 @@ describe('loosening', () => {
       'budget:guard was removed',
     ],
     [
-      'a grandfathered reclassification',
+      'a stage that stops force-cancelling',
       (d: Draft<CiBudgets>) => {
-        stageOf(d, 'pr').grandfathered = true;
+        stageOf(d, 'pr').forceCancel = false;
       },
-      'pr was reclassified',
+      'pr no longer force-cancels',
     ],
   ])('%s is refused', (_name, change, expected) => {
     expect(looseningViolations(base, edit(change)).join('\n')).toContain(

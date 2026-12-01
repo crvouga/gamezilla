@@ -46,7 +46,7 @@ describe('the declared architecture', () => {
   });
 
   test('the serialized section is the busiest regular group', () => {
-    expect(serializedSectionSeconds(budgets())).toBe(75);
+    expect(serializedSectionSeconds(budgets())).toBe(80);
   });
 });
 

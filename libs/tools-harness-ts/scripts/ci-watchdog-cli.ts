@@ -168,7 +168,8 @@ function main(): number {
   const summary = process.env['GITHUB_STEP_SUMMARY'];
   if (summary !== undefined && summary !== '')
     appendFileSync(summary, `${result.report}\n`);
-  return result.failed ? 1 : 0;
+  const sweeping = process.argv.includes('--sweep');
+  return result.failed && !sweeping ? 1 : 0;
 }
 
 if (import.meta.main) {

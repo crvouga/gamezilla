@@ -111,8 +111,9 @@ export function decideAction(
   );
   if (recovering) return 'recovering';
   if (!breach.cancelOnBreach) return 'report';
-  return breach.elapsedSeconds >
-    breach.ceilingSeconds + FORCE_CANCEL_AFTER_SECONDS
+  const forceable = stageOf(budgets, breach)?.forceCancel !== false;
+  return forceable &&
+    breach.elapsedSeconds > breach.ceilingSeconds + FORCE_CANCEL_AFTER_SECONDS
     ? 'force-cancel'
     : 'cancel';
 }

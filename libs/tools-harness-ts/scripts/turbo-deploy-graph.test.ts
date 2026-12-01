@@ -438,6 +438,8 @@ describe('turbo verify/deploy graph invariants', () => {
     ]);
     expect(tasks['@apps/product-ts#release:prepare']?.dependsOn).toEqual([
       'release:upload',
+    ]);
+    expect(tasks['@apps/product-ts#release:data']?.dependsOn).toEqual([
       '@libs/runtime-server-ts#migrate:schema',
       '@libs/runtime-server-ts#migrate:packs',
       '@libs/chess-puzzle-server-ts#initialize:catalog',
@@ -453,9 +455,12 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(tasks['@libs/runtime-server-ts#migrate:indexes']?.dependsOn).toEqual(
       ['migrate:schema']
     );
-    expect(tasks['@apps/product-ts#release:prepare']?.dependsOn).not.toContain(
+    expect(tasks['@apps/product-ts#release:data']?.dependsOn).not.toContain(
       '@libs/runtime-server-ts#migrate:indexes'
     );
+    expect(tasks['@libs/runtime-server-ts#release:claim']).toEqual({
+      cache: false,
+    });
 
     expect(tasks['@libs/runtime-server-ts#migrate:packs']?.dependsOn).toEqual([
       'migrate:schema',

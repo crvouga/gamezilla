@@ -39,7 +39,7 @@ jobs:
       group: release-build-${{ github.sha }}
       cancel-in-progress: false
     permissions:
-      contents: read # compare this commit with main and check it out
+      contents: read
       actions: read # read the workflow creation time
       id-token: write # mint the OIDC token the secret store trusts
     env:
@@ -106,7 +106,7 @@ jobs:
             exit 1
           fi
       - if: steps.order.outputs.superseded != 'true'
-        name: Build, migrate and upload the version
+        name: Build and upload the version
         id: build
         env:
           VITE_COMMIT_HASH: ${{ github.sha }}
@@ -132,8 +132,8 @@ jobs:
 
   release-promote:
     name: Promote release
-    needs: release-build
-    if: github.ref == 'refs/heads/main' && needs.release-build.outputs.mode == 'version'
+    needs: [release-build, release-data]
+    if: github.ref == 'refs/heads/main' && needs.release-build.outputs.mode == 'version' && needs.release-data.outputs.data == 'applied'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     environment: production
@@ -141,7 +141,7 @@ jobs:
       group: deploy-promote
       cancel-in-progress: false
     permissions:
-      contents: read # compare the live commit with this one and check out the promotion scripts
+      contents: read
       actions: read # read the workflow creation time
       id-token: write # mint the OIDC token the secret store trusts
     env:
@@ -163,6 +163,7 @@ jobs:
             libs/infra-server-ts/src/release-health.ts
             libs/infra-server-ts/src/release-context.ts
             libs/infra-shared-ts/tofu/envs/prd.tfvars.json
+            apps/product-ts/wrangler.toml
       - &mise-node
         uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         env:
@@ -205,8 +206,8 @@ jobs:
 
   release-promote-migration:
     name: Promote release with Durable Object migration
-    needs: release-build
-    if: github.ref == 'refs/heads/main' && needs.release-build.outputs.mode == 'migration'
+    needs: [release-build, release-data]
+    if: github.ref == 'refs/heads/main' && needs.release-build.outputs.mode == 'migration' && needs.release-data.outputs.data == 'applied'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: production
@@ -214,7 +215,7 @@ jobs:
       group: deploy-promote
       cancel-in-progress: false
     permissions:
-      contents: read # check out the release
+      contents: read
       actions: read # read the workflow creation time
       id-token: write # mint the OIDC token the secret store trusts
     env:
@@ -241,10 +242,68 @@ jobs:
           VITE_COMMIT_HASH: ${{ github.sha }}
         run: timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run deploy:local full
 
+  release-data:
+    name: Publish release data
+    if: github.ref == 'refs/heads/main' && !inputs.rollback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    concurrency:
+      group: release-data
+      cancel-in-progress: false
+    permissions:
+      contents: read # compare this commit with main and check it out
+      actions: read # read the workflow creation time
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      RELEASE_MINIMUM_BEFORE_SETUP: '100'
+      RELEASE_MINIMUM_BEFORE_PRODUCTION: '40'
+    outputs:
+      data: ${{ steps.order.outputs.superseded == 'true' && 'superseded' || steps.data.outputs.data }}
+    steps:
+      - *budget
+      - name: Skip a commit that main has already passed
+        id: order
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(timeout 15 gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq .status 2>/dev/null) || status=unknown
+          if [[ "$status" == ahead ]]; then
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            echo "Commit $GITHUB_SHA is already behind main; the newer commit publishes the data." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.order.outputs.superseded != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.order.outputs.superseded != 'true'
+        uses: ./.github/actions/setup
+        with:
+          tools: bun node infisical
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - if: steps.order.outputs.superseded != 'true'
+        name: Reserve time for the production operation
+        run: |
+          remaining=$(( RELEASE_DEADLINE - $(date +%s) ))
+          if (( remaining < RELEASE_MINIMUM_BEFORE_PRODUCTION )); then
+            echo "::error::Release incomplete. ${remaining}s remain and ${RELEASE_MINIMUM_BEFORE_PRODUCTION}s are needed after setup."
+            exit 1
+          fi
+      - if: steps.order.outputs.superseded != 'true'
+        name: Publish the schema and data this commit owns, unless a newer commit already did
+        id: data
+        run: timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run deploy:local data
+
   release-indexes:
     name: Reconcile workload indexes
-    needs: release-build
-    if: github.ref == 'refs/heads/main' && needs.release-build.outputs.mode == 'version'
+    needs: [release-build, release-data]
+    if: github.ref == 'refs/heads/main' && needs.release-build.outputs.mode == 'version' && needs.release-data.outputs.data == 'applied'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: production
@@ -252,8 +311,8 @@ jobs:
       group: release-indexes
       cancel-in-progress: false
     permissions:
-      contents: read # check out the release
-      actions: read # read the workflow creation time
+      contents: read
+      actions: write # sweep runs past their stage ceiling beside the scheduled watchdog
       id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: prd
@@ -273,14 +332,18 @@ jobs:
           secrets-environment: prd
           secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
           secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Sweep runs past their stage ceiling
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun libs/tools-harness-ts/scripts/ci-watchdog-cli.ts --sweep
       - *reserve-production
       - name: Reconcile the workload indexes
         run: timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run deploy:local indexes
 
   release-recover:
     name: Recover production
-    needs: [release-build, release-promote, release-promote-migration]
-    if: always() && github.ref == 'refs/heads/main' && (needs.release-build.result == 'failure' || needs.release-promote.result == 'failure' || needs.release-promote-migration.result == 'failure')
+    needs: [release-build, release-data, release-promote, release-promote-migration]
+    if: always() && github.ref == 'refs/heads/main' && (needs.release-build.result == 'failure' || needs.release-data.result == 'failure' || needs.release-promote.result == 'failure' || needs.release-promote-migration.result == 'failure')
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     environment: production
@@ -288,7 +351,7 @@ jobs:
       group: deploy-recover
       cancel-in-progress: false
     permissions:
-      contents: read # check out the recovery scripts
+      contents: read
       id-token: write # mint the OIDC token the secret store trusts
     steps:
       - *sparse-checkout

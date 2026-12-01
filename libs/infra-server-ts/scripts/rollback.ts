@@ -23,7 +23,7 @@ export type Deployment = {
 };
 
 export type CloudflareCall = (
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT',
   path: string,
   body?: unknown
 ) => Promise<unknown>;

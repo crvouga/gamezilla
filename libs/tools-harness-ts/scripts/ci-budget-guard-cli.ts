@@ -7,6 +7,7 @@ import {
   authorizedByAdmin,
   BUDGET_FILE,
   guardViolations,
+  type HeadCommit,
   type LabelEvent,
 } from './ci-budget-guard';
 import { type CiBudgets, parseCiBudgets } from './ci-budgets';
@@ -87,6 +88,17 @@ function isAdmin(gh: Gh, repo: string, login: string): boolean {
   return permission === 'admin';
 }
 
+export function headCommit(gh: Gh, repo: string, sha: string): HeadCommit {
+  return JSON.parse(
+    gh([
+      'api',
+      `repos/${repo}/commits/${sha}`,
+      '--jq',
+      '{committedAt: .commit.committer.date, verified: .commit.verification.verified, reason: .commit.verification.reason, committer: .committer.login, author: .author.login} | tojson',
+    ])
+  ) as HeadCommit;
+}
+
 export function authorization(
   gh: Gh,
   repo: string,
@@ -94,18 +106,16 @@ export function authorization(
   sha: string
 ): boolean {
   const events = labelEvents(gh, repo, pull);
-  const actors = new Set(
-    events
-      .map((event) => event.actor)
-      .filter((login) => isAdmin(gh, repo, login))
+  const head = headCommit(gh, repo, sha);
+  const logins = new Set([
+    ...events.map((event) => event.actor),
+    ...(head.author === undefined ? [] : [head.author]),
+    ...(head.committer === undefined ? [] : [head.committer]),
+  ]);
+  const adminActors = new Set(
+    [...logins].filter((login) => isAdmin(gh, repo, login))
   );
-  const headCommittedAt = gh([
-    'api',
-    `repos/${repo}/commits/${sha}`,
-    '--jq',
-    '.commit.committer.date',
-  ]).trim();
-  return authorizedByAdmin({ events, adminActors: actors, headCommittedAt });
+  return authorizedByAdmin({ events, adminActors, head });
 }
 
 export function runGuard(options: {

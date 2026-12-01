@@ -13,9 +13,10 @@ CI duration and deployment throughput are correctness properties of this reposit
 | `nightly` | Verify Nightly, Verify Full | 15–30 min | 60 min | 45 min | 39 min |
 | `health` | Health | 5–30 min | | 40 min | 39 min |
 | `reporting` | CI Failure Issues, CI Watchdog, CI Budget Guard | | | 2 min | |
-| `infra`, `operations` | Infra, Populate | | | grandfathered | |
+| `infra` | Infra (apply and restore drill) | 1–10 min | | 30 min | |
+| `operations` | Populate (resumable data load) | | | 350 min | |
 
-The absolute maximums are the architectural invariant (`mandatedMaxSeconds`, pinned again in `ci-budgets.ts`). A stage may be stricter than its maximum (Nightly is) but never looser. `infra` and `operations` carry the sum of their existing job timeouts and are marked `grandfathered`: they may only shrink, and the watchdog reports instead of cancelling them because cancelling an OpenTofu apply or a data load mid-flight is unsafe. Measured history lives in `bun ci:stats` and Health's duration check; do not paste measurements here.
+The absolute maximums are the architectural invariant (`mandatedMaxSeconds`, pinned again in `ci-budgets.ts`). A stage may be stricter than its maximum (Nightly is) but never looser. `infra` jobs time out at 10 minutes (the restore drill at 25) so an apply chain fits its 30 minute ceiling; the watchdog cancels an overdue apply gracefully (`forceCancel: false`: OpenTofu releases its state lock on interrupt and a hard kill would strand it). `operations` is the Populate data load, resumable from its saved cursor, so cancelling it at its 350 minute ceiling loses nothing. Measured history lives in `bun ci:stats` and Health's duration check; do not paste measurements here.
 
 Duration is wall-clock from workflow creation to the final verdict. Queueing, provisioning, setup, dependency restore, execution, reporting, deployment and the production smoke check all count.
 
@@ -34,7 +35,7 @@ Duration is wall-clock from workflow creation to the final verdict. Queueing, pr
 
 A cancelled, timed-out, skipped or incomplete required check is never a pass: `verify:end` and `budget:guard` have no job-level `if` (a skipped required check counts as success on GitHub), Verify PR cancels only superseded runs, and the main ruleset requires both checks with no bypass actor.
 
-Changing a budget, the enforcement code or the guard needs the `ci-budget-decision` label, applied by a repository administrator after the pull request's last commit. A push after the label lapses it. Agents never apply it and never raise a budget, add a timeout exception or weaken a required check to resolve a failure.
+Changing a budget, the enforcement code or the guard needs two things from a repository administrator: the `ci-budget-decision` label, and a head commit that administrator signed with their own key (GitHub must report the signature `valid`, and a commit GitHub signed on a token holder's behalf, with `web-flow` as committer, does not count). A push after the label lapses it. An agent that holds only a token can neither sign nor satisfy that check. Agents never apply it and never raise a budget, add a timeout exception or weaken a required check to resolve a failure.
 
 ### Coverage by run state
 
@@ -70,9 +71,9 @@ The pipeline must sustain at least 500 successful production deployments a day w
 
 ## Limits of the platform
 
-- GitHub schedules cron on a best-effort basis; a five-minute watchdog can run late. The in-job admission check, `timeout-minutes` and the closing step do not depend on it, and a run that is cancelled or still pending cannot merge, so the watchdog is an additional layer, not the only one.
+- GitHub schedules cron on a best-effort basis; a five-minute watchdog can run late. Health also sweeps for overdue runs (`ci-watchdog-cli.ts --sweep`), as does every Release's index job, so a run is cancelled within about one Release or one cron cycle, whichever comes first. The in-job admission check, `timeout-minutes` and the closing step do not depend on any of it, and a cancelled or pending run cannot merge.
 - Before its first job starts, a run executes no code of ours. A run waiting for a runner is only observable and cancellable from outside: that is the watchdog's job.
 - `pull_request_target` is allowed for exactly one workflow, the guard, which checks out the base branch only and never runs pull request code (`workflow-pinning.test.ts`). It is the only mechanism a pull request cannot edit; everything else a pull request can change is also covered by the guard's comparison.
-- A pull request authored with an administrator's credentials cannot be told apart from the administrator. The label is an auditable decision, not an identity proof.
+- A signature proves possession of the administrator's key, not intent: if an agent could use that key it could authorize. Keep the signing key off agent machines (a hardware key or a separate account).
 - GitHub provisions the runner for the manual rollback dispatch. The rollback script's traffic switch and verification stay within 30 s; runner start is outside the repository's control. Automatic rollback runs inside the promotion job and has no provisioning cost.
 - Release and Infra run only from `main`, so a change to them is first exercised in production. Their logic is unit-tested with fakes and property tests and every step fails closed.

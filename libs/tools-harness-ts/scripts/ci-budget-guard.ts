@@ -57,10 +57,35 @@ export function isProtected(path: string): boolean {
   );
 }
 
+export type HeadCommit = {
+  readonly committedAt: string;
+  readonly verified: boolean;
+  readonly reason: string;
+  readonly committer: string | undefined;
+  readonly author: string | undefined;
+};
+
+export const PLATFORM_COMMITTER = 'web-flow';
+
+export function signedByAdmin(
+  head: HeadCommit,
+  adminActors: ReadonlySet<string>
+): boolean {
+  return (
+    head.verified &&
+    head.reason === 'valid' &&
+    head.committer !== undefined &&
+    head.committer !== PLATFORM_COMMITTER &&
+    head.author !== undefined &&
+    adminActors.has(head.author) &&
+    adminActors.has(head.committer)
+  );
+}
+
 export function authorizedByAdmin(options: {
   readonly events: readonly LabelEvent[];
   readonly adminActors: ReadonlySet<string>;
-  readonly headCommittedAt: string;
+  readonly head: HeadCommit;
 }): boolean {
   const latest = [...options.events]
     .sort((a, b) => a.at.localeCompare(b.at))
@@ -69,7 +94,8 @@ export function authorizedByAdmin(options: {
     latest !== undefined &&
     latest.event === 'labeled' &&
     options.adminActors.has(latest.actor) &&
-    Date.parse(latest.at) >= Date.parse(options.headCommittedAt)
+    signedByAdmin(options.head, options.adminActors) &&
+    Date.parse(latest.at) >= Date.parse(options.head.committedAt)
   );
 }
 
@@ -79,11 +105,11 @@ function unauthorizedChanges(input: GuardInput): string[] {
     .filter((path) => path !== BUDGET_FILE)
     .map(
       (path) =>
-        `${path} is budget enforcement; changing it needs the ${AUTHORIZATION_LABEL} label from a repository administrator`
+        `${path} is budget enforcement; changing it needs the ${AUTHORIZATION_LABEL} label from a repository administrator and a head commit that administrator signed`
     );
   const loosened = looseningViolations(input.base, input.head).map(
     (change) =>
-      `${change}; a budget may only tighten without the ${AUTHORIZATION_LABEL} label from a repository administrator`
+      `${change}; a budget may only tighten without the ${AUTHORIZATION_LABEL} label from a repository administrator and a head commit that administrator signed`
   );
   return [...protectedChanges, ...loosened];
 }

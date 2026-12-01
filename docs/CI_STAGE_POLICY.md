@@ -29,7 +29,7 @@ remediation: `gh workflow run verify-nightly.yml -f group=gate
 | --- | --- |
 | Verify PR: pull request to main | One job, `verify:end`, runs the affected PR checks. New pushes cancel superseded runs. |
 | Verify Full: reusable call from Nightly | Plan uncached tasks, execute shards and aggregate their verdicts for the requested stage. |
-| Release: main push or manual dispatch | `release-build` (concurrent per commit; skips a commit main has already passed): build, `wrangler versions upload`, the expand-only schema migration and release data steps. `release-promote` (group `deploy-promote`, no workspace install): reads the live version's commit, orders the candidate against it with the GitHub compare API, switches 100% of traffic with one Cloudflare deployments call only when the candidate is ahead, smoke-checks `/api/health` on the apex and API hosts and on failure rolls back to the previous version (traffic switch plus verification within 30 seconds). `release-indexes` reconciles workload indexes beside promotion. `release-promote-migration` is the rare serialized path for a version that adds a Durable Object migration (`wrangler deploy`). `release-recover` runs after a failed release and rolls back only if production does not answer ok. A `rollback` dispatch runs a separate job (own concurrency group, no workspace install) that only redeploys a version. Keep the newest pending promotion; never cancel an active migration or deploy. |
+| Release: main push or manual dispatch | `release-build` (concurrent per commit; skips a commit main has already passed): build and `wrangler versions upload`. `release-data` (group `release-data`, one at a time, newest pending wins): claims the run number as the commit sequence in the `kv` table and, only when no higher sequence is recorded, runs the expand-only schema migration and the data publishers (`migrate:packs`, puzzle catalog, permission policy, billing offer). `release-promote` (group `deploy-promote`, no workspace install, after build and data): reads the live commit from the deployment history, orders the candidate against it with the GitHub compare API, switches 100% of traffic with one Cloudflare deployments call only when the candidate is ahead, smoke-checks `/api/health` on the apex and API hosts on failure rolls back to the previous version (traffic switch plus verification within 30 seconds), and after a verified switch applies the cron schedules declared in `apps/product-ts/wrangler.toml`. `release-indexes` reconciles workload indexes beside promotion. `release-promote-migration` is the rare serialized path for a version that adds a Durable Object migration (`wrangler deploy`). `release-recover` runs after a failed release and rolls back only if production does not answer ok. A `rollback` dispatch runs a separate job (own concurrency group, no workspace install) that only redeploys a version. Keep the newest pending promotion; never cancel an active migration or deploy. |
 | Infra: main push touching `libs/infra-shared-ts/tofu/**` or the plan policy, or manual dispatch | Repository policy and alerting, the shared fleet, then production's foundation, edge and worker retirement, each through `scripts/tofu.ts` (plan, policy, backup, apply). |
 | Verify Nightly: daily at 10:23 UTC or manual dispatch | Complete catalog at nightly depth plus random, browser, visual, coverage and performance groups. Groups run independently. Manual `all` gives a complete verdict; individual groups give diagnostic verdicts. |
 | Health: daily at 06:41 UTC or manual dispatch | Live probes, critical journeys, infrastructure/repository drift and historical SLO checks. Releases nothing. Historical SLO debt cannot block a corrective release. |
@@ -74,7 +74,7 @@ Automation exposes persistent failures; it cannot guarantee human triage.
 
 ## Reuse, installation and deployment artifacts
 
-Bun uses the frozen lockfile and a download cache, not an archived node_modules tree.
+Bun installs from the frozen lockfile straight from the registry, not from an archived node_modules tree or download cache.
 Generation artifacts are separate from verification verdicts. Installation happens
 before secrets injection. Gate shards and the fan-in install the complete pinned
 toolchain at every profile, since they run the same catalog. The planner retains the pinned browser fingerprint
@@ -112,18 +112,32 @@ back code. A fix still lands as a reviewed revert or fix PR.
 
 ## Release promotion and what is not yet validated
 
-Promotion is atomic (one Cloudflare deployments call) and ordered (compare of the
-candidate commit with the commit annotation of the live Worker version; identical
-or older candidates are skipped, diverged or unorderable ones fail without
-deploying). Data steps that publish state (`publish:permission-policy`,
-`billing:sync`, `initialize:catalog`, `migrate:packs`) still run in the
-per-commit build, so two builds that overlap can write them out of order: a
-superseded commit skips its build, but a commit that is superseded while its build
-runs can still publish older data last. Making those publishers commit-ordered is
-application work for the architectural simplification workstream. Worker cron
-schedules are script settings that a version promotion does not apply;
-`release-shape.test.ts` pins them so a change fails visibly instead of being
-skipped. The hosted Release runs only on `main`, so the unit, property and
+Promotion is atomic (one Cloudflare deployments call) and ordered. The live
+commit is read from the deployment history, the shape rollback already relies
+on: the newest deployment of the live version whose `workers/message` is a
+commit SHA (releases and promotions write the SHA, rollbacks write `rollback
+...`, so a rolled-back production reports the commit its version shipped with).
+The candidate is compared with that commit through the GitHub compare API;
+identical or older candidates are skipped, diverged or unorderable ones fail
+without deploying. When no deployment names the live version's commit (an
+empty history, a deployment made by hand, a history the API truncated), nothing
+can order the candidate, so the first promotion is accepted: refusing would
+leave production unable to ever recover. `promotion-history.test.ts` pins this.
+
+Data is ordered structurally. The GitHub run number is the commit sequence (runs
+are created in merge order and a rerun keeps its number). `release-data` is the
+only job that writes data, runs one at a time, records the highest sequence it
+has claimed before writing anything, and publishes nothing when a higher
+sequence is already recorded, so an older build never writes after a newer one,
+however builds overlap or are rerun; shipping jobs wait for `data=applied`.
+`release-order.test.ts` interleaves builds in every order.
+
+The cron schedules in `wrangler.toml` are applied by the promotion after the
+traffic switch is verified (so a rolled-back release never changes them) and
+only when they differ from the live schedules. Routes and custom domains are
+not in `wrangler.toml`; OpenTofu's edge stack owns the custom domains.
+
+The hosted Release runs only on `main`, so the unit, property and
 fake-Cloudflare tests are the evidence before the first live run, and the first
 live run is production; the automatic rollback and `release-recover` are the
 mitigation.

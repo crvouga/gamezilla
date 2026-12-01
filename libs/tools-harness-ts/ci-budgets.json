@@ -47,6 +47,10 @@
         "release-promote-migration": {
           "beforeSetup": 150,
           "beforeProduction": 100
+        },
+        "release-data": {
+          "beforeSetup": 100,
+          "beforeProduction": 40
         }
       },
       "workflows": [
@@ -55,6 +59,7 @@
           "titles": ["Release · push", "Release · manual"],
           "jobs": [
             "release-build",
+            "release-data",
             "release-indexes",
             "release-promote",
             "release-promote-migration"
@@ -149,9 +154,9 @@
         "min": 60,
         "max": 600
       },
-      "ceilingSeconds": 9300,
-      "grandfathered": true,
-      "cancelOnBreach": false,
+      "ceilingSeconds": 1800,
+      "cancelOnBreach": true,
+      "forceCancel": false,
       "workflows": [
         {
           "file": "infra.yml"
@@ -164,8 +169,7 @@
         "max": 1800
       },
       "ceilingSeconds": 21000,
-      "grandfathered": true,
-      "cancelOnBreach": false,
+      "cancelOnBreach": true,
       "workflows": [
         {
           "file": "populate.yml"
@@ -192,6 +196,10 @@
       "release-indexes": {
         "concurrencyGroup": "release-indexes",
         "budgetSeconds": 75
+      },
+      "release-data": {
+        "concurrencyGroup": "release-data",
+        "budgetSeconds": 80
       }
     }
   }

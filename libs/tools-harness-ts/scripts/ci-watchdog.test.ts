@@ -130,9 +130,13 @@ describe('deciding the action', () => {
     ).toBe('cancel');
   });
 
-  test('an in-flight infrastructure apply is reported, never cancelled', () => {
-    const apply = breachOf('infra.yml', 'Infra · push', 10000);
-    expect(decideAction(BUDGETS, apply, [])).toBe('report');
+  test('an infrastructure apply is cancelled gracefully and never force-cancelled', () => {
+    expect(
+      decideAction(BUDGETS, breachOf('infra.yml', 'Infra · push', 1900), [])
+    ).toBe('cancel');
+    expect(
+      decideAction(BUDGETS, breachOf('infra.yml', 'Infra · push', 9000), [])
+    ).toBe('cancel');
   });
 });
 
@@ -238,6 +242,33 @@ describe('the watchdog run', () => {
     });
     expect(result.failed).toBe(true);
     expect(result.report).toContain('Cancel failed: 403');
+  });
+
+  test('a sweep from another workflow cancels but never fails its host job', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'watchdog-sweep-'));
+    try {
+      const payload = JSON.stringify(run({ status: 'queued' }));
+      writeFileSync(
+        join(dir, 'gh'),
+        `#!/bin/sh\ncase "$*" in *status=queued*) echo '${payload}';; esac\n`,
+        { mode: 0o755 }
+      );
+      const result = spawnSync(
+        'bun',
+        [join(import.meta.dirname, 'ci-watchdog-cli.ts'), '--sweep'],
+        {
+          env: {
+            ...process.env,
+            PATH: `${dir}:${process.env['PATH']}`,
+            GITHUB_REPOSITORY: 'o/r',
+          },
+        }
+      );
+      expect(result.status).toBe(0);
+      expect(result.stdout.toString()).toContain('exceeded its 120s ceiling');
+    } finally {
+      removeTree(dir);
+    }
   });
 
   test('the command line cancels through the real gh interface', () => {
