@@ -1,6 +1,6 @@
+import { GameActions } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameActions } from '@pkgs/ui-root-client-ts/game-section';
 import {
   CheckCheckIcon,
   CircleStopIcon,

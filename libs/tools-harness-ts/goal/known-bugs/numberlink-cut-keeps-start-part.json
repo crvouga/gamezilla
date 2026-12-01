@@ -1,0 +1,4 @@
+{
+  "summary": "Cutting another Numberlink pipe must leave the part still attached to the endpoint it started from, so a stroke across a long pipe shortens it instead of erasing it.",
+  "regressionTest": "libs/numberlink-harness-ts/tests/numberlink-pointer-boundary.test.tsx"
+}

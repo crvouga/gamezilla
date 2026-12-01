@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import {
   accessibility,
   capture,
+  expectConnectedPairs,
   mousePath,
   openBoard,
   touchPath,
@@ -37,9 +38,7 @@ for (const width of [320, 390, 768, 1440])
       ).toHaveAccessibleName('C1: empty');
       await capture(page, info, 'backtracked');
       await touchPath(page, [0, 1, 2, 3, 8, 13]);
-      await expect(page.getByTestId('numberlink-progress')).toContainText(
-        '1/5 pairs connected'
-      );
+      await expectConnectedPairs(page, 1);
       await capture(page, info, 'touch-connected');
       await page.getByRole('button', { name: 'Remove a path' }).click();
       await page.getByRole('option', { name: 'Remove path 1' }).click();
@@ -65,9 +64,7 @@ for (const width of [320, 390, 768, 1440])
       ])
         await page.keyboard.press(key);
       await page.keyboard.press('Enter');
-      await expect(page.getByTestId('numberlink-progress')).toContainText(
-        '1/5 pairs connected'
-      );
+      await expectConnectedPairs(page, 1);
       await capture(page, info, 'keyboard-connected');
       await reportMeasurements(page, info, cpuRate);
       await session.detach();
@@ -93,9 +90,7 @@ test('storybook integration: numberlink-board translated frame loads', async ({
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await openBoard(page);
-  await expect(page.getByTestId('numberlink-progress')).toContainText(
-    '0/5 pairs connected'
-  );
+  await expectConnectedPairs(page, 0);
   await capture(page, info, 'translated-frame');
   expect(errors).toEqual([]);
 });

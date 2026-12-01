@@ -49,6 +49,7 @@ test('a pull request runs only the tasks that cannot wait for Release', () => {
   const pr = ciStageTasks(MAIN_VERIFY_TASKS, 'pr');
   expect([...pr].sort()).toEqual([...PR_TASKS].sort());
   expect(pr).toEqual([
+    '@libs/tools-harness-ts#ci:technology-footprint',
     'tc',
     'lint',
     'test',

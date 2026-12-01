@@ -122,7 +122,7 @@ export const raceGameClient = defineGameClient({
   title: 'Race',
   caption: 'Count to five first',
   // Its picture wherever it is picked: a `GameTile` motif, drawn in the
-  // colors of the playing surface it shows (`@pkgs/ui-root-client-ts/game-tile`).
+  // colors of the playing surface it shows (`@pkgs/game-ui-client-ts/game-tile`).
   tile: 'paths',
   subtitle: () => <Trans>Take turns counting on.</Trans>,
   presentation: { name: () => t`Race`, canFlip: false, Board: RaceBoard, sideLabel, endingDescription, endingLabel, timeoutDrawDescription },

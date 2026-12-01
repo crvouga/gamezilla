@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
-import { GameChoiceGrid } from '@pkgs/ui-root-client-ts/game-choice-grid';
-import { GameClock } from '@pkgs/ui-root-client-ts/game-clock';
-import { GamePlayerBar } from '@pkgs/ui-root-client-ts/game-player-bar';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
-import { GameTurnPill } from '@pkgs/ui-root-client-ts/game-turn-pill';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
+import { GameChoiceGrid } from '@pkgs/game-ui-client-ts/game-choice-grid';
+import { GameClock } from '@pkgs/game-ui-client-ts/game-clock';
+import { GamePlayerBar } from '@pkgs/game-ui-client-ts/game-player-bar';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
+import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { screen, within } from '@solidjs/testing-library';
 import { mustQuery, renderUi } from './render';
 

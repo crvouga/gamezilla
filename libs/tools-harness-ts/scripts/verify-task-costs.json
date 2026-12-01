@@ -788,6 +788,7 @@
   "@libs/tools-harness-ts#ci:spec-ownership": 1,
   "@libs/tools-harness-ts#ci:specs": 8,
   "@libs/tools-harness-ts#ci:syncpack": 1,
+  "@libs/tools-harness-ts#ci:technology-footprint": 1,
   "@libs/tools-harness-ts#ci:workspace-lifecycle": 1,
   "@libs/tools-harness-ts#lint": 109,
   "@libs/tools-harness-ts#tc": 20,

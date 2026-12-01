@@ -99,7 +99,7 @@ Then(
   }
 );
 
-Then('Alice is told Numberlink paths cannot cross or overlap', async (w) => {
+Then('Alice is told a Numberlink path cannot revisit a cell', async (w) => {
   expect(await w.run.read(numberlinkRefusal)).toBe('path_collision');
 });
 

@@ -20,23 +20,29 @@ export function usePuzzleHistory(): {
   const myId = useMyId();
   const interactions = usePuzzleAllInteractions();
   const ratingEvents = usePuzzleRatingEvents();
-  const { profileRating, profileRd } = usePuzzleProfileRatings(myId);
+  const profile = usePuzzleProfileRatings(myId);
 
   const stats = createMemo(() =>
     derivePuzzleStats({
-      profileRating: profileRating(),
-      profileRatingDeviation: profileRd(),
-      ratingEvents: ratingEvents(),
-      interactions: interactions(),
+      profileRating: profile.profileRating(),
+      profileRatingDeviation: profile.profileRd(),
+      ratingEvents: ratingEvents.events(),
+      interactions: interactions.rows(),
     })
   );
   const gameLog = createMemo(() =>
-    derivePuzzleGameLog(ratingEvents(), interactions())
+    derivePuzzleGameLog(ratingEvents.events(), interactions.rows())
   );
 
   return {
     stats,
     gameLog,
-    loading: createMemo(() => myId().length === 0),
+    loading: createMemo(
+      () =>
+        myId().length === 0 ||
+        profile.isLoading() ||
+        ratingEvents.isLoading() ||
+        interactions.isLoading()
+    ),
   };
 }

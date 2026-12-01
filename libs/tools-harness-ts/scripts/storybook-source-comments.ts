@@ -79,7 +79,7 @@ function localPropTypes(file: ts.SourceFile): Set<string> {
 
 const importedPropBases = new Map([
   ['pkgs/ui-root-client-ts/src/types.ts', 'Command'],
-  ['pkgs/ui-root-client-ts/src/space-shell/index.tsx', 'SpaceScreenChrome'],
+  ['pkgs/space-ui-client-ts/src/space-shell/index.tsx', 'SpaceScreenChrome'],
   [
     'libs/game-puzzle-client-ts/src/puzzle-action-bar-items.tsx',
     'PuzzleActionBarModel',

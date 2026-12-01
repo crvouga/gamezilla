@@ -12,22 +12,22 @@ import type {
   SokobanBoard,
   SokobanPosition,
 } from '@libs/sokoban-shared-ts/sokoban-types';
+import {
+  DirectionPad,
+  PadPlayfield,
+} from '@pkgs/game-board-ui-client-ts/direction-pad';
+import { TileBoard } from '@pkgs/game-board-ui-client-ts/tile-board';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { DirectionPad } from '@pkgs/ui-root-client-ts/direction-pad';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-
-import { TileBoard } from '@pkgs/ui-root-client-ts/tile-board';
-import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createUniqueId, Match, Show, Switch } from 'solid-js';
+import { createMemo, Match, Show, Switch } from 'solid-js';
 import { createSokobanSteering } from './create-sokoban-steering';
 import { createSokobanTiles, sokobanPieces } from './sokoban-board-view';
 import {
   type SokobanFeedback,
+  SokobanLive,
   SokobanRefusal,
-  SokobanStatus,
 } from './sokoban-feedback';
 import { SokobanPlayBoard } from './sokoban-play-board';
 import { useSokobanWords } from './use-sokoban-words';
@@ -38,63 +38,61 @@ function Steering(props: {
   position: SokobanPosition;
   disabled: boolean;
   onAction: (action: string) => void;
-  onReturnToLibrary: (() => void) | undefined;
 }): JSX.Element {
   const { t } = useLingui();
-  const mode = useLayoutMode();
-  const help = createUniqueId();
   const steering = createSokobanSteering({
     board: () => props.board,
     position: () => props.position,
     disabled: () => props.disabled,
     onAction: (action) => props.onAction(action),
   });
-  const complete = () => sokobanComplete(props.board, props.position);
   const feedback = (): SokobanFeedback => {
     const refused = steering.refusal();
     if (props.disabled && steering.queueOverflow()) return { kind: 'overflow' };
     if (refused) return { kind: 'refusal', ...refused };
-    if (props.disabled) return { kind: 'saving' };
-    if (complete()) return { kind: 'solved' };
     return null;
   };
+  const board = () => (
+    <SokobanPlayBoard
+      board={props.board}
+      position={props.position}
+      onDirection={steering.steer}
+      onTile={steering.tap}
+    />
+  );
   return (
-    <StackVertical gap="md">
-      <SokobanPlayBoard
-        board={props.board}
+    <>
+      <SokobanRefusal feedback={feedback()} />
+      <SokobanLive
         position={props.position}
-        describedBy={props.tour ? undefined : help}
-        onDirection={steering.steer}
-        onTile={steering.tap}
+        complete={sokobanComplete(props.board, props.position)}
       />
-      <Show
-        when={!props.tour}
-        fallback={<SokobanRefusal feedback={feedback()} />}
-      >
-        <StackHorizontal gap="md" align="start" justify="between">
-          <SokobanStatus
-            position={props.position}
-            help={help}
-            wide={mode() === 'wide'}
-            feedback={feedback()}
-            onReturnToLibrary={props.onReturnToLibrary}
-          />
-          <DirectionPad
-            size="sm"
-            layout="arrows"
-            labels={{
-              up: t`Move up`,
-              right: t`Move right`,
-              down: t`Move down`,
-              left: t`Move left`,
-            }}
-            disabled={false}
-            testId="sokoban-move"
-            onDirection={(heading) => steering.steer(heading)}
-          />
-        </StackHorizontal>
+      <Show when={!props.tour} fallback={board()}>
+        <PadPlayfield
+          testId="sokoban-playfield"
+          board={board()}
+          controls={
+            <DirectionPad
+              size="xl"
+              layout="arrows"
+              repeat
+              keyHintLabel={t`Move`}
+              labels={{
+                up: t`Move up`,
+                right: t`Move right`,
+                down: t`Move down`,
+                left: t`Move left`,
+              }}
+              disabled={false}
+              testId="sokoban-move"
+              onDirection={(heading, repeated) =>
+                steering.steer(heading, repeated)
+              }
+            />
+          }
+        />
       </Show>
-    </StackVertical>
+    </>
   );
 }
 
@@ -159,11 +157,6 @@ export function SokobanPlayerView(
           position={value().position}
           disabled={props.disabled}
           onAction={props.onAction}
-          onReturnToLibrary={
-            props.context?.shellOffersWayOn === true
-              ? undefined
-              : props.onReturnToLibrary
-          }
         />
       )}
     </Show>

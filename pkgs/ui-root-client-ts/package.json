@@ -7,6 +7,10 @@
   ],
   "type": "module",
   "exports": {
+    "./fixtures/*": [
+      "./storybook/fixtures/*.tsx",
+      "./storybook/fixtures/*.ts"
+    ],
     "./*": [
       "./src/*/index.ts",
       "./src/*/index.tsx",
@@ -56,11 +60,9 @@
   "devDependencies": {
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
-    "@pkgs/property-shared-ts": "workspace:*",
     "@solidjs/testing-library": "catalog:",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
-    "fast-check": "catalog:",
     "storybook": "catalog:",
     "storybook-solidjs-vite": "catalog:",
     "typescript": "catalog:"

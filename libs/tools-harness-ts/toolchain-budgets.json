@@ -1,0 +1,72 @@
+{
+  "install:frozen": {
+    "wallMs": 2000,
+    "cpuMs": 2000,
+    "peakRssMb": 128
+  },
+  "tc:small:cold": {
+    "wallMs": 2000,
+    "cpuMs": 2000,
+    "peakRssMb": 150
+  },
+  "tc:tools:cold": {
+    "wallMs": 2100,
+    "cpuMs": 10400,
+    "peakRssMb": 1050
+  },
+  "tc:tools:warm": {
+    "wallMs": 2000,
+    "cpuMs": 6100,
+    "peakRssMb": 700
+  },
+  "tc:product:cold": {
+    "wallMs": 13500,
+    "cpuMs": 74200,
+    "peakRssMb": 5250
+  },
+  "lint:package:small": {
+    "wallMs": 2000,
+    "cpuMs": 4200,
+    "peakRssMb": 750
+  },
+  "lint:package:tools": {
+    "wallMs": 56500,
+    "cpuMs": 350000,
+    "peakRssMb": 2050
+  },
+  "lint:root": {
+    "wallMs": 71200,
+    "cpuMs": 667400,
+    "peakRssMb": 1900
+  },
+  "test:unit:small": {
+    "wallMs": 2000,
+    "cpuMs": 2000,
+    "peakRssMb": 128
+  },
+  "format:repo": {
+    "wallMs": 145800,
+    "cpuMs": 769900,
+    "peakRssMb": 1350
+  },
+  "deps:syncpack": {
+    "wallMs": 2000,
+    "cpuMs": 2000,
+    "peakRssMb": 128
+  },
+  "deps:sort-package-json": {
+    "wallMs": 2000,
+    "cpuMs": 2000,
+    "peakRssMb": 150
+  },
+  "deps:knip": {
+    "wallMs": 34900,
+    "cpuMs": 57600,
+    "peakRssMb": 1850
+  },
+  "deps:duplicates": {
+    "wallMs": 4100,
+    "cpuMs": 6800,
+    "peakRssMb": 2050
+  }
+}

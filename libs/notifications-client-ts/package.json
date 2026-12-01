@@ -40,6 +40,9 @@
   },
   "devDependencies": {
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
+    "@pkgs/clock-shared-ts": "workspace:*",
+    "@pkgs/secure-storage-root-client-ts": "workspace:*",
+    "@pkgs/secure-storage-root-shared-ts": "workspace:*",
     "@solidjs/testing-library": "catalog:",
     "@typescript/native": "catalog:",
     "storybook": "catalog:",

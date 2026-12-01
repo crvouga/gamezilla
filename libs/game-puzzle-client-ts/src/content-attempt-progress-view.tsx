@@ -1,6 +1,6 @@
+import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameSection } from '@pkgs/ui-root-client-ts/game-section';
 import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
@@ -47,12 +47,11 @@ function completionSaved(props: PuzzlePackStageScreenViewProps): boolean {
 /** Where the last change stands: saved, or still being saved. */
 export function ContentAttemptSaveStatus(
   props: PuzzlePackStageScreenViewProps & {
-    readonly quietWhenSaved?: boolean | undefined;
+    readonly announceOnly?: boolean | undefined;
   }
 ): JSX.Element {
   const { t } = useLingui();
-  const settled = () =>
-    props.quietWhenSaved === true && !props.saving && !props.changeError;
+  const settled = () => props.announceOnly === true;
   const line = (
     <P
       role="status"

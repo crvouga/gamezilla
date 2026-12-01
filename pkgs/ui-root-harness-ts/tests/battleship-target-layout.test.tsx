@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { BattleshipRegionOverview } from '@pkgs/ui-root-client-ts/battleship-target-layout';
+import { BattleshipRegionOverview } from '@pkgs/game-board-ui-client-ts/battleship-target-layout';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { createSignal } from 'solid-js';

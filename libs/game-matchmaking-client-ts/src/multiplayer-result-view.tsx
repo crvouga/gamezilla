@@ -1,10 +1,10 @@
 import { t } from '@lingui/core/macro';
+import { GameActionBar } from '@pkgs/game-ui-client-ts/game-action-bar';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
+import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameActionBar } from '@pkgs/ui-root-client-ts/game-action-bar';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GameSection } from '@pkgs/ui-root-client-ts/game-section';
-import { FixedGameSession } from '@pkgs/ui-root-client-ts/game-session-layout';
 import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';

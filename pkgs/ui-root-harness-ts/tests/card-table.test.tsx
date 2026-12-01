@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
@@ -9,8 +9,8 @@ import {
   handPlace,
   handSpan,
   handSplit,
-} from '@pkgs/ui-root-client-ts/card-table';
-import CardTableExample from '@pkgs/ui-root-client-ts/card-table/card-table.example';
+} from '@pkgs/game-board-ui-client-ts/card-table';
+import CardTableExample from '@pkgs/game-board-ui-client-ts/card-table/card-table.example';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
 
@@ -160,7 +160,9 @@ test('a seat holds the person lent to it and keeps its name and phase for a list
 
 const css = (slice: string): string =>
   readFileSync(
-    join(import.meta.dirname, `../../ui-root-client-ts/src/${slice}`),
+    ['ui-root-client-ts', 'game-ui-client-ts', 'game-board-ui-client-ts']
+      .map((name) => join(import.meta.dirname, `../../${name}/src/${slice}`))
+      .find((path) => existsSync(path)) ?? '',
     'utf8'
   );
 

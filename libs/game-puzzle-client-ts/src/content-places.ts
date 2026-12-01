@@ -116,3 +116,68 @@ export function openContentSubject(
     return [...trail.slice(0, -1), next];
   return [...trail, next];
 }
+
+type StoredTrail = {
+  readonly section: ContentSection;
+  readonly trail: readonly ContentSubject[];
+};
+
+const LIBRARY_TRAIL: readonly ContentSubject[] = [{ kind: 'library' }];
+
+export function encodeContentTrail(
+  section: ContentSection,
+  trail: readonly ContentSubject[]
+): string | undefined {
+  const opened = trail.filter((subject) => subject.kind !== 'library');
+  return opened.length === 0
+    ? undefined
+    : JSON.stringify({ section, trail: opened } satisfies StoredTrail);
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
+}
+
+function subjectOf(value: unknown): ContentSubject | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const entry = value as Record<string, unknown>;
+  if (entry['kind'] === 'builder' && isText(entry['documentId']))
+    return { kind: 'builder', documentId: entry['documentId'] };
+  if (entry['kind'] === 'attempt' && isText(entry['attemptId']))
+    return { kind: 'attempt', attemptId: entry['attemptId'] };
+  if (
+    entry['kind'] === 'edition' &&
+    isText(entry['revisionId']) &&
+    (entry['packRevisionId'] === null || isText(entry['packRevisionId']))
+  )
+    return {
+      kind: 'edition',
+      revisionId: entry['revisionId'],
+      packRevisionId: entry['packRevisionId'],
+    };
+  return null;
+}
+
+export function decodeContentTrail(
+  section: ContentSection,
+  text: string | undefined
+): readonly ContentSubject[] {
+  if (text === undefined) return LIBRARY_TRAIL;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      (parsed as Record<string, unknown>)['section'] !== section
+    )
+      return LIBRARY_TRAIL;
+    const stored = (parsed as Record<string, unknown>)['trail'];
+    if (!Array.isArray(stored)) return LIBRARY_TRAIL;
+    const subjects = stored.map(subjectOf);
+    return subjects.length === 0 || subjects.some((entry) => entry === null)
+      ? LIBRARY_TRAIL
+      : [...LIBRARY_TRAIL, ...(subjects as ContentSubject[])];
+  } catch {
+    return LIBRARY_TRAIL;
+  }
+}

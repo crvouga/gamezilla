@@ -65,7 +65,10 @@ function useBillingView(
       graceMs: config().billing_grace_period_ms,
       confirmedAtMs: engine.status().lastSyncedAtMs,
       online: engine.status().online,
-      loading: membership.loading() || !checkoutReturn.ready(),
+      loading:
+        membership.loading() ||
+        currentUser.isLoading ||
+        !checkoutReturn.ready(),
       checkoutReturnedAtMs: checkoutReturn.returnedAtMs(),
     }),
     billingViewChangesAtMs

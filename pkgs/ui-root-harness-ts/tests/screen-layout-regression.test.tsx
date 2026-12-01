@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
+import { GameReviewScreen } from '@pkgs/game-ui-client-ts/game-review-screen';
+import { GameLayout } from '@pkgs/game-ui-client-ts/game-screen';
+import { GameSetupPanel } from '@pkgs/game-ui-client-ts/game-setup-panel';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { FormActionsFooter } from '@pkgs/ui-root-client-ts/form-actions-footer';
 import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
-import { GameReviewScreen } from '@pkgs/ui-root-client-ts/game-review-screen';
-import { GameLayout } from '@pkgs/ui-root-client-ts/game-screen';
-import { GameSetupPanel } from '@pkgs/ui-root-client-ts/game-setup-panel';
 import { MainMenuScreen } from '@pkgs/ui-root-client-ts/main-menu-screen';
 import { ScreenIntro } from '@pkgs/ui-root-client-ts/screen-intro';
 import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-measure';

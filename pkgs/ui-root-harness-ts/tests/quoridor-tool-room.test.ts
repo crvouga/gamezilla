@@ -7,7 +7,7 @@ test('the Quoridor board leaves each tool row a control and its gap', () => {
   const css = readFileSync(
     join(
       import.meta.dirname,
-      '../../ui-root-client-ts/src/cell-grid-board/cell-grid-board-quoridor.module.css'
+      '../../game-board-ui-client-ts/src/cell-grid-board/cell-grid-board-quoridor.module.css'
     ),
     'utf8'
   ).replace(/\s+/g, ' ');

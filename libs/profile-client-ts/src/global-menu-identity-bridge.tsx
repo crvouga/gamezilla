@@ -22,10 +22,11 @@ function PublishIdentity(props: {
   readonly profileId: string | null;
   readonly username: Accessor<string | null>;
   readonly avatarConfigRaw: Accessor<string | null>;
+  readonly isLoading: Accessor<boolean>;
 }): JSX.Element {
   const publish = useGlobalMenuIdentityPublisher();
   const moderation = useModeration();
-  const email = useSessionAccountEmail();
+  const sessionEmail = useSessionAccountEmail();
   const avatarConfig = createMemo(() =>
     parseAvatarConfig(props.avatarConfigRaw())
   );
@@ -33,14 +34,16 @@ function PublishIdentity(props: {
     () => {
       const profileId = props.profileId;
       return {
+        known: !props.isLoading() && !sessionEmail.isLoading(),
         usernameLabel:
           profileId === null
             ? null
             : usernameLabel(moderation(), props.username(), profileId),
-        email: email(),
+        email: sessionEmail.email(),
       };
     },
-    (identity) => {
+    ({ known, ...identity }) => {
+      if (!known) return;
       publish({
         ...identity,
         avatar: (size) => (
@@ -68,8 +71,9 @@ function PublishFromProfile(props: {
   return (
     <PublishIdentity
       profileId={props.profileId}
-      username={username}
-      avatarConfigRaw={avatarConfigRaw}
+      username={username.value}
+      avatarConfigRaw={avatarConfigRaw.value}
+      isLoading={() => username.isLoading() || avatarConfigRaw.isLoading()}
     />
   );
 }
@@ -89,6 +93,7 @@ export function GlobalMenuIdentityLiveBridge(props: {
             profileId={null}
             username={() => null}
             avatarConfigRaw={() => null}
+            isLoading={() => false}
           />
         }
       >

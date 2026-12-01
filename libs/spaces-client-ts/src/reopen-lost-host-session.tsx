@@ -31,6 +31,7 @@ export function useReopenLostHostSession(spaceId: Accessor<string>): void {
     const current = presence();
     if (current.status === 'active') return 'active';
     if (current.status !== 'join' || current.ended) return 'wait';
+    if (host.isLoading()) return 'wait';
     const space = host.rows()[0];
     if (space === undefined || space.deleted_at !== null) return 'wait';
     const enter = shouldEnterOwnLiveSpace({

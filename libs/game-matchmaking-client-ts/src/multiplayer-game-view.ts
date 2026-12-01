@@ -1,4 +1,4 @@
-import type { GameSeatLook } from '@pkgs/ui-root-client-ts/game-seat-swatch';
+import type { GameSeatLook } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 export type MultiplayerMoveShown = {
   readonly ply: number;
   readonly san: string;

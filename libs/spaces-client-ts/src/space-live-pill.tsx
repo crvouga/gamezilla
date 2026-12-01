@@ -24,13 +24,14 @@ export function SpaceLivePill(props: SpaceLivePillProps): JSX.Element {
   const router = useRouter();
   const endedAt = useSpaceColumn(() => props.spaceId, SpaceField.endedAt);
   const title = useSpaceDisplayTitle(() => props.spaceId);
-  const people = useOpenSpacePeople(() => props.spaceId);
+  const presence = useOpenSpacePeople(() => props.spaceId);
   const live = createMemo((): boolean => {
-    const current = endedAt();
+    if (endedAt.isLoading() || presence.isLoading()) return false;
+    const current = endedAt.value();
     return current === null || current.length === 0;
   });
   const detail = (): string => {
-    const count = people().length;
+    const count = presence.people().length;
     return count > 0 ? t`${count} here` : t`live`;
   };
   return (

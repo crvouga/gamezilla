@@ -1,6 +1,6 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import type { JSX } from '@solidjs/web';
-import { For } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { SpacePresenceMarkers } from './space-presence-markers';
 import { useOpenSpacePresence } from './use-open-space-presence';
 import { useOpenSpaceSessionIds } from './use-open-space-session-ids';
@@ -21,19 +21,21 @@ function OpenSpacePresenceMarkers(props: {
   const presence = useOpenSpacePresence(() => props.spaceId);
   const myId = useMyId();
   return (
-    <SpacePresenceMarkers
-      activity={presence.ownActivity()}
-      people={presence.people().map((person) => person.id)}
-      idle={[
-        ...presence
-          .people()
-          .filter((person) => presence.idle().has(person.id))
-          .map((person) => person.id),
-        ...(presence.ownIdle() &&
-        !presence.people().some((person) => person.id === myId())
-          ? [myId()]
-          : []),
-      ]}
-    />
+    <Show when={!presence.isLoading()}>
+      <SpacePresenceMarkers
+        activity={presence.ownActivity()}
+        people={presence.people().map((person) => person.id)}
+        idle={[
+          ...presence
+            .people()
+            .filter((person) => presence.idle().has(person.id))
+            .map((person) => person.id),
+          ...(presence.ownIdle() &&
+          !presence.people().some((person) => person.id === myId())
+            ? [myId()]
+            : []),
+        ]}
+      />
+    </Show>
   );
 }

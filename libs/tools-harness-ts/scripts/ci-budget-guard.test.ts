@@ -93,18 +93,23 @@ describe('guarding a pull request', () => {
     expect(problems).toContain('is budget enforcement');
   });
 
-  test('an authorized decision may loosen a budget but not escape the workflows', () => {
+  // regression: guard-judges-authorized-decision-by-old-policy
+  test('an authorized decision is judged by the head tests, not by the base policy it replaces', () => {
     const head = headWith((d) => {
       stageOf(d, 'release').ceilingSeconds = 600;
-      stageOf(d, 'release').stopSeconds = 590;
+      d.stages['scanning'] = {
+        targetSeconds: { min: 1, max: 2 },
+        ceilingSeconds: 3,
+        cancelOnBreach: true,
+        workflows: [{ file: 'codeql' }],
+      };
     });
-    const problems = check({
-      head,
-      changedFiles: [BUDGET_FILE],
-      authorized: true,
-    });
-    expect(problems).not.toContain('release ceiling rose');
-    expect(problems).toContain('STAGE_SECONDS');
+    expect(check({ head, changedFiles: [BUDGET_FILE], authorized: true })).toBe(
+      ''
+    );
+    expect(check({ head, changedFiles: [BUDGET_FILE] })).toContain(
+      'release ceiling rose'
+    );
   });
 
   test('a head that drops a workflow from every stage is refused', () => {

@@ -4,7 +4,7 @@ import meta from '@pkgs/chess-board-root-client-ts/chess-board/chess-board.stori
 import { parameters } from '@pkgs/chess-board-root-client-ts/chess-board/space-preview.example';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import space from '@pkgs/ui-root-client-ts/space-in-game-template/space-in-game-template.stories';
+import space from '@pkgs/space-ui-client-ts/space-in-game-template/space-in-game-template.stories';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 
 // regression: storybook-clock-context-child-spread

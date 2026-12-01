@@ -35,7 +35,10 @@ export function useSpaceHostConnection(): Accessor<HostLink> {
   const engine = useSyncEngine();
   const inRoom = createMemo(() => connected() && hasRoster());
   const absent = createMemo(
-    () => inRoom() && !roster().some((actor) => actor.id === host())
+    () =>
+      !host.isLoading() &&
+      inRoom() &&
+      !roster().some((actor) => actor.id === host.value())
   );
   const confirmedAbsent = useConfirmedHostAbsence(absent);
   const sawHost = createMemo<boolean>(
@@ -46,8 +49,8 @@ export function useSpaceHostConnection(): Accessor<HostLink> {
   );
   let hostOfflineKnown = false;
   return createMemo(() => {
-    const hostId = host();
-    if (hostId === null) return 'loading';
+    const hostId = host.value();
+    if (host.isLoading() || hostId === null) return 'loading';
     if (hostId === myId()) return 'ready';
     const dark = guestLinkWhileDark({
       online: engine.status().online,

@@ -1,7 +1,7 @@
+import { SpectatorIndicator } from '@pkgs/game-ui-client-ts/spectator-indicator';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
-import { SpectatorIndicator } from '@pkgs/ui-root-client-ts/spectator-indicator';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';

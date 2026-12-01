@@ -14,16 +14,16 @@ import {
   isDailyTimeControl,
   timeControlOf,
 } from '@libs/game-matchmaking-shared-ts/time-control';
+import { GameCountdown } from '@pkgs/game-ui-client-ts/game-countdown';
+import type {
+  GameTurnPillEmphasis,
+  GameTurnPillTone,
+} from '@pkgs/game-ui-client-ts/game-turn-pill';
+import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { GameCountdown } from '@pkgs/ui-root-client-ts/game-countdown';
-import type {
-  GameTurnPillEmphasis,
-  GameTurnPillTone,
-} from '@pkgs/ui-root-client-ts/game-turn-pill';
-import { GameTurnPill } from '@pkgs/ui-root-client-ts/game-turn-pill';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
@@ -72,7 +72,7 @@ function useFrameTurnStatus(props: StatusProps): () => string | null {
           [],
           (side) =>
             multiplayerOwner(props.game, side)
-              ? (names.get(side)?.() ?? null)
+              ? names.get(side)?.() || null
               : null
         )
       : null;
@@ -162,7 +162,9 @@ function PlayerHeadline(props: StatusProps): JSX.Element {
           </Show>{' '}
         </Show>
         <Show when={count() > 2 && props.game.turn !== '' && turnStatus()}>
-          <Trans>{turnName()}'s turn.</Trans>{' '}
+          <Show when={turnName()}>
+            <Trans>{turnName()}'s turn.</Trans>
+          </Show>{' '}
         </Show>
       </VisuallyHidden>
       <Show
@@ -179,7 +181,9 @@ function PlayerHeadline(props: StatusProps): JSX.Element {
                   when={count() > 2}
                   fallback={<Trans>Your opponent's turn.</Trans>}
                 >
-                  <Trans>{turnName()}'s turn.</Trans>
+                  <Show when={turnName()}>
+                    <Trans>{turnName()}'s turn.</Trans>
+                  </Show>
                 </Show>
               }
             >
@@ -224,7 +228,9 @@ function WatcherHeadline(props: StatusProps): JSX.Element {
             }
           >
             {' '}
-            <Trans>{turnName()}'s turn.</Trans>
+            <Show when={turnName()}>
+              <Trans>{turnName()}'s turn.</Trans>
+            </Show>
           </Show>
         }
       >
@@ -238,7 +244,9 @@ function WatcherHeadline(props: StatusProps): JSX.Element {
             >
               <VisuallyHidden>
                 {' '}
-                <Trans>{turnName()}'s turn.</Trans>
+                <Show when={turnName()}>
+                  <Trans>{turnName()}'s turn.</Trans>
+                </Show>
               </VisuallyHidden>
             </Show>{' '}
             {status()}
@@ -383,13 +391,13 @@ function Offers(props: StatusProps): JSX.Element {
     );
   return (
     <>
-      <Show when={offeredToMe(props.game.draw_offer_by)}>
+      <Show when={offeredToMe(props.game.draw_offer_by) && drawName()}>
         <Trans>
           {drawName()} offered you a
           <VisuallyHidden> multiplayer</VisuallyHidden> draw.
         </Trans>{' '}
       </Show>
-      <Show when={offeredToMe(props.game.rematch_offer_by)}>
+      <Show when={offeredToMe(props.game.rematch_offer_by) && rematchName()}>
         <Trans>
           {rematchName()} offered you a
           <VisuallyHidden> multiplayer</VisuallyHidden> rematch.
