@@ -142,11 +142,14 @@ in-memory SQLite database with the real billing, auth and outbox schema:
 Mapping: the provider stub answers from the trace's authoritative state and
 fails while the trace says the provider is down. A model `Read` records the
 reading for that reconciler. A model `Apply` (and a fenced one, because
-production has no fence) applies that recorded reading: an `active` reading
-through `reconcileAccountMembership` (its live read returns the recorded
-reading), an `ended` reading through `applyCurrentMembership`; both confirm
-by re-reading the current authority, as in production. Every other model step
-is a no-op on the code.
+production has no fence) runs `reconcileAccountMembership` with the recorded
+reading served by its first provider read (the live read for an `active`
+reading, the stored-subscription read for an `ended` one); its projections
+confirm by re-reading the current authority, as in production. An `ended`
+reading for a subscription the account never stored is not reachable through
+that function, so it is applied with `applyCurrentMembership`, the primitive
+the callback and recheck paths share. Every other model step is a no-op on the
+code.
 
 Checked after every model step:
 
@@ -161,9 +164,11 @@ Checked after every model step:
 The replay is sensitive: removing the confirming re-read from the replayed
 apply fails the fenced witness trace.
 
-Existing example tests that cover the same functions:
+Other evidence over the same functions: the harness property
+`tests/billing-convergence.property.test.ts` (notification policies, provider
+outages, convergence through the product harness) and the examples in
 `libs/billing-server-ts/tests/membership-refresh.test.ts`,
-`membership-recheck.test.ts`, `overlapping-callbacks.test.ts`,
+`membership-recheck.test.ts`, `overlapping-callbacks.test.ts` and
 `deleted-callback-race.test.ts`.
 
 ## Findings
@@ -176,13 +181,13 @@ Existing example tests that cover the same functions:
    pending job lets the periodic scan keep one account busy while another
    starves (`mutant-any-job`). The job queue must claim oldest first (or
    otherwise give strong fairness per account).
-3. **`reconcileAccountMembership` installs only live memberships.** It reads
-   `readLiveMembership` and skips `none`, so on its own it can never install an
-   `ended` membership. Without a webhook, an ended or refunded membership
-   reaches the projection only through the period-end recheck
-   (`membership-recheck-consumer.ts`, period end plus 24 hours). The model's
-   read covers every status; the replay therefore routes `ended` readings
-   through `applyCurrentMembership`.
+3. **`reconcileAccountMembership` sees only subscriptions it already knows
+   or that are live.** It reads the live membership and re-reads every unended
+   subscription the account has stored, so it installs an ending of a known
+   subscription without any webhook. It cannot discover an ended subscription
+   the account never stored; that leaves the projection without a row, which
+   grants nothing, so it is harmless for entitlement but is not the model's
+   read of every status.
 4. **Production has no lease fence.** A slow reconciler writes its older
    reading in one transaction and repairs it in the next with its confirming
    re-read (`applyCurrentMembership`, up to three projections). Every replayed

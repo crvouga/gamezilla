@@ -104,7 +104,7 @@ function changeOf(entry: Content): MembershipChange | null {
 type ProviderWorld = {
   authority: Content;
   up: boolean;
-  liveReading: Content | null;
+  pending: Content | null;
 };
 
 function providerOf(world: ProviderWorld): MembershipBilling {
@@ -122,15 +122,17 @@ function providerOf(world: ProviderWorld): MembershipBilling {
     readPayments: async () => [],
     readPaidCheckout: async () => null,
     readLiveMembership: async () => {
-      const reading = world.liveReading;
-      world.liveReading = null;
+      const reading = world.pending;
+      if (reading?.st === 'active') world.pending = null;
       if (reading === null) unavailable();
       const live = reading ?? world.authority;
       return live.st === 'active' ? changeOf(live) : null;
     },
     readMembership: async () => {
-      unavailable();
-      return changeOf(world.authority);
+      const reading = world.pending;
+      world.pending = null;
+      if (reading === null) unavailable();
+      return changeOf(reading ?? world.authority);
     },
   };
 }
@@ -216,14 +218,13 @@ async function applyReading(
   const change = changeOf(reading);
   if (change === null) return true;
   try {
-    if (reading.st === 'active') {
-      provider.liveReading = reading;
-      const outcome = await reconcileAccountMembership({
-        deps: world.deps,
-        accountId: ACCOUNT,
-      });
-      return outcome.kind !== 'unavailable';
-    }
+    provider.pending = reading;
+    const outcome = await reconcileAccountMembership({
+      deps: world.deps,
+      accountId: ACCOUNT,
+    });
+    if (provider.pending === null) return outcome.kind !== 'unavailable';
+    provider.pending = null;
     await applyCurrentMembership({
       sql: world.db,
       clock: world.clock,
@@ -233,6 +234,7 @@ async function applyReading(
     });
     return true;
   } catch {
+    provider.pending = null;
     return false;
   }
 }
@@ -311,7 +313,7 @@ export async function replay(
   const provider: ProviderWorld = {
     authority: first.hist[first.aver]!,
     up: first.up,
-    liveReading: null,
+    pending: null,
   };
   const time = { now: BASE_MS };
   const session: Session = {
