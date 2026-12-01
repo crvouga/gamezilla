@@ -267,7 +267,7 @@ describe('IconButton family', () => {
   test('IconButton is a ≥44px button named by its label with a tooltip', () => {
     const onClick = mock();
     renderUi(() => (
-      <IconButton label="Settings" size={32} onClick={onClick}>
+      <IconButton label="Settings" size="sm" onClick={onClick}>
         <SettingsIcon size="sm" />
       </IconButton>
     ));
@@ -297,7 +297,7 @@ describe('IconButton family', () => {
 
   test('avatar variant keeps the disc at `size` with ring padding', () => {
     renderUi(() => (
-      <IconButton label="Me" variant="avatar" size={40} tooltip="none">
+      <IconButton label="Me" variant="avatar" size="md" tooltip="none">
         <span style={{ width: `${iconButtonAvatarContentSize(40)}px` }} />
       </IconButton>
     ));

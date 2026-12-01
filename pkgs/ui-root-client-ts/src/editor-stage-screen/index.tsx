@@ -4,7 +4,7 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { BackIconButton } from '../back-icon-button/index';
 import { EmbeddedScreen } from '../embedded-screen/index';
-import { IconButton } from '../icon-button/index';
+import { IconButton, iconButtonPixels } from '../icon-button/index';
 import { SettingsIcon } from '../icons';
 import { createScreenSlot } from '../screen-slot';
 import styles from './editor-stage-screen.module.css';
@@ -69,7 +69,7 @@ function EditorStageHeader(props: EditorStageScreenProps): JSX.Element {
           <IconButton
             label={settings().label}
             aria-label={settings().label}
-            size={HEADER_BUTTON_SIZE}
+            size={iconButtonPixels(HEADER_BUTTON_SIZE)}
             onClick={() => settings().onPress()}
             dataSet={{ testid: settings().testId }}
           >

@@ -9,7 +9,24 @@ const RESTYLING_ATTRIBUTES = new Set(['class', 'style']);
 const APPEARANCE_ATTRIBUTES = new Set(['radius', 'border']);
 const GLYPH_TAG = /(?:^|\.)(?:[A-Za-z0-9]+(?:Icon|Art)|[iI]con)$/;
 const GLYPH_INTERNALS = new Set(['color', 'strokeWidth']);
-const GLYPH_PIXEL_HELPERS = new Set(['iconPixels', 'iconEdge']);
+const PIXEL_HELPERS = new Set([
+  'iconPixels',
+  'iconEdge',
+  'avatarPixels',
+  'avatarSizePx',
+  'iconButtonPixels',
+  'statusDotPixels',
+  'skeletonPixels',
+]);
+const DIMENSION_ATTRIBUTES = new Set([
+  'size',
+  'width',
+  'height',
+  'minWidth',
+  'maxWidth',
+  'minHeight',
+  'maxHeight',
+]);
 const FILL_OWNERS = new Set([
   'Surface',
   'Toolbar',
@@ -46,6 +63,21 @@ function attributeViolations(
     ) {
       out.push(
         `${path}:${lineOf(source, attribute)}: appearance attribute "${name}" — say what it is (\`kind\` on Surface, \`shape\` on Pressable); the design system decides corners, edges and fills`
+      );
+      continue;
+    }
+    const written =
+      attribute.initializer !== undefined &&
+      ts.isJsxExpression(attribute.initializer)
+        ? attribute.initializer.expression
+        : undefined;
+    if (
+      DIMENSION_ATTRIBUTES.has(name) &&
+      written !== undefined &&
+      ts.isNumericLiteral(written)
+    ) {
+      out.push(
+        `${path}:${lineOf(source, attribute)}: pixel dimension "${name}={${written.text}}" — sizes are named steps (\`size="md"\`, \`height="row"\`); the design system owns the scale`
       );
       continue;
     }
@@ -102,9 +134,9 @@ export function compositionViolations(
   );
   const out: string[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isImportSpecifier(node) && GLYPH_PIXEL_HELPERS.has(node.name.text)) {
+    if (ts.isImportSpecifier(node) && PIXEL_HELPERS.has(node.name.text)) {
       out.push(
-        `${file.path}:${lineOf(source, node)}: "${node.name.text}" is the design system's own — an icon is sized by a step (\`size="md"\`)`
+        `${file.path}:${lineOf(source, node)}: "${node.name.text}" is the design system's own — a face, icon, dot, button or placeholder is sized by a named step (\`size="md"\`)`
       );
     }
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {

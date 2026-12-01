@@ -39,7 +39,7 @@ export function SpaceBarDestinations(): JSX.Element {
           fallback={
             <IconButton
               label={tab.label}
-              size={44}
+              size="lg"
               tooltip="default"
               onClick={() => router.push(tab.href)}
               dataSet={{ testid: `${tab.testID}-space-bar` }}

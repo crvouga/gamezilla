@@ -13,7 +13,7 @@ import {
   exampleSeats,
 } from '../../storybook/fixtures/game-frame-example-data';
 
-const STANDING_AVATAR = 32;
+const STANDING_AVATAR = 'sm';
 
 function standings(count: number): readonly GameStandingRow[] {
   return exampleSeats(count).map((seat, index) => ({

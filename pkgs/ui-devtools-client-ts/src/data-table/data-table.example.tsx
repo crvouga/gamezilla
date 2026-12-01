@@ -74,7 +74,7 @@ function buildColumns(
       cell: (r) => (
         <IconButton
           label="Delete"
-          size={28}
+          size="xs"
           background="surface"
           tooltip="hover"
           onClick={() => deselect(r.id)}

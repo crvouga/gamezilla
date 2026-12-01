@@ -7,7 +7,7 @@ import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 import { FloatingMenu } from '../floating-menu/index';
 import type { FloatingMenuPlacement } from '../floating-menu-position';
-import { IconButton } from '../icon-button/index';
+import { IconButton, type IconButtonSize } from '../icon-button/index';
 import { EllipsisIcon, MenuIcon } from '../icons';
 import type { TooltipPlacement } from '../tooltip/index';
 import type { AnchoredMenuController } from '../use-anchored-menu';
@@ -15,6 +15,14 @@ import { useAnchoredMenu } from '../use-anchored-menu';
 import styles from './overflow-menu-button.module.css';
 
 export const OVERFLOW_MENU_DEFAULT_WIDTH = 280;
+
+export const OVERFLOW_MENU_WIDTHS = {
+  sm: 200,
+  md: 220,
+  lg: 280,
+} as const;
+
+export type OverflowMenuWidth = keyof typeof OVERFLOW_MENU_WIDTHS;
 
 export type OverflowMenuAction = {
   id: string;
@@ -78,7 +86,7 @@ export type OverflowMenuButtonProps = {
    */
   header?: OverflowMenuHeader | undefined;
   /** Trigger diameter in px. Defaults to 40. Ignored when `trigger` is set. */
-  size?: number | undefined;
+  size?: IconButtonSize | undefined;
   /** Trigger icon. Defaults to the hamburger `MenuIcon`. Ignored when `trigger`. */
   icon?: IconComponent | undefined;
   /**
@@ -93,8 +101,8 @@ export type OverflowMenuButtonProps = {
   label?: string | undefined;
   /** Trigger accessible name. */
   'aria-label': string;
-  /** Width of the dropdown panel in px. */
-  width?: number | undefined;
+  /** Width of the dropdown panel: a named step. Defaults to `lg`. */
+  width?: OverflowMenuWidth | undefined;
   /** Static menu placement. Defaults to `bottom-end`. */
   placement?: FloatingMenuPlacement | undefined;
   /**
@@ -112,9 +120,9 @@ export type OverflowMenuButtonProps = {
 
 const DEFAULT_ACTION_ICON = EllipsisIcon;
 
-function triggerIconSize(size: number): number {
-  if (size >= 40) return 24;
-  return size >= 32 ? 20 : 16;
+function triggerIconSize(size: IconButtonSize): number {
+  if (size === 'md' || size === 'lg') return 24;
+  return size === 'sm' ? 20 : 16;
 }
 
 export function buildOverflowMenuContent(
@@ -178,7 +186,7 @@ function LabelledFace(props: {
 
 function TriggerFace(props: {
   menu: AnchoredMenuController;
-  size: number;
+  size: IconButtonSize;
   icon: IconComponent;
   trigger: JSX.Element | undefined;
   'aria-label': string;
@@ -262,7 +270,7 @@ export function OverflowMenuButton(
       >
         <TriggerFace
           menu={menu}
-          size={props.size ?? 40}
+          size={props.size ?? 'md'}
           icon={props.icon ?? MenuIcon}
           trigger={
             props.trigger ??
@@ -287,7 +295,7 @@ export function OverflowMenuButton(
           return menu.anchor();
         },
         get width() {
-          return props.width ?? OVERFLOW_MENU_DEFAULT_WIDTH;
+          return OVERFLOW_MENU_WIDTHS[props.width ?? 'lg'];
         },
         get content() {
           return content();

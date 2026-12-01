@@ -14,7 +14,7 @@ import {
 import { type GameSeatLook, GameSeatSwatch } from '../game-seat-swatch/index';
 import styles from './game-player-rail.module.css';
 
-export const GAME_PLAYER_CHIP_AVATAR_SIZE = 32;
+export const GAME_PLAYER_CHIP_AVATAR_SIZE = 'sm';
 
 export type GamePlayerRailProps = {
   scoreRail?: boolean;

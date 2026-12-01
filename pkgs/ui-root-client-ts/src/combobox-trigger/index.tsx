@@ -127,7 +127,7 @@ export function ComboboxTrigger<T extends ComboboxValue>(
         <div class="box pr-1">
           <IconButton
             label={t`Clear`}
-            size={32}
+            size="sm"
             tooltip="none"
             disabled={props.disabled}
             onClick={() => props.onClear?.()}

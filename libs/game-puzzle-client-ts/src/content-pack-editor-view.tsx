@@ -49,8 +49,8 @@ export type ContentPackItemRowProps = {
   readonly onRemove: () => void;
 };
 
-const MENU_DISC_SIZE = 32;
-const MENU_WIDTH = 220;
+const MENU_DISC_SIZE = 'sm';
+const MENU_WIDTH = 'md';
 
 function PackRowMenu(props: ContentPackItemRowProps): JSX.Element {
   const { t } = useLingui();

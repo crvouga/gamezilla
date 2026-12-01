@@ -174,7 +174,7 @@ function CellChrome(props: {
       </StackVertical>
       <IconButton
         label="Run cell"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onRun}
       >
@@ -182,7 +182,7 @@ function CellChrome(props: {
       </IconButton>
       <IconButton
         label="Add below"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onAddBelow}
       >
@@ -190,7 +190,7 @@ function CellChrome(props: {
       </IconButton>
       <IconButton
         label="Move up"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={() => props.onMove(-1)}
       >
@@ -198,7 +198,7 @@ function CellChrome(props: {
       </IconButton>
       <IconButton
         label="Move down"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={() => props.onMove(1)}
       >
@@ -206,7 +206,7 @@ function CellChrome(props: {
       </IconButton>
       <IconButton
         label="Duplicate"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onDuplicate}
       >
@@ -214,7 +214,7 @@ function CellChrome(props: {
       </IconButton>
       <IconButton
         label="Delete cell"
-        size={26}
+        size="xs"
         tooltip="hover"
         onClick={props.onRemove}
       >

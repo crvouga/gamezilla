@@ -123,37 +123,37 @@ function PeopleSection(): JSX.Element {
       <MenuRow
         title="Jane Doe"
         caption="jane@example.com"
-        leading={<Avatar you initials="JD" size={40} />}
+        leading={<Avatar you initials="JD" size="md" />}
         trailing={<HostBadge size="sm" />}
         onClick={noop}
       />
       <MenuRow
         title="Maximiliana Alexandrovna Konstantinopolskaya-Featherstonehaugh"
         caption="A long name ends in an ellipsis; the hairline still starts at the text column past the avatar"
-        leading={<Avatar kind="guest" size={40} />}
+        leading={<Avatar kind="guest" size="md" />}
         onClick={noop}
       />
       <MenuRow
         title="Stockfish"
-        leading={<Avatar kind="bot" size={40} />}
+        leading={<Avatar kind="bot" size="md" />}
         value="Bot (hard)"
       />
       <MenuRow
         title="Open seat"
-        leading={<Avatar kind="emptySeat" size={40} />}
+        leading={<Avatar kind="emptySeat" size="md" />}
         onClick={noop}
       />
       <MenuRow
         title="jordan_plays"
         caption="A press acts at once: the mark says what it does"
-        leading={<Avatar initials="JP" size={48} />}
+        leading={<Avatar initials="JP" size="lg" />}
         trailing={<MenuRowActionMark icon={UserPlusIcon} />}
         onClick={noop}
       />
       <MenuRow
         title="morgan"
         caption="The one row a list leads with takes the action fill"
-        leading={<Avatar initials="M" size={48} />}
+        leading={<Avatar initials="M" size="lg" />}
         trailing={<MenuRowActionMark icon={UserPlusIcon} tone="primary" />}
         onClick={noop}
       />
@@ -167,8 +167,8 @@ function AccessorySection(): JSX.Element {
     <OverflowMenuButton
       aria-label={`More for ${title}`}
       icon={EllipsisIcon}
-      size={32}
-      width={220}
+      size="sm"
+      width="md"
       actions={[
         {
           id: 'remove',

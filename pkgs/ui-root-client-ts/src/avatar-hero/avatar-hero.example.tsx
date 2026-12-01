@@ -8,7 +8,7 @@ import { createSignal } from 'solid-js';
 import { sampleAvatarSvg } from '../../storybook/fixtures/avatar-sample-svg';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
-const HERO_SIZE = 160;
+const HERO_SIZE = '2xl';
 
 export default function AvatarHeroExample(): JSX.Element {
   const { t } = useLingui();

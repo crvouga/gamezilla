@@ -1,7 +1,7 @@
 import type { AvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { resolveAvatarSeed } from '@libs/profile-shared-ts/avatar-config';
 import { profileAvatarSvg } from '@libs/profile-shared-ts/profile-dicebear';
-import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
+import { Avatar, type AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 import { avatarStyle } from './avatar-style';
@@ -10,7 +10,7 @@ export type ProfileDiceBearAvatarProps = {
   config: AvatarConfig;
   /** Profile or host `entityId` when `config.seed` is empty (legacy / in-editor). */
   fallbackSeed?: string | undefined;
-  size: number;
+  size: AvatarSizeName;
 };
 
 /**
@@ -18,6 +18,8 @@ export type ProfileDiceBearAvatarProps = {
  * it inside the generic {@link Avatar} primitive. Until the style's art has
  * loaded the avatar is its empty circle.
  */
+const DICEBEAR_SOURCE_SIZE = 96;
+
 export function ProfileDiceBearAvatar(
   props: ProfileDiceBearAvatarProps
 ): JSX.Element {
@@ -32,7 +34,7 @@ export function ProfileDiceBearAvatar(
             seed: resolveAvatarSeed(props.config, props.fallbackSeed ?? ''),
             options: props.config.options,
           },
-          props.size
+          DICEBEAR_SOURCE_SIZE
         );
   });
   return <Avatar size={props.size} background="surface" svg={svg()} />;

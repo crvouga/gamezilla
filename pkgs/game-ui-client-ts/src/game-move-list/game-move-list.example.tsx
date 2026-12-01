@@ -53,7 +53,7 @@ export default function GameMoveListExample(): JSX.Element {
           leading={
             <IconButton
               label="Previous move"
-              size={32}
+              size="sm"
               disabled={shown() === 0}
               onClick={() => setShown(shown() - 1)}
             >
@@ -63,7 +63,7 @@ export default function GameMoveListExample(): JSX.Element {
           trailing={
             <IconButton
               label="Next move"
-              size={32}
+              size="sm"
               disabled={shown() >= SHORT.length}
               onClick={() => setShown(shown() + 1)}
             >

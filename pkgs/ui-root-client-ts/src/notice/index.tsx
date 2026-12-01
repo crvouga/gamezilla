@@ -30,7 +30,7 @@ export type NoticeProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const DISMISS_SIZE = 32;
+const DISMISS_SIZE = 'sm';
 
 function NoticeDismiss(props: { readonly onDismiss: () => void }): JSX.Element {
   const { t } = useLingui();

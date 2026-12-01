@@ -106,7 +106,7 @@ export function StoryUserRow(props: {
         avatarConfig={parseAvatarConfig(props.user.avatarConfig)}
         seedFallback={props.user.userId}
         name={props.user.username}
-        size={44}
+        size="md"
       />
       <StackVertical grow shrink gap="xs">
         <Show
@@ -152,7 +152,7 @@ function StoryRequesterRow(props: {
           avatarConfig={parseAvatarConfig(props.person.avatarConfig)}
           seedFallback={props.person.userId}
           name={props.person.username}
-          size={32}
+          size="sm"
         />
       }
       title={`@${props.person.username}`}

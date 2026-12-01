@@ -6,6 +6,7 @@ import {
 } from '@libs/moderation-shared-ts/display';
 import type { AppModeration } from '@libs/moderation-shared-ts/policy';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import {
   HighlightedText,
   rangesOfMatch,
@@ -40,10 +41,10 @@ export type FriendUserRowProps = {
   /** DST handle for the pressable identity, when not a friends-list row. */
   readonly pressTestID?: string | undefined;
   /** The face's size. Default 44; a list of bare names uses a smaller one. */
-  readonly avatarSize?: number | undefined;
+  readonly avatarSize?: AvatarSizeName | undefined;
 };
 
-const AVATAR_SIZE = 44;
+const AVATAR_SIZE = 'md';
 const DISCLOSURE_SIZE = 'md';
 
 /**
@@ -94,7 +95,7 @@ function FriendUserRowIdentity(props: {
   readonly profile: FriendProfile;
   readonly highlight?: string | undefined;
   readonly subtitle?: JSX.Element;
-  readonly avatarSize?: number | undefined;
+  readonly avatarSize?: AvatarSizeName | undefined;
 }): JSX.Element {
   const moderation = useModeration();
   const label = createMemo(() => profileLabel(moderation(), props.profile));

@@ -1,4 +1,5 @@
 import type { PresenceStripProps } from '@pkgs/collab-ui-client-ts/presence-strip';
+import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -26,7 +27,7 @@ const colors = new Map(
 const color = ((id: string) =>
   colors.get(id) ??
   'var(--ui-color-tint)') satisfies PresenceStripProps['colorForParticipant'];
-const avatar = (_actor: { id: string }, size: number) => (
+const avatar = (_actor: { id: string }, size: AvatarSizeName) => (
   <Avatar size={size} kind="person" />
 );
 export default {

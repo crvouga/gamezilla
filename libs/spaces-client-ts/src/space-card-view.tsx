@@ -28,7 +28,7 @@ export type SpaceCardData = {
   readonly guests: readonly SpacePerson[];
 };
 
-const GUEST_AVATAR_SIZE = 24;
+const GUEST_AVATAR_SIZE = 'xs';
 const GUEST_AVATAR_MAX_VISIBLE = 6;
 const GUEST_NAMES_SHOWN = 3;
 const ACTION_ICON_SIZE = 'sm';
@@ -223,7 +223,7 @@ export function SpaceGuestsPhrase(props: {
   );
 }
 
-const ROW_GUEST_FACE_SIZE = 20;
+const ROW_GUEST_FACE_SIZE = 'xs';
 const ROW_GUEST_FACES_SHOWN = 3;
 
 function SpaceCardGuests(props: {

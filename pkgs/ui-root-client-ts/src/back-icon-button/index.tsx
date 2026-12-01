@@ -2,7 +2,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { IconButton } from '../icon-button/index';
+import { IconButton, iconButtonPixels } from '../icon-button/index';
 import { ChevronLeftIcon } from '../icons';
 
 export type BackIconButtonProps = {
@@ -38,7 +38,7 @@ export function BackIconButton(props: BackIconButtonProps): JSX.Element {
   const label = (): string => props.label ?? t`Back`;
   return (
     <IconButton
-      size={size()}
+      size={iconButtonPixels(size())}
       background={props.background}
       onClick={() => props.onClick()}
       label={label()}

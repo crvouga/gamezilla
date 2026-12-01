@@ -19,7 +19,7 @@ import {
   type DiagnosticsSectionProps,
 } from './diagnostics-section';
 
-const STATUS_DOT_SIZE = 12;
+const STATUS_DOT_SIZE = 'lg';
 const BUTTON_ICON_SIZE = 'sm';
 
 function dotOf(cause: ConnectionCause): StatusDotStatus {

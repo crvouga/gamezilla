@@ -89,7 +89,7 @@ export function GameSeatStatInline(props: {
   );
 }
 
-const READINESS_DOT_SIZE = 8;
+const READINESS_DOT_SIZE = 'sm';
 
 /**
  * Whether a seat's holder is ready, as a status dot and its word in the

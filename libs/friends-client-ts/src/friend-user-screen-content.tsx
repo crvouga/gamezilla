@@ -46,8 +46,8 @@ export function FriendUserIdentity(props: {
       }
     >
       <Match when={props.presence === 'loading'}>
-        <Skeleton width={96} height={96} shape="circle" />
-        <Skeleton width="40%" height={28} />
+        <Skeleton size="xl" shape="circle" />
+        <Skeleton width="40%" height="title" />
       </Match>
       <Match when={props.presence === 'unreachable'}>
         <ErrorState

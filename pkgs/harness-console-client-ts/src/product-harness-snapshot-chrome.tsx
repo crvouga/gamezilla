@@ -14,7 +14,7 @@ import { SnapshotSelect } from './product-harness-snapshot-select';
 import { useProductHarnessSnapshots } from './use-product-harness-snapshots';
 import { useSnapshotChromeState } from './use-snapshot-chrome-state';
 
-const ICON_SIZE = 32;
+const ICON_SIZE = 'sm';
 const GLYPH_SIZE = 'sm';
 type SnapshotListApi = ReturnType<typeof useProductHarnessSnapshots>;
 function SnapshotChromeActions(props: {

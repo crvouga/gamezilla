@@ -245,6 +245,19 @@ describe('composition: what a screen may say about appearance', () => {
     expect(hits('const a = <Notice color="x" />;')).toEqual([]);
   });
 
+  test('a pixel dimension is refused on any component, a named step is not', () => {
+    expect(hits('const a = <Avatar size={40} />;')).toHaveLength(1);
+    expect(hits('const a = <Skeleton height={28} />;')).toHaveLength(1);
+    expect(hits('const a = <IconButton size={44} />;')).toHaveLength(1);
+    expect(hits('const a = <Avatar size="md" />;')).toEqual([]);
+    expect(hits('const a = <Skeleton height="title" width="60%" />;')).toEqual(
+      []
+    );
+    expect(
+      hits("import { avatarPixels } from '@pkgs/ui-root-client-ts/avatar';")
+    ).toHaveLength(1);
+  });
+
   test('what it is, not what it looks like, passes', () => {
     expect(
       hits(

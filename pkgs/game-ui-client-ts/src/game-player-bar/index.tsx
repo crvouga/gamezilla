@@ -17,9 +17,9 @@ import styles from '../game-ui.module.css';
 import line from './game-player-bar.module.css';
 import { SeatOptions, SeatOptionsToggle, useSeatOptions } from './seat-options';
 
-export const GAME_PLAYER_AVATAR_SIZE = 40;
+export const GAME_PLAYER_AVATAR_SIZE = 'md';
 
-export const GAME_PLAYER_COMPACT_AVATAR_SIZE = 32;
+export const GAME_PLAYER_COMPACT_AVATAR_SIZE = 'sm';
 
 export type GamePlayerBarProps = {
   name: JSX.Element;

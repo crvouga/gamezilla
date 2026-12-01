@@ -27,7 +27,7 @@ export function SqlNotebookToolbar(props: {
       </StackHorizontal>
       <IconButton
         label="Run all"
-        size={28}
+        size="xs"
         tooltip="hover"
         onClick={() => props.onRunAll()}
       >
@@ -35,14 +35,14 @@ export function SqlNotebookToolbar(props: {
       </IconButton>
       <IconButton
         label="Add cell"
-        size={28}
+        size="xs"
         tooltip="hover"
         onClick={() => props.onAddCell()}
       >
         <PlusIcon size="sm" />
       </IconButton>
       <OverflowMenuButton
-        size={28}
+        size="xs"
         header={{ title: 'Notebook' }}
         aria-label={asLocalized('Notebook menu')}
         actions={[

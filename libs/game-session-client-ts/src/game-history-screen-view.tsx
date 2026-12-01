@@ -300,9 +300,9 @@ function HistoryRecords(
           <P variant="caption" tone="secondary" role="status">
             <Trans>Loading games…</Trans>
           </P>
-          <Skeleton shape="rect" width="100%" height={64} />
-          <Skeleton shape="rect" width="100%" height={64} />
-          <Skeleton shape="rect" width="100%" height={64} />
+          <Skeleton shape="rect" width="100%" height="row" />
+          <Skeleton shape="rect" width="100%" height="row" />
+          <Skeleton shape="rect" width="100%" height="row" />
         </StackVertical>
       </Match>
       <Match when={props.records.length === 0}>

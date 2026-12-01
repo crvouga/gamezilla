@@ -81,7 +81,7 @@ function Screenshots(props: BugReportFormViewProps) {
               <IconButton
                 label={`Remove screenshot ${index() + 1}`}
                 tooltip="none"
-                size={32}
+                size="sm"
                 disabled={busy()}
                 onClick={() => props.onRemoveScreenshot(screenshot.id)}
                 dataSet={{ testid: 'bug-report-remove-screenshot' }}

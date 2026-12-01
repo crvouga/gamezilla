@@ -10,7 +10,7 @@ import { createSignal, For, Show } from 'solid-js';
 import { InspectorRow } from './inspector-row';
 import { createLiveReading } from './live-reading';
 
-const ICON_SIZE = 32;
+const ICON_SIZE = 'sm';
 const GLYPH_SIZE = 'sm';
 
 type NodeRow = {

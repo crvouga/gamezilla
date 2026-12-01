@@ -40,8 +40,8 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps & { readonly setup: FrameSetup };
 
-const SEAT_AVATAR_SIZE = 32;
-const OPPONENT_AVATAR_SIZE = 64;
+const SEAT_AVATAR_SIZE = 'sm';
+const OPPONENT_AVATAR_SIZE = 'lg';
 
 function SeatFacts(props: { readonly seat: FrameSetupSeat }): JSX.Element {
   return (

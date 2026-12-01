@@ -52,7 +52,7 @@ export function EditorToolbar(props: {
           return (
             <IconButton
               label={format.label}
-              size={28}
+              size="xs"
               disabled={props.disabled}
               tooltip="default"
               tooltipFloating
@@ -67,7 +67,7 @@ export function EditorToolbar(props: {
       </For>
       <IconButton
         label="Insert link"
-        size={28}
+        size="xs"
         disabled={props.disabled}
         tooltip="default"
         tooltipFloating
@@ -78,7 +78,7 @@ export function EditorToolbar(props: {
       </IconButton>
       <IconButton
         label="Undo (⌘/Ctrl+Z)"
-        size={28}
+        size="xs"
         disabled={props.disabled}
         tooltip="default"
         tooltipFloating
@@ -89,7 +89,7 @@ export function EditorToolbar(props: {
       </IconButton>
       <IconButton
         label="Redo (⌘/Ctrl+Shift+Z)"
-        size={28}
+        size="xs"
         disabled={props.disabled}
         tooltip="default"
         tooltipFloating

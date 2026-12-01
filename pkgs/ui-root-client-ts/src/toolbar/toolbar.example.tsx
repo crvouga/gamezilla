@@ -11,10 +11,10 @@ import { ExampleSection } from '../../storybook/fixtures/example-section';
 function Actions(): JSX.Element {
   return (
     <>
-      <IconButton label="Run all" size={28}>
+      <IconButton label="Run all" size="xs">
         <PlayIcon size="sm" />
       </IconButton>
-      <IconButton label="Add cell" size={28}>
+      <IconButton label="Add cell" size="xs">
         <PlusIcon size="sm" />
       </IconButton>
     </>

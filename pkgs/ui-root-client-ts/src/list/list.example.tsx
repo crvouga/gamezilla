@@ -27,26 +27,26 @@ function People(): JSX.Element {
         <ListItem
           title="Jane Doe"
           subtitle="Plays white"
-          leading={<Avatar you initials="JD" size={40} />}
+          leading={<Avatar you initials="JD" size="md" />}
           trailing={<HostBadge size="sm" />}
           onClick={noop}
         />
         <ListItem
           title="Maximiliana Alexandrovna Konstantinopolskaya-Featherstonehaugh"
           subtitle="A name too long for one line ends in an ellipsis, and a subtitle this long is clamped to two lines before it ends in one too"
-          leading={<Avatar kind="guest" size={40} />}
+          leading={<Avatar kind="guest" size="md" />}
           trailing={<Chevron />}
           onClick={noop}
         />
         <ListItem
           title="Stockfish"
           subtitle="Bot (hard)"
-          leading={<Avatar kind="bot" size={40} />}
+          leading={<Avatar kind="bot" size="md" />}
         />
         <ListItem
           title="Open seat"
           subtitle="Anyone in the space can take it"
-          leading={<Avatar kind="emptySeat" size={40} />}
+          leading={<Avatar kind="emptySeat" size="md" />}
           selected
           onClick={noop}
         />

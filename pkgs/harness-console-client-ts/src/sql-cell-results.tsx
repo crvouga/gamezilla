@@ -62,7 +62,7 @@ function ResultsHeader(props: {
         </P>
       </StackHorizontal>
       <OverflowMenuButton
-        size={24}
+        size="xs"
         header={{ title: 'Results' }}
         aria-label={asLocalized('Result actions')}
         actions={[

@@ -42,7 +42,7 @@ export function AvatarEditorSeedField(props: {
           />
         </StackVertical>
         <IconButton
-          size={44}
+          size="lg"
           background="surface"
           onClick={props.onRandomize}
           disabled={props.disabled === true}
@@ -51,7 +51,7 @@ export function AvatarEditorSeedField(props: {
           <ShuffleIcon size="md" />
         </IconButton>
         <IconButton
-          size={44}
+          size="lg"
           background="surface"
           onClick={() => props.onCopy()}
           disabled={props.disabled === true}

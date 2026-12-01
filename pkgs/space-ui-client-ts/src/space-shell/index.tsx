@@ -155,7 +155,7 @@ function BarButton(props: BarButtonProps): JSX.Element {
           fallback={
             <IconButton
               label={props.label}
-              size={44}
+              size="lg"
               tooltip="default"
               tooltipPlacement="left"
               onClick={press}

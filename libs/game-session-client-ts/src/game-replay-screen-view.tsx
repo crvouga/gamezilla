@@ -81,7 +81,7 @@ export type GameReplayScreenViewProps = {
 
 const PHONE_QUERY = '(max-width: 767px)';
 
-const STEP_SIZE = 44;
+const STEP_SIZE = 'lg';
 const STEP_PLATE = 'surfaceMuted';
 
 function ShownPosition(props: GameReplayScreenViewProps): JSX.Element {

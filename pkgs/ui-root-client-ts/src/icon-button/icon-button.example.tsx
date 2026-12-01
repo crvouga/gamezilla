@@ -12,6 +12,8 @@ import {
 } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
+import { avatarPixels } from '../avatar/index';
+import { iconButtonPixels } from '../icon-button/index';
 
 const AVATAR_BUTTON_SIZE = 40;
 
@@ -49,7 +51,7 @@ export default function IconButtonExample(): JSX.Element {
         <Row label="Secondary plate (surfaceMuted) at 32 / 40 / 48; each hit area is at least 44">
           <IconButton
             label="Settings"
-            size={32}
+            size="sm"
             background="surfaceMuted"
             onClick={() => undefined}
           >
@@ -64,7 +66,7 @@ export default function IconButtonExample(): JSX.Element {
           </IconButton>
           <IconButton
             label="Settings"
-            size={48}
+            size="lg"
             background="surfaceMuted"
             onClick={() => undefined}
           >
@@ -100,9 +102,13 @@ export default function IconButtonExample(): JSX.Element {
             variant="avatar"
             label="Account"
             onClick={() => undefined}
-            size={AVATAR_BUTTON_SIZE}
+            size={iconButtonPixels(AVATAR_BUTTON_SIZE)}
           >
-            <Avatar size={iconButtonAvatarContentSize(AVATAR_BUTTON_SIZE)} />
+            <Avatar
+              size={avatarPixels(
+                iconButtonAvatarContentSize(AVATAR_BUTTON_SIZE)
+              )}
+            />
           </IconButton>
         </Row>
       </div>

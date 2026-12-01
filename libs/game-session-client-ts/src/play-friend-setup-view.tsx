@@ -35,7 +35,7 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
-const SEAT_AVATAR_SIZE = 48;
+const SEAT_AVATAR_SIZE = 'lg';
 
 function showsReadiness(seat: FrameSetupSeat): boolean {
   const kind = seat.holder.kind;

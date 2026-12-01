@@ -17,7 +17,7 @@ import { Show } from 'solid-js';
 import { providerName } from './auth-flow-messages';
 import type { LinkedIdentity } from './use-linked-identities';
 
-const ICON_SIZE = 20;
+const ICON_SIZE = 'md';
 
 function AddressCaption(props: {
   readonly identity: LinkedIdentity;

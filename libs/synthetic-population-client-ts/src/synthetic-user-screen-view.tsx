@@ -120,7 +120,7 @@ function SyntheticUserProfile(
       screenId="synthetic-user"
       breadcrumbs={props.breadcrumbs}
       actions={props.actions}
-      avatar={<SyntheticUserAvatar user={props.user} size={64} />}
+      avatar={<SyntheticUserAvatar user={props.user} size="lg" />}
       identity={<SyntheticUserIdentity user={props.user} />}
       rail={
         <>

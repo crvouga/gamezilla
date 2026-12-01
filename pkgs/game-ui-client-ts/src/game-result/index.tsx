@@ -69,7 +69,7 @@ export type GameStandingsProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const STANDING_AVATAR_SIZE = 32;
+const STANDING_AVATAR_SIZE = 'sm';
 
 function StandingScore(props: {
   score: string;

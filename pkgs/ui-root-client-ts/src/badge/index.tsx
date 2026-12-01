@@ -46,7 +46,7 @@ export type BadgeProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-const DOT_SIZE = 6;
+const DOT_SIZE = 'xs';
 const ICON_SIZE = { md: 12, sm: 10 } as const;
 
 function BadgeLead(props: BadgeProps): JSX.Element {
