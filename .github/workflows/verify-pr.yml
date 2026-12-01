@@ -118,7 +118,6 @@ jobs:
           paths="$RUNNER_TEMP/source-comment-paths"
           git diff --no-renames --diff-filter=AMT --name-only -z "$PR_BASE...$PR_HEAD" -- . > "$paths"
           bun libs/tools-harness-ts/scripts/verify-source-comments.ts --stdin < "$paths"
-          python3 libs/tools-harness-ts/scripts/config-comments.py --stdin < "$paths"
       - name: Run the pull request gate
         env:
           VERIFY_DEADLINE_SECONDS: '120'

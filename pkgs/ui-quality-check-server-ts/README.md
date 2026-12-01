@@ -7,9 +7,9 @@ Run a pinned visual model over existing test artifacts and fail when a rendered 
 A private workspace package: it is not published, and like the rest of this repository it is proprietary (repository [`LICENSE`](../../LICENSE); third-party notices in [`NOTICE.md`](NOTICE.md)). The commands below show its standalone interface.
 
 ```bash
-npm install --save-dev ui-quality-check
-npx ui-quality-check setup
-npx ui-quality-check video test.webm
+bun add --dev ui-quality-check
+bunx ui-quality-check setup
+bunx ui-quality-check video test.webm
 ```
 
 ```ts
