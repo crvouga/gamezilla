@@ -10,13 +10,19 @@ import type {
   ExportedHandler,
   ScheduledController,
 } from '@libs/app-root-shared-ts/worker-handler';
+import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { BUG_REPORT_PATH } from '@pkgs/feedback-server-ts/bug-report-http-app';
 import {
   countedBugReportSend,
   handleRootBugReport,
 } from './root-bug-report-boot';
+import { forwardTopicRequest } from './topic-route';
 
-export { MetricAggregateDurableObject, RoomServerDurableObject } from './room';
+export {
+  MetricAggregateDurableObject,
+  RoomServerDurableObject,
+  TopicDurableObject,
+} from './room';
 
 export default {
   async fetch(
@@ -25,6 +31,11 @@ export default {
     ctx: ExecutionContext
   ): Promise<Response> {
     const { pathname } = new URL(request.url);
+    if (
+      pathname === '/api/pubsub/connect' ||
+      pathname === '/api/pubsub/publish'
+    )
+      return forwardTopicRequest(request, env, wallClock.now);
     if (pathname === BUG_REPORT_PATH && request.method === 'POST')
       return countedBugReportSend(request, env, ctx);
     if (

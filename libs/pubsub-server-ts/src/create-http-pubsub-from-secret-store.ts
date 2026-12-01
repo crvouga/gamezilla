@@ -5,6 +5,8 @@ import { createIotHttpPubSub } from '@pkgs/pubsub-root-shared-ts/create-iot-http
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 
+import { createWorkerHttpPublisher } from './worker-http-publisher';
+
 export type EmqxHttpPubSubCreds = {
   readonly apiBaseUrl: string;
   readonly apiKey: string;
@@ -26,6 +28,11 @@ type Resolved =
       readonly accessKeyId: string;
       readonly secretAccessKey: string;
       readonly region: string;
+    }
+  | {
+      readonly kind: 'worker';
+      readonly origin: string;
+      readonly secret: string;
     }
   | (EmqxHttpPubSubCreds & { readonly kind: 'emqx' });
 
@@ -87,8 +94,19 @@ export class HttpPubSubFromSecretStore {
       return iot;
     }
     const emqx = await this.readEmqx();
-    cached = emqx;
-    return emqx;
+    if (emqx !== null) {
+      cached = emqx;
+      return emqx;
+    }
+    const [origin, secret] = await Promise.all([
+      this.readOptionalSecret('API_URL'),
+      this.readOptionalSecret(PubsubSecretName.jwtSecret),
+    ]);
+    cached =
+      origin.length > 0 && secret.length > 0
+        ? { kind: 'worker', origin, secret }
+        : null;
+    return cached;
   }
 
   private async readIot(): Promise<Extract<Resolved, { kind: 'iot' }> | null> {
@@ -139,6 +157,8 @@ function publisherFrom(
   now: () => number,
   http: HttpClient
 ): PubSub {
+  if (creds.kind === 'worker')
+    return createWorkerHttpPublisher({ ...creds, now, http });
   if (creds.kind === 'iot') {
     return createHttpPubSubFromSecretStore(
       {

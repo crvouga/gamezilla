@@ -68,6 +68,7 @@
         "@pkgs/observability-root-shared-ts#src",
         "@pkgs/postgres-local-shared-ts#src",
         "@pkgs/postgres-mockingbird-server-ts#src",
+        "@pkgs/pubsub-root-shared-ts#src",
         "@pkgs/room-adapter-bun-server-ts#src",
         "@pkgs/room-root-server-ts#src",
         "@pkgs/s3-server-ts#src",

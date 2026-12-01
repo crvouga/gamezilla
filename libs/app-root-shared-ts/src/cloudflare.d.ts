@@ -10,6 +10,8 @@ interface WebSocket {
   accept(): void;
   send(data: string | ArrayBuffer): void;
   close(code?: number, reason?: string): void;
+  serializeAttachment(value: unknown): void;
+  deserializeAttachment(): unknown;
 }
 
 interface ResponseInit {
@@ -39,6 +41,7 @@ declare interface DurableObjectNamespace {
 interface DurableObjectStorage {
   get<T = unknown>(key: string): Promise<T | undefined>;
   put<T>(key: string, value: T): Promise<void>;
+  setAlarm(scheduledTime: number): Promise<void>;
 }
 
 interface DurableObjectState {

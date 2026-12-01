@@ -13,6 +13,7 @@ import { wrapSqlClientForObservability } from '@libs/app-root-shared-ts/wrap-sql
 import { assertNonProdDatabaseUrl } from '@libs/db-shared-ts/database-url-policy';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { HttpPubSubFromSecretStore } from '@libs/pubsub-server-ts/create-http-pubsub-from-secret-store';
+import { createDurableTopicPublisher } from '@libs/pubsub-server-ts/durable-topic-publisher';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { ConflictBackoff } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
@@ -67,11 +68,13 @@ export async function drainOutboxOnCron(
     return await runScheduledOutboxRound({
       ...ports.consumers,
       pubsub:
-        (await new HttpPubSubFromSecretStore(
-          secretStore,
-          clock.now,
-          http
-        ).get()) ?? null,
+        env.TOPIC === undefined
+          ? ((await new HttpPubSubFromSecretStore(
+              secretStore,
+              clock.now,
+              http
+            ).get()) ?? null)
+          : createDurableTopicPublisher(env.TOPIC),
       objectStore: await createApiObjectStore(secretStore, {
         secretsEnv,
         now: clock.now,

@@ -78,7 +78,7 @@ describe('wrangler.toml', () => {
           `https://${label}.example.test`
         );
         expect(vars['EMQX_WSS_URL']).toBe(
-          `wss://broker-${label}.example.test/mqtt`
+          `wss://api-${label}.example.test/api/pubsub/connect`
         );
       })
     );
@@ -105,7 +105,9 @@ describe('wrangler.toml', () => {
         string
       >;
       expect(vars['API_URL']).toBe(envOrigins(env).api);
-      expect(vars['EMQX_WSS_URL']).toBe(`wss://${env.hosts.broker}/mqtt`);
+      expect(vars['EMQX_WSS_URL']).toBe(
+        `wss://${env.hosts.api}/api/pubsub/connect`
+      );
       expect(vars['WEB_CLIENT_ORIGIN']).toBe(envOrigins(env).web);
       expect(vars['WEB_CLIENT_APEX_ORIGIN']).toBe(envOrigins(env).apex);
       expect(secrets['API_URL']).toBeUndefined();
@@ -153,7 +155,14 @@ describe('wrangler.toml', () => {
       roomMigrations: migrations,
     });
     // The room history is rendered whole; later steps follow it.
-    expect(rendered['migrations']).toEqual([...migrations, METRIC_AGGREGATE]);
+    expect(rendered['migrations']).toEqual([
+      ...migrations,
+      METRIC_AGGREGATE,
+      {
+        tag: 'v5-app-topic',
+        new_sqlite_classes: ['TopicDurableObject'],
+      },
+    ]);
     expect(migrations[1]).toEqual({
       tag: ROOM_ARCHIVE_TAG,
       renamed_classes: [{ from: ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],

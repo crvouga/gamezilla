@@ -1,7 +1,10 @@
 import { monotonicClock } from '@pkgs/clock-shared-ts/wall';
 // @io-wall-ok — Durable Object composition root: rooms and the metrics writer.
 
-import type { MetricAggregateNamespace } from '@libs/app-root-shared-ts/env';
+import type {
+  ApiWorkerEnv,
+  MetricAggregateNamespace,
+} from '@libs/app-root-shared-ts/env';
 import { createRoomServerDurableObject } from '@libs/room-app-server-ts/create-room-server-durable-object';
 import type { RoomServerEnv } from '@libs/room-app-shared-ts/room-server-env';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
@@ -10,6 +13,7 @@ import type { WorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
 import { deploymentTelemetryEnvironment } from '@pkgs/observability-root-shared-ts/deployment-environment';
 import { otlpAuthorization } from '@pkgs/observability-root-shared-ts/otlp-auth';
+import { TopicObject } from './topic-durable-object';
 import {
   aggregateMetricExporter,
   createMetricAggregate,
@@ -139,3 +143,9 @@ export const MetricAggregateDurableObject = createMetricAggregate({
   timers: wallTimers,
   http: createGlobalHttpClient(),
 });
+
+export class TopicDurableObject extends TopicObject {
+  constructor(state: DurableObjectState, env: ApiWorkerEnv) {
+    super(state, env, wallClock.now);
+  }
+}

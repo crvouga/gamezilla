@@ -1,4 +1,5 @@
 import { drainOutboxOnCron } from '@libs/app-root-server-ts/outbox-cron';
+import { createDurableTopicPublisher } from '@libs/pubsub-server-ts/durable-topic-publisher';
 import { runWorkerHttp } from './worker-http';
 import {
   businessEventDeliveryOptions,
@@ -267,7 +268,8 @@ async function bootApp(env: ApiWorkerEnv): Promise<App> {
       );
       return opened.sqlClient;
     },
-    events: null,
+    events:
+      env.TOPIC === undefined ? null : createDurableTopicPublisher(env.TOPIC),
     kv: null,
     blob: objectStore,
     billing,
