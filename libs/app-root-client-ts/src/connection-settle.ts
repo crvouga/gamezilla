@@ -15,12 +15,6 @@ function isTransient(cause: ConnectionCause): boolean {
   );
 }
 
-/**
- * Hides a missing connection until it has lasted {@link CONNECTION_SETTLE_MS},
- * so the startup probe, a socket reconnect or one failed request never flashes
- * "offline" or "can't be reached". The person's own choice to work offline and
- * coming back online show at once.
- */
 export function createSettledConnectionCause(
   cause: Accessor<ConnectionCause>
 ): Accessor<ConnectionCause> {
