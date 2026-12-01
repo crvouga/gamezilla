@@ -1,4 +1,5 @@
 import type { AttemptLibrary } from '@libs/game-puzzle-shared-ts/attempt-library';
+import { isBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
 import type { ContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
 import { CONTENT_PAGE_SIZE } from '@libs/game-puzzle-shared-ts/content-query-scope';
@@ -32,7 +33,12 @@ function selectedRoots(selection: Selection) {
     view.kind === 'attempt'
       ? selection.play.attempts.find((entry) => entry.id === view.attemptId)
       : undefined;
-  const rootIds =
+  const platformPackIds = selection.content.revisions
+    .filter(
+      (edition) => edition.kind === 'pack' && isBundledContent(edition.id)
+    )
+    .map((edition) => edition.id);
+  const openedIds =
     view.kind === 'edition'
       ? [
           view.revisionId,
@@ -46,6 +52,7 @@ function selectedRoots(selection: Selection) {
               ? []
               : [attempt.pack_revision_id]),
           ];
+  const rootIds = [...new Set([...openedIds, ...platformPackIds])];
   const document =
     view.kind === 'builder'
       ? selection.content.documents.find(

@@ -35,6 +35,60 @@ export type AppRouter = {
 
 const AppRouterContext = createContext<AppRouter | null>(null);
 
+type NavigationStateStore = {
+  readonly read: (key: string) => string | undefined;
+  readonly write: (key: string, value: string | undefined) => void;
+};
+
+const NavigationStateContext = createContext<NavigationStateStore | null>(null);
+
+export type NavigationState = {
+  readonly value: Accessor<string | undefined>;
+  readonly set: (value: string | undefined) => void;
+};
+
+export function useNavigationState(key: string): NavigationState {
+  const store = useContext(NavigationStateContext);
+  const [held, setHeld] = createSignal<string | undefined>(undefined);
+  if (store === null) return { value: held, set: setHeld };
+  return {
+    value: () => store.read(key),
+    set: (next) => store.write(key, next),
+  };
+}
+
+function createAddressNavigationState(
+  address: {
+    readonly pathname: string;
+    readonly search: string;
+    readonly hash: string;
+  },
+  replace: (to: string) => void
+): NavigationStateStore {
+  let pendingSearch: string | null = null;
+  createEffect(
+    () => address.search,
+    () => {
+      pendingSearch = null;
+    }
+  );
+  return {
+    read: (key) => new URLSearchParams(address.search).get(key) ?? undefined,
+    write: (key, value) => {
+      const current = pendingSearch ?? address.search.replace(/^\?/, '');
+      const query = new URLSearchParams(current);
+      if (value === undefined) query.delete(key);
+      else query.set(key, value);
+      const search = query.toString();
+      if (search === current) return;
+      pendingSearch = search;
+      replace(
+        `${address.pathname}${search === '' ? '' : `?${search}`}${address.hash}`
+      );
+    },
+  };
+}
+
 export type AppRouterProviderProps = {
   readonly documentHistory?: boolean | undefined;
   readonly children: JSX.Element;
@@ -46,7 +100,10 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
   const navigation = usePendingNavigation();
   const confirmNavigation = useConfirmNavigation();
   let confirmed = false;
-  const go = (to: string | number, options?: { replace: boolean }): void => {
+  const go = (
+    to: string | number,
+    options?: { replace: boolean; scroll?: boolean }
+  ): void => {
     confirmed = true;
     try {
       navigate(to, options);
@@ -109,6 +166,9 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
     },
     canGoBack,
   };
+  const navigationState = createAddressNavigationState(location, (to) =>
+    go(to, { replace: true, scroll: false })
+  );
   const register = (handler: () => void, fallback: string): (() => void) => {
     if (depth === 0 && props.documentHistory) {
       prepareDeviceBack(fallback);
@@ -121,7 +181,11 @@ function RoutedAppRouter(props: AppRouterProviderProps): JSX.Element {
   };
   return (
     <DeviceBackContext value={register}>
-      <AppRouterContext value={router}>{props.children}</AppRouterContext>
+      <AppRouterContext value={router}>
+        <NavigationStateContext value={navigationState}>
+          {props.children}
+        </NavigationStateContext>
+      </AppRouterContext>
     </DeviceBackContext>
   );
 }

@@ -69,3 +69,75 @@ test('a move made from an effect leaves the effect nothing to clean up with', ()
   expect(navigation.home() as unknown).toBeUndefined();
   dispose();
 });
+
+function addressStore() {
+  const [text, setText] = createSignal<string | undefined>(undefined);
+  return { value: text, set: setText };
+}
+
+// regression: puzzle-pack-screen-lost-on-refresh
+test('a place opened with a store is still shown by a screen mounted later from the same store', () => {
+  const store = addressStore();
+  const [stage] = createSignal<Stage>('play');
+  const first = createRoot((dispose) => ({
+    navigation: useScreenPlace(PLACES, stage, store),
+    dispose,
+  }));
+  first.navigation.open({ screen: 'menu' });
+  flush();
+  first.dispose();
+  const second = createRoot((dispose) => ({
+    navigation: useScreenPlace(PLACES, stage, store),
+    dispose,
+  }));
+  expect(second.navigation.place()).toEqual({ screen: 'menu' });
+  expect(second.navigation.back()).toBe(true);
+  flush();
+  expect(second.navigation.place()).toEqual({ screen: 'board' });
+  second.dispose();
+});
+
+test('a stored place from a screen that no longer exists shows the stage home', () => {
+  const store = addressStore();
+  store.set('{"stage":"play","place":{"screen":"gone"}}');
+  const [stage] = createSignal<Stage>('play');
+  const stored = createRoot((release) => ({
+    navigation: useScreenPlace(PLACES, stage, store),
+    release,
+  }));
+  expect(stored.navigation.place()).toEqual({ screen: 'board' });
+  store.set('not json');
+  flush();
+  expect(stored.navigation.place()).toEqual({ screen: 'board' });
+  stored.release();
+});
+
+test('a stored place is dropped when its stage is left, and a place stored for the next stage is kept', () => {
+  const store = addressStore();
+  const [stage, setStage] = createSignal<Stage>('play');
+  const { navigation, dispose } = createRoot((release) => ({
+    navigation: useScreenPlace(PLACES, stage, store),
+    dispose: release,
+  }));
+  navigation.open({ screen: 'menu' });
+  flush();
+  setStage('over');
+  flush();
+  expect(store.value()).toBeUndefined();
+  setStage('play');
+  flush();
+  expect(navigation.place()).toEqual({ screen: 'board' });
+  dispose();
+
+  store.set('{"stage":"over","place":{"screen":"result"}}');
+  const [loading, setLoading] = createSignal<Stage>('play');
+  const reloaded = createRoot((release) => ({
+    navigation: useScreenPlace(PLACES, loading, store),
+    release,
+  }));
+  setLoading('over');
+  flush();
+  expect(store.value()).toBe('{"stage":"over","place":{"screen":"result"}}');
+  expect(reloaded.navigation.place()).toEqual({ screen: 'result' });
+  reloaded.release();
+});
