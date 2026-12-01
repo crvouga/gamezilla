@@ -36,3 +36,29 @@ test('an alert floats outside the page, never changes it, and closes until it ch
   flush();
   expect(stack()).not.toBeNull();
 });
+
+test('an alert with its own dismiss shows exactly one close, and the stack keeps its close for alerts without one', () => {
+  // regression: alert-shows-two-dismiss-buttons
+  const [own, setOwn] = createSignal(true);
+  const dismissed: string[] = [];
+  renderUi(() => (
+    <ToastStack>
+      <Notice
+        tone="warning"
+        onDismiss={own() ? () => dismissed.push('notice') : undefined}
+      >
+        Your new space wasn't created.
+      </Notice>
+    </ToastStack>
+  ));
+  const closes = () =>
+    document.querySelectorAll(
+      '[data-component="ToastStack"] [data-component="NoticeDismiss"], [data-component="ToastStack"] [data-testid="toast-dismiss"]'
+    );
+  expect(closes()).toHaveLength(1);
+  expect(screen.queryByTestId('toast-dismiss')).toBeNull();
+  setOwn(false);
+  flush();
+  expect(closes()).toHaveLength(1);
+  expect(screen.queryByTestId('toast-dismiss')).not.toBeNull();
+});

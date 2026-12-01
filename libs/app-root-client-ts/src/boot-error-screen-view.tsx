@@ -12,7 +12,7 @@ export type LocalDatabaseBootErrorKind = 'stuck' | 'otherTab' | 'failed';
 
 export type LocalDatabaseBootErrorScreenViewProps = {
   readonly kind: LocalDatabaseBootErrorKind;
-  /** The open error's message, shown as the body when `kind` is `failed`. */
+  /** The open error's message, shown after the plain-words body when `kind` is `failed`. */
   readonly message: string;
   readonly onReload: () => void;
   readonly onReset: () => Promise<void>;
@@ -40,7 +40,17 @@ function BootErrorBody(
   props: Pick<LocalDatabaseBootErrorScreenViewProps, 'kind' | 'message'>
 ): JSX.Element {
   return (
-    <Switch fallback={props.message}>
+    <Switch
+      fallback={
+        <>
+          <Trans>
+            The app could not open its saved data on this device. Reload to try
+            again; reloading keeps your local data.
+          </Trans>{' '}
+          {props.message}
+        </>
+      }
+    >
       <Match when={props.kind === 'stuck'}>
         <Trans>
           The app could not open its saved data. Close other tabs running this

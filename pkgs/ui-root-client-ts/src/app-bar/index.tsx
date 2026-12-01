@@ -11,6 +11,7 @@ import {
   useAppFrameGlobalTrailing,
   useAppFrameLiveSpace,
   useAppFrameScreenTitleId,
+  usePublishDockedPill,
 } from '../app-frame-chrome/index';
 import type { IconComponent } from '../create-icon/index';
 import { Maximize2Icon } from '../icons';
@@ -217,6 +218,22 @@ export type LiveSpacePillProps = {
  * ```
  */
 export function LiveSpacePill(props: LiveSpacePillProps): JSX.Element {
+  return (
+    <>
+      <Show when={props.placement === 'dock'}>
+        <DockedPillPresence />
+      </Show>
+      <LiveSpacePillButton {...props} />
+    </>
+  );
+}
+
+function DockedPillPresence(): JSX.Element {
+  usePublishDockedPill();
+  return null;
+}
+
+function LiveSpacePillButton(props: LiveSpacePillProps): JSX.Element {
   return (
     <button
       type="button"

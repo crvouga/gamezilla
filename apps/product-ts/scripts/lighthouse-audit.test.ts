@@ -26,6 +26,15 @@ test('a Lighthouse report fails any category under 90', () => {
   expect(lighthouseFailures(scores)).toEqual(['seo 89 is below 90']);
 });
 
+test('a Lighthouse report with no score names why Lighthouse could not score it', () => {
+  expect(() =>
+    categoryScores({
+      runtimeError: { code: 'NO_FCP', message: 'The page did not paint.' },
+      categories: { performance: { score: null } },
+    })
+  ).toThrow('no performance score (NO_FCP: The page did not paint.)');
+});
+
 test('the audit server serves robots.txt and the app document', async () => {
   const dist = mkdtempSync(join(tmpdir(), 'lighthouse-dist-'));
   writeFileSync(

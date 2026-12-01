@@ -16,7 +16,8 @@ export type RefusedChanges = {
 };
 
 export function useRefusedChanges(
-  tells: (mutationName: string | null) => boolean
+  tells: (mutationName: string | null) => boolean,
+  toldElsewhere: (code: string) => boolean = () => false
 ): RefusedChanges {
   const unheard = useUnheardRefusals();
   const [dismissed, setDismissed] = createSignal<ReadonlySet<string>>(
@@ -27,7 +28,9 @@ export function useRefusedChanges(
       .refusals()
       .filter(
         (refusal) =>
-          tells(refusal.mutationName) && !dismissed().has(refusal.mutationId)
+          tells(refusal.mutationName) &&
+          !toldElsewhere(refusal.code) &&
+          !dismissed().has(refusal.mutationId)
       )
   );
   return {
@@ -68,9 +71,11 @@ export function RefusedChangeCard(props: {
 /** The oldest unheard refusal among `mutations`, or nothing. */
 export function RefusedChangeNotice(props: {
   readonly mutations: readonly string[];
+  readonly toldElsewhere?: readonly string[] | undefined;
 }): JSX.Element {
   const changes = useRefusedChanges(
-    (name) => name !== null && props.mutations.includes(name)
+    (name) => name !== null && props.mutations.includes(name),
+    (code) => props.toldElsewhere?.includes(code) === true
   );
   return (
     <Show when={changes.refusals()[0]} keyed>

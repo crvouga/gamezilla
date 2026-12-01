@@ -36,7 +36,7 @@
   },
   "category": "isomorphic",
   "gameApi": [],
-  "gameRegistry": true,
   "gamePlugins": true,
+  "gameRegistry": true,
   "language": "typescript"
 }

@@ -46,7 +46,14 @@ export function SpaceRefusedChangeNotice(): JSX.Element {
   );
 }
 
+const TOLD_BY_HOSTING_INVITE: readonly string[] = ['limit_reached'];
+
 /** A refused change that left the person outside a space, on the lobby. */
 export function LobbyRefusedChangeNotice(): JSX.Element {
-  return <RefusedChangeNotice mutations={LOBBY_CHANGES} />;
+  return (
+    <RefusedChangeNotice
+      mutations={LOBBY_CHANGES}
+      toldElsewhere={TOLD_BY_HOSTING_INVITE}
+    />
+  );
 }

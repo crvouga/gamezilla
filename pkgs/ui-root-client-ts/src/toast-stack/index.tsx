@@ -3,6 +3,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { type JSX, Portal } from '@solidjs/web';
 import {
+  type Accessor,
   children,
   createContext,
   createEffect,
@@ -12,6 +13,7 @@ import {
   untrack,
   useContext,
 } from 'solid-js';
+import { useAppFrameDockedPill } from '../app-frame-chrome/index';
 import { CloseIconButton } from '../close-icon-button/index';
 import { createPresence, endingStyleAttr } from '../presence';
 import styles from './toast-stack.module.css';
@@ -60,7 +62,9 @@ function alertsKey(nodes: readonly unknown[]): string {
  * all) never moves or resizes when an alert comes or goes. Each alert keeps
  * its own words, tone and way forward (a `Notice`'s action, an
  * `ErrorState`'s retry); the stack's close puts the alerts away until one
- * changes. Above every dialog's scrim. An outcome that ends a phase (a game
+ * changes; an alert that dismisses itself (a `Notice` with `onDismiss`)
+ * takes the stack's close away, so one alert never shows two. Above every
+ * dialog's scrim. An outcome that ends a phase (a game
  * over) is a dialog instead; a control's own result stays on the control.
  *
  * @example
@@ -72,10 +76,13 @@ function alertsKey(nodes: readonly unknown[]): string {
  */
 export function ToastStack(props: ToastStackProps): JSX.Element {
   const nested = useContext(InStack);
+  const ownDismissal = createAlertDismissalClaims();
   return (
     <Show when={!nested} fallback={props.children}>
       <InStack value={true}>
-        <StackBody {...props} />
+        <AlertDismissalContext value={ownDismissal}>
+          <StackBody {...props} ownDismissal={ownDismissal} />
+        </AlertDismissalContext>
       </InStack>
     </Show>
   );
@@ -83,7 +90,34 @@ export function ToastStack(props: ToastStackProps): JSX.Element {
 
 const InStack = createContext(false);
 
-function StackBody(props: ToastStackProps): JSX.Element {
+type AlertDismissalClaims = {
+  readonly claimed: Accessor<boolean>;
+  readonly claim: () => () => void;
+};
+
+function createAlertDismissalClaims(): AlertDismissalClaims {
+  const [count, setCount] = createSignal(0);
+  return {
+    claimed: () => count() > 0,
+    claim: () => {
+      setCount((current) => current + 1);
+      return () => setCount((current) => current - 1);
+    },
+  };
+}
+
+const AlertDismissalContext = createContext<AlertDismissalClaims | null>(null);
+
+export function useClaimAlertDismissal(
+  hasOwnDismissal: Accessor<boolean>
+): void {
+  const claims = useContext(AlertDismissalContext);
+  createEffect(hasOwnDismissal, (own) => (own ? claims?.claim() : undefined));
+}
+
+function StackBody(
+  props: ToastStackProps & { readonly ownDismissal: AlertDismissalClaims }
+): JSX.Element {
   const resolved = children(() => props.children);
   const nodes = createMemo(() =>
     resolved.toArray().filter((node) => node !== null && node !== undefined)
@@ -98,6 +132,7 @@ function StackBody(props: ToastStackProps): JSX.Element {
     nodes().length > 0 ? nodes() : (prev ?? [])
   );
   const presence = createPresence(shown);
+  const dockedPill = useAppFrameDockedPill();
   return (
     <Show when={presence.mounted()}>
       <Portal>
@@ -107,6 +142,7 @@ function StackBody(props: ToastStackProps): JSX.Element {
           aria-label={t`Alerts`}
           aria-live="polite"
           data-placement={props.placement ?? 'bottom'}
+          data-docked-pill={dockedPill() ? '' : undefined}
           {...dataAttrs({ component: 'ToastStack', ...props.dataSet })}
           ref={presence.ref}
           data-ending-style={endingStyleAttr(presence.ending())}
@@ -114,7 +150,9 @@ function StackBody(props: ToastStackProps): JSX.Element {
         >
           <div class={styles['item']}>
             {held()}
-            <Show when={props.persistent !== true}>
+            <Show
+              when={props.persistent !== true && !props.ownDismissal.claimed()}
+            >
               <span class={styles['close']}>
                 <CloseIconButton
                   onClick={() => setDismissed(key())}
