@@ -93,4 +93,19 @@ describe('createWebAppLifecycle', () => {
     t.fire('visibilitychange');
     expect(resumed).toBe(1);
   });
+
+  // regression: sync-gate-latched-on-missed-event
+  test('a transition whose event never fired is reported when the state is next read', () => {
+    const t = createFakeTarget({ visibility: 'hidden', onLine: false });
+    const lifecycle = createWebAppLifecycle(t);
+    const events: AppLifecycleEvent[] = [];
+    lifecycle.subscribe((e) => events.push(e));
+
+    t.state.visibility = 'visible';
+    t.state.onLine = true;
+    expect(lifecycle.isOnline()).toBe(true);
+    expect(lifecycle.isForeground()).toBe(true);
+    expect(lifecycle.isOnline()).toBe(true);
+    expect(events).toEqual(['online', 'foreground']);
+  });
 });
