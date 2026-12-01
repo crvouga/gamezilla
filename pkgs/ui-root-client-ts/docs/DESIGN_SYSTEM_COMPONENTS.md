@@ -68,7 +68,6 @@ under every component. They live in
 | MarkdownContent (safe markdown render) | 🟡 |
 | RelativeTime ("2 min ago") | 🟡 |
 | VisuallyHidden | ✅ |
-| ChromeTitle | ✅ |
 
 ### Imagery and icons
 
@@ -110,7 +109,6 @@ under every component. They live in
 | Button (solid / outline / ghost / destructive, loading face) | ✅ |
 | IconButton | ✅ |
 | BackIconButton / CloseIconButton | 🟡 |
-| IconLink | ✅ |
 | FloatingActionButton | ✅ |
 | SocialSignInButton | ✅ |
 | FileTrigger | ✅ |
@@ -149,7 +147,6 @@ under every component. They live in
 | MainMenuItemRow | 🟡 | Destination row |
 | AvatarGroup / AvatarHero | ✅ | |
 | PaginationControls | ✅ | |
-| FilterBar | ✅ | |
 | MetricStrip | ✅ | |
 | Notice (dismissible) | ✅ | An alert's card; floated in `ToastStack` when it comes and goes |
 | ActionNotice | 🟡 | |
@@ -200,7 +197,6 @@ under every component. They live in
 | DocumentPanel | ✅ |
 | PairedPanels | 🟡 |
 | Catalog (list + detail) | ✅ |
-| ExplorerWorkspace | ✅ |
 | InspectionWorkspace | ✅ |
 | ActivityRegion | ✅ |
 
