@@ -52,7 +52,6 @@ async function settledOutcome(
 
 describe('billing converges without any notification', () => {
   test('a membership the provider ended is ended locally once the app asks, with every notification suppressed', async () => {
-    // regression: billing-refresh-keeps-ended-membership
     const outcome = await settledOutcome(1, SUPPRESS_EVERY_NOTIFICATION, [
       { kind: 'start-checkout' },
       { kind: 'pay-at-provider' },
