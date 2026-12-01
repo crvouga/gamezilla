@@ -1,0 +1,4 @@
+{
+  "summary": "A membership re-check that ran while its provider was not configured completed without scheduling its successor, so the subscription was never re-checked again even after the provider came back. It now checks again a day later, and every completing path of the re-check schedules its successor.",
+  "regressionTest": "libs/billing-server-ts/tests/membership-recheck.test.ts"
+}

@@ -41,6 +41,7 @@ async function openInhouseHarness(): Promise<AuthServerContractHarness> {
     },
     getSql: () => sqlClient,
     onUserChanged: () => Promise.resolve(() => Promise.resolve()),
+    onProviderTokenReleased: () => Promise.resolve(),
   });
   const repo = new IdpRepository(sqlClient, clock, createId, SECRET);
   return {
