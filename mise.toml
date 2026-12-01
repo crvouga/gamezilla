@@ -16,7 +16,6 @@ tflint = "0.64.0"
 ast-grep = "0.51.0"
 uv = "0.13.3"
 java = "temurin-21.0.12+8.0.LTS"
-lean = "4.36.0"
 swift = { version = "6.4.0", os = ["linux"], lazy = true }
 
 "pipx:graphifyy" = { version = "0.9.92", extras = "terraform" }
