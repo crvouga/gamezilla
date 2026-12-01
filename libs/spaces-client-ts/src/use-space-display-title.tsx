@@ -12,17 +12,30 @@ import { type Accessor, createMemo } from 'solid-js';
 import { SpaceField, useSpaceColumn } from './use-space-column';
 import { useSpaceHostMembershipDisplay } from './use-space-host-membership-display';
 
+export type SpaceTitleRead = {
+  readonly known: Accessor<string | null>;
+  readonly isLoading: Accessor<boolean>;
+};
+
 export function useSpaceDisplayTitle(
   spaceId: string | Accessor<string>
 ): Accessor<string> {
   const { t } = useLingui();
-  const known = useKnownSpaceTitle(spaceId);
-  return createMemo(() => known() ?? t`Space`);
+  const title = useSpaceTitleRead(spaceId);
+  return createMemo(() => {
+    const known = title.known();
+    if (known !== null) return known;
+    return title.isLoading() ? '' : t`Space`;
+  });
 }
 
 export function useKnownSpaceTitle(
   spaceId: string | Accessor<string>
 ): Accessor<string | null> {
+  return useSpaceTitleRead(spaceId).known;
+}
+
+function useSpaceTitleRead(spaceId: string | Accessor<string>): SpaceTitleRead {
   const { t } = useLingui();
   const resolvedSpaceId = (): string =>
     typeof spaceId === 'function' ? spaceId() : spaceId;
@@ -50,10 +63,10 @@ export function useKnownSpaceTitle(
       : null
   );
 
-  return createMemo(() => {
+  const known = createMemo(() => {
     const title = spaceTitleText(
       moderation(),
-      customTitle(),
+      customTitle.value(),
       resolvedSpaceId()
     );
     if (title !== null && title.length > 0) {
@@ -65,7 +78,7 @@ export function useKnownSpaceTitle(
         myUsername: myUsername(),
         hostProfileId: hostProfileId() ?? '',
         myId: myId(),
-        hostId: hostId(),
+        hostId: hostId.value(),
         myDeviceId: myDeviceId(),
       })
     );
@@ -74,4 +87,8 @@ export function useKnownSpaceTitle(
     }
     return null;
   });
+  return {
+    known,
+    isLoading: () => customTitle.isLoading() || hostId.isLoading(),
+  };
 }

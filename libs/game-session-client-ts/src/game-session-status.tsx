@@ -17,15 +17,15 @@ import type { AppModeration } from '@libs/moderation-shared-ts/policy';
 import { useProfileColumn } from '@libs/profile-client-ts/use-profile-column';
 import { t } from '@lingui/core/macro';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
+import type {
+  GameTurnPillEmphasis,
+  GameTurnPillTone,
+} from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
 import type { GamePlayerName } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { BotDifficulty } from '@pkgs/turn-game-shared-ts/game-rules';
-import type {
-  GameTurnPillEmphasis,
-  GameTurnPillTone,
-} from '@pkgs/ui-root-client-ts/game-turn-pill';
 import { type Accessor, createMemo } from 'solid-js';
 import type {
   FrameClock,
@@ -135,14 +135,13 @@ export function useSeatName(
   const level = useBotLevel({ model, side });
   return () => {
     const game = model.current();
-    return game === null
-      ? ''
-      : participantName(
-          game,
-          side,
-          shownName(moderation(), name(), person()),
-          level()
-        );
+    if (game === null || name.isLoading()) return '';
+    return participantName(
+      game,
+      side,
+      shownName(moderation(), name.value(), person()),
+      level()
+    );
   };
 }
 
@@ -337,5 +336,8 @@ function statusTone(game: GameSession): GameTurnPillTone {
 export function usePersonName(person: () => string): () => string {
   const name = useProfileColumn(person, 'username');
   const moderation = useModeration();
-  return () => shownName(moderation(), name(), person()) ?? '';
+  return () => {
+    if (name.isLoading()) return '';
+    return shownName(moderation(), name.value(), person()) ?? '';
+  };
 }

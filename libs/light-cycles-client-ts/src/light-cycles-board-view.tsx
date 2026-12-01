@@ -1,22 +1,22 @@
 import { decodeLightCyclesPosition } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
+import { DirectionPad } from '@pkgs/game-board-ui-client-ts/direction-pad';
+import {
+  TrailArena,
+  type TrailHeading,
+} from '@pkgs/game-board-ui-client-ts/trail-arena';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type {
   GameBoardProps,
   GameSimulationControls,
 } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { DirectionPad } from '@pkgs/ui-root-client-ts/direction-pad';
 import { KeyHints } from '@pkgs/ui-root-client-ts/key-hints';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
-import {
-  TrailArena,
-  type TrailHeading,
-} from '@pkgs/ui-root-client-ts/trail-arena';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';

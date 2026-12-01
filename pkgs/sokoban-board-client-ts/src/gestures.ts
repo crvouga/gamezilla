@@ -1,7 +1,7 @@
 import {
   type TileBoardDirection,
   tileBoardSwipe,
-} from '@pkgs/ui-root-client-ts/tile-board';
+} from '@pkgs/game-board-ui-client-ts/tile-board';
 import { createEffect, onCleanup } from 'solid-js';
 import { boardCamera, type Point, tileUnder } from './viewport';
 

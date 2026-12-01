@@ -8,14 +8,14 @@ import { AccountAutomationLabel } from '@libs/profile-client-ts/account-automati
 import { UserProfileAvatar } from '@libs/profile-client-ts/user-profile-avatar';
 import { UserUsername } from '@libs/profile-client-ts/user-username';
 import { t } from '@lingui/core/macro';
+import {
+  GAME_PLAYER_AVATAR_SIZE,
+  GamePlayerBar,
+} from '@pkgs/game-ui-client-ts/game-player-bar';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import {
-  GAME_PLAYER_AVATAR_SIZE,
-  GamePlayerBar,
-} from '@pkgs/ui-root-client-ts/game-player-bar';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';

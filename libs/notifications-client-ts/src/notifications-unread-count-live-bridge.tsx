@@ -15,7 +15,7 @@ export function NotificationsUnreadCountLiveBridge(props: {
   createEffect(
     () => unreadCount(),
     (count) => {
-      publish(count);
+      if (count !== null) publish(count);
     }
   );
   onCleanup(() => {

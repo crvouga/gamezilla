@@ -109,7 +109,10 @@ export function useGameRecords(gameId: () => string) {
     ] satisfies readonly GameHistoryRecord[];
   });
   const statistics = createMemo(() => countResults(records(), myId()));
-  return { records, statistics, isLoading: matches.isLoading };
+  const isLoading = createMemo(
+    () => matches.isLoading() || ownSetups.isLoading() || ownHands.isLoading()
+  );
+  return { records, statistics, isLoading };
 }
 
 function customRecords(

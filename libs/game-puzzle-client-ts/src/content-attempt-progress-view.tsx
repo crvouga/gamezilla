@@ -1,6 +1,6 @@
+import { GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameSection } from '@pkgs/ui-root-client-ts/game-section';
 import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';

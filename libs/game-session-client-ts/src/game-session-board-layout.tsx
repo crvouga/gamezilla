@@ -1,10 +1,10 @@
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import {
   FixedGameSession,
   type GameSessionAllMoves,
-} from '@pkgs/ui-root-client-ts/game-session-layout';
-import { GameWatcherCount } from '@pkgs/ui-root-client-ts/game-watching';
+} from '@pkgs/game-ui-client-ts/game-session-layout';
+import { GameWatcherCount } from '@pkgs/game-ui-client-ts/game-watching';
+import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { FrameMovesCard } from './game-frame-moves-view';

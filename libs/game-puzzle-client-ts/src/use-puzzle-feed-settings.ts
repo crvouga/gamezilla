@@ -69,7 +69,8 @@ export function usePuzzleFeedSettings(args: {
   readonly onClose: () => void;
 }): Accessor<PuzzleFeedSettingsModel> {
   const myId = useMyId();
-  const { profileRating } = usePuzzleProfileRatings(myId);
+  const { profileRating, isLoading: profileLoading } =
+    usePuzzleProfileRatings(myId);
   const [saved, setSaved] = usePuzzleFeedConfig();
   const feed = usePuzzleFeedState();
   const { client } = usePuzzleGame();
@@ -86,11 +87,16 @@ export function usePuzzleFeedSettings(args: {
     ready: feed.configReady,
   });
   const pool = usePuzzleFeedPoolStats(draft);
+  const poolSettled = createMemo<boolean>(
+    (was) => was === true || !pool.isLoading()
+  );
   const targetOf = (config: PuzzleFeedConfig): number =>
     resolveEffectivePuzzleRating({ config, profileRating: profileRating() });
   const status = (): PuzzleFeedSettingsStatus => {
     if (!customize().allowed) return 'locked';
-    return feed.configReady() ? 'ready' : 'loading';
+    return feed.configReady() && !profileLoading() && poolSettled()
+      ? 'ready'
+      : 'loading';
   };
   const onDone = (): void => {
     const next = draft();

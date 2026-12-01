@@ -158,6 +158,9 @@
         "$TURBO_ROOT$/pkgs/chess-board-root-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/ui-catalog-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/ui-devtools-client-ts/src/**/*.{ts,tsx}",
+        "$TURBO_ROOT$/pkgs/game-board-ui-client-ts/src/**/*.{ts,tsx}",
+        "$TURBO_ROOT$/pkgs/game-ui-client-ts/src/**/*.{ts,tsx}",
+        "$TURBO_ROOT$/pkgs/space-ui-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/pkgs/ui-root-client-ts/src/**/*.{ts,tsx}",
         "$TURBO_ROOT$/lingui.config.ts",
         "$TURBO_ROOT$/lingui.solid.config.ts",
@@ -238,6 +241,25 @@
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/package-names.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/package-licensing.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/languages.ts"
+      ],
+      "outputs": [],
+      "outputLogs": "errors-only"
+    },
+    "ci:technology-footprint": {
+      "inputs": [
+        "$TURBO_ROOT$/mise.toml",
+        "$TURBO_ROOT$/bun.lock",
+        "$TURBO_ROOT$/.github/{workflows,actions}/**/*.{yml,yaml}",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/**/*.tf",
+        "$TURBO_ROOT$/apps/*/wrangler.toml",
+        "$TURBO_ROOT$/{apps,libs,pkgs}/*/package.json",
+        "$TURBO_ROOT$/{apps,libs,pkgs,mise-tasks}/**/*.{py,rb,go,rs,java,kt,kts,php,pl,lua,c,cc,cpp,cxx,h,hpp,cs,scala,dart,zig,ex,exs,clj,groovy,gradle,jl,hs,ml,mm}",
+        "$TURBO_ROOT$/{package-lock.json,npm-shrinkwrap.json,yarn.lock,pnpm-lock.yaml,pnpm-workspace.yaml,Pipfile,Pipfile.lock,requirements*.txt,pyproject.toml,poetry.lock,go.mod,go.sum,Cargo.toml,Cargo.lock,Gemfile,Gemfile.lock,composer.json,pom.xml,build.gradle,build.gradle.kts,Dockerfile*,docker-compose*.yml,docker-compose*.yaml,.python-version,.ruby-version,.nvmrc}",
+        "$TURBO_ROOT$/{apps,libs,pkgs}/*/{package-lock.json,npm-shrinkwrap.json,yarn.lock,pnpm-lock.yaml,pnpm-workspace.yaml,Pipfile,Pipfile.lock,requirements*.txt,pyproject.toml,poetry.lock,go.mod,go.sum,Cargo.toml,Cargo.lock,Gemfile,Gemfile.lock,composer.json,pom.xml,build.gradle,build.gradle.kts,Dockerfile*,docker-compose*.yml,docker-compose*.yaml,.python-version,.ruby-version,.nvmrc}",
+        "$TURBO_ROOT$/libs/tools-harness-ts/technology-footprint.json",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/verify-technology-footprint.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/technology-footprint.ts",
+        "!$TURBO_ROOT$/**/node_modules/**"
       ],
       "outputs": [],
       "outputLogs": "errors-only"

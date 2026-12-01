@@ -4,7 +4,7 @@ import { useSpaceCan } from '@libs/spaces-client-ts/use-space-can';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { Match, Switch } from 'solid-js';
+import { Match, Show, Switch } from 'solid-js';
 import { useUnfinishedGame } from './use-unfinished-game';
 
 export const FIND_OPPONENT_OFFER = 'game-choice-multiplayer-offer';
@@ -19,7 +19,7 @@ export function FindOpponentOffer(props: {
   /** What seeking is for, as the game says it. */
   readonly children: JSX.Element;
 }): JSX.Element {
-  const game = useUnfinishedGame();
+  const { game, isLoading } = useUnfinishedGame();
   const spaceId = useSpaceRoomSessionId();
   const hosts = useSpaceCan(() => spaceId() ?? '', PERMISSION.spacesSelectGame);
   const offer = (): string => {
@@ -27,19 +27,21 @@ export function FindOpponentOffer(props: {
     return hosts() ? 'seek' : 'watch';
   };
   return (
-    <Text
-      variant="inherit"
-      testId={FIND_OPPONENT_OFFER}
-      dataSet={{ offer: offer() }}
-    >
-      <Switch fallback={props.children}>
-        <Match when={game()?.kind === 'custom'}>
-          <Trans>Finish your game first</Trans>
-        </Match>
-        <Match when={game()?.kind === 'matched'}>
-          <Trans>Finish your matched game first</Trans>
-        </Match>
-      </Switch>
-    </Text>
+    <Show when={!isLoading()}>
+      <Text
+        variant="inherit"
+        testId={FIND_OPPONENT_OFFER}
+        dataSet={{ offer: offer() }}
+      >
+        <Switch fallback={props.children}>
+          <Match when={game()?.kind === 'custom'}>
+            <Trans>Finish your game first</Trans>
+          </Match>
+          <Match when={game()?.kind === 'matched'}>
+            <Trans>Finish your matched game first</Trans>
+          </Match>
+        </Switch>
+      </Text>
+    </Show>
   );
 }

@@ -1,4 +1,4 @@
-import { FixedGameSession } from '@pkgs/ui-root-client-ts/game-session-layout';
+import { FixedGameSession } from '@pkgs/game-ui-client-ts/game-session-layout';
 import type { JSX } from '@solidjs/web';
 import type { MultiplayerBoardSlot } from './matchmaking-screen-view';
 import { MultiplayerCommandsControl } from './matchmaking-stage-view';

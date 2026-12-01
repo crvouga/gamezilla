@@ -1,6 +1,13 @@
 import { parseCell } from '@libs/word-tiles-shared-ts/word-tiles-board';
 import type { WordTilesPosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import { t } from '@lingui/core/macro';
+import { TileRack } from '@pkgs/game-board-ui-client-ts/tile-rack';
+import { WordTileBoard } from '@pkgs/game-board-ui-client-ts/word-tile-board';
+import {
+  WordTileActions,
+  WordTileWorkbench,
+  WordTileWorkspace,
+} from '@pkgs/game-board-ui-client-ts/word-tile-workbench';
 import type { GameFrameBoardSession } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -8,14 +15,7 @@ import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
-import { TileRack } from '@pkgs/ui-root-client-ts/tile-rack';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
-import { WordTileBoard } from '@pkgs/ui-root-client-ts/word-tile-board';
-import {
-  WordTileActions,
-  WordTileWorkbench,
-  WordTileWorkspace,
-} from '@pkgs/ui-root-client-ts/word-tile-workbench';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createUniqueId, Show } from 'solid-js';
 import type { LexiconState } from './use-word-tiles-lexicon';

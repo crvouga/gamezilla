@@ -36,10 +36,12 @@ export function useRatedStartGate(onRetry: () => void): RatedStartGate {
 
   createEffect(
     () => ({
+      known: !permissions.isLoading(),
       allowed: permissions.can(ACTION.puzzleRatedSolve).allowed,
       denied: denial() !== null,
     }),
     (now, before) => {
+      if (!now.known) return;
       if (now.denied && now.allowed && before?.allowed === false)
         untrack(retry);
     }

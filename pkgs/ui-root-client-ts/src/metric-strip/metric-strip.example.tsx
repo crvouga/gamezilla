@@ -1,7 +1,5 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { formatCompactNumber } from '@pkgs/ui-root-client-ts/compact-number';
-import { GameStat } from '@pkgs/ui-root-client-ts/game-stat';
-import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { EyeIcon, UsersIcon } from '@pkgs/ui-root-client-ts/icons';
 import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -35,13 +33,6 @@ function Strips(): JSX.Element {
             { label: 'Moves', value: compact(1_250_000) },
           ]}
         />
-      </ExampleSection>
-      <ExampleSection title="GameStat">
-        <Grid columns={3} gap="lg">
-          <GameStat label="Wins" value={42} detail={null} />
-          <GameStat label="Games" value={compact(12_400)} detail="All time" />
-          <GameStat label="Rating" value={1520} detail="Ratings stay exact" />
-        </Grid>
       </ExampleSection>
     </>
   );

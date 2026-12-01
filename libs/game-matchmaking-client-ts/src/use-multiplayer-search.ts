@@ -1,11 +1,11 @@
 import { timeControlOf } from '@libs/game-matchmaking-shared-ts/time-control';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
+import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
 import {
   useGamePresentation,
   useTurnGames,
 } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
-import type { GameTileMotif } from '@pkgs/ui-root-client-ts/game-tile';
 import { type Accessor, createMemo } from 'solid-js';
 import type { MultiplayerSearchView } from './multiplayer-waiting';
 import { timeControlText } from './time-control-name';

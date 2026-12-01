@@ -6,6 +6,7 @@ import {
   wallRefusal,
 } from '@libs/quoridor-shared-ts/quoridor';
 import { t } from '@lingui/core/macro';
+import { CellGridBoard } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import { QuoridorSurface } from '@pkgs/quoridor-board-client-ts/surface';
 import type {
   GameFrameAction,
@@ -13,7 +14,6 @@ import type {
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { CellGridBoard } from '@pkgs/ui-root-client-ts/cell-grid-board';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { createScrollTarget } from '@pkgs/ui-root-client-ts/scroll';

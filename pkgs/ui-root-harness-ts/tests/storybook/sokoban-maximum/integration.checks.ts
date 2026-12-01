@@ -25,7 +25,9 @@ test('storybook integration: Sokoban maximum board input and frame evidence', as
   await board.press('ArrowRight');
   await board.press('ArrowRight');
   await counts(page, 2, 2);
-  await expect(page.getByTestId('sokoban-solved')).toBeVisible();
+  await expect(page.getByTestId('sokoban-solved')).toHaveText(
+    'All crates are on goals'
+  );
   await measureSokoban(page, info, 4);
   await capture(page, info, 'maximum-board-after-movement');
   await accessibility(page, info);

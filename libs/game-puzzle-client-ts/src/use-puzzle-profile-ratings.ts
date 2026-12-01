@@ -18,10 +18,11 @@ export function usePuzzleProfileRatings(myId: Accessor<string>): {
   readonly profileRating: Accessor<number>;
   readonly profileRd: Accessor<number>;
   readonly provisional: Accessor<boolean>;
+  readonly isLoading: Accessor<boolean>;
 } {
   const { paintReady } = useSyncEngine();
   const { namespace } = usePuzzleGame();
-  const { rows } = createQuery(() =>
+  const { rows, isLoading } = createQuery(() =>
     paintReady() && myId().length > 0
       ? sql<PuzzleProfileRatingsRow>`
           SELECT rating, rating_deviation
@@ -47,5 +48,8 @@ export function usePuzzleProfileRatings(myId: Accessor<string>): {
     profileRating,
     profileRd,
     provisional: createMemo(() => isProvisionalPuzzleRating(profileRd())),
+    isLoading: createMemo(
+      () => !paintReady() || (myId().length > 0 && isLoading())
+    ),
   };
 }

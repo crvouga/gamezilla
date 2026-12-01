@@ -1,8 +1,8 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { BoardFit } from '@pkgs/game-ui-client-ts/board-fit';
+import { PuzzleScreen } from '@pkgs/game-ui-client-ts/puzzle-screen';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { BoardFit } from '@pkgs/ui-root-client-ts/board-fit';
 import { createMeasure } from '@pkgs/ui-root-client-ts/measure';
-import { PuzzleScreen } from '@pkgs/ui-root-client-ts/puzzle-screen';
 import { createScrollTarget } from '@pkgs/ui-root-client-ts/scroll';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';

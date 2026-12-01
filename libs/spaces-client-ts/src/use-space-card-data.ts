@@ -11,24 +11,29 @@ import { useSpaceHostMembershipDisplay } from './use-space-host-membership-displ
 import { useSpaceHostUsername } from './use-space-host-username';
 import { useSpacePeople, useSpacePerson } from './use-space-people';
 
-export type SpaceCardRead = SpaceCardData & { readonly ended: boolean };
+export type SpaceCardRead = SpaceCardData & {
+  readonly ended: boolean;
+  readonly loading: boolean;
+};
 
 function useSpaceCardPeople(spaceId: Accessor<string>) {
   const hostId = useSpaceColumn(spaceId, SpaceField.hostMemberId);
   const present = useOpenSpacePeople(spaceId);
   const guestIds = createMemo(
     () =>
-      present()
+      present
+        .people()
         .map((person) => person.id)
-        .filter((id) => id !== hostId()),
+        .filter((id) => id !== hostId.value()),
     { equals: (a, b) => a.join('\n') === b.join('\n') }
   );
   useSyncedProfiles(guestIds);
   return {
     guests: useSpacePeople(guestIds),
     hostHere: createMemo(() =>
-      present().some((person) => person.id === hostId())
+      present.people().some((person) => person.id === hostId.value())
     ),
+    isLoading: () => hostId.isLoading() || present.isLoading(),
   };
 }
 
@@ -45,12 +50,12 @@ export function useSpaceCardData(
   const people = useSpaceCardPeople(spaceId);
   const myId = useMyId();
   return createMemo((): SpaceCardRead => {
-    const ended = endedAt() !== null;
+    const ended = endedAt.value() !== null;
     return {
       spaceId: spaceId(),
       title: title(),
       host: hostPerson(),
-      hostUsername: hostUsername(),
+      hostUsername: hostUsername.username(),
       badge: ended ? 'none' : isOpen() ? 'current' : 'live',
       active: presence().status === 'active',
       hostedByViewer: myId().length > 0 && host()?.profileId === myId(),
@@ -58,6 +63,8 @@ export function useSpaceCardData(
       hostHere: people.hostHere(),
       guests: people.guests(),
       ended,
+      loading:
+        endedAt.isLoading() || hostUsername.isLoading() || people.isLoading(),
     };
   });
 }

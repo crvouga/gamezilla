@@ -43,7 +43,7 @@ function useHostRefusal(): (choice: GameSessionChoice) => string {
     const hostAbsent = gameSessionHostKnownAbsent({
       connected: connected(),
       hasRoster: hasRoster(),
-      hostId: hostId(),
+      hostId: hostId.value(),
       myId: myId(),
       roster: roster(),
     });

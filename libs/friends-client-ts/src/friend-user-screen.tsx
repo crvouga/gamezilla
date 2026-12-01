@@ -64,9 +64,9 @@ function FriendUserScreenBody(props: { userId: string }): JSX.Element {
   });
   return (
     <FriendUserScreenView
-      presence={presence()}
+      presence={status() === null ? 'loading' : presence()}
       profile={userProfile.profile()}
-      status={status()}
+      status={status() ?? 'none'}
       requestOutcome={requestOutcome()}
       actions={actions.mutations}
       addFailureCode={actions.addFailureCode()}

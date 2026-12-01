@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { boardRoomFit } from '@pkgs/ui-root-client-ts/game-board-stage/room-fit';
+import { boardRoomFit } from '@pkgs/game-ui-client-ts/game-board-stage/room-fit';
 
 // regression: chess-fit-stops-at-guidance-wrap
 test('a square board fits beyond its guidance wrapping to another line', () => {

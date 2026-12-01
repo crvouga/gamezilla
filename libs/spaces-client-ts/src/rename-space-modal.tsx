@@ -24,7 +24,10 @@ export function RenameSpaceModal(props: RenameSpaceModalProps): JSX.Element {
   const [value, setValue] = createSignal<string>('');
 
   createEffect(
-    () => (props.visible ? (persistedTitle() ?? '') : undefined),
+    () =>
+      props.visible && !persistedTitle.isLoading()
+        ? (persistedTitle.value() ?? '')
+        : undefined,
     (title) => {
       if (title !== undefined) setValue(title);
     }

@@ -1,12 +1,12 @@
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import { awaitingSetups } from '@libs/game-matchmaking-shared-ts/game-state';
 import { multiplayerSides } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
+import { GameActionButton } from '@pkgs/game-ui-client-ts/game-action-button';
+import { GameActions, GameSection } from '@pkgs/game-ui-client-ts/game-section';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
-import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
-import { GameActions, GameSection } from '@pkgs/ui-root-client-ts/game-section';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { dynamic, type JSX } from '@solidjs/web';

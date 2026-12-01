@@ -176,6 +176,8 @@
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/tc-scope.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/turbo-config.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/test-scripts.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/toolchain-policy.ts",
+        "$TURBO_ROOT$/libs/tools-harness-ts/scripts/unsettled-queries.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/unused-dependencies.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/lingui-scope.ts",
         "$TURBO_ROOT$/libs/tools-harness-ts/scripts/languages.ts",
@@ -1694,13 +1696,7 @@
       "cache": false,
       "passThroughEnv": ["*"]
     },
-    "//#task:deps:complexity": {
-      "cache": false
-    },
     "//#task:deps:cycles": {
-      "cache": false
-    },
-    "//#task:deps:duplicates": {
       "cache": false
     },
     "//#task:deps:unused": {
@@ -1749,6 +1745,9 @@
     "//#task:cloc": {
       "cache": false,
       "passThroughEnv": ["*"]
+    },
+    "//#task:toolchain:bench": {
+      "cache": false
     },
     "//#task:kill": {
       "cache": false,
@@ -1855,6 +1854,9 @@
         "pkgs/chess-board-root-client-ts/src/**/*.{ts,tsx}",
         "pkgs/ui-catalog-client-ts/src/**/*.{ts,tsx}",
         "pkgs/ui-devtools-client-ts/src/**/*.{ts,tsx}",
+        "pkgs/game-board-ui-client-ts/src/**/*.{ts,tsx}",
+        "pkgs/game-ui-client-ts/src/**/*.{ts,tsx}",
+        "pkgs/space-ui-client-ts/src/**/*.{ts,tsx}",
         "pkgs/ui-root-client-ts/src/**/*.{ts,tsx}",
         "lingui.config.ts",
         "libs/tools-harness-ts/scripts/lingui-scope.ts",

@@ -22,8 +22,8 @@ export type MiniplayerSpaceSummaryProps = {
 export function MiniplayerSpaceSummary(
   props: MiniplayerSpaceSummaryProps
 ): JSX.Element {
-  const people = useOpenSpacePeople(() => props.spaceId);
-  const count = (): number => people().length;
+  const presence = useOpenSpacePeople(() => props.spaceId);
+  const count = (): number => presence.people().length;
   return (
     <StackHorizontal grow align="center" gap="md">
       <SpaceMark spaceId={props.spaceId} />
@@ -37,7 +37,7 @@ export function MiniplayerSpaceSummary(
               numberOfLines={1}
             />
           </StackVertical>
-          <Show when={count() > 0}>
+          <Show when={!presence.isLoading() && count() > 0}>
             <StackVertical>
               <P variant="caption" lines={1}>
                 <Plural

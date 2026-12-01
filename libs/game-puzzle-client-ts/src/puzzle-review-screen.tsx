@@ -38,20 +38,22 @@ export function PuzzleReviewBody(props: {
   );
   const hasPuzzle = () => entity.fen.length > 0 && entity.movesStr.length > 0;
   return (
-    <PuzzleReviewScreenView
-      status={hasPuzzle() ? 'ready' : 'unavailable'}
-      outcome={entry()?.outcome ?? null}
-      puzzleRating={entity.rating}
-      nested={props.nested}
-      onBackToLog={props.onBackToLog}
-      board={
-        <PuzzleReviewBoard
-          fen={entity.fen}
-          moves={entity.movesStr}
-          cursor={props.cursor}
-        />
-      }
-    />
+    <Show when={!entity.isLoading && !history.loading()}>
+      <PuzzleReviewScreenView
+        status={hasPuzzle() ? 'ready' : 'unavailable'}
+        outcome={entry()?.outcome ?? null}
+        puzzleRating={entity.rating}
+        nested={props.nested}
+        onBackToLog={props.onBackToLog}
+        board={
+          <PuzzleReviewBoard
+            fen={entity.fen}
+            moves={entity.movesStr}
+            cursor={props.cursor}
+          />
+        }
+      />
+    </Show>
   );
 }
 

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PuzzleScreen } from '@pkgs/ui-root-client-ts/puzzle-screen';
+import { PuzzleScreen } from '@pkgs/game-ui-client-ts/puzzle-screen';
 import { createSignal, Errored, flush } from 'solid-js';
 import { renderUi } from './render';
 

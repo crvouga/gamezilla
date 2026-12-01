@@ -5,6 +5,7 @@ import {
   type ScreenPlaceNavigation,
   useScreenPlace,
 } from '@pkgs/turn-game-client-ts/use-screen-place';
+import { useNavigationState } from '@pkgs/ui-root-client-ts/app-router';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
 import {
@@ -116,7 +117,11 @@ export function CatalogueLoadScreen(
       job: load.job()?.status ?? null,
     })
   );
-  const nav = useScreenPlace(CATALOGUE_LOAD_PLACES, stage);
+  const nav = useScreenPlace(
+    CATALOGUE_LOAD_PLACES,
+    stage,
+    useNavigationState('catalogue-load-place')
+  );
   const denial = useDenialView({
     get decision() {
       return load.decision();
@@ -144,23 +149,28 @@ export function CatalogueLoadScreen(
           />
         )}
       </Show>
-      <CatalogueLoadScreenView
-        frame={frame()}
-        copy={props.client.copy}
-        stage={stage()}
-        place={nav.place()}
-        onOpen={nav.open}
-        link={catalogueLoadLink({ online: load.online(), ready: load.ready() })}
-        denial={stage() === 'denied' ? denial() : undefined}
-        pool={load.pool()}
-        job={load.job()}
-        source={file.source()}
-        onSelectFile={load.selectFile}
-        onSave={file.save}
-        onRecheck={load.recheck}
-        onStart={load.start}
-        onStop={load.stop}
-      />
+      <Show when={!load.loading()}>
+        <CatalogueLoadScreenView
+          frame={frame()}
+          copy={props.client.copy}
+          stage={stage()}
+          place={nav.place()}
+          onOpen={nav.open}
+          link={catalogueLoadLink({
+            online: load.online(),
+            ready: load.ready(),
+          })}
+          denial={stage() === 'denied' ? denial() : undefined}
+          pool={load.pool()}
+          job={load.job()}
+          source={file.source()}
+          onSelectFile={load.selectFile}
+          onSave={file.save}
+          onRecheck={load.recheck}
+          onStart={load.start}
+          onStop={load.stop}
+        />
+      </Show>
     </>
   );
 }

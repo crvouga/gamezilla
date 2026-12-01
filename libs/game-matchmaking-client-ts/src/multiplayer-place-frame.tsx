@@ -1,8 +1,8 @@
+import { GameFact, GameFacts } from '@pkgs/game-ui-client-ts/game-facts';
+import { GameLobbyScreen } from '@pkgs/game-ui-client-ts/game-lobby';
+import { GameScreen } from '@pkgs/game-ui-client-ts/game-screen';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
-import { GameFact, GameFacts } from '@pkgs/ui-root-client-ts/game-facts';
-import { GameLobbyScreen } from '@pkgs/ui-root-client-ts/game-lobby';
-import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type { MultiplayerPlace, MultiplayerStage } from './multiplayer-places';
