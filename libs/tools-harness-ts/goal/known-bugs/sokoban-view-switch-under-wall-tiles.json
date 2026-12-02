@@ -1,0 +1,4 @@
+{
+  "summary": "Wall tiles are stacked above their layer (z-index 1), so in the fitted view the warehouse's Look closer / Show whole board switch, its fit control and its outside-view chip sat under the wall tiles near the corner: a press landed on a wall and Playwright reported the tile intercepting the click. The switch, fit control and chip now stack above the tiles.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/sokoban-maximum-320/integration.checks.ts"
+}

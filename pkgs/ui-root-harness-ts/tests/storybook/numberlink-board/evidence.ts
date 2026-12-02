@@ -35,10 +35,11 @@ export async function expectConnectedPairs(page: Page, pairs: number) {
 export async function expectCoveredCells(
   page: Page,
   covered: number,
-  total: number
+  total: number,
+  openEndpoints = 0
 ) {
   await expect(page.locator(`${CELLS}[aria-label$=": empty"]`)).toHaveCount(
-    total - covered
+    total - covered - openEndpoints
   );
 }
 
