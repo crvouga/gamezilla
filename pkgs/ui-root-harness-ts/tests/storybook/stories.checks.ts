@@ -876,3 +876,76 @@ test('profile-match-leaderboard--failed retry with app shell', async ({
   await expect(page.getByTestId('profile-match-leaderboard')).toBeVisible();
   await expect(page.getByTestId('tab-spaces')).toBeVisible();
 });
+
+// regression: game-result-close-overlaps-first-action
+test('screens-games-battleship-board--won 390 regression game-result-close-overlaps-first-action', async ({
+  page,
+}) => {
+  await verifyBoardRegression(page, 'screens-games-battleship-board--won', 390);
+});
+
+// regression: quoridor-magnify-control-overlaps-cell
+test('screens-games-quoridor-classic--opening 390 regression quoridor-magnify-control-overlaps-cell', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-quoridor-classic--opening',
+    390
+  );
+});
+
+// regression: battleship-setup-story-unscrollable
+test('screens-games-battleship-setup--empty 390 regression battleship-setup-story-unscrollable', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-battleship-setup--empty',
+    390
+  );
+});
+
+// regression: result-overlay-leaves-board-reachable
+test('screens-puzzle-packs-stage--completed 390 regression result-overlay-leaves-board-reachable', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-puzzle-packs-stage--completed',
+    390
+  );
+});
+
+// regression: light-cycles-camera-picker-under-inspection-surface
+test('screens-games-light-cycles-stage--watching 390 regression light-cycles-camera-picker-under-inspection-surface', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'screens-games-light-cycles-stage--watching',
+    390
+  );
+});
+
+// regression: toast-dismiss-clipped-by-short-alert
+test('templates-matchmaking-game--fixed-stage-notice 1440 regression toast-dismiss-clipped-by-short-alert', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'templates-matchmaking-game--fixed-stage-notice',
+    1440
+  );
+});
+
+// regression: word-tiles-workspace-cells-under-touch-size
+test('games-word-tiles-workspace--in-play 1440 regression word-tiles-workspace-cells-under-touch-size', async ({
+  page,
+}) => {
+  await verifyBoardRegression(
+    page,
+    'games-word-tiles-workspace--in-play',
+    1440
+  );
+});

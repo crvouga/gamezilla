@@ -5,8 +5,10 @@ import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render'
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import GameStageOverlayExample from '@pkgs/game-board-ui-client-ts/disc-drop-board/game-stage-overlay.example';
+import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { GameResultOverlay } from '@pkgs/game-ui-client-ts/game-stage-overlay';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { createSignal, Show } from 'solid-js';
 import { renderUi } from './render';
 
 // regression: result-example-without-args
@@ -129,5 +131,34 @@ describe('stage overlay motion', () => {
       (match) => match[1]
     );
     expect(new Set(properties)).toEqual(new Set(['opacity', 'transform']));
+  });
+});
+
+describe('the board under a result overlay', () => {
+  // regression: result-overlay-leaves-board-reachable
+  test('takes no press and no focus while the card is shown, and gets both back when it goes', async () => {
+    const [open, setOpen] = createSignal(true);
+    const view = renderUi(() => (
+      <GameBoardStage
+        overlay={
+          <Show when={open()}>
+            <GameResultOverlay
+              tone="won"
+              title="You won"
+              dismissLabel="Show the board"
+              onDismiss={() => setOpen(false)}
+            />
+          </Show>
+        }
+      >
+        <button type="button" data-testid="cell">
+          a1
+        </button>
+      </GameBoardStage>
+    ));
+    expect(view.getByTestId('cell').closest('[inert]')).not.toBeNull();
+    view.getByRole('button', { name: 'Show the board' }).click();
+    await Promise.resolve();
+    expect(view.getByTestId('cell').closest('[inert]')).toBeNull();
   });
 });

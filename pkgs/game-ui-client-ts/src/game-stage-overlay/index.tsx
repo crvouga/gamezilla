@@ -309,10 +309,22 @@ export function boardCornerUnder(overlay: HTMLElement): string | undefined {
   return corner === '' || Number.parseFloat(corner) === 0 ? undefined : corner;
 }
 
+function holdUnderneath(frame: HTMLElement): () => void {
+  const held = Array.from(frame.parentElement?.children ?? []).filter(
+    (element) => element !== frame && !element.hasAttribute('inert')
+  );
+  for (const element of held) element.setAttribute('inert', '');
+  return () => {
+    for (const element of held) element.removeAttribute('inert');
+  };
+}
+
 /**
  * The frame of a stage overlay: fills the board it is over, with the
  * board's own corners. `GameBoardStage` places its `overlay` in one;
- * nothing else needs it.
+ * nothing else needs it. What it covers is inert while it is there: the
+ * dimmed board takes no press and no focus, so nothing under the card can
+ * be reached or read through it.
  */
 export function GameStageOverlayFrame(props: {
   children: JSX.Element;
@@ -320,7 +332,9 @@ export function GameStageOverlayFrame(props: {
   const [corner, setCorner] = createSignal<string>();
   let frame: HTMLDivElement | undefined;
   onSettled(() => {
-    if (frame !== undefined) setCorner(boardCornerUnder(frame));
+    if (frame === undefined) return undefined;
+    setCorner(boardCornerUnder(frame));
+    return holdUnderneath(frame);
   });
   return (
     <div

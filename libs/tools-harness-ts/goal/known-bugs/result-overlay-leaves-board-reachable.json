@@ -1,0 +1,4 @@
+{
+  "summary": "A result overlay dimmed the board but left its controls (board cells, step buttons) focusable and obscured under the card. The overlay frame now makes everything it covers inert while it is shown.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/stories.checks.ts"
+}
