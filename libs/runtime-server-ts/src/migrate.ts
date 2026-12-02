@@ -11,10 +11,8 @@ import {
 import { fetchSecret } from '@libs/db-server-ts/secret-io';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { TURN_GAMES } from '@libs/game-catalog-shared-ts/turn-games';
-import { SeedPlatformPacks } from '@libs/game-puzzle-server-ts/seed-platform-packs';
 import { seedStarterContent } from '@libs/game-puzzle-shared-ts/starter-content';
 import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
-import { GAME_PUZZLE_PACKS } from '@libs/games-shared-ts/game-puzzle-packs';
 import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
 import { envFile, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
@@ -27,13 +25,13 @@ import { createScriptSecretStore } from '@pkgs/secret-store-shared-ts/create-scr
 import { resolveSecretsScope } from '@pkgs/secrets-config-server-ts/secrets-scope';
 import { createPgPool } from '@pkgs/sql-client-postgres-server-ts/connect';
 import { pingPostgres } from '@pkgs/sql-client-postgres-server-ts/ping';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   reconcilePostgres,
   reconcileWorkloadIndexesWhenDue,
 } from './reconcile-postgres';
 import { type ClaimOutcome, claimDataRelease } from './release-order';
+import { seedPlatformPacks } from './seed-platform-packs';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 const configStore = createRepoTreeObjectStore({ rootDir: REPO_ROOT });
@@ -163,33 +161,6 @@ async function waitForPostgresReachable(
   });
 }
 
-async function seedPlatformPacks(
-  sqlClient: SqlClient,
-  logger: Logger
-): Promise<void> {
-  const summaries = await new SeedPlatformPacks(sqlClient, {
-    clock: wallClock,
-    logger,
-
-    pubsub: null,
-  }).run(
-    GAME_PUZZLE_PACKS.map(({ gameId, packs }) => {
-      const game = GAME_DEFINITIONS.find((entry) => entry.id === gameId);
-      const rulesVersion =
-        game !== undefined && 'puzzleContent' in game
-          ? game.puzzleContent?.rulesVersion
-          : undefined;
-      assert.ok(
-        rulesVersion !== undefined,
-        'seed:puzzle-packs: a game with packs registers puzzle content',
-        { gameId }
-      );
-      return { gameId, rulesVersion, packs };
-    })
-  );
-  logger.info('platform puzzle packs seeded', { summaries });
-}
-
 async function runMigrateOnce(
   databaseUrl: string,
   phase: MigratePhase
@@ -210,7 +181,7 @@ async function runMigrateOnce(
       return;
     }
     if (phase === 'packs') {
-      await seedPlatformPacks(sqlClient, log);
+      await seedPlatformPacks({ sqlClient, logger: log, clock: wallClock });
       return;
     }
     await reconcilePostgres({
