@@ -208,13 +208,9 @@ export const DraggingFilesOver: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const form = await canvas.findByTestId('bug-report-form');
-    await fireEvent.dragEnter(form, {
-      dataTransfer: {
-        types: ['Files'],
-        items: [{ kind: 'file', type: 'video/mp4' }],
-        files: [],
-      },
-    });
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([''], 'dragged', { type: 'video/mp4' }));
+    await fireEvent.dragEnter(form, { dataTransfer });
     await expect(await canvas.findByText(DROP.over)).toBeVisible();
   },
 };

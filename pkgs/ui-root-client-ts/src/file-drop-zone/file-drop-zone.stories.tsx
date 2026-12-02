@@ -17,13 +17,9 @@ export const States: StoryObj = {
 };
 
 function draggedFiles(type: string) {
-  return {
-    dataTransfer: {
-      types: ['Files'],
-      items: [{ kind: 'file', type }],
-      files: [],
-    },
-  };
+  const dataTransfer = new DataTransfer();
+  dataTransfer.items.add(new File([''], 'dragged', { type }));
+  return { dataTransfer };
 }
 
 /** Files are dragged over: the zone is outlined and says where to drop them. */

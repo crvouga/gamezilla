@@ -247,7 +247,7 @@ function useNotebookActions(args: {
   };
 }
 
-function NotebookCells(props: {
+type NotebookCellsProps = {
   readonly doc: Accessor<SqlNotebookDoc>;
   readonly setDoc: NotebookDocSetter;
   readonly sqlClient: SqlClient;
@@ -259,76 +259,88 @@ function NotebookCells(props: {
   readonly setFocusId: Setter<string | null>;
   readonly createId: () => string;
   readonly insertApi: { current: CellInsertApi | null };
+};
+
+function cellEdits(props: NotebookCellsProps, id: string) {
+  return {
+    onChangeSql: (sql: string) =>
+      props.setDoc((prev) => setCellSql(prev, id, sql)),
+    onToggleLive: () => props.setDoc((prev) => toggleLive(prev, id)),
+    onAddBelow: () =>
+      props.setDoc((prev) =>
+        addCellAfter({
+          doc: prev,
+          afterId: id,
+          cell: { id: props.createId(), sql: '', live: false },
+        })
+      ),
+    onRemove: () => {
+      props.setDoc((prev) => removeCell(prev, id));
+      props.setResults((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    },
+    onMove: (dir: -1 | 1) => props.setDoc((prev) => moveCell(prev, id, dir)),
+    onDuplicate: () =>
+      props.setDoc((prev) =>
+        duplicateCell({ doc: prev, cellId: id, newId: props.createId() })
+      ),
+  };
+}
+
+function cellRuns(props: NotebookCellsProps, id: string) {
+  return {
+    onRun: (run: SqlCellRun) =>
+      props.setResults((prev) => ({ ...prev, [id]: run })),
+    onRunAndNext: (run: SqlCellRun) =>
+      handleRunAndNext({
+        doc: props.doc,
+        cellId: id,
+        run,
+        createId: props.createId,
+        setDoc: props.setDoc,
+        setResults: props.setResults,
+        setFocusId: props.setFocusId,
+      }),
+  };
+}
+
+function NotebookCellRow(props: {
+  readonly notebook: NotebookCellsProps;
+  readonly id: string;
 }): JSX.Element {
+  const notebook = props.notebook;
+  const cell = () =>
+    notebook.doc().cells.find((c) => c.id === props.id) ??
+    missingCell(props.id);
+  return (
+    <SqlCell
+      cell={cell}
+      index={() => notebook.doc().cells.findIndex((c) => c.id === props.id)}
+      total={() => notebook.doc().cells.length}
+      sqlClient={notebook.sqlClient}
+      dialect={notebook.dialect}
+      schema={notebook.schema}
+      result={() => notebook.results()[props.id] ?? null}
+      focused={() => notebook.focusId() === props.id}
+      onFocus={() => notebook.setFocusId(props.id)}
+      {...cellEdits(notebook, props.id)}
+      {...cellRuns(notebook, props.id)}
+      onRegisterInsert={(api) => {
+        notebook.insertApi.current = api;
+      }}
+    />
+  );
+}
+
+function NotebookCells(props: NotebookCellsProps): JSX.Element {
   const cellIds = createMemo(() => props.doc().cells.map((c) => c.id));
   return (
     <ScrollView grow kind="canvas" gap="md" padding="sm">
       <For each={cellIds()}>
-        {(id) => {
-          const cell = () =>
-            props.doc().cells.find((c) => c.id === id) ?? missingCell(id);
-          return (
-            <SqlCell
-              cell={cell}
-              index={() => props.doc().cells.findIndex((c) => c.id === id)}
-              total={() => props.doc().cells.length}
-              sqlClient={props.sqlClient}
-              dialect={props.dialect}
-              schema={props.schema}
-              result={() => props.results()[id] ?? null}
-              focused={() => props.focusId() === id}
-              onFocus={() => props.setFocusId(id)}
-              onChangeSql={(sql) =>
-                props.setDoc((prev) => setCellSql(prev, id, sql))
-              }
-              onToggleLive={() => props.setDoc((prev) => toggleLive(prev, id))}
-              onRun={(run) =>
-                props.setResults((prev) => ({ ...prev, [id]: run }))
-              }
-              onRunAndNext={(run) =>
-                handleRunAndNext({
-                  doc: props.doc,
-                  cellId: id,
-                  run,
-                  createId: props.createId,
-                  setDoc: props.setDoc,
-                  setResults: props.setResults,
-                  setFocusId: props.setFocusId,
-                })
-              }
-              onAddBelow={() =>
-                props.setDoc((prev) =>
-                  addCellAfter({
-                    doc: prev,
-                    afterId: id,
-                    cell: { id: props.createId(), sql: '', live: false },
-                  })
-                )
-              }
-              onRemove={() => {
-                props.setDoc((prev) => removeCell(prev, id));
-                props.setResults((prev) => {
-                  const next = { ...prev };
-                  delete next[id];
-                  return next;
-                });
-              }}
-              onMove={(dir) => props.setDoc((prev) => moveCell(prev, id, dir))}
-              onDuplicate={() =>
-                props.setDoc((prev) =>
-                  duplicateCell({
-                    doc: prev,
-                    cellId: id,
-                    newId: props.createId(),
-                  })
-                )
-              }
-              onRegisterInsert={(api) => {
-                props.insertApi.current = api;
-              }}
-            />
-          );
-        }}
+        {(id) => <NotebookCellRow notebook={props} id={id} />}
       </For>
     </ScrollView>
   );

@@ -176,6 +176,7 @@ export function QuoridorSurface(props: SurfaceProps): JSX.Element {
       <button
         type="button"
         data-zoom-control=""
+        data-view-control=""
         aria-label={zoomed() ? props.fitLabel : props.zoomLabel}
         title={zoomed() ? props.fitLabel : props.zoomLabel}
       >

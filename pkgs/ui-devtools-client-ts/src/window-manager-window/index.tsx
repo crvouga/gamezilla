@@ -20,10 +20,11 @@ import {
 import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import { componentId, dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { For, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import styles from '../window-manager/window-manager.module.css';
 import { useWindowManager } from '../window-manager-context';
 import { useWindowMenuActions } from '../window-manager-menu';
+import { createNarrowWindow } from '../window-manager-narrow';
 import { WindowManagerTab } from '../window-manager-tab/index';
 import { useWindowManagerText } from '../window-manager-text';
 import { WINDOW_GAP, WINDOW_TAB_BAR_HEIGHT } from '../window-manager-types';
@@ -48,12 +49,35 @@ export function windowFrameStyle(rect: WindowRect): JSX.CSSProperties {
   };
 }
 
-function WindowControls(props: { readonly windowId: string }): JSX.Element {
+function MaximizeControl(props: { readonly windowId: string }): JSX.Element {
   const { t } = useLingui();
   const api = useWindowManager();
-  const menu = useWindowMenuActions(() => props.windowId);
   const maximized = (): boolean => api.layout().maximized === props.windowId;
-  const reopen = (): OverflowMenuAction[] =>
+  return (
+    <IconButton
+      label={maximized() ? t`Restore windows` : t`Maximize window`}
+      size={CONTROL_SIZE}
+      tooltipFloating
+      aria-pressed={maximized()}
+      dataSet={{ 'window-part': 'maximize' }}
+      onClick={() =>
+        api.dispatch(
+          maximized()
+            ? { type: 'restore' }
+            : { type: 'maximize', window: props.windowId }
+        )
+      }
+    >
+      <Show when={maximized()} fallback={<Maximize2Icon size="sm" />}>
+        <Minimize2Icon size="sm" />
+      </Show>
+    </IconButton>
+  );
+}
+
+function useReopenActions(): () => OverflowMenuAction[] {
+  const api = useWindowManager();
+  return () =>
     api.closed().map((panel) => ({
       id: panel.id,
       label: panel.title,
@@ -62,11 +86,33 @@ function WindowControls(props: { readonly windowId: string }): JSX.Element {
       onClick: () =>
         api.dispatch({ type: 'open', panel: panel.id }, { focus: true }),
     }));
+}
+
+function WindowControls(props: {
+  readonly windowId: string;
+  readonly narrow: boolean;
+}): JSX.Element {
+  const { t } = useLingui();
+  const api = useWindowManager();
+  const menu = useWindowMenuActions(() => props.windowId);
+  const reopen = useReopenActions();
+  const actions = (): readonly OverflowMenuAction[] => {
+    const own = menu();
+    if (!props.narrow) return own;
+    const last = own.length - 1;
+    return [
+      ...own.map((row, index) =>
+        index === last ? { ...row, endsGroup: true } : row
+      ),
+      ...reopen(),
+    ];
+  };
+  const roomy = (): boolean => !props.narrow;
   return (
     <div
       class={`box flex-row items-center shrink-0 self-center gap-1 pr-1 ${styles['controls'] ?? ''}`}
     >
-      <Show when={api.closed().length > 0}>
+      <Show when={roomy() && api.closed().length > 0}>
         <OverflowMenuButton
           aria-label={t`Open a panel`}
           icon={PlusIcon}
@@ -75,36 +121,73 @@ function WindowControls(props: { readonly windowId: string }): JSX.Element {
           dataSet={{ 'window-part': 'open-menu' }}
         />
       </Show>
-      <Show when={!api.compact() && windowGroups(api.layout()).length > 1}>
-        <IconButton
-          label={maximized() ? t`Restore windows` : t`Maximize window`}
-          size={CONTROL_SIZE}
-          tooltipFloating
-          aria-pressed={maximized()}
-          dataSet={{ 'window-part': 'maximize' }}
-          onClick={() =>
-            api.dispatch(
-              maximized()
-                ? { type: 'restore' }
-                : { type: 'maximize', window: props.windowId }
-            )
-          }
-        >
-          <Show when={maximized()} fallback={<Maximize2Icon size="sm" />}>
-            <Minimize2Icon size="sm" />
-          </Show>
-        </IconButton>
+      <Show
+        when={
+          roomy() && !api.compact() && windowGroups(api.layout()).length > 1
+        }
+      >
+        <MaximizeControl windowId={props.windowId} />
       </Show>
-      <Show when={menu().length > 0}>
+      <Show when={actions().length > 0}>
         <OverflowMenuButton
           aria-label={t`Window actions`}
           icon={EllipsisIcon}
           size={CONTROL_SIZE}
-          actions={menu()}
+          actions={actions()}
           dataSet={{ 'window-part': 'menu' }}
         />
       </Show>
     </div>
+  );
+}
+
+function WindowTabs(props: {
+  readonly windowId: string;
+  readonly position: number;
+}): JSX.Element {
+  const api = useWindowManager();
+  const text = useWindowManagerText();
+  const group = () => windowById(api.layout(), props.windowId);
+  const focused = (): boolean => api.layout().focused === props.windowId;
+  const active = (): string => group()?.active ?? '';
+  const tabs = (): readonly string[] =>
+    api.compact() ? windowPanels(api.layout()) : (group()?.tabs ?? []);
+  return (
+    <>
+      <div
+        class="sr-only"
+        role="tablist"
+        aria-label={text.tabsLabel(props.position)}
+        aria-owns={tabs().map(api.tabId).join(' ')}
+      />
+      <ScrollView
+        horizontal
+        hideScrollbar
+        grow
+        self="stretch"
+        fill
+        align="end"
+        gap="xs"
+        tabIndex={-1}
+      >
+        <For each={tabs()}>
+          {(id) => (
+            <Show when={api.panel(id)}>
+              {(panel) => (
+                <WindowManagerTab
+                  panel={panel()}
+                  windowId={
+                    windowOfPanel(api.layout(), id)?.id ?? props.windowId
+                  }
+                  active={id === active()}
+                  focused={focused()}
+                />
+              )}
+            </Show>
+          )}
+        </For>
+      </ScrollView>
+    </>
   );
 }
 
@@ -114,11 +197,11 @@ export function WindowManagerWindow(
 ): JSX.Element {
   const api = useWindowManager();
   const text = useWindowManagerText();
+  const [frame, setFrame] = createSignal<HTMLElement>();
+  const narrow = createNarrowWindow(frame);
   const group = () => windowById(api.layout(), props.windowId);
   const focused = (): boolean => api.layout().focused === props.windowId;
   const active = (): string => group()?.active ?? '';
-  const tabs = (): readonly string[] =>
-    api.compact() ? windowPanels(api.layout()) : (group()?.tabs ?? []);
   const focus = (): void =>
     api.dispatch({ type: 'focus', window: props.windowId });
   const toggleMaximize = (): void => {
@@ -131,6 +214,7 @@ export function WindowManagerWindow(
   };
   return (
     <section
+      ref={setFrame}
       role="group"
       class={[
         `box absolute z-1 pointer-events-none overflow-hidden rounded-control border border-solid ${styles['window'] ?? ''}`,
@@ -163,40 +247,8 @@ export function WindowManagerWindow(
         onFocusIn={focus}
         onDblClick={toggleMaximize}
       >
-        <div
-          class="sr-only"
-          role="tablist"
-          aria-label={text.tabsLabel(props.position)}
-          aria-owns={tabs().map(api.tabId).join(' ')}
-        />
-        <ScrollView
-          horizontal
-          hideScrollbar
-          grow
-          self="stretch"
-          fill
-          align="end"
-          gap="xs"
-          tabIndex={-1}
-        >
-          <For each={tabs()}>
-            {(id) => (
-              <Show when={api.panel(id)}>
-                {(panel) => (
-                  <WindowManagerTab
-                    panel={panel()}
-                    windowId={
-                      windowOfPanel(api.layout(), id)?.id ?? props.windowId
-                    }
-                    active={id === active()}
-                    focused={focused()}
-                  />
-                )}
-              </Show>
-            )}
-          </For>
-        </ScrollView>
-        <WindowControls windowId={props.windowId} />
+        <WindowTabs windowId={props.windowId} position={props.position} />
+        <WindowControls windowId={props.windowId} narrow={narrow()} />
       </div>
     </section>
   );

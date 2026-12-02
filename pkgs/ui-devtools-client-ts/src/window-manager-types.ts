@@ -12,3 +12,5 @@ export type WindowPanel = {
 export const WINDOW_TAB_BAR_HEIGHT = 46;
 
 export const WINDOW_GAP = 24;
+
+export const NARROW_WINDOW_WIDTH = 224;

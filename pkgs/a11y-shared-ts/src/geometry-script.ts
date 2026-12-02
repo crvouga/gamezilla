@@ -118,7 +118,7 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
     var kind = kindOf(el, s);
     var inline = s.display === 'inline';
     var clips = !inline && (overflow(s.overflowX) !== 'visible' || overflow(s.overflowY) !== 'visible');
-    var modal = el.getAttribute('aria-modal') === 'true';
+    var modal = el.getAttribute('aria-modal') === 'true' || el.hasAttribute('data-blocking-layer');
     var ownsOverflow = el !== propagator;
     if (kind === 'other' && !(clips && ownsOverflow) && !modal) return;
     candidates.push({ el: el, s: s, kind: kind, inline: inline, modal: modal, ownsOverflow: ownsOverflow });
@@ -150,6 +150,8 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
       fixed: c.s.position === 'fixed' && blockOf(el) === null,
       inline: c.inline,
       pressable: c.s.pointerEvents !== 'none',
+      pannable: el.hasAttribute('data-pannable'),
+      viewControl: el.closest('[data-view-control]') !== null,
       disabled: el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true',
       modal: c.modal,
       shown: true
@@ -182,6 +184,8 @@ export function geometryProbeScript(points: readonly ProbePoint[]): string {
       if (top.contains(el)) return 'ancestor';
       var label = el.closest('label');
       if (label && label.contains(top)) return 'self';
+      var pan = el.closest('[data-pannable]');
+      if (pan && top.closest('[data-view-control]') && pan.contains(top)) return 'chrome';
       var r = top.getBoundingClientRect();
       return 'other:' + describe(top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top);
     });

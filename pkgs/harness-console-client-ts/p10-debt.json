@@ -13,7 +13,7 @@
     "pkgs/harness-console-client-ts/src/product-harness-topology-chrome.tsx": 1,
     "pkgs/harness-console-client-ts/src/sql-cell-editor.tsx": 1,
     "pkgs/harness-console-client-ts/src/sql-cell.tsx": 2,
-    "pkgs/harness-console-client-ts/src/sql-notebook-pane.tsx": 3,
+    "pkgs/harness-console-client-ts/src/sql-notebook-pane.tsx": 2,
     "pkgs/harness-console-client-ts/src/use-notebook-doc.ts": 1,
     "pkgs/harness-console-client-ts/src/use-product-harness-session.ts": 1,
     "pkgs/harness-console-client-ts/src/use-product-harness-snapshots.ts": 1,

@@ -33,6 +33,8 @@ export type GeometryNode = {
   readonly inline: boolean;
   readonly disabled: boolean;
   readonly pressable: boolean;
+  readonly pannable: boolean;
+  readonly viewControl: boolean;
   readonly modal: boolean;
   readonly shown: boolean;
 };
@@ -77,6 +79,7 @@ export function clipsAxis(node: GeometryNode, axis: GeometryAxis): boolean {
 }
 
 export function scrollsAxis(node: GeometryNode, axis: GeometryAxis): boolean {
+  if (node.pannable) return true;
   if (!SCROLLABLE.has(overflowOf(node, axis))) return false;
   const content = axis === 'x' ? node.scrollWidth : node.scrollHeight;
   const frame = axis === 'x' ? node.padding.width : node.padding.height;

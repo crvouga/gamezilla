@@ -198,7 +198,28 @@ function placeControls(
     .filter((placed) => isVisible(placed.seen));
 }
 
+function panRoot(node: GeometryNode, index: NodeIndex): number | null {
+  let next: number | null = node.pannable ? node.id : node.parent;
+  for (let depth = 0; depth < 64 && next !== null; depth++) {
+    const ancestor = index.get(next);
+    if (ancestor?.pannable === true) return ancestor.id;
+    next = ancestor?.parent ?? null;
+  }
+  return null;
+}
+
+function viewChrome(
+  first: GeometryNode,
+  second: GeometryNode,
+  index: NodeIndex
+) {
+  const root = panRoot(first, index);
+  return root !== null && root === panRoot(second, index);
+}
+
 function collides(first: Placed, second: Placed, index: NodeIndex): boolean {
+  const chrome = first.node.viewControl !== second.node.viewControl;
+  if (chrome && viewChrome(first.node, second.node, index)) return false;
   const shared = overlapArea(first.seen, second.seen);
   const smaller = Math.min(areaOf(first.seen), areaOf(second.seen));
   const heavy = shared > Math.max(OVERLAP_FLOOR, smaller * OVERLAP_SHARE);

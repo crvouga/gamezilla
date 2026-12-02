@@ -408,6 +408,7 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
         props.disabled !== true && props.onTraceStart !== undefined
       )}
       data-input={input()}
+      data-pannable={viewport.zoomed() ? '' : undefined}
       {...dataAttrs({ component: 'PathGridBoard' })}
       style={{ '--path-columns': props.columns, '--path-rows': props.rows }}
       onPointerDown={(event) => {

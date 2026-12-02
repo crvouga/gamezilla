@@ -300,6 +300,7 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
         <SurfaceStackSlot id={surfaceId()} visible>
           <div
             class="box absolute inset-0 flex-1"
+            data-blocking-layer=""
             {...dataAttrs({ component: 'FloatingMenu', ...props.dataSet })}
             ref={presence.ref}
             data-ending-style={endingStyleAttr(presence.ending())}
