@@ -1,0 +1,4 @@
+{
+  "summary": "Health ran specs/journeys/every-screen-opening.feature but SYNTHETIC_CHECKS did not name it, so recording the run's check results threw after every scenario had finished and the whole Health run failed. The check is named and counted by the reopening indicator.",
+  "regressionTest": "libs/observability-server-ts/tests/synthetic-checks.test.ts"
+}

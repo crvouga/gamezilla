@@ -28,6 +28,7 @@ import {
   createJourneyStepRecorder,
   type JourneyStepRecorder,
 } from '@apps/product-ts/live-journey-step-evidence';
+import { liveScreenPaths } from '@apps/product-ts/live-screen-paths';
 import { markLiveDeviceSynthetic } from '@apps/product-ts/live-synthetic-device';
 import { measureAppOpening } from '@apps/product-ts/measure-app-opening';
 import { measureScreenOpenings } from '@apps/product-ts/measure-screen-openings';
@@ -204,16 +205,12 @@ function liveJourneyHost(
     showsPuzzleAnswers: false,
     open: (access) => openLiveDevice(target, devices, access),
     openAndChooseSettings: () => measureAppOpening(target, devices),
-    reopenEachScreen: async () => {
-      const { appScreenPaths } = await import(
-        '@libs/runtime-harness-ts/app-screen-paths'
-      );
-      return measureScreenOpenings(
+    reopenEachScreen: async () =>
+      measureScreenOpenings(
         await ensureHost(target, devices),
         target.webOrigin,
-        appScreenPaths()
-      );
-    },
+        await liveScreenPaths()
+      ),
     peerDevice: peer,
     openPeer: peer.open,
     act: async (name, gestures) => {
