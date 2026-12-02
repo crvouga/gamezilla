@@ -1,0 +1,4 @@
+{
+  "summary": "Two alert stacks at the same placement (the space's notice and a screen's refusal, or offline plus a refused command) each floated at the same fixed offset, so their cards and dismiss controls lay over each other and hid each other's words. Stacks with the same placement now share one host and follow each other.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/toast-stack.test.tsx"
+}

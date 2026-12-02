@@ -80,6 +80,7 @@ export function BillingDeparture(props: DepartureProps): JSX.Element {
           : t`Opening payment provider`
       }
       onRequestClose={close}
+      busy={!failed()}
     >
       <Show
         when={failed()}

@@ -198,11 +198,21 @@ function placeControls(
     .filter((placed) => isVisible(placed.seen));
 }
 
+function floatsOver(first: GeometryNode, second: GeometryNode): boolean {
+  const above = first.layers.some((id) => !second.layers.includes(id));
+  const below = second.layers.some((id) => !first.layers.includes(id));
+  return above !== below;
+}
+
 function collides(first: Placed, second: Placed, index: NodeIndex): boolean {
   const shared = overlapArea(first.seen, second.seen);
   const smaller = Math.min(areaOf(first.seen), areaOf(second.seen));
   const heavy = shared > Math.max(OVERLAP_FLOOR, smaller * OVERLAP_SHARE);
-  return heavy && !related(first.node, second.node, index);
+  if (!heavy) return false;
+  return (
+    !related(first.node, second.node, index) &&
+    !floatsOver(first.node, second.node)
+  );
 }
 
 export function overlapViolations(
@@ -231,7 +241,7 @@ export function modalViolations(
   index: NodeIndex
 ): readonly GeometryViolation[] {
   const { modal } = audited;
-  if (modal === null) return [];
+  if (modal === null || modal.waiting) return [];
   const exits = placeControls(audited, snapshot, index).filter(
     (placed) => placed.node.id !== modal.id && !placed.node.disabled
   );

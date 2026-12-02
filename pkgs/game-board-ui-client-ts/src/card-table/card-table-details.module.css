@@ -53,11 +53,16 @@
     min-height: 16rem;
     --card-w: 36px;
     row-gap: var(--ui-space-1);
-    padding-block: var(--ui-space-1);
+    padding-block: var(--ui-space-0);
   }
   .seat[data-player="true"][data-position="left"],
   .seat[data-player="true"][data-position="right"] {
-    padding: var(--ui-space-1);
+    gap: var(--ui-space-0);
+    padding: var(--ui-space-0) var(--ui-space-1);
+  }
+  .seat[data-player="true"][data-position="left"] .facts,
+  .seat[data-player="true"][data-position="right"] .facts {
+    line-height: calc(var(--ui-leading-xs) - 2 * var(--ui-space-hairline));
   }
   .seat[data-player="true"][data-position="top"],
   .seat[data-player="true"][data-position="bottom"] {

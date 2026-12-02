@@ -8,6 +8,37 @@ const DESCRIBE = `
   }
 `;
 
+const LAYERS = `
+  var layerCache = new Map();
+  function pressableControls(root) {
+    return Array.prototype.filter.call(root.querySelectorAll(CONTROL), function (c) {
+      var r = c.getBoundingClientRect();
+      return !c.matches(':disabled') && c.getAttribute('aria-disabled') !== 'true' &&
+        window.getComputedStyle(c).pointerEvents !== 'none' && r.width > 0 && r.height > 0;
+    });
+  }
+  function wordsOutside(root, controls) {
+    var inside = controls.reduce(function (sum, c) { return sum + (c.textContent || '').trim().length; }, 0);
+    return (root.textContent || '').trim().length - inside > 0;
+  }
+  function holdsALayer(el) {
+    var position = window.getComputedStyle(el).position;
+    if ((position !== 'fixed' && position !== 'absolute') || el.matches(CONTROL)) return false;
+    var controls = pressableControls(el);
+    if (controls.length === 0) return false;
+    return wordsOutside(el, controls) || el.querySelector('[role=menu], [role=listbox], [role=dialog], [role=alertdialog]') !== null;
+  }
+  function layersOf(el) {
+    var cached = layerCache.get(el);
+    if (cached) return cached;
+    var parent = el.parentElement;
+    var up = parent ? layersOf(parent) : [];
+    var own = parent && holdsALayer(parent) ? up.concat([parent]) : up;
+    layerCache.set(el, own);
+    return own;
+  }
+`;
+
 const NATIVE_CONTROL_SELECTORS = [
   'a[href]',
   'button',
@@ -39,6 +70,7 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
   ${DESCRIBE}
   var CONTROL = ${JSON.stringify(CONTROL_SELECTOR)};
   var NATIVE_CONTROL = ${JSON.stringify(NATIVE_CONTROL)};
+  ${LAYERS}
   var PLAIN = { script: 1, style: 1, noscript: 1, template: 1, option: 1, optgroup: 1, title: 1 };
   var doc = document.documentElement;
   var body = document.body;
@@ -113,7 +145,7 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
     var parent = el.parentElement;
     var parentLive = el === body ? true : live.get(parent) !== false;
     var open = parentLive && !removesSubtree(el, s);
-    live.set(el, open);
+    live.set(el, open && s.getPropertyValue('content-visibility') !== 'hidden');
     if (!open || hiddenSelf(el, s) || s.display === 'contents' || PLAIN[el.localName]) return;
     var kind = kindOf(el, s);
     var inline = s.display === 'inline';
@@ -130,6 +162,7 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
     while (next && !ids.has(next) && guard < 512) { next = step(next); guard += 1; }
     return next ? ids.get(next) : null;
   }
+  var layerIds = new Map();
   var nodes = candidates.map(function (c, id) {
     var el = c.el;
     var r = el.getBoundingClientRect();
@@ -150,8 +183,13 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
       fixed: c.s.position === 'fixed' && blockOf(el) === null,
       inline: c.inline,
       pressable: c.s.pointerEvents !== 'none',
+      layers: layersOf(el).map(function (layer) {
+        if (!layerIds.has(layer)) layerIds.set(layer, layerIds.size);
+        return layerIds.get(layer);
+      }),
       disabled: el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true',
       modal: c.modal,
+      waiting: c.modal && el.querySelector('[aria-busy="true"]') !== null,
       shown: true
     };
   });
@@ -173,6 +211,15 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
 export function geometryProbeScript(points: readonly ProbePoint[]): string {
   return `(function (points) {
     ${DESCRIBE}
+    var CONTROL = ${JSON.stringify(CONTROL_SELECTOR)};
+    ${LAYERS}
+    function floatsOver(top, el) {
+      var held = layersOf(el);
+      var over = layersOf(top).concat(holdsALayer(top) ? [top] : []);
+      var above = over.some(function (layer) { return held.indexOf(layer) < 0; });
+      var below = held.some(function (layer) { return over.indexOf(layer) < 0; });
+      return above && !below;
+    }
     var nodes = window.__geometryAuditNodes || [];
     var results = points.map(function (p) {
       var el = nodes[p.id];
@@ -182,6 +229,7 @@ export function geometryProbeScript(points: readonly ProbePoint[]): string {
       if (top.contains(el)) return 'ancestor';
       var label = el.closest('label');
       if (label && label.contains(top)) return 'self';
+      if (floatsOver(top, el)) return 'layer';
       var r = top.getBoundingClientRect();
       return 'other:' + describe(top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top);
     });

@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal } from 'solid-js';
+import { type Accessor, createEffect, createSignal } from 'solid-js';
 import { BoardCamera } from './board-camera';
 import { type BoardMove, paintMove } from './board-move';
 import { BoardContacts, type BoardInput } from './contacts';
@@ -8,10 +8,32 @@ import './material.css';
 
 export type { BoardMove } from './board-move';
 
+export type BoardZoom = {
+  readonly zoomed: Accessor<boolean>;
+  readonly toggle: () => void;
+  readonly attach: (toggle: () => void) => () => void;
+  readonly report: (zoomed: boolean) => void;
+};
+
+export function createBoardZoom(): BoardZoom {
+  const [zoomed, report] = createSignal(false);
+  let press: (() => void) | undefined;
+  return {
+    zoomed,
+    report,
+    toggle: () => press?.(),
+    attach(handler) {
+      press = handler;
+      return () => {
+        if (press === handler) press = undefined;
+      };
+    },
+  };
+}
+
 type SurfaceProps = BoardInput & {
   readonly children: JSX.Element;
-  readonly zoomLabel: string;
-  readonly fitLabel: string;
+  readonly zoom: BoardZoom;
   readonly revision: string;
   readonly transition: BoardMove | null;
   readonly syncKey: number;
@@ -62,13 +84,6 @@ function bindContacts(
   );
 }
 
-function wheelUnit(e: WheelEvent, board: HTMLElement): number {
-  if (e.deltaMode === 1) return 16;
-  if (e.deltaMode === 2) return board.offsetHeight;
-  return 1;
-}
-
-/** The camera and pointer contacts that the surface's listeners drive. */
 type BoardSession = {
   readonly camera: BoardCamera;
   readonly contacts: BoardContacts;
@@ -76,10 +91,9 @@ type BoardSession = {
 
 function bindWheel(
   board: HTMLElement,
-  session: BoardSession,
+  { camera, contacts }: BoardSession,
   options: AddEventListenerOptions
 ) {
-  const { camera, contacts } = session;
   board.addEventListener(
     'wheel',
     (e) => {
@@ -87,7 +101,8 @@ function bindWheel(
       e.preventDefault();
       contacts.cancel();
       const at = { x: e.clientX, y: e.clientY };
-      const unit = wheelUnit(e, board);
+      const unit =
+        e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? board.offsetHeight : 1;
       if (e.ctrlKey || e.metaKey)
         camera.move(at, at, Math.exp((-e.deltaY * unit) / 240));
       else
@@ -103,10 +118,9 @@ function bindWheel(
 
 function bindFitKeys(
   host: HTMLElement,
-  session: BoardSession,
+  { camera, contacts }: BoardSession,
   options: AddEventListenerOptions
 ) {
-  const { camera, contacts } = session;
   host.addEventListener(
     'keydown',
     (e) => {
@@ -124,42 +138,6 @@ function bindFitKeys(
   );
 }
 
-function bindZoomControl(
-  host: HTMLElement,
-  session: BoardSession,
-  onMagnify: () => void,
-  options: AddEventListenerOptions
-) {
-  const { camera, contacts } = session;
-  const zoom = host.querySelector<HTMLButtonElement>('[data-zoom-control]');
-  zoom?.addEventListener(
-    'click',
-    () => {
-      onMagnify();
-      contacts.cancel();
-      if (camera.scale > 1) camera.fit();
-      else camera.move(camera.center(), camera.center(), 2);
-    },
-    options
-  );
-}
-
-function observeBoard(
-  board: HTMLElement,
-  session: BoardSession
-): ResizeObserver | null {
-  const { camera, contacts } = session;
-  const observer =
-    typeof ResizeObserver === 'undefined'
-      ? null
-      : new ResizeObserver(() => {
-          contacts.cancel();
-          camera.resize();
-        });
-  observer?.observe(board);
-  return observer;
-}
-
 function connect(
   host: HTMLElement,
   board: HTMLElement,
@@ -168,19 +146,32 @@ function connect(
 ) {
   const camera = new BoardCamera(host, board, onZoom);
   const contacts = new BoardContacts(camera, props);
-  const session: BoardSession = { camera, contacts };
   const scope = new AbortController();
   const options = { signal: scope.signal, capture: true };
   bindContacts(board, contacts, options);
+  const session = { camera, contacts };
   bindWheel(board, session, options);
   bindFitKeys(host, session, options);
-  bindZoomControl(host, session, props.onMagnify, options);
+  const detach = props.zoom.attach(() => {
+    props.onMagnify();
+    contacts.cancel();
+    if (camera.scale > 1) camera.fit();
+    else camera.move(camera.center(), camera.center(), 2);
+  });
   camera.resize();
-  const observer = observeBoard(board, session);
+  const observer =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(() => {
+          contacts.cancel();
+          camera.resize();
+        });
+  observer?.observe(board);
   return {
     cancel: () => contacts.cancel(),
     dispose() {
       scope.abort();
+      detach();
       contacts.cancel();
       observer?.disconnect();
     },
@@ -190,14 +181,13 @@ function connect(
 /** Owns only the playable grid and its fitted viewing window. */
 export function QuoridorSurface(props: SurfaceProps): JSX.Element {
   const [host, setHost] = createSignal<HTMLDivElement>();
-  const [zoomed, setZoomed] = createSignal(false);
   let controls: ReturnType<typeof connect> | undefined;
   createEffect(host, (element) => {
     const board = element?.querySelector<HTMLElement>(
       '[data-board-theme="quoridor"]'
     );
     if (!element || !board) return;
-    controls = connect(element, board, props, setZoomed);
+    controls = connect(element, board, props, props.zoom.report);
     return () => controls?.dispose();
   });
   createEffect(
@@ -222,19 +212,6 @@ export function QuoridorSurface(props: SurfaceProps): JSX.Element {
       ref={setHost}
     >
       {props.children}
-      <button
-        type="button"
-        data-zoom-control=""
-        aria-label={zoomed() ? props.fitLabel : props.zoomLabel}
-        title={zoomed() ? props.fitLabel : props.zoomLabel}
-      >
-        <span data-zoom-in="" aria-hidden="true">
-          ＋
-        </span>
-        <span data-zoom-out="" aria-hidden="true">
-          ↙
-        </span>
-      </button>
     </div>
   );
 }

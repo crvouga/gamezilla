@@ -1,7 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 import axe from 'axe-core';
 
-function overflowingSeatFacts(nodes: Element[]): (string | null)[] {
+function describeSeatFact(fact: Element, plate: DOMRect): string {
+  const box = fact.getBoundingClientRect();
+  return `${fact.textContent}: ${Math.round(box.left)}..${Math.round(box.right)} bottom ${Math.round(box.bottom)} in plate ${Math.round(plate.left)}..${Math.round(plate.right)} bottom ${Math.round(plate.bottom)}`;
+}
+
+function overflowingSeatFacts(nodes: Element[]): string[] {
   return nodes.flatMap((seat) => {
     const plate = seat.getBoundingClientRect();
     return [...seat.querySelectorAll(':scope > span > span')]
@@ -14,7 +19,7 @@ function overflowingSeatFacts(nodes: Element[]): (string | null)[] {
             box.bottom > plate.bottom + 0.5)
         );
       })
-      .map((fact) => fact.textContent);
+      .map((fact) => describeSeatFact(fact, plate));
   });
 }
 
@@ -33,6 +38,36 @@ async function open(page: Page, story: string) {
     );
   });
   expect(violations).toEqual([]);
+}
+
+async function describeTable(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const table = document.querySelector<HTMLElement>(
+      '[data-component="CardTable"] [role="group"]'
+    );
+    if (!table) return 'no table';
+    const style = getComputedStyle(table);
+    const rect = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return `${Math.round(box.left)},${Math.round(box.top)} ${Math.round(box.width)}x${Math.round(box.height)}`;
+    };
+    const kids = [...table.children].map((child) => {
+      const css = getComputedStyle(child);
+      return `${child.localName}[${child.getAttribute('data-position') ?? child.getAttribute('data-component') ?? child.className.slice(0, 30)}] ${rect(child)} w=${css.width} cols=${css.gridColumnStart}/${css.gridColumnEnd} area=${css.gridArea} player=${child.getAttribute('data-player')}`;
+    });
+    const chain: string[] = [];
+    let up: HTMLElement = table;
+    for (let step = 0; step < 9; step += 1) {
+      const next = up.parentElement;
+      if (!next) break;
+      up = next;
+      const css = getComputedStyle(up);
+      chain.push(
+        `${up.localName}[${up.getAttribute('data-component') ?? up.getAttribute('data-testid') ?? ''}] ${rect(up)} display=${css.display} align=${css.alignItems} justify=${css.justifyContent} width=${css.width} ctype=${css.containerType}`
+      );
+    }
+    return `chain ${chain.join(' ^ ')} || table ${rect(table)} columns=${style.gridTemplateColumns} rows=${style.gridTemplateRows} areas=${style.gridTemplateAreas} | ${kids.join(' | ')}`;
+  });
 }
 
 for (const viewport of [
@@ -59,7 +94,7 @@ for (const viewport of [
       const seats = page.locator('[data-table-felt] section[data-position]');
       await expect(seats).toHaveCount(4);
       const overflow = await seats.evaluateAll(overflowingSeatFacts);
-      expect(overflow).toEqual([]);
+      expect(overflow, await describeTable(page)).toEqual([]);
       await info.attach('compact-phone', {
         body: await page.screenshot(),
         contentType: 'image/png',
@@ -141,4 +176,14 @@ test('compact-phone literal 320x640 Hearts seat facts stay inside their plate', 
       .map((node) => node.textContent)
   );
   expect(outside).toEqual([]);
+});
+
+// regression: hearts-taker-seat-facts-crowd-the-hand
+test('compact-phone literal 320x640 Hearts table stays within 256px when a side seat took the trick', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, 'screens-games-hearts-board--trick-taken');
+  const table = await page.locator('[data-table-felt]').boundingBox();
+  expect(table?.height).toBeLessThanOrEqual(256);
 });

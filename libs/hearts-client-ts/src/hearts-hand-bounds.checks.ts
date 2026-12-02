@@ -176,7 +176,13 @@ export function checkHeartsSeatRows(canvas: HTMLElement) {
   );
   const context = board?.querySelector<HTMLElement>('[role="group"]');
   if (!board || !context) throw new Error('Missing Hearts table');
-  assertHeartsContextBounds(context.getBoundingClientRect());
+  const seatBoxes = [...context.children]
+    .map(
+      (child) =>
+        `${child.localName}${child.getAttribute('data-position') ?? ''} ${describe(child.getBoundingClientRect())} [${[...child.children].map((inner) => `${inner.localName} ${describe(inner.getBoundingClientRect())}`).join('; ')}]`
+    )
+    .join(', ');
+  assertHeartsContextBounds(context.getBoundingClientRect(), seatBoxes);
   checkHeartsSeats(canvas);
   for (const seat of board.querySelectorAll('section[data-position]')) {
     const slot = board.querySelector(
@@ -209,6 +215,9 @@ const overlaps = (a: Bounds, b: Bounds): boolean =>
   a.top < b.bottom - SLACK &&
   a.bottom > b.top + SLACK;
 
+const describe = (bounds: Bounds): string =>
+  `${String(Math.round(bounds.width))}x${String(Math.round(bounds.height))} at ${String(Math.round(bounds.left))},${String(Math.round(bounds.top))}`;
+
 export function assertHeartsSeatBounds(
   felt: Bounds,
   seats: readonly HeartsSeatBounds[],
@@ -217,8 +226,11 @@ export function assertHeartsSeatBounds(
   for (const [index, seat] of seats.entries()) {
     if (!inside(seat.plate, felt))
       throw new Error(`Hearts ${seat.position} seat leaves the felt`);
-    if (seat.parts.some((part) => !inside(part, seat.plate)))
-      throw new Error(`Hearts ${seat.position} seat draws outside its plate`);
+    const outside = seat.parts.find((part) => !inside(part, seat.plate));
+    if (outside)
+      throw new Error(
+        `Hearts ${seat.position} seat draws outside its plate: ${describe(outside)} in ${describe(seat.plate)}`
+      );
     if (middle.some((item) => overlaps(item, seat.plate)))
       throw new Error(`Hearts ${seat.position} seat covers the trick`);
     const under = seats
@@ -264,7 +276,9 @@ export function checkHeartsSeats(canvas: HTMLElement) {
   );
 }
 
-export function assertHeartsContextBounds(context: Bounds) {
+export function assertHeartsContextBounds(context: Bounds, seats = '') {
   if (context.width < 416 && context.height > 256)
-    throw new Error('Hearts phone context crowds the hand');
+    throw new Error(
+      `Hearts phone context crowds the hand: ${describe(context)}; seats ${seats}`
+    );
 }

@@ -78,6 +78,7 @@ export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
         <StackHorizontal
           align="center"
           gap="sm"
+          wrap
           testId="chess-puzzle-action-row"
         >
           <For each={actions()}>
