@@ -145,7 +145,7 @@ terms:
       a person hears one arrive. One waiting before the app opened is not
       heard.
     forms: [notifications]
-    avoid: [alert, push]
+    avoid: [alert]
 
   - term: friend request
     definition: >-
