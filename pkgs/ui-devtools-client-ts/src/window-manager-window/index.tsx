@@ -64,7 +64,7 @@ function WindowControls(props: { readonly windowId: string }): JSX.Element {
     }));
   return (
     <div
-      class={`box flex-row items-center shrink min-w-0 overflow-x-auto scrollHideBar self-center gap-1 pr-1 ${styles['controls'] ?? ''}`}
+      class={`box flex-row items-center shrink-0 self-center gap-1 pr-1 ${styles['controls'] ?? ''}`}
     >
       <Show when={api.closed().length > 0}>
         <OverflowMenuButton
