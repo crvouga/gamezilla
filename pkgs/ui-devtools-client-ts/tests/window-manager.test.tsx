@@ -278,6 +278,7 @@ describe('WindowManager', () => {
     const bar = part('[data-window-part="tab-bar"]');
     expect(Number.parseFloat(bar.style.height)).toBeGreaterThanOrEqual(45);
     expect(panel('a').className).toContain('overflow-auto');
+    expect(bar.querySelector('.overflow-x-auto')).not.toBeNull();
   });
 
   test('a divider is a window splitter the arrows resize', () => {
