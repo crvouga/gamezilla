@@ -56,6 +56,8 @@ export function ChessGameBoard(props: GameBoardProps): JSX.Element {
       orientation={requireTwoPlayerSide(props.orientation)}
       interactive={props.interactive}
       sound={props.sound}
+      endSound={false}
+      arrival={props.arrival}
       premoves={false}
       autoPromoteQueen={false}
       showCoordinates

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
   countdownCue,
+  endingArrival,
   type GameCueMoment,
   IDLE_MOMENT,
   lifecycleCues,
@@ -165,4 +166,24 @@ test('a draw offer and a rematch offer made to the viewer are heard when they ar
   expect(lifecycleCues(playing, { ...playing, rematchOffered: true })).toEqual([
     'rematch',
   ]);
+});
+
+test('the move that ends the game is an arrival from the position before it', () => {
+  const finished: GameCueMoment = {
+    ...playing,
+    position: 'p1',
+    phase: 'over',
+    ending: 'win',
+  };
+  expect(endingArrival(playing, finished)).toEqual({
+    before: 'p0',
+    after: 'p1',
+  });
+});
+
+test('a move that leaves the game on, or an ending without a move, is no arrival', () => {
+  expect(endingArrival(playing, { ...playing, position: 'p1' })).toBeNull();
+  expect(
+    endingArrival(playing, { ...playing, phase: 'over', ending: 'resign' })
+  ).toBeNull();
 });

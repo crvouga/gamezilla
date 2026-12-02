@@ -9,6 +9,11 @@ import type {
 } from '@pkgs/chess-board-core-shared-ts/types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 
+export type ChessBoardArrival = {
+  readonly before: string;
+  readonly after: string;
+};
+
 export type ChessBoardProps = {
   /**
    * Position FEN. When provided with optional `fenSyncKey`, re-syncs the local
@@ -26,6 +31,8 @@ export type ChessBoardProps = {
   interactive?: boolean | undefined;
   /** Parent-owned board audio (default on). Disabling cancels pending playback. */
   sound?: boolean | undefined;
+  endSound?: boolean | undefined;
+  arrival?: ChessBoardArrival | null | undefined;
   showCoordinates?: boolean | undefined;
   /** Visible side, check and keyboard guidance beside a full playing board. */
   showGuidance?: boolean | undefined;

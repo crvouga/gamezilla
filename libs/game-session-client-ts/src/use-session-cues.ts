@@ -7,6 +7,7 @@ import {
   IDLE_MOMENT,
 } from '@pkgs/turn-game-client-ts/game-cue-moments';
 import { useGameCues } from '@pkgs/turn-game-client-ts/use-game-cues';
+import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type Accessor, createMemo } from 'solid-js';
 import { gameSessionDrawToAnswer } from './game-frame-play';
@@ -81,8 +82,8 @@ export function sessionMoment(facts: SessionFacts): GameCueMoment {
 export function useSessionCues(
   model: GameSessionScreenModel,
   watchers: Accessor<number>
-): void {
-  useGameCues(
+): Accessor<GameArrival | null> {
+  return useGameCues(
     createMemo(() =>
       sessionMoment({
         game: model.current(),

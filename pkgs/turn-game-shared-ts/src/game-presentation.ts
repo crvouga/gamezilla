@@ -10,6 +10,10 @@ export type GameSimulationControls = {
   readonly onInput: (side: GameSide, input: unknown) => void;
   readonly onRelease: () => void;
 };
+export type GameArrival = {
+  readonly before: string;
+  readonly after: string;
+};
 export type GameBoardProps = {
   readonly simulation?: GameSimulationControls | undefined;
   readonly position: string;
@@ -50,6 +54,7 @@ export type GameBoardProps = {
    * next move says the answer comes first rather than only to move.
    */
   readonly drawToAnswer?: boolean | undefined;
+  readonly arrival?: GameArrival | null | undefined;
 };
 export type GameSetupBoardProps = {
   /** The arrangement so far, as the game writes it; `''` before anything is placed. */

@@ -1,9 +1,9 @@
 import { chessGameRules } from '@pkgs/chess-board-core-shared-ts/board-rules';
 import type { CaptureGhost } from '@pkgs/chess-board-core-shared-ts/capture-ghost';
 import { captureGhostForTransition } from '@pkgs/chess-board-core-shared-ts/capture-ghost';
-import type {
+import {
   ChessGame,
-  ChessGameSnapshot,
+  type ChessGameSnapshot,
 } from '@pkgs/chess-board-core-shared-ts/game';
 import { indexFromSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type { BoardInteractionSnapshot } from '@pkgs/chess-board-core-shared-ts/interaction';
@@ -23,6 +23,7 @@ import type {
   Position,
   Square,
 } from '@pkgs/chess-board-core-shared-ts/types';
+import type { ChessBoardArrival } from '@pkgs/chess-board-root-shared-ts/chess-board-types';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import {
@@ -40,6 +41,8 @@ export type ChessBoardModelArgs = {
   readonly fenSyncKey: Accessor<number | undefined>;
   readonly interactive: Accessor<boolean>;
   readonly soundEnabled: Accessor<boolean>;
+  readonly endSound: Accessor<boolean>;
+  readonly arrival: Accessor<ChessBoardArrival | null | undefined>;
   readonly orientation: Accessor<BoardOrientation>;
   readonly animated: Accessor<boolean>;
   readonly moveDurationMs: Accessor<number>;
@@ -91,6 +94,28 @@ function createExternalFenSync(
       }
       interaction.clear();
       args.game.clearLastMove();
+    }
+  );
+}
+
+const heardArrivals = new WeakSet<ChessBoardArrival>();
+
+function createArrivalSound(
+  args: ChessBoardModelArgs,
+  playMove: (move: Move, post: PostMoveAudio, slides: boolean) => void
+): void {
+  createEffect(
+    () => [args.arrival(), args.fen()] as const,
+    ([arrival, fen]) => {
+      if (arrival === null || arrival === undefined) return;
+      if (arrival.after !== fen || heardArrivals.has(arrival)) return;
+      heardArrivals.add(arrival);
+      if (args.game.getSnapshot().lastMove !== null) return;
+      const result = new ChessGame(arrival.before).applyExternalFen(
+        arrival.after
+      );
+      if (!result?.moved) return;
+      playMove(result.moved, result, false);
     }
   );
 }
@@ -194,15 +219,19 @@ export function createChessBoardModel(
     }
   );
   const soundOn = (): boolean => untrack(args.soundEnabled);
-  const playMove = (move: Move, post: PostMoveAudio): void => {
+  const playMove = (move: Move, post: PostMoveAudio, slides = true): void => {
     args.sounds.cancel();
     if (!soundOn()) return;
-    scheduler.apply(move, post, {
-      captureDelayMs:
-        untrack(args.animated) && move.captured !== undefined
-          ? untrack(args.moveDurationMs)
-          : 0,
-    });
+    scheduler.apply(
+      move,
+      untrack(args.endSound) ? post : { ...post, isGameOver: false },
+      {
+        captureDelayMs:
+          slides && untrack(args.animated) && move.captured !== undefined
+            ? untrack(args.moveDurationMs)
+            : 0,
+      }
+    );
   };
 
   const actions = new BoardInteraction(
@@ -236,6 +265,7 @@ export function createChessBoardModel(
   const interaction = createSubscriptionSignal(actions);
 
   createExternalFenSync(args, actions, playMove, cancelSound);
+  createArrivalSound(args, playMove);
 
   createEffect(
     () => game().turn,

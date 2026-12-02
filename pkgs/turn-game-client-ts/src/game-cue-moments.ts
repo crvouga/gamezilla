@@ -5,6 +5,7 @@ import type {
   GameCueTransition,
   LifecycleCue,
 } from '@pkgs/turn-game-shared-ts/game-cue';
+import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 
 export type GameCuePhase = 'idle' | 'preparing' | 'playing' | 'over';
 
@@ -71,6 +72,15 @@ export function positionTransition(
     action: after.action,
     mover: moverOf(before),
   };
+}
+
+export function endingArrival(
+  before: GameCueMoment,
+  after: GameCueMoment
+): GameArrival | null {
+  return positionTransition(before, after) === null || after.phase !== 'over'
+    ? null
+    : { before: before.position, after: after.position };
 }
 
 function startsGame(before: GameCueMoment, after: GameCueMoment): boolean {

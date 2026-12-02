@@ -138,20 +138,20 @@ function useFrameEntry(model: FrameProps['model']) {
   });
 }
 
-function useHeardWatchers(model: GameSessionScreenModel) {
+function useHeardTable(model: GameSessionScreenModel) {
   const watchers = useFrameWatcherCount(model.current);
-  useSessionCues(model, watchers);
-  return watchers;
+  const arrival = useSessionCues(model, watchers);
+  return { watchers, arrival };
 }
 
 function GameSessionFrame(props: FrameProps): JSX.Element {
   const model = props.model;
   const review = useGameSessionReview(model);
   const place = useGameSessionPlace(model, review);
-  const board = useFrameBoard(model, review);
+  const heard = useHeardTable(model);
+  const board = useFrameBoard(model, review, heard.arrival);
   const refusal = useRefusalText();
   const status = useStageStatus(model, board);
-  const watchers = useHeardWatchers(model);
   const setup = useFrameSetup(model);
   const entry = useFrameEntry(model);
   const table = useFrameTable(model, board);
@@ -190,7 +190,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
           place.back();
         }}
         viewerSide={model.mySide()}
-        watchers={watchers()}
+        watchers={heard.watchers()}
         connection={connection()}
         error={refusal(model.error(), model.current()?.fen)}
         stopped={model.simulation.error()}

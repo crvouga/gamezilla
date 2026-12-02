@@ -1,0 +1,4 @@
+{
+  "summary": "In a hosted chess game the move that ended it was never heard: the board that saw the move before it was replaced by the result view in the same update, and the new board opened on the final position without having watched it arrive.",
+  "regressionTest": "libs/games-harness-ts/tests/chess-final-move-sound-regression.test.ts"
+}

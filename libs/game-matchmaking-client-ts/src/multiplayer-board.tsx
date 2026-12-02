@@ -12,6 +12,7 @@ import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
+import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createEffect, For } from 'solid-js';
@@ -36,6 +37,7 @@ type BoardProps = {
   readonly connected: boolean;
   readonly moving: boolean;
   readonly syncKey: number;
+  readonly arrival: GameArrival | null;
   readonly view: OwnBoard;
   readonly onMove: (uci: string) => Promise<void>;
   /** The viewer's own private setup in this game, if it has one. */
@@ -138,6 +140,9 @@ function useStageBoardProps(
     },
     get syncKey() {
       return props.syncKey;
+    },
+    get arrival() {
+      return props.arrival;
     },
     testId: 'multiplayer-board',
     get setup() {

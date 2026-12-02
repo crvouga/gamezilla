@@ -8,6 +8,7 @@ import {
   IDLE_MOMENT,
 } from '@pkgs/turn-game-client-ts/game-cue-moments';
 import { useGameCues } from '@pkgs/turn-game-client-ts/use-game-cues';
+import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { type Accessor, createMemo } from 'solid-js';
 import type { OwnBoard } from './use-own-board';
@@ -93,8 +94,8 @@ export function useMatchedCues(args: {
   readonly myId: Accessor<string>;
   readonly view: OwnBoard;
   readonly simulation: Accessor<SimulationReport | null>;
-}): void {
-  useGameCues(
+}): Accessor<GameArrival | null> {
+  return useGameCues(
     createMemo(() => {
       const game = args.game();
       return game === null

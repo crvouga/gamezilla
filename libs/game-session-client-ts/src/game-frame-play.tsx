@@ -8,6 +8,7 @@ import type {
   GameFrameBoardProps,
   GameFrameBoardSession,
 } from '@pkgs/turn-game-shared-ts/game-frame';
+import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import {
@@ -64,6 +65,7 @@ type BoardState = {
   readonly interactive: Accessor<boolean>;
   readonly orientation: Accessor<GameSide>;
   readonly syncKey: Accessor<number>;
+  readonly arrival: Accessor<GameArrival | null>;
   readonly onAction: (action: string) => void;
 };
 
@@ -98,6 +100,9 @@ function useFrameBoardProps(
     },
     get syncKey() {
       return state.syncKey();
+    },
+    get arrival() {
+      return state.arrival();
     },
     onAction: state.onAction,
     testId: BOARD_TEST_ID,
@@ -134,7 +139,8 @@ function useFrameBoardProps(
 
 export function useFrameBoard(
   model: GameSessionScreenModel,
-  review: GameSessionReview
+  review: GameSessionReview,
+  arrival: Accessor<GameArrival | null>
 ): FrameBoard {
   const presentation = useGamePresentation();
   const cues = useGameCuePort();
@@ -155,6 +161,7 @@ export function useFrameBoard(
     interactive,
     orientation,
     syncKey: reset,
+    arrival,
     onAction: (action) => {
       void model.choose(gestureChoice(model, action)).catch(() => {
         cues.play('refused');

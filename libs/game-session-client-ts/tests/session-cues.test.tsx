@@ -16,14 +16,17 @@ import { TurnGamesProvider } from '@pkgs/turn-game-client-ts/turn-games-context'
 import { useGameCues } from '@pkgs/turn-game-client-ts/use-game-cues';
 import type { GameCue, GameCues } from '@pkgs/turn-game-shared-ts/game-cue';
 import { boardOnly, fixedPlayers } from '@pkgs/turn-game-shared-ts/game-frame';
-import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
+import type {
+  GameArrival,
+  GamePresentation,
+} from '@pkgs/turn-game-shared-ts/game-presentation';
 import {
   createTurnGames,
   type GameRules,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { render } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
-import { createSignal, flush } from 'solid-js';
+import { createEffect, createSignal, flush } from 'solid-js';
 
 const started: GameSession = {
   ...newGameSession({ id: 'g1', creator: 'alice', position: 'fixture:0' }),
@@ -140,9 +143,13 @@ function presentationWith(cues: GameCues): GamePresentation<JSX.Element> {
 
 function listening(cues: GameCues) {
   const heard: GameCue[] = [];
+  const arrivals: (GameArrival | null)[] = [];
   const [moment, setMoment] = createSignal<GameCueMoment>(IDLE_MOMENT);
   function Listener(): JSX.Element {
-    useGameCues(moment);
+    const arrival = useGameCues(moment);
+    createEffect(arrival, (now) => {
+      arrivals.push(now);
+    });
     return null;
   }
   render(() => (
@@ -154,6 +161,7 @@ function listening(cues: GameCues) {
   ));
   return {
     heard,
+    arrivals,
     show: (next: GameCueMoment) => {
       setMoment(next);
       flush();
@@ -184,4 +192,28 @@ test('the framework plays what the game declares for a move, then the lifecycle 
     ending: 'win',
   });
   expect(listener.heard).toEqual(['capture', 'your-turn', 'move', 'win']);
+});
+
+test('the move that ends the game is handed on, from the position before it, to the board that replaces the live one', () => {
+  const listener = listening(() => ['move']);
+  const playing: GameCueMoment = {
+    ...IDLE_MOMENT,
+    gameId: 'g1',
+    phase: 'playing',
+    position: 'fixture:0',
+    viewerToMove: true,
+  };
+  listener.show(playing);
+  listener.show({ ...playing, position: 'fixture:1', viewerToMove: false });
+  expect(listener.arrivals.at(-1)).toBeNull();
+  listener.show({
+    ...playing,
+    position: 'fixture:2',
+    phase: 'over',
+    ending: 'win',
+  });
+  expect(listener.arrivals.at(-1)).toEqual({
+    before: 'fixture:1',
+    after: 'fixture:2',
+  });
 });
