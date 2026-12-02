@@ -48,7 +48,6 @@ function CrashDetails(props: { readonly message: string }): JSX.Element {
             maxHeight="sm"
             flushEdge={false}
             role="region"
-            tabIndex={0}
             aria-label={t`Error message`}
           >
             <CodeBlock wrap framed={false}>

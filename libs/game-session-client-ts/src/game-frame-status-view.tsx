@@ -3,7 +3,6 @@ import { GameFact, GameFacts } from '@pkgs/game-ui-client-ts/game-facts';
 import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { GameWatchingFooter } from '@pkgs/game-ui-client-ts/game-watching';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
@@ -272,12 +271,9 @@ export function FrameErrorView(props: {
           </P>
         }
       >
-        <ErrorState
-          variant="compact"
-          title={props.title ?? t`That didn't go through`}
-          body={props.text}
-          dataSet={{ testid: 'game-session-error' }}
-        />
+        <Notice tone="error" dataSet={{ testid: 'game-session-error' }}>
+          {props.title ?? t`That didn't go through`}. {props.text}
+        </Notice>
       </Show>
     </Show>
   );
