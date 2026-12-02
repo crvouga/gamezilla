@@ -1,5 +1,6 @@
 import type { IconComponent } from './create-icon/index';
 import { CircleCheckIcon, XIcon } from './icons';
+import type { UiCue, UiCueChoice } from './theme-context/index';
 
 export type ButtonIntent = 'primary' | 'reward' | 'danger' | 'neutral';
 export type ButtonVariant = 'solid' | 'outline' | 'ghost';
@@ -14,6 +15,7 @@ export type ButtonRenderInput = {
   feedback?: ButtonFeedback | undefined;
   onClick?: (() => void) | undefined;
   onRetry?: (() => void) | undefined;
+  cue?: UiCueChoice | undefined;
 };
 
 export const MUTATION_FEEDBACK_ICONS = {
@@ -104,4 +106,20 @@ export function buttonInteraction(input: ButtonRenderInput): ButtonInteraction {
     nonInteractive,
     handleClick,
   };
+}
+
+const PRESS_CUE = {
+  primary: 'press-primary',
+  reward: 'press-primary',
+  danger: 'press-destructive',
+  neutral: 'press-secondary',
+} as const satisfies Record<ButtonIntent, UiCue>;
+
+export function buttonPressCue(input: ButtonRenderInput): UiCueChoice {
+  if (buttonPhase(input) === 'error') return 'retry';
+  if (input.locked === true) return 'warning';
+  if (input.cue !== undefined) return input.cue;
+  const intent = input.intent ?? 'primary';
+  if (input.variant === 'ghost' && intent !== 'danger') return 'press';
+  return PRESS_CUE[intent];
 }

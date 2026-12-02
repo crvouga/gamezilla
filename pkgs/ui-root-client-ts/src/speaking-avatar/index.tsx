@@ -13,6 +13,7 @@ import type { SoundIndicatorState } from '../sound-indicator/index';
 import { SoundIndicator } from '../sound-indicator/index';
 import { SpeechBubble } from '../speech-bubble/index';
 import { Text } from '../text/index';
+import { useUiCue } from '../theme-context/index';
 
 const MUTED_ROW_KEY = asKeyword('ui/speaking-avatar-muted');
 const MUTED_VALUE_ATTR = asKeyword('ui/value');
@@ -89,11 +90,15 @@ function AvatarHead(props: {
   testId: string | undefined;
 }): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   return (
     <SdkButton
       class="clickable clickableTint relative self-center rounded-full"
       type="button"
-      onClick={() => props.onToggle()}
+      onClick={() => {
+        cue(props.muted ? 'toggle-on' : 'toggle-off');
+        props.onToggle();
+      }}
       aria-pressed={props.muted ? 'true' : 'false'}
       aria-label={props.muted ? t`Unmute coach` : t`Mute coach`}
       data-testid={props.testId}

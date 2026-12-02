@@ -39,7 +39,7 @@ import {
   useIsTopSurface,
   useSurfaceStackHostFrame,
 } from '../surface-stack/index';
-import { useThemeLayout } from '../theme-context/index';
+import { useThemeLayout, useUiCue } from '../theme-context/index';
 
 export const FLOATING_MENU_DEFAULT_WIDTH = 260;
 
@@ -146,6 +146,7 @@ function FloatingMenuPanel(props: {
   active: boolean;
   onClose: () => void;
 }): JSX.Element {
+  const cue = useUiCue();
   let hostEl: HTMLElement | undefined;
   useMenuFocus(
     () => hostEl,
@@ -194,6 +195,9 @@ function FloatingMenuPanel(props: {
                   id={id}
                   rows={props.content.rows}
                   onSelect={(row) => {
+                    cue(
+                      row.tone === 'destructive' ? 'press-destructive' : 'pick'
+                    );
                     row.onClick?.();
                     props.onClose();
                   }}
@@ -267,7 +271,9 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
     (prev: LayoutRect | null | undefined): LayoutRect | null =>
       localAnchor() ?? prev ?? null
   );
-  const presence = createPresence(() => localAnchor() !== null);
+  const presence = createPresence(() => localAnchor() !== null, {
+    open: 'menu-open',
+  });
   const shownAnchor = (): LayoutRect | null =>
     presence.mounted() ? heldAnchor() : null;
   const width = (): number => props.width ?? FLOATING_MENU_DEFAULT_WIDTH;

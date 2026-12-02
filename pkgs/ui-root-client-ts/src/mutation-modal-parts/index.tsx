@@ -129,6 +129,7 @@ function MutationFormError(props: {
       <ModalFooter>
         <ModalButton
           label={props.labels.retryLabel ?? t`Try again`}
+          cue="retry"
           onClick={() => props.onRetry()}
           dataSet={{ action: 'submit', ...props.ids.submitDataSet }}
         />

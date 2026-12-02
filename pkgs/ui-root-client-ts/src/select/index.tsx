@@ -23,6 +23,7 @@ import { ResponsiveSurface } from '../responsive-surface/index';
 import { SelectOptions } from '../select-options/index';
 import { SelectLabel, SelectTrigger } from '../select-trigger/index';
 import { TextInput } from '../text-input/index';
+import { useUiCue } from '../theme-context/index';
 
 function resolveTitle(
   surfaceTitle: JSX.Element | undefined,
@@ -140,6 +141,7 @@ export function Select<T extends SelectValue = string>(
   props: SelectProps<T>
 ): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   const [open, setOpen] = createSignal(false);
   const listboxId = `select-listbox-${createUniqueId()}`;
   const selected = createMemo(() =>
@@ -150,6 +152,7 @@ export function Select<T extends SelectValue = string>(
   const name = (): string | undefined =>
     accessibleName(props['aria-label'], props.label);
   const handlePick = (next: T): void => {
+    cue('picker-select');
     props.onValueChange(next);
     setOpen(false);
   };
@@ -191,6 +194,7 @@ export function Select<T extends SelectValue = string>(
         />
         <ResponsiveSurface
           visible={open()}
+          cues={{ open: 'picker-open' }}
           onClose={() => setOpen(false)}
           title={title()}
           label={name()}

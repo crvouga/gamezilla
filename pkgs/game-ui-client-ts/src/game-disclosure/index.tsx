@@ -1,4 +1,5 @@
 import { ChevronDownIcon } from '@pkgs/ui-root-client-ts/icons';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -21,11 +22,15 @@ export function GameDisclosure(props: {
   rule?: boolean | undefined;
   dataSet?: ComponentDataSet;
 }): JSX.Element {
+  const cue = useUiCue();
   const [open, setOpen] = createSignal(false);
   return (
     <Disclosure
       open={open()}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        cue(next ? 'expand' : 'collapse');
+        setOpen(next);
+      }}
       class={styles['disclosure']}
       data-rule={String(props.rule !== false)}
       {...dataAttrs({ component: 'GameDisclosure' })}

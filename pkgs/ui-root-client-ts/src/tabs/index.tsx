@@ -13,6 +13,7 @@ import {
 import { createSignal, For, Show } from 'solid-js';
 import { Badge } from '../badge/index';
 import { spaced } from '../layout-classes';
+import { useUiCue } from '../theme-context/index';
 import { useLayoutMode } from '../use-layout-mode';
 
 export type TabItem<V extends string = string> = {
@@ -153,11 +154,13 @@ export function Tabs<V extends string = string>(
   props: TabsProps<V>
 ): JSX.Element {
   const mode = useLayoutMode();
+  const cue = useUiCue();
   const [own, setOwn] = createSignal<V | undefined>();
   const selected = (): V | undefined =>
     props.value ?? own() ?? props.defaultValue ?? firstTabValue(props.items);
   const select = (value: V): void => {
     if (value === selected()) return;
+    cue('tab');
     setOwn(() => value);
     props.onValueChange?.(value);
   };

@@ -7,6 +7,7 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createEffect, createSignal, Show } from 'solid-js';
 import { CircleCheckIcon, CopyIcon } from '../icons';
+import { useUiCue } from '../theme-context/index';
 
 export const DEFAULT_COPIED_RESET_MS = 2000;
 const ICON_SIZE = 'lg';
@@ -46,6 +47,7 @@ export function CopyToClipboardField(
 ): JSX.Element {
   const { t } = useLingui();
   const timers = useTimers();
+  const cue = useUiCue();
 
   const [copied, setCopied] = createSignal(false);
   const copiedLabel = (): LocalizedString =>
@@ -67,6 +69,7 @@ export function CopyToClipboardField(
     } catch {
       return;
     }
+    cue('copy');
     setCopied(true);
   };
 

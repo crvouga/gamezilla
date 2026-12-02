@@ -3,6 +3,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Checkbox as SdkCheckbox } from '@ui-sdk/solid/checkbox';
 import { Show } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 
 export type CheckboxProps = {
   /** Current selection; the parent owns and updates this value. */
@@ -59,6 +60,7 @@ function CheckboxGlyph(props: { indeterminate: boolean }): JSX.Element {
  * @summary Select an independent choice
  */
 export function Checkbox(props: CheckboxProps): JSX.Element {
+  const cue = useUiCue();
   const indeterminate = () => props.indeterminate ?? false;
   const filled = () => props.checked || indeterminate();
   return (
@@ -74,7 +76,10 @@ export function Checkbox(props: CheckboxProps): JSX.Element {
       checked={indeterminate() ? 'indeterminate' : props.checked}
       aria-label={props['aria-label']}
       disabled={props.disabled === true}
-      onCheckedChange={(checked) => props.onToggle(checked === true)}
+      onCheckedChange={(checked) => {
+        cue(checked === true ? 'check-on' : 'check-off');
+        props.onToggle(checked === true);
+      }}
     >
       <span
         class="checkboxBox flex size-5 shrink-0 rounded-sm items-center justify-center"

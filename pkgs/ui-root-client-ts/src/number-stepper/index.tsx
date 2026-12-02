@@ -9,6 +9,7 @@ import {
   NumberInputIncrement,
 } from '@ui-sdk/solid/number-input';
 import { createUniqueId, Show } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 
 export type NumberStepperProps = {
   label: string;
@@ -154,6 +155,7 @@ function useStepperModel(props: NumberStepperProps) {
  */
 export function NumberStepper(props: NumberStepperProps): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   const model = useStepperModel(props);
   const controller = createNumberInputController();
   const controlId = `stepper-value-${createUniqueId()}`;
@@ -173,7 +175,10 @@ export function NumberStepper(props: NumberStepperProps): JSX.Element {
       controller={controller}
       onValueChange={(value, details) => {
         if (model.off()) details.cancel();
-        else if (value !== null) props.onChange(value);
+        else if (value !== null && value !== props.value) {
+          cue(value > props.value ? 'step-up' : 'step-down');
+          props.onChange(value);
+        }
       }}
       class={[
         'box flex-row items-center justify-between gap-3 py-1',

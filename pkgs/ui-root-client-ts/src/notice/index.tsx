@@ -3,12 +3,14 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { iconSize } from '@pkgs/ui-root-shared-ts/sizes';
 import { dynamic, type JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { onSettled, Show } from 'solid-js';
 import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';
 import { CircleAlertIcon, InfoIcon, TriangleAlertIcon, XIcon } from '../icons';
-import { useClaimAlertDismissal } from '../toast-stack/index';
+import type { UiCue } from '../theme-context/index';
+import { useUiCue } from '../theme-context/index';
+import { useClaimAlertDismissal, useInToastStack } from '../toast-stack/index';
 
 export type NoticeTone = 'neutral' | 'info' | 'warning' | 'error';
 
@@ -25,6 +27,13 @@ export type NoticeProps = {
 };
 
 const DISMISS_SIZE = 'sm';
+
+const TOAST_CUE: Record<NoticeTone, UiCue> = {
+  neutral: 'toast',
+  info: 'info',
+  warning: 'warning',
+  error: 'error',
+};
 
 function NoticeDismiss(props: { readonly onDismiss: () => void }): JSX.Element {
   const { t } = useLingui();
@@ -95,6 +104,11 @@ const TONE: Record<NoticeTone, NoticeToneSpec> = {
  * ```
  */
 export function Notice(props: NoticeProps): JSX.Element {
+  const cue = useUiCue();
+  const inToastStack = useInToastStack();
+  onSettled(() => {
+    if (inToastStack) cue(TOAST_CUE[props.tone ?? 'neutral']);
+  });
   const tone = (): NoticeToneSpec => TONE[props.tone ?? 'neutral'];
   const ToneIcon = dynamic(() => props.icon ?? tone().icon);
   useClaimAlertDismissal(() => props.onDismiss !== undefined);

@@ -1,5 +1,6 @@
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -84,6 +85,7 @@ function SeatFace(props: GameTableSeatProps): JSX.Element {
  * ```
  */
 export function GameTableSeat(props: GameTableSeatProps): JSX.Element {
+  const cue = useUiCue();
   const seat = (): JSX.Element => (
     <div
       class={styles['root']}
@@ -101,7 +103,10 @@ export function GameTableSeat(props: GameTableSeatProps): JSX.Element {
           <SdkButton
             type="button"
             class={`clickable clickableTint rounded-control ${styles['face']}`}
-            onClick={() => press()()}
+            onClick={() => {
+              cue('press');
+              press()();
+            }}
           >
             <SeatFace {...props} />
           </SdkButton>

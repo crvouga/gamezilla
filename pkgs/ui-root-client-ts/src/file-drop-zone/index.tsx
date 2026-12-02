@@ -6,6 +6,7 @@ import type { JSX } from '@solidjs/web';
 import { createFileInputController, fileInput } from '@ui-sdk/core/file-input';
 import { createParts } from '@ui-sdk/solid/primitive';
 import { Show } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 
 const DropParts = createParts(fileInput, {
   root: 'div',
@@ -36,6 +37,27 @@ export type FileDropZoneProps = {
   dataSet?: ComponentDataSet;
 };
 
+function DropOverlay(props: {
+  readonly reject: boolean;
+  readonly label: string;
+}): JSX.Element {
+  return (
+    <div
+      class="box absolute inset-0 z-1 flex items-center justify-center p-4 rounded-control bg-surface-overlay shadow-float pointer-events-none"
+      data-slot="drop-overlay"
+    >
+      <span
+        class={[
+          'text textLabel text-center',
+          props.reject ? 'text-destructive' : 'text-text',
+        ]}
+      >
+        {props.label}
+      </span>
+    </div>
+  );
+}
+
 /**
  * `FileDropZone` -- takes files dropped onto its content, and opens the
  * system file chooser for the control inside it that calls `open`. While
@@ -47,6 +69,7 @@ export type FileDropZoneProps = {
  * `open` for people who cannot drag.
  */
 export function FileDropZone(props: FileDropZoneProps): JSX.Element {
+  const cue = useUiCue();
   const chooser = createFileInputController();
   return (
     <DropParts.Root
@@ -56,9 +79,14 @@ export function FileDropZone(props: FileDropZoneProps): JSX.Element {
       {...(props.accept === undefined ? {} : { accept: props.accept })}
       disabled={props.disabled === true}
       onValueChange={(_files, change) => {
-        if (change.added.length > 0) props.onSelect(change.added);
+        if (change.added.length === 0) return;
+        cue('drop-accepted');
+        props.onSelect(change.added);
       }}
-      onReject={(rejected) => props.onReject?.(rejected.map((r) => r.file))}
+      onReject={(rejected) => {
+        cue('drop-rejected');
+        props.onReject?.(rejected.map((r) => r.file));
+      }}
       class="contents"
     >
       <DropParts.Input
@@ -82,19 +110,10 @@ export function FileDropZone(props: FileDropZoneProps): JSX.Element {
               chooser.open();
             })}
             <Show when={zone.dragging}>
-              <div
-                class="box absolute inset-0 z-1 flex items-center justify-center p-4 rounded-control bg-surface-overlay shadow-float pointer-events-none"
-                data-slot="drop-overlay"
-              >
-                <span
-                  class={[
-                    'text textLabel text-center',
-                    zone.dragReject ? 'text-destructive' : 'text-text',
-                  ]}
-                >
-                  {zone.dragReject ? props.rejectLabel : props.dragLabel}
-                </span>
-              </div>
+              <DropOverlay
+                reject={zone.dragReject}
+                label={zone.dragReject ? props.rejectLabel : props.dragLabel}
+              />
             </Show>
           </>
         )}

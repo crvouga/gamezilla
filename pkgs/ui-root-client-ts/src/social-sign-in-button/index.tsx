@@ -15,6 +15,7 @@ import type {
 } from '../social-provider-config/index';
 import { SOCIAL_PROVIDER_SPECS } from '../social-provider-config/index';
 import { Spinner } from '../spinner/index';
+import { useUiCue } from '../theme-context/index';
 
 export type SocialSignInButtonProps = {
   provider: SocialSignInProvider;
@@ -103,6 +104,7 @@ export function SocialSignInButton(
   props: SocialSignInButtonProps
 ): JSX.Element {
   const { i18n } = useLingui();
+  const cue = useUiCue();
   const spec = (): SocialProviderSpec => SOCIAL_PROVIDER_SPECS[props.provider];
   const loading = (): boolean => props.loading === true;
   const isDisabled = (): boolean => loading() || props.disabled === true;
@@ -125,7 +127,10 @@ export function SocialSignInButton(
         ...props.dataSet,
       })}
       type="button"
-      onClick={() => props.onClick()}
+      onClick={() => {
+        cue('press-primary');
+        props.onClick();
+      }}
       disabled={isDisabled()}
       aria-label={defaultLabel()}
       aria-busy={loading() ? 'true' : undefined}

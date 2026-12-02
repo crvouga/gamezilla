@@ -29,6 +29,7 @@ import { useCommandRegistry } from '../command-registry-context/index';
 import { ModalContent } from '../modal-content/index';
 import { ModalRoot } from '../modal-root/index';
 import { ProgressBar } from '../progress-bar/index';
+import { useUiCue } from '../theme-context/index';
 import { isCommandEnabled } from '../types';
 
 const { Root: Command, Status: CommandStatus } = createParts(command, {
@@ -105,6 +106,7 @@ function PaletteCard(props: {
   const reg = untrack(() => props.reg);
   const model = untrack(() => props.model);
   const running = (): boolean => reg.runningId() !== null;
+  const cue = useUiCue();
   const { t } = useLingui();
   const commands = createMemo(() =>
     model.items().map(({ command }) => ({
@@ -126,7 +128,11 @@ function PaletteCard(props: {
       }}
       filter={false}
       autoHighlight={false}
-      onAction={(id) => (running() ? undefined : reg.invoke(id))}
+      onAction={(id) => {
+        if (running()) return undefined;
+        cue('pick');
+        return reg.invoke(id);
+      }}
       class="box rounded-sheet border border-border overflow-hidden bg-surface-overlay"
       data-component="CommandPaletteCard"
     >
@@ -157,7 +163,9 @@ function PaletteCard(props: {
           getError={reg.getError}
           onSelectIndex={reg.setSelectedIndex}
           onActivate={(id) => {
-            if (!running()) void reg.invoke(id);
+            if (running()) return;
+            cue('pick');
+            void reg.invoke(id);
           }}
         />
       </Show>

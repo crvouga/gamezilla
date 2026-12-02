@@ -98,6 +98,7 @@ function ErrorCopyButton(props: {
   return (
     <Button
       title={copied() ? t`Copied` : t`Copy error`}
+      cue="copy"
       intent="neutral"
       variant="outline"
       size="sm"
@@ -153,6 +154,7 @@ function PrimaryRecovery(props: {
       dataSet={props.dataSet}
       agentConfirm={props.agentConfirm}
       title={props.label}
+      cue="retry"
       intent="primary"
       size={props.size}
       onClick={() => props.onClick()}

@@ -4,6 +4,7 @@ import type { JSX } from '@solidjs/web';
 import { Radio, RadioGroup } from '@ui-sdk/solid/radio';
 import { createUniqueId, For, Show } from 'solid-js';
 import { CHIP_CLASS, Chip, ChipFace } from '../chip/index';
+import { useUiCue } from '../theme-context/index';
 
 export type ChipGroupOption<K extends string = string> = {
   key: K;
@@ -68,6 +69,7 @@ function SingleChips<K extends string>(props: {
   group: ChipGroupSingleProps<K>;
   labelledBy: string | undefined;
 }): JSX.Element {
+  const cue = useUiCue();
   return (
     <RadioGroup
       class="box flex-row flex-wrap gap-2"
@@ -82,8 +84,10 @@ function SingleChips<K extends string>(props: {
           !item.disabled &&
           !props.group.disabled &&
           item.key !== props.group.selected
-        )
+        ) {
+          cue('choose');
           props.group.onSelect(item.key);
+        }
       }}
     >
       <For each={props.group.options}>

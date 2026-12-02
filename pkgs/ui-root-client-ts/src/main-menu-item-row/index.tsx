@@ -6,6 +6,7 @@ import { Show } from 'solid-js';
 import { Badge } from '../badge/index';
 import { ChevronRightIcon, CircleCheckIcon } from '../icons';
 import { useConfirmNavigation } from '../pending-navigation';
+import { useUiCue } from '../theme-context/index';
 
 export type MainMenuItem = {
   key: string;
@@ -204,6 +205,7 @@ export function MainMenuItemRow(props: {
   layout?: 'row' | 'tile' | undefined;
 }): JSX.Element {
   const confirmNavigation = useConfirmNavigation();
+  const cue = useUiCue();
   const interactive = (): boolean =>
     props.item.onClick !== undefined && props.item.disabled !== true;
   return (
@@ -227,7 +229,10 @@ export function MainMenuItemRow(props: {
           class="clickable clickableTint items-stretch"
           {...dataAttrs({ component: 'MainMenuItem', ...props.item.dataSet })}
           type="button"
-          onClick={() => confirmNavigation(() => onClick()())}
+          onClick={() => {
+            cue('forward');
+            confirmNavigation(() => onClick()());
+          }}
           disabled={props.item.disabled === true}
           aria-pressed={props.item.selected === true ? 'true' : undefined}
         >

@@ -8,6 +8,7 @@ import {
 } from '@ui-sdk/solid/collapsible';
 import { createSignal, Show, untrack } from 'solid-js';
 import { ChevronDownIcon } from '../icons';
+import { useUiCue } from '../theme-context/index';
 import styles from './disclosure-card.module.css';
 
 export type DisclosureCardProps = {
@@ -34,13 +35,17 @@ export type DisclosureCardProps = {
  * work itself is what fills the screen.
  */
 export function DisclosureCard(props: DisclosureCardProps): JSX.Element {
+  const cue = useUiCue();
   const [open, setOpen] = createSignal(
     untrack(() => props.defaultOpen === true)
   );
   return (
     <Disclosure
       open={open()}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        cue(next ? 'expand' : 'collapse');
+        setOpen(next);
+      }}
       render={(attrs) => <section {...attrs} />}
       class={`${styles['card']} rounded-card border border-border bg-surface`}
       {...dataAttrs({ component: 'DisclosureCard', ...props.dataSet })}

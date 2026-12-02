@@ -11,6 +11,7 @@ import type {
 import { useMutationLifecycle } from '../mutation-lifecycle';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
 import { useMutationSuccessHoldMs } from '../mutation-success-hold/index';
+import type { UiCue } from '../theme-context/index';
 import { LOADING_FACE_DELAY_MS, useSlowLoading } from '../use-slow-loading';
 
 export { LOADING_FACE_DELAY_MS };
@@ -30,6 +31,10 @@ export type UseMutationButtonParams = {
   onPhaseChange?: ((transition: MutationStateTransition) => void) | undefined;
   successHoldMs?: number | undefined;
   disabled?: boolean | undefined;
+  /** The sound cue a finished operation plays instead of the generic success. */
+  successCue?: UiCue | undefined;
+  /** The sound cue a failed operation plays instead of the generic error. */
+  errorCue?: UiCue | undefined;
 };
 
 export type MutationButtonProps = Pick<
@@ -141,6 +146,12 @@ export function useMutationButton(
     operation: (allowDeparture) => params.operation(allowDeparture),
     onError: (error) => params.onError?.(error),
     onPhaseChange: (transition) => params.onPhaseChange?.(transition),
+    get successCue() {
+      return params.successCue;
+    },
+    get errorCue() {
+      return params.errorCue;
+    },
   });
   const errorLabel = (): JSX.Element =>
     lifecycle.error() instanceof MutationOutcomeUnknownError

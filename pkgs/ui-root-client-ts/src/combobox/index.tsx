@@ -81,6 +81,7 @@ export function Combobox<T extends ComboboxValue = string>(
         />
         <ResponsiveSurface
           visible={c.open()}
+          cues={{ open: 'picker-open' }}
           onClose={c.handleClose}
           title={resolveSurfaceTitle(
             props.surfaceTitle,

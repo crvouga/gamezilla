@@ -202,6 +202,7 @@ function TriggerFace(props: {
         <IconButton
           size={props.size}
           onClick={props.onOpen}
+          cue="none"
           label={props['aria-label']}
           aria-label={props['aria-label']}
           aria-haspopup="menu"
