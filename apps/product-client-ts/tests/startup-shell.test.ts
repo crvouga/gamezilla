@@ -30,6 +30,7 @@ test('the opening document paints navigation in the product palette', async () =
 // regression: startup-reset-and-action-shift
 // regression: opening-spaces-action
 // regression: opening-shows-activity-indicator
+// regression: opening-name-shifts-when-font-arrives
 test('the opening document draws nothing the app could move, and keeps the app hidden until it reveals', async () => {
   const html = await Bun.file(join(import.meta.dir, '..', 'index.html')).text();
   const doc = new DOMParser().parseFromString(
@@ -53,5 +54,8 @@ test('the opening document draws nothing the app could move, and keeps the app h
   expect(shell?.nextElementSibling?.id).toBe('root');
   expect(doc.head.textContent).toContain(
     '[data-startup-shell] ~ #root {\n  visibility: hidden;'
+  );
+  expect(doc.head.textContent).toMatch(
+    /\.startup-shell \{[^}]*font-family: system-ui, sans-serif;/
   );
 });
