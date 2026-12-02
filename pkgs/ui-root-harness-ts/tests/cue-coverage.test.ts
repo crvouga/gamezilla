@@ -383,7 +383,9 @@ describe('the design system and the boards play a cue for every interaction they
       handlersOf('game-board-ui-client-ts/disc-drop-board/rack-gestures.tsx')
     ).toContain("addEventListener('pointerdown')");
   });
+});
 
+describe('the boards of single games are scanned like the shared ones', () => {
   test('the scan sees the gestures of the battleship, quoridor, sokoban and hearts boards', () => {
     const handlersOf = (file: string) =>
       AUDITS.find((entry) => entry.file === file)?.handlers ?? [];
