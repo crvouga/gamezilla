@@ -10,6 +10,51 @@ export type UsernameChange =
   | { readonly status: 'pending'; readonly online: boolean }
   | { readonly status: 'rejected'; readonly code: string };
 
+function RefusedUsernameChange(props: {
+  readonly code: string;
+  readonly onChoose?: (() => void) | undefined;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.onChoose}
+      fallback={
+        <Notice
+          tone="error"
+          dataSet={{
+            testid: Handles.profileUsernameRefusal,
+            code: props.code,
+          }}
+        >
+          {usernameErrorLabel({ code: props.code })}.{' '}
+          <Trans>
+            This username change could not be shared. Choose another username.
+          </Trans>
+        </Notice>
+      }
+    >
+      {(choose) => (
+        <ErrorState
+          variant="compact"
+          title={usernameErrorLabel({ code: props.code })}
+          body={
+            <Trans>
+              This username change could not be shared. Choose another username.
+            </Trans>
+          }
+          retry={{
+            label: <Trans>Choose a username</Trans>,
+            onClick: choose(),
+          }}
+          dataSet={{
+            testid: Handles.profileUsernameRefusal,
+            code: props.code,
+          }}
+        />
+      )}
+    </Show>
+  );
+}
+
 /** Presentational half of `UsernameChangeFeedback`: renders a known outcome. */
 export function UsernameChangeFeedbackView(props: {
   readonly change: UsernameChange | null;
@@ -41,45 +86,10 @@ export function UsernameChangeFeedbackView(props: {
         when={props.change?.status === 'rejected' ? props.change : undefined}
       >
         {(rejected) => (
-          <Show
-            when={props.onChoose}
-            fallback={
-              <Notice
-                tone="error"
-                dataSet={{
-                  testid: Handles.profileUsernameRefusal,
-                  code: rejected().code,
-                }}
-              >
-                {usernameErrorLabel({ code: rejected().code })}.{' '}
-                <Trans>
-                  This username change could not be shared. Choose another
-                  username.
-                </Trans>
-              </Notice>
-            }
-          >
-            {(choose) => (
-              <ErrorState
-                variant="compact"
-                title={usernameErrorLabel({ code: rejected().code })}
-                body={
-                  <Trans>
-                    This username change could not be shared. Choose another
-                    username.
-                  </Trans>
-                }
-                retry={{
-                  label: <Trans>Choose a username</Trans>,
-                  onClick: choose(),
-                }}
-                dataSet={{
-                  testid: Handles.profileUsernameRefusal,
-                  code: rejected().code,
-                }}
-              />
-            )}
-          </Show>
+          <RefusedUsernameChange
+            code={rejected().code}
+            onChoose={props.onChoose}
+          />
         )}
       </Match>
     </Switch>
