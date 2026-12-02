@@ -75,7 +75,11 @@ function describeEndedListing(
     });
     expect(await listEverything(harness, 10, CONTRACT_NOW_MS)).toEqual([]);
   });
+}
 
+function describeScopedListing(
+  open: () => Promise<MembershipBillingContractHarness>
+): void {
   test('listing for one customer reports only that customer’s memberships', async () => {
     const harness = await open();
     harness.setSubscription({
@@ -116,6 +120,14 @@ export function describeListing(
   open: () => Promise<MembershipBillingContractHarness>
 ): void {
   describeEndedListing(open);
+  describeScopedListing(open);
+  describeLiveListing(open);
+  describePagedListing(open);
+}
+
+function describeLiveListing(
+  open: () => Promise<MembershipBillingContractHarness>
+): void {
   test('listing reports a live membership with the account it was bought for', async () => {
     const harness = await open();
     harness.setSubscription({
@@ -143,7 +155,11 @@ export function describeListing(
     });
     expect(await listEverything(harness, 10)).toEqual([]);
   });
+}
 
+function describePagedListing(
+  open: () => Promise<MembershipBillingContractHarness>
+): void {
   test('listing page by page visits every live membership once', async () => {
     const harness = await open();
     const ids = ['sub_a', 'sub_b', 'sub_c', 'sub_d', 'sub_e'];

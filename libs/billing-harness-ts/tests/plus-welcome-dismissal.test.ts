@@ -23,7 +23,7 @@ function personSeeing(welcomeShown: boolean) {
           : Promise.resolve(),
     },
   });
-  const ui = { get: node } as unknown as PersonUi;
+  const ui: PersonUi = { get: node };
   return { ui, taps };
 }
 

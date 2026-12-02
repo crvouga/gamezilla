@@ -22,7 +22,6 @@
     "libs/billing-server-ts/tests/membership-discovery.test.ts": 2,
     "libs/billing-server-ts/tests/membership-recheck.test.ts": 1,
     "libs/billing-server-ts/tests/overlapping-callbacks.test.ts": 1,
-    "libs/billing-server-ts/tests/reading-fence.property.test.ts": 1,
     "libs/billing-server-ts/tests/settled-payment-report.test.ts": 1,
     "libs/billing-server-ts/tests/unverifiable-membership.test.ts": 2
   },

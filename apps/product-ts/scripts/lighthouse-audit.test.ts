@@ -71,61 +71,61 @@ test('the audit server serves robots.txt and the app document', async () => {
   }
 });
 
-test('a failing performance audit reports its metrics and what each slow audit costs', () => {
-  expect(
-    performanceDiagnostics({
-      audits: {
-        'largest-contentful-paint': { score: 0.2, displayValue: '6.1 s' },
-        'total-blocking-time': { score: 0.4, displayValue: '900 ms' },
-        'unused-javascript': {
-          score: 0,
-          displayValue: 'Potential savings of 800 KiB',
-          details: { overallSavingsMs: 1200.4 },
-        },
-        'bootup-time': {
-          score: 1,
-          details: {
-            items: [
-              { url: 'Unattributable', total: 12.6 },
-              { url: 'http://127.0.0.1:1/assets/main-a.js?x=1', total: 800 },
-            ],
-          },
-        },
-        'network-requests': {
-          score: 1,
-          details: {
-            items: [
-              {
-                url: 'http://127.0.0.1:1/api/query',
-                statusCode: 200,
-                transferSize: 512,
-                networkRequestTime: 10.4,
-                networkEndTime: 90.2,
-              },
-            ],
-          },
-        },
-        'long-tasks': {
-          score: 1,
-          details: {
-            items: [
-              {
-                url: 'http://127.0.0.1:1/assets/main-a.js',
-                duration: 900.2,
-                startTime: 3000,
-              },
-            ],
-          },
-        },
-        metrics: {
-          score: 1,
-          details: { items: [{ observedLoad: 4200.4, observedLabel: 'x' }] },
-        },
-        'uses-text-compression': { score: 1, displayValue: 'fine' },
-        'no-display-value': { score: 0 },
+const SLOW_REPORT: Parameters<typeof performanceDiagnostics>[0] = {
+  audits: {
+    'largest-contentful-paint': { score: 0.2, displayValue: '6.1 s' },
+    'total-blocking-time': { score: 0.4, displayValue: '900 ms' },
+    'unused-javascript': {
+      score: 0,
+      displayValue: 'Potential savings of 800 KiB',
+      details: { overallSavingsMs: 1200.4 },
+    },
+    'bootup-time': {
+      score: 1,
+      details: {
+        items: [
+          { url: 'Unattributable', total: 12.6 },
+          { url: 'http://127.0.0.1:1/assets/main-a.js?x=1', total: 800 },
+        ],
       },
-    })
-  ).toEqual([
+    },
+    'network-requests': {
+      score: 1,
+      details: {
+        items: [
+          {
+            url: 'http://127.0.0.1:1/api/query',
+            statusCode: 200,
+            transferSize: 512,
+            networkRequestTime: 10.4,
+            networkEndTime: 90.2,
+          },
+        ],
+      },
+    },
+    'long-tasks': {
+      score: 1,
+      details: {
+        items: [
+          {
+            url: 'http://127.0.0.1:1/assets/main-a.js',
+            duration: 900.2,
+            startTime: 3000,
+          },
+        ],
+      },
+    },
+    metrics: {
+      score: 1,
+      details: { items: [{ observedLoad: 4200.4, observedLabel: 'x' }] },
+    },
+    'uses-text-compression': { score: 1, displayValue: 'fine' },
+    'no-display-value': { score: 0 },
+  },
+};
+
+test('a failing performance audit reports its metrics and what each slow audit costs', () => {
+  expect(performanceDiagnostics(SLOW_REPORT)).toEqual([
     'largest-contentful-paint 6.1 s',
     'total-blocking-time 900 ms',
     'unused-javascript Potential savings of 800 KiB saves 1200 ms',

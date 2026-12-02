@@ -1,7 +1,6 @@
 {
   "P10-4-FUNCTION-LINES": {
     "pkgs/billing-root-shared-ts/src/membership-billing-contract.ts": 2,
-    "pkgs/billing-root-shared-ts/src/membership-listing-contract.ts": 1,
     "pkgs/billing-root-shared-ts/tests/precedence.test.ts": 2
   },
   "P10-7-TYPE-ASSERTION": {

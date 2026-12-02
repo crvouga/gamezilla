@@ -69,7 +69,7 @@ export function createSqlWatch<T extends Record<string, unknown>>(args: {
     });
   };
 
-  const retryAfterFailure = (): void => {
+  const retryAfterFailure = (run: () => void): void => {
     if (closed || retryTimer !== null) return;
     const delay = Math.min(
       WATCH_RETRY_FIRST_MS * 2 ** failures,
@@ -78,7 +78,7 @@ export function createSqlWatch<T extends Record<string, unknown>>(args: {
     failures += 1;
     retryTimer = args.timers.setTimeout(() => {
       retryTimer = null;
-      void refresh().catch(logWatchError);
+      run();
     }, delay);
   };
 
@@ -107,7 +107,9 @@ export function createSqlWatch<T extends Record<string, unknown>>(args: {
         notify();
       }
     } catch (error) {
-      retryAfterFailure();
+      retryAfterFailure(() => {
+        void refresh().catch(logWatchError);
+      });
       throw error;
     } finally {
       reading = false;

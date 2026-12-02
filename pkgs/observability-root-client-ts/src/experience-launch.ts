@@ -16,17 +16,29 @@ export type LaunchTracker = {
   readonly ended: () => void;
 };
 
-let current: LaunchTracker | undefined;
-let usableClock: (() => number) | undefined;
-let usableBeforeTracker: number | undefined;
+type LaunchRegistry = {
+  readonly current: LaunchTracker | undefined;
+  readonly usableClock: (() => number) | undefined;
+  readonly usableBeforeTracker: number | undefined;
+};
+
+let registry: LaunchRegistry = {
+  current: undefined,
+  usableClock: undefined,
+  usableBeforeTracker: undefined,
+};
 
 export function rememberAppUsable(now: () => number): void {
-  usableClock = now;
+  registry = { ...registry, usableClock: now };
 }
 
 export function markAppUsable(): void {
+  const { current, usableClock, usableBeforeTracker } = registry;
   if (current === undefined) {
-    usableBeforeTracker ??= usableClock?.();
+    registry = {
+      ...registry,
+      usableBeforeTracker: usableBeforeTracker ?? usableClock?.(),
+    };
     return;
   }
   current.usable();
@@ -76,22 +88,24 @@ function recordLoad(window: BrowserWindow, usableAtMs: number): void {
   );
 }
 
+function initialLaunch(window: BrowserWindow): Launch | null {
+  if (window.document.visibilityState === 'hidden') return null;
+  return {
+    stage: launchStage({
+      restored: false,
+      openedBefore: readOpenedBefore(window),
+    }),
+    startMs: 0,
+    loaded: true,
+  };
+}
+
 export function installLaunchExperience(args: {
   readonly window: BrowserWindow;
   readonly now: () => number;
 }): LaunchTracker & { readonly release: () => void } {
   const { window } = args;
-  let pending: Launch | null =
-    window.document.visibilityState === 'hidden'
-      ? null
-      : {
-          stage: launchStage({
-            restored: false,
-            openedBefore: readOpenedBefore(window),
-          }),
-          startMs: 0,
-          loaded: true,
-        };
+  let pending: Launch | null = initialLaunch(window);
   let frame: number | null = null;
   const settle = (usableAt?: number): void => {
     frame = null;
@@ -128,16 +142,16 @@ export function installLaunchExperience(args: {
       if (launch !== null) recordExperience(launch.stage, null);
     },
   };
-  current = tracker;
-  const earlierUsable = usableBeforeTracker;
-  usableBeforeTracker = undefined;
+  const earlierUsable = registry.usableBeforeTracker;
+  registry = { ...registry, current: tracker, usableBeforeTracker: undefined };
   if (earlierUsable !== undefined) tracker.usable(earlierUsable);
   return {
     ...tracker,
     release: () => {
       if (frame !== null) window.cancelAnimationFrame(frame);
       frame = null;
-      if (current === tracker) current = undefined;
+      if (registry.current === tracker)
+        registry = { ...registry, current: undefined };
     },
   };
 }

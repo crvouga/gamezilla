@@ -26,6 +26,15 @@ function read(file: string): { source: string; workflow: Workflow } {
   return { source, workflow: Bun.YAML.parse(source) as Workflow };
 }
 
+function taskInputs(turbo: unknown, task: string): readonly string[] {
+  const tasks: unknown = Reflect.get(Object(turbo), 'tasks');
+  const entry: unknown = Reflect.get(Object(tasks), task);
+  const inputs: unknown = Reflect.get(Object(entry), 'inputs');
+  return Array.isArray(inputs)
+    ? inputs.filter((input): input is string => typeof input === 'string')
+    : [];
+}
+
 const TOFU_TASK = /#(apply|plan|drift|unlock):|scripts\/tofu\.ts/;
 
 test('OpenTofu applies when the stacks, the plan policy or the sources of the generated alert rules change, or on dispatch', () => {
@@ -47,17 +56,16 @@ test('OpenTofu applies when the stacks, the plan policy or the sources of the ge
 // regression: infra-not-applied-after-alert-source-change
 test('OpenTofu applies when any input of the generated alert rules changes', () => {
   const { workflow } = read('infra.yml');
-  const turbo = JSON.parse(
+  const turbo: unknown = JSON.parse(
     readFileSync(
       join(import.meta.dirname, '../../observability-server-ts/turbo.json'),
       'utf8'
     )
-  ) as { tasks: Record<string, { inputs?: readonly string[] }> };
-  const generatorInputs = (turbo.tasks['generate:slo']?.inputs ?? []).map(
-    (input) =>
-      input.startsWith('$TURBO_ROOT$/')
-        ? input.slice('$TURBO_ROOT$/'.length)
-        : `libs/observability-server-ts/${input}`
+  );
+  const generatorInputs = taskInputs(turbo, 'generate:slo').map((input) =>
+    input.startsWith('$TURBO_ROOT$/')
+      ? input.slice('$TURBO_ROOT$/'.length)
+      : `libs/observability-server-ts/${input}`
   );
   expect(generatorInputs.length).toBeGreaterThan(0);
   const paths = workflow.on.push?.paths ?? [];
