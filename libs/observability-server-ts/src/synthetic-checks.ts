@@ -13,6 +13,7 @@ export const SYNTHETIC_CHECKS = [
   'journeys.chess-puzzle-history',
   'journeys.connect-four-game',
   'journeys.critical-journeys',
+  'journeys.every-screen-opening',
   'journeys.first-opening',
   'journeys.game-session',
   'journeys.hearts-first-trick',

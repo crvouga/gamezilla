@@ -1,0 +1,4 @@
+{
+  "summary": "The live reopening journey listed the app's screens by importing the client route table inside the Health process, which has no Lingui macro transform, so it failed with a missing babel-plugin-macros before it opened a single screen. The screens are now listed by a child process that loads the transform and the browser conditions, leaving the Health process free of the local DOM harness.",
+  "regressionTest": "apps/product-ts/scripts/health.test.ts"
+}

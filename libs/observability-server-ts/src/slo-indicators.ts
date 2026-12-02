@@ -299,7 +299,7 @@ export const INDICATORS: readonly Indicator[] = [
   healthChecks({
     sli: 'reopening-checks-passing',
     owner: 'runtime',
-    checks: ['journeys.reopening'],
+    checks: ['journeys.reopening', 'journeys.every-screen-opening'],
   }),
   healthChecks({
     sli: 'sign-in-checks-passing',

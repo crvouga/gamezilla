@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
+import { liveScreenPaths } from '@apps/product-ts/live-screen-paths';
 import {
   writeFeatureStubs,
   writeSloStubs,
@@ -325,6 +326,13 @@ test('live health runs server adapters without the local DOM harness conditions'
   const health = readFileSync(join(import.meta.dir, 'health.ts'), 'utf8');
   expect(health).toContain("'tests/steps/live-index.ts'");
 });
+
+// regression: health-reopen-screens-unexpanded-lingui-macro
+test('the live reopening journey lists the app screens without the local DOM harness', async () => {
+  const paths = await liveScreenPaths();
+  expect(paths).toContain('/');
+  expect(paths.filter((path) => path.includes(':'))).toEqual([]);
+}, 120_000);
 
 // regression: health-journeys-share-monitor-account
 test('live feature files use one runner for the shared monitor', () => {

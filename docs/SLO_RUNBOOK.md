@@ -118,7 +118,7 @@ Open the Health browser evidence for `journeys.first-opening`. Inspect the navig
 
 ## reopening-is-immediately-usable
 
-Open the Health browser evidence for `journeys.reopening`. The check uses a device that has already opened the app. Compare the first-opening result from the same run, then inspect service-worker navigation, restoration of local settings and the handoff to the selected screen. [Opening objectives](../specs/journeys/using-the-tabs.openslo.yaml)
+Open the Health browser evidence for `journeys.reopening` and `journeys.every-screen-opening`. The checks use a device that has already opened the app; the second reopens every screen of the app and fails for any that moved. Compare the first-opening result from the same run, then inspect service-worker navigation, restoration of local settings and the handoff to the selected screen. [Opening objectives](../specs/journeys/using-the-tabs.openslo.yaml)
 
 ## the-app-is-always-reachable
 
