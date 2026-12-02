@@ -34,11 +34,11 @@ function mountSettings(input: { readonly muted: boolean }) {
   return { volumes, cues };
 }
 
-test('with sounds on, a labelled volume shows how loud the sounds are', () => {
+test('with sounds on, a labelled volume shows how loud the sounds are', async () => {
   mountSettings({ muted: false });
   expect(screen.getAllByText('Volume').length).toBeGreaterThan(0);
   expect(screen.getByText('40 percent')).toBeTruthy();
-  const slider = screen.getByRole('slider', { name: 'Volume' });
+  const slider = await screen.findByRole('slider', { name: 'Volume' });
   expect(slider.getAttribute('aria-valuetext')).toBe('40 percent');
 });
 
@@ -48,9 +48,9 @@ test('with sounds off, no volume is offered', () => {
   expect(screen.queryByText('Volume')).toBeNull();
 });
 
-test('moving the volume reports the new percent and commits with a cue the person hears at that level', () => {
+test('moving the volume reports the new percent and commits with a cue the person hears at that level', async () => {
   const settings = mountSettings({ muted: false });
-  const slider = screen.getByRole('slider', { name: 'Volume' });
+  const slider = await screen.findByRole('slider', { name: 'Volume' });
   fireEvent.input(slider, { target: { value: '70' } });
   expect(settings.volumes).toEqual([70]);
   fireEvent.change(slider, { target: { value: '70' } });
