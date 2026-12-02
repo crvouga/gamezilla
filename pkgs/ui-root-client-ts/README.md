@@ -262,6 +262,14 @@ What every component plays:
   `MutationModal` (`space-joined`, `friend-request-accepted`) replace the
   generic one, never add to it (`delete` on a removal that cannot be undone:
   deleting the account, ending a space, removing a friend).
+- **The game board**: a board voices what a person stages, never the move
+  they commit. Choosing a tile, card, tool or region plays `choose`, taking
+  one back `cancel`, setting a tile or ship down `pick`, a magnifier `tick`, a
+  refused card `warning`, opening a puzzle `forward`. A direction step, a disc
+  dropped, a card played, a stroke or a shot is silent in the board, because
+  the game's own `cues` declaration plays it from the resulting position;
+  `cue` on a cell grid names another moment, or `none` where its press
+  commits. Drags and steering never sound per cell or frame.
 - **What happens around the person**: product code names a moment only where
   it observes a change the person did not make, through `useUiCue()`:
   `notification` (a new unread notification while the app is open),
@@ -284,12 +292,14 @@ invalid or valid; the first load or reload of a list, a roster or a
 connection is silent; and a person's own choice (working offline, their own
 joining a space) is answered by the control they pressed, not by the moment
 it causes. `cue-coverage.test.ts` in `@pkgs/ui-root-harness-ts`
-parses the design system, `@pkgs/game-ui-client-ts` and `@pkgs/space-ui-client-ts`
+parses the design system, `@pkgs/game-ui-client-ts`, `@pkgs/space-ui-client-ts`
+and `@pkgs/game-board-ui-client-ts`
 with the TypeScript compiler and fails when a file attaches an interaction
 handler to a native or SDK element without calling `useUiCue`, unless the file
-is in its `SILENT` table with the reason. `ui-cues.test.tsx` and
-`ui-cue-mutations.test.tsx` record the cues each component plays and prove it
-plays none without a theme.
+is in its `SILENT` table with the reason; in the board package that includes
+pointer, touch, key and drag handlers and their listeners. `ui-cues.test.tsx`,
+`board-cues.test.tsx` and `ui-cue-mutations.test.tsx` record the cues each
+component plays and prove it plays none without a theme.
 
 A new component names its moments with `useUiCue()`; a moment the vocabulary
 lacks is a new `UiCue` plus its line in `UI_SOUND_THEME`, never a sound id in a

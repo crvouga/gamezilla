@@ -11,7 +11,12 @@ const COVERED_PACKAGES = [
   'ui-root-client-ts',
   'game-ui-client-ts',
   'space-ui-client-ts',
+  'game-board-ui-client-ts',
 ] as const;
+
+const GESTURE_PACKAGES: ReadonlySet<string> = new Set([
+  'game-board-ui-client-ts',
+]);
 
 const DESIGN_SYSTEM_PREFIX = '@pkgs/ui-root-client-ts/';
 
@@ -35,6 +40,40 @@ const INTERACTION_HANDLERS: ReadonlySet<string> = new Set([
   'onAction',
   'onActivate',
   'onSubmit',
+]);
+
+const GESTURE_HANDLERS: ReadonlySet<string> = new Set([
+  'onPointerDown',
+  'onPointerUp',
+  'onPointerMove',
+  'onTouchStart',
+  'onTouchMove',
+  'onTouchEnd',
+  'onDragStart',
+  'onDragEnd',
+  'onKeyDown',
+  'onKeyUp',
+  'onWheel',
+  'onContextMenu',
+  'onDblClick',
+]);
+
+const GESTURE_EVENTS: ReadonlySet<string> = new Set([
+  'click',
+  'pointerdown',
+  'pointerup',
+  'pointermove',
+  'touchstart',
+  'touchmove',
+  'touchend',
+  'dragstart',
+  'dragend',
+  'drop',
+  'keydown',
+  'keyup',
+  'wheel',
+  'contextmenu',
+  'dblclick',
 ]);
 
 const SILENT: Readonly<Record<string, string>> = {
@@ -64,6 +103,26 @@ const SILENT: Readonly<Record<string, string>> = {
     'the submit button is a Button, which cues the press that submits',
   'ui-root-client-ts/test-command-probe/index.tsx':
     'a test-only probe that is never mounted in the product',
+  'game-board-ui-client-ts/direction-pad/index.tsx':
+    'a press steers the game, which plays the cue of the move it makes',
+  'game-board-ui-client-ts/tile-board/index.tsx':
+    'a step or a swipe is a committed move that the game cues from its position',
+  'game-board-ui-client-ts/disc-drop-board/rack-gestures.tsx':
+    'a dragged drop commits the move the game cues; pinch and pan only move the view',
+  'game-board-ui-client-ts/paddle-court-input.ts':
+    'steering is continuous input to the game, which cues each hit and point',
+  'game-board-ui-client-ts/paddle-court/inspection.tsx':
+    'pan and pinch only move the view, and its zoom buttons are design-system buttons that cue themselves',
+  'game-board-ui-client-ts/path-grid-board/index.tsx':
+    'a stroke is the game move that its own cue answers when it lands, so the trace itself stays silent',
+  'game-board-ui-client-ts/path-grid-board/viewport.ts':
+    'zooming and panning the board only move the view',
+  'game-board-ui-client-ts/path-grid-pointer.ts':
+    'the trace hands each cell to the game, which cues the stroke it commits; Escape only abandons it',
+  'game-board-ui-client-ts/word-tile-board/word-tile-navigation.tsx':
+    'pan and pinch only move the view; the tile drag it hosts is cued by TileRack where it drops',
+  'game-board-ui-client-ts/word-tile-board/word-tile-overview.tsx':
+    'the button opens a surface that plays modal-open as it appears',
 };
 
 function productionSources(): string[] {
@@ -157,7 +216,16 @@ function walk(root: ts.Node, visit: (node: ts.Node) => void): void {
   boundedWalk([root], childrenOf, visit, WALK_LIMIT);
 }
 
-function handlersConsumedHere(source: ts.SourceFile): string[] {
+function handlerNames(gesture: boolean): ReadonlySet<string> {
+  return gesture
+    ? new Set([...INTERACTION_HANDLERS, ...GESTURE_HANDLERS])
+    : INTERACTION_HANDLERS;
+}
+
+function attributesConsumedHere(
+  source: ts.SourceFile,
+  names: ReadonlySet<string>
+): string[] {
   const passThrough = new Set([
     ...relativeImports(source),
     ...localComponents(source),
@@ -165,7 +233,7 @@ function handlersConsumedHere(source: ts.SourceFile): string[] {
   const found: string[] = [];
   walk(source, (node) => {
     if (!ts.isJsxAttribute(node)) return;
-    if (!INTERACTION_HANDLERS.has(node.name.getText())) return;
+    if (!names.has(node.name.getText())) return;
     const tag = openingTag(node);
     const consumed =
       tag !== undefined &&
@@ -173,6 +241,41 @@ function handlersConsumedHere(source: ts.SourceFile): string[] {
     if (consumed) found.push(`${node.name.getText()} on <${tag.getText()}>`);
   });
   return found;
+}
+
+function listenedEvent(node: ts.Node): string | undefined {
+  if (!ts.isCallExpression(node)) return undefined;
+  const callee = node.expression;
+  if (
+    !ts.isPropertyAccessExpression(callee) ||
+    callee.name.text !== 'addEventListener'
+  )
+    return undefined;
+  const event = node.arguments[0];
+  return event !== undefined &&
+    ts.isStringLiteralLike(event) &&
+    GESTURE_EVENTS.has(event.text)
+    ? event.text
+    : undefined;
+}
+
+function listenersAttachedHere(source: ts.SourceFile): string[] {
+  const found: string[] = [];
+  walk(source, (node) => {
+    const event = listenedEvent(node);
+    if (event !== undefined) found.push(`addEventListener('${event}')`);
+  });
+  return found;
+}
+
+function handlersConsumedHere(
+  source: ts.SourceFile,
+  gesture: boolean
+): string[] {
+  const attributes = attributesConsumedHere(source, handlerNames(gesture));
+  return gesture
+    ? [...attributes, ...listenersAttachedHere(source)]
+    : attributes;
 }
 
 function callsUiCue(source: ts.SourceFile): boolean {
@@ -196,16 +299,17 @@ type Audit = {
 
 function audit(file: string): Audit {
   const source = parse(file);
+  const gesture = GESTURE_PACKAGES.has(file.split('/')[0] ?? '');
   return {
     file,
-    handlers: handlersConsumedHere(source),
+    handlers: handlersConsumedHere(source, gesture),
     cued: callsUiCue(source),
   };
 }
 
 const AUDITS = productionSources().map(audit);
 
-describe('the design system plays a cue for every interaction it consumes', () => {
+describe('the design system and the boards play a cue for every interaction they consume', () => {
   test('a file that attaches an interaction handler to a native or SDK element cues it or is silent on purpose', () => {
     const uncovered = AUDITS.filter(
       (entry) =>
@@ -240,5 +344,19 @@ describe('the design system plays a cue for every interaction it consumes', () =
     );
     expect(switchEntry?.handlers).toEqual(['onCheckedChange on <SdkSwitch>']);
     expect(switchEntry?.cued).toBe(true);
+  });
+
+  test('the scan sees the pointer, key and listener gestures of a board package', () => {
+    const handlersOf = (file: string) =>
+      AUDITS.find((entry) => entry.file === file)?.handlers ?? [];
+    expect(
+      handlersOf('game-board-ui-client-ts/direction-pad/index.tsx')
+    ).toContain('onPointerDown on <SdkButton>');
+    expect(
+      handlersOf('game-board-ui-client-ts/tile-board/index.tsx')
+    ).toContain('onKeyDown on <div>');
+    expect(
+      handlersOf('game-board-ui-client-ts/disc-drop-board/rack-gestures.tsx')
+    ).toContain("addEventListener('pointerdown')");
   });
 });
