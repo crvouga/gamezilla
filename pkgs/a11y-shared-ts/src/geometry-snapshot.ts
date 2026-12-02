@@ -33,7 +33,9 @@ export type GeometryNode = {
   readonly inline: boolean;
   readonly disabled: boolean;
   readonly pressable: boolean;
+  readonly layers: readonly number[];
   readonly modal: boolean;
+  readonly waiting: boolean;
   readonly shown: boolean;
 };
 
