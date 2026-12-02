@@ -68,7 +68,7 @@ function MaterialSections(): JSX.Element {
       </ExampleSection>
       <ExampleSection title="Keys on a bar: secondary plastic, and coral outline to end">
         <BarSurface shape="bar">
-          <StackHorizontal gap="sm" align="center" wrap>
+          <StackHorizontal gap="sm" align="center" wrap grow>
             <Button
               title="People"
               icon={UsersIcon}
