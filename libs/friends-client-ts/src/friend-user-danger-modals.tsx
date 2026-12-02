@@ -20,6 +20,7 @@ export function FriendUserDangerModals(props: {
         title={<Trans>Remove friend?</Trans>}
         message={<Trans>They will be removed from your friends list.</Trans>}
         variant="destructive"
+        successCue="delete"
         submitLabel={<Trans>Remove</Trans>}
         loadingLabel={<Trans>Removing friend…</Trans>}
         successTitle={<Trans>Friend removed</Trans>}
