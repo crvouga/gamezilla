@@ -1,0 +1,4 @@
+{
+  "summary": "The outbox delivery that erases a deleted account's sign-in records ran its hard DELETEs through the mutation guard, which refuses a hard delete of any table the delivery did not declare, so every attempt failed, the records were never erased, and the same person signing in again was handed their deleted account's identity and failed to sign in.",
+  "regressionTest": "libs/app-root-server-ts/tests/account-deletion-erasure.test.ts"
+}

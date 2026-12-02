@@ -56,11 +56,29 @@ function rejectNondeterministicSql(query: Sql<unknown>): void {
   );
 }
 
+export type WrapMutationDbOptions = {
+  readonly hardDeletable?: ReadonlySet<string>;
+};
+
+function rejectDomainHardDelete(
+  table: string,
+  hardDeletable: ReadonlySet<string>
+): void {
+  if (FRAMEWORK_TABLE_SET.has(table) || hardDeletable.has(table)) return;
+  throw new MutationError(
+    'NO_HARD_DELETE',
+    `Hard DELETE FROM ${table} is forbidden; set deleted_at instead.`,
+    { table }
+  );
+}
+
 export function wrapMutationDb(
   tx: MutationDb,
-  env: MutationEnv
+  env: MutationEnv,
+  options: WrapMutationDbOptions = {}
 ): WrappedMutationDb {
   const capture: WriteCaptureBag = createWriteCaptureBag();
+  const hardDeletable = options.hardDeletable ?? new Set<string>();
 
   async function execWrite(
     query: Sql<unknown>,
@@ -86,13 +104,7 @@ export function wrapMutationDb(
       if (classified.kind === 'delete' || classified.kind === 'write')
         rejectReadOnlyTableWrite(classified.table);
       if (classified.kind === 'delete') {
-        if (!FRAMEWORK_TABLE_SET.has(classified.table)) {
-          throw new MutationError(
-            'NO_HARD_DELETE',
-            `Hard DELETE FROM ${classified.table} is forbidden; set deleted_at instead.`,
-            { table: classified.table }
-          );
-        }
+        rejectDomainHardDelete(classified.table, hardDeletable);
         return tx.query(query);
       }
       if (classified.kind === 'write') {
@@ -110,13 +122,7 @@ export function wrapMutationDb(
       if (classified.kind === 'delete' || classified.kind === 'write')
         rejectReadOnlyTableWrite(classified.table);
       if (classified.kind === 'delete') {
-        if (!FRAMEWORK_TABLE_SET.has(classified.table)) {
-          throw new MutationError(
-            'NO_HARD_DELETE',
-            `Hard DELETE FROM ${classified.table} is forbidden; set deleted_at instead.`,
-            { table: classified.table }
-          );
-        }
+        rejectDomainHardDelete(classified.table, hardDeletable);
         return tx.run(query);
       }
       if (classified.kind === 'write') {

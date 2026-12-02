@@ -242,8 +242,10 @@ function capturedPass(
     ...(args.reconcileSinceMs === undefined
       ? {}
       : { reconcileSinceMs: args.reconcileSinceMs }),
-    wrapConsumerTx: (tx) => {
-      const wrapped = wrapMutationDb(tx, accountMutationEnv('', args));
+    wrapConsumerTx: (tx, consumer) => {
+      const wrapped = wrapMutationDb(tx, accountMutationEnv('', args), {
+        hardDeletable: new Set(consumer.erases ?? []),
+      });
       attempted.push(wrapped);
       return wrapped.tx;
     },
