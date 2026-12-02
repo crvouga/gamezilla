@@ -255,6 +255,16 @@ describe('obstruction', () => {
     ).toEqual(['control-obscured']);
   });
 
+  // regression: geometry-keyboard-only-squares-reported-covered
+  test('a control the pointer passes through is neither probed, small nor overlapping', () => {
+    const squares = [
+      node(0, { pressable: false, rect: rect(16, 16, 20, 20) }),
+      node(1, { pressable: false, rect: rect(20, 20, 20, 20) }),
+    ];
+    expect(probePoints(snapshot(squares))).toEqual([]);
+    expect(rules(squares)).toEqual([]);
+  });
+
   test('its own content, an ancestor or a sliver of cover is fine', () => {
     const points = probePoints(base);
     const results = ['self', 'ancestor', 'other:x', 'other:x', 'self'];

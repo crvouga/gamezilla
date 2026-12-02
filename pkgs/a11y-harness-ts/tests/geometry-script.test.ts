@@ -156,6 +156,17 @@ describe('a field whose value is longer than the box', () => {
   });
 });
 
+describe('a control the pointer passes through', () => {
+  test('is marked as not pressable', () => {
+    const { named } = collect(
+      '<button id="sq" data-testid="sq" style="pointer-events:none">a1</button>' +
+        '<button id="go" data-testid="go">Go</button>'
+    );
+    expect(named('button[sq]')?.pressable).toBe(false);
+    expect(named('button[go]')?.pressable).toBe(true);
+  });
+});
+
 describe('a scrolling region that takes focus', () => {
   test('is a place content scrolls in, not a control to press', () => {
     const { named } = collect(
