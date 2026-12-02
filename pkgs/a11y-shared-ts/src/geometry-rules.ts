@@ -1,6 +1,7 @@
 import type { NodeIndex } from './geometry-reach';
 import {
   ancestorIds,
+  clippedBy,
   isVisible,
   lostAxis,
   reachOf,
@@ -84,9 +85,22 @@ export function pageViolations(
   ];
 }
 
-function describeLoss(axis: GeometryAxis, node: GeometryNode): string {
+export function describeRect(rect: GeometryRect): string {
+  return `${Math.round(rect.width)}x${Math.round(rect.height)} at ${Math.round(rect.x)},${Math.round(rect.y)}`;
+}
+
+function describeLoss(
+  axis: GeometryAxis,
+  node: GeometryNode,
+  index: NodeIndex
+): string {
   const side = axis === 'x' ? 'sideways' : 'vertically';
-  return `${Math.round(node.rect.width)}x${Math.round(node.rect.height)} at ${Math.round(node.rect.x)},${Math.round(node.rect.y)} is cut off ${side} with no way to scroll to it`;
+  const clip = clippedBy(node, index, axis);
+  const cause =
+    clip === null
+      ? 'past the screen edge'
+      : `inside ${clip.label} ${describeRect(clip.padding)}`;
+  return `${describeRect(node.rect)} is cut off ${side} ${cause} with no way to scroll to it`;
 }
 
 export function reachViolations(
@@ -102,7 +116,7 @@ export function reachViolations(
     out.push({
       rule: isControl(node) ? 'control-unreachable' : 'content-unreachable',
       target: node.label,
-      detail: describeLoss(axis, node),
+      detail: describeLoss(axis, node, index),
     });
   }
   return out;
@@ -131,7 +145,10 @@ export function touchViolations(
   audited: Audited
 ): readonly GeometryViolation[] {
   return audited.nodes
-    .filter((node) => isControl(node) && !node.disabled && !node.inline)
+    .filter(
+      (node) =>
+        isControl(node) && node.pressable && !node.disabled && !node.inline
+    )
     .filter(
       (node) =>
         node.rect.width < TOUCH_MINIMUM || node.rect.height < TOUCH_MINIMUM
@@ -166,7 +183,7 @@ function placeControls(
   index: NodeIndex
 ): readonly Placed[] {
   return audited.nodes
-    .filter(isControl)
+    .filter((node) => isControl(node) && node.pressable)
     .map((node) => ({ node, seen: visibleRect(node, snapshot, index) }))
     .filter((placed) => isVisible(placed.seen));
 }
@@ -191,7 +208,7 @@ export function overlapViolations(
       out.push({
         rule: 'controls-overlap',
         target: first.node.label,
-        detail: `overlaps ${second.node.label}`,
+        detail: `overlaps ${second.node.label} (${describeRect(first.seen)} against ${describeRect(second.seen)})`,
       });
     }
   }

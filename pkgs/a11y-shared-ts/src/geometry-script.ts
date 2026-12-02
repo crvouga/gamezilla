@@ -8,7 +8,7 @@ const DESCRIBE = `
   }
 `;
 
-const CONTROL_SELECTOR = [
+const NATIVE_CONTROL_SELECTORS = [
   'a[href]',
   'button',
   'input:not([type=hidden])',
@@ -28,12 +28,17 @@ const CONTROL_SELECTOR = [
   '[role=slider]',
   '[role=combobox]',
   '[role=textbox]',
-  '[tabindex]:not([tabindex^="-"])',
-].join(',');
+];
+const TABBABLE_SELECTOR = '[tabindex]:not([tabindex^="-"])';
+const CONTROL_SELECTOR = [...NATIVE_CONTROL_SELECTORS, TABBABLE_SELECTOR].join(
+  ','
+);
+const NATIVE_CONTROL = NATIVE_CONTROL_SELECTORS.join(',');
 
 export const GEOMETRY_COLLECT_SCRIPT = `(function () {
   ${DESCRIBE}
   var CONTROL = ${JSON.stringify(CONTROL_SELECTOR)};
+  var NATIVE_CONTROL = ${JSON.stringify(NATIVE_CONTROL)};
   var PLAIN = { script: 1, style: 1, noscript: 1, template: 1, option: 1, optgroup: 1, title: 1 };
   var doc = document.documentElement;
   var body = document.body;
@@ -68,16 +73,28 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
     return s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse' ||
       el.hasAttribute('hidden');
   }
+  var NO_CLIP_RECT = /^rect\\(\\s*0(px)?[,\\s]+0(px)?[,\\s]+0(px)?[,\\s]+0(px)?\\s*\\)$/;
+  function visuallyHidden(el, s) {
+    if (s.getPropertyValue('clip-path') === 'inset(50%)' || NO_CLIP_RECT.test(s.getPropertyValue('clip') || '')) return true;
+    if (overflow(s.overflowX) === 'visible' || overflow(s.overflowY) === 'visible') return false;
+    var r = el.getBoundingClientRect();
+    return r.width <= 1 && r.height <= 1;
+  }
   function removesSubtree(el, s) {
-    return s.display === 'none' || s.opacity === '0' || el.hasAttribute('inert') || el.getAttribute('aria-hidden') === 'true';
+    return s.display === 'none' || s.opacity === '0' || el.hasAttribute('inert') || el.getAttribute('aria-hidden') === 'true' ||
+      visuallyHidden(el, s);
   }
   function hasOwnText(el) {
     return Array.prototype.some.call(el.childNodes, function (n) {
       return n.nodeType === 3 && (n.nodeValue || '').trim() !== '';
     });
   }
-  function kindOf(el) {
-    if (el.matches(CONTROL)) return 'control';
+  function scrollRegion(el, s) {
+    return !el.matches(NATIVE_CONTROL) &&
+      (s.overflowX === 'auto' || s.overflowX === 'scroll' || s.overflowY === 'auto' || s.overflowY === 'scroll');
+  }
+  function kindOf(el, s) {
+    if (el.matches(CONTROL)) return scrollRegion(el, s) ? 'other' : 'control';
     return !PLAIN[el.localName] && hasOwnText(el) ? 'text' : 'other';
   }
   function clipOf(s) {
@@ -97,7 +114,7 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
     var open = parentLive && !removesSubtree(el, s);
     live.set(el, open);
     if (!open || hiddenSelf(el, s) || s.display === 'contents' || PLAIN[el.localName]) return;
-    var kind = kindOf(el);
+    var kind = kindOf(el, s);
     var inline = s.display === 'inline';
     var clips = !inline && (overflow(s.overflowX) !== 'visible' || overflow(s.overflowY) !== 'visible');
     var modal = el.getAttribute('aria-modal') === 'true';
@@ -131,6 +148,7 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
       textClip: clipOf(c.s),
       fixed: c.s.position === 'fixed' && blockOf(el) === null,
       inline: c.inline,
+      pressable: c.s.pointerEvents !== 'none',
       disabled: el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true',
       modal: c.modal,
       shown: true
@@ -163,7 +181,8 @@ export function geometryProbeScript(points: readonly ProbePoint[]): string {
       if (top.contains(el)) return 'ancestor';
       var label = el.closest('label');
       if (label && label.contains(top)) return 'self';
-      return 'other:' + describe(top);
+      var r = top.getBoundingClientRect();
+      return 'other:' + describe(top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' at ' + Math.round(r.left) + ',' + Math.round(r.top);
     });
     delete window.__geometryAuditNodes;
     return results;

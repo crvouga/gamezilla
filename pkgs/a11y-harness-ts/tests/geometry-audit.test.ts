@@ -33,6 +33,27 @@ describe('a usable screen', () => {
   });
 });
 
+describe('a report of content that cannot be reached', () => {
+  test('names the box that cuts the label off, or the screen edge', () => {
+    const button = clipper(0, rect(16, 700, 70, 44), {
+      kind: 'control',
+      label: 'button[send]',
+    });
+    const label = node(1, {
+      kind: 'text',
+      parent: 0,
+      block: 0,
+      rect: rect(24, 712, 130, 20),
+    });
+    const [cut] = geometryViolations(snapshot([button, label]));
+    expect(cut?.detail).toContain('inside button[send] 70x44 at 16,700');
+    const [past] = geometryViolations(
+      snapshot([node(2, { rect: rect(330, 16, 120, 48) })])
+    );
+    expect(past?.detail).toContain('past the screen edge');
+  });
+});
+
 describe('content that cannot be reached', () => {
   test('a label wider than the button that hides it is cut off', () => {
     const button = clipper(0, rect(16, 700, 70, 44), { kind: 'control' });
