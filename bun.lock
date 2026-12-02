@@ -863,7 +863,6 @@
       "name": "@libs/auth-shared-ts",
       "version": "0.0.0",
       "dependencies": {
-        "@libs/moderation-shared-ts": "workspace:*",
         "@libs/observability-shared-ts": "workspace:*",
         "@libs/sub-shared-ts": "workspace:*",
         "@libs/synthetic-population-shared-ts": "workspace:*",
