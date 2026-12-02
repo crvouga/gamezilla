@@ -7,11 +7,6 @@ export type ContentAttemptAvailability = {
   readonly online: boolean;
 };
 
-/**
- * What the attempt screen says when its attempt or puzzle is not on this
- * device: still arriving, not yet here (offline, so it may simply not have
- * been downloaded), or gone.
- */
 export function contentAttemptStatus(
   availability: ContentAttemptAvailability
 ): ContentAttemptStatus {
