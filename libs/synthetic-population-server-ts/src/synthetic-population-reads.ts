@@ -3,25 +3,31 @@ import {
   type SyntheticPopulationConfig,
   syntheticPopulationConfigSchema,
 } from '@libs/synthetic-population-shared-ts/config';
-import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
+import {
+  activityCountRowSchema,
+  configRowSchema,
+  eventRowSchema,
+  idRowSchema,
+  type PopulationReadDb,
+  selectRows,
+  userRowSchema,
+  workerCountRowSchema,
+  workerRowSchema,
+} from './population-rows';
 import type {
-  ConfigurationRecord,
   EventRecord,
   SyntheticPopulationPorts,
   UserRecord,
   WorkerRecord,
 } from './records';
-import { isoAt, jsonValue, personaOf } from './records';
+import { isoAt, jsonValue } from './records';
 
 export const USER_COLUMNS =
   'id, account_id, username, region, paused, worker_id, generation, lease_until, activity, checkpoint, application_version, last_action, last_error, inspection_requested_at, inspection, personality, created_at, updated_at';
 
-export type StoredUserRecord = Omit<UserRecord, 'persona'> & {
-  personality: unknown;
-};
-
-export type PopulationReadDb = Pick<SqlTx, 'query'>;
+export type { PopulationReadDb } from './population-rows';
 export type PopulationReadPorts = Pick<SyntheticPopulationPorts, 'clock'>;
 
 export class SyntheticPopulationReads {
@@ -31,8 +37,10 @@ export class SyntheticPopulationReads {
   ) {}
 
   async config(): Promise<SyntheticPopulationConfig> {
-    const rows = await this.reader.query(
-      sql<ConfigurationRecord>`SELECT value, revision FROM population_config WHERE id = ${'default'} AND deleted_at IS NULL`
+    const rows = await selectRows(
+      this.reader,
+      sql<QueryRow>`SELECT value, revision FROM population_config WHERE id = ${'default'} AND deleted_at IS NULL`,
+      configRowSchema
     );
     const row = rows[0];
     return row === undefined
@@ -44,95 +52,81 @@ export class SyntheticPopulationReads {
   }
 
   async users(): Promise<UserRecord[]> {
-    const rows = await this.reader.query(
-      sql<StoredUserRecord>`SELECT ${raw(USER_COLUMNS)} FROM population_users WHERE deleted_at IS NULL ORDER BY username LIMIT 1000`
+    return selectRows(
+      this.reader,
+      sql<QueryRow>`SELECT ${raw(USER_COLUMNS)} FROM population_users WHERE deleted_at IS NULL ORDER BY username LIMIT 1000`,
+      userRowSchema
     );
-    return rows.map(normalizeUser);
   }
 
   async user(id: string): Promise<UserRecord | null> {
-    const rows = await this.reader.query(
-      sql<StoredUserRecord>`SELECT ${raw(USER_COLUMNS)} FROM population_users WHERE id = ${id} AND deleted_at IS NULL`
+    const rows = await selectRows(
+      this.reader,
+      sql<QueryRow>`SELECT ${raw(USER_COLUMNS)} FROM population_users WHERE id = ${id} AND deleted_at IS NULL`,
+      userRowSchema
     );
-    return rows[0] === undefined ? null : normalizeUser(rows[0]);
+    return rows[0] ?? null;
   }
 
   async counts() {
     const now = isoAt(this.readPorts.clock.now());
-    const rows = await this.reader.query(
-      sql<{
-        activity: string;
-        region: string;
-        count: number;
-      }>`SELECT activity, region, COUNT(*) AS count FROM population_users WHERE worker_id IS NOT NULL AND lease_until > ${now} AND deleted_at IS NULL GROUP BY activity, region`
+    const rows = await selectRows(
+      this.reader,
+      sql<QueryRow>`SELECT activity, region, COUNT(*) AS count FROM population_users WHERE worker_id IS NOT NULL AND lease_until > ${now} AND deleted_at IS NULL GROUP BY activity, region`,
+      activityCountRowSchema
     );
     const count = (activity: string) =>
       rows
         .filter((row) => row.activity === activity)
-        .reduce((sum, row) => sum + Number(row.count), 0);
+        .reduce((sum, row) => sum + row.count, 0);
     return {
-      online: rows.reduce((sum, row) => sum + Number(row.count), 0),
+      online: rows.reduce((sum, row) => sum + row.count, 0),
       playing: count('playing'),
       matchmaking: count('matchmaking'),
       recovering: count('recovering'),
-      groups: rows.map((row) => ({ ...row, count: Number(row.count) })),
+      groups: rows,
     };
   }
 
   async workerAssignments() {
     const now = isoAt(this.readPorts.clock.now());
-    const rows = await this.reader.query(
-      sql<{
-        worker_id: string;
-        count: number;
-      }>`SELECT worker_id, COUNT(*) AS count FROM population_users WHERE worker_id IS NOT NULL AND lease_until > ${now} AND deleted_at IS NULL GROUP BY worker_id`
+    return selectRows(
+      this.reader,
+      sql<QueryRow>`SELECT worker_id, COUNT(*) AS count FROM population_users WHERE worker_id IS NOT NULL AND lease_until > ${now} AND deleted_at IS NULL GROUP BY worker_id`,
+      workerCountRowSchema
     );
-    return rows.map((row) => ({ ...row, count: Number(row.count) }));
   }
 
   async workers(): Promise<WorkerRecord[]> {
-    const rows = await this.reader.query(
-      sql<WorkerRecord>`SELECT id, application_version, capacity, draining, heartbeat_at, memory_bytes, cpu_milliseconds, lease_failures FROM population_workers WHERE deleted_at IS NULL ORDER BY heartbeat_at DESC LIMIT 1000`
+    return selectRows(
+      this.reader,
+      sql<QueryRow>`SELECT id, application_version, capacity, draining, heartbeat_at, memory_bytes, cpu_milliseconds, lease_failures FROM population_workers WHERE deleted_at IS NULL ORDER BY heartbeat_at DESC LIMIT 1000`,
+      workerRowSchema
     );
-    return rows.map((row) => ({ ...row, draining: Boolean(row.draining) }));
   }
 
   async events(userId: string | null): Promise<EventRecord[]> {
-    const rows =
+    const query =
       userId === null
-        ? await this.reader.query(
-            sql<EventRecord>`SELECT id, user_id, worker_id, generation, application_version, correlation_id, event, context, created_at FROM population_events WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 100`
-          )
-        : await this.reader.query(
-            sql<EventRecord>`SELECT id, user_id, worker_id, generation, application_version, correlation_id, event, context, created_at FROM population_events WHERE user_id = ${userId} AND deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 100`
-          );
-    return rows.map((row) => ({ ...row, context: jsonValue(row.context) }));
+        ? sql<QueryRow>`SELECT id, user_id, worker_id, generation, application_version, correlation_id, event, context, created_at FROM population_events WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 100`
+        : sql<QueryRow>`SELECT id, user_id, worker_id, generation, application_version, correlation_id, event, context, created_at FROM population_events WHERE user_id = ${userId} AND deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 100`;
+    return selectRows(this.reader, query, eventRowSchema);
   }
 
   async eventRecorded(correlationId: string, name: string): Promise<boolean> {
-    const rows = await this.reader.query(
-      sql<{
-        id: string;
-      }>`SELECT id FROM population_events WHERE correlation_id = ${correlationId} AND event = ${name} AND deleted_at IS NULL LIMIT 1`
+    const rows = await selectRows(
+      this.reader,
+      sql<QueryRow>`SELECT id FROM population_events WHERE correlation_id = ${correlationId} AND event = ${name} AND deleted_at IS NULL LIMIT 1`,
+      idRowSchema
     );
     return rows.length > 0;
   }
 
   async decisions(userId: string): Promise<EventRecord[]> {
-    const rows = await this.reader.query(
-      sql<EventRecord>`SELECT id, user_id, worker_id, generation, application_version, correlation_id, event, context, created_at FROM population_events WHERE user_id = ${userId} AND event = ${'DecisionSelected'} AND deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 100`
+    return selectRows(
+      this.reader,
+      sql<QueryRow>`SELECT id, user_id, worker_id, generation, application_version, correlation_id, event, context, created_at FROM population_events WHERE user_id = ${userId} AND event = ${'DecisionSelected'} AND deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 100`,
+      eventRowSchema
     );
-    return rows.map((row) => ({ ...row, context: jsonValue(row.context) }));
   }
-}
-
-export function normalizeUser(stored: StoredUserRecord): UserRecord {
-  const { personality, ...row } = stored;
-  return {
-    ...row,
-    persona: personaOf(personality),
-    paused: Boolean(row.paused),
-    checkpoint: jsonValue(row.checkpoint) as UserRecord['checkpoint'],
-    inspection: jsonValue(row.inspection),
-  };
 }

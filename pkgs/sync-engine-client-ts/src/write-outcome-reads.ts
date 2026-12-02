@@ -136,9 +136,7 @@ export function operationSources(args: {
         args.watch(mutationSettlementQuery(mutationId)),
         args.watch(mutationUploadQuery(mutationId)),
         (settlementRows, uploadRows) => {
-          const verdict = settlementFromRow(
-            settlementRows[0] as Parameters<typeof settlementFromRow>[0]
-          ).verdict;
+          const verdict = settlementFromRow(settlementRows[0]).verdict;
           if (verdict.status !== 'pending') return verdict;
           const upload = uploadFromRow(uploadRows[0]);
           return upload === undefined

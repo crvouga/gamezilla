@@ -14,6 +14,7 @@ import { markStagedFailed } from './staged-blobs';
 
 const ERROR_DELAY_MS = 2_000;
 const MAX_ERROR_DELAY_MS = 60_000;
+const MAX_UPLOAD_TURNS = Number.MAX_SAFE_INTEGER;
 
 export type BlobUploaderDeps = {
   readonly db: SqlClient;
@@ -165,7 +166,7 @@ async function uploadLoop(
   waiter: Waiter
 ): Promise<void> {
   await collectOrphanBlobs(deps.db, deps.now()).catch(deps.onError);
-  while (state.running) {
+  for (let turn = 0; turn < MAX_UPLOAD_TURNS && state.running; turn++) {
     if (!state.online) {
       await waiter.sleep(null);
       continue;

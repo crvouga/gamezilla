@@ -51,7 +51,6 @@
     "libs/harness-ts/src/client-env.ts": 1,
     "libs/harness-ts/src/create-harness.ts": 2,
     "libs/harness-ts/src/define-product-system.ts": 1,
-    "libs/harness-ts/src/http-request-controls.ts": 1,
     "libs/harness-ts/src/launch-actor.ts": 2,
     "libs/harness-ts/src/load-balancer.ts": 1,
     "libs/harness-ts/src/localhost-room-bridge.ts": 1,

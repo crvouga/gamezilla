@@ -4,11 +4,45 @@ import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { createEffect, createMemo, untrack } from 'solid-js';
 
-export function useSavedCatalogueSource(
-  file: Pick<PuzzleCatalogueSource, 'key' | 'name'>
-) {
+type SavedFile = Pick<PuzzleCatalogueSource, 'key' | 'name'>;
+
+function savedCatalogueQuery(file: SavedFile) {
+  return createQuery(catalogueSource, () => ({ key: file.key }));
+}
+
+type SavedState = ReturnType<ReturnType<typeof savedCatalogueQuery>>;
+
+function isLoading(current: SavedState): boolean {
+  switch (current.availability) {
+    case 'reading':
+      return true;
+    case 'denied':
+      return false;
+    case 'available':
+      return current.sync.kind === 'refreshing';
+    case 'not_downloaded':
+      return (
+        current.sync.kind === 'refreshing' || current.sync.kind === 'synced'
+      );
+  }
+}
+
+function checkFailure(current: SavedState, name: string): Error | null {
+  switch (current.availability) {
+    case 'reading':
+    case 'denied':
+      return null;
+    case 'available':
+    case 'not_downloaded':
+      return current.sync.kind === 'failed' || current.sync.kind === 'retrying'
+        ? new Error(`The saved ${name} could not be checked.`)
+        : null;
+  }
+}
+
+export function useSavedCatalogueSource(file: SavedFile) {
   const connection = useSyncEngine();
-  const state = createQuery(catalogueSource, () => ({ key: file.key }));
+  const state = savedCatalogueQuery(file);
   createEffect(
     () => {
       untrack(state);
@@ -34,35 +68,8 @@ export function useSavedCatalogueSource(
         return null;
     }
   });
-  const loading = createMemo(() => {
-    const current = state();
-    switch (current.availability) {
-      case 'reading':
-        return true;
-      case 'denied':
-        return false;
-      case 'available':
-        return current.sync.kind === 'refreshing';
-      case 'not_downloaded':
-        return (
-          current.sync.kind === 'refreshing' || current.sync.kind === 'synced'
-        );
-    }
-  });
-  const error = createMemo(() => {
-    const current = state();
-    switch (current.availability) {
-      case 'reading':
-      case 'denied':
-        return null;
-      case 'available':
-      case 'not_downloaded':
-        return current.sync.kind === 'failed' ||
-          current.sync.kind === 'retrying'
-          ? new Error(`The saved ${file.name} could not be checked.`)
-          : null;
-    }
-  });
+  const loading = createMemo(() => isLoading(state()));
+  const error = createMemo(() => checkFailure(state(), file.name));
   return {
     source,
     known,

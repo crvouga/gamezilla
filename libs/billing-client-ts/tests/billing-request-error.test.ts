@@ -114,7 +114,7 @@ function operationsOf(
       submitted.push(`op-${String(submitted.length + 1)}`);
       return { ok: true, mutationId: submitted.at(-1) ?? '' };
     },
-    openOperation: () => watch as never,
+    openOperation: () => watch,
     timers: time.timers,
     handoffs,
     waitMs: 10_000,

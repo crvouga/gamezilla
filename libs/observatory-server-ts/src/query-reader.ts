@@ -1,5 +1,6 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { SessionReader } from './live-session-reads';
 import type {
@@ -8,10 +9,13 @@ import type {
 } from './ports';
 
 export function readerOf(ctx: QueryCtx): SessionReader {
-  return {
-    query: async <T extends Record<string, unknown>>(query: Sql<T>) =>
-      (await ctx.db.query(query)) as unknown as T[],
-  };
+  function query<T extends Record<string, unknown>>(
+    statement: Sql<T>
+  ): Promise<T[]>;
+  function query(statement: Sql<QueryRow>): Promise<QueryRow[]> {
+    return ctx.db.query(statement);
+  }
+  return { query };
 }
 
 const readsMintNoIds: CreateId = () => {

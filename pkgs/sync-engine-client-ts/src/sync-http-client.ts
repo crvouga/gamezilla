@@ -78,14 +78,35 @@ const DEFAULT_PATHS = {
   blobs: '/api/blobs',
 } as const;
 
+type WireFields = {
+  readonly error?: unknown;
+  readonly code?: unknown;
+  readonly reason?: unknown;
+  readonly message?: unknown;
+  readonly maxBytes?: unknown;
+  readonly responses?: unknown;
+  readonly state?: unknown;
+  readonly received?: unknown;
+  readonly exp?: unknown;
+};
+
+function isRecord(value: unknown): value is WireFields {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+async function readJsonRecord(response: Response): Promise<WireFields> {
+  const body: unknown = await response.json().catch(() => null);
+  return isRecord(body) ? body : {};
+}
+
 function sessionTokenLikelyValid(token: string, now: () => number): boolean {
-  const parts = token.split('.');
-  if (parts.length < 2) return true;
+  const [, segment] = token.split('.');
+  if (segment === undefined) return true;
   try {
-    const b64 = parts[1]!.replace(/-/g, '+').replace(/_/g, '/');
+    const b64 = segment.replace(/-/g, '+').replace(/_/g, '/');
     const json = globalThis.atob(b64);
-    const payload = JSON.parse(json) as { readonly exp?: unknown };
-    if (typeof payload.exp !== 'number') return true;
+    const payload: unknown = JSON.parse(json);
+    if (!isRecord(payload) || typeof payload.exp !== 'number') return true;
     return payload.exp * 1000 > now() + TOKEN_EXPIRY_SKEW_MS;
   } catch {
     return true;
@@ -190,6 +211,12 @@ type PostJsonArgs = {
   readonly deviceId: string | null;
 };
 
+function requestBody(
+  body: string | Uint8Array
+): string | Uint8Array<ArrayBuffer> {
+  return typeof body === 'string' ? body : body.slice();
+}
+
 function postJson(args: PostJsonArgs): Promise<Response> {
   const { request } = args;
   return args.options.fetchFn(`${args.options.getBaseUrl()}${request.path}`, {
@@ -200,16 +227,13 @@ function postJson(args: PostJsonArgs): Promise<Response> {
       ...request.headers,
       ...authHeadersFromBearer(args.bearer, args.deviceId, args.anonIdHeader),
     },
-    ...(request.body === undefined ? {} : { body: request.body as BodyInit }),
+    ...(request.body === undefined ? {} : { body: requestBody(request.body) }),
   });
 }
 
 async function throwIfBlobRefused(response: Response): Promise<void> {
   if (response.status !== 422) return;
-  const json = (await response.json().catch(() => ({}))) as {
-    readonly error?: unknown;
-    readonly code?: unknown;
-  };
+  const json = await readJsonRecord(response);
   if (json.error === 'blob' && isBlobRefusalCode(json.code))
     throw new BlobRefusedError(json.code);
 }
@@ -217,10 +241,7 @@ async function throwIfBlobRefused(response: Response): Promise<void> {
 async function throwForFailure(response: Response, path: string) {
   await throwIfBlobRefused(response);
   if (response.status === 401) {
-    const json = (await response.json().catch(() => ({}))) as {
-      readonly reason?: unknown;
-      readonly message?: unknown;
-    };
+    const json = await readJsonRecord(response);
     if (json.reason === 'upgrade_required') {
       throw new SyncApiAuthError('upgrade_required');
     }
@@ -238,9 +259,7 @@ async function throwForFailure(response: Response, path: string) {
     throw new SyncHttpRateLimitError(retryAfterMs);
   }
   if (response.status === 413) {
-    const json = (await response.json().catch(() => ({}))) as {
-      readonly maxBytes?: unknown;
-    };
+    const json = await readJsonRecord(response);
     throw new SyncHttpPayloadTooLargeError(
       typeof json.maxBytes === 'number' ? json.maxBytes : null
     );
@@ -352,12 +371,23 @@ async function postQueriesVia(
   requests: readonly QueryRequest[]
 ): Promise<readonly QueryResponse[]> {
   return postQueryBatch(async (chunk) => {
-    const body = (await postAuthedJson(
-      path,
-      JSON.stringify({ queries: chunk })
-    )) as { readonly responses?: unknown };
-    return validateWireQueryBatch(body.responses, chunk.length);
+    const body = await postAuthedJson(path, JSON.stringify({ queries: chunk }));
+    return validateWireQueryBatch(
+      isRecord(body) ? body.responses : undefined,
+      chunk.length
+    );
   }, requests);
+}
+
+function isBlobUploadStatus(value: unknown): value is BlobUploadStatus {
+  return (
+    isRecord(value) &&
+    (value.state === 'unknown' ||
+      value.state === 'uploading' ||
+      value.state === 'ready') &&
+    Array.isArray(value.received) &&
+    value.received.every((index) => typeof index === 'number')
+  );
 }
 
 function createBlobTransport(
@@ -379,11 +409,12 @@ function createBlobTransport(
         },
       });
     },
-    status: async (id) =>
-      (await request({
-        method: 'GET',
-        path: `${base}/${id}`,
-      })) as BlobUploadStatus,
+    status: async (id) => {
+      const status = await request({ method: 'GET', path: `${base}/${id}` });
+      if (!isBlobUploadStatus(status))
+        throw new Error(`${base}/${id} returned a malformed upload status`);
+      return status;
+    },
     complete: async (id) => {
       await request({ method: 'POST', path: `${base}/${id}/complete` });
     },

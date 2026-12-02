@@ -90,7 +90,11 @@ async function sliceAll(loop: SliceLoop): Promise<SliceCheckpoint> {
   const startedAt = loop.now();
   let checkpoint = FIRST_SLICE;
   let longest = 0;
-  for (let slice = 0; checkpoint.offset < loop.file.size; slice += 1) {
+  for (
+    let slice = 0;
+    slice < loop.file.size && checkpoint.offset < loop.file.size;
+    slice += 1
+  ) {
     if (longest > 0 && loop.now() - startedAt + longest >= loop.budgetMs)
       throw continueOperation('More of the file remains to be processed.');
     const from = checkpoint;
@@ -106,6 +110,16 @@ async function sliceAll(loop: SliceLoop): Promise<SliceCheckpoint> {
     });
   }
   return checkpoint;
+}
+
+async function discardUpload(
+  objects: ObjectStore,
+  sourceKey: string,
+  uploadId: string
+): Promise<void> {
+  await objects.deleteMany(
+    await objects.listKeys(catalogueSourceFilePrefix(sourceKey, uploadId))
+  );
 }
 
 export function uploadCatalogueSourceExecutor(
@@ -159,11 +173,7 @@ export function uploadCatalogueSourceExecutor(
         });
       } catch (error) {
         if (!(error instanceof CatalogueSourceError)) throw error;
-        await objects().deleteMany(
-          await objects().listKeys(
-            catalogueSourceFilePrefix(source.key, operation.id)
-          )
-        );
+        await discardUpload(objects(), source.key, operation.id);
         throw rejectOperation('PUZZLE_SOURCE_INVALID', error.message);
       }
     },

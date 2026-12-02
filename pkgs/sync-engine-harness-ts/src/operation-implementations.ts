@@ -71,12 +71,8 @@ function accountOf(env: { readonly accountId: string | null }): string {
   return env.accountId;
 }
 
-export function operationImplementations(
-  provider: FakeProvider,
-  policy: ProviderPolicy,
-  externalMaxAgeMs = 30_000
-) {
-  const changePlanExecutor = implementMutation(changePlan, {
+function changePlanExecutor(provider: FakeProvider, policy: ProviderPolicy) {
+  return implementMutation(changePlan, {
     async authorize({ env }) {
       if (policy.suspended.has(accountOf(env)))
         throw new MutationError('account_suspended', 'Account suspended.');
@@ -92,11 +88,14 @@ export function operationImplementations(
           const found = await provider.findEffect(key);
           return found === null
             ? { found: false }
-            : { found: true, value: found as z.infer<typeof summarySchema> };
+            : { found: true, value: summarySchema.parse(found) };
         },
       }),
   });
-  const startCheckoutExecutor = implementMutation(startCheckout, {
+}
+
+function startCheckoutExecutor(provider: FakeProvider) {
+  return implementMutation(startCheckout, {
     execute: async ({ env, operation }, { planId }) => {
       const session = await operation.step('session', {
         run: (key) =>
@@ -112,7 +111,10 @@ export function operationImplementations(
       );
     },
   });
-  const provisionExecutor = implementMutation(provisionWorkspace, {
+}
+
+function provisionExecutor(provider: FakeProvider) {
+  return implementMutation(provisionWorkspace, {
     execute: async ({ env, operation }) => {
       const customer = await operation.step('customer', {
         run: (key) =>
@@ -132,7 +134,10 @@ export function operationImplementations(
       };
     },
   });
-  const importExecutor = implementMutation(importFile, {
+}
+
+function importExecutor(policy: ProviderPolicy) {
+  return implementMutation(importFile, {
     execute: async ({ blobs }, { label, file }) => {
       if (policy.failImports > 0) {
         policy.failImports -= 1;
@@ -143,11 +148,19 @@ export function operationImplementations(
       return { bytes: bytes.byteLength, sha256: sha256BytesHex(bytes) };
     },
   });
-  const scanExecutor = implementMutation(scanFile, {
+}
+
+function scanExecutor(policy: ProviderPolicy) {
+  return implementMutation(scanFile, {
     execute: async ({ blobs, operation }, { file, sliceBytes }) => {
       let checkpoint = { offset: 0, lines: 0 };
       let ran = 0;
-      for (let slice = 0; checkpoint.offset < file.size; slice += 1) {
+      const maxSlices = Math.ceil(file.size / Math.max(1, sliceBytes));
+      for (
+        let slice = 0;
+        slice < maxSlices && checkpoint.offset < file.size;
+        slice += 1
+      ) {
         if (policy.slicesPerAttempt !== null && ran >= policy.slicesPerAttempt)
           throw continueOperation('More of the file remains.');
         const from = checkpoint;
@@ -177,11 +190,15 @@ export function operationImplementations(
       return { bytes: file.size, lines: checkpoint.lines };
     },
   });
-  const summaryRunner = implementQuery(subscriptionSummary, {
+}
+
+function summaryRunner(provider: FakeProvider, externalMaxAgeMs: number) {
+  return implementQuery(subscriptionSummary, {
     async compose({ env, external }) {
       const read = await external.read(
         {
           key: `${PROVIDER_SOURCE}:${env.actorId}`,
+          result: subscriptionSummary.result,
           maxAgeMs: externalMaxAgeMs,
           maxStaleMs: 7 * 24 * 60 * 60 * 1000,
         },
@@ -190,14 +207,21 @@ export function operationImplementations(
       return read.value;
     },
   });
+}
+
+export function operationImplementations(
+  provider: FakeProvider,
+  policy: ProviderPolicy,
+  externalMaxAgeMs = 30_000
+) {
   return {
     executors: mutationExecutorRegistry([
-      changePlanExecutor,
-      startCheckoutExecutor,
-      provisionExecutor,
-      importExecutor,
-      scanExecutor,
+      changePlanExecutor(provider, policy),
+      startCheckoutExecutor(provider),
+      provisionExecutor(provider),
+      importExecutor(policy),
+      scanExecutor(policy),
     ]),
-    runners: resultRunnerRegistry([summaryRunner]),
+    runners: resultRunnerRegistry([summaryRunner(provider, externalMaxAgeMs)]),
   };
 }

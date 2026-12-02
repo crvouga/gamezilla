@@ -25,13 +25,13 @@ function world(submitted: MutateResult, first: Outcome) {
       submittedArgs.push(args);
       return submitted;
     },
-    openOperation: (() => ({
+    openOperation: () => ({
       getSnapshot: () => snapshot,
       subscribe: (listener: () => void) => {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
-    })) as unknown as PopulationOperationDeps['openOperation'],
+    }),
     timers: clock.timers,
   };
   return {
@@ -71,6 +71,32 @@ describe('an administrative operation is observed until it settles', () => {
     expect(await done).toEqual(REACHED.result);
     expect(w.submittedArgs).toEqual([BULK]);
   });
+});
+
+describe('an operation still in flight keeps being observed', () => {
+  test('retrying keeps waiting rather than settling', async () => {
+    const w = world(
+      { ok: true, mutationId: 'm1' },
+      { phase: 'retrying', reason: 'reconciling', attempts: 1, retryAtMs: null }
+    );
+    const done = runPopulationOperation(w.deps, commandAllSyntheticUsers, BULK);
+    await Promise.resolve();
+    w.settle(REACHED);
+    expect(await done).toEqual(REACHED.result);
+  });
+
+  test('work still running at the deadline says so instead of claiming an outcome', async () => {
+    const w = world(
+      { ok: true, mutationId: 'm1' },
+      { phase: 'accepted', executing: true }
+    );
+    const done = failureOf(
+      runPopulationOperation(w.deps, commandAllSyntheticUsers, BULK)
+    );
+    await Promise.resolve();
+    w.clock.clock.advance(POPULATION_OPERATION_WAIT_MS);
+    expect(await done).toBe('pending');
+  });
 
   test('an outcome already on the device resolves at once', async () => {
     const w = world({ ok: true, mutationId: 'm1' }, REACHED);
@@ -106,31 +132,9 @@ describe('an administrative operation is observed until it settles', () => {
       )
     ).toBe('unresolved');
   });
+});
 
-  test('retrying keeps waiting rather than settling', async () => {
-    const w = world(
-      { ok: true, mutationId: 'm1' },
-      { phase: 'retrying', reason: 'reconciling', attempts: 1, retryAtMs: null }
-    );
-    const done = runPopulationOperation(w.deps, commandAllSyntheticUsers, BULK);
-    await Promise.resolve();
-    w.settle(REACHED);
-    expect(await done).toEqual(REACHED.result);
-  });
-
-  test('work still running at the deadline says so instead of claiming an outcome', async () => {
-    const w = world(
-      { ok: true, mutationId: 'm1' },
-      { phase: 'accepted', executing: true }
-    );
-    const done = failureOf(
-      runPopulationOperation(w.deps, commandAllSyntheticUsers, BULK)
-    );
-    await Promise.resolve();
-    w.clock.clock.advance(POPULATION_OPERATION_WAIT_MS);
-    expect(await done).toBe('pending');
-  });
-
+describe('an operation that cannot settle is reported by cause', () => {
   test('an offline refusal is reported as offline, any other as refused', async () => {
     const offline = world(
       {

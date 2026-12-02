@@ -1,6 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
 import type { OperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
-import { openOperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
 import {
   sha256BytesHex,
   treeDigestOfBytes,
@@ -12,18 +11,16 @@ import {
   MAX_ACTOR_BLOBS,
 } from '@pkgs/sync-engine-results-shared-ts/blob-wire';
 import { BlobRefusedError } from '@pkgs/sync-engine-shared-ts/failures';
+import { createWorldTracker } from './operation-world-fixture';
 
-let ops: OperationWorld | undefined;
+const worlds = createWorldTracker();
 
-afterEach(async () => {
-  await ops?.dispose();
-  ops = undefined;
-});
+afterEach(worlds.disposeAll);
 
 const HOUR = 60 * 60 * 1000;
 
 async function open() {
-  ops = await openOperationWorld();
+  const ops = await worlds.open();
   await ops.world.openClient({ actorId: 'alice' });
   await ops.world.openClient({ actorId: 'bob' });
   return ops;
@@ -48,7 +45,8 @@ async function upload(
     contentType: options.contentType ?? 'text/csv',
     sha256: options.declaredSha256 ?? treeDigestOfBytes(bytes),
   };
-  for (let index = 0; index * BLOB_CHUNK_BYTES < bytes.byteLength; index += 1) {
+  const chunkCount = Math.ceil(bytes.byteLength / BLOB_CHUNK_BYTES);
+  for (let index = 0; index < chunkCount; index += 1) {
     const chunk = bytes.slice(
       index * BLOB_CHUNK_BYTES,
       (index + 1) * BLOB_CHUNK_BYTES
@@ -69,31 +67,34 @@ async function upload(
   return ref;
 }
 
-let sequence = 0;
-
-async function submit(
-  w: OperationWorld,
-  device: string,
-  file: BlobRef
-): Promise<{ readonly status: string; readonly code?: string }> {
-  sequence += 1;
-  const id = `00000000-0000-7000-8000-${String(sequence).padStart(12, '0')}`;
-  const result = await w.world.server.handlers.handleMutations([
-    {
-      id,
-      name: 'importFile',
-      args: JSON.stringify({ label: 'forged', file }),
-      clientId: device,
-      seq: sequence,
-      createdAt: new Date(w.world.time.clock.now()).toISOString(),
-      originTraceparent: null,
-    },
-  ]);
-  const verdict = result.verdicts[0];
-  return verdict?.status === 'rejected'
-    ? { status: 'rejected', code: verdict.code }
-    : { status: verdict?.status ?? 'none' };
+function createSubmitter() {
+  let sequence = 0;
+  return async (
+    w: OperationWorld,
+    device: string,
+    file: BlobRef
+  ): Promise<{ readonly status: string; readonly code?: string }> => {
+    sequence += 1;
+    const id = `00000000-0000-7000-8000-${String(sequence).padStart(12, '0')}`;
+    const result = await w.world.server.handlers.handleMutations([
+      {
+        id,
+        name: 'importFile',
+        args: JSON.stringify({ label: 'forged', file }),
+        clientId: device,
+        seq: sequence,
+        createdAt: new Date(w.world.time.clock.now()).toISOString(),
+        originTraceparent: null,
+      },
+    ]);
+    const verdict = result.verdicts[0];
+    return verdict?.status === 'rejected'
+      ? { status: 'rejected', code: verdict.code }
+      : { status: verdict?.status ?? 'none' };
+  };
 }
+
+const submit = createSubmitter();
 
 async function refusal(run: Promise<unknown>): Promise<string> {
   try {

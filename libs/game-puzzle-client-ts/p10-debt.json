@@ -9,7 +9,6 @@
     "libs/game-puzzle-client-ts/src/use-content-attempt-change.tsx": 1
   },
   "P10-2-UNBOUNDED-LOOP": {
-    "libs/game-puzzle-client-ts/src/catalogue-csv-parts.ts": 1,
     "libs/game-puzzle-client-ts/src/content-subscription-plan.ts": 1,
     "libs/game-puzzle-client-ts/src/use-content-attempt-change.tsx": 1,
     "libs/game-puzzle-client-ts/src/use-content-draft-save.tsx": 1,
@@ -86,7 +85,6 @@
     "libs/game-puzzle-client-ts/tests/puzzle-failed-summary.test.tsx": 1
   },
   "P10-7-TYPE-ASSERTION": {
-    "libs/game-puzzle-client-ts/src/catalogue-source-api.ts": 1,
     "libs/game-puzzle-client-ts/src/content-places.ts": 5,
     "libs/game-puzzle-client-ts/src/content-publication-steps.tsx": 2,
     "libs/game-puzzle-client-ts/src/puzzle-play-queries.ts": 1,

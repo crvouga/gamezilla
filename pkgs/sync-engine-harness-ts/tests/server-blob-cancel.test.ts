@@ -2,16 +2,13 @@ import { afterEach, expect, test } from 'bun:test';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { importFile } from '@pkgs/sync-engine-harness-ts/operation-contracts';
 import type { OperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
-import { openOperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
 import type { WorldClient } from '@pkgs/sync-engine-harness-ts/result-world';
 import { BLOB_CHUNK_BYTES } from '@pkgs/sync-engine-results-shared-ts/blob-wire';
+import { createWorldTracker } from './operation-world-fixture';
 
-let ops: OperationWorld | undefined;
+const worlds = createWorldTracker();
 
-afterEach(async () => {
-  await ops?.dispose();
-  ops = undefined;
-});
+afterEach(worlds.disposeAll);
 
 const SECOND = 1000;
 const SIZE = 2 * BLOB_CHUNK_BYTES + 1000;
@@ -24,8 +21,7 @@ function fileBytes(): Uint8Array {
 }
 
 async function open(): Promise<OperationWorld> {
-  ops = await openOperationWorld();
-  return ops;
+  return worlds.open();
 }
 
 function outcomeOf(client: WorldClient) {

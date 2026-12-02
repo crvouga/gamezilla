@@ -17,6 +17,7 @@ import type { EventRecord, UserRecord, WorkerRecord } from './records';
 import { jsonValue } from './records';
 
 const INSPECTION_BYTE_BUDGET = POPULATION_RESULT_BYTES - 64 * 1024;
+const INSPECTION_MAX_HALVINGS = 32;
 
 export function clipped(text: string | null): string | null {
   return text === null || text.length <= POPULATION_TEXT_LIMIT
@@ -71,8 +72,10 @@ function byteLength(value: unknown): number {
 
 function fitted(inspection: Inspection): Inspection {
   let html = inspection.html;
-  while (byteLength({ ...inspection, html }) > INSPECTION_BYTE_BUDGET)
+  for (let halvings = 0; halvings < INSPECTION_MAX_HALVINGS; halvings++) {
+    if (byteLength({ ...inspection, html }) <= INSPECTION_BYTE_BUDGET) break;
     html = html.slice(0, Math.floor(html.length / 2));
+  }
   return { ...inspection, html };
 }
 

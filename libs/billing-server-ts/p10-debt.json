@@ -10,10 +10,6 @@
   "P10-4-FUNCTION-LINES": {
     "libs/billing-server-ts/src/billing-subscription-repository.ts": 1,
     "libs/billing-server-ts/src/confirm-paid-checkout.ts": 1,
-    "libs/billing-server-ts/tests/billing-callback-route.test.ts": 2,
-    "libs/billing-server-ts/tests/billing-checkout-route.test.ts": 1,
-    "libs/billing-server-ts/tests/billing-routes-matrix.test.ts": 1,
-    "libs/billing-server-ts/tests/checkout-safeguards.test.ts": 2,
     "libs/billing-server-ts/tests/closed-customer-payments.test.ts": 1,
     "libs/billing-server-ts/tests/deleted-callback-race.test.ts": 1,
     "libs/billing-server-ts/tests/deleted-missing-customer-link.test.ts": 1,
@@ -32,11 +28,6 @@
     "libs/billing-server-ts/tests/settled-payment-report.test.ts": 1
   },
   "P10-7-TYPE-ASSERTION": {
-    "libs/billing-server-ts/tests/billing-callback-route.test.ts": 5,
-    "libs/billing-server-ts/tests/billing-checkout-route.test.ts": 3,
-    "libs/billing-server-ts/tests/billing-portal-route.test.ts": 3,
-    "libs/billing-server-ts/tests/billing-routes-matrix.test.ts": 3,
-    "libs/billing-server-ts/tests/checkout-safeguards.test.ts": 2,
     "libs/billing-server-ts/tests/membership-discovery-fixture.ts": 1,
     "libs/billing-server-ts/tests/unverifiable-membership.test.ts": 1
   }

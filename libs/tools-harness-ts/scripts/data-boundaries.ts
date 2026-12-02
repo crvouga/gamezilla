@@ -86,23 +86,30 @@ const SOCKET_CONSTRUCTORS = new Set([
   'EventSource',
 ]);
 
-function importedModule(node: ts.Node): ts.StringLiteral | undefined {
-  const isImportOrExport =
-    ts.isImportDeclaration(node) || ts.isExportDeclaration(node);
-  if (isImportOrExport) {
-    const specifier = node.moduleSpecifier;
-    return specifier !== undefined && ts.isStringLiteral(specifier)
-      ? specifier
-      : undefined;
-  }
-  const isDynamic =
-    ts.isCallExpression(node) &&
-    (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-      (ts.isIdentifier(node.expression) && node.expression.text === 'require'));
-  const [argument] = isDynamic ? node.arguments : [];
+function staticSpecifier(
+  node: ts.ImportDeclaration | ts.ExportDeclaration
+): ts.StringLiteral | undefined {
+  const specifier = node.moduleSpecifier;
+  return specifier !== undefined && ts.isStringLiteral(specifier)
+    ? specifier
+    : undefined;
+}
+
+function dynamicSpecifier(node: ts.Node): ts.StringLiteral | undefined {
+  if (!ts.isCallExpression(node)) return undefined;
+  const loads =
+    node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+    (ts.isIdentifier(node.expression) && node.expression.text === 'require');
+  const [argument] = loads ? node.arguments : [];
   return argument !== undefined && ts.isStringLiteral(argument)
     ? argument
     : undefined;
+}
+
+function importedModule(node: ts.Node): ts.StringLiteral | undefined {
+  if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
+    return staticSpecifier(node);
+  return dynamicSpecifier(node);
 }
 
 function typeOnly(node: ts.Node): boolean {
@@ -152,19 +159,24 @@ function calleeName(expression: ts.Expression): string | undefined {
   return undefined;
 }
 
+function fetchCallUse(node: ts.CallExpression): string | undefined {
+  const name = calleeName(node.expression);
+  const bare = ts.isIdentifier(node.expression);
+  const named = name !== undefined && FETCH_NAME.test(name);
+  return named && (bare || name === 'fetch') ? `${name}(…)` : undefined;
+}
+
+function fetchAccessUse(node: ts.PropertyAccessExpression): string | undefined {
+  const isCallee =
+    ts.isCallExpression(node.parent) && node.parent.expression === node;
+  return node.name.text === 'fetch' && !isCallee
+    ? `${node.expression.getText()}.fetch`
+    : undefined;
+}
+
 function fetchUse(node: ts.Node): string | undefined {
-  if (ts.isCallExpression(node)) {
-    const name = calleeName(node.expression);
-    const bare = ts.isIdentifier(node.expression);
-    const named = name !== undefined && FETCH_NAME.test(name);
-    if (named && (bare || name === 'fetch')) return `${name}(…)`;
-  }
-  if (
-    ts.isPropertyAccessExpression(node) &&
-    node.name.text === 'fetch' &&
-    !(ts.isCallExpression(node.parent) && node.parent.expression === node)
-  )
-    return `${node.expression.getText()}.fetch`;
+  if (ts.isCallExpression(node)) return fetchCallUse(node);
+  if (ts.isPropertyAccessExpression(node)) return fetchAccessUse(node);
   if (ts.isTypeQueryNode(node) && node.exprName.getText() === 'fetch')
     return 'typeof fetch';
   return undefined;
@@ -180,29 +192,53 @@ function textOf(node: ts.Node): string | undefined {
   return isText ? node.text : undefined;
 }
 
-function otherUse(
+function textUse(
   node: ts.Node
-): { rule: DataUseRule; construct: string } | undefined {
+): Pick<DataUse, 'rule' | 'construct'> | undefined {
   const text = textOf(node);
-  if (text !== undefined && API_URL.test(text))
-    return { rule: 'api-url', construct: `URL ${JSON.stringify(text)}` };
-  if (ts.isIdentifier(node) && node.text === 'clientAuthHeaders')
-    return { rule: 'auth-headers', construct: 'clientAuthHeaders' };
-  if (
-    ts.isCallExpression(node) &&
-    ts.isIdentifier(node.expression) &&
-    node.expression.text === 'hc'
-  )
+  return text !== undefined && API_URL.test(text)
+    ? { rule: 'api-url', construct: `URL ${JSON.stringify(text)}` }
+    : undefined;
+}
+
+function identifierUse(
+  node: ts.Node
+): Pick<DataUse, 'rule' | 'construct'> | undefined {
+  return ts.isIdentifier(node) && node.text === 'clientAuthHeaders'
+    ? { rule: 'auth-headers', construct: 'clientAuthHeaders' }
+    : undefined;
+}
+
+function callUse(
+  node: ts.Node
+): Pick<DataUse, 'rule' | 'construct'> | undefined {
+  if (!ts.isCallExpression(node)) return undefined;
+  if (ts.isIdentifier(node.expression) && node.expression.text === 'hc')
     return { rule: 'rpc-client', construct: 'hc(…)' };
-  if (
-    ts.isNewExpression(node) &&
+  return calleeName(node.expression) === 'sendBeacon'
+    ? { rule: 'socket', construct: 'sendBeacon(…)' }
+    : undefined;
+}
+
+function constructorUse(
+  node: ts.Node
+): Pick<DataUse, 'rule' | 'construct'> | undefined {
+  return ts.isNewExpression(node) &&
     ts.isIdentifier(node.expression) &&
     SOCKET_CONSTRUCTORS.has(node.expression.text)
-  )
-    return { rule: 'socket', construct: `new ${node.expression.text}(…)` };
-  if (ts.isCallExpression(node) && calleeName(node.expression) === 'sendBeacon')
-    return { rule: 'socket', construct: 'sendBeacon(…)' };
-  return undefined;
+    ? { rule: 'socket', construct: `new ${node.expression.text}(…)` }
+    : undefined;
+}
+
+function otherUse(
+  node: ts.Node
+): Pick<DataUse, 'rule' | 'construct'> | undefined {
+  return (
+    textUse(node) ??
+    identifierUse(node) ??
+    callUse(node) ??
+    constructorUse(node)
+  );
 }
 
 function useAt(

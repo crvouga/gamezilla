@@ -4,22 +4,17 @@
     "libs/synthetic-population-server-ts/src/synthetic-population-repository.ts": 1
   },
   "P10-4-FUNCTION-LINES": {
-    "libs/synthetic-population-server-ts/src/synthetic-population-routes.ts": 1,
     "libs/synthetic-population-server-ts/src/worker-routes.ts": 1,
     "libs/synthetic-population-server-ts/tests/account-binding.test.ts": 1,
-    "libs/synthetic-population-server-ts/tests/ownership.test.ts": 1,
-    "libs/synthetic-population-server-ts/tests/rpc-permissions.test.ts": 1
+    "libs/synthetic-population-server-ts/tests/ownership.test.ts": 1
   },
   "P10-7-NON-NULL": {
-    "libs/synthetic-population-server-ts/src/synthetic-population-user-directory.ts": 1,
     "libs/synthetic-population-server-ts/tests/account-binding.test.ts": 3,
-    "libs/synthetic-population-server-ts/tests/bulk-commands.test.ts": 4,
     "libs/synthetic-population-server-ts/tests/claim-serialization.test.ts": 1,
     "libs/synthetic-population-server-ts/tests/daily-rhythm.test.ts": 31,
     "libs/synthetic-population-server-ts/tests/observatory-port.test.ts": 2,
     "libs/synthetic-population-server-ts/tests/ownership.test.ts": 10,
     "libs/synthetic-population-server-ts/tests/rolling-versions.test.ts": 8,
-    "libs/synthetic-population-server-ts/tests/rpc-permissions.test.ts": 4,
     "libs/synthetic-population-server-ts/tests/sign-in-inbox.test.ts": 16,
     "libs/synthetic-population-server-ts/tests/synthetic-population-directory.test.ts": 8,
     "libs/synthetic-population-server-ts/tests/transient-database.test.ts": 3
@@ -27,7 +22,6 @@
   "P10-7-TYPE-ASSERTION": {
     "libs/synthetic-population-server-ts/src/decision-replay.ts": 1,
     "libs/synthetic-population-server-ts/src/opponent-demand.ts": 1,
-    "libs/synthetic-population-server-ts/src/synthetic-population-repository.ts": 1,
     "libs/synthetic-population-server-ts/tests/sign-in-inbox.test.ts": 1
   }
 }

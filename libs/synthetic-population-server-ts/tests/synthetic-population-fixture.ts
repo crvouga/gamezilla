@@ -14,15 +14,14 @@ import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcil
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { syncEngineServerSchema } from '@pkgs/sync-engine-shared-ts/tables';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
+import { required } from './required';
 
-export async function syntheticPopulationFixture(
-  desired = 1,
-  options: { readonly engine?: boolean } = {}
+type FixtureOptions = { readonly engine?: boolean };
+
+async function openDatabase(
+  clock: ReturnType<typeof createHarnessClock>['clock'],
+  options: FixtureOptions
 ) {
-  const { clock, timers } = createHarnessClock({
-    startMs: Date.UTC(2026, 0, 1),
-  });
-  const { createId } = createHarnessIds(213);
   const db = SqlClientImplMockingbirdSqlite.open({
     seed: 213,
     now: () => new Date(clock.now()),
@@ -39,7 +38,20 @@ export async function syntheticPopulationFixture(
   );
   if (options.engine === true)
     await reconcileSqliteSchema(db, syncEngineServerSchema);
+  return db;
+}
+
+export async function syntheticPopulationFixture(
+  desired = 1,
+  options: FixtureOptions = {}
+) {
+  const { clock, timers } = createHarnessClock({
+    startMs: Date.UTC(2026, 0, 1),
+  });
+  const { createId } = createHarnessIds(213);
+  const db = await openDatabase(clock, options);
   let notifications = 0;
+  let sequence = 0;
   const ports = {
     clock,
     createId,
@@ -49,14 +61,11 @@ export async function syntheticPopulationFixture(
   };
   const admin = new SyntheticPopulationAdministration(db, ports);
   const controller = new SyntheticPopulationController(db, ports);
-  const repo = new SyntheticPopulationRepository(db, ports);
-  const leases = new LeaseRepository(db, ports);
-  const sessions = new SyntheticPopulationSession(db, ports);
   await admin.configure(
     { ...DEFAULT_SYNTHETIC_POPULATION_CONFIG, desired, capacityPerWorker: 2 },
     createId()
   );
-  const workers = [createId(), createId()];
+  const workers: readonly [string, string] = [createId(), createId()];
   const heartbeat = (workerId: string, version = 'v1', draining = false) =>
     controller.heartbeat({
       workerId,
@@ -76,11 +85,34 @@ export async function syntheticPopulationFixture(
     ports,
     admin,
     controller,
-    repo,
-    leases,
-    sessions,
+    repo: new SyntheticPopulationRepository(db, ports),
+    leases: new LeaseRepository(db, ports),
+    sessions: new SyntheticPopulationSession(db, ports),
     workers,
     heartbeat,
+    claim: async (workerId: string) =>
+      required(await controller.claim(workerId), 'an assignment to claim'),
+    nextSequence: () => {
+      sequence += 1;
+      return sequence;
+    },
     notifications: () => notifications,
   };
+}
+
+export type PopulationFixture = Awaited<
+  ReturnType<typeof syntheticPopulationFixture>
+>;
+
+export async function usingPopulation<T>(
+  desired: number,
+  options: FixtureOptions,
+  body: (fixture: PopulationFixture) => Promise<T>
+): Promise<T> {
+  const fixture = await syntheticPopulationFixture(desired, options);
+  try {
+    return await body(fixture);
+  } finally {
+    await fixture.db.disconnect();
+  }
 }

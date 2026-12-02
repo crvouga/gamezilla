@@ -17,7 +17,7 @@ export const subscriptionSummary = defineQuery({
   retention: 'essential',
   staleAfterMs: 60_000,
   sources: [PROVIDER_SOURCE],
-  entryChannel: (_params, ctx) => [`user:${ctx.actorId}` as never],
+  entryChannel: (_params, ctx) => [`user:${ctx.actorId}`],
 });
 
 export const changePlan = defineMutation({

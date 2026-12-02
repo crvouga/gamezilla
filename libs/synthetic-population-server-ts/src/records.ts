@@ -1,7 +1,4 @@
-import type {
-  Checkpoint,
-  SyntheticPopulationConfig,
-} from '@libs/synthetic-population-shared-ts/config';
+import type { Checkpoint } from '@libs/synthetic-population-shared-ts/config';
 import {
   type Persona,
   personaSchema,
@@ -61,10 +58,6 @@ export type Lease = {
   workerId: string;
   generation: number;
   expiresAt: string;
-};
-export type ConfigurationRecord = {
-  value: SyntheticPopulationConfig | string;
-  revision: number;
 };
 export const workerHeartbeatSchema = z.object({
   workerId: z.string().uuid(),

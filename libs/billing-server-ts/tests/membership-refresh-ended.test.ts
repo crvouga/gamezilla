@@ -2,8 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { applyMembershipChange } from '@libs/billing-server-ts/apply-membership-change';
 import { refreshMembership } from '@libs/billing-shared-ts/billing-operations';
 import type { MembershipChange } from '@pkgs/billing-root-shared-ts/membership';
-import type { BillingEngine } from './billing-engine';
-import { NOW_MS, openBillingEngine } from './billing-engine';
+import { engineScope, NOW_MS } from './billing-engine';
 import {
   linkCustomer,
   membershipStatuses,
@@ -27,15 +26,12 @@ const ENDED: MembershipChange = {
   membership: { ...TRIALING.membership, status: 'ended' },
 };
 
-let engine: BillingEngine | undefined;
+const engines = engineScope();
 
-afterEach(async () => {
-  await engine?.dispose();
-  engine = undefined;
-});
+afterEach(engines.closeAll);
 
 async function open(current: () => MembershipChange) {
-  engine = await openBillingEngine({
+  const engine = await engines.open({
     adapters: [
       stubProvider({
         readMembership: async () => current(),

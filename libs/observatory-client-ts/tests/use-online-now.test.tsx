@@ -1,8 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
 import { useOnlineNow } from '@libs/observatory-client-ts/use-online-now';
 import type { OnlineNowEntry } from '@libs/observatory-shared-ts/online-now-query';
+import type { SyncState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
-import { scriptedEngine } from './observatory-engine-double';
+import { availableAnswer, scriptedEngine } from './observatory-engine-double';
 
 afterEach(cleanup);
 
@@ -20,21 +21,8 @@ const BOB: OnlineNowEntry = {
   heartbeatAtMs: 1,
 };
 
-const FRESH = {
-  validatedAtMs: 1,
-  ageMs: 0,
-  sourceAsOfMs: null,
-  status: 'fresh',
-} as const;
-
-function listed(sync: unknown) {
-  return {
-    availability: 'available',
-    value: { entries: [BOB] },
-    freshness: FRESH,
-    sync,
-    pendingWrites: 0,
-  } as never;
+function listed(sync: SyncState) {
+  return availableAnswer({ entries: [BOB] }, sync);
 }
 
 function Probe(props: { readonly filter: 'everyone' | 'people' }) {

@@ -23,6 +23,7 @@ import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 export type AppSubServerDeps = {
   readonly rooms: RoomServicePort;
   readonly billing: MembershipProviders | null;
+  readonly externalReads?: Parameters<typeof createBillingServer>[1];
 };
 
 export function appSubServers(deps: AppSubServerDeps): readonly SubServer[] {
@@ -39,6 +40,6 @@ export function appSubServers(deps: AppSubServerDeps): readonly SubServer[] {
     createLiveReportingServer(syntheticPopulationForObservatory),
     createObservatoryServer(syntheticPopulationForObservatory),
     SYNTHETIC_POPULATION_ADMIN_SERVER,
-    createBillingServer(deps.billing),
+    createBillingServer(deps.billing, deps.externalReads),
   ];
 }

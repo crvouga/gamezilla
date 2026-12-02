@@ -4,21 +4,17 @@ import {
   startCheckout,
   subscriptionSummary,
 } from '@pkgs/sync-engine-harness-ts/operation-contracts';
-import type { OperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
-import { openOperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
 import type { WorldClient } from '@pkgs/sync-engine-harness-ts/result-world';
 import type { OperationOutcome } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
 import type {
   AnyServerMutation,
   MutationResult,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { createWorldTracker } from './operation-world-fixture';
 
-let ops: OperationWorld | undefined;
+const worlds = createWorldTracker();
 
-afterEach(async () => {
-  await ops?.dispose();
-  ops = undefined;
-});
+afterEach(worlds.disposeAll);
 
 function watchOutcome<D extends AnyServerMutation>(
   client: WorldClient,
@@ -36,7 +32,7 @@ function watchOutcome<D extends AnyServerMutation>(
 }
 
 test('a server-only mutation is accepted before it runs and completes with a typed result', async () => {
-  ops = await openOperationWorld();
+  const ops = await worlds.open();
   const alice = await ops.world.openClient({ actorId: 'alice' });
   const outcome = watchOutcome(alice, changePlan);
   const submitted = await alice.mutate(changePlan, { planId: 'pro' });
@@ -54,7 +50,7 @@ test('a server-only mutation is accepted before it runs and completes with a typ
 });
 
 test('a checkout operation yields an expiring action and never repeats the effect when observed again', async () => {
-  ops = await openOperationWorld();
+  const ops = await worlds.open();
   const alice = await ops.world.openClient({ actorId: 'alice' });
   const outcome = watchOutcome(alice, startCheckout);
   await alice.mutate(startCheckout, { planId: 'pro' });
@@ -73,7 +69,7 @@ test('a checkout operation yields an expiring action and never repeats the effec
 });
 
 test('a third-party read uses the shared query state and shares one provider read across devices', async () => {
-  ops = await openOperationWorld();
+  const ops = await worlds.open();
   const phone = await ops.world.openClient({
     actorId: 'alice',
     deviceId: 'phone',

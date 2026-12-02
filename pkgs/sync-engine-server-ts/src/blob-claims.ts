@@ -68,14 +68,11 @@ export function unavailableBlobReader(): BlobReader {
 }
 
 async function concat(stream: ReadableStream<Uint8Array>): Promise<Uint8Array> {
-  const reader = stream.getReader();
   const parts: Uint8Array[] = [];
   let total = 0;
-  for (;;) {
-    const next = await reader.read();
-    if (next.done) break;
-    parts.push(next.value);
-    total += next.value.byteLength;
+  for await (const part of stream) {
+    parts.push(part);
+    total += part.byteLength;
   }
   const out = new Uint8Array(total);
   let offset = 0;

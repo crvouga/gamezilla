@@ -8,8 +8,7 @@ import type {
   MembershipChange,
   PaidCheckout,
 } from '@pkgs/billing-root-shared-ts/membership';
-import type { BillingEngine } from './billing-engine';
-import { openBillingEngine } from './billing-engine';
+import { engineScope } from './billing-engine';
 import {
   linkCustomer,
   membershipStatuses,
@@ -28,12 +27,9 @@ const TRIALING: MembershipChange = {
   },
 };
 
-let engine: BillingEngine | undefined;
+const engines = engineScope();
 
-afterEach(async () => {
-  await engine?.dispose();
-  engine = undefined;
-});
+afterEach(engines.closeAll);
 
 function returning(paid: PaidCheckout | null, throws = false) {
   return stubProvider({
@@ -46,7 +42,7 @@ function returning(paid: PaidCheckout | null, throws = false) {
 }
 
 async function confirm(provider: MembershipBilling) {
-  engine = await openBillingEngine({ adapters: [provider] });
+  const engine = await engines.open({ adapters: [provider] });
   const result = await engine.run(confirmCheckoutReturn, {
     sessionId: 'cs_paid',
   });
@@ -100,7 +96,7 @@ type Reading = MembershipChange | null | 'down';
 
 async function refreshWith(reading: Reading, linked: boolean) {
   const asked: string[] = [];
-  engine = await openBillingEngine({
+  const engine = await engines.open({
     adapters: [
       stubProvider({
         readMembership: async () => (reading === 'down' ? null : reading),
@@ -153,7 +149,9 @@ describe('refreshMembership', () => {
     });
     expect(await membershipStatuses(engine.db)).toEqual([]);
   });
+});
 
+describe('refreshMembership, when the provider has nothing to confirm', () => {
   test('a person who never reached checkout costs the provider nothing', async () => {
     const { engine, asked } = await refreshWith(TRIALING, false);
     const result = await engine.run(refreshMembership, {});

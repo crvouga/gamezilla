@@ -39,7 +39,5 @@ export function implementQuery<N extends string, P, R>(
   contract: ResultQueryDef<N, P, R>,
   implementation: SnapshotImplementation<P, R> | ComposedImplementation<P, R>
 ): SnapshotRunner<P, R> | ComposedRunner<P, R> {
-  return { contract, ...implementation } as
-    | SnapshotRunner<P, R>
-    | ComposedRunner<P, R>;
+  return { contract, ...implementation };
 }

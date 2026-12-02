@@ -1,24 +1,12 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import {
   InboxChoiceRefused,
   inboxChoiceFailure,
 } from '@libs/notifications-client-ts/inbox-choice-failure';
-import {
-  type NotificationsActions,
-  useNotificationsActions,
-} from '@libs/notifications-client-ts/use-notifications-actions';
-import { ClockProvider } from '@pkgs/clock-client-ts/solid';
+import { createNotificationsActions } from '@libs/notifications-client-ts/use-notifications-actions';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
-import { MutationClientContext } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
-import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import type { OperationOutcome } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
 import type { MutateResult } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import { cleanup, render } from '@solidjs/testing-library';
-
-afterEach(cleanup);
 
 type Submission = { readonly name: string; readonly args: unknown };
 
@@ -29,41 +17,21 @@ function mountActions(options: {
   const time = createHarnessClock();
   const submitted: Submission[] = [];
   const opened: unknown[] = [];
-  const client = {
-    mutate: async (mutation: { name: string }, args: unknown) => {
+  const actions = createNotificationsActions({
+    mutate: async (mutation, args) => {
       submitted.push({ name: mutation.name, args });
       return options.mutate(mutation.name);
     },
-  } as unknown as MutationClient;
-  const engine = {
-    status: {
-      getSnapshot: () => INITIAL_SYNC_STATUS,
-      subscribe: () => () => undefined,
-    },
-    watch: () => undefined,
-    openOperation: (_def: unknown, selection: unknown) => {
+    openOperation: (_def, selection) => {
       opened.push(selection);
       return {
         getSnapshot: () => options.outcome?.() ?? null,
         subscribe: () => () => undefined,
       };
     },
-  } as unknown as SyncEngine;
-  let actions: NotificationsActions | undefined;
-  function Probe() {
-    actions = useNotificationsActions();
-    return null;
-  }
-  render(() => (
-    <ClockProvider clock={time.clock} timers={time.timers}>
-      <SyncEngineProvider value={engine}>
-        <MutationClientContext value={client}>
-          <Probe />
-        </MutationClientContext>
-      </SyncEngineProvider>
-    </ClockProvider>
-  ));
-  return { actions: actions!, submitted, opened, time };
+    timers: time.timers,
+  });
+  return { actions, submitted, opened, time };
 }
 
 const ACCEPTED: MutateResult = { ok: true, mutationId: 'm1' };
@@ -155,7 +123,7 @@ describe('performing a notification action', () => {
     });
     const error = await failureOf(actions.performAction('n1', 'accept'));
     expect(error).toBeInstanceOf(InboxChoiceRefused);
-    expect((error as Error).message).toBe('Friend request is not pending.');
+    expect(error).toHaveProperty('message', 'Friend request is not pending.');
     expect(inboxChoiceFailure(error, true)).toBe('refused');
   });
 

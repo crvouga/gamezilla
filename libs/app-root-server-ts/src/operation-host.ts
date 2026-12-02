@@ -4,7 +4,7 @@ import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import { createObjectStoreBlobStore } from '@pkgs/sync-engine-server-ts/object-store-blob-store';
-import { provideOperationObjects } from '@pkgs/sync-engine-server-ts/operation-objects';
+import { withOperationObjects } from '@pkgs/sync-engine-server-ts/operation-objects';
 import { operationNotifier } from '@pkgs/sync-engine-server-ts/operation-query-runner';
 import { createOperationWorker } from '@pkgs/sync-engine-server-ts/operation-worker';
 import type {
@@ -34,29 +34,26 @@ export type OperationHostDeps = {
 };
 
 export function createOperationHost(deps: OperationHostDeps): OperationHost {
-  const runDue = async (
-    db: SqlClient,
-    objects: ObjectStore
-  ): Promise<number> => {
-    provideOperationObjects(objects);
-    const worker = createOperationWorker({
-      db,
-      mutations: deps.mutations,
-      executors: deps.executors,
-      now: deps.now,
-      createId: deps.createId,
-      timers: deps.timers,
-      workerId: deps.createId(),
-      blobs: createObjectStoreBlobStore(objects),
-      authorize: deps.authorize,
-      notify: operationNotifier({
-        pubsub: deps.pubsub(),
+  const runDue = (db: SqlClient, objects: ObjectStore): Promise<number> =>
+    withOperationObjects(objects, async () => {
+      const worker = createOperationWorker({
         db,
+        mutations: deps.mutations,
+        executors: deps.executors,
         now: deps.now,
-      }),
+        createId: deps.createId,
+        timers: deps.timers,
+        workerId: deps.createId(),
+        blobs: createObjectStoreBlobStore(objects),
+        authorize: deps.authorize,
+        notify: operationNotifier({
+          pubsub: deps.pubsub(),
+          db,
+          now: deps.now,
+        }),
+      });
+      return (await worker.runDue()).processed;
     });
-    return (await worker.runDue()).processed;
-  };
   return {
     runDue,
     runWithinBudget: (db, objects) =>
@@ -77,13 +74,4 @@ export function createOperationHost(deps: OperationHostDeps): OperationHost {
         );
       }),
   };
-}
-
-let current: OperationHost | null = null;
-export function setOperationHost(host: OperationHost | null): void {
-  current = host;
-}
-
-export function getOperationHost(): OperationHost | null {
-  return current;
 }

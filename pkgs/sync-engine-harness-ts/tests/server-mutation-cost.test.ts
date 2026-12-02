@@ -1,43 +1,70 @@
 import { afterEach, expect, test } from 'bun:test';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type {
+  PreparedStatement,
+  RunResult,
+  SqlClient,
+} from '@pkgs/sql-client-root-shared-ts/interface';
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { changePlan } from '@pkgs/sync-engine-harness-ts/operation-contracts';
 import { operationImplementations } from '@pkgs/sync-engine-harness-ts/operation-implementations';
-import type { OperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
-import { openOperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
 import { createOperationWorker } from '@pkgs/sync-engine-server-ts/operation-worker';
 import { mutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-registry';
+import { createWorldTracker } from './operation-world-fixture';
 
-let ops: OperationWorld | undefined;
+const worlds = createWorldTracker();
 
-afterEach(async () => {
-  await ops?.dispose();
-  ops = undefined;
-});
+afterEach(worlds.disposeAll);
+
+class CountingClient implements SqlClient {
+  constructor(
+    private readonly inner: SqlClient,
+    private readonly counter: { statements: number }
+  ) {}
+
+  connect(): Promise<void> {
+    return this.inner.connect();
+  }
+
+  disconnect(): Promise<void> {
+    return this.inner.disconnect();
+  }
+
+  query<T extends Record<string, unknown>>(query: Sql<T>): Promise<T[]> {
+    this.counter.statements += 1;
+    return this.inner.query(query);
+  }
+
+  run(query: Sql<unknown>): Promise<RunResult> {
+    this.counter.statements += 1;
+    return this.inner.run(query);
+  }
+
+  prepare<T extends Record<string, unknown>>(
+    query: Sql<T>
+  ): PreparedStatement<T> {
+    return this.inner.prepare(query);
+  }
+
+  transaction<T>(body: (tx: SqlClient) => Promise<T>): Promise<T> {
+    return this.inner.transaction((tx) =>
+      body(new CountingClient(tx, this.counter))
+    );
+  }
+}
 
 function counting(db: SqlClient): {
   readonly db: SqlClient;
   readonly statements: () => number;
 } {
-  let count = 0;
-  const wrap = (inner: SqlClient): SqlClient => ({
-    connect: () => inner.connect(),
-    disconnect: () => inner.disconnect(),
-    query: (query) => {
-      count += 1;
-      return inner.query(query);
-    },
-    run: (query) => {
-      count += 1;
-      return inner.run(query);
-    },
-    prepare: (query) => inner.prepare(query),
-    transaction: (body) => inner.transaction((tx) => body(wrap(tx))),
-  });
-  return { db: wrap(db), statements: () => count };
+  const counter = { statements: 0 };
+  return {
+    db: new CountingClient(db, counter),
+    statements: () => counter.statements,
+  };
 }
 
 test('the worker costs one statement pair when idle and a small constant per single-step operation', async () => {
-  ops = await openOperationWorld();
+  const ops = await worlds.open();
   const alice = await ops.world.openClient({ actorId: 'alice' });
   const implementations = operationImplementations(ops.provider, ops.policy);
   const meter = counting(ops.world.server.db);

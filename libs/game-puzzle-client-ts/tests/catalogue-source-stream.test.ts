@@ -8,13 +8,8 @@ const SOURCE = {
 };
 
 async function drain(stream: ReadableStream<Uint8Array>) {
-  const reader = stream.getReader();
   const parts: Uint8Array[] = [];
-  for (;;) {
-    const next = await reader.read();
-    if (next.done) break;
-    parts.push(next.value);
-  }
+  for await (const part of stream) parts.push(part);
   return new Uint8Array(
     await new Blob(parts.map((part) => new Uint8Array(part))).arrayBuffer()
   );
@@ -98,12 +93,8 @@ test('stopping aborts the read', async () => {
   const controller = new AbortController();
   const file = new File([csvOf(200_000)], 'a.csv');
   const stream = catalogueSourceStream(file, SOURCE, controller.signal);
-  const reader = stream.getReader();
-  await reader.read();
+  const chunks = stream.values();
+  await chunks.next();
   controller.abort(new Error('stopped'));
-  await expect(
-    (async () => {
-      for (;;) if ((await reader.read()).done) return;
-    })()
-  ).rejects.toThrow('stopped');
+  await expect(Array.fromAsync(chunks)).rejects.toThrow('stopped');
 });

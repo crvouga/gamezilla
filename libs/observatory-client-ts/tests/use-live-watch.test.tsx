@@ -7,7 +7,7 @@ import { LIVE_WATCH_LEASE_MS } from '@libs/observatory-shared-ts/live-session';
 import type { OnlineNowEntry } from '@libs/observatory-shared-ts/online-now-query';
 import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
-import { scriptedEngine } from './observatory-engine-double';
+import { availableAnswer, scriptedEngine } from './observatory-engine-double';
 
 afterEach(cleanup);
 
@@ -26,23 +26,6 @@ const BOB: OnlineNowEntry = {
   game: null,
   heartbeatAtMs: 1,
 };
-
-const FRESH = {
-  validatedAtMs: 1,
-  ageMs: 0,
-  sourceAsOfMs: null,
-  status: 'fresh',
-} as const;
-
-function session(value: unknown) {
-  return {
-    availability: 'available',
-    value,
-    freshness: FRESH,
-    sync: { kind: 'synced' },
-    pendingWrites: 0,
-  } as never;
-}
 
 function Probe() {
   const watch = useLiveWatch(() => SESSION);
@@ -88,14 +71,14 @@ test('the lease is renewed on the injected clock only while someone is shown, an
   await waitFor(() => expect(device.mutated).toHaveLength(1));
   device.clock.clock.advance(KEEP_WATCHING_MS * 3);
   expect(device.mutated).toHaveLength(1);
-  device.answer(session({ online: true, entry: BOB, frame: null }));
+  device.answer(availableAnswer({ online: true, entry: BOB, frame: null }));
   await waitFor(() => expect(state()).toBe('watching'));
   device.clock.clock.advance(KEEP_WATCHING_MS);
   flush();
   await waitFor(() => expect(device.mutated).toHaveLength(2));
   device.clock.clock.advance(KEEP_WATCHING_MS);
   await waitFor(() => expect(device.mutated).toHaveLength(3));
-  device.answer(session({ online: false }));
+  device.answer(availableAnswer({ online: false }));
   await waitFor(() => expect(state()).toBe('offline'));
   device.clock.clock.advance(KEEP_WATCHING_MS * 3);
   expect(device.mutated).toHaveLength(3);

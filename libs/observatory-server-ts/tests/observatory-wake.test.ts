@@ -10,7 +10,6 @@ import { liveSession } from '@libs/observatory-shared-ts/live-session-query';
 import { onlineNow } from '@libs/observatory-shared-ts/online-now-query';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
-import type { PushMessage } from '@pkgs/sync-engine-shared-ts/v2';
 import { openObservatoryEngine } from './observatory-engine';
 import { testPopulation } from './observatory-fixture';
 
@@ -55,10 +54,10 @@ test('observers hear about presence and screens on the observatory topic as engi
   });
   try {
     const time = createHarnessClock({ startMs: 1 });
-    const heard: PushMessage[] = [];
+    const heard: unknown[] = [];
     const pubsub: PubSub = {
       publish: async (topic, data) => {
-        if (topic === OBSERVATORY_TOPIC) heard.push(data as PushMessage);
+        if (topic === OBSERVATORY_TOPIC) heard.push(data);
       },
       subscribe: () => () => undefined,
       status: () => 'connected',
@@ -68,11 +67,11 @@ test('observers hear about presence and screens on the observatory topic as engi
     const wake = { pubsub, sql: engine.db, now: time.clock.now };
     await presenceWake(wake)();
     await frameWake(wake)();
-    expect(heard.map((push) => push.tables)).toEqual([
-      [...PRESENCE_TABLES],
-      [...FRAME_TABLES],
+    expect(heard).toMatchObject([
+      { tables: [...PRESENCE_TABLES], pushSeq: '1' },
+      { tables: [...FRAME_TABLES], pushSeq: '2' },
     ]);
-    expect(heard.map((push) => push.pushSeq)).toEqual(['1', '2']);
+    expect(heard).toHaveLength(2);
   } finally {
     await engine.dispose();
   }

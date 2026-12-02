@@ -8,6 +8,7 @@ import type {
   ComputedResult,
   ResultQueryDef,
 } from '@pkgs/sync-engine-shared-ts/result-query';
+import type { StandardSchemaV1 } from '@standard-schema/spec';
 
 type RunnerAuthorize<P> = {
   bivarianceHack(ctx: QueryCtx, params: P): Promise<boolean>;
@@ -17,8 +18,9 @@ type RunnerRun<P, R> = {
   bivarianceHack(ctx: QueryCtx, params: P): Promise<R | ComputedResult<R>>;
 }['bivarianceHack'];
 
-export type ExternalReadOptions = {
+export type ExternalReadOptions<T> = {
   readonly key: string;
+  readonly result: StandardSchemaV1<unknown, T>;
   readonly maxAgeMs: number;
   readonly maxStaleMs?: number;
   readonly timeoutMs?: number;
@@ -32,7 +34,7 @@ export type ExternalRead<T> = {
 
 export type ExternalReads = {
   readonly read: <T>(
-    options: ExternalReadOptions,
+    options: ExternalReadOptions<T>,
     load: () => Promise<T>
   ) => Promise<ExternalRead<T>>;
   readonly invalidate: (key: string) => void;

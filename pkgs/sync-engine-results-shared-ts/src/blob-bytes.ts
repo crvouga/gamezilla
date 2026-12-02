@@ -6,10 +6,13 @@ const BASE64_SLICE = 0x2000;
 
 export function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
-  for (let offset = 0; offset < bytes.length; offset += BASE64_SLICE)
+  const slices = Math.ceil(bytes.length / BASE64_SLICE);
+  for (let slice = 0; slice < slices; slice++) {
+    const offset = slice * BASE64_SLICE;
     binary += String.fromCharCode(
       ...bytes.subarray(offset, offset + BASE64_SLICE)
     );
+  }
   return btoa(binary);
 }
 
@@ -71,7 +74,10 @@ export function createTreeDigest(): TreeDigest {
 
 export function treeDigestOfBytes(bytes: Uint8Array): string {
   const tree = createTreeDigest();
-  for (let offset = 0; offset < bytes.byteLength; offset += BLOB_CHUNK_BYTES)
+  const chunks = Math.ceil(bytes.byteLength / BLOB_CHUNK_BYTES);
+  for (let chunk = 0; chunk < chunks; chunk++) {
+    const offset = chunk * BLOB_CHUNK_BYTES;
     tree.addChunk(bytes.subarray(offset, offset + BLOB_CHUNK_BYTES));
+  }
   return tree.hex(bytes.byteLength);
 }

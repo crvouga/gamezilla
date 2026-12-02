@@ -8,8 +8,7 @@
   },
   "P10-4-FUNCTION-LINES": {
     "apps/product-api-ts/src/product-server.ts": 2,
-    "apps/product-api-ts/src/root-bug-report-boot.ts": 1,
-    "apps/product-api-ts/tests/administration-access.test.ts": 1
+    "apps/product-api-ts/src/root-bug-report-boot.ts": 1
   },
   "P10-6-MODULE-MUTABLE": {
     "apps/product-api-ts/scripts/dev.ts": 1,

@@ -3,13 +3,14 @@ import {
   type SyntheticPopulationDirectoryPage,
 } from '@libs/synthetic-population-shared-ts/population-views';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
-import { userViewOf } from './population-view-mappers';
+import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import {
-  normalizeUser,
   type PopulationReadDb,
-  type StoredUserRecord,
-  USER_COLUMNS,
-} from './synthetic-population-reads';
+  selectRows,
+  userRowSchema,
+} from './population-rows';
+import { userViewOf } from './population-view-mappers';
+import { USER_COLUMNS } from './synthetic-population-reads';
 
 export type SyntheticPopulationDirectoryInput = {
   readonly q: string;
@@ -23,6 +24,14 @@ function matching(needle: string) {
   return sql`REPLACE(${haystack}, ${needle}, '') <> ${haystack}`;
 }
 
+function nextCursorOf(
+  rows: readonly { readonly id: string }[],
+  limit: number
+): string | null {
+  if (rows.length <= limit) return null;
+  return rows[limit - 1]?.id ?? null;
+}
+
 export async function readSyntheticPopulationDirectory(
   db: PopulationReadDb,
   input: SyntheticPopulationDirectoryInput
@@ -30,15 +39,19 @@ export async function readSyntheticPopulationDirectory(
   const limit = input.limit ?? POPULATION_DIRECTORY_PAGE_SIZE;
   const needle = input.q.toLowerCase();
   const after = input.cursor ?? '';
-  const rows = await db.query(sql<StoredUserRecord>`
+  const rows = await selectRows(
+    db,
+    sql<QueryRow>`
     SELECT ${raw(USER_COLUMNS)} FROM population_users
     WHERE deleted_at IS NULL AND id > ${after}
       AND ${matching(needle)}
     ORDER BY id LIMIT ${limit + 1}
-  `);
+  `,
+    userRowSchema
+  );
   const page = rows.slice(0, limit);
   return {
-    users: page.map((stored) => userViewOf(normalizeUser(stored))),
-    nextCursor: rows.length > limit ? page.at(-1)!.id : null,
+    users: page.map(userViewOf),
+    nextCursor: nextCursorOf(rows, limit),
   };
 }

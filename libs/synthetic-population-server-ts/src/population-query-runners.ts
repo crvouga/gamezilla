@@ -11,7 +11,6 @@ import {
   POPULATION_WORKERS_LIMIT,
   type SyntheticPopulationOverview,
 } from '@libs/synthetic-population-shared-ts/population-views';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 import {
@@ -26,10 +25,7 @@ import {
 import { readSyntheticPopulationDirectory } from './synthetic-population-user-directory';
 
 export function readDbOf(ctx: QueryCtx): PopulationReadDb {
-  return {
-    query: <T extends Record<string, unknown>>(query: Sql<T>) =>
-      ctx.db.query(query) as Promise<T[]>,
-  };
+  return { query: (query) => ctx.db.query(query) };
 }
 
 function readsOf(ctx: QueryCtx): SyntheticPopulationReads {

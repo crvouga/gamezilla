@@ -5,6 +5,7 @@ import type { SavedCatalogueSource } from '@libs/game-puzzle-catalogue-shared-ts
 import {
   catalogueSourcePartKey,
   savedCatalogueSourceKey,
+  savedCatalogueSourceSchema,
 } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load';
 import { uploadCatalogueSource } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-source-contracts';
 import {
@@ -15,13 +16,16 @@ import {
 import { permissionPolicyForAdmins } from '@libs/permissions-shared-ts/permission-policy';
 import { readUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
+import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { treeDigestOfBytes } from '@pkgs/sync-engine-results-shared-ts/blob-bytes';
 import type { BlobRef } from '@pkgs/sync-engine-results-shared-ts/blob-ref';
 import type {
   ExecuteCtx,
+  ReadOnlyDb,
   StepEffect,
 } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
+import type { ComposeCtx } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { OperationFault } from '@pkgs/sync-engine-server-ts/operation-errors';
 import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
 import {
@@ -66,6 +70,7 @@ type Job = {
     readonly saved: SavedCatalogueSource;
     readonly attempts: readonly number[];
   }>;
+  readonly ctx: ExecuteCtx;
   readonly attemptOnce: () => Promise<SavedCatalogueSource>;
 };
 
@@ -78,72 +83,111 @@ function refOf(bytes: Uint8Array): BlobRef {
   };
 }
 
+type Recorder = {
+  readonly objects: TimedObjects;
+  readonly steps: Map<string, unknown>;
+  readonly ran: string[];
+  readonly reads: { count: number; longest: number };
+};
+
+function operationOf(recorder: Recorder): ExecuteCtx['operation'] {
+  const { steps, ran } = recorder;
+  return {
+    id: 'operation-1',
+    attempt: 1,
+    idempotencyKey: 'operation-1',
+    step: async <T>(key: string, effect: StepEffect<T>): Promise<T> => {
+      if (steps.has(key)) {
+        const remembered = await parseStandardSchema(
+          effect.result,
+          steps.get(key)
+        );
+        if (!remembered.ok) throw new Error(`step ${key} was not remembered`);
+        return remembered.value;
+      }
+      ran.push(key);
+      const value = await effect.run(`operation-1:${key}`);
+      steps.set(key, value);
+      return value;
+    },
+  };
+}
+
+function blobsOf(
+  bytes: Uint8Array,
+  reads: Recorder['reads']
+): ExecuteCtx['blobs'] {
+  return {
+    open: async () => new ReadableStream<Uint8Array>(),
+    bytes: async (_ref, range) => {
+      reads.count += 1;
+      const at = range ?? { offset: 0, length: bytes.byteLength };
+      reads.longest = Math.max(reads.longest, at.length);
+      return bytes.slice(at.offset, at.offset + at.length);
+    },
+  };
+}
+
+function executeCtxOf(recorder: Recorder, bytes: Uint8Array): ExecuteCtx {
+  return {
+    db: accessDb([]),
+    env: { ...env('operator'), now: () => new Date(recorder.objects.now) },
+    sql: SqlClientImplMockingbirdSqlite.open(),
+    blobs: blobsOf(bytes, recorder.reads),
+    operation: operationOf(recorder),
+  };
+}
+
+async function savedOutcome(
+  attempt: Promise<unknown>
+): Promise<SavedCatalogueSource> {
+  return savedCatalogueSourceSchema.parse(await attempt);
+}
+
+async function untilFinished(
+  recorder: Recorder,
+  attemptOnce: () => Promise<SavedCatalogueSource>
+) {
+  const attempts: number[] = [];
+  for (let attempt = 0; attempt < 500; attempt += 1) {
+    const startedAt = recorder.objects.now;
+    try {
+      const saved = await attemptOnce();
+      attempts.push(recorder.objects.now - startedAt);
+      return { saved, attempts };
+    } catch (error) {
+      attempts.push(recorder.objects.now - startedAt);
+      if (!(error instanceof OperationFault)) throw error;
+      if (error.failure.kind !== 'continue') throw error;
+    }
+  }
+  throw new Error('the operation never finished');
+}
+
 function job(bytes: Uint8Array, options: SliceOptions = {}): Job {
-  const objects = new TimedObjects();
-  const steps = new Map<string, unknown>();
-  const ran: string[] = [];
-  const reads = { count: 0, longest: 0 };
+  const recorder: Recorder = {
+    objects: new TimedObjects(),
+    steps: new Map<string, unknown>(),
+    ran: [],
+    reads: { count: 0, longest: 0 },
+  };
   const executor = uploadCatalogueSourceExecutor(
     offers,
-    () => objects,
+    () => recorder.objects,
     options
   );
-  const ctx = {
-    env: { now: () => new Date(objects.now) },
-    blobs: {
-      open: async () => new ReadableStream<Uint8Array>(),
-      bytes: async (
-        _ref: BlobRef,
-        range?: { offset: number; length: number }
-      ) => {
-        reads.count += 1;
-        const at = range ?? { offset: 0, length: bytes.byteLength };
-        reads.longest = Math.max(reads.longest, at.length);
-        return bytes.slice(at.offset, at.offset + at.length);
-      },
-    },
-    operation: {
-      id: 'operation-1',
-      attempt: 1,
-      idempotencyKey: 'operation-1',
-      step: async <T>(key: string, effect: StepEffect<T>): Promise<T> => {
-        if (steps.has(key)) return steps.get(key) as T;
-        ran.push(key);
-        const value = await effect.run(`operation-1:${key}`);
-        steps.set(key, value);
-        return value;
-      },
-    },
-  } as unknown as ExecuteCtx;
+  const ctx = executeCtxOf(recorder, bytes);
   const args = {
     key: pileSource.key,
     filename: 'pile.csv',
     file: refOf(bytes),
   };
-  const attemptOnce = async (): Promise<SavedCatalogueSource> =>
-    (await executor.execute(ctx, args)) as SavedCatalogueSource;
+  const attemptOnce = () => savedOutcome(executor.execute(ctx, args));
   return {
-    objects,
-    steps,
-    ran,
-    reads,
+    ...recorder,
+    ctx,
     attemptOnce,
-    run: async () => {
-      const attempts: number[] = [];
-      for (let attempt = 0; attempt < 500; attempt += 1) {
-        const startedAt = objects.now;
-        try {
-          const saved = await attemptOnce();
-          attempts.push(objects.now - startedAt);
-          return { saved, attempts };
-        } catch (error) {
-          attempts.push(objects.now - startedAt);
-          if (!(error instanceof OperationFault)) throw error;
-          if (error.failure.kind !== 'continue') throw error;
-        }
-      }
-      throw new Error('the operation never finished');
-    },
+    run: () => untilFinished(recorder, attemptOnce),
   };
 }
 
@@ -188,20 +232,38 @@ const env = (actorId: string) => ({
   now: () => new Date('2026-10-14T12:00:00Z'),
 });
 
-function accessDb(admins: readonly string[]) {
+const QUERY_CTX: ComposeCtx = {
+  db: { query: async () => [] },
+  env: env('manager'),
+  external: {
+    read: async (_options, load) => ({
+      value: await load(),
+      asOfMs: 0,
+      origin: 'provider',
+    }),
+    invalidate: () => undefined,
+  },
+};
+
+function accessDb(admins: readonly string[]): ReadOnlyDb {
   const policy = JSON.stringify(permissionPolicyForAdmins(admins));
-  return {
-    query: async (query: Sql<unknown>) =>
-      query.sql.includes('client_config')
-        ? [
-            {
-              id: ClientConfigKey.permissionPolicy,
-              value: policy,
-              deleted_at: null,
-            },
-          ]
-        : [],
-  } as never;
+  function query<T extends Record<string, unknown>>(
+    statement: Sql<T>
+  ): Promise<T[]>;
+  async function query(
+    statement: Sql<Record<string, unknown>>
+  ): Promise<Record<string, unknown>[]> {
+    return statement.sql.includes('client_config')
+      ? [
+          {
+            id: ClientConfigKey.permissionPolicy,
+            value: policy,
+            deleted_at: null,
+          },
+        ]
+      : [];
+  }
+  return { query };
 }
 
 test('only a puzzle manager may upload a source', async () => {
@@ -239,10 +301,10 @@ test('a small CSV is saved in one attempt, saved once, and read back by the quer
     true
   );
   const runner = catalogueSourceRunner(offers, () => run.objects);
-  expect(await runner.compose({} as never, { key: pileSource.key })).toEqual(
+  expect(await runner.compose(QUERY_CTX, { key: pileSource.key })).toEqual(
     saved
   );
-  expect(await runner.compose({} as never, { key: 'unknown' })).toBeNull();
+  expect(await runner.compose(QUERY_CTX, { key: 'unknown' })).toBeNull();
 });
 
 test('a large file is processed in bounded slices across several attempts and equals the single pass', async () => {
@@ -369,7 +431,7 @@ test('an unknown source key is refused', async () => {
   const run = job(new Uint8Array(1));
   const executor = uploadCatalogueSourceExecutor(offers, () => run.objects);
   await expect(
-    executor.execute({} as ExecuteCtx, {
+    executor.execute(run.ctx, {
       key: 'nobody',
       filename: 'a.csv',
       file: refOf(new Uint8Array(1)),

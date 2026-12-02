@@ -5,7 +5,6 @@ import {
 import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
 import { serverPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import { SYNTHETIC_POPULATION_TOPIC } from '@libs/synthetic-population-shared-ts/synthetic-population-topic';
-import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
 
@@ -37,7 +36,7 @@ export async function notifyPopulationChanged(
   await notifyChannels({
     pubsub: serverPubSub() ?? null,
     sql: target.sql,
-    topics: [SYNTHETIC_POPULATION_TOPIC as Topic],
+    topics: [SYNTHETIC_POPULATION_TOPIC],
     tables: SYNTHETIC_POPULATION_NOTIFIED_TABLES,
     label: 'synthetic-population',
     now: target.now,

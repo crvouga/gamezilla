@@ -62,14 +62,14 @@ async function runBatch(
   items: readonly QueryBatchItem[]
 ): Promise<Awaited<ReturnType<typeof runOne>>[]> {
   const responses = new Array<Awaited<ReturnType<typeof runOne>>>(items.length);
-  const composed: number[] = [];
+  const composed: (readonly [number, QueryBatchItem])[] = [];
   for (const [index, item] of items.entries()) {
-    if (isComposed(deps, item)) composed.push(index);
+    if (isComposed(deps, item)) composed.push([index, item]);
     else responses[index] = await runOne(deps, item);
   }
   await Promise.all(
-    composed.map(async (index) => {
-      responses[index] = await runOne(deps, items[index]!);
+    composed.map(async ([index, item]) => {
+      responses[index] = await runOne(deps, item);
     })
   );
   return responses;

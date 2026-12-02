@@ -6,9 +6,18 @@ import {
 } from '@libs/notifications-shared-ts/notification-mutations';
 import { performNotificationAction } from '@libs/notifications-shared-ts/perform-notification-action';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { MutateResult } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import type {
+  AnyServerMutation,
+  MutateResult,
+  Mutation,
+} from '@pkgs/sync-engine-shared-ts/mutations-types';
+import type {
+  OperationSelection,
+  OperationWatch,
+} from '@pkgs/sync-engine-snapshots-client-ts/operation-observer';
 import { type Accessor, createSignal } from 'solid-js';
 import { InboxChoiceRefused } from './inbox-choice-failure';
 import { waitForSettledOperation } from './wait-for-settled-operation';
@@ -35,10 +44,18 @@ async function accepted(submitting: Promise<MutateResult>): Promise<string> {
   );
 }
 
-export function useNotificationsActions(): NotificationsActions {
-  const client = useMutationClient();
-  const engine = useSyncEngine();
-  const timers = useTimers();
+export type NotificationsActionDeps = {
+  readonly mutate: <A>(m: Mutation<A>, args: A) => Promise<MutateResult>;
+  readonly openOperation: (
+    def: AnyServerMutation,
+    selection: OperationSelection
+  ) => OperationWatch<unknown>;
+  readonly timers: Timers;
+};
+
+export function createNotificationsActions(
+  deps: NotificationsActionDeps
+): NotificationsActions {
   const [lastActionId, setLastActionId] = createSignal<string | null>(null);
 
   const choose = async (submitting: Promise<MutateResult>): Promise<void> => {
@@ -50,12 +67,12 @@ export function useNotificationsActions(): NotificationsActions {
     actionId: string
   ): Promise<void> => {
     const mutationId = await accepted(
-      client.mutate(performNotificationAction, { notificationId, actionId })
+      deps.mutate(performNotificationAction, { notificationId, actionId })
     );
     setLastActionId(mutationId);
     const outcome = await waitForSettledOperation(
-      engine.openOperation(performNotificationAction, { mutationId }),
-      timers
+      deps.openOperation(performNotificationAction, { mutationId }),
+      deps.timers
     );
     if (outcome.phase === 'succeeded') return;
     if (outcome.phase === 'rejected')
@@ -65,13 +82,24 @@ export function useNotificationsActions(): NotificationsActions {
 
   return {
     markRead: (notificationId) =>
-      choose(client.mutate(markNotificationRead, { notificationId })),
-    markAllRead: () => choose(client.mutate(markAllNotificationsRead, {})),
+      choose(deps.mutate(markNotificationRead, { notificationId })),
+    markAllRead: () => choose(deps.mutate(markAllNotificationsRead, {})),
     archive: (notificationId) =>
-      choose(client.mutate(archiveNotification, { notificationId })),
+      choose(deps.mutate(archiveNotification, { notificationId })),
     dismiss: (notificationId) =>
-      choose(client.mutate(dismissNotification, { notificationId })),
+      choose(deps.mutate(dismissNotification, { notificationId })),
     performAction,
     lastActionId,
   };
+}
+
+export function useNotificationsActions(): NotificationsActions {
+  const client = useMutationClient();
+  const engine = useSyncEngine();
+  const timers = useTimers();
+  return createNotificationsActions({
+    mutate: (m, args) => client.mutate(m, args),
+    openOperation: (def, selection) => engine.openOperation(def, selection),
+    timers,
+  });
 }

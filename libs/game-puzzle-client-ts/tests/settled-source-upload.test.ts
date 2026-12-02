@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import {
   type SourceUploadOutcome,
   settledSourceUpload,
+  type UploadEngine,
 } from '@libs/game-puzzle-client-ts/settled-source-upload';
 
 type Saved = { id: string; filename: string; chunks: number };
@@ -10,25 +11,26 @@ function engineShowing(frames: readonly (SourceUploadOutcome | null)[]) {
   let index = 0;
   const listeners = new Set<() => void>();
   const cancelled: string[] = [];
+  const engine: UploadEngine = {
+    openOperation: () => ({
+      getSnapshot: () => frames[Math.min(index, frames.length - 1)],
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    }),
+    cancelUnacceptedMutation: async (mutationId) => {
+      cancelled.push(mutationId);
+      return 'cancelled';
+    },
+  };
   return {
     advance: () => {
       index += 1;
       for (const listener of listeners) listener();
     },
     cancelled,
-    engine: {
-      openOperation: () => ({
-        getSnapshot: () => frames[Math.min(index, frames.length - 1)],
-        subscribe: (listener: () => void) => {
-          listeners.add(listener);
-          return () => listeners.delete(listener);
-        },
-      }),
-      cancelUnacceptedMutation: async (mutationId: string) => {
-        cancelled.push(mutationId);
-        return 'cancelled' as const;
-      },
-    } as never,
+    engine,
     subscribers: () => listeners.size,
   };
 }

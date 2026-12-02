@@ -2,16 +2,22 @@ import { uploadCatalogueSource } from '@libs/game-puzzle-catalogue-shared-ts/cat
 import type { useMutationOutcome } from '@pkgs/sync-engine-client-ts/create-query';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 
-type UploadEngine = Pick<
-  SyncEngine,
-  'openOperation' | 'cancelUnacceptedMutation'
->;
-
 export type SourceUploadOutcome = NonNullable<
   ReturnType<
     ReturnType<typeof useMutationOutcome<typeof uploadCatalogueSource>>
   >
 >;
+
+export type UploadEngine = {
+  readonly openOperation: (
+    def: typeof uploadCatalogueSource,
+    selection: { readonly mutationId: string }
+  ) => {
+    readonly getSnapshot: () => SourceUploadOutcome | null | undefined;
+    readonly subscribe: (listener: () => void) => () => void;
+  };
+  readonly cancelUnacceptedMutation: SyncEngine['cancelUnacceptedMutation'];
+};
 
 export type SourceUploadWatch = {
   readonly signal: AbortSignal;
@@ -38,11 +44,12 @@ export function settledSourceUpload(
   const { signal } = watching;
   return new Promise<void>((resolve, reject) => {
     let settled = false;
+    const listening = new AbortController();
     const finish = (settle: () => void): void => {
       if (settled) return;
       settled = true;
       stop();
-      signal.removeEventListener('abort', onAbort);
+      listening.abort();
       settle();
     };
     const withdraw = (reason: Error): void =>
@@ -75,7 +82,10 @@ export function settledSourceUpload(
         );
     };
     const stop = watch.subscribe(check);
-    signal.addEventListener('abort', onAbort, { once: true });
+    signal.addEventListener('abort', onAbort, {
+      once: true,
+      signal: listening.signal,
+    });
     if (signal.aborted) onAbort();
     else check();
   });

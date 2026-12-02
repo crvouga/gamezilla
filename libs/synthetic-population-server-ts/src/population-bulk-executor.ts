@@ -56,8 +56,7 @@ async function reachEveryUser(
 ): Promise<Reach> {
   let after: string | null = null;
   let usersReached = 0;
-  let batches = 0;
-  while (batches < POPULATION_BULK_MAX_BATCHES) {
+  for (let batches = 0; batches < POPULATION_BULK_MAX_BATCHES; batches++) {
     const cursor: string | null = after;
     const batch: BulkBatch = await run.ctx.operation.step(
       `batch:${String(batches)}`,
@@ -69,12 +68,15 @@ async function reachEveryUser(
     );
     if (batch.last === null) return { usersReached, batches, complete: true };
     usersReached += batch.count;
-    batches += 1;
     after = batch.last;
     if (batch.count < POPULATION_BULK_BATCH_SIZE)
-      return { usersReached, batches, complete: true };
+      return { usersReached, batches: batches + 1, complete: true };
   }
-  return { usersReached, batches, complete: false };
+  return {
+    usersReached,
+    batches: POPULATION_BULK_MAX_BATCHES,
+    complete: false,
+  };
 }
 
 function finish(

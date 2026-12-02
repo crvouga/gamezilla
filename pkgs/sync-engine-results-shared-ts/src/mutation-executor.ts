@@ -74,7 +74,8 @@ export function isActionRequired<R>(
   return (
     typeof output === 'object' &&
     output !== null &&
-    (output as { requiresAction?: unknown }).requiresAction === true &&
+    'requiresAction' in output &&
+    output.requiresAction === true &&
     'url' in output
   );
 }

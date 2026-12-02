@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createExternalReads } from '@pkgs/sync-engine-server-ts/external-reads';
 import { RetryableQueryError } from '@pkgs/sync-engine-shared-ts/define-query';
+import { z } from 'zod';
 
 function open(
   options: {
@@ -18,7 +19,12 @@ function open(
   return { time, reads };
 }
 
-const FRESH = { maxAgeMs: 10_000, maxStaleMs: 60_000, timeoutMs: 1_000 };
+const FRESH = {
+  result: z.unknown(),
+  maxAgeMs: 10_000,
+  maxStaleMs: 60_000,
+  timeoutMs: 1_000,
+};
 
 test('concurrent readers share one provider call and one cached value', async () => {
   const { reads } = open();

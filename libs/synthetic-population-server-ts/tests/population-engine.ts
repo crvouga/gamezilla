@@ -14,8 +14,9 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { mutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import {
   type OperationOutcome,
-  type OperationWire,
+  operationWireSchema,
   outcomeFromWire,
+  validateSync,
 } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
 import { operationOutcomeQuery } from '@pkgs/sync-engine-results-shared-ts/operation-query';
 import { resultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
@@ -25,19 +26,14 @@ import { createOperationWorker } from '@pkgs/sync-engine-server-ts/operation-wor
 import { processMutationsBatch } from '@pkgs/sync-engine-server-ts/process-mutations-batch';
 import { runQuery } from '@pkgs/sync-engine-server-ts/run-query';
 import { mutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-registry';
-import type {
-  Mutation,
-  ServerMutation,
-} from '@pkgs/sync-engine-shared-ts/mutations-types';
+import type { ServerMutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { queryRegistry } from '@pkgs/sync-engine-shared-ts/queries-registry';
 import type { ResultQueryDef } from '@pkgs/sync-engine-shared-ts/result-query';
 import { syntheticPopulationExecutors } from '../src/population-executors';
 import { SYNTHETIC_POPULATION_RUNNERS } from '../src/population-query-runners';
-import type { syntheticPopulationFixture } from './synthetic-population-fixture';
+import type { PopulationFixture } from './synthetic-population-fixture';
 
-export type PopulationFixture = Awaited<
-  ReturnType<typeof syntheticPopulationFixture>
->;
+export type { PopulationFixture };
 
 export type Actor = {
   readonly accountId: string;
@@ -52,8 +48,6 @@ export const PERSON: Actor = {
   accountId: 'person-account',
   deviceId: 'person-device',
 };
-
-let sequence = 0;
 
 export type Submitted = {
   readonly mutationId: string;
@@ -83,17 +77,33 @@ export async function grantAdministration(
     ON CONFLICT(id) DO UPDATE SET value = excluded.value`);
 }
 
-export function populationEngine(f: PopulationFixture, actor: Actor) {
-  const executors = mutationExecutorRegistry(syntheticPopulationExecutors());
-  const mutations = mutationRegistry([
-    ...SYNTHETIC_POPULATION_OPERATIONS,
-  ] as unknown as readonly Mutation<unknown>[]);
-  const auth = {
+type Auth = {
+  readonly actorId: string;
+  readonly deviceId: string;
+  readonly accountId: string;
+  readonly isAnon: false;
+};
+
+function authOf(actor: Actor): Auth {
+  return {
     actorId: actor.accountId,
     deviceId: actor.deviceId,
     accountId: actor.accountId,
     isAnon: false,
   };
+}
+
+function queryDeps(f: PopulationFixture, auth: Auth) {
+  return {
+    db: f.db,
+    auth: { ...auth, now: () => new Date(f.clock.now()) },
+    nextCheckpoint: () => '1',
+  };
+}
+
+function submitterOf(f: PopulationFixture, actor: Actor) {
+  const executors = mutationExecutorRegistry(syntheticPopulationExecutors());
+  const mutations = mutationRegistry(SYNTHETIC_POPULATION_OPERATIONS);
   const worker = createOperationWorker({
     db: f.db,
     mutations,
@@ -108,14 +118,14 @@ export function populationEngine(f: PopulationFixture, actor: Actor) {
     def: ServerMutation<string, A, R>,
     args: unknown
   ): Promise<Submitted> => {
-    sequence += 1;
+    const sequence = f.nextSequence();
     const mutationId = `op-${String(sequence)}`;
     const result = await f.db.transaction((tx) =>
       processMutationsBatch({
         transaction: tx,
         registry: mutations,
         executors,
-        auth,
+        auth: authOf(actor),
         authorize: authorizeAppMutation,
         mutations: [
           {
@@ -145,14 +155,17 @@ export function populationEngine(f: PopulationFixture, actor: Actor) {
     for (let round = 0; round < 40; round += 1)
       if ((await worker.runDue()).processed === 0) return;
   };
+  return { submit, settle };
+}
+
+function readerOf(f: PopulationFixture, actor: Actor) {
+  const auth = authOf(actor);
   const queryAs = async (name: string, params: unknown) =>
     runQuery(
       {
-        db: f.db,
+        ...queryDeps(f, auth),
         registry: queryRegistry(SYNTHETIC_POPULATION_QUERIES),
         runners: resultRunnerRegistry(SYNTHETIC_POPULATION_RUNNERS),
-        auth: { ...auth, now: () => new Date(f.clock.now()) },
-        nextCheckpoint: () => '1',
       },
       { name, params }
     );
@@ -164,30 +177,45 @@ export function populationEngine(f: PopulationFixture, actor: Actor) {
     if (response.status === 'denied') return 'denied';
     if (response.status !== 'ok' || !('result' in response))
       throw new Error(`unexpected ${response.status}`);
-    return response.result.value as R;
+    const parsed = validateSync(def.result, response.result.value);
+    if (!parsed.ok) throw new Error(`${def.name} returned an invalid result`);
+    return parsed.value;
   };
-  const outcomeOf = async <A, R>(
+  const readGranted = async <P, R>(
+    def: ResultQueryDef<string, P, R>,
+    params: P
+  ): Promise<R> => {
+    const result = await read(def, params);
+    if (result === 'denied') throw new Error('denied');
+    return result;
+  };
+  return { read, readGranted, queryAs };
+}
+
+function outcomeReaderOf(f: PopulationFixture, actor: Actor) {
+  return async <A, R>(
     def: ServerMutation<string, A, R>,
     mutationId: string
   ): Promise<OperationOutcome<R>> => {
     const response = await runQuery(
       {
-        db: f.db,
+        ...queryDeps(f, authOf(actor)),
         registry: withFrameworkQueries({}),
         runners: withFrameworkRunners({}),
-        auth: { ...auth, now: () => new Date(f.clock.now()) },
-        nextCheckpoint: () => '1',
       },
       { name: operationOutcomeQuery.name, params: { mutationId } }
     );
     if (response.status !== 'ok' || !('result' in response))
       throw new Error(`no operation ${mutationId}`);
-    return outcomeFromWire(
-      response.result.value as OperationWire,
-      def.result,
-      f.clock.now()
-    );
+    const wire = validateSync(operationWireSchema, response.result.value);
+    if (!wire.ok) throw new Error(`operation ${mutationId} is malformed`);
+    return outcomeFromWire(wire.value, def.result, f.clock.now());
   };
+}
+
+export function populationEngine(f: PopulationFixture, actor: Actor) {
+  const { submit, settle } = submitterOf(f, actor);
+  const outcomeOf = outcomeReaderOf(f, actor);
   const run = async <A, R>(
     def: ServerMutation<string, A, R>,
     args: unknown
@@ -200,5 +228,7 @@ export function populationEngine(f: PopulationFixture, actor: Actor) {
       outcome: await outcomeOf(def, submitted.mutationId),
     };
   };
-  return { submit, settle, read, run, outcomeOf, queryAs };
+  return { submit, settle, run, outcomeOf, ...readerOf(f, actor) };
 }
+
+export type PopulationEngine = ReturnType<typeof populationEngine>;

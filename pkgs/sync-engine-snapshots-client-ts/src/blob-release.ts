@@ -1,9 +1,7 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { STAGED_ORPHAN_TTL_MS } from '@pkgs/sync-engine-results-shared-ts/blob-wire';
-import { deleteStagedBlobs } from './staged-blobs';
-
-const SQLITE_VARS = 500;
+import { deleteStagedBlobs, idChunks } from './staged-blobs';
 
 async function releaseChunk(
   db: SqlClient,
@@ -36,8 +34,7 @@ export async function releaseMutationBlobs(
   db: SqlClient,
   mutationIds: readonly string[]
 ): Promise<void> {
-  for (let offset = 0; offset < mutationIds.length; offset += SQLITE_VARS)
-    await releaseChunk(db, mutationIds.slice(offset, offset + SQLITE_VARS));
+  for (const chunk of idChunks(mutationIds)) await releaseChunk(db, chunk);
 }
 
 export async function collectOrphanBlobs(

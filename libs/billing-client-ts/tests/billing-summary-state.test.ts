@@ -4,7 +4,10 @@ import {
   summaryIsLoading,
 } from '@libs/billing-client-ts/billing-summary-state';
 import type { BillingSummaryValue } from '@libs/billing-shared-ts/billing-summary-query';
-import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
+import type {
+  QueryState,
+  SyncState,
+} from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 
 const FRESH = {
   validatedAtMs: 0,
@@ -14,13 +17,14 @@ const FRESH = {
 } as const;
 
 function available(
-  value: BillingSummaryValue
+  value: BillingSummaryValue,
+  sync: SyncState = { kind: 'synced' }
 ): QueryState<BillingSummaryValue> {
   return {
     availability: 'available',
     value,
     freshness: FRESH,
-    sync: { kind: 'synced' },
+    sync,
     pendingWrites: 0,
   };
 }
@@ -75,10 +79,7 @@ describe('the billing screen reads one query state', () => {
   });
 
   test('a cached summary stays available while it refreshes or the network is gone', () => {
-    const refreshing: QueryState<BillingSummaryValue> = {
-      ...available(ACTIVE),
-      sync: { kind: 'refreshing' },
-    } as never;
+    const refreshing = available(ACTIVE, { kind: 'refreshing' });
     expect(membershipRowOf(refreshing)?.status).toBe('active');
     expect(summaryIsLoading(refreshing)).toBe(false);
   });

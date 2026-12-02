@@ -4,7 +4,6 @@ import type {
   AnyServerMutation,
   MutateResult,
   Mutation,
-  MutationResult,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type {
   OperationSelection,
@@ -24,10 +23,10 @@ export type HandoffLedger = {
 
 export type BillingOperationDeps = {
   readonly mutate: <A>(m: Mutation<A>, args: A) => Promise<MutateResult>;
-  readonly openOperation: <D extends AnyServerMutation>(
-    def: D,
+  readonly openOperation: (
+    def: AnyServerMutation,
     selection: OperationSelection
-  ) => OperationWatch<MutationResult<D>>;
+  ) => OperationWatch<unknown>;
   readonly timers: Timers;
   readonly handoffs: HandoffLedger;
   readonly waitMs?: number;
@@ -74,12 +73,12 @@ function untilSettled<R>(
   });
 }
 
-export async function runBillingOperation<D extends AnyServerMutation>(
+export async function runBillingOperation(
   deps: BillingOperationDeps,
-  def: D,
+  def: AnyServerMutation,
   args: unknown
-): Promise<SettledOperation<MutationResult<D>>> {
-  const submitted = await deps.mutate(def as Mutation<unknown>, args);
+): Promise<SettledOperation<unknown>> {
+  const submitted = await deps.mutate(def, args);
   if (!submitted.ok)
     throw new BillingRequestError(
       'failed',
@@ -92,9 +91,9 @@ export async function runBillingOperation<D extends AnyServerMutation>(
   return { mutationId: submitted.mutationId, outcome };
 }
 
-export async function runProviderHandoff<D extends AnyServerMutation>(
+export async function runProviderHandoff(
   deps: BillingOperationDeps,
-  def: D,
+  def: AnyServerMutation,
   args: unknown
 ): Promise<string> {
   const { mutationId, outcome } = await runBillingOperation(deps, def, args);
@@ -113,17 +112,23 @@ export async function runProviderHandoff<D extends AnyServerMutation>(
   return outcome.action.url;
 }
 
-export async function runConfirmation<D extends AnyServerMutation>(
+function resultConfirms(result: unknown): boolean {
+  return (
+    typeof result === 'object' &&
+    result !== null &&
+    'confirmed' in result &&
+    result.confirmed === true
+  );
+}
+
+export async function runConfirmation(
   deps: BillingOperationDeps,
-  def: D,
+  def: AnyServerMutation,
   args: unknown
 ): Promise<boolean> {
   try {
     const { outcome } = await runBillingOperation(deps, def, args);
-    return (
-      outcome.phase === 'succeeded' &&
-      (outcome.result as { readonly confirmed?: unknown }).confirmed === true
-    );
+    return outcome.phase === 'succeeded' && resultConfirms(outcome.result);
   } catch {
     return false;
   }

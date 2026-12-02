@@ -66,7 +66,7 @@ async function writeAll(
 ): Promise<void> {
   let next = 0;
   const worker = async (): Promise<void> => {
-    for (;;) {
+    for (let claimed = 0; claimed < tasks.length; claimed += 1) {
       const task = tasks[next];
       next += 1;
       if (task === undefined) return;
@@ -83,8 +83,9 @@ export function groupRows(
   size: number
 ): readonly (readonly string[])[] {
   const groups: string[][] = [];
-  for (let at = 0; at < rows.length; at += size)
-    groups.push(rows.slice(at, at + size));
+  const count = Math.ceil(rows.length / size);
+  for (let group = 0; group < count; group += 1)
+    groups.push(rows.slice(group * size, (group + 1) * size));
   return groups;
 }
 

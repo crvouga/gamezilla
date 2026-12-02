@@ -2,6 +2,7 @@ import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { BlobStore } from '@pkgs/sync-engine-results-shared-ts/blob-ref';
 import type {
+  ExecuteCtx,
   ExecuteEnv,
   MutationExecutor,
   MutationExecutorRegistry,
@@ -218,6 +219,27 @@ function failureOf(
   };
 }
 
+function executeCtxOf(
+  deps: OperationWorkerDeps,
+  row: OperationRow,
+  handle: ExecuteCtx['operation']
+): ExecuteCtx {
+  return {
+    db: deps.db,
+    env: executeEnv(deps, row),
+    sql: deps.db,
+    operation: handle,
+    blobs:
+      deps.blobs === undefined
+        ? unavailableBlobReader()
+        : blobReaderFor({
+            db: deps.db,
+            store: deps.blobs,
+            mutationId: row.mutation_id,
+          }),
+  };
+}
+
 async function attempt(
   deps: OperationWorkerDeps,
   row: OperationRow
@@ -260,24 +282,7 @@ async function attempt(
   const output = await withTimeout(
     deps.timers,
     deps.attemptTimeoutMs ?? DEFAULT_ATTEMPT_TIMEOUT_MS,
-    () =>
-      executor.execute(
-        {
-          db: deps.db,
-          env: executeEnv(deps, row),
-          sql: deps.db,
-          operation: handle,
-          blobs:
-            deps.blobs === undefined
-              ? unavailableBlobReader()
-              : blobReaderFor({
-                  db: deps.db,
-                  store: deps.blobs,
-                  mutationId: row.mutation_id,
-                }),
-        },
-        args
-      )
+    () => executor.execute(executeCtxOf(deps, row, handle), args)
   );
   return settledOutput(deps, row, executor, output);
 }
