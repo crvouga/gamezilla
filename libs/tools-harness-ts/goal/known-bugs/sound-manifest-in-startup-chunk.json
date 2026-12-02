@@ -1,0 +1,4 @@
+{
+  "summary": "The sounds PR put the full sound manifest (licence, attribution and loudness for every sound), a table of every sound's volume and layer, and the Settings volume slider's library into the startup closure. The application chunk and the startup closure went over the Release bundle budget, so Release failed. The cue theme now reads a compact generated layer lookup, the volume table lists only sounds that differ from the default, and the Settings volume slider loads when Settings opens.",
+  "regressionTest": "pkgs/sounds-shared-ts/tests/sound-layers.test.ts"
+}

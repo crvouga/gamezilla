@@ -2,7 +2,10 @@
 import path from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
-import type { SonicLayer } from '@pkgs/sounds-shared-ts/sonic-identity';
+import {
+  SONIC_LAYER_NAMES,
+  type SonicLayer,
+} from '@pkgs/sounds-shared-ts/sonic-identity';
 import { assetPathFor, SYNTH_RECIPES } from './synth/catalog';
 import { measureAsset } from './synth/measure';
 
@@ -16,6 +19,7 @@ const ASSETS = path.join(ROOT, 'assets');
 const MANIFEST_PATH = path.join(ROOT, 'src', 'manifest.json');
 const URLS_PATH = path.join(ROOT, 'src', 'sound-urls.ts');
 const VOLUMES_PATH = path.join(ROOT, 'src', 'sound-volumes.ts');
+const LAYERS_PATH = path.join(ROOT, 'src', 'sound-layers.ts');
 const SOUND_ID_PATH = path.join(ROOT, 'src', 'sound-id.ts');
 
 type ManifestEntry = {
@@ -86,7 +90,7 @@ function formatSoundVolumes(sounds: readonly ManifestEntry[]): string {
   const lines: string[] = [
     'const soundVolumes: Readonly<Record<string, number>> = {',
   ];
-  for (const sound of sounds) {
+  for (const sound of sounds.filter((entry) => entry.volume !== 1)) {
     lines.push(`  '${sound.id}': ${String(sound.volume)},`);
   }
   lines.push('};');
@@ -95,6 +99,24 @@ function formatSoundVolumes(sounds: readonly ManifestEntry[]): string {
   lines.push('  return soundVolumes[id] ?? 1;');
   lines.push('}');
   return lines.join('\n');
+}
+
+function formatSoundLayers(sounds: readonly ManifestEntry[]): string {
+  const layerIndexes = sounds
+    .map((sound) => String(SONIC_LAYER_NAMES.indexOf(sound.layer)))
+    .join('');
+  return [
+    "import { SONIC_LAYER_NAMES, type SonicLayer } from './sonic-identity';",
+    "import { soundAssetUrls } from './sound-urls';",
+    '',
+    'const soundIds = Object.keys(soundAssetUrls);',
+    `const layerIndexes = '${layerIndexes}';`,
+    '',
+    'export function getSoundLayer(id: string): SonicLayer | undefined {',
+    '  const at = soundIds.indexOf(id);',
+    '  return at < 0 ? undefined : SONIC_LAYER_NAMES[Number(layerIndexes[at])];',
+    '}',
+  ].join('\n');
 }
 
 function formatSoundIdFile(treeSource: string): string {
@@ -168,6 +190,7 @@ async function main(): Promise<void> {
   }
   await Bun.write(URLS_PATH, `${formatSoundUrls(manifest)}\n`);
   await Bun.write(VOLUMES_PATH, `${formatSoundVolumes(manifest)}\n`);
+  await Bun.write(LAYERS_PATH, `${formatSoundLayers(manifest)}\n`);
 
   const tree = buildSoundsTree(manifest);
   await Bun.write(SOUND_ID_PATH, formatSoundIdFile(formatSoundsTree(tree)));
@@ -176,6 +199,7 @@ async function main(): Promise<void> {
   if (!codeOnly) log.info(`Wrote ${MANIFEST_PATH}`);
   log.info(`Wrote ${URLS_PATH}`);
   log.info(`Wrote ${VOLUMES_PATH}`);
+  log.info(`Wrote ${LAYERS_PATH}`);
   log.info(`Wrote ${SOUND_ID_PATH}`);
 }
 

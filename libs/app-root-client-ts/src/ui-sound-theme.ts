@@ -1,8 +1,8 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
-import { getManifestEntry } from '@pkgs/sounds-shared-ts/manifest';
 import { SONIC_LAYER_NAMES } from '@pkgs/sounds-shared-ts/sonic-identity';
 import type { SoundId } from '@pkgs/sounds-shared-ts/sound-id';
 import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';
+import { getSoundLayer } from '@pkgs/sounds-shared-ts/sound-layers';
 import type { UiCue, UiCuePort } from '@pkgs/ui-root-client-ts/theme-context';
 
 export const UI_SOUND_THEME: Readonly<Record<UiCue, SoundId>> = {
@@ -119,7 +119,7 @@ export function heaviestSound(sounds: readonly SoundId[]): SoundId | undefined {
 }
 
 function layerWeight(sound: SoundId): number {
-  const layer = getManifestEntry(sound)?.layer;
+  const layer = getSoundLayer(sound);
   return layer === undefined ? 0 : SONIC_LAYER_NAMES.indexOf(layer);
 }
 
