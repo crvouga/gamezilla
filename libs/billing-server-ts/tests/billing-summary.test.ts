@@ -10,7 +10,7 @@ import { createExternalReads } from '@pkgs/sync-engine-server-ts/external-reads'
 import { runQuery } from '@pkgs/sync-engine-server-ts/run-query';
 import { queryRegistry } from '@pkgs/sync-engine-shared-ts/queries-registry';
 import { billingSummaryRunner } from '../src/billing-summary-runner';
-import { openBillingDb } from './billing-db';
+import { dbScope } from './billing-db';
 import { linkCustomer, stubProvider } from './stub-provider';
 
 const NOW = 1_800_000_000_000;
@@ -27,22 +27,20 @@ const LIVE: MembershipChange = {
   },
 };
 
-let db: SqlClient | undefined;
+const dbs = dbScope();
 
-afterEach(async () => {
-  await db?.disconnect();
-  db = undefined;
-});
+afterEach(dbs.closeAll);
 
 async function summarize(args: {
   readonly reading: MembershipChange | null | 'down';
   readonly linked: boolean;
   readonly stored?: string;
+  readonly db?: SqlClient;
   readonly time?: ReturnType<typeof createHarnessClock>;
   readonly external?: ReturnType<typeof createExternalReads>;
   readonly asked?: string[];
 }) {
-  db ??= await openBillingDb();
+  const db = args.db ?? (await dbs.open());
   const time = args.time ?? createHarnessClock({ startMs: NOW });
   const asked = args.asked ?? [];
   const provider = stubProvider({
@@ -87,6 +85,7 @@ async function summarize(args: {
     value: response.result.value,
     asOf: response.result.sourceAsOf,
     asked,
+    db,
   };
 }
 
@@ -119,9 +118,9 @@ describe('billingSummary', () => {
   });
 
   test('reading never writes the materialized state', async () => {
-    await summarize({ reading: LIVE, linked: true });
+    const { db } = await summarize({ reading: LIVE, linked: true });
     expect(
-      await db!.query(sql<{ id: string }>`SELECT id FROM billing_subscriptions`)
+      await db.query(sql<{ id: string }>`SELECT id FROM billing_subscriptions`)
     ).toEqual([]);
   });
 
@@ -130,7 +129,9 @@ describe('billingSummary', () => {
     expect(value).toEqual({ membership: null, confirmedBy: 'materialized' });
     expect(asked).toEqual([]);
   });
+});
 
+describe('billingSummary, reading the provider repeatedly or not at all', () => {
   test('devices share one provider read inside its freshness window', async () => {
     const time = createHarnessClock({ startMs: NOW });
     const external = createExternalReads({
@@ -138,8 +139,21 @@ describe('billingSummary', () => {
       timers: time.timers,
     });
     const asked: string[] = [];
-    await summarize({ reading: LIVE, linked: true, time, external, asked });
-    await summarize({ reading: LIVE, linked: false, time, external, asked });
+    const { db } = await summarize({
+      reading: LIVE,
+      linked: true,
+      time,
+      external,
+      asked,
+    });
+    await summarize({
+      reading: LIVE,
+      linked: false,
+      time,
+      external,
+      asked,
+      db,
+    });
     expect(asked).toEqual(['cus_paid']);
   });
 

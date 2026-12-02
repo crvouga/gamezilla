@@ -2,15 +2,12 @@ import { afterEach, expect, test } from 'bun:test';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { scanFile } from '@pkgs/sync-engine-harness-ts/operation-contracts';
 import type { OperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
-import { openOperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
 import type { WorldClient } from '@pkgs/sync-engine-harness-ts/result-world';
+import { createWorldTracker } from './operation-world-fixture';
 
-let ops: OperationWorld | undefined;
+const worlds = createWorldTracker();
 
-afterEach(async () => {
-  await ops?.dispose();
-  ops = undefined;
-});
+afterEach(worlds.disposeAll);
 
 const SECOND = 1000;
 const LINE = 'row,0123456789\n';
@@ -19,8 +16,7 @@ const SLICE = LINE.length * 10;
 const SLICES = LINES / 10;
 
 async function open(): Promise<OperationWorld> {
-  ops = await openOperationWorld();
-  return ops;
+  return worlds.open();
 }
 
 function outcomeOf(client: WorldClient) {

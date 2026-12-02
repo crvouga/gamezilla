@@ -11,11 +11,13 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { ComposeCtx } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import { RetryableQueryError } from '@pkgs/sync-engine-shared-ts/define-query';
+import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import {
   BILLING_LIVE_READ_MAX_AGE_MS,
   BILLING_LIVE_READ_MAX_STALE_MS,
   billingLiveReadKey,
 } from './billing-reads';
+import { nullableChangeSchema } from './membership-change-schema';
 
 type StoredRow = {
   readonly status: string | null;
@@ -27,6 +29,35 @@ type StoredRow = {
 };
 
 type SummaryRow = NonNullable<BillingSummaryValue['membership']>;
+
+function textOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function momentOrNull(value: unknown): string | Date | null {
+  return typeof value === 'string' || value instanceof Date ? value : null;
+}
+
+function flagOrNull(value: unknown): number | boolean | null {
+  return typeof value === 'number' || typeof value === 'boolean' ? value : null;
+}
+
+function amountOrNull(value: unknown): number | string | null {
+  return typeof value === 'number' || typeof value === 'string' ? value : null;
+}
+
+function storedRowOf(row: QueryRow): StoredRow {
+  const periodEnd = momentOrNull(row['current_period_end']);
+  return {
+    status: textOrNull(row['status']),
+    price_key: textOrNull(row['price_key']),
+    current_period_end:
+      periodEnd instanceof Date ? periodEnd.toISOString() : periodEnd,
+    cancel_at_period_end: flagOrNull(row['cancel_at_period_end']),
+    credit_cents: amountOrNull(row['credit_cents']),
+    confirmed_at: momentOrNull(row['confirmed_at']),
+  };
+}
 
 const UNCONFIRMED = new Set<string | null>([null, 'incomplete', 'ended']);
 
@@ -100,6 +131,7 @@ async function liveAtProviders(
     const read = await ctx.external.read(
       {
         key: billingLiveReadKey(provider.provider, ctx.env.actorId),
+        result: nullableChangeSchema,
         maxAgeMs: BILLING_LIVE_READ_MAX_AGE_MS,
         maxStaleMs: BILLING_LIVE_READ_MAX_STALE_MS,
       },
@@ -121,13 +153,14 @@ export function billingSummaryRunner(
 ) {
   return implementQuery(billingSummary, {
     async compose(ctx): Promise<BillingSummaryValue> {
-      const rows = (await ctx.db.query(sql<StoredRow>`
+      const found = await ctx.db.query(sql<QueryRow>`
         SELECT status, price_key, current_period_end, cancel_at_period_end, credit_cents, confirmed_at
         FROM billing_subscriptions
         WHERE account_id = ${ctx.env.actorId} AND deleted_at IS NULL
         ORDER BY updated_at DESC
         LIMIT 50
-      `)) as unknown as readonly StoredRow[];
+      `);
+      const rows = found.map(storedRowOf);
       const governing = governingRow(rows);
       const materialized: BillingSummaryValue = {
         membership: governing === null ? null : materializedRow(governing),

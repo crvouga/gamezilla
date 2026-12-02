@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -16,13 +16,6 @@ import {
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
 import { z } from 'zod';
-
-let db: SqlClient | undefined;
-
-afterEach(async () => {
-  await db?.disconnect();
-  db = undefined;
-});
 
 const notify = defineMutation({
   name: 'notifyCustomer',
@@ -49,10 +42,7 @@ function upload(args: string, id = 'm1') {
   };
 }
 
-async function open(withExecutor: boolean) {
-  db = SqlClientImplMockingbirdSqlite.open();
-  await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema);
+function openHost(db: SqlClient, withExecutor: boolean) {
   const time = createHarnessClock({ startMs: Date.parse(AT) });
   const sent: string[] = [];
   const executors = mutationExecutorRegistry(
@@ -79,7 +69,7 @@ async function open(withExecutor: boolean) {
       accountId: 'alice',
       isAnon: false,
     }),
-    getSql: () => db!,
+    getSql: () => db,
     queries: queryRegistry([]),
     mutations: mutationRegistry([notify]),
     executors,
@@ -92,8 +82,37 @@ async function open(withExecutor: boolean) {
       return () => `id-${String((n += 1))}`;
     })(),
   });
-  return { app, time, sent, accepted, executors };
+  return { app, db, time, sent, accepted, executors };
 }
+
+type Host = ReturnType<typeof openHost>;
+
+async function withHost(
+  withExecutor: boolean,
+  body: (host: Host) => Promise<void>
+): Promise<void> {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  try {
+    await reconcileSqliteSchema(db, syncEngineServerSchema);
+    await body(openHost(db, withExecutor));
+  } finally {
+    await db.disconnect();
+  }
+}
+
+const jsonObjectSchema = z.record(z.string(), z.unknown());
+
+const queryResponsesSchema = z.array(
+  z.object({
+    status: z.string(),
+    result: z
+      .object({
+        value: z.object({ status: z.string(), result: z.unknown() }),
+      })
+      .optional(),
+  })
+);
 
 async function post(
   app: ReturnType<typeof createSyncApp>,
@@ -110,35 +129,19 @@ async function post(
   });
   return {
     status: res.status,
-    json: (await res.json()) as Record<string, unknown>,
+    json: jsonObjectSchema.parse(await res.json()),
   };
 }
 
 test('startup fails when a server-only mutation has no implementation', async () => {
-  await expect(open(false)).rejects.toThrow(
+  await expect(withHost(false, async () => undefined)).rejects.toThrow(
     /Server mutation notifyCustomer has no server implementation/
   );
 });
 
-test('an upload is acknowledged as accepted, executes later through the worker, and is queryable', async () => {
-  const host = await open(true);
-  const uploaded = await post(host.app, '/mutations', upload('{"to":"bob"}'));
-  expect(uploaded.status).toBe(200);
-  expect(uploaded.json['verdicts']).toEqual([
-    { mutationId: 'm1', status: 'applied' },
-  ]);
-  expect(host.accepted).toEqual(['accepted']);
-  expect(host.sent).toEqual([]);
-  const again = await post(host.app, '/mutations', upload('{"to":"bob"}'));
-  expect(again.json['verdicts']).toEqual([
-    { mutationId: 'm1', status: 'applied' },
-  ]);
-  const conflict = await post(host.app, '/mutations', upload('{"to":"eve"}'));
-  expect(conflict.json['verdicts']).toMatchObject([
-    { status: 'rejected', code: 'OPERATION_IDENTITY_CONFLICT' },
-  ]);
+async function drainWorker(host: Host): Promise<void> {
   const worker = createOperationWorker({
-    db: db!,
+    db: host.db,
     mutations: mutationRegistry([notify]),
     executors: host.executors,
     now: host.time.clock.now,
@@ -147,34 +150,55 @@ test('an upload is acknowledged as accepted, executes later through the worker, 
     workerId: 'w',
   });
   await worker.runDue();
-  expect(host.sent).toEqual(['bob']);
+}
+
+async function readOperations(host: Host) {
   const read = await post(host.app, '/query', {
     queries: [
       { name: 'syncEngineOperation', params: { mutationId: 'm1' } },
       { name: 'syncEngineOperation', params: { mutationId: 'missing' } },
     ],
   });
-  const [found, missing] = read.json['responses'] as {
-    status: string;
-    result?: { value: { status: string; result: unknown } };
-  }[];
-  expect(found?.status).toBe('ok');
-  expect(found?.result?.value).toMatchObject({
-    status: 'succeeded',
-    result: { delivered: true },
-  });
-  expect(missing).toEqual({ status: 'denied' });
-});
+  return queryResponsesSchema.parse(read.json['responses']);
+}
 
-test('malformed arguments are refused before anything is accepted', async () => {
-  const host = await open(true);
-  const uploaded = await post(
-    host.app,
-    '/mutations',
-    upload('{"to":5}', 'bad')
-  );
-  expect(uploaded.json['verdicts']).toMatchObject([
-    { mutationId: 'bad', status: 'rejected', code: 'INVALID_ARGS' },
-  ]);
-  expect(host.accepted).toEqual([]);
-});
+test('an upload is acknowledged as accepted, executes later through the worker, and is queryable', async () =>
+  withHost(true, async (host) => {
+    const uploaded = await post(host.app, '/mutations', upload('{"to":"bob"}'));
+    expect(uploaded.status).toBe(200);
+    expect(uploaded.json['verdicts']).toEqual([
+      { mutationId: 'm1', status: 'applied' },
+    ]);
+    expect(host.accepted).toEqual(['accepted']);
+    expect(host.sent).toEqual([]);
+    const again = await post(host.app, '/mutations', upload('{"to":"bob"}'));
+    expect(again.json['verdicts']).toEqual([
+      { mutationId: 'm1', status: 'applied' },
+    ]);
+    const conflict = await post(host.app, '/mutations', upload('{"to":"eve"}'));
+    expect(conflict.json['verdicts']).toMatchObject([
+      { status: 'rejected', code: 'OPERATION_IDENTITY_CONFLICT' },
+    ]);
+    await drainWorker(host);
+    expect(host.sent).toEqual(['bob']);
+    const [found, missing] = await readOperations(host);
+    expect(found?.status).toBe('ok');
+    expect(found?.result?.value).toMatchObject({
+      status: 'succeeded',
+      result: { delivered: true },
+    });
+    expect(missing).toEqual({ status: 'denied' });
+  }));
+
+test('malformed arguments are refused before anything is accepted', async () =>
+  withHost(true, async (host) => {
+    const uploaded = await post(
+      host.app,
+      '/mutations',
+      upload('{"to":5}', 'bad')
+    );
+    expect(uploaded.json['verdicts']).toMatchObject([
+      { mutationId: 'bad', status: 'rejected', code: 'INVALID_ARGS' },
+    ]);
+    expect(host.accepted).toEqual([]);
+  }));

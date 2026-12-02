@@ -1,11 +1,1 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "libs/notifications-server-ts/src/notifications-app-routes.ts": 1
-  },
-  "P10-6-MODULE-MUTABLE": {
-    "libs/notifications-server-ts/src/notifications-route.ts": 1
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "libs/notifications-server-ts/src/app.ts": 1
-  }
-}
+{}

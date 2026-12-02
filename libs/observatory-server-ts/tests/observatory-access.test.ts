@@ -7,17 +7,12 @@ import {
   type AppPermission,
   PERMISSION,
 } from '@libs/permissions-shared-ts/permission-catalog';
-import { type Caller, openObservatoryEngine } from './observatory-engine';
+import { type Caller, engineSlot } from './observatory-engine';
 import { testPopulation } from './observatory-fixture';
 
-type Engine = Awaited<ReturnType<typeof openObservatoryEngine>>;
+const slot = engineSlot();
 
-let engine: Engine | undefined;
-
-afterEach(async () => {
-  await engine?.dispose();
-  engine = undefined;
-});
+afterEach(() => slot.disposeAll());
 
 const SESSION = '5b0e7c2a-0000-4000-8000-0000000000a1';
 
@@ -28,7 +23,7 @@ async function asked(
 ) {
   const population = testPopulation();
   const reads: string[] = [];
-  engine = await openObservatoryEngine({
+  const engine = await slot.open({
     caller,
     ...(permissions === undefined ? {} : { permissions }),
     population: {

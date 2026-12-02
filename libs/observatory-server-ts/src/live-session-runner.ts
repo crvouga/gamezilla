@@ -33,9 +33,11 @@ export function liveSessionRunner(population: SyntheticPopulationPortFactory) {
         populationForRead(ctx, population),
         [session]
       );
+      if (entry === undefined)
+        throw new Error('A live session always has an online-now entry.');
       return {
         online: true as const,
-        entry: entry!,
+        entry,
         frame: shownFrame(session),
       };
     },

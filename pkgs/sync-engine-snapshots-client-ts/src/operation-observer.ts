@@ -174,7 +174,12 @@ function open<D extends AnyServerMutation>(
   deps: OperationObserverDeps,
   def: D,
   selection: OperationSelection
-): OperationWatch<MutationResult<D>> {
+): OperationWatch<MutationResult<D>>;
+function open(
+  deps: OperationObserverDeps,
+  def: AnyServerMutation,
+  selection: OperationSelection
+): OperationWatch<unknown> {
   const state: WatchState = {
     listeners: new Set(),
     binding: UNBOUND,
@@ -183,11 +188,7 @@ function open<D extends AnyServerMutation>(
     expiryHandle: null,
   };
   return {
-    getSnapshot: () =>
-      readOutcome(deps, state, def) as
-        | OperationOutcome<MutationResult<D>>
-        | null
-        | undefined,
+    getSnapshot: () => readOutcome(deps, state, def),
     subscribe(listener) {
       state.listeners.add(listener);
       state.stopSession ??= startSession(deps, state, def, selection);

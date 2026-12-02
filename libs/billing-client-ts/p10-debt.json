@@ -12,11 +12,8 @@
     "libs/billing-client-ts/tests/billing-view-model.test.ts": 1
   },
   "P10-7-TYPE-ASSERTION": {
-    "libs/billing-client-ts/src/billing-request-error.ts": 1,
     "libs/billing-client-ts/src/checkout-return.tsx": 3,
     "libs/billing-client-ts/src/plus-welcome.tsx": 1,
-    "libs/billing-client-ts/src/use-confirm-checkout.ts": 1,
-    "libs/billing-client-ts/src/use-refresh-membership.ts": 1,
     "libs/billing-client-ts/tests/billing-screen-states.test.tsx": 1,
     "libs/billing-client-ts/tests/billing-screen-view.test.tsx": 1,
     "libs/billing-client-ts/tests/billing-view-model.test.ts": 1,

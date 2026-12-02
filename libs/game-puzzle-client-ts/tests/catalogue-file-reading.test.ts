@@ -20,13 +20,9 @@ test.each(['csv', 'csv.zst'])(
         throw new TypeError('network error');
       },
     });
-    const reader = readCatalogueFile(file, SOURCE.name).getReader();
     const read: number[] = [];
-    for (;;) {
-      const next = await reader.read();
-      if (next.done) break;
-      read.push(...next.value);
-    }
+    for await (const chunk of readCatalogueFile(file, SOURCE.name))
+      read.push(...chunk);
     expect(read).toEqual([...content]);
   }
 );

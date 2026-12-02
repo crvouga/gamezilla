@@ -56,23 +56,24 @@ async function sendAll(
   indexes: readonly number[]
 ): Promise<void> {
   let next = 0;
-  let failure: { readonly error: unknown } | null = null;
+  const failures: unknown[] = [];
   const worker = async (): Promise<void> => {
-    while (failure === null && deps.isActive()) {
+    for (let claimed = 0; claimed < indexes.length; claimed++) {
+      if (failures.length > 0 || !deps.isActive()) return;
       const index = indexes[next];
       next += 1;
       if (index === undefined) return;
       try {
         await sendChunk(deps, blob, index);
       } catch (error) {
-        failure ??= { error };
+        failures.push(error);
       }
     }
   };
   await Promise.all(
     Array.from({ length: Math.min(UPLOAD_CONCURRENCY, indexes.length) }, worker)
   );
-  if (failure !== null) throw (failure as { readonly error: unknown }).error;
+  if (failures.length > 0) throw failures[0];
 }
 
 export async function sendBlob(

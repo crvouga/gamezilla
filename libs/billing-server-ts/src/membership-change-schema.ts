@@ -1,7 +1,3 @@
-import type {
-  MembershipChange,
-  StartCheckoutResult,
-} from '@pkgs/billing-root-shared-ts/membership';
 import { z } from 'zod';
 
 const membershipStatus = z.enum([
@@ -12,7 +8,7 @@ const membershipStatus = z.enum([
   'ended',
 ]);
 
-const membershipChangeShape = z.object({
+export const membershipChangeShape = z.object({
   provider: z.string(),
   customerId: z.string(),
   subscriptionId: z.string(),
@@ -22,11 +18,10 @@ const membershipChangeShape = z.object({
     endsAtPeriodEnd: z.boolean(),
     status: membershipStatus,
   }),
-  creditCents: z.number().optional(),
+  creditCents: z.number().exactOptional(),
 });
 
-export const membershipChangeSchema =
-  membershipChangeShape as unknown as z.ZodType<MembershipChange>;
+export const membershipChangeSchema = membershipChangeShape;
 
 export const nullableChangeSchema = membershipChangeSchema.nullable();
 
@@ -45,5 +40,4 @@ const startCheckoutResultShape = z.discriminatedUnion('kind', [
 
 export const portalSchema = z.object({ url: z.string() });
 
-export const startCheckoutResultSchema =
-  startCheckoutResultShape as unknown as z.ZodType<StartCheckoutResult>;
+export const startCheckoutResultSchema = startCheckoutResultShape;

@@ -9,7 +9,6 @@
   },
   "P10-7-TYPE-ASSERTION": {
     "libs/friends-client-ts/src/friend-request-decision-modal.tsx": 1,
-    "libs/friends-client-ts/src/friends-api-client.ts": 1,
     "libs/friends-client-ts/src/use-friend-requests.ts": 1,
     "libs/friends-client-ts/src/use-friends-profile-chrome.ts": 1,
     "libs/friends-client-ts/tests/friend-profile-sync.test.tsx": 1,

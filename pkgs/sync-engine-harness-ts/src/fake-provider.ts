@@ -50,18 +50,17 @@ export type FakeProviderOptions = {
   readonly rateLimitRetryAfterMs?: number;
 };
 
-type Stored = { readonly result: unknown; readonly atMs: number };
+type Stored<T> = { readonly result: T; readonly atMs: number };
+
+type Memo<T> = Map<string, Stored<T>>;
+
+type Checkout = { readonly sessionId: string; readonly url: string };
 
 export type FakeProvider = {
   readonly script: (
     call: ProviderCall,
     ...behaviors: readonly ProviderBehavior[]
   ) => void;
-  readonly perform: <T>(
-    call: ProviderCall,
-    idempotencyKey: string,
-    effect: () => T
-  ) => Promise<T>;
   readonly changePlan: (
     accountId: string,
     planId: string,
@@ -71,7 +70,7 @@ export type FakeProvider = {
     accountId: string,
     planId: string,
     idempotencyKey: string
-  ) => Promise<{ readonly sessionId: string; readonly url: string }>;
+  ) => Promise<Checkout>;
   readonly createCustomer: (
     accountId: string,
     idempotencyKey: string
@@ -94,20 +93,10 @@ export type FakeProvider = {
   readonly takeEvents: () => readonly ProviderEvent[];
 };
 
-export function createFakeProvider(options: FakeProviderOptions): FakeProvider {
-  const retention = options.idempotencyRetentionMs ?? 24 * 60 * 60 * 1000;
-  const retryAfterMs = options.rateLimitRetryAfterMs ?? 2_000;
+function createBehaviors(retryAfterMs: number) {
   const scripts = new Map<ProviderCall, ProviderBehavior[]>();
-  const stored = new Map<string, Stored>();
-  const performed: ProviderEffect[] = [];
-  const summaries = new Map<string, ProviderSummary>();
-  const events: ProviderEvent[] = [];
-  let reads = 0;
-  let sequence = 0;
-
-  const nextBehavior = (call: ProviderCall): ProviderBehavior =>
+  const next = (call: ProviderCall): ProviderBehavior =>
     scripts.get(call)?.shift() ?? 'ok';
-
   const failWith = (behavior: ProviderBehavior): void => {
     if (behavior === 'reject')
       throw new ProviderError({ kind: 'rejected', code: 'card_declined' });
@@ -118,83 +107,149 @@ export function createFakeProvider(options: FakeProviderOptions): FakeProvider {
     if (behavior === 'drop_request')
       throw new ProviderError({ kind: 'timeout' });
   };
+  const script = (
+    call: ProviderCall,
+    ...behaviors: readonly ProviderBehavior[]
+  ): void => {
+    scripts.set(call, [...(scripts.get(call) ?? []), ...behaviors]);
+  };
+  return { next, failWith, script };
+}
 
-  const perform = async <T>(
+function createSummaryBook() {
+  const summaries = new Map<string, ProviderSummary>();
+  const events: ProviderEvent[] = [];
+  let sequence = 0;
+  const summaryOf = (accountId: string): ProviderSummary =>
+    summaries.get(accountId) ?? { planId: 'free', version: 0 };
+  const apply = (accountId: string, planId: string) => {
+    const summary = { planId, version: summaryOf(accountId).version + 1 };
+    summaries.set(accountId, summary);
+    sequence += 1;
+    const event = {
+      id: `evt_${String(sequence)}`,
+      accountId,
+      version: summary.version,
+    };
+    events.push(event);
+    return { summary, event };
+  };
+  return { summaryOf, apply, events };
+}
+
+function createEffectLog(options: FakeProviderOptions, retention: number) {
+  const performed: ProviderEffect[] = [];
+  const perform = <T>(
+    memo: Memo<T>,
+    call: ProviderCall,
+    idempotencyKey: string,
+    effect: () => T
+  ): T => {
+    const remembered = memo.get(idempotencyKey);
+    if (remembered !== undefined && options.now() - remembered.atMs < retention)
+      return remembered.result;
+    const value = effect();
+    memo.set(idempotencyKey, { result: value, atMs: options.now() });
+    performed.push({ call, idempotencyKey, atMs: options.now() });
+    return value;
+  };
+  return { performed, perform };
+}
+
+type Behaviors = ReturnType<typeof createBehaviors>;
+type SummaryBook = ReturnType<typeof createSummaryBook>;
+
+function createReads(
+  behaviors: Behaviors,
+  book: SummaryBook,
+  memos: readonly Memo<unknown>[]
+) {
+  let reads = 0;
+  return {
+    readSummary: async (accountId: string): Promise<ProviderSummary> => {
+      behaviors.failWith(behaviors.next('readSummary'));
+      reads += 1;
+      return book.summaryOf(accountId);
+    },
+    findEffect: async (key: string): Promise<unknown | null> => {
+      behaviors.failWith(behaviors.next('findEffect'));
+      const remembered = memos
+        .map((memo) => memo.get(key))
+        .find((stored) => stored !== undefined);
+      return remembered === undefined ? null : remembered.result;
+    },
+    readCount: () => reads,
+  };
+}
+
+function createPerformer(
+  behaviors: Behaviors,
+  log: ReturnType<typeof createEffectLog>
+) {
+  return async <T>(
+    memo: Memo<T>,
     call: ProviderCall,
     idempotencyKey: string,
     effect: () => T
   ): Promise<T> => {
-    const behavior = nextBehavior(call);
-    failWith(behavior);
-    const remembered = stored.get(idempotencyKey);
-    const result =
-      remembered !== undefined && options.now() - remembered.atMs < retention
-        ? (remembered.result as T)
-        : (() => {
-            const value = effect();
-            stored.set(idempotencyKey, { result: value, atMs: options.now() });
-            performed.push({ call, idempotencyKey, atMs: options.now() });
-            return value;
-          })();
+    const behavior = behaviors.next(call);
+    behaviors.failWith(behavior);
+    const result = log.perform(memo, call, idempotencyKey, effect);
     if (behavior === 'lose_response')
       throw new ProviderError({ kind: 'timeout' });
     return result;
   };
+}
 
-  const summaryOf = (accountId: string): ProviderSummary =>
-    summaries.get(accountId) ?? { planId: 'free', version: 0 };
+export function createFakeProvider(options: FakeProviderOptions): FakeProvider {
+  const retention = options.idempotencyRetentionMs ?? 24 * 60 * 60 * 1000;
+  const behaviors = createBehaviors(options.rateLimitRetryAfterMs ?? 2_000);
+  const book = createSummaryBook();
+  const log = createEffectLog(options, retention);
+  const plans: Memo<ProviderSummary> = new Map();
+  const checkouts: Memo<Checkout> = new Map();
+  const customers: Memo<{ readonly customerId: string }> = new Map();
+  const subscriptions: Memo<{ readonly subscriptionId: string }> = new Map();
+  const reads = createReads(behaviors, book, [
+    plans,
+    checkouts,
+    customers,
+    subscriptions,
+  ]);
 
-  const apply = (accountId: string, planId: string): ProviderSummary => {
-    const next = { planId, version: summaryOf(accountId).version + 1 };
-    summaries.set(accountId, next);
-    sequence += 1;
-    events.push({
-      id: `evt_${String(sequence)}`,
-      accountId,
-      version: next.version,
-    });
-    return next;
-  };
+  const perform = createPerformer(behaviors, log);
 
   return {
-    script: (call, ...behaviors) => {
-      scripts.set(call, [...(scripts.get(call) ?? []), ...behaviors]);
-    },
-    perform,
+    script: behaviors.script,
     changePlan: (accountId, planId, key) =>
-      perform('changePlan', key, () => apply(accountId, planId)),
+      perform(
+        plans,
+        'changePlan',
+        key,
+        () => book.apply(accountId, planId).summary
+      ),
     startCheckout: (accountId, planId, key) =>
-      perform('startCheckout', key, () => ({
+      perform(checkouts, 'startCheckout', key, () => ({
         sessionId: `cs_${accountId}_${planId}`,
         url: `https://pay.example/${accountId}/${planId}/${key}`,
       })),
     createCustomer: (accountId, key) =>
-      perform('createCustomer', key, () => ({
+      perform(customers, 'createCustomer', key, () => ({
         customerId: `cus_${accountId}`,
       })),
     createSubscription: (customerId, key) =>
-      perform('createSubscription', key, () => ({
+      perform(subscriptions, 'createSubscription', key, () => ({
         subscriptionId: `sub_${customerId}`,
       })),
-    readSummary: async (accountId) => {
-      failWith(nextBehavior('readSummary'));
-      reads += 1;
-      return summaryOf(accountId);
-    },
-    findEffect: async (key) => {
-      failWith(nextBehavior('findEffect'));
-      const remembered = stored.get(key);
-      return remembered === undefined ? null : remembered.result;
-    },
-    effects: () => performed,
-    effectCount: (call) => performed.filter((e) => e.call === call).length,
-    readCount: () => reads,
-    summaryOf,
-    changeOutsideApp: (accountId, planId) => {
-      apply(accountId, planId);
-      return events[events.length - 1]!;
-    },
-    pendingEvents: () => events,
-    takeEvents: () => events.splice(0, events.length),
+    readSummary: reads.readSummary,
+    findEffect: reads.findEffect,
+    effects: () => log.performed,
+    effectCount: (call) => log.performed.filter((e) => e.call === call).length,
+    readCount: reads.readCount,
+    summaryOf: book.summaryOf,
+    changeOutsideApp: (accountId, planId) =>
+      book.apply(accountId, planId).event,
+    pendingEvents: () => book.events,
+    takeEvents: () => book.events.splice(0, book.events.length),
   };
 }

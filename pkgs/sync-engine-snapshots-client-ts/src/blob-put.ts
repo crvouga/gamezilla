@@ -35,6 +35,8 @@ export type BlobPutDeps = {
   readonly onStaged: () => void;
 };
 
+const MAX_STREAM_READS = MAX_BLOB_BYTES;
+
 function mediaType(contentType: string): string {
   const base = contentType.split(';')[0]?.trim().toLowerCase() ?? '';
   if (!CONTENT_TYPE_PATTERN.test(base)) throw new BlobRefusedError('blob_type');
@@ -72,7 +74,8 @@ async function absorb(
   piece: Uint8Array
 ): Promise<void> {
   let offset = 0;
-  while (offset < piece.byteLength) {
+  const passes = Math.floor(piece.byteLength / BLOB_CHUNK_BYTES) + 2;
+  for (let pass = 0; pass < passes && offset < piece.byteLength; pass++) {
     const take = Math.min(
       BLOB_CHUNK_BYTES - fill.filled,
       piece.byteLength - offset
@@ -88,6 +91,11 @@ async function absorb(
   }
 }
 
+async function flushTail(staging: Staging, fill: Fill): Promise<void> {
+  if (fill.filled > 0)
+    await writeChunk(staging, fill.buffer.subarray(0, fill.filled));
+}
+
 async function stageStream(
   staging: Staging,
   stream: ReadableStream<Uint8Array>
@@ -95,13 +103,12 @@ async function stageStream(
   const reader = stream.getReader();
   const fill: Fill = { buffer: new Uint8Array(BLOB_CHUNK_BYTES), filled: 0 };
   try {
-    for (;;) {
+    for (let read = 0; read < MAX_STREAM_READS; read++) {
       const next = await reader.read();
-      if (next.done) break;
+      if (next.done) return await flushTail(staging, fill);
       await absorb(staging, fill, next.value);
     }
-    if (fill.filled > 0)
-      await writeChunk(staging, fill.buffer.subarray(0, fill.filled));
+    throw new BlobRefusedError('blob_too_large');
   } finally {
     await reader.cancel().catch(() => undefined);
     reader.releaseLock();

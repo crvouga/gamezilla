@@ -3,6 +3,7 @@ import type {
   Mutation,
   ReplicatedMutationInput,
   ServerMutation,
+  ServerMutationAction,
   ServerMutationInput,
 } from './mutations-types';
 
@@ -10,29 +11,52 @@ const DEFAULT_OPERATION_EXPIRY_MS = 24 * 60 * 60 * 1000;
 const MAX_OPERATION_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_ACTION_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
-export function defineMutation<const N extends string, A, R>(
-  m: ServerMutationInput<N, A, R>
-): ServerMutation<N, A, R>;
-export function defineMutation<A>(m: ReplicatedMutationInput<A>): Mutation<A>;
-export function defineMutation(
-  m: ServerMutationInput<string, unknown, unknown> | Mutation<unknown>
-): Mutation<unknown> {
-  if (m.execution !== 'server') return m as Mutation<unknown>;
-  const input = m as ServerMutationInput<string, unknown, unknown>;
+type AnyServerMutationInput = ServerMutationInput<string, unknown, unknown>;
+
+function isWithin(value: number, max: number): boolean {
+  return Number.isInteger(value) && value > 0 && value <= max;
+}
+
+function resolveExpiry(input: AnyServerMutationInput): number {
   const expiresAfterMs = input.expiresAfterMs ?? DEFAULT_OPERATION_EXPIRY_MS;
   assert.ok(
-    Number.isInteger(expiresAfterMs) &&
-      expiresAfterMs > 0 &&
-      expiresAfterMs <= MAX_OPERATION_EXPIRY_MS,
+    isWithin(expiresAfterMs, MAX_OPERATION_EXPIRY_MS),
     `Mutation ${input.name}: expiresAfterMs must be within 1..${String(MAX_OPERATION_EXPIRY_MS)}`
   );
-  if (input.action !== undefined)
-    assert.ok(
-      Number.isInteger(input.action.lifetimeMs) &&
-        input.action.lifetimeMs > 0 &&
-        input.action.lifetimeMs <= MAX_ACTION_LIFETIME_MS,
-      `Mutation ${input.name}: action.lifetimeMs must be within 1..${String(MAX_ACTION_LIFETIME_MS)}`
-    );
+  return expiresAfterMs;
+}
+
+function resolveAction(
+  input: AnyServerMutationInput
+): { readonly action: ServerMutationAction } | Record<never, never> {
+  const { action } = input;
+  if (action === undefined) return {};
+  assert.ok(
+    isWithin(action.lifetimeMs, MAX_ACTION_LIFETIME_MS),
+    `Mutation ${input.name}: action.lifetimeMs must be within 1..${String(MAX_ACTION_LIFETIME_MS)}`
+  );
+  return {
+    action: {
+      kind: action.kind,
+      lifetimeMs: action.lifetimeMs,
+      audience: action.audience ?? 'device',
+    },
+  };
+}
+
+function resolveSerializeBy(
+  input: AnyServerMutationInput
+): Pick<ServerMutation<string, unknown, unknown>, 'serializeBy'> {
+  return input.serializeBy === undefined
+    ? {}
+    : { serializeBy: input.serializeBy };
+}
+
+function toServerMutation(
+  input: AnyServerMutationInput
+): ServerMutation<string, unknown, unknown> {
+  const expiresAfterMs = resolveExpiry(input);
+  const action = resolveAction(input);
   return {
     name: input.name,
     execution: 'server',
@@ -40,18 +64,18 @@ export function defineMutation(
     result: input.result,
     expiresAfterMs,
     requiresOnline: input.requiresOnline ?? false,
-    ...(input.action === undefined
-      ? {}
-      : {
-          action: {
-            kind: input.action.kind,
-            lifetimeMs: input.action.lifetimeMs,
-            audience: input.action.audience ?? 'device',
-          },
-        }),
-    ...(input.serializeBy === undefined
-      ? {}
-      : { serializeBy: input.serializeBy }),
+    ...action,
+    ...resolveSerializeBy(input),
     run: () => Promise.resolve(),
-  } as ServerMutation<string, unknown, unknown>;
+  };
+}
+
+export function defineMutation<const N extends string, A, R>(
+  m: ServerMutationInput<N, A, R>
+): ServerMutation<N, A, R>;
+export function defineMutation<A>(m: ReplicatedMutationInput<A>): Mutation<A>;
+export function defineMutation(
+  m: AnyServerMutationInput | ReplicatedMutationInput<unknown>
+): Mutation<unknown> {
+  return m.execution === 'server' ? toServerMutation(m) : m;
 }

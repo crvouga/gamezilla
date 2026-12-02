@@ -1,18 +1,14 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { openBillingPortal } from '@libs/billing-shared-ts/billing-operations';
 import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
-import type { BillingEngine } from './billing-engine';
-import { openBillingEngine } from './billing-engine';
+import { engineScope } from './billing-engine';
 import { linkCustomer, stubProvider } from './stub-provider';
 
 const RETURN = { returnUrl: 'https://app.test/more/billing' };
 
-let engine: BillingEngine | undefined;
+const engines = engineScope();
 
-afterEach(async () => {
-  await engine?.dispose();
-  engine = undefined;
-});
+afterEach(engines.closeAll);
 
 async function portalFor(args: {
   readonly linked: boolean;
@@ -20,7 +16,7 @@ async function portalFor(args: {
   readonly accountId?: string | null;
   readonly configured?: boolean;
 }) {
-  engine = await openBillingEngine({
+  const engine = await engines.open({
     adapters:
       args.configured === false
         ? null
@@ -92,10 +88,12 @@ describe('openBillingPortal', () => {
     const result = await portalFor({ linked: false, configured: false });
     expect(result.refused?.code).toBe('billing_not_configured');
   });
+});
 
+describe('openBillingPortal, request validity', () => {
   test('a malformed return url is refused before the provider is asked', async () => {
     let asked = 0;
-    engine = await openBillingEngine({
+    const engine = await engines.open({
       adapters: [
         stubProvider({
           openPortal: async () => {

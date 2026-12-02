@@ -28,22 +28,35 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function isBlobRef(value: unknown): value is BlobRef {
-  if (!isRecord(value)) return false;
+function hasBlobKeys(value: Record<string, unknown>): boolean {
   const keys = Object.keys(value).sort();
   return (
     keys.length === BLOB_KEYS.length &&
-    keys.every((key, index) => key === BLOB_KEYS[index]) &&
-    typeof value['id'] === 'string' &&
-    BLOB_ID_PATTERN.test(value['id']) &&
-    typeof value['size'] === 'number' &&
-    Number.isInteger(value['size']) &&
-    value['size'] >= 1 &&
-    value['size'] <= MAX_BLOB_BYTES &&
-    typeof value['contentType'] === 'string' &&
-    CONTENT_TYPE_PATTERN.test(value['contentType']) &&
-    typeof value['sha256'] === 'string' &&
-    SHA256_PATTERN.test(value['sha256'])
+    keys.every((key, index) => key === BLOB_KEYS[index])
+  );
+}
+
+function matches(value: unknown, pattern: RegExp): boolean {
+  return typeof value === 'string' && pattern.test(value);
+}
+
+function isBlobSize(value: unknown): boolean {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= MAX_BLOB_BYTES
+  );
+}
+
+export function isBlobRef(value: unknown): value is BlobRef {
+  return (
+    isRecord(value) &&
+    hasBlobKeys(value) &&
+    matches(value['id'], BLOB_ID_PATTERN) &&
+    isBlobSize(value['size']) &&
+    matches(value['contentType'], CONTENT_TYPE_PATTERN) &&
+    matches(value['sha256'], SHA256_PATTERN)
   );
 }
 
@@ -87,24 +100,32 @@ export function blobField(
   };
 }
 
+type ScanNode = { readonly value: unknown; readonly depth: number };
+
+function childValues(value: unknown): readonly unknown[] {
+  if (Array.isArray(value)) return value;
+  return isRecord(value) ? Object.values(value) : [];
+}
+
+function scanChildren(node: ScanNode): readonly ScanNode[] {
+  const { value, depth } = node;
+  if (depth > MAX_SCAN_DEPTH || isBlobRef(value)) return [];
+  return childValues(value).map((child) => ({
+    value: child,
+    depth: depth + 1,
+  }));
+}
+
 export function collectBlobRefs(value: unknown): readonly BlobRef[] {
   const found = new Map<string, BlobRef>();
-  let visited = 0;
-  const visit = (node: unknown, depth: number): void => {
-    visited += 1;
-    if (visited > MAX_SCAN_NODES || depth > MAX_SCAN_DEPTH) return;
-    if (isBlobRef(node)) {
-      found.set(JSON.stringify(node), node);
-      return;
-    }
-    if (Array.isArray(node)) {
-      for (const item of node) visit(item, depth + 1);
-      return;
-    }
-    if (isRecord(node))
-      for (const child of Object.values(node)) visit(child, depth + 1);
-  };
-  visit(value, 0);
+  const pending: ScanNode[] = [{ value, depth: 0 }];
+  for (let visited = 0; visited < MAX_SCAN_NODES; visited++) {
+    const node = pending.pop();
+    if (node === undefined) break;
+    if (node.depth <= MAX_SCAN_DEPTH && isBlobRef(node.value))
+      found.set(JSON.stringify(node.value), node.value);
+    pending.push(...scanChildren(node).toReversed());
+  }
   return [...found.values()];
 }
 

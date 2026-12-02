@@ -90,6 +90,7 @@ function buildHandlerCtx(args: {
   readonly onOperationsAccepted?: () => void;
 }): HarnessServerHandlerCtx {
   const topicMap = withFrameworkTopicMap(args.topicMap);
+  const { faults } = args;
   return {
     db: args.db,
     now: args.now,
@@ -109,8 +110,8 @@ function buildHandlerCtx(args: {
     nextCheckpoint: args.nextCheckpoint,
     rowImageFanout: args.rowImageFanout,
     ...(topicMap !== undefined ? { topicMap } : {}),
-    ...(args.faults !== undefined
-      ? { shouldFailPublish: () => args.faults!.takePublishFault() }
+    ...(faults !== undefined
+      ? { shouldFailPublish: () => faults.takePublishFault() }
       : {}),
   };
 }
@@ -129,20 +130,44 @@ function authForQuery(
   return ctx.getAuth();
 }
 
+async function openServerDb(
+  args: OpenHarnessServerArgs
+): Promise<{ readonly db: SqlClient; readonly closeDb: () => Promise<void> }> {
+  if (args.existingDb !== undefined)
+    return {
+      db: args.existingDb,
+      closeDb: args.onDisposeDb ?? (() => Promise.resolve()),
+    };
+  const bundle = await openHarnessSqliteServer(args.localSchema);
+  return { db: bundle.sqlClient, closeDb: () => bundle.close() };
+}
+
+function serverBlobTransport(
+  args: OpenHarnessServerArgs,
+  db: SqlClient,
+  actorId: string
+): BlobTransport {
+  const service = () => {
+    if (args.blobStore === undefined)
+      throw new Error('harness: no blob store configured');
+    return {
+      db,
+      store: args.blobStore,
+      now: args.now,
+      createId: args.createId,
+    };
+  };
+  return {
+    putChunk: (chunk) => storeBlobChunk(service(), actorId, chunk),
+    status: (id) => blobUploadStatus(service(), actorId, id),
+    complete: (id) => completeBlob(service(), actorId, id),
+  };
+}
+
 export async function openHarnessServer(
   args: OpenHarnessServerArgs
 ): Promise<HarnessServer> {
-  let closeDb: () => Promise<void>;
-  let db: SqlClient;
-  if (args.existingDb !== undefined) {
-    db = args.existingDb;
-    closeDb = args.onDisposeDb ?? (() => Promise.resolve());
-  } else {
-    const bundle = await openHarnessSqliteServer(args.localSchema);
-    db = bundle.sqlClient;
-    closeDb = () => bundle.close();
-  }
-
+  const { db, closeDb } = await openServerDb(args);
   const mutations = withFrameworkMutations(args.mutationRegistry);
   const queries = withFrameworkQueries(args.queryRegistry);
   const runners = withFrameworkRunners(args.queryRunners ?? {});
@@ -202,24 +227,8 @@ export async function openHarnessServer(
       },
       handleMutations,
     },
-    blobTransport: (clientNode) => {
-      const actorId = authForQuery(ctx, clientNode).actorId;
-      const service = () => {
-        if (args.blobStore === undefined)
-          throw new Error('harness: no blob store configured');
-        return {
-          db,
-          store: args.blobStore,
-          now: args.now,
-          createId: args.createId,
-        };
-      };
-      return {
-        putChunk: (chunk) => storeBlobChunk(service(), actorId, chunk),
-        status: (id) => blobUploadStatus(service(), actorId, id),
-        complete: (id) => completeBlob(service(), actorId, id),
-      };
-    },
+    blobTransport: (clientNode) =>
+      serverBlobTransport(args, db, authForQuery(ctx, clientNode).actorId),
     pruneArtifacts: (olderThanMs) =>
       pruneMutationArtifacts(db, olderThanMs, new Date(args.now())),
     notifyFanout: async ({ topics, tables, label }) => {

@@ -12,7 +12,7 @@ import { SYNTHETIC_POPULATION_TOPIC } from './synthetic-population-topic';
 
 export const POPULATION_STALE_AFTER_MS = 15_000;
 
-const entryChannel = (): Topic[] => [SYNTHETIC_POPULATION_TOPIC as Topic];
+const entryChannel = (): Topic[] => [SYNTHETIC_POPULATION_TOPIC];
 
 const userParams = z.object({ id: z.string().min(1).max(64) });
 

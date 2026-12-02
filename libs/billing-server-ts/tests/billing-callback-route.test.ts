@@ -100,7 +100,7 @@ async function deps(
   return {
     db,
     getSqlClient: () => db,
-    createId: () => `id-${String(++ids)}` as never,
+    createId: () => `id-${String(++ids)}`,
     clock: { now: () => NOW },
     log: createNoopLogger(),
     notifyUser: () => Promise.resolve(),
@@ -120,7 +120,18 @@ async function eventRows(db: SqlClient) {
   );
 }
 
-const CHANGE: CallbackResult = {
+async function subscriptionRows(db: SqlClient) {
+  return db.query(
+    sql<{
+      id: string;
+      account_id: string;
+      price_key: string;
+      status: string;
+    }>`SELECT id, account_id, price_key, status FROM billing_subscriptions`
+  );
+}
+
+const CHANGE: Extract<CallbackResult, { kind: 'membership' }> = {
   kind: 'membership',
   provider: 'stub',
   customerId: 'cus_1',
@@ -173,7 +184,9 @@ describe('BillingCallbackRoutes', () => {
     expect(res.status).toBe(200);
     expect(await eventRows(d.db)).toEqual([]);
   });
+});
 
+describe('BillingCallbackRoutes, verified deliveries', () => {
   it('keeps an event for an unlinked provider customer so a later link can apply it', async () => {
     const notified: string[] = [];
     const d = await deps(CHANGE, null, {
@@ -188,11 +201,7 @@ describe('BillingCallbackRoutes', () => {
       { status: 'received', attempts: 1, source: 'billing:stub' },
     ]);
     expect(notified).toEqual([]);
-    expect(
-      await d.db.query(
-        sql<{ id: string }>`SELECT id FROM billing_subscriptions`
-      )
-    ).toEqual([]);
+    expect(await subscriptionRows(d.db)).toEqual([]);
   });
 
   it('records a delivery once however often the provider repeats it', async () => {
@@ -216,16 +225,7 @@ describe('BillingCallbackRoutes', () => {
     const res = await post(routesOf(d).build());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ received: true });
-    expect(
-      await d.db.query(
-        sql<{
-          id: string;
-          account_id: string;
-          price_key: string;
-          status: string;
-        }>`SELECT id, account_id, price_key, status FROM billing_subscriptions`
-      )
-    ).toEqual([
+    expect(await subscriptionRows(d.db)).toEqual([
       {
         id: 'stub:sub_1',
         account_id: 'acc_1',
@@ -238,6 +238,42 @@ describe('BillingCallbackRoutes', () => {
     ]);
   });
 });
+
+async function driveEveryCallbackOutcome(): Promise<void> {
+  const refused = routesOf(await deps({ kind: 'unverified' }, 'acc_1')).build();
+  expect((await post(refused)).status).toBe(400);
+  expect((await post(refused)).status).toBe(400);
+  const accepted = routesOf(await deps(CHANGE, 'acc_1')).build();
+  expect((await post(accepted)).status).toBe(200);
+  const crossedDeps = await deps({ ...CHANGE, provider: 'other' }, 'acc_1');
+  const crossed = routesOf(crossedDeps).build();
+  expect((await post(crossed)).status).toBe(500);
+  expect(await eventRows(crossedDeps.db)).toEqual([]);
+  const unreachable = routesOf({
+    ...(await deps(CHANGE, 'acc_1')),
+    getSqlClient: () => {
+      throw new Error('database unreachable');
+    },
+  }).build();
+  expect((await post(unreachable)).status).toBe(500);
+  expect(
+    (
+      await refused.request('/billing/callback/unknown', {
+        method: 'POST',
+        body: '{}',
+      })
+    ).status
+  ).toBe(404);
+}
+
+function callbackPoints(exporter: InMemoryMetricExporter) {
+  return (
+    exporter
+      .getMetrics()
+      .flatMap((r) => r.scopeMetrics.flatMap((m) => m.metrics))
+      .find((m) => m.descriptor.name === 'billing.callbacks')?.dataPoints ?? []
+  );
+}
 
 describe('BillingCallbackRoutes outcomes', () => {
   afterEach(() => {
@@ -260,53 +296,23 @@ describe('BillingCallbackRoutes outcomes', () => {
       exporter: new InMemorySpanExporter(),
       metricExporter: exporter,
     });
-    const refused = routesOf(
-      await deps({ kind: 'unverified' }, 'acc_1')
-    ).build();
-    expect((await post(refused)).status).toBe(400);
-    expect((await post(refused)).status).toBe(400);
-    const accepted = routesOf(await deps(CHANGE, 'acc_1')).build();
-    expect((await post(accepted)).status).toBe(200);
-    const crossedDeps = await deps({ ...CHANGE, provider: 'other' }, 'acc_1');
-    const crossed = routesOf(crossedDeps).build();
-    expect((await post(crossed)).status).toBe(500);
-    expect(await eventRows(crossedDeps.db)).toEqual([]);
-    const unreachable = routesOf({
-      ...(await deps(CHANGE, 'acc_1')),
-      getSqlClient: () => {
-        throw new Error('database unreachable');
-      },
-    }).build();
-    expect((await post(unreachable)).status).toBe(500);
-    expect(
-      (
-        await refused.request('/billing/callback/unknown', {
-          method: 'POST',
-          body: '{}',
-        })
-      ).status
-    ).toBe(404);
-
+    await driveEveryCallbackOutcome();
     await runtime.forceFlush();
-    const points = exporter
-      .getMetrics()
-      .flatMap((r) => r.scopeMetrics.flatMap((m) => m.metrics))
-      .find((m) => m.descriptor.name === 'billing.callbacks')
-      ?.dataPoints.map((p) => [p.attributes['app.outcome'], p.value]);
-    expect(Object.fromEntries(points ?? [])).toEqual({
+    const points = callbackPoints(exporter);
+    expect(
+      Object.fromEntries(
+        points.map((p) => [p.attributes['app.outcome'], p.value])
+      )
+    ).toEqual({
       unverified: 2,
       accepted: 1,
       failed: 2,
       unknown_provider: 1,
     });
     expect(
-      exporter
-        .getMetrics()
-        .flatMap((r) => r.scopeMetrics.flatMap((m) => m.metrics))
-        .find((m) => m.descriptor.name === 'billing.callbacks')
-        ?.dataPoints.every(
-          (p) => p.attributes['deployment.environment.name'] === 'staging'
-        )
+      points.every(
+        (p) => p.attributes['deployment.environment.name'] === 'staging'
+      )
     ).toBe(true);
     await runtime.shutdown();
   });

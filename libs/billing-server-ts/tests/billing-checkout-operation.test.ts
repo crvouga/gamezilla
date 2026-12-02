@@ -7,8 +7,7 @@ import type {
   StartCheckoutResult,
 } from '@pkgs/billing-root-shared-ts/membership';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import type { BillingEngine } from './billing-engine';
-import { openBillingEngine } from './billing-engine';
+import { engineScope } from './billing-engine';
 import {
   linkCustomer,
   membershipStatuses,
@@ -17,12 +16,9 @@ import {
 
 const RETURN = { returnUrl: 'https://app.test/more/billing' };
 
-let engine: BillingEngine | undefined;
+const engines = engineScope();
 
-afterEach(async () => {
-  await engine?.dispose();
-  engine = undefined;
-});
+afterEach(engines.closeAll);
 
 type Caller = 'anonymous' | 'no_customer' | 'customer';
 type Answer = 'ok' | 'empty_url' | 'throws';
@@ -40,14 +36,14 @@ async function checkoutFor(caller: Caller, answer: Answer) {
       };
     },
   });
-  engine = await openBillingEngine({
+  const engine = await engines.open({
     adapters: [provider],
     accountId: caller === 'anonymous' ? null : 'acc_1',
   });
   if (caller === 'customer')
     await linkCustomer(engine.db, 'stub', 'cus_linked');
   const result = await engine.run(startCheckout, RETURN);
-  return { result, calls, notified: engine.notified };
+  return { result, calls, notified: engine.notified, engine };
 }
 
 describe('startCheckout, caller × provider answer', () => {
@@ -58,7 +54,10 @@ describe('startCheckout, caller × provider answer', () => {
   });
 
   test('a first checkout links the new customer, notifies the link and hands over the url', async () => {
-    const { result, calls, notified } = await checkoutFor('no_customer', 'ok');
+    const { result, calls, notified, engine } = await checkoutFor(
+      'no_customer',
+      'ok'
+    );
     expect(calls).toEqual(['checkout:null']);
     expect(result.outcome).toMatchObject({
       phase: 'needs_action',
@@ -67,7 +66,7 @@ describe('startCheckout, caller × provider answer', () => {
     });
     expect(notified).toEqual(['acc_1:billing:customer:auth_external_accounts']);
     expect(
-      await engine!.db.query(
+      await engine.db.query(
         sql<{
           external_id: string;
         }>`SELECT external_id FROM auth_external_accounts WHERE user_id = ${'acc_1'}`
@@ -93,14 +92,17 @@ describe('startCheckout, caller × provider answer', () => {
 
   test('a provider outage is reported as unavailable and links nothing', async () => {
     // regression: billing-provider-outage-500
-    const { result, notified } = await checkoutFor('no_customer', 'throws');
+    const { result, notified, engine } = await checkoutFor(
+      'no_customer',
+      'throws'
+    );
     expect(result.outcome).toMatchObject({
       phase: 'rejected',
       code: 'provider_unavailable',
     });
     expect(notified).toEqual([]);
     expect(
-      await engine!.db.query(
+      await engine.db.query(
         sql<{ id: string }>`SELECT id FROM auth_external_accounts`
       )
     ).toEqual([]);
@@ -110,7 +112,7 @@ describe('startCheckout, caller × provider answer', () => {
 describe('startCheckout, request validity', () => {
   test('a malformed return url is refused before anything is accepted', async () => {
     const calls: string[] = [];
-    engine = await openBillingEngine({
+    const engine = await engines.open({
       adapters: [
         stubProvider({
           startCheckout: async (input) => {
@@ -126,7 +128,7 @@ describe('startCheckout, request validity', () => {
   });
 
   test('unconfigured billing refuses at acceptance', async () => {
-    engine = await openBillingEngine({ adapters: null });
+    const engine = await engines.open({ adapters: null });
     const result = await engine.run(startCheckout, RETURN);
     expect(result.refused?.code).toBe('billing_not_configured');
   });
@@ -146,7 +148,7 @@ describe('two first checkouts at once', () => {
         };
       },
     });
-    engine = await openBillingEngine({ adapters: [provider] });
+    const engine = await engines.open({ adapters: [provider] });
     const first = await engine.submit(startCheckout, RETURN);
     const second = await engine.submit(startCheckout, RETURN);
     await engine.settle();
@@ -181,8 +183,8 @@ describe('two first checkouts at once', () => {
         };
       },
     });
-    engine = await openBillingEngine({ adapters: [provider] });
-    linkedBy = () => linkCustomer(engine!.db, 'stub', 'cus_other');
+    const engine = await engines.open({ adapters: [provider] });
+    linkedBy = () => linkCustomer(engine.db, 'stub', 'cus_other');
     const result = await engine.run(startCheckout, RETURN);
     expect(calls).toEqual([null, 'cus_other']);
     expect(result.outcome).toMatchObject({
@@ -205,7 +207,7 @@ describe('a payment the provider has not confirmed to the app yet', () => {
         endsAtPeriodEnd: false,
       },
     };
-    engine = await openBillingEngine({
+    const engine = await engines.open({
       adapters: [
         stubProvider({
           startCheckout: async (): Promise<StartCheckoutResult> => ({
@@ -231,7 +233,7 @@ describe('a payment the provider has not confirmed to the app yet', () => {
 
   test('an account that already has a live membership is refused without asking a provider', async () => {
     const calls: string[] = [];
-    engine = await openBillingEngine({
+    const engine = await engines.open({
       adapters: [
         stubProvider({
           startCheckout: async () => {
@@ -253,38 +255,49 @@ describe('a payment the provider has not confirmed to the app yet', () => {
   });
 });
 
-describe('moving between providers', () => {
-  function provider(
-    id: string,
-    calls: string[],
-    over: Partial<MembershipBilling> = {}
-  ): MembershipBilling {
-    return stubProvider({
-      provider: id,
-      startCheckout: async (input) => {
-        calls.push(`${id}:checkout`);
-        return {
-          kind: 'checkout',
-          customerId: input.customerId ?? `cus_${id}`,
-          url: `https://${id}.test/pay`,
-        };
-      },
-      closeCheckouts: async (customerId) => {
-        calls.push(`${id}:close:${customerId}`);
-        return null;
-      },
-      ...over,
-    });
-  }
+function movingProvider(
+  id: string,
+  calls: string[],
+  over: Partial<MembershipBilling> = {}
+): MembershipBilling {
+  return stubProvider({
+    provider: id,
+    startCheckout: async (input) => {
+      calls.push(`${id}:checkout`);
+      return {
+        kind: 'checkout',
+        customerId: input.customerId ?? `cus_${id}`,
+        url: `https://${id}.test/pay`,
+      };
+    },
+    closeCheckouts: async (customerId) => {
+      calls.push(`${id}:close:${customerId}`);
+      return null;
+    },
+    ...over,
+  });
+}
 
+async function checkoutAfterMovingFromOld(
+  calls: string[],
+  oldOverrides: Partial<MembershipBilling> = {}
+) {
+  const engine = await engines.open({
+    adapters: [
+      movingProvider('old', calls, oldOverrides),
+      movingProvider('new', calls),
+    ],
+    checkout: 'new',
+  });
+  await linkCustomer(engine.db, 'old', 'cus_old');
+  const result = await engine.run(startCheckout, RETURN);
+  return { engine, result };
+}
+
+describe('moving between providers', () => {
   test('a checkout at the new provider first closes the ones open at the old', async () => {
     const calls: string[] = [];
-    engine = await openBillingEngine({
-      adapters: [provider('old', calls), provider('new', calls)],
-      checkout: 'new',
-    });
-    await linkCustomer(engine.db, 'old', 'cus_old');
-    const result = await engine.run(startCheckout, RETURN);
+    const { result } = await checkoutAfterMovingFromOld(calls);
     expect(result.outcome?.phase).toBe('needs_action');
     expect(calls).toEqual(['old:close:cus_old', 'new:checkout']);
   });
@@ -302,18 +315,10 @@ describe('moving between providers', () => {
         endsAtPeriodEnd: false,
       },
     };
-    engine = await openBillingEngine({
-      adapters: [
-        provider('old', calls, {
-          closeCheckouts: async () => paid,
-          readMembership: async () => paid,
-        }),
-        provider('new', calls),
-      ],
-      checkout: 'new',
+    const { engine, result } = await checkoutAfterMovingFromOld(calls, {
+      closeCheckouts: async () => paid,
+      readMembership: async () => paid,
     });
-    await linkCustomer(engine.db, 'old', 'cus_old');
-    const result = await engine.run(startCheckout, RETURN);
     expect(result.outcome).toMatchObject({
       phase: 'rejected',
       code: 'membership_pending',
@@ -324,19 +329,11 @@ describe('moving between providers', () => {
 
   test('an old provider that cannot be reached opens no checkout anywhere', async () => {
     const calls: string[] = [];
-    engine = await openBillingEngine({
-      adapters: [
-        provider('old', calls, {
-          closeCheckouts: async () => {
-            throw new Error('old provider down');
-          },
-        }),
-        provider('new', calls),
-      ],
-      checkout: 'new',
+    const { result } = await checkoutAfterMovingFromOld(calls, {
+      closeCheckouts: async () => {
+        throw new Error('old provider down');
+      },
     });
-    await linkCustomer(engine.db, 'old', 'cus_old');
-    const result = await engine.run(startCheckout, RETURN);
     expect(result.outcome).toMatchObject({
       phase: 'rejected',
       code: 'provider_unavailable',

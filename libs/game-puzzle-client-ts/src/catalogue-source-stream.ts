@@ -1,4 +1,5 @@
 import {
+  CatalogueSourceError,
   MAX_RECORD_BYTES,
   readCsvHeader,
   verifiedCatalogueHeader,
@@ -7,8 +8,11 @@ import {
   isZstdFile,
   zstdDecoded,
 } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-zstd-stream';
+import { boundedAttemptsAsync } from '@pkgs/async-root-shared-ts/bounded-iteration';
 import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { readCatalogueFile } from './catalogue-file-reading';
+
+const MAX_HEADER_READS = MAX_RECORD_BYTES + 2;
 
 type HeaderSource = Pick<PuzzleCatalogueSource, 'name' | 'acceptsHeader'>;
 
@@ -49,27 +53,30 @@ function headerChecked(
   const reader = stream.getReader();
   const held: Uint8Array[] = [];
   let checked = false;
-  const checkHeader = async (): Promise<Uint8Array | null> => {
-    for (;;) {
-      const next = await reader.read();
-      if (!next.done) held.push(next.value);
-      const bytes = joined(held);
-      const header = readCsvHeader(
-        bytes.subarray(0, MAX_RECORD_BYTES + 1),
-        next.done
-      );
-      if (header.state === 'ready') {
-        verifiedCatalogueHeader(source, header.record);
-        checked = true;
-        held.length = 0;
-        return bytes;
-      }
-    }
+  const readUntilHeader = async (): Promise<Uint8Array | undefined> => {
+    const next = await reader.read();
+    if (!next.done) held.push(next.value);
+    const bytes = joined(held);
+    const header = readCsvHeader(
+      bytes.subarray(0, MAX_RECORD_BYTES + 1),
+      next.done
+    );
+    if (header.state !== 'ready') return undefined;
+    verifiedCatalogueHeader(source, header.record);
+    checked = true;
+    held.length = 0;
+    return bytes;
+  };
+  const checkHeader = async (): Promise<Uint8Array> => {
+    const bytes = await boundedAttemptsAsync(MAX_HEADER_READS, readUntilHeader);
+    if (bytes === undefined)
+      throw new CatalogueSourceError('The CSV contains an oversized record.');
+    return bytes;
   };
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       if (!checked) {
-        controller.enqueue((await checkHeader()) ?? new Uint8Array());
+        controller.enqueue(await checkHeader());
         return;
       }
       const next = await reader.read();

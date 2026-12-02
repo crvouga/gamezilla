@@ -3,11 +3,12 @@ import { NOTIFICATIONS_SUB } from '@libs/notifications-shared-ts/sub';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { mutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
-import type {
-  OperationOutcome,
-  OperationWire,
+import {
+  type OperationOutcome,
+  operationWireSchema,
+  outcomeFromWire,
+  validateSync,
 } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
-import { outcomeFromWire } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
 import { operationOutcomeQuery } from '@pkgs/sync-engine-results-shared-ts/operation-query';
 import { withFrameworkQueries } from '@pkgs/sync-engine-results-shared-ts/with-framework-queries';
 import { withFrameworkRunners } from '@pkgs/sync-engine-server-ts/operation-query-runner';
@@ -50,9 +51,20 @@ export type NotificationsEngine = {
   readonly dispose: () => Promise<void>;
 };
 
-export async function openNotificationsEngine(): Promise<NotificationsEngine> {
-  const db = await openNotificationsDb();
-  const time = createHarnessClock({ startMs: NOW_MS });
+type Identity = {
+  readonly actorId: string;
+  readonly deviceId: string;
+  readonly accountId: string;
+  readonly isAnon: false;
+};
+
+function identityOf(actorId: string): Identity {
+  return { actorId, deviceId: 'device-1', accountId: actorId, isAnon: false };
+}
+
+type Time = ReturnType<typeof createHarnessClock>;
+
+async function engineWorld(db: SqlClient, time: Time) {
   const ports = createHarnessAdapters({ seed: 7 });
   const executors = mutationExecutorRegistry(
     NOTIFICATIONS_SERVER.mutationExecutors ?? []
@@ -67,22 +79,26 @@ export async function openNotificationsEngine(): Promise<NotificationsEngine> {
     timers: time.timers,
     workerId: 'notifications-test-worker',
   });
+  return { ports, executors, mutations, worker };
+}
+
+type World = Awaited<ReturnType<typeof engineWorld>>;
+
+function submitterOf(
+  db: SqlClient,
+  time: Time,
+  world: World
+): NotificationsEngine['submit'] {
   let sequence = 0;
-  const identity = (actorId: string) => ({
-    actorId,
-    deviceId: 'device-1',
-    accountId: actorId,
-    isAnon: false,
-  });
-  const submit: NotificationsEngine['submit'] = async (def, args, options) => {
+  return async (def, args, options) => {
     sequence += 1;
     const mutationId = options?.mutationId ?? `op-${String(sequence)}`;
     const result = await db.transaction((tx) =>
       processMutationsBatch({
         transaction: tx,
-        registry: mutations,
-        executors,
-        auth: identity(options?.actorId ?? 'alice'),
+        registry: world.mutations,
+        executors: world.executors,
+        auth: identityOf(options?.actorId ?? 'alice'),
         mutations: [
           {
             id: mutationId,
@@ -95,7 +111,7 @@ export async function openNotificationsEngine(): Promise<NotificationsEngine> {
           },
         ],
         now: time.clock.now,
-        createId: ports.createId,
+        createId: world.ports.createId,
       })
     );
     const verdict = result.verdicts[0];
@@ -108,37 +124,48 @@ export async function openNotificationsEngine(): Promise<NotificationsEngine> {
           : null,
     };
   };
+}
+
+function outcomeReaderOf(
+  db: SqlClient,
+  time: Time
+): NotificationsEngine['outcomeOf'] {
+  return async (def, mutationId, actorId = 'alice') => {
+    const response = await runQuery(
+      {
+        db,
+        registry: withFrameworkQueries({}),
+        runners: withFrameworkRunners({}),
+        auth: {
+          ...identityOf(actorId),
+          now: () => new Date(time.clock.now()),
+        },
+        nextCheckpoint: () => '1',
+      },
+      { name: operationOutcomeQuery.name, params: { mutationId } }
+    );
+    if (response.status !== 'ok' || !('result' in response))
+      throw new Error(`no operation ${mutationId}`);
+    const wire = validateSync(operationWireSchema, response.result.value);
+    if (!wire.ok) throw new Error(`operation ${mutationId} is malformed`);
+    return outcomeFromWire(wire.value, def.result, time.clock.now());
+  };
+}
+
+export async function openNotificationsEngine(): Promise<NotificationsEngine> {
+  const db = await openNotificationsDb();
+  const time = createHarnessClock({ startMs: NOW_MS });
+  const world = await engineWorld(db, time);
   const settle = async (): Promise<void> => {
     for (let round = 0; round < 20; round += 1)
-      if ((await worker.runDue()).processed === 0) return;
+      if ((await world.worker.runDue()).processed === 0) return;
   };
   return {
     db,
     clock: time.clock,
-    submit,
+    submit: submitterOf(db, time, world),
     settle,
-    outcomeOf: async (def, mutationId, actorId = 'alice') => {
-      const response = await runQuery(
-        {
-          db,
-          registry: withFrameworkQueries({}),
-          runners: withFrameworkRunners({}),
-          auth: {
-            ...identity(actorId),
-            now: () => new Date(time.clock.now()),
-          },
-          nextCheckpoint: () => '1',
-        },
-        { name: operationOutcomeQuery.name, params: { mutationId } }
-      );
-      if (response.status !== 'ok' || !('result' in response))
-        throw new Error(`no operation ${mutationId}`);
-      return outcomeFromWire(
-        response.result.value as OperationWire,
-        def.result,
-        time.clock.now()
-      );
-    },
+    outcomeOf: outcomeReaderOf(db, time),
     advance: (ms) => time.clock.advance(ms),
     dispose: () => db.disconnect(),
   };

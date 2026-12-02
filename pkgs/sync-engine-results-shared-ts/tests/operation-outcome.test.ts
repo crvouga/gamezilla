@@ -14,7 +14,10 @@ const planSchema: StandardSchemaV1<unknown, { readonly planId: string }> = {
     version: 1,
     vendor: 'test',
     validate(value) {
-      const planId = (value as { planId?: unknown } | null)?.planId;
+      const planId =
+        typeof value === 'object' && value !== null && 'planId' in value
+          ? value.planId
+          : undefined;
       return typeof planId === 'string'
         ? { value: { planId } }
         : { issues: [{ message: 'planId required' }] };

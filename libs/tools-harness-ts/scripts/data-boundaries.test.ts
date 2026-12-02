@@ -287,7 +287,7 @@ describe('a registered file may keep its network client', () => {
 
 describe('no category admits feature data that should be a query or mutation', () => {
   test('the categories are infrastructure only', () => {
-    expect([...DATA_TRANSPORT_CATEGORIES].sort() as string[]).toEqual(
+    expect([...DATA_TRANSPORT_CATEGORIES].map(String).sort()).toEqual(
       [
         'AUTH_BOOTSTRAP',
         'BINARY_TRANSFER',

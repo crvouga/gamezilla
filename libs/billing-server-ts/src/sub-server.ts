@@ -1,5 +1,5 @@
-import { getExternalReads } from '@libs/app-root-server-ts/external-reads-host';
 import { notifyUserChannels } from '@libs/app-root-server-ts/notify-user-channels';
+import type { ExternalReadsAccess } from '@libs/app-root-server-ts/server-hosts';
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
 import { BILLING_EXTERNAL_SOURCE } from '@libs/billing-shared-ts/billing-summary-query';
 import { BILLING_TELEMETRY } from '@libs/billing-shared-ts/telemetry';
@@ -23,12 +23,15 @@ import { registerMembershipDiscovery } from './membership-discovery-consumer';
 import { registerMembershipRecheck } from './membership-recheck-consumer';
 import { registerPaymentAccessCheck } from './payment-access-consumer';
 
-function billingServices(billing: MembershipProviders | null): BillingServices {
+function billingServices(
+  billing: MembershipProviders | null,
+  externalReads: ExternalReadsAccess
+): BillingServices {
   return {
     billing,
     notifier: (sql, now) => async (accountId, label, tables) => {
       for (const provider of billing?.byId.keys() ?? [])
-        getExternalReads()?.invalidate(billingLiveReadKey(provider, accountId));
+        externalReads()?.invalidate(billingLiveReadKey(provider, accountId));
       await notifyUserChannels([accountId], label, {
         tables: tables.includes('billing_subscriptions')
           ? [...tables, BILLING_EXTERNAL_SOURCE]
@@ -43,14 +46,15 @@ function billingServices(billing: MembershipProviders | null): BillingServices {
 export function createBillingSubApp(
   billing: MembershipProviders | null,
   now: () => number,
-  createId: CreateId
+  createId: CreateId,
+  externalReads: ExternalReadsAccess
 ) {
   const getSqlClient = () => {
     const s = apiRequestAsyncLocalStorage.getStore();
     assert.defined(s, 'billing: request store missing');
     return s.sqlClient;
   };
-  const notifier = billingServices(billing).notifier;
+  const notifier = billingServices(billing, externalReads).notifier;
   return new BillingApp({
     getSqlClient,
     billing,
@@ -62,8 +66,11 @@ export function createBillingSubApp(
   }).build();
 }
 
-export function createBillingServer(billing: MembershipProviders | null) {
-  const services = billingServices(billing);
+export function createBillingServer(
+  billing: MembershipProviders | null,
+  externalReads: ExternalReadsAccess = () => null
+) {
+  const services = billingServices(billing, externalReads);
   return defineSubServer({
     telemetryEvents: BILLING_TELEMETRY,
     name: 'billing',
@@ -93,6 +100,11 @@ export function createBillingServer(billing: MembershipProviders | null) {
       },
     ],
     routes: (ctx) =>
-      createBillingSubApp(billing, () => ctx.clock.now(), ctx.createId),
+      createBillingSubApp(
+        billing,
+        () => ctx.clock.now(),
+        ctx.createId,
+        externalReads
+      ),
   });
 }

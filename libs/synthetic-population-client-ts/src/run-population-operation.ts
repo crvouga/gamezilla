@@ -1,11 +1,14 @@
 import { POPULATION_OPERATION_REJECTIONS } from '@libs/synthetic-population-shared-ts/population-operations';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
-import type { OperationOutcome } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
+import {
+  type OperationOutcome,
+  validateSync,
+} from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
 import type {
   AnyServerMutation,
   MutateResult,
   Mutation,
-  MutationResult,
+  ServerMutation,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type {
   OperationSelection,
@@ -35,10 +38,10 @@ export class PopulationOperationError extends Error {
 
 export type PopulationOperationDeps = {
   readonly mutate: <A>(m: Mutation<A>, args: A) => Promise<MutateResult>;
-  readonly openOperation: <D extends AnyServerMutation>(
-    def: D,
+  readonly openOperation: (
+    def: AnyServerMutation,
     selection: OperationSelection
-  ) => OperationWatch<MutationResult<D>>;
+  ) => OperationWatch<unknown>;
   readonly timers: Timers;
   readonly waitMs?: number;
 };
@@ -97,12 +100,21 @@ function rejectionOf(code: string): PopulationOperationFailure {
   return 'refused';
 }
 
-export async function runPopulationOperation<D extends AnyServerMutation>(
+function resultOf<R>(
+  def: ServerMutation<string, unknown, R>,
+  value: unknown
+): R {
+  const parsed = validateSync(def.result, value);
+  if (!parsed.ok) throw failure('failed');
+  return parsed.value;
+}
+
+export async function runPopulationOperation<R>(
   deps: PopulationOperationDeps,
-  def: D,
+  def: ServerMutation<string, unknown, R>,
   args: unknown
-): Promise<MutationResult<D>> {
-  const submitted = await deps.mutate(def as Mutation<unknown>, args);
+): Promise<R> {
+  const submitted = await deps.mutate(def, args);
   if (!submitted.ok)
     throw failure(
       submitted.failures.some((entry) => entry.code === 'OFFLINE')
@@ -113,7 +125,7 @@ export async function runPopulationOperation<D extends AnyServerMutation>(
     deps.openOperation(def, { mutationId: submitted.mutationId }),
     deps
   );
-  if (outcome.phase === 'succeeded') return outcome.result;
+  if (outcome.phase === 'succeeded') return resultOf(def, outcome.result);
   if (outcome.phase === 'rejected') throw failure(rejectionOf(outcome.code));
   if (outcome.phase === 'unresolved') throw failure('unresolved');
   throw failure('failed');

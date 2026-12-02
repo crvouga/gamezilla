@@ -11,10 +11,7 @@ export function raceUntilAborted<T>(
   }
   if (signal === null) return work;
   return new Promise((resolve, reject) => {
-    const onAbort = () => {
-      signal.removeEventListener('abort', onAbort);
-      resolve(null);
-    };
+    const onAbort = () => resolve(null);
     signal.addEventListener('abort', onAbort, { once: true });
     void work.then(
       (value) => {

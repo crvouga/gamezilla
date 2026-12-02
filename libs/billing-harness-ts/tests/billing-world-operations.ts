@@ -58,10 +58,9 @@ function executorFor(
   name: BillingOperationName,
   services: Services
 ): MutationExecutor<unknown, unknown> {
-  if (name === 'checkout') return checkoutExecutor(services) as never;
-  if (name === 'checkout/return')
-    return confirmReturnExecutor(services) as never;
-  return refreshExecutor(services) as never;
+  if (name === 'checkout') return checkoutExecutor(services);
+  if (name === 'checkout/return') return confirmReturnExecutor(services);
+  return refreshExecutor(services);
 }
 
 export function billingOperations(operations: Operations) {
@@ -89,12 +88,11 @@ export function billingOperations(operations: Operations) {
         id: `operation-${String(run)}`,
         attempt: 1,
         idempotencyKey: `operation-${String(run)}`,
-        step: (key: string, effect: { run: (k: string) => Promise<unknown> }) =>
-          effect.run(`operation-${String(run)}:${key}`),
+        step: (key, effect) => effect.run(`operation-${String(run)}:${key}`),
       },
-    } as unknown as ExecuteCtx;
+    };
     try {
-      await executor.authorize?.({ db, env } as never, args);
+      await executor.authorize?.({ db, env }, args);
       await executor.execute(ctx, args);
       return 200;
     } catch (error) {

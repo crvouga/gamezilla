@@ -1,20 +1,116 @@
+import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
-import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type {
   OperationAction,
   OperationWire,
 } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
+import { isOperationStatus } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
 import { operationOutcomeQuery } from '@pkgs/sync-engine-results-shared-ts/operation-query';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { resultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { SYNC_ENGINE_OPERATIONS } from '@pkgs/sync-engine-shared-ts/tables';
+import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import { implementQuery } from './implement-query';
 import { notifyChannels } from './notify-channels';
 import type { OperationRow } from './operation-store';
 
-function parsedResult(row: OperationRow): unknown {
+type OutcomeRow = Pick<
+  OperationRow,
+  | 'status'
+  | 'attempts'
+  | 'accepted_at'
+  | 'next_attempt_at'
+  | 'completed_at'
+  | 'reason'
+  | 'result'
+  | 'action'
+  | 'action_expires_at'
+  | 'action_device_id'
+  | 'error_code'
+  | 'error_message'
+>;
+
+function textOrNull(value: unknown): string | null | undefined {
+  if (value === null) return null;
+  return typeof value === 'string' ? value : undefined;
+}
+
+function timingColumnsOf(
+  row: QueryRow
+): Pick<
+  OutcomeRow,
+  'next_attempt_at' | 'completed_at' | 'reason' | 'result'
+> | null {
+  const next_attempt_at = textOrNull(row['next_attempt_at']);
+  const completed_at = textOrNull(row['completed_at']);
+  const reason = textOrNull(row['reason']);
+  const result = textOrNull(row['result']);
+  if (
+    next_attempt_at === undefined ||
+    completed_at === undefined ||
+    reason === undefined ||
+    result === undefined
+  )
+    return null;
+  return { next_attempt_at, completed_at, reason, result };
+}
+
+function actionColumnsOf(
+  row: QueryRow
+): Pick<
+  OutcomeRow,
+  | 'action'
+  | 'action_expires_at'
+  | 'action_device_id'
+  | 'error_code'
+  | 'error_message'
+> | null {
+  const action = textOrNull(row['action']);
+  const action_expires_at = textOrNull(row['action_expires_at']);
+  const action_device_id = textOrNull(row['action_device_id']);
+  const error_code = textOrNull(row['error_code']);
+  const error_message = textOrNull(row['error_message']);
+  if (
+    action === undefined ||
+    action_expires_at === undefined ||
+    action_device_id === undefined ||
+    error_code === undefined ||
+    error_message === undefined
+  )
+    return null;
+  return {
+    action,
+    action_expires_at,
+    action_device_id,
+    error_code,
+    error_message,
+  };
+}
+
+function outcomeRowOf(row: QueryRow | undefined): OutcomeRow | null {
+  if (row === undefined) return null;
+  const { status, accepted_at } = row;
+  const timing = timingColumnsOf(row);
+  const action = actionColumnsOf(row);
+  if (
+    !isOperationStatus(status) ||
+    typeof accepted_at !== 'string' ||
+    timing === null ||
+    action === null
+  )
+    return null;
+  return {
+    ...timing,
+    ...action,
+    status,
+    accepted_at,
+    attempts: Number(row['attempts']),
+  };
+}
+
+function parsedResult(row: OutcomeRow): unknown {
   return row.result === null ? null : (JSON.parse(row.result) as unknown);
 }
 
@@ -24,7 +120,7 @@ type ActionView = {
 };
 
 function visibleAction(
-  row: OperationRow,
+  row: OutcomeRow,
   viewer: { readonly deviceId: string },
   nowMs: number
 ): ActionView {
@@ -50,14 +146,14 @@ function visibleAction(
 }
 
 function operationWireOf(
-  row: OperationRow,
+  row: OutcomeRow,
   viewer: { readonly deviceId: string },
   nowMs: number
 ): OperationWire {
   const view = visibleAction(row, viewer, nowMs);
   return {
     status: row.status,
-    attempts: Number(row.attempts),
+    attempts: row.attempts,
     retryAtMs:
       row.status === 'retrying' && row.next_attempt_at !== null
         ? Date.parse(row.next_attempt_at)
@@ -90,11 +186,9 @@ const operationOutcomeImplementation = implementQuery(operationOutcomeQuery, {
         AND deleted_at IS NULL
       LIMIT 1
     `);
-    return operationWireOf(
-      rows[0] as unknown as OperationRow,
-      env,
-      env.now().getTime()
-    );
+    const row = outcomeRowOf(rows[0]);
+    assert.defined(row, 'operation outcome: the operation row is malformed');
+    return operationWireOf(row, env, env.now().getTime());
   },
 });
 
@@ -116,7 +210,7 @@ export function operationNotifier(deps: {
     notifyChannels({
       pubsub: deps.pubsub,
       sql: deps.db,
-      topics: [`user:${notice.actorId}` as Topic],
+      topics: [`user:${notice.actorId}`],
       tables: [SYNC_ENGINE_OPERATIONS],
       label: 'operation',
       now: deps.now,

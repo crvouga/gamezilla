@@ -6,6 +6,7 @@ import {
 import {
   type LiveSessionResult,
   liveSession,
+  liveSessionResultSchema,
 } from '@libs/observatory-shared-ts/live-session-query';
 import {
   type AppPermission,
@@ -14,19 +15,15 @@ import {
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
   type Caller,
+  engineSlot,
   OPERATOR,
-  openObservatoryEngine,
+  okValue,
 } from './observatory-engine';
 import { testPopulation } from './observatory-fixture';
 
-type Engine = Awaited<ReturnType<typeof openObservatoryEngine>>;
+const slot = engineSlot();
 
-let engine: Engine | undefined;
-
-afterEach(async () => {
-  await engine?.dispose();
-  engine = undefined;
-});
+afterEach(() => slot.disposeAll());
 
 const BROWSING = { place: 'spaces', activity: 'browsing', game: null } as const;
 const BOB = { accountId: 'acc-bob', deviceId: 'dev-bob' };
@@ -37,7 +34,7 @@ async function openWatching(
   permissions?: readonly AppPermission[]
 ) {
   const population = testPopulation();
-  engine = await openObservatoryEngine({
+  const engine = await slot.open({
     caller,
     ...(permissions === undefined ? {} : { permissions }),
     population: population.port,
@@ -46,26 +43,26 @@ async function openWatching(
   const rows = await engine.db.query(
     sql<{ id: string }>`SELECT id FROM population_live_sessions`
   );
-  return { population, sessionId: rows[0]!.id };
+  const [row] = rows;
+  if (row === undefined) throw new Error('the heartbeat opened no session');
+  return { population, sessionId: row.id };
 }
 
 async function watch(sessionId: string) {
-  const submitted = await engine!.submit(sessionId);
-  await engine!.settle();
+  const submitted = await slot.current().submit(sessionId);
+  await slot.current().settle();
   return {
     ...submitted,
     outcome:
       submitted.refused === null
-        ? await engine!.outcomeOf(submitted.mutationId)
+        ? await slot.current().outcomeOf(submitted.mutationId)
         : null,
   };
 }
 
 async function sessionRead(sessionId: string): Promise<LiveSessionResult> {
-  const response = await engine!.ask(liveSession.name, { sessionId });
-  if (response.status !== 'ok' || !('result' in response))
-    throw new Error(`live session answered ${response.status}`);
-  return response.result.value as LiveSessionResult;
+  const response = await slot.current().ask(liveSession.name, { sessionId });
+  return liveSessionResultSchema.parse(okValue(response));
 }
 
 describe('observatory.watchLiveSession, an authorized operator watches someone online now', () => {
@@ -76,7 +73,7 @@ describe('observatory.watchLiveSession, an authorized operator watches someone o
       phase: 'succeeded',
       result: { online: true },
     });
-    expect(await engine!.live.heartbeat(BOB, BROWSING)).toEqual({
+    expect(await slot.current().live.heartbeat(BOB, BROWSING)).toEqual({
       watched: true,
     });
     await watch(sessionId);
@@ -87,36 +84,38 @@ describe('observatory.watchLiveSession, an authorized operator watches someone o
 
   test('an app sends its screen only while watched, and the screen is read back', async () => {
     const { sessionId } = await openWatching();
-    expect(await engine!.live.frame(BOB, FRAME)).toBe(false);
+    expect(await slot.current().live.frame(BOB, FRAME)).toBe(false);
     expect(await sessionRead(sessionId)).toMatchObject({
       online: true,
       frame: null,
     });
     await watch(sessionId);
-    expect(await engine!.live.frame(BOB, FRAME)).toBe(true);
+    expect(await slot.current().live.frame(BOB, FRAME)).toBe(true);
     expect(await sessionRead(sessionId)).toMatchObject({
       online: true,
       entry: { username: '', kind: 'person', accountId: BOB.accountId },
       frame: { html: FRAME.html },
     });
-    engine!.clock.advance(LIVE_WATCH_LEASE_MS + 1);
-    expect(await engine!.live.frame(BOB, FRAME)).toBe(false);
+    slot.current().clock.advance(LIVE_WATCH_LEASE_MS + 1);
+    expect(await slot.current().live.frame(BOB, FRAME)).toBe(false);
   });
+});
 
+describe('observatory.watchLiveSession, the lease and what is shown', () => {
   test('renewing the watch keeps the lease without recording another start', async () => {
     const { population, sessionId } = await openWatching();
     await watch(sessionId);
-    engine!.clock.advance(LIVE_WATCH_LEASE_MS / 3);
-    await engine!.live.heartbeat(BOB, BROWSING);
+    slot.current().clock.advance(LIVE_WATCH_LEASE_MS / 3);
+    await slot.current().live.heartbeat(BOB, BROWSING);
     await watch(sessionId);
-    engine!.clock.advance(LIVE_WATCH_LEASE_MS / 3);
-    expect(await engine!.live.frame(BOB, FRAME)).toBe(true);
+    slot.current().clock.advance(LIVE_WATCH_LEASE_MS / 3);
+    expect(await slot.current().live.frame(BOB, FRAME)).toBe(true);
     expect(population.watchesStarted()).toHaveLength(1);
   });
 
   test('watching someone who is no longer online now says so and records nothing', async () => {
     const { population, sessionId } = await openWatching();
-    await engine!.live.end(BOB);
+    await slot.current().live.end(BOB);
     const result = await watch(sessionId);
     expect(result.outcome).toEqual({
       phase: 'succeeded',
@@ -130,7 +129,7 @@ describe('observatory.watchLiveSession, an authorized operator watches someone o
     const { sessionId } = await openWatching();
     await watch(sessionId);
     const huge = { html: 'x'.repeat(LIVE_FRAME_MAX_CHARS), capturedAtMs: 2 };
-    expect(await engine!.live.frame(BOB, huge)).toBe(true);
+    expect(await slot.current().live.frame(BOB, huge)).toBe(true);
     expect(await sessionRead(sessionId)).toMatchObject({
       online: true,
       frame: null,
@@ -139,7 +138,7 @@ describe('observatory.watchLiveSession, an authorized operator watches someone o
 
   test('a malformed session is refused before anything is accepted', async () => {
     await openWatching();
-    const result = await engine!.submit('not-a-session');
+    const result = await slot.current().submit('not-a-session');
     expect(result.refused?.code).toBe('INVALID_ARGS');
   });
 });
@@ -152,7 +151,7 @@ describe('observatory.watchLiveSession, anyone else', () => {
       const result = await watch(sessionId);
       expect(result.refused).not.toBeNull();
       expect(result.outcome).toBeNull();
-      expect(await engine!.live.heartbeat(BOB, BROWSING)).toEqual({
+      expect(await slot.current().live.heartbeat(BOB, BROWSING)).toEqual({
         watched: false,
       });
       expect(population.watchesStarted()).toEqual([]);
@@ -166,7 +165,7 @@ test('an operator who may only view the list cannot start a watch', async () => 
   ]);
   const result = await watch(sessionId);
   expect(result.refused).not.toBeNull();
-  expect(await engine!.live.heartbeat(BOB, BROWSING)).toEqual({
+  expect(await slot.current().live.heartbeat(BOB, BROWSING)).toEqual({
     watched: false,
   });
   expect(population.watchesStarted()).toEqual([]);

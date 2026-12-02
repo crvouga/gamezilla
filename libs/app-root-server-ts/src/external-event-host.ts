@@ -40,13 +40,3 @@ export function createExternalEventHost(deps: {
     },
   };
 }
-
-let current: ExternalEventHost | null = null;
-
-export function setExternalEventHost(host: ExternalEventHost | null): void {
-  current = host;
-}
-
-export function getExternalEventHost(): ExternalEventHost | null {
-  return current;
-}

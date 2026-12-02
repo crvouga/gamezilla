@@ -1,4 +1,5 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import { validateSync } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
 import type {
   ExternalRead,
   ExternalReadOptions,
@@ -30,8 +31,8 @@ type State = {
 
 function retryAfterOf(error: unknown, fallbackMs: number): number {
   const hinted =
-    typeof error === 'object' && error !== null
-      ? (error as { retryAfterMs?: unknown }).retryAfterMs
+    typeof error === 'object' && error !== null && 'retryAfterMs' in error
+      ? error.retryAfterMs
       : undefined;
   return typeof hinted === 'number' && Number.isFinite(hinted) && hinted > 0
     ? hinted
@@ -51,15 +52,24 @@ function remember(state: State, key: string, entry: Cached): void {
   if (!oldest.done) state.cache.delete(oldest.value);
 }
 
+function checked<T>(
+  options: ExternalReadOptions<T>,
+  entry: Cached,
+  origin: ExternalRead<T>['origin']
+): ExternalRead<T> | null {
+  const valid = validateSync<T>(options.result, entry.value);
+  return valid.ok ? { value: valid.value, asOfMs: entry.asOfMs, origin } : null;
+}
+
 function usableStale<T>(
   state: State,
-  options: ExternalReadOptions
+  options: ExternalReadOptions<T>
 ): ExternalRead<T> | null {
   const entry = state.cache.get(options.key);
   const horizon = options.maxStaleMs ?? 0;
   if (entry === undefined || state.deps.now() - entry.asOfMs > horizon)
     return null;
-  return { value: entry.value as T, asOfMs: entry.asOfMs, origin: 'stale' };
+  return checked(options, entry, 'stale');
 }
 
 function start<T>(
@@ -91,7 +101,7 @@ function start<T>(
 
 function settle<T>(
   state: State,
-  options: ExternalReadOptions,
+  options: ExternalReadOptions<T>,
   running: Promise<Cached>
 ): Promise<ExternalRead<T>> {
   const { timers } = state.deps;
@@ -115,11 +125,9 @@ function settle<T>(
     running.then(
       (entry) => {
         timers.clearTimeout(timer);
-        resolve({
-          value: entry.value as T,
-          asOfMs: entry.asOfMs,
-          origin: 'provider',
-        });
+        const fresh = checked(options, entry, 'provider');
+        if (fresh === null) fallback('source_invalid', backoffOf(state));
+        else resolve(fresh);
       },
       (error: unknown) => {
         timers.clearTimeout(timer);
@@ -131,7 +139,7 @@ function settle<T>(
 
 function refuse<T>(
   state: State,
-  options: ExternalReadOptions,
+  options: ExternalReadOptions<T>,
   refusal: { readonly code: string; readonly retryAfterMs: number }
 ): Promise<ExternalRead<T>> {
   const stale = usableStale<T>(state, options);
@@ -147,17 +155,16 @@ function refuse<T>(
 
 function read<T>(
   state: State,
-  options: ExternalReadOptions,
+  options: ExternalReadOptions<T>,
   load: () => Promise<T>
 ): Promise<ExternalRead<T>> {
   const { now } = state.deps;
   const cached = state.cache.get(options.key);
-  if (cached !== undefined && now() - cached.asOfMs <= options.maxAgeMs)
-    return Promise.resolve({
-      value: cached.value as T,
-      asOfMs: cached.asOfMs,
-      origin: 'cache',
-    });
+  const fromCache =
+    cached !== undefined && now() - cached.asOfMs <= options.maxAgeMs
+      ? checked(options, cached, 'cache')
+      : null;
+  if (fromCache !== null) return Promise.resolve(fromCache);
   const joined = state.inflight.get(options.key);
   if (joined !== undefined) return settle(state, options, joined);
   const blocked = state.blockedUntil.get(options.key) ?? 0;

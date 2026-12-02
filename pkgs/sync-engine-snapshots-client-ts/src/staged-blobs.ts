@@ -10,6 +10,16 @@ import {
 import type { BlobRef } from '@pkgs/sync-engine-results-shared-ts/blob-ref';
 import type { BlobRefusalCode } from '@pkgs/sync-engine-shared-ts/failures';
 
+const SQLITE_VARS = 500;
+
+export function idChunks(
+  ids: readonly string[]
+): readonly (readonly string[])[] {
+  return Array.from({ length: Math.ceil(ids.length / SQLITE_VARS) }, (_, n) =>
+    ids.slice(n * SQLITE_VARS, (n + 1) * SQLITE_VARS)
+  );
+}
+
 export type StagedBlobState = 'staging' | 'pending' | 'ready' | 'failed';
 
 export type StagedBlobRow = {

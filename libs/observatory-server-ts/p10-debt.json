@@ -1,9 +1,0 @@
-{
-  "P10-7-NON-NULL": {
-    "libs/observatory-server-ts/src/user-observatory.ts": 1,
-    "libs/observatory-server-ts/tests/user-observatory.test.ts": 4
-  },
-  "P10-7-TYPE-ASSERTION": {
-    "libs/observatory-server-ts/src/user-observatory.ts": 2
-  }
-}

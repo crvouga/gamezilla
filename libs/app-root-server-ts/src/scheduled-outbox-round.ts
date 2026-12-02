@@ -2,21 +2,21 @@ import { runOutboxDrainRound } from '@pkgs/outbox-shared-ts/drain-round';
 import { ensureRecurringOutboxEvents } from '@pkgs/outbox-shared-ts/recurring';
 import { syncOutboxSubscriptions } from '@pkgs/outbox-shared-ts/subscriptions';
 import { reconcileConfirmedChanges } from './change-reconciliation';
-import { getExternalEventHost } from './external-event-host';
-import { getOperationHost } from './operation-host';
 import {
   drainAndNotifyOutbox,
   getOutboxConsumerRegistry,
 } from './outbox-drain';
+import type { ServerHosts } from './server-hosts';
 
 type ScheduledRoundArgs = Omit<
   Parameters<typeof drainAndNotifyOutbox>[0],
   'eventIds' | 'causationIds' | 'eventTypes' | 'reconcileSinceMs'
->;
+> & { readonly hosts?: ServerHosts };
 
 export async function runScheduledOutboxRound(
-  args: ScheduledRoundArgs
+  roundArgs: ScheduledRoundArgs
 ): Promise<number> {
+  const { hosts, ...args } = roundArgs;
   const registry = args.consumerRegistry ?? getOutboxConsumerRegistry();
   const round = await runOutboxDrainRound(
     { ...args, registry },
@@ -33,8 +33,11 @@ export async function runScheduledOutboxRound(
       });
       await reconcileConfirmedChanges(args);
       const operations =
-        (await getOperationHost()?.runDue(args.db, args.objectStore)) ?? 0;
-      const events = (await getExternalEventHost()?.drain(args.db)) ?? 0;
+        (await hosts?.operations
+          .current()
+          ?.runDue(args.db, args.objectStore)) ?? 0;
+      const events =
+        (await hosts?.externalEvents.current()?.drain(args.db)) ?? 0;
       const settled =
         operations + events > 0
           ? await drainAndNotifyOutbox({

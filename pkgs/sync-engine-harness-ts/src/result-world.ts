@@ -185,29 +185,26 @@ type WorldRegistries = {
   readonly queries: QueryRegistry;
 };
 
-export async function openResultWorld(
-  options: {
-    readonly startMs?: number;
-    readonly rowImageFanout?: boolean;
-    readonly time?: HarnessClockBundle;
-    readonly extension?: WorldExtension;
-  } = {}
-): Promise<ResultWorld> {
-  const extension = options.extension ?? {};
-  const registries: WorldRegistries = {
-    mutations: { ...exampleMutationRegistry, ...extension.mutations },
-    queries: { ...exampleQueryRegistry, ...extension.queries },
-  };
-  const time =
-    options.time ??
-    createHarnessClock({
-      startMs: options.startMs ?? Date.UTC(2026, 0, 1),
-    });
-  const fabric = createPushFabric();
-  const rng = createSeededRng(7n);
-  const createServerId = createSeededCreateId(rng.fork('server').random);
-  const actors = new Map<string, string>();
-  const server = await openHarnessServer({
+type WorldOptions = {
+  readonly startMs?: number;
+  readonly rowImageFanout?: boolean;
+  readonly time?: HarnessClockBundle;
+  readonly extension?: WorldExtension;
+};
+
+function openWorldServer(args: {
+  readonly time: HarnessClockBundle;
+  readonly fabric: ReturnType<typeof createPushFabric>;
+  readonly registries: WorldRegistries;
+  readonly actors: ReadonlyMap<string, string>;
+  readonly extension: WorldExtension;
+  readonly rowImageFanout: boolean;
+}): Promise<HarnessServer> {
+  const { time, fabric, registries, actors, extension } = args;
+  const createServerId = createSeededCreateId(
+    createSeededRng(7n).fork('server').random
+  );
+  return openHarnessServer({
     now: time.clock.now,
     createId: createServerId,
     pubsub: fabric.serverPubSub,
@@ -237,8 +234,33 @@ export async function openResultWorld(
       ? {}
       : { blobStore: extension.blobStore }),
     localSchema: exampleLocalSchema,
-    rowImageFanout: options.rowImageFanout !== false,
+    rowImageFanout: args.rowImageFanout,
     topicMap: exampleTopicMap,
+  });
+}
+
+export async function openResultWorld(
+  options: WorldOptions = {}
+): Promise<ResultWorld> {
+  const extension = options.extension ?? {};
+  const registries: WorldRegistries = {
+    mutations: { ...exampleMutationRegistry, ...extension.mutations },
+    queries: { ...exampleQueryRegistry, ...extension.queries },
+  };
+  const time =
+    options.time ??
+    createHarnessClock({
+      startMs: options.startMs ?? Date.UTC(2026, 0, 1),
+    });
+  const fabric = createPushFabric();
+  const actors = new Map<string, string>();
+  const server = await openWorldServer({
+    time,
+    fabric,
+    registries,
+    actors,
+    extension,
+    rowImageFanout: options.rowImageFanout !== false,
   });
   const clients: WorldClient[] = [];
   const openClient: ResultWorld['openClient'] = async (clientArgs) => {
@@ -278,19 +300,20 @@ type WorldInternals = {
   readonly fabric: ReturnType<typeof createPushFabric>;
 };
 
-async function createWorldClient(args: {
-  readonly world: WorldInternals;
-  readonly db: SqlClient;
-  readonly deviceId: string;
-  readonly clientArgs: Parameters<ResultWorld['openClient']>[0];
-}): Promise<WorldClient> {
-  const { world, db, deviceId, clientArgs } = args;
-  let mode: 'online' | 'offline' | 'hold' | 'lose_response' =
-    clientArgs.startOffline === true ? 'offline' : 'online';
+type LinkMode = 'online' | 'offline' | 'hold' | 'lose_response';
+
+type BlobFaults = {
+  loseChunkResponses: number;
+  duplicateChunks: number;
+  corruptChunks: number;
+};
+
+function createLink(startOffline: boolean) {
+  let mode: LinkMode = startOffline ? 'offline' : 'online';
   const held: HeldDelivery[] = [];
   const queryLog: string[] = [];
   const blobLog: string[] = [];
-  const blobFaults = {
+  const blobFaults: BlobFaults = {
     loseChunkResponses: 0,
     duplicateChunks: 0,
     corruptChunks: 0,
@@ -304,8 +327,54 @@ async function createWorldClient(args: {
       held.push({ deliver: () => resolve(result) });
     });
   };
-  const serverBlobs = world.server.blobTransport(deviceId);
-  const blobTransport: BlobTransport = {
+  const setMode = (next: LinkMode) => () => {
+    mode = next;
+  };
+  const link: WorldLink = {
+    online: setMode('online'),
+    offline: setMode('offline'),
+    loseResponses: setMode('lose_response'),
+    hold: setMode('hold'),
+    heldCount: () => held.length,
+    release: async (order) => {
+      const chosen = order ?? held.map((_, index) => index);
+      const deliveries = chosen.map((index) => held[index]);
+      held.length = 0;
+      for (const delivery of deliveries) {
+        delivery?.deliver();
+        await settleTurns();
+      }
+    },
+    queryLog: () => queryLog,
+    blobLog: () => blobLog,
+    loseNextChunkResponses: (count) => {
+      blobFaults.loseChunkResponses = count;
+    },
+    duplicateNextChunks: (count) => {
+      blobFaults.duplicateChunks = count;
+    },
+    corruptNextChunks: (count) => {
+      blobFaults.corruptChunks = count;
+    },
+  };
+  return {
+    link,
+    through,
+    queryLog,
+    blobLog,
+    blobFaults,
+    isOnline: () => mode !== 'offline',
+  };
+}
+
+type LinkParts = ReturnType<typeof createLink>;
+
+function createBlobTransport(
+  serverBlobs: BlobTransport,
+  parts: LinkParts
+): BlobTransport {
+  const { through, blobLog, blobFaults } = parts;
+  return {
     putChunk: (chunk: BlobChunkUpload) =>
       through(async () => {
         blobLog.push(`chunk:${chunk.id}:${String(chunk.index)}`);
@@ -338,7 +407,20 @@ async function createWorldClient(args: {
         return serverBlobs.complete(id);
       }),
   };
-  const env = () => ({
+}
+
+type WorldClientArgs = {
+  readonly world: WorldInternals;
+  readonly db: SqlClient;
+  readonly deviceId: string;
+  readonly clientArgs: Parameters<ResultWorld['openClient']>[0];
+};
+
+type WorldEnv = ReturnType<ReturnType<typeof worldEnv>>;
+
+function worldEnv(args: WorldClientArgs) {
+  const { world, deviceId, clientArgs } = args;
+  return () => ({
     actorId: clientArgs.actorId,
     deviceId,
     accountId: clientArgs.actorId,
@@ -346,7 +428,19 @@ async function createWorldClient(args: {
     now: () => new Date(world.time.clock.now()),
     createId: createSeededCreateId(createSeededRng(11n).fork(deviceId).random),
   });
-  const engine = await createLocalSyncEngine({
+}
+
+function openWorldEngine(
+  args: WorldClientArgs,
+  parts: LinkParts,
+  env: () => WorldEnv
+): Promise<SyncEngine> {
+  const { world, db, deviceId, clientArgs } = args;
+  const blobs = createBlobTransport(
+    world.server.blobTransport(deviceId),
+    parts
+  );
+  return createLocalSyncEngine({
     db,
     localSchema: exampleLocalSchema,
     mutationRegistry: world.registries.mutations,
@@ -355,18 +449,18 @@ async function createWorldClient(args: {
     sessionQueries: clientArgs.sessionQueries ?? [],
     postQueries: (requests) => {
       for (const request of requests)
-        queryLog.push(
+        parts.queryLog.push(
           request.lastHash === undefined
             ? request.name
             : `${request.name}:conditional`
         );
-      return through(() =>
+      return parts.through(() =>
         world.server.handlers.handleQuery(requests, deviceId)
       );
     },
     postMutations: (mutations) =>
-      through(() => world.server.handlers.handleMutations(mutations)),
-    blobs: blobTransport,
+      parts.through(() => world.server.handlers.handleMutations(mutations)),
+    blobs,
     isAuthRevoked: () => false,
     deleteDatabase: async () => undefined,
     now: world.time.clock.now,
@@ -386,13 +480,20 @@ async function createWorldClient(args: {
       defaultEntryChannel: exampleDefaultEntryChannel,
     },
   });
+}
+
+async function createWorldClient(args: WorldClientArgs): Promise<WorldClient> {
+  const { world, db, deviceId } = args;
+  const parts = createLink(args.clientArgs.startOffline === true);
+  const env = worldEnv(args);
+  const engine = await openWorldEngine(args, parts, env);
   await engine.connect();
   const mutations = createMutationClient({
     db: engine.db,
     registry: world.registries.mutations,
     env: env(),
     ids: { clientId: deviceId },
-    connectivity: { isOnline: () => mode !== 'offline' },
+    connectivity: { isOnline: parts.isOnline },
     createId: env().createId,
     onQueued: ({ mutation, args: mutationArgs, capture }) => {
       engine.wakeUploads();
@@ -400,45 +501,10 @@ async function createWorldClient(args: {
     },
   });
   engine.registerMutationDrain(() => mutations.drain());
-  const link: WorldLink = {
-    online: () => {
-      mode = 'online';
-    },
-    offline: () => {
-      mode = 'offline';
-    },
-    loseResponses: () => {
-      mode = 'lose_response';
-    },
-    hold: () => {
-      mode = 'hold';
-    },
-    heldCount: () => held.length,
-    release: async (order) => {
-      const chosen = order ?? held.map((_, index) => index);
-      const deliveries = chosen.map((index) => held[index]);
-      held.length = 0;
-      for (const delivery of deliveries) {
-        delivery?.deliver();
-        await settleTurns();
-      }
-    },
-    queryLog: () => queryLog,
-    blobLog: () => blobLog,
-    loseNextChunkResponses: (count) => {
-      blobFaults.loseChunkResponses = count;
-    },
-    duplicateNextChunks: (count) => {
-      blobFaults.duplicateChunks = count;
-    },
-    corruptNextChunks: (count) => {
-      blobFaults.corruptChunks = count;
-    },
-  };
   return {
     engine,
     db,
-    link,
+    link: parts.link,
     mutate: (mutation, mutationArgs) =>
       mutations.mutate(mutation, mutationArgs),
     observe: (def, params) => {

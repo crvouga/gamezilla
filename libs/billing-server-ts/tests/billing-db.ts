@@ -23,3 +23,22 @@ export async function openBillingDb(): Promise<SqlClient> {
   await reconcileSqliteSchema(db, syncEngineServerSchema);
   return db;
 }
+
+export type DbScope = {
+  readonly open: () => Promise<SqlClient>;
+  readonly closeAll: () => Promise<void>;
+};
+
+export function dbScope(): DbScope {
+  const opened: SqlClient[] = [];
+  return {
+    open: async () => {
+      const db = await openBillingDb();
+      opened.push(db);
+      return db;
+    },
+    closeAll: async () => {
+      for (const db of opened.splice(0)) await db.disconnect();
+    },
+  };
+}

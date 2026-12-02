@@ -94,8 +94,7 @@ async function settleEvent(
   outcome: ExternalEventOutcome | Error
 ): Promise<void> {
   const at = iso(deps.now());
-  const retriable = outcome instanceof Error || outcome.kind === 'defer';
-  if (!retriable) {
+  if (!(outcome instanceof Error) && outcome.kind === 'done') {
     await deps.db.run(sql`
       UPDATE sync_engine_external_events
       SET status = ${'processed'}, processed_at = ${at}, lease_until = ${null}, updated_at = ${at}
@@ -116,7 +115,7 @@ async function settleEvent(
       ? (EXTERNAL_EVENT_BACKOFF_MS[
           Math.min(row.attempts, EXTERNAL_EVENT_BACKOFF_MS.length) - 1
         ] ?? 1_000)
-      : (outcome as { retryAfterMs: number }).retryAfterMs;
+      : outcome.retryAfterMs;
   await deps.db.run(sql`
     UPDATE sync_engine_external_events
     SET lease_until = ${null}, next_attempt_at = ${iso(deps.now() + delay)},

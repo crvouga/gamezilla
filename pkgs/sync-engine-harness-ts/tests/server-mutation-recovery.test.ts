@@ -8,7 +8,6 @@ import {
   subscriptionSummary,
 } from '@pkgs/sync-engine-harness-ts/operation-contracts';
 import type { OperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
-import { openOperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
 import { notesTotal } from '@pkgs/sync-engine-harness-ts/result-queries';
 import type { WorldClient } from '@pkgs/sync-engine-harness-ts/result-world';
 import type { OperationOutcome } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
@@ -21,22 +20,19 @@ import type {
   AnyServerMutation,
   MutationResult,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { createWorldTracker, present } from './operation-world-fixture';
 
-let ops: OperationWorld | undefined;
+const worlds = createWorldTracker();
 
-afterEach(async () => {
-  await ops?.dispose();
-  ops = undefined;
-});
+afterEach(worlds.disposeAll);
 
 const SECOND = 1000;
 const HOUR = 60 * 60 * SECOND;
 
 async function open(
-  options: Parameters<typeof openOperationWorld>[0] = {}
+  options: Parameters<ReturnType<typeof createWorldTracker>['open']>[0] = {}
 ): Promise<OperationWorld> {
-  ops = await openOperationWorld(options);
-  return ops;
+  return worlds.open(options);
 }
 
 function phaseOf<D extends AnyServerMutation>(
@@ -108,7 +104,7 @@ test('an overlapping attempt after lease expiry cannot overwrite the completed o
   const lateWrite = await finishOperation(
     db,
     {
-      mutationId: stale[0]!.mutation_id,
+      mutationId: present(stale[0], 'stale operation').mutation_id,
       token: 'stale-worker',
       nowMs: w.world.time.clock.now(),
     },
@@ -399,9 +395,9 @@ test('pruning settled operations keeps the deduplication record so a late resend
   expect(await operationCount(w)).toBe(0);
   const verdicts = await w.world.server.handlers.handleMutations([
     {
-      id: stored!.mutation_id,
+      id: present(stored, 'stored operation').mutation_id,
       name: 'changePlan',
-      args: stored!.args,
+      args: present(stored, 'stored operation').args,
       clientId: 'device-alice',
       seq: 1,
       createdAt: new Date(w.world.time.clock.now()).toISOString(),
@@ -424,7 +420,7 @@ test('reusing an operation identity for different arguments is refused', async (
   );
   const result = await w.world.server.handlers.handleMutations([
     {
-      id: stored!.mutation_id,
+      id: present(stored, 'stored operation').mutation_id,
       name: 'changePlan',
       args: JSON.stringify({ planId: 'team' }),
       clientId: 'device-alice',

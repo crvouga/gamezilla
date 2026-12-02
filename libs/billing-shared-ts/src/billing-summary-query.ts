@@ -1,4 +1,3 @@
-import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 import { z } from 'zod';
 
@@ -28,5 +27,5 @@ export const billingSummary = defineQuery({
   staleAfterMs: BILLING_SUMMARY_STALE_MS,
   sources: ['billing_subscriptions', BILLING_EXTERNAL_SOURCE],
   prewarm: () => ({}),
-  entryChannel: (_params, ctx) => [`user:${ctx.actorId}` as Topic],
+  entryChannel: (_params, ctx) => [`user:${ctx.actorId}`],
 });

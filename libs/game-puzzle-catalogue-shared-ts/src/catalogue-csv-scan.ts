@@ -35,6 +35,18 @@ function decodeRecord(
   }
 }
 
+function closingRecords(
+  bytes: Uint8Array,
+  scan: { readonly start: number; readonly quoted: boolean },
+  final: boolean
+): readonly string[] {
+  if (!final) throw oversized();
+  if (scan.quoted)
+    throw new CatalogueSourceError('The CSV ends inside a quoted field.');
+  const last = decodeRecord(bytes, scan.start, bytes.length);
+  return last === null ? [] : [last];
+}
+
 export function scanCsvRecords(
   bytes: Uint8Array,
   options: CsvScanOptions
@@ -54,11 +66,7 @@ export function scanCsvRecords(
     }
     if (index - start >= MAX_RECORD_BYTES) throw oversized();
   }
-  if (!options.final) throw oversized();
-  if (quoted)
-    throw new CatalogueSourceError('The CSV ends inside a quoted field.');
-  const last = decodeRecord(bytes, start, bytes.length);
-  if (last !== null) records.push(last);
+  records.push(...closingRecords(bytes, { start, quoted }, options.final));
   return { records, end: bytes.length };
 }
 

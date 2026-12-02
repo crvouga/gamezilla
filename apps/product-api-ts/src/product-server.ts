@@ -14,6 +14,8 @@ import { createServer } from '@libs/app-root-server-ts/create-server';
 import { createApiObjectStore } from '@libs/app-root-server-ts/object-store';
 import { openRequestDb } from '@libs/app-root-server-ts/open-request-db-postgres';
 import { observeScheduledOutboxDrain } from '@libs/app-root-server-ts/outbox-health';
+import type { ServerHosts } from '@libs/app-root-server-ts/server-hosts';
+import { createServerHosts } from '@libs/app-root-server-ts/server-hosts';
 import type { ApiWorkerEnv } from '@libs/app-root-shared-ts/env';
 import {
   assertSecretsEnvBinding,
@@ -98,9 +100,14 @@ const workerHttp = createScopedHttpClient(createGlobalHttpClient());
 
 type App = Awaited<ReturnType<typeof createServer>>;
 
+type BootedApp = {
+  readonly app: App;
+  readonly hosts: ServerHosts;
+};
+
 type BootState =
   | { readonly kind: 'pending' }
-  | { readonly kind: 'ready'; readonly app: App }
+  | { readonly kind: 'ready'; readonly booted: BootedApp }
   | { readonly kind: 'fatal'; readonly reason: string };
 
 let bootState: BootState = { kind: 'pending' };
@@ -208,7 +215,7 @@ async function createMembershipBilling(
   }
 }
 
-async function bootApp(env: ApiWorkerEnv): Promise<App> {
+async function bootApp(env: ApiWorkerEnv): Promise<BootedApp> {
   const secretsEnv = assertSecretsEnvBinding(env);
   const secretStore = createApiSecretStore(
     workerEnvToSecretRecord(env),
@@ -272,21 +279,30 @@ async function bootApp(env: ApiWorkerEnv): Promise<App> {
   };
 
   const rooms = createRoomService(env.ROOM);
-  return await createServer(serverEnv, {
+  const hosts = createServerHosts();
+  const app = await createServer(serverEnv, {
     rooms,
+    hosts,
     app: APP,
-    servers: composeSubServers(appSubServers({ billing, rooms })),
+    servers: composeSubServers(
+      appSubServers({
+        billing,
+        rooms,
+        externalReads: hosts.externalReads.current,
+      })
+    ),
   });
+  return { app, hosts };
 }
 
-async function ensureApp(env: ApiWorkerEnv): Promise<App | null> {
-  if (bootState.kind === 'ready') return bootState.app;
+async function ensureApp(env: ApiWorkerEnv): Promise<BootedApp | null> {
+  if (bootState.kind === 'ready') return bootState.booted;
   if (bootState.kind === 'fatal') return null;
 
   try {
-    const app = await bootApp(env);
-    bootState = { kind: 'ready', app };
-    return app;
+    const booted = await bootApp(env);
+    bootState = { kind: 'ready', booted };
+    return booted;
   } catch (err: unknown) {
     if (
       err instanceof ConfigurationError ||
@@ -357,11 +373,12 @@ async function handleWorkerFetch(
     return preflightResponse(request);
   }
 
-  const app = await ensureApp(env);
-  if (app === null) {
+  const booted = await ensureApp(env);
+  if (booted === null) {
     const reason = bootState.kind === 'fatal' ? bootState.reason : 'unknown';
     return fatalConfigResponse(request, env, reason);
   }
+  const { app } = booted;
 
   return app.fetch(
     request,
@@ -474,11 +491,13 @@ const workerImplementation = {
         'outbox.drain',
         async () => {
           const processed = await observeScheduledOutboxDrain(async () => {
-            if ((await ensureApp(env)) === null)
+            const booted = await ensureApp(env);
+            if (booted === null)
               throw new ConfigurationError(
                 'Cannot drain outbox: application boot failed'
               );
             return drainOutboxOnCron(env, {
+              hosts: booted.hosts,
               http: workerHttp,
               clock: wallClock,
               createId: () => crypto.randomUUID(),

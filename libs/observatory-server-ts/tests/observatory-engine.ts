@@ -8,6 +8,7 @@ import { watchLiveSessionExecutor } from '@libs/observatory-server-ts/watch-live
 import { liveSession } from '@libs/observatory-shared-ts/live-session-query';
 import { watchLiveSession } from '@libs/observatory-shared-ts/observatory-operations';
 import { onlineNow } from '@libs/observatory-shared-ts/online-now-query';
+import { OBSERVATORY_SUB } from '@libs/observatory-shared-ts/sub';
 import { OBSERVATORY_TABLES } from '@libs/observatory-shared-ts/tables';
 import { authorizeAppMutation } from '@libs/permissions-shared-ts/authorize-app-mutation';
 import {
@@ -26,11 +27,12 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { mutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
-import type {
-  OperationOutcome,
-  OperationWire,
+import type { OperationOutcome } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
+import {
+  operationWireSchema,
+  outcomeFromWire,
+  validateSync,
 } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
-import { outcomeFromWire } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
 import { operationOutcomeQuery } from '@pkgs/sync-engine-results-shared-ts/operation-query';
 import { resultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { withFrameworkQueries } from '@pkgs/sync-engine-results-shared-ts/with-framework-queries';
@@ -95,44 +97,19 @@ function authOf(caller: Caller) {
   };
 }
 
-export async function openObservatoryEngine(options: {
-  readonly caller: Caller;
-  readonly population: SyntheticPopulationPort;
-  readonly permissions?: readonly AppPermission[];
-}) {
-  const time = createHarnessClock({ startMs: NOW_MS });
-  const ports = createHarnessAdapters({ seed: 31 });
-  const db = await openDb(policyFor(options.permissions, options.caller));
-  const auth = authOf(options.caller);
-  const factory = () => options.population;
-  const mutations = mutationRegistry([watchLiveSession] as never);
-  const executors = mutationExecutorRegistry([
-    watchLiveSessionExecutor(factory),
-  ]);
-  const queries = queryRegistry([onlineNow, liveSession]);
-  const runners = resultRunnerRegistry([
-    onlineNowRunner(factory),
-    liveSessionRunner(factory),
-  ]);
-  const worker = createOperationWorker({
-    db,
-    mutations,
-    executors,
-    now: time.clock.now,
-    createId: ports.createId,
-    timers: time.timers,
-    workerId: 'observatory-test-worker',
-    authorize: authorizeAppMutation,
-  });
-  const live = new UserObservatory(db, {
-    clock: time.clock,
-    createId: ports.createId,
-    population: options.population,
-    presenceChanged: async () => undefined,
-    frameChanged: async () => undefined,
-  });
+type EngineParts = {
+  readonly db: SqlClient;
+  readonly time: ReturnType<typeof createHarnessClock>;
+  readonly ports: ReturnType<typeof createHarnessAdapters>;
+  readonly auth: ReturnType<typeof authOf>;
+  readonly mutations: ReturnType<typeof mutationRegistry>;
+  readonly executors: ReturnType<typeof mutationExecutorRegistry>;
+};
+
+function submitterOf(parts: EngineParts) {
+  const { db, time, ports, auth, mutations, executors } = parts;
   let sequence = 0;
-  const submit = async (sessionId: string) => {
+  return async (sessionId: string) => {
     sequence += 1;
     const mutationId = `watch-${String(sequence)}`;
     const result = await db.transaction((tx) =>
@@ -166,46 +143,129 @@ export async function openObservatoryEngine(options: {
           : null,
     };
   };
-  const queryAuth = { ...auth, now: () => new Date(time.clock.now()) };
-  const ask = (name: string, params: unknown) =>
-    runQuery(
-      {
-        db,
-        registry: queries,
-        runners,
-        auth: queryAuth,
-        nextCheckpoint: () => '1',
-      },
-      { name, params }
-    );
-  const outcomeOf = async (
+}
+
+function queryDepsOf(parts: EngineParts) {
+  return {
+    db: parts.db,
+    auth: {
+      ...parts.auth,
+      now: () => new Date(parts.time.clock.now()),
+    },
+    nextCheckpoint: () => '1',
+  };
+}
+
+function askerOf(parts: EngineParts, factory: () => SyntheticPopulationPort) {
+  const registry = queryRegistry([onlineNow, liveSession]);
+  const runners = resultRunnerRegistry([
+    onlineNowRunner(factory),
+    liveSessionRunner(factory),
+  ]);
+  return (name: string, params: unknown) =>
+    runQuery({ ...queryDepsOf(parts), registry, runners }, { name, params });
+}
+
+function outcomeReaderOf(parts: EngineParts) {
+  return async (
     mutationId: string
   ): Promise<OperationOutcome<{ online: boolean }>> => {
     const response = await runQuery(
       {
-        db,
+        ...queryDepsOf(parts),
         registry: withFrameworkQueries({}),
         runners: withFrameworkRunners({}),
-        auth: queryAuth,
-        nextCheckpoint: () => '1',
       },
       { name: operationOutcomeQuery.name, params: { mutationId } }
     );
     if (response.status !== 'ok' || !('result' in response))
       throw new Error(`no operation ${mutationId}`);
+    const wire = validateSync(operationWireSchema, response.result.value);
+    if (!wire.ok) throw new Error(`malformed operation ${mutationId}`);
     return outcomeFromWire(
-      response.result.value as OperationWire,
+      wire.value,
       watchLiveSession.result,
-      time.clock.now()
+      parts.time.clock.now()
     );
   };
+}
+
+export function okValue(response: {
+  readonly status: string;
+  readonly result?: { readonly value: unknown };
+}): unknown {
+  if (response.status !== 'ok' || response.result === undefined)
+    throw new Error(`the query answered ${response.status}`);
+  return response.result.value;
+}
+
+export type Engine = Awaited<ReturnType<typeof openObservatoryEngine>>;
+
+type EngineOptions = Parameters<typeof openObservatoryEngine>[0];
+
+export function engineSlot() {
+  const opened: Engine[] = [];
+  return {
+    open: async (options: EngineOptions) => {
+      const engine = await openObservatoryEngine(options);
+      opened.push(engine);
+      return engine;
+    },
+    current: (): Engine => {
+      const engine = opened.at(-1);
+      if (engine === undefined) throw new Error('no engine is open');
+      return engine;
+    },
+    disposeAll: async () => {
+      for (const engine of opened.splice(0)) await engine.dispose();
+    },
+  };
+}
+
+export async function openObservatoryEngine(options: {
+  readonly caller: Caller;
+  readonly population: SyntheticPopulationPort;
+  readonly permissions?: readonly AppPermission[];
+}) {
+  const time = createHarnessClock({ startMs: NOW_MS });
+  const ports = createHarnessAdapters({ seed: 31 });
+  const db = await openDb(policyFor(options.permissions, options.caller));
+  const factory = () => options.population;
+  const executors = mutationExecutorRegistry([
+    watchLiveSessionExecutor(factory),
+  ]);
+  const parts: EngineParts = {
+    db,
+    time,
+    ports,
+    auth: authOf(options.caller),
+    mutations: mutationRegistry(await OBSERVATORY_SUB.mutations()),
+    executors,
+  };
+  const worker = createOperationWorker({
+    db,
+    mutations: parts.mutations,
+    executors,
+    now: time.clock.now,
+    createId: ports.createId,
+    timers: time.timers,
+    workerId: 'observatory-test-worker',
+    authorize: authorizeAppMutation,
+  });
+  const live = new UserObservatory(db, {
+    clock: time.clock,
+    createId: ports.createId,
+    population: options.population,
+    presenceChanged: async () => undefined,
+    frameChanged: async () => undefined,
+  });
   return {
     db,
     live,
     clock: time.clock,
-    submit,
-    ask,
-    outcomeOf,
+    submit: submitterOf(parts),
+    ask: askerOf(parts, factory),
+    outcomeOf: outcomeReaderOf(parts),
     settle: async () => {
       for (let round = 0; round < 20; round += 1)
         if ((await worker.runDue()).processed === 0) return;

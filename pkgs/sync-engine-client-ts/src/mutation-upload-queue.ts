@@ -343,8 +343,7 @@ export class MutationUploadQueue {
     return true;
   }
 
-  private async drainOnce(): Promise<boolean> {
-    const signal = this.availabilityAbort?.signal ?? null;
+  private async readQueued(): Promise<readonly StoredMutation[]> {
     const queued = await readPending(
       this.options.db,
       this.options.clientId(),
@@ -355,12 +354,22 @@ export class MutationUploadQueue {
       'pending mutation batch read bound'
     );
     if (queued.length === 0) this.waited.drained();
+    return queued;
+  }
+
+  private mayStartSending(signal: AbortSignal | null): boolean {
+    return this.running && this.online && signal?.aborted !== true;
+  }
+
+  private async drainOnce(): Promise<boolean> {
+    const signal = this.availabilityAbort?.signal ?? null;
+    const queued = await this.readQueued();
     if (!this.running || queued.length === 0) return false;
     const wire = fitUploadBatch(queued.map(toWireRow));
     if (wire.length === 0) return this.refuseTooLarge(queued.slice(0, 1));
     const pending = queued.slice(0, wire.length);
     await this.options.waitUntilAvailable?.(signal);
-    if (!this.running || !this.online || signal?.aborted === true) return false;
+    if (!this.mayStartSending(signal)) return false;
     if (!this.beginSending(pending)) return false;
     try {
       return await this.flush(pending, wire, signal);

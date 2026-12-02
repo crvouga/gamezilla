@@ -15,6 +15,10 @@ const OPERATION_STATUSES = [
 
 export type OperationStatus = (typeof OPERATION_STATUSES)[number];
 
+export function isOperationStatus(value: unknown): value is OperationStatus {
+  return OPERATION_STATUSES.some((name) => name === value);
+}
+
 export const BLOCKING_OPERATION_STATUSES = [
   'accepted',
   'running',
@@ -109,25 +113,41 @@ function actionOf(value: unknown): OperationAction | null | undefined {
   };
 }
 
-function wireFrom(value: unknown): OperationWire | null {
-  if (!isRecord(value)) return null;
-  const status = OPERATION_STATUSES.find((name) => name === value['status']);
+type NullableWireFields = Pick<
+  OperationWire,
+  'retryAtMs' | 'completedAtMs' | 'reason' | 'code' | 'message' | 'action'
+>;
+
+function nullableFieldsOf(
+  value: Record<string, unknown>
+): NullableWireFields | null {
   const retryAtMs = nullableNumber(value['retryAtMs']);
   const completedAtMs = nullableNumber(value['completedAtMs']);
   const reason = nullableString(value['reason']);
   const code = nullableString(value['code']);
   const message = nullableString(value['message']);
   const action = actionOf(value['action']);
-  const attempts = value['attempts'];
-  const acceptedAtMs = value['acceptedAtMs'];
   if (
-    status === undefined ||
     retryAtMs === undefined ||
     completedAtMs === undefined ||
     reason === undefined ||
     code === undefined ||
     message === undefined ||
-    action === undefined ||
+    action === undefined
+  )
+    return null;
+  return { retryAtMs, completedAtMs, reason, code, message, action };
+}
+
+function wireFrom(value: unknown): OperationWire | null {
+  if (!isRecord(value)) return null;
+  const status = OPERATION_STATUSES.find((name) => name === value['status']);
+  const nullable = nullableFieldsOf(value);
+  const attempts = value['attempts'];
+  const acceptedAtMs = value['acceptedAtMs'];
+  if (
+    status === undefined ||
+    nullable === null ||
     typeof attempts !== 'number' ||
     !Number.isSafeInteger(attempts) ||
     typeof acceptedAtMs !== 'number' ||
@@ -136,16 +156,11 @@ function wireFrom(value: unknown): OperationWire | null {
   )
     return null;
   return {
+    ...nullable,
     status,
     attempts,
-    retryAtMs,
-    reason,
     result: value['result'],
-    action,
-    code,
-    message,
     acceptedAtMs,
-    completedAtMs,
   };
 }
 
@@ -196,16 +211,13 @@ export function validateSync<T>(
   return { ok: true, value: result.value };
 }
 
-export function outcomeFromWire<R>(
-  wire: OperationWire,
-  resultSchema: StandardSchemaV1<unknown, R>,
-  nowMs: number
+type SettledStatus = 'succeeded' | 'needs_action';
+
+function unsettledOutcome<R>(
+  status: Exclude<OperationStatus, SettledStatus>,
+  wire: OperationWire
 ): OperationOutcome<R> {
-  const settled = (): { readonly ok: true; readonly value: R } | null => {
-    const parsed = validateSync(resultSchema, wire.result);
-    return parsed.ok ? parsed : null;
-  };
-  switch (wire.status) {
+  switch (status) {
     case 'accepted':
       return { phase: 'accepted', executing: false };
     case 'running':
@@ -225,22 +237,37 @@ export function outcomeFromWire<R>(
       };
     case 'unresolved':
       return { phase: 'unresolved', reason: wire.reason ?? 'unknown_outcome' };
-    case 'succeeded': {
-      const parsed = settled();
-      return parsed === null
-        ? { phase: 'unresolved', reason: 'invalid_result' }
-        : { phase: 'succeeded', result: parsed.value };
-    }
-    case 'needs_action': {
-      const parsed = settled();
-      if (parsed === null)
-        return { phase: 'unresolved', reason: 'invalid_result' };
-      const { action } = wire;
-      if (action !== null && nowMs < action.expiresAtMs)
-        return { phase: 'needs_action', result: parsed.value, action };
-      return wire.reason === 'audience'
-        ? { phase: 'succeeded', result: parsed.value }
-        : { phase: 'expired', result: parsed.value };
-    }
+  }
+}
+
+function settledOutcome<R>(
+  status: SettledStatus,
+  wire: OperationWire,
+  resultSchema: StandardSchemaV1<unknown, R>,
+  nowMs: number
+): OperationOutcome<R> {
+  const parsed = validateSync(resultSchema, wire.result);
+  if (!parsed.ok) return { phase: 'unresolved', reason: 'invalid_result' };
+  if (status === 'succeeded')
+    return { phase: 'succeeded', result: parsed.value };
+  const { action } = wire;
+  if (action !== null && nowMs < action.expiresAtMs)
+    return { phase: 'needs_action', result: parsed.value, action };
+  return wire.reason === 'audience'
+    ? { phase: 'succeeded', result: parsed.value }
+    : { phase: 'expired', result: parsed.value };
+}
+
+export function outcomeFromWire<R>(
+  wire: OperationWire,
+  resultSchema: StandardSchemaV1<unknown, R>,
+  nowMs: number
+): OperationOutcome<R> {
+  switch (wire.status) {
+    case 'succeeded':
+    case 'needs_action':
+      return settledOutcome(wire.status, wire, resultSchema, nowMs);
+    default:
+      return unsettledOutcome(wire.status, wire);
   }
 }

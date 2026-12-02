@@ -16,5 +16,5 @@ export const operationOutcomeQuery = defineQuery({
   retention: 'opportunistic',
   staleAfterMs: 60_000,
   sources: [SYNC_ENGINE_OPERATIONS],
-  entryChannel: (_params, ctx) => [`user:${ctx.actorId}` as Topic],
+  entryChannel: (_params, ctx): Topic[] => [`user:${ctx.actorId}`],
 });

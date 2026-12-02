@@ -2,7 +2,19 @@ import { expect, test } from 'bun:test';
 import { interruptedOnFailure } from '@pkgs/sync-engine-client-ts/interrupted-on-failure';
 import type { MutationUploadRow } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
 
-const rows = [{ id: 'a' }, { id: 'b' }] as unknown as MutationUploadRow[];
+function row(id: string): MutationUploadRow {
+  return {
+    id,
+    name: 'save',
+    args: '{}',
+    clientId: 'client',
+    seq: 1,
+    createdAt: '2026-10-30T00:00:00.000Z',
+    originTraceparent: null,
+  };
+}
+
+const rows = [row('a'), row('b')];
 
 function run(online: boolean, failing: boolean) {
   const marked: string[][] = [];

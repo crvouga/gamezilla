@@ -1,20 +1,16 @@
 import { afterEach, expect, test } from 'bun:test';
 import { importFile } from '@pkgs/sync-engine-harness-ts/operation-contracts';
-import type { OperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
-import { openOperationWorld } from '@pkgs/sync-engine-harness-ts/operation-world';
 import type { WorldClient } from '@pkgs/sync-engine-harness-ts/result-world';
 import {
   sha256BytesHex,
   treeDigestOfBytes,
 } from '@pkgs/sync-engine-results-shared-ts/blob-bytes';
 import { BLOB_CHUNK_BYTES } from '@pkgs/sync-engine-results-shared-ts/blob-wire';
+import { createWorldTracker } from './operation-world-fixture';
 
-let ops: OperationWorld | undefined;
+const worlds = createWorldTracker();
 
-afterEach(async () => {
-  await ops?.dispose();
-  ops = undefined;
-});
+afterEach(worlds.disposeAll);
 
 const SECOND = 1000;
 
@@ -38,7 +34,7 @@ async function stage(client: WorldClient, bytes: Uint8Array) {
 }
 
 test('a file is staged locally, uploaded in chunks, and read by the executor from the server store', async () => {
-  ops = await openOperationWorld();
+  const ops = await worlds.open();
   const alice = await ops.world.openClient({ actorId: 'alice' });
   const outcome = outcomeOf(alice);
   const bytes = fileBytes(THREE_CHUNKS);
@@ -63,7 +59,7 @@ test('a file is staged locally, uploaded in chunks, and read by the executor fro
 });
 
 test('while requests fail the outcome stays queued with no bytes sent and reports the interruption, then progress reaches the total', async () => {
-  ops = await openOperationWorld();
+  const ops = await worlds.open();
   const alice = await ops.world.openClient({ actorId: 'alice' });
   const outcome = outcomeOf(alice);
   alice.link.offline();
@@ -83,7 +79,7 @@ test('while requests fail the outcome stays queued with no bytes sent and report
 });
 
 test('a file that exceeds the declared bound is refused before anything is queued', async () => {
-  ops = await openOperationWorld();
+  const ops = await worlds.open();
   const alice = await ops.world.openClient({ actorId: 'alice' });
   const file = await stage(alice, fileBytes(2_000_001));
   const result = await alice.mutate(importFile, { label: 'big', file });
@@ -94,7 +90,7 @@ test('a file that exceeds the declared bound is refused before anything is queue
 });
 
 test('a content type outside the declared list is refused', async () => {
-  ops = await openOperationWorld();
+  const ops = await worlds.open();
   const alice = await ops.world.openClient({ actorId: 'alice' });
   const file = await alice.engine.blobs.put(fileBytes(10), {
     contentType: 'image/png',
@@ -106,7 +102,7 @@ test('a content type outside the declared list is refused', async () => {
 });
 
 test('a reference to a file this device never staged is refused', async () => {
-  ops = await openOperationWorld();
+  const ops = await worlds.open();
   const alice = await ops.world.openClient({ actorId: 'alice' });
   const result = await alice.mutate(importFile, {
     label: 'ghost',

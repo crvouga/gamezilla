@@ -14,19 +14,20 @@ import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
+import type { CreateSyncAppDeps } from '@pkgs/sync-engine-server-ts/create-sync-app';
 import { createSyncApp as createSyncEngineApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
 import { createExternalReads } from '@pkgs/sync-engine-server-ts/external-reads';
 import { createObjectStoreBlobStore } from '@pkgs/sync-engine-server-ts/object-store-blob-store';
 import type { MutationAuthorize } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import { setExternalReads } from './external-reads-host';
 import {
   drainCommittedMutationOutbox,
   scopeMutationOutbox,
 } from './mutation-outbox';
 import type { OperationHost } from './operation-host';
-import { createOperationHost, setOperationHost } from './operation-host';
+import { createOperationHost } from './operation-host';
 import { drainAndNotifyOutbox, requestOutboxRegistry } from './outbox-drain';
 import { countTruncatedQuery } from './query-truncation';
+import type { ServerHosts } from './server-hosts';
 
 function openRequestSqlClient(): SqlClient {
   const requestStore = apiRequestAsyncLocalStorage.getStore();
@@ -74,30 +75,97 @@ async function runAcceptedOperations(
   });
 }
 
-export async function createSyncApp(deps: {
+type SyncAppDeps = {
   readonly app: ComposedSubs;
   readonly outboxConsumers: OutboxConsumerRegistry;
   readonly authorizeServerMutation?: MutationAuthorize;
   readonly queryRunners?: ResultRunnerRegistry;
   readonly executors?: MutationExecutorRegistry;
   readonly timers: Timers;
+  readonly hosts: ServerHosts;
   readonly rooms?: RoomServicePort;
   readonly now: () => number;
   readonly createId: () => string;
   readonly moderation: ModerationRules;
   readonly strictQueryLimits?: boolean;
-}) {
+};
+
+function createCheckpointSource(now: () => number): () => string {
   let checkpointSeq = 0;
-  const nextCheckpoint = (): string => {
+  return () => {
     checkpointSeq += 1;
-    return `${String(deps.now())}${String(checkpointSeq).padStart(6, '0')}`;
+    return `${String(now())}${String(checkpointSeq).padStart(6, '0')}`;
   };
-  const mutations = await deps.app.mutations();
-  const authorize: MutationAuthorize = async (ctx) => {
+}
+
+function composeAuthorize(deps: SyncAppDeps): MutationAuthorize {
+  return async (ctx) => {
     await authorizeAppMutation(ctx);
     await deps.app.authorizeMutation(ctx);
     await deps.authorizeServerMutation?.(ctx);
   };
+}
+
+function committedMutationsDrain(
+  deps: SyncAppDeps,
+  nextCheckpoint: () => string
+): NonNullable<CreateSyncAppDeps['onCommittedMutations']> {
+  return async (batch) => {
+    const store = apiRequestAsyncLocalStorage.getStore();
+    assert.defined(store, 'sync outbox: request store missing');
+    await drainCommittedMutationOutbox({
+      batch,
+      consumerRegistry: requestOutboxRegistry(deps.outboxConsumers),
+      nextCheckpoint,
+      objectStore: store.objectStore,
+      clock: store.clock,
+      createId: store.createId,
+    });
+  };
+}
+
+type SyncEngineRequestSettings = Omit<
+  CreateSyncAppDeps,
+  'executors' | 'composed' | 'onOperationsAccepted' | 'onCommittedMutations'
+>;
+
+function syncEngineRequestSettings(
+  deps: SyncAppDeps,
+  mutations: SyncEngineRequestSettings['mutations'],
+  authorize: MutationAuthorize,
+  nextCheckpoint: () => string
+): SyncEngineRequestSettings {
+  return {
+    blobs: requestBlobStore,
+    resolveAuth: resolveSessionReplayAuth,
+    getSql: openRequestSqlClient,
+    queries: deps.app.queries,
+    ...(deps.queryRunners === undefined
+      ? {}
+      : { queryRunners: deps.queryRunners }),
+    mutations,
+    wrapMutationTx: scopeMutationOutbox,
+    authorizeMutation: authorize,
+    now: deps.now,
+    createId: deps.createId,
+    turnGames: deps.app.turnGames,
+    ...(deps.rooms === undefined ? {} : { rooms: deps.rooms }),
+    contentRulesAt: (atMs) => deps.moderation.at(atMs),
+    pubsub: createServerScopedPubSub(),
+    rowImageFanout: true,
+    topicMap: deps.app.topicMap,
+    nextCheckpoint,
+    ...(deps.strictQueryLimits === true ? { strictQueryLimits: true } : {}),
+    onQueryTruncated: countTruncatedQuery(
+      createLogger({ name: 'sync:query', now: deps.now })
+    ),
+  };
+}
+
+export async function createSyncApp(deps: SyncAppDeps) {
+  const nextCheckpoint = createCheckpointSource(deps.now);
+  const mutations = await deps.app.mutations();
+  const authorize = composeAuthorize(deps);
   const executors = deps.executors ?? {};
   const operations = createOperationHost({
     mutations,
@@ -108,59 +176,19 @@ export async function createSyncApp(deps: {
     authorize,
     pubsub: () => serverPubSub() ?? null,
   });
-  setOperationHost(operations);
+  deps.hosts.operations.install(operations);
   const external = createExternalReads({ now: deps.now, timers: deps.timers });
-  setExternalReads(external);
+  deps.hosts.externalReads.install(external);
   return createSyncEngineApp({
+    ...syncEngineRequestSettings(deps, mutations, authorize, nextCheckpoint),
     executors,
-    composed: {
-      external,
-      timers: deps.timers,
-    },
+    composed: { external, timers: deps.timers },
     onOperationsAccepted: () =>
       runAcceptedOperations(
         operations,
         requestOutboxRegistry(deps.outboxConsumers),
         nextCheckpoint
       ),
-    blobs: requestBlobStore,
-    resolveAuth: resolveSessionReplayAuth,
-    getSql: openRequestSqlClient,
-    queries: deps.app.queries,
-    ...(deps.queryRunners === undefined
-      ? {}
-      : { queryRunners: deps.queryRunners }),
-    mutations,
-    wrapMutationTx: scopeMutationOutbox,
-    authorizeMutation: async (ctx) => {
-      await authorizeAppMutation(ctx);
-      await deps.app.authorizeMutation(ctx);
-      await deps.authorizeServerMutation?.(ctx);
-    },
-    now: deps.now,
-    createId: deps.createId,
-    turnGames: deps.app.turnGames,
-    ...(deps.rooms === undefined ? {} : { rooms: deps.rooms }),
-    contentRulesAt: (atMs) => deps.moderation.at(atMs),
-    pubsub: createServerScopedPubSub(),
-    rowImageFanout: true,
-    topicMap: deps.app.topicMap,
-    onCommittedMutations: async (batch) => {
-      const store = apiRequestAsyncLocalStorage.getStore();
-      assert.defined(store, 'sync outbox: request store missing');
-      await drainCommittedMutationOutbox({
-        batch,
-        consumerRegistry: requestOutboxRegistry(deps.outboxConsumers),
-        nextCheckpoint,
-        objectStore: store.objectStore,
-        clock: store.clock,
-        createId: store.createId,
-      });
-    },
-    nextCheckpoint,
-    ...(deps.strictQueryLimits === true ? { strictQueryLimits: true } : {}),
-    onQueryTruncated: countTruncatedQuery(
-      createLogger({ name: 'sync:query', now: deps.now })
-    ),
+    onCommittedMutations: committedMutationsDrain(deps, nextCheckpoint),
   });
 }

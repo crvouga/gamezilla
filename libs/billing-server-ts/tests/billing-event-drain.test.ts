@@ -2,14 +2,13 @@ import { afterEach, expect, test } from 'bun:test';
 import type { MembershipChange } from '@pkgs/billing-root-shared-ts/membership';
 import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
   processExternalEvents,
   recordExternalEvent,
 } from '@pkgs/sync-engine-server-ts/external-events';
 import { billingEventHandler } from '../src/billing-event-handler';
-import { openBillingDb } from './billing-db';
+import { dbScope } from './billing-db';
 import {
   linkCustomer,
   membershipStatuses,
@@ -30,33 +29,29 @@ const CHANGE: MembershipChange = {
   },
 };
 
-let db: SqlClient | undefined;
+const dbs = dbScope();
 
-afterEach(async () => {
-  await db?.disconnect();
-  db = undefined;
-});
+afterEach(dbs.closeAll);
 
 async function world() {
-  db = await openBillingDb();
+  const db = await dbs.open();
   let now = NOW;
   let ids = 0;
   const notified: string[] = [];
   const provider = stubProvider({
-    readMembership: async () =>
-      ({ ...CHANGE, membership: CHANGE.membership }) as never,
+    readMembership: async () => ({ ...CHANGE, membership: CHANGE.membership }),
   });
   const deps = {
-    getSqlClient: () => db!,
+    getSqlClient: () => db,
     billing: createMembershipProviders({ all: [provider], checkout: 'stub' }),
-    createId: () => `id-${String(++ids)}` as never,
+    createId: () => `id-${String(++ids)}`,
     clock: { now: () => now },
     log: createNoopLogger(),
     notifyUser: async (accountId: string) => {
       notified.push(accountId);
     },
   };
-  const eventDeps = { db: db, now: () => now, createId: deps.createId };
+  const eventDeps = { db, now: () => now, createId: deps.createId };
   return {
     db,
     notified,
@@ -119,7 +114,7 @@ test('events delivered out of order converge on the provider current state', asy
     membership: { ...CHANGE.membership, status: 'ended' },
   };
   await recordExternalEvent(
-    { db: w.db, now: () => NOW, createId: (() => 'ev-stale') as never },
+    { db: w.db, now: () => NOW, createId: () => 'ev-stale' },
     {
       source: 'billing:stub',
       eventId: 'evt_stale',

@@ -1,18 +1,31 @@
 import { treeDigestOfBytes } from '@pkgs/sync-engine-results-shared-ts/blob-bytes';
+import { MAX_BLOB_BYTES } from '@pkgs/sync-engine-results-shared-ts/blob-wire';
 import { sourceStream } from '@pkgs/sync-engine-snapshots-client-ts/blob-source';
 import type { EngineBlobs } from '@pkgs/sync-engine-snapshots-client-ts/engine-blobs';
+
+function joined(parts: readonly Uint8Array[]): Uint8Array {
+  const bytes = new Uint8Array(
+    parts.reduce((total, part) => total + part.byteLength, 0)
+  );
+  let offset = 0;
+  for (const part of parts) {
+    bytes.set(part, offset);
+    offset += part.byteLength;
+  }
+  return bytes;
+}
 
 async function readAll(
   stream: ReadableStream<Uint8Array>
 ): Promise<Uint8Array> {
   const reader = stream.getReader();
   const parts: Uint8Array[] = [];
-  for (;;) {
+  for (let read = 0; read < MAX_BLOB_BYTES; read++) {
     const next = await reader.read();
-    if (next.done) break;
+    if (next.done) return joined(parts);
     parts.push(next.value);
   }
-  return new Uint8Array(await new Blob(parts as BlobPart[]).arrayBuffer());
+  throw new RangeError('memory blob stream exceeds the blob size limit');
 }
 
 export function createMemoryBlobs(): EngineBlobs {

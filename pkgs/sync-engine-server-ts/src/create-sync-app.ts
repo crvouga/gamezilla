@@ -30,7 +30,9 @@ import type { QueryTruncation } from './run-query';
 import type { ComposedQueryEnv } from './run-result-query';
 import type { SyncAppAuth } from './sync-app-auth';
 import { mountBlobRoutes } from './sync-app-blob-routes';
+import type { MountMutationsRouteDeps } from './sync-app-mutations-route';
 import { mountMutationsRoute } from './sync-app-mutations-route';
+import type { MountQueryRoutesDeps } from './sync-app-query-routes';
 import { mountQueryRoutes } from './sync-app-query-routes';
 
 export type CreateSyncAppDeps = MutationLifecycle & {
@@ -73,44 +75,44 @@ function productOnly(authorize: MutationAuthorize): MutationAuthorize {
   };
 }
 
-export function createSyncApp(deps: CreateSyncAppDeps) {
-  const nextCheckpoint =
-    deps.nextCheckpoint ?? createMonotonicCheckpoint(deps.now).next;
-  const mutations = withFrameworkMutations(deps.mutations);
-  const queries = withFrameworkQueries(deps.queries);
-  const queryRunners = withFrameworkRunners(deps.queryRunners ?? {});
-  assertExecutorsMatchContracts(mutations, deps.executors ?? {});
-  assertRunnersMatchContracts(queries, queryRunners);
-  const app = new Hono<{ Variables: SyncSqlVariables }>();
-  mountQueryRoutes(app, {
+type SyncRegistries = {
+  readonly mutations: MutationRegistry;
+  readonly queries: QueryRegistry;
+  readonly queryRunners: ResultRunnerRegistry;
+  readonly nextCheckpoint: () => string;
+};
+
+function queryRoutesDeps(
+  deps: CreateSyncAppDeps,
+  registries: SyncRegistries
+): MountQueryRoutesDeps {
+  return {
     resolveAuth: deps.resolveAuth,
     getSql: deps.getSql,
-    queries,
-    runners: queryRunners,
+    queries: registries.queries,
+    runners: registries.queryRunners,
     ...(deps.composed === undefined ? {} : { composed: deps.composed }),
-    nextCheckpoint,
+    nextCheckpoint: registries.nextCheckpoint,
     now: deps.now,
     ...(deps.strictQueryLimits === true ? { strictQueryLimits: true } : {}),
     ...(deps.onQueryTruncated === undefined
       ? {}
       : { onQueryTruncated: deps.onQueryTruncated }),
-  });
-  if (deps.blobs !== undefined)
-    mountBlobRoutes(app, {
-      resolveAuth: deps.resolveAuth,
-      getSql: deps.getSql,
-      getStore: deps.blobs,
-      now: deps.now,
-      createId: deps.createId,
-    });
+  };
+}
+
+function mutationsRouteDeps(
+  deps: CreateSyncAppDeps,
+  registries: SyncRegistries
+): MountMutationsRouteDeps {
   const topicMap = withFrameworkTopicMap(deps.topicMap);
-  mountMutationsRoute(app, {
+  return {
     resolveAuth: deps.resolveAuth,
     getSql: deps.getSql,
-    mutations,
+    mutations: registries.mutations,
     now: deps.now,
     createId: deps.createId,
-    nextCheckpoint,
+    nextCheckpoint: registries.nextCheckpoint,
     ...(deps.executors === undefined ? {} : { executors: deps.executors }),
     ...(deps.onOperationsAccepted === undefined
       ? {}
@@ -135,6 +137,29 @@ export function createSyncApp(deps: CreateSyncAppDeps) {
     ...(deps.onCommitted === undefined
       ? {}
       : { onCommitted: deps.onCommitted }),
-  });
+  };
+}
+
+export function createSyncApp(deps: CreateSyncAppDeps) {
+  const registries: SyncRegistries = {
+    nextCheckpoint:
+      deps.nextCheckpoint ?? createMonotonicCheckpoint(deps.now).next,
+    mutations: withFrameworkMutations(deps.mutations),
+    queries: withFrameworkQueries(deps.queries),
+    queryRunners: withFrameworkRunners(deps.queryRunners ?? {}),
+  };
+  assertExecutorsMatchContracts(registries.mutations, deps.executors ?? {});
+  assertRunnersMatchContracts(registries.queries, registries.queryRunners);
+  const app = new Hono<{ Variables: SyncSqlVariables }>();
+  mountQueryRoutes(app, queryRoutesDeps(deps, registries));
+  if (deps.blobs !== undefined)
+    mountBlobRoutes(app, {
+      resolveAuth: deps.resolveAuth,
+      getSql: deps.getSql,
+      getStore: deps.blobs,
+      now: deps.now,
+      createId: deps.createId,
+    });
+  mountMutationsRoute(app, mutationsRouteDeps(deps, registries));
   return app;
 }
