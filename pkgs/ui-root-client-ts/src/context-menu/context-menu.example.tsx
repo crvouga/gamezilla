@@ -31,7 +31,7 @@ export default function ContextMenuExample(props: {
 }): JSX.Element {
   const state = (): ContextMenuExampleState => props.state ?? 'page';
   return (
-    <ExampleRoot grow minHeight="lg">
+    <ExampleRoot grow minHeight="xl">
       <ContextMenu
         open
         at={POINTER}

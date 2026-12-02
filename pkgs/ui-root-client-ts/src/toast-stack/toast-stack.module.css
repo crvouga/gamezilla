@@ -56,6 +56,9 @@
 }
 .item {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-1));
   overflow: hidden;
   min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-1));
   border-radius: var(--ui-radius-card);
@@ -64,6 +67,7 @@
   pointer-events: auto;
 }
 .item > :not(.close) {
+  flex: 1 1 auto;
   width: 100%;
   margin: 0;
 }
