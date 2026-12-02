@@ -156,7 +156,7 @@ describe('a field whose value is longer than the box', () => {
   });
 });
 
-  // regression: geometry-keyboard-only-squares-reported-covered
+describe('a control the pointer passes through', () => {
   test('is marked as not pressable', () => {
     const { named } = collect(
       '<button id="sq" data-testid="sq" style="pointer-events:none">a1</button>' +
