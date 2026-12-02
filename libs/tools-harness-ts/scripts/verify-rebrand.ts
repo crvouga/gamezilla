@@ -72,7 +72,7 @@ function run(cwd: string, command: readonly string[], label: string): void {
     maxBuffer: 256 * 1024 * 1024,
   });
   if (result.status === 0) {
-    console.log(`rebrand: ${label}: ok`);
+    process.stdout.write(`rebrand: ${label}: ok\n`);
     return;
   }
   console.error(
@@ -152,8 +152,8 @@ try {
   copyRepository(files, copy);
   const synthetic = probeIdentity(PRODUCT);
   PROBE_CONFIG.json = JSON.stringify(synthetic);
-  console.log(
-    `rebrand: ${PRODUCT.brand.domain} → ${synthetic.brand.domain} in ${copy}`
+  process.stdout.write(
+    `rebrand: ${PRODUCT.brand.domain} → ${synthetic.brand.domain} in ${copy}\n`
   );
   run(copy, ['git', 'init', '--quiet'], 'git init');
   run(copy, ['git', 'add', '--all'], 'git add');
@@ -194,7 +194,9 @@ try {
       `rebrand: ${String(traces.length)} place(s) kept the old brand by hand (docs/BRANDING.md)`
     );
   }
-  console.log('rebrand: no trace of the old brand outside the identity');
+  process.stdout.write(
+    'rebrand: no trace of the old brand outside the identity\n'
+  );
 
   run(
     copy,
@@ -213,8 +215,8 @@ try {
     ['git', 'diff', '--exit-code'],
     'configuration-only rebrand leaves tracked files unchanged'
   );
-  console.log(
-    'rebrand: external configuration regenerates, verifies and builds without source changes'
+  process.stdout.write(
+    'rebrand: external configuration regenerates, verifies and builds without source changes\n'
   );
 } finally {
   removeTree(copy);

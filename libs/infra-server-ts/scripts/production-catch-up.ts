@@ -13,6 +13,7 @@ import {
 import { parseRelation, retryRead } from '../src/promotion.ts';
 import { type Guard, parseShape } from '../src/wire-shape.ts';
 import { cloudflare, productTargets, required } from './rollback.ts';
+import { writeLine } from './stdout-line.ts';
 
 const RELEASE_WORKFLOW = 'deploy.yml';
 
@@ -123,7 +124,7 @@ async function main(): Promise<number> {
     })
   );
   const summary = catchUpSummary(outcome);
-  console.log(summary);
+  writeLine(summary);
   const stepSummary = process.env['GITHUB_STEP_SUMMARY'];
   if (stepSummary) appendFileSync(stepSummary, `${summary}\n`);
   return outcome.decision.kind === 'refuse' ? 1 : 0;

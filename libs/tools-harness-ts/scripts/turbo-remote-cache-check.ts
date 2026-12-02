@@ -325,12 +325,12 @@ async function main(): Promise<number> {
     );
     checks.push(runTurboProbe(repoRoot));
   }
-  console.log(formatChecks(checks));
+  process.stdout.write(`${formatChecks(checks)}\n`);
   const failed = checks.filter((check) => !check.ok).length;
-  console.log(
+  process.stdout.write(
     failed === 0
-      ? '\nTurborepo remote caching is healthy.'
-      : `\n${String(failed)} check(s) failed.`
+      ? '\nTurborepo remote caching is healthy.\n'
+      : `\n${String(failed)} check(s) failed.\n`
   );
   return failed === 0 ? 0 : 1;
 }

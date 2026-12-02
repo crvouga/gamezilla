@@ -7,6 +7,7 @@ import {
   mayPrintToolStdout,
   toolDeadline,
 } from '@libs/infra-shared-ts/tofu-process-policy';
+import { writeLine } from './stdout-line';
 
 export type ToolResult = {
   readonly status: number;
@@ -59,7 +60,7 @@ export function spawnTool(
   const operation = toolOperation(bin, args);
   const label = `${bin} ${operation}`;
   const timeout = operation === 'apply' ? undefined : 180_000;
-  console.log(`[infra] ${label}: started${deadlineNote(timeout)}`);
+  writeLine(`[infra] ${label}: started${deadlineNote(timeout)}`);
   const env = { ...process.env, ...options.env };
   const result = Bun.spawnSync([...pinnedTool(bin), ...args], {
     env,
@@ -82,7 +83,7 @@ export function spawnTool(
     process.stderr.write(safe(stderr));
     throw new Error(`${label} exceeded ${timeout}ms`);
   }
-  console.log(`[infra] ${label}: exited ${result.exitCode}`);
+  writeLine(`[infra] ${label}: exited ${result.exitCode}`);
   return {
     status: result.exitCode,
     stdout,

@@ -5,7 +5,7 @@ import {
   expectRecord,
   fieldOf,
 } from '@pkgs/db-schema-root-harness-ts/json-shape';
-import { SIMULATED_ENGINES } from '@pkgs/db-schema-root-harness-ts/reconcile-world';
+import { SIMULATED_ENGINES } from '@pkgs/db-schema-root-harness-ts/reconcile-world-model';
 import {
   FORMAL_ROOT,
   LEAN_VERSION,

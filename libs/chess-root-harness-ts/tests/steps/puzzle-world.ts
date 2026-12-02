@@ -8,16 +8,16 @@ import {
   stockPuzzles,
 } from '@libs/chess-puzzle-harness-ts/puzzle-pool-stock';
 import { CHESS_GAME_ID } from '@libs/chess-root-harness-ts/chess-playable';
+import type { PuzzleProbe } from '@libs/game-session-harness-ts/puzzle-probe';
+import {
+  readPuzzleOnBoard,
+  readPuzzleProbe,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import { openGamePuzzles } from '@libs/game-session-harness-ts/puzzle-screen';
 import {
   openPuzzleStatsPlace,
   showGamePuzzleStats,
-} from '@libs/game-session-harness-ts/puzzle-records';
-import type { PuzzleProbe } from '@libs/game-session-harness-ts/puzzle-screen';
-import {
-  openGamePuzzles,
-  readPuzzleOnBoard,
-  readPuzzleProbe,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-stats-records';
 import { ACTOR_IDS, type Actor } from '@libs/harness-ts/parameter-types';
 import { backToTabs, focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';

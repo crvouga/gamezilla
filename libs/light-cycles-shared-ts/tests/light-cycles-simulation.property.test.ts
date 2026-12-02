@@ -49,6 +49,20 @@ function transitionViolations(
   return [...found, ...roundViolations(before, after)];
 }
 
+function tickViolations(
+  states: readonly LightCyclesState[],
+  index: number,
+  after: LightCyclesState,
+  config: LightCyclesConfig
+): string[] {
+  const shape = shapeViolations(after, config);
+  const before = states[index - 1];
+  if (before === undefined) return shape;
+  return [...shape, ...transitionViolations(before, after)].map(
+    (violation) => `tick ${index}: ${violation}`
+  );
+}
+
 test('random play keeps riders in bounds, trails monotone, motion single-cell and scoring once', () => {
   assertProperty(
     'Light Cycles simulation invariants',
@@ -59,14 +73,9 @@ test('random play keeps riders in bounds, trails monotone, motion single-cell an
         LIGHT_CYCLES_SEATS[count],
         randomSchedule(seed, 1500, count, density)
       );
-      const found = states.flatMap((after, index) => {
-        const shape = shapeViolations(after, config);
-        const before = states[index - 1];
-        if (before === undefined) return shape;
-        return [...shape, ...transitionViolations(before, after)].map(
-          (violation) => `tick ${index}: ${violation}`
-        );
-      });
+      const found = states.flatMap((after, index) =>
+        tickViolations(states, index, after, config)
+      );
       expect(found).toEqual([]);
     })
   );

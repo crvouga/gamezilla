@@ -15,14 +15,14 @@ import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { turnHarnessGameOf } from './harness-game-of';
 import { knownPuzzle, solveKnownPuzzle } from './puzzle-moves';
+import { retryGamePuzzle } from './puzzle-screen';
 import {
   readStatsFigures,
   readStatsLatestTitle,
   readStatsPuzzleRating,
   readStatsRatedCount,
   showGamePuzzleStats,
-} from './puzzle-records';
-import { retryGamePuzzle } from './puzzle-screen';
+} from './puzzle-stats-records';
 
 export type PuzzleResult =
   | 'Unfinished'

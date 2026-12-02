@@ -41,16 +41,22 @@ import type {
 import type { MutationUploadRow } from './mutation-upload-queue';
 import type { ScheduleNotify } from './sql-watch';
 import type {
-  SubscribeQueriesHandle,
-  SyncEngineQuerySubscriptionSpec,
-} from './subscribe-queries-types';
-import type {
   QueryRequest,
   QuerySubscription,
   QuerySubscriptionSpec,
 } from './subscription-runtime';
 import type { SyncStatusSubscription } from './sync-status';
 import type { WriteRefusal } from './write-outcome-reads';
+
+export type SyncEngineQuerySubscriptionSpec = {
+  readonly name: string;
+  readonly params: Readonly<Record<string, unknown>>;
+};
+
+export type SubscribeQueriesHandle = {
+  readonly ready: Promise<boolean>;
+  readonly unsubscribe: () => void;
+};
 
 export type WatchSubscription<T> = {
   readonly getSnapshot: () => T;

@@ -3,7 +3,7 @@ import type {
   SqlClient,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import { isRowRecords } from '@pkgs/sync-engine-client-ts/checked-rows';
+import { isRowRecords } from '@pkgs/sync-engine-client-ts/shared-watch-registry';
 
 export type FakeSqlHandlers = {
   readonly query: (

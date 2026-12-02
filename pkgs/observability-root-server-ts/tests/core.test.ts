@@ -35,6 +35,8 @@ afterEach(() => {
   propagation.disable();
 });
 
+const childSpanBody = async () => Promise.resolve();
+
 describe('OTel core', () => {
   test('span status descriptions cannot bypass exception redaction', async () => {
     // regression: otel-status-message-privacy
@@ -76,7 +78,7 @@ describe('OTel core', () => {
     await withSpan('test.parent', async (parent) => {
       parent.setAttribute('secret.token', 'must-not-export');
       events.mutationEnqueued(parent, 'mutation-1');
-      await withSpan('test.child', async () => Promise.resolve());
+      await withSpan('test.child', childSpanBody);
     });
     await runtime.forceFlush();
 

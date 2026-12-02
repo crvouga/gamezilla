@@ -4,6 +4,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { redactSecrets } from './verify-shard-stream';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 export const AUDIT_SNAPSHOT = '.cache/verify-ci/audit.json';
 export type AuditSnapshot = {
   version: 1;
@@ -84,7 +88,7 @@ export function captureAudit(
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify(snapshot));
   const milliseconds = Number(process.hrtime.bigint() - started) / 1e6;
-  console.log(
+  printLine(
     `Current advisory evidence: ${milliseconds.toFixed(1)}ms; verdict ${snapshot.status}${snapshot.reported === undefined ? '' : ` (registry ${snapshot.reported}, reported not enforced)`}; no task hashes depend on fetch time`
   );
   return milliseconds;

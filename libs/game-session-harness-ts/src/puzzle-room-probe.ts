@@ -14,7 +14,7 @@ import {
   ROOM_WIRE_KIND,
   WIRE_VERSION,
 } from '@pkgs/room-root-shared-ts/wire';
-import { readPuzzleProbe } from './puzzle-screen';
+import { readPuzzleProbe } from './puzzle-probe';
 import {
   puzzleSessionCommand,
   readPuzzleSession,

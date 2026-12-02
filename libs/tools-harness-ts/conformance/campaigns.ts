@@ -14,7 +14,7 @@ import {
   contractGateCovered,
   specCampaigns,
 } from '../scripts/spec-campaigns';
-import { REPO_ROOT } from '../scripts/spec-packages';
+import { REPO_ROOT } from '../scripts/spec-constants';
 
 type CampaignManifest = {
   readonly name: string;

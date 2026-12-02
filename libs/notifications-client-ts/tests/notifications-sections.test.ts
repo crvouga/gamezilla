@@ -37,6 +37,15 @@ const FULL = {
   disabledReason: 'Space is full',
 } as const;
 
+function sectionContents(
+  sections: ReturnType<typeof buildNotificationSections>
+): [string, string[]][] {
+  return sections.map((section) => [
+    section.key,
+    section.items.map((entry) => entry.id),
+  ]);
+}
+
 describe('notificationNeedsYou', () => {
   test('an invite the person can answer needs them', () => {
     expect(
@@ -103,12 +112,7 @@ describe('buildNotificationSections', () => {
       now,
       utcCalendarDay
     );
-    expect(
-      sections.map((section) => [
-        section.key,
-        section.items.map((entry) => entry.id),
-      ])
-    ).toEqual([
+    expect(sectionContents(sections)).toEqual([
       [NEEDS_YOU_SECTION_KEY, ['invite-yesterday']],
       ['today', ['update-today']],
       ['yesterday', ['full-yesterday']],

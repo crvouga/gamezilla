@@ -362,7 +362,7 @@ function report(runId: number, expected: number): void {
     { stdio: 'inherit' }
   );
   const text = JSON.stringify(summarize(run, jobs, readMetrics(root)), null, 2);
-  console.log(text);
+  process.stdout.write(`${text}\n`);
   writeFileSync(join(root, 'summary.json'), `${text}\n`);
 }
 

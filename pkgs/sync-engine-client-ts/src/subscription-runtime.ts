@@ -25,10 +25,6 @@ import { detachScope } from './merge';
 import { createQueryNetworkRetry } from './query-network-retry';
 import { createQueryRetryOutcomes } from './query-retry-outcomes';
 import {
-  QUERY_COALESCE_MS,
-  QUERY_RECONCILE_INTERVAL_MS,
-} from './subscription-constants';
-import {
   type FlushWaiter,
   mergePending,
   type PendingSweep,
@@ -40,6 +36,12 @@ import type {
   SweepEntry,
 } from './subscription-runtime-sweep';
 import { runSubscriptionSweep } from './subscription-runtime-sweep';
+
+export const QUERY_COALESCE_MS = 0;
+
+export const QUERY_RECONCILE_INTERVAL_MS = 30_000;
+
+export const HARNESS_QUERY_RECONCILE_INTERVAL_MS = 500;
 
 export type QueryRequest = QueryRequestItem;
 

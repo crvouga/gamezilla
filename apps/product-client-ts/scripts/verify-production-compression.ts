@@ -28,7 +28,7 @@ function reportCompression(
 ): void {
   const line = `[prod-compression] ${url} Content-Encoding=${result.encoding}`;
   if (result.ok) {
-    console.log(`${line} — OK`);
+    process.stdout.write(`${line} — OK\n`);
     return;
   }
   console.warn(`${line} — WARN (expected br or gzip)`);

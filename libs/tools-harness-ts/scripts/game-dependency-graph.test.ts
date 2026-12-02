@@ -10,7 +10,8 @@ import {
   requireStringRecord,
 } from './checked-json';
 import { forbiddenGamePaths, type GamePackage } from './game-dependency-graph';
-import { gameApiViolations, gameViolations } from './package-boundaries';
+import { gameApiViolations } from './package-boundaries';
+import { gameViolations } from './package-game-rules';
 
 const ROOT = join(import.meta.dir, '../../..');
 

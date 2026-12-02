@@ -5,7 +5,7 @@ import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { campaignBindings } from '../conformance/campaigns';
 import { modelShapeProblems } from './model-shape';
 import { specCampaigns } from './spec-campaigns';
-import { REPO_ROOT } from './spec-packages';
+import { REPO_ROOT } from './spec-constants';
 
 function writeCampaignFixture(root: string): { system: string } {
   const product = join(root, 'apps/product-ts');

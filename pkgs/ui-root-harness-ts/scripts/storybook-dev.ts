@@ -87,7 +87,7 @@ async function pollUntilReady(hasExited: () => boolean): Promise<void> {
 async function main(): Promise<number> {
   assertNoActiveStorybook(manifestPath);
   record('starting');
-  console.log(`[storybook] Local: ${localUrl}`);
+  process.stdout.write(`[storybook] Local: ${localUrl}\n`);
   const require = createRequire(import.meta.url);
   const cli = join(
     dirname(require.resolve('storybook/package.json')),

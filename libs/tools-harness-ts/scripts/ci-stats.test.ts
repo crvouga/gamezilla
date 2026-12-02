@@ -6,6 +6,7 @@ import {
   demandEdges,
   runningEdges,
 } from './ci-stats-concurrency';
+import { duration, table } from './ci-stats-format';
 import {
   distribution,
   type JobRecord,
@@ -15,7 +16,7 @@ import {
   runnerKind,
   secondsBetween,
 } from './ci-stats-history';
-import { duration, renderStats, table } from './ci-stats-render';
+import { renderStats } from './ci-stats-render';
 import { parseWorkflow, profileSplit, readWorkload } from './ci-stats-workload';
 
 const ROOT = join(import.meta.dirname, '../../..');

@@ -147,14 +147,14 @@ function explain(name: string): void {
   }
   const imports = readImportGraph(ROOT);
   const own = blast.get(pkg.name);
-  console.log(`${pkg.name}: ${describe(own)}`);
-  console.log(`  source files: ${String(pkg.srcFiles.length)}`);
-  console.log('  direct dependents through src (blast of each):');
+  process.stdout.write(`${pkg.name}: ${describe(own)}\n`);
+  process.stdout.write(`  source files: ${String(pkg.srcFiles.length)}\n`);
+  process.stdout.write('  direct dependents through src (blast of each):\n');
   for (const dependent of srcDependents(packages, pkg.name)
     .map((d) => [d, blast.get(d)?.packages.size ?? 0] as const)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 15))
-    console.log(`    ${dependent[0]}: ${String(dependent[1])}`);
+    process.stdout.write(`    ${dependent[0]}: ${String(dependent[1])}\n`);
   const files = lightFiles(
     (file, maximum) =>
       fileReachWithin(imports, file, maximum)?.packages ?? null,
@@ -162,22 +162,22 @@ function explain(name: string): void {
     own?.packages.size ?? 0,
     policy
   );
-  console.log(
-    `  files that reach few packages (candidates for a package of their own): ${String(files.length)}`
+  process.stdout.write(
+    `  files that reach few packages (candidates for a package of their own): ${String(files.length)}\n`
   );
   for (const f of files.slice(0, 25))
-    console.log(`    ${f.file} (reaches ${String(f.packages)})`);
+    process.stdout.write(`    ${f.file} (reaches ${String(f.packages)})\n`);
 }
 
 function sync(argv: readonly string[]): void {
   const edges = syncSrcEdges();
   const slices = syncBiomeSlices();
-  console.log(
-    `cache sync: ${String(edges)} src edge files, ${String(slices)} Biome slice files rewritten`
+  process.stdout.write(
+    `cache sync: ${String(edges)} src edge files, ${String(slices)} Biome slice files rewritten\n`
   );
   if (argv.includes('--accept-hubs'))
-    console.log(
-      `cache sync: ${String(acceptHubs())} hubs recorded in ${POLICY_FILE}`
+    process.stdout.write(
+      `cache sync: ${String(acceptHubs())} hubs recorded in ${POLICY_FILE}\n`
     );
 }
 
@@ -191,8 +191,8 @@ function check(): void {
     );
     process.exit(1);
   }
-  console.log(
-    `cache hygiene: no violation across ${String(readGraph(ROOT).length)} packages`
+  process.stdout.write(
+    `cache hygiene: no violation across ${String(readGraph(ROOT).length)} packages\n`
   );
 }
 

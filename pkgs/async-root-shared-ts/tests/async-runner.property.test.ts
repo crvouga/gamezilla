@@ -243,15 +243,16 @@ const arbCommands = fc.commands([arbCommand], {
   size: 'large',
 });
 
+function freshRunnerState() {
+  return { model: createModel(), real: createReal() };
+}
+
 describe('createAsyncRunner model', () => {
   test('state machine, de-duplication and staleness agree with the model', async () => {
     await assertProperty(
       'async runner model',
       fc.asyncProperty(arbCommands, async (cmds) => {
-        await fc.asyncModelRun(
-          () => ({ model: createModel(), real: createReal() }),
-          cmds
-        );
+        await fc.asyncModelRun(freshRunnerState, cmds);
       })
     );
   });

@@ -2,8 +2,34 @@ import { expect, test } from 'bun:test';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
-import { balanceShards, type VerifyTask } from './verify-shards';
+import {
+  balanceShards,
+  type VerifyShard,
+  type VerifyTask,
+} from './verify-shards';
 import { publishedTasks, requiredTasks } from './verify-stage-cache';
+
+function earlierDependencyIds(
+  dependencies: readonly number[],
+  index: number,
+  ids: readonly string[]
+): string[] {
+  return [
+    ...new Set(
+      dependencies
+        .filter((d) => d < index)
+        .map((d) => present(ids[d], 'ids[d]'))
+    ),
+  ];
+}
+
+function ownersOf(shards: readonly VerifyShard[]): Map<string, number> {
+  return new Map(
+    shards.flatMap((shard) =>
+      shard.tasks.map((item) => [item.taskId, shard.index] as const)
+    )
+  );
+}
 
 function task(
   taskId: string,
@@ -67,22 +93,12 @@ test('uncached dependency closures never cross shard boundaries', () => {
         const tasks = nodes.map((node, i) =>
           task(
             present(ids[i], 'ids[i]'),
-            [
-              ...new Set(
-                node.dependencies
-                  .filter((d) => d < i)
-                  .map((d) => present(ids[d], 'ids[d]'))
-              ),
-            ],
+            earlierDependencyIds(node.dependencies, i, ids),
             node.cacheable
           )
         );
         const plan = balanceShards(tasks, 4);
-        const owners = new Map(
-          plan.shards.flatMap((s) =>
-            s.tasks.map((t) => [t.taskId, s.index] as const)
-          )
-        );
+        const owners = ownersOf(plan.shards);
         for (const root of tasks)
           for (const dependency of requiredTasks(plan, [root]))
             if (dependency.cacheable === false)

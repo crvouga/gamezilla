@@ -1,25 +1,10 @@
 #!/usr/bin/env bun
-// @io-wall-ok filesystem process environment
-import { spawn, spawnSync } from 'node:child_process';
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+// @io-wall-ok filesystem process
+import { readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
-import { findNamingViolations } from '../naming/naming-rules';
-import { argumentBatches } from './argument-batches';
-import { bannedWordViolations, isWordedFile } from './banned-words';
 import { behaviorTestViolations } from './behavior-tests';
-import type { WorkspacePackage } from './biome-scope';
-import {
-  dependencyClosure,
-  scopedBiomeConfig,
-  workspaceDeps,
-} from './biome-scope';
+import { dependencyClosure } from './biome-scope';
 import {
   DATA_TRANSPORT_REGISTRY,
   dataBoundaryViolations,
@@ -30,30 +15,49 @@ import {
   DATA_TRANSPORT_OWNERS,
   DATA_TRANSPORT_PACKAGES,
 } from './data-transport-owners';
-import { designProfile, designVocabularyViolations } from './design-vocabulary';
-import { determinismLintViolations } from './determinism-lint';
 import { isSourceOf } from './languages';
-import { layoutStabilityViolations } from './layout-stability';
 import { macrosOutsideCatalog } from './lingui-scope';
-import { notificationIndependenceViolations } from './notification-independence';
+import {
+  listFiles,
+  REPO_ROOT,
+  readChecked,
+  readJsonValue,
+  readSources,
+  readText,
+  type SourceText,
+} from './lint-package-inputs';
+import { biomeOk, oxlintOk, solidTargets } from './lint-package-runners';
+import {
+  isMiseFile,
+  isPackageManifest,
+  type PackageManifest,
+  schemaOf,
+} from './lint-package-shapes';
+import {
+  clean,
+  designVocabularyOk,
+  determinismOk,
+  layoutStabilityOk,
+  namingOk,
+  notificationIndependenceOk,
+  platformBoundaryOk,
+  toolchainOk,
+  tsconfigsOk,
+  unsettledQueriesOk,
+  unusedDependenciesOk,
+  wordsOk,
+} from './lint-package-source-rules';
 import {
   biomeViolations,
   oxlintViolations,
-  tsconfigViolations,
   wiringViolations,
   workflowViolations,
 } from './p10-config-policy';
 import { p10Violations } from './p10-lint';
 import { thirdPartyPrefixes } from './p10-sources';
 import { packageBoundaryViolations } from './package-boundaries';
-import {
-  isPlatformGoverned,
-  platformBoundaryViolations,
-  platformSources,
-} from './platform-boundaries';
-import { PLATFORM_EXCEPTIONS } from './platform-exceptions';
 import { spawnedCliViolations } from './spawned-clis';
-import { swiftFormatOk } from './swift-format';
+import { swiftFormatOk as _s, swiftFormatOk } from './swift-format';
 import {
   packageScriptViolations,
   rootScriptViolations,
@@ -61,322 +65,10 @@ import {
 } from './task-runner-policy';
 import { tcProject, tcScopeViolations } from './tc-scope';
 import { testScriptViolations } from './test-scripts';
-import {
-  packageToolchainViolations,
-  rootToolchainViolations,
-} from './toolchain-policy';
+import { rootToolchainViolations } from './toolchain-policy';
 import { readTurboTasks } from './turbo-config';
-import { unsettledQueryViolations } from './unsettled-queries';
-import { unusedWorkspaceDependencies } from './unused-dependencies';
 
-const REPO_ROOT = resolve(import.meta.dir, '../../..');
 const PACKAGE_TIER = /^(apps|libs|pkgs)\//;
-
-type PackageManifest = {
-  name?: string;
-  scripts?: Record<string, string>;
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
-  optionalDependencies?: Record<string, string>;
-  engines?: Record<string, string>;
-  packageManager?: string;
-  catalog?: Record<string, string>;
-  specDomains?: readonly string[];
-  category?: string;
-  language?: string;
-  wallModules?: Record<string, string>;
-  externalDeclarations?: Record<
-    string,
-    { reads: readonly string[]; reason: string }
-  >;
-};
-
-type SolidScope = {
-  readonly dirs: readonly string[];
-  readonly files: readonly string[];
-  readonly reactivityDirs?: readonly string[];
-  readonly noDestructureDirs?: readonly string[];
-};
-
-type BiomeFile = {
-  readonly files?: { readonly includes?: readonly string[] };
-  readonly [key: string]: unknown;
-};
-
-type MiseFile = {
-  readonly tools?: Record<string, unknown>;
-};
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isString(value: unknown): value is string {
-  return typeof value === 'string';
-}
-
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every(isString);
-}
-
-function isStringRecord(value: unknown): value is Record<string, string> {
-  return isRecord(value) && Object.values(value).every(isString);
-}
-
-function isOptional(
-  value: unknown,
-  check: (value: unknown) => boolean
-): boolean {
-  return value === undefined || check(value);
-}
-
-function isExternalDeclaration(value: unknown): boolean {
-  return (
-    isRecord(value) &&
-    isStringArray(value['reads']) &&
-    isString(value['reason'])
-  );
-}
-
-function isExternalDeclarations(value: unknown): boolean {
-  return isRecord(value) && Object.values(value).every(isExternalDeclaration);
-}
-
-function hasPackageIdentity(value: Record<string, unknown>): boolean {
-  return (
-    isOptional(value['name'], isString) &&
-    isOptional(value['category'], isString) &&
-    isOptional(value['language'], isString) &&
-    isOptional(value['packageManager'], isString)
-  );
-}
-
-function hasPackageDependencies(value: Record<string, unknown>): boolean {
-  return (
-    isOptional(value['scripts'], isStringRecord) &&
-    isOptional(value['dependencies'], isStringRecord) &&
-    isOptional(value['devDependencies'], isStringRecord) &&
-    isOptional(value['optionalDependencies'], isStringRecord) &&
-    isOptional(value['engines'], isStringRecord) &&
-    isOptional(value['catalog'], isStringRecord)
-  );
-}
-
-function hasPackageDeclarations(value: Record<string, unknown>): boolean {
-  return (
-    isOptional(value['specDomains'], isStringArray) &&
-    isOptional(value['wallModules'], isStringRecord) &&
-    isOptional(value['externalDeclarations'], isExternalDeclarations)
-  );
-}
-
-function isPackageManifest(value: unknown): value is PackageManifest {
-  return (
-    isRecord(value) &&
-    hasPackageIdentity(value) &&
-    hasPackageDependencies(value) &&
-    hasPackageDeclarations(value)
-  );
-}
-
-function isSolidScope(value: unknown): value is SolidScope {
-  return (
-    isRecord(value) &&
-    isStringArray(value['dirs']) &&
-    isStringArray(value['files']) &&
-    isOptional(value['reactivityDirs'], isStringArray) &&
-    isOptional(value['noDestructureDirs'], isStringArray)
-  );
-}
-
-function isBiomeFile(value: unknown): value is BiomeFile {
-  return (
-    isRecord(value) &&
-    isOptional(
-      value['files'],
-      (files) => isRecord(files) && isOptional(files['includes'], isStringArray)
-    )
-  );
-}
-
-function isMiseFile(value: unknown): value is MiseFile {
-  return isRecord(value) && isOptional(value['tools'], isRecord);
-}
-
-function schemaOf(value: unknown): string {
-  return isRecord(value) && isString(value['$schema']) ? value['$schema'] : '';
-}
-
-function listFiles(pathspec: readonly string[]): readonly string[] | null {
-  const result = spawnSync(
-    'git',
-    [
-      'ls-files',
-      '-z',
-      '--cached',
-      '--others',
-      '--exclude-standard',
-      ...pathspec,
-    ],
-    { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
-  );
-  if (result.status !== 0) return null;
-  return result.stdout
-    .split('\0')
-    .filter((path) => path.length > 0 && existsSync(join(REPO_ROOT, path)));
-}
-
-function namingOk(paths: readonly string[]): boolean {
-  const violations = findNamingViolations([...paths]);
-  for (const v of violations) {
-    console.error(
-      `naming: ${v.kind} ${v.path} → ${v.suggested} (Markdown docs SCREAMING_SNAKE_CASE.md, everything else lower-kebab-case; fix with \`bun run naming:fix\`)`
-    );
-  }
-  return violations.length === 0;
-}
-
-function run(tool: string, args: readonly string[]): Promise<boolean> {
-  return new Promise((resolveRun) => {
-    const child = spawn('bunx', [tool, ...args], {
-      cwd: REPO_ROOT,
-      stdio: 'inherit',
-    });
-    child.on('error', () => resolveRun(false));
-    child.on('close', (code) => resolveRun(code === 0));
-  });
-}
-
-function solidTargets(pkg: string): readonly string[] {
-  const scope = readChecked(
-    'libs/tools-harness-ts/port/solid-scope.json',
-    isSolidScope
-  );
-  return [
-    ...scope.dirs,
-    ...scope.files,
-    ...(scope.reactivityDirs ?? []),
-    ...(scope.noDestructureDirs ?? []),
-  ].filter((path) => path.startsWith(`${pkg}/`));
-}
-
-function readText(path: string): string | null {
-  try {
-    return readFileSync(path, 'utf8');
-  } catch {
-    return null;
-  }
-}
-
-function readJsonValue(path: string): unknown {
-  const value: unknown = JSON.parse(
-    readFileSync(join(REPO_ROOT, path), 'utf8')
-  );
-  return value;
-}
-
-function readChecked<T>(
-  path: string,
-  check: (value: unknown) => value is T
-): T {
-  const value = readJsonValue(path);
-  if (!check(value))
-    throw new Error(`${path} does not have the expected shape`);
-  return value;
-}
-
-function clean(
-  pkg: string,
-  reason: string,
-  violations: readonly string[]
-): boolean {
-  if (violations.length === 0) return true;
-  console.error(`${pkg}: ${reason}:\n  ${violations.join('\n  ')}`);
-  return false;
-}
-
-function wordsOk(pkg: string, paths: readonly string[]): boolean {
-  return clean(
-    pkg,
-    'banned words and debt markers (libs/tools-harness-ts/scripts/banned-words.ts)',
-    bannedWordViolations({
-      paths,
-      files: paths.filter(isWordedFile).map((path) => ({
-        path,
-        text: readFileSync(join(REPO_ROOT, path), 'utf8'),
-      })),
-    })
-  );
-}
-
-function designVocabularyOk(
-  pkg: string,
-  sources: readonly { path: string; text: string }[]
-): boolean {
-  const profile = designProfile(pkg);
-  const ui = sources.some((source) => /\.(tsx|css)$/.test(source.path));
-  return clean(
-    pkg,
-    'UI speaks the design vocabulary — screens compose @pkgs/ui-root-client-ts components, and every type role, surface, step and color is a token (libs/tools-harness-ts/scripts/design-vocabulary.ts)',
-    profile === null || !ui ? [] : designVocabularyViolations(sources, profile)
-  );
-}
-
-function unsettledQueriesOk(
-  pkg: string,
-  sources: readonly { path: string; text: string }[]
-): boolean {
-  return clean(
-    pkg,
-    'a screen must never draw before the local database has answered (libs/tools-harness-ts/scripts/unsettled-queries.ts)',
-    unsettledQueryViolations(
-      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
-    )
-  );
-}
-
-function layoutStabilityOk(
-  pkg: string,
-  sources: readonly { path: string; text: string }[]
-): boolean {
-  return clean(
-    pkg,
-    'a region must hold its place while its data is pending — nothing on screen may move when it settles (libs/tools-harness-ts/scripts/layout-stability.ts)',
-    layoutStabilityViolations(
-      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
-    )
-  );
-}
-
-function notificationIndependenceOk(
-  pkg: string,
-  sources: readonly { path: string; text: string }[]
-): boolean {
-  return clean(
-    pkg,
-    'notifications are hints: an adapter only verifies and calls its reconcile entry point, and no handler leaves an obligation in memory (libs/tools-harness-ts/scripts/notification-independence.ts)',
-    notificationIndependenceViolations(
-      sources.map((s) => ({ path: `${pkg}/${s.path}`, text: s.text }))
-    )
-  );
-}
-
-function platformBoundaryOk(
-  pkg: string,
-  sources: readonly { path: string; text: string }[]
-): boolean {
-  return clean(
-    pkg,
-    'native-quality platform boundary — gestures, viewport, history, haptics, platform detection and global listeners belong to the design system and the device port, not to this package (libs/tools-harness-ts/scripts/platform-boundaries.ts)',
-    isPlatformGoverned(pkg)
-      ? platformBoundaryViolations({
-          pkgDir: pkg,
-          files: platformSources(sources),
-          exceptions: PLATFORM_EXCEPTIONS,
-        })
-      : []
-  );
-}
 
 function dataBoundaryOk(
   pkg: string,
@@ -394,57 +86,6 @@ function dataBoundaryOk(
         })
       : []
   );
-}
-
-function workspacePackages(): ReadonlyMap<string, WorkspacePackage> {
-  const packages = new Map<string, WorkspacePackage>();
-  for (const tier of ['apps', 'libs', 'pkgs']) {
-    for (const name of readdirSync(join(REPO_ROOT, tier))) {
-      const dir = `${tier}/${name}`;
-      const manifest = readText(join(REPO_ROOT, dir, 'package.json'));
-      if (manifest === null) continue;
-      const parsed: unknown = JSON.parse(manifest);
-      if (!isPackageManifest(parsed))
-        throw new Error(`${dir}/package.json does not have the expected shape`);
-      if (parsed.name === undefined) continue;
-      packages.set(parsed.name, { dir, deps: workspaceDeps(parsed) });
-    }
-  }
-  return packages;
-}
-
-async function biomeOk(
-  scope: string,
-  keep: (
-    packages: ReadonlyMap<string, WorkspacePackage>
-  ) => ReadonlySet<string>,
-  flags: readonly string[],
-  targets: readonly string[]
-): Promise<boolean> {
-  const packages = workspacePackages();
-  const config = scopedBiomeConfig(
-    readChecked('biome.json', isBiomeFile),
-    [...packages.values()].map((p) => p.dir),
-    keep(packages)
-  );
-  const configPath = join(REPO_ROOT, `.biome-scope.${scope}.json`);
-  writeFileSync(configPath, JSON.stringify(config));
-  try {
-    let ok = true;
-    for (const batch of argumentBatches(targets)) {
-      const batchOk = await run('biome', [
-        'check',
-        '--error-on-warnings',
-        `--config-path=${configPath}`,
-        ...flags,
-        ...batch,
-      ]);
-      ok = batchOk && ok;
-    }
-    return ok;
-  } finally {
-    rmSync(configPath, { force: true });
-  }
 }
 
 function externalTools(
@@ -472,46 +113,6 @@ function externalTools(
   return tools;
 }
 
-async function oxlintOk(
-  pkg: string,
-  targets: readonly string[]
-): Promise<boolean> {
-  const dir = join(REPO_ROOT, pkg);
-  const manifest = readChecked(`${pkg}/package.json`, isPackageManifest);
-  const project = tcProject(manifest.scripts?.['tc']);
-  const local =
-    project === null || existsSync(join(dir, 'tsconfig.json'))
-      ? null
-      : join(dir, 'jsconfig.json');
-  if (local !== null) {
-    writeFileSync(local, JSON.stringify({ extends: `./${project}` }));
-  }
-  try {
-    const threads = process.env['VERIFY_LINT_THREADS'];
-    return await run('oxlint', [
-      '--deny-warnings',
-      ...(threads ? [`--threads=${threads}`] : []),
-      ...targets,
-    ]);
-  } finally {
-    if (local !== null) rmSync(local, { force: true });
-  }
-}
-
-function unusedDependenciesOk(
-  pkg: string,
-  language: string | undefined,
-  pkgFiles: readonly string[] | null
-): boolean {
-  return clean(
-    pkg,
-    "declares workspace dependencies nothing in it uses — each reruns this package's verifications on every change to it; remove them",
-    pkgFiles === null || language !== 'typescript'
-      ? []
-      : unusedWorkspaceDependencies(join(REPO_ROOT, pkg), pkgFiles)
-  );
-}
-
 function powerOfTenOk(
   pkg: string,
   sources: readonly { path: string; text: string }[]
@@ -526,18 +127,6 @@ function powerOfTenOk(
       })),
       excludedPrefixes: thirdPartyPrefixes(REPO_ROOT),
     })
-  );
-}
-
-function tsconfigsOk(owner: string, files: readonly string[]): boolean {
-  return clean(
-    owner === '' ? '(root)' : owner,
-    'compiler options may never weaken the base (libs/tools-harness-ts/scripts/p10-config-policy.ts)',
-    files
-      .filter((path) => /(^|\/)tsconfig[^/]*\.json$/.test(path))
-      .flatMap((path) =>
-        tsconfigViolations(path, readFileSync(join(REPO_ROOT, path), 'utf8'))
-      )
   );
 }
 
@@ -573,46 +162,6 @@ function enforcementConfigOk(): boolean {
       ),
     ]
   );
-}
-
-function determinismOk(
-  pkg: string,
-  manifest: PackageManifest,
-  files: readonly { path: string; text: string }[]
-): boolean {
-  return clean(
-    pkg,
-    'nondeterminism enters only through declared boundaries — read docs/DETERMINISM.md for the pattern each message points to',
-    determinismLintViolations({ root: REPO_ROOT, pkg, manifest, files })
-  );
-}
-
-function toolchainOk(
-  pkg: string,
-  files: readonly string[] | null,
-  sources: readonly { path: string; text: string }[]
-): boolean {
-  return clean(
-    pkg,
-    'toolchain policy — one canonical tool per responsibility (libs/tools-harness-ts/scripts/toolchain-policy.ts)',
-    packageToolchainViolations({
-      manifest: readChecked(`${pkg}/package.json`, isPackageManifest),
-      paths: files ?? [],
-      sources: sources.map((source) => ({
-        path: `${pkg}/${source.path}`,
-        text: source.text,
-      })),
-    })
-  );
-}
-
-type SourceText = { readonly path: string; readonly text: string };
-
-function readSources(pkg: string, paths: readonly string[]): SourceText[] {
-  return paths.map((path) => ({
-    path,
-    text: readFileSync(join(REPO_ROOT, pkg, path), 'utf8'),
-  }));
 }
 
 type PackageInput = {

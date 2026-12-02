@@ -23,6 +23,8 @@ type Outcome =
   | { readonly kind: 'omitted'; readonly index: number }
   | { readonly kind: 'ok'; readonly results: unknown[] };
 
+type Batch = [number, NdjsonFrame[]];
+
 function model(expected: number, frames: NdjsonFrame[]): Outcome {
   const firstEnd = frames.findIndex((f) => f.frame === 'end');
   const violation = frames.findIndex(
@@ -117,22 +119,24 @@ const arbCompleteBatch = fc
       fc.array(arbAnyFrame, { maxLength: 3 })
     )
   )
-  .map(([expected, order, values, extra]): [number, NdjsonFrame[]] => [
-    expected,
-    [
-      ...extra.filter(
-        (f) => f.frame === 'result' && f.index >= 0 && f.index < expected
-      ),
-      ...order.map(
-        (index): NdjsonFrame => ({
-          frame: 'result',
-          index,
-          result: values[index] ?? null,
-        })
-      ),
-      { frame: 'end' },
-    ],
-  ]);
+  .map(
+    ([expected, order, values, extra]): Batch => [
+      expected,
+      [
+        ...extra.filter(
+          (f) => f.frame === 'result' && f.index >= 0 && f.index < expected
+        ),
+        ...order.map(
+          (index): NdjsonFrame => ({
+            frame: 'result',
+            index,
+            result: values[index] ?? null,
+          })
+        ),
+        { frame: 'end' },
+      ],
+    ]
+  );
 
 const arbAnyBatch = fc.tuple(
   fc.integer({ min: 0, max: MAX_EXPECTED - 1 }),
@@ -141,69 +145,106 @@ const arbAnyBatch = fc.tuple(
 
 const arbBatch = fc.oneof(arbCompleteBatch, arbAnyBatch);
 
+const arbBadBatchSize = fc.oneof(
+  fc.integer({ max: -1 }),
+  fc.double().filter((n) => !Number.isInteger(n))
+);
+
 function runCollector(expected: number, frames: NdjsonFrame[]): unknown[] {
   const collector = new IndexedNdjsonCollector<unknown>(expected);
   for (const frame of frames) collector.push(frame);
   return collector.finalize();
 }
 
+function expectPushThrowsAt(
+  expected: number,
+  frames: NdjsonFrame[],
+  at: number
+): void {
+  const collector = new IndexedNdjsonCollector<unknown>(expected);
+  for (const f of frames.slice(0, at)) collector.push(f);
+  const violating = frames[at];
+  if (violating === undefined) {
+    throw new Error('expected the violating frame to be present');
+  }
+  expect(() => collector.push(violating)).toThrow(/ndjson:/);
+}
+
+function checkBatchAgainstModel([expected, frames]: Batch): void {
+  const outcome = model(expected, frames);
+  if (outcome.kind === 'push-throws') {
+    expectPushThrowsAt(expected, frames, outcome.at);
+    return;
+  }
+  expectOutcome(() => runCollector(expected, frames), outcome);
+}
+
+function checkOnErrorFrameOrder([expected, frames]: Batch): void {
+  const seen: NdjsonErrorFrame[] = [];
+  const collector = new IndexedNdjsonCollector<unknown>(expected, {
+    onErrorFrame: (f) => seen.push(f),
+  });
+  const accepted: NdjsonFrame[] = [];
+  for (const frame of frames) {
+    try {
+      collector.push(frame);
+      accepted.push(frame);
+    } catch {
+      break;
+    }
+  }
+  expect(seen).toEqual(accepted.filter((f) => f.frame === 'error'));
+}
+
+function expectBadBatchSizeRefused(expected: number): void {
+  expect(() => new IndexedNdjsonCollector(expected)).toThrow();
+}
+
+async function checkStreamAgainstModel(
+  [expected, frames]: Batch,
+  cuts: number[]
+): Promise<void> {
+  const bytes = new TextEncoder().encode(
+    frames.map((f) => encodeNdjsonFrame(f)).join('')
+  );
+  const run = collectIndexedNdjsonStream<unknown>(
+    streamOf(splitBytes(bytes, cuts)),
+    expected,
+    (raw) => raw
+  );
+  const outcome = model(expected, frames);
+  if (outcome.kind === 'push-throws') {
+    await expect(run).rejects.toThrow(/ndjson:/);
+    return;
+  }
+  const settled = await run.then(
+    (results) => () => results,
+    (error: unknown) => () => {
+      throw error;
+    }
+  );
+  expectOutcome(settled, outcome);
+}
+
 describe('IndexedNdjsonCollector matches the wire-contract model', () => {
   test('push + finalize ≡ model', () => {
     assertProperty(
       'collector ≡ model',
-      fc.property(arbBatch, ([expected, frames]) => {
-        const outcome = model(expected, frames);
-        if (outcome.kind === 'push-throws') {
-          const collector = new IndexedNdjsonCollector<unknown>(expected);
-          frames.slice(0, outcome.at).forEach((f) => {
-            collector.push(f);
-          });
-          const violating = frames[outcome.at];
-          if (violating === undefined) {
-            throw new Error('expected the violating frame to be present');
-          }
-          expect(() => collector.push(violating)).toThrow(/ndjson:/);
-          return;
-        }
-        expectOutcome(() => runCollector(expected, frames), outcome);
-      })
+      fc.property(arbBatch, checkBatchAgainstModel)
     );
   });
 
   test('onErrorFrame fires once per error frame, in order', () => {
     assertProperty(
       'onErrorFrame sees every error frame',
-      fc.property(arbAnyBatch, ([expected, frames]) => {
-        const seen: NdjsonErrorFrame[] = [];
-        const collector = new IndexedNdjsonCollector<unknown>(expected, {
-          onErrorFrame: (f) => seen.push(f),
-        });
-        const accepted: NdjsonFrame[] = [];
-        for (const frame of frames) {
-          try {
-            collector.push(frame);
-            accepted.push(frame);
-          } catch {
-            break;
-          }
-        }
-        expect(seen).toEqual(accepted.filter((f) => f.frame === 'error'));
-      })
+      fc.property(arbAnyBatch, checkOnErrorFrameOrder)
     );
   });
 
   test('a non-integer or negative batch size is refused', () => {
     assertProperty(
       'bad expected ⇒ throws',
-      fc.property(
-        fc.oneof(
-          fc.integer({ max: -1 }),
-          fc.double().filter((n) => !Number.isInteger(n))
-        ),
-        (expected) => {
-          expect(() => new IndexedNdjsonCollector(expected)).toThrow();
-        }
-      )
+      fc.property(arbBadBatchSize, expectBadBatchSizeRefused)
     );
   });
 });
@@ -215,28 +256,7 @@ describe('collectIndexedNdjsonStream', () => {
       fc.asyncProperty(
         arbBatch,
         fc.array(fc.nat({ max: 400 }), { maxLength: 6 }),
-        async ([expected, frames], cuts) => {
-          const bytes = new TextEncoder().encode(
-            frames.map((f) => encodeNdjsonFrame(f)).join('')
-          );
-          const run = collectIndexedNdjsonStream<unknown>(
-            streamOf(splitBytes(bytes, cuts)),
-            expected,
-            (raw) => raw
-          );
-          const outcome = model(expected, frames);
-          if (outcome.kind === 'push-throws') {
-            await expect(run).rejects.toThrow(/ndjson:/);
-            return;
-          }
-          const settled = await run.then(
-            (results) => () => results,
-            (error: unknown) => () => {
-              throw error;
-            }
-          );
-          expectOutcome(settled, outcome);
-        }
+        checkStreamAgainstModel
       )
     );
   });

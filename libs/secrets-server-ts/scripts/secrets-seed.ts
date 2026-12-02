@@ -130,7 +130,9 @@ async function seedOne(
   }
   const interactive = process.stdin.isTTY === true;
   if (interactive) {
-    console.log(`\n${secret.name} (${args.env.env})\n${secret.hint}`);
+    process.stdout.write(
+      `\n${secret.name} (${args.env.env})\n${secret.hint}\n`
+    );
   }
   const value = interactive
     ? await readHiddenLine(`${secret.name} (empty to skip): `)
@@ -174,7 +176,9 @@ async function main(): Promise<number> {
     if (!(await seedOne(secret, args, stored))) failed++;
   }
   if (failed === 0) {
-    console.log('Run `bun run secrets:pull` to refresh the offline cache.');
+    process.stdout.write(
+      'Run `bun run secrets:pull` to refresh the offline cache.\n'
+    );
   }
   return failed === 0 ? 0 : 1;
 }

@@ -24,6 +24,8 @@ import type {
   DbChangedNotify,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 
+const noop = (): void => undefined;
+
 const parkedTimers: Timers = {
   setTimeout: () => 0,
   clearTimeout: () => undefined,
@@ -163,7 +165,7 @@ function gatedPage(
   return createPage(({ dbName }) => {
     let changed: (notify: DbChangedNotify) => void = () => undefined;
     return {
-      ...stubOwnerRuntime(dbName, () => undefined),
+      ...stubOwnerRuntime(dbName, noop),
       open: async () => {
         if (!promoted) return;
         entered();
@@ -222,7 +224,7 @@ describe('shared-worker transport across page loads', () => {
     let created = 0;
     const page = createPage(({ dbName }) => {
       created++;
-      return stubOwnerRuntime(dbName, () => undefined);
+      return stubOwnerRuntime(dbName, noop);
     });
     await page.connect();
     page.leaveOnUnload();
@@ -235,9 +237,7 @@ describe('shared-worker transport across page loads', () => {
 
   test('an ordinary disconnect still permits an explicit reconnect', async () => {
     installSharedWorker();
-    const page = createPage(({ dbName }) =>
-      stubOwnerRuntime(dbName, () => undefined)
-    );
+    const page = createPage(({ dbName }) => stubOwnerRuntime(dbName, noop));
     await page.connect();
     await page.disconnect();
     expect((await page.connect()).role).toBe('owner');
@@ -254,10 +254,11 @@ describe('shared-worker transport leaving a page', () => {
     const opening = Promise.withResolvers<void>();
     const entered = Promise.withResolvers<void>();
     let released = false;
+    const markReleased = () => {
+      released = true;
+    };
     const first = createPage(({ dbName }) => ({
-      ...stubOwnerRuntime(dbName, () => {
-        released = true;
-      }),
+      ...stubOwnerRuntime(dbName, markReleased),
       open: () => {
         entered.resolve();
         return opening.promise;
@@ -276,7 +277,7 @@ describe('shared-worker transport leaving a page', () => {
     let created = 0;
     const first = createPage(({ dbName }) => {
       created += 1;
-      return stubOwnerRuntime(dbName, () => undefined);
+      return stubOwnerRuntime(dbName, noop);
     });
     const opening = first.connect().catch(() => undefined);
     first.leaveOnUnload();
@@ -306,10 +307,11 @@ describe('shared-worker transport page visibility and handoff', () => {
   test('a frozen page leaves the database and reloads when resumed', async () => {
     installSharedWorker();
     let released = false;
+    const markReleased = () => {
+      released = true;
+    };
     const transport = createPage(({ dbName }) =>
-      stubOwnerRuntime(dbName, () => {
-        released = true;
-      })
+      stubOwnerRuntime(dbName, markReleased)
     );
     const listeners = new Map<string, () => void>();
     let reloads = 0;
@@ -353,7 +355,7 @@ describe('shared-worker transport owner handoff', () => {
     installSharedWorker();
     const page = () =>
       createPage(({ dbName }) => ({
-        ...stubOwnerRuntime(dbName, () => undefined),
+        ...stubOwnerRuntime(dbName, noop),
         handleRequest: async (request) => ({
           id: request.id,
           ok: true,
@@ -437,7 +439,7 @@ describe('shared-worker transport owner liveness', () => {
     const page = (name: string) =>
       createPage(
         ({ dbName }) => ({
-          ...stubOwnerRuntime(dbName, () => undefined),
+          ...stubOwnerRuntime(dbName, noop),
           handleRequest: async (request) => ({
             id: request.id,
             ok: true,

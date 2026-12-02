@@ -1,4 +1,5 @@
 // @io-wall-ok timers network filesystem process environment locale
+
 import { appendFileSync, readFileSync } from 'node:fs';
 import { type Deployment, deploymentsOf } from '../src/cloudflare-wire.ts';
 import { isRollbackMessage } from '../src/promotion.ts';
@@ -10,6 +11,7 @@ import {
   smokeCheck,
 } from '../src/release-health.ts';
 import { fieldOf, parseShape, shape, text } from '../src/wire-shape.ts';
+import { writeLine } from './stdout-line.ts';
 
 const API = 'https://api.cloudflare.com/client/v4';
 const VERSION_ID =
@@ -189,7 +191,7 @@ async function main(): Promise<void> {
     `- From: \`${result.from ?? 'none'}\``,
     `- To: \`${result.to}\``,
   ];
-  console.log(lines.join('\n'));
+  writeLine(lines.join('\n'));
   const failed = await smokeCheck(
     {
       probe: healthy,

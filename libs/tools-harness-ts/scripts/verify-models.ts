@@ -24,8 +24,9 @@ import type { PhaseArg } from './model-phase';
 import { parsePhaseArg } from './model-phase';
 import { withModelWorkspace } from './model-verify-workspace';
 import { withSolverSlot } from './solver-slots';
+import { REPO_ROOT } from './spec-constants';
 import type { SpecPackage } from './spec-packages';
-import { REPO_ROOT, specPackages } from './spec-packages';
+import { specPackages } from './spec-packages';
 
 const CONCURRENCY = Math.max(
   1,
@@ -257,6 +258,10 @@ function record(
   });
 }
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 async function runVerify(run: Run, verify: ModelVerify): Promise<Verdict> {
   const specPath = join(REPO_ROOT, verify.specUri);
   const text = readFileSync(specPath, 'utf8');
@@ -266,7 +271,7 @@ async function runVerify(run: Run, verify: ModelVerify): Promise<Verdict> {
   if (shape.length > 0) {
     const detail = shape.join('\n');
     record(run, verify, text, [{ id: 'shape', status: 'fail', detail }]);
-    console.log(`FAIL ${verify.specUri} · shape`);
+    printLine(`FAIL ${verify.specUri} · shape`);
     return { verify, ok: false, detail };
   }
   return verifyModel(run, verify, text);
@@ -370,7 +375,7 @@ async function verifyModel(
     obligationsOf(run, properties, result, { detail, strategy, states })
   );
   const took = result.ok ? ` (${(result.durationMs / 1000).toFixed(1)} s)` : '';
-  console.log(
+  printLine(
     `${result.ok ? 'ok  ' : 'FAIL'} ${verify.specUri} · ${strategy}${states}${took}`
   );
   return { verify, ok: result.ok, detail };
@@ -470,7 +475,7 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
-  console.log(
+  printLine(
     `ok: ${String(verifications.length)} Quint models model-verified (${join(dir, REPORT_DIR)})`
   );
 }

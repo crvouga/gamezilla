@@ -13,6 +13,10 @@ import {
   optional,
 } from './checked-shape';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 const auditSnapshotShape = objectOf({
   version: literal(1),
   status: integerBetween(0, 255),
@@ -37,6 +41,6 @@ if (import.meta.main) {
     console.error(
       `Reported, not enforced: the registry's advisories exit ${snapshot.reported} (VERIFY_ADVISORIES=report)`
     );
-  console.log(JSON.stringify(snapshot.advisories));
+  printLine(JSON.stringify(snapshot.advisories));
   process.exit(snapshot.status);
 }

@@ -11,6 +11,10 @@ import {
 import { join } from 'node:path';
 import { isArrayValue, isObjectValue, isString } from './checked-shape';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 type Json = unknown;
 type BiomeConfig = {
   files?: { includes?: string[] };
@@ -194,5 +198,5 @@ export function syncBiomeSlices(): number {
 }
 
 if (import.meta.main) {
-  console.log(`biome scope slices: ${syncBiomeSlices()} files rewritten`);
+  printLine(`biome scope slices: ${syncBiomeSlices()} files rewritten`);
 }

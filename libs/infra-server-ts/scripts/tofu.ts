@@ -1,5 +1,4 @@
 #!/usr/bin/env bun
-// @io-wall-ok clock timers filesystem process environment
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { isPlanJson } from '@libs/infra-server-ts/plan-json';
@@ -69,6 +68,8 @@ import { resolveInfisicalToken } from './infisical-token';
 import { infraOperation } from './infra-operation';
 import { applyRetirements, stackRetirementSources } from './retirement';
 import { backupState } from './state-backup';
+// @io-wall-ok clock timers filesystem process environment
+import { writeLine } from './stdout-line';
 import { conftest, fail, spawnTool, tofuInit } from './tofu-process';
 import { writeResolvedVarFiles } from './tofu-var-files';
 
@@ -251,7 +252,7 @@ function checkPolicy(
       `${target.stack}: plan refused by policy/stateful.rego — nothing was applied`
     );
   }
-  console.log(`[infra] ${target.stack}: plan passed policy/stateful.rego`);
+  writeLine(`[infra] ${target.stack}: plan passed policy/stateful.rego`);
   return plan;
 }
 
@@ -280,7 +281,7 @@ async function retire(
   });
   if (retired === 'retired') return 'continue';
   if (cli.command === 'drift') fail(`${label}: retirements are not applied`);
-  console.log(`[infra] preview: ${label}: retirements apply first`);
+  writeLine(`[infra] preview: ${label}: retirements apply first`);
   return 'done';
 }
 
@@ -294,7 +295,7 @@ async function prepareFoundation(
   let env = initialEnv;
   if (target.stack !== 'foundation') return env;
   if (cli.exclusions.length > 0) {
-    console.log(
+    writeLine(
       '[infra] Grafana views are reconciled by a full foundation apply.'
     );
   } else {
@@ -325,7 +326,7 @@ async function prepareFoundation(
       });
     else if (restore.untaint.length > 0) {
       if (command === 'drift') fail(`${label}: Grafana views need a restore`);
-      console.log(
+      writeLine(
         `[infra] preview: Grafana restore follows on apply for ${restore.untaint.join(', ')}`
       );
       return 'done';
@@ -357,7 +358,7 @@ async function applyPlanned(
   const applied = result.status === 0;
   if (firstRun) await migrateToBucket(PATHS, target, env);
   if (applied) {
-    console.log(`[infra] ${label}: applied`);
+    writeLine(`[infra] ${label}: applied`);
     return 'done';
   }
   if (
@@ -384,7 +385,7 @@ async function runOnce(
   const status = await planTarget(target, env, cli);
   checkPolicy(target, env, cli);
   if (status === 0) {
-    console.log(`[infra] ${label}: no changes`);
+    writeLine(`[infra] ${label}: no changes`);
     return 'done';
   }
   return applyPlanned(cli, target, env, firstRun);
@@ -418,7 +419,7 @@ function isScopedBootstrap(cli: Cli): boolean {
 
 async function applyAlertingStages(cli: Cli, target: Target): Promise<void> {
   for (const stage of ALERTING_STAGES) {
-    console.log(`[infra] alerting: ${stage.name}`);
+    writeLine(`[infra] alerting: ${stage.name}`);
     await run({ ...cli, alertingStage: stage }, target, false);
   }
 }
@@ -442,7 +443,7 @@ async function main(): Promise<void> {
   }
   if (!firstRun) return run(cli, target, false);
 
-  console.log(
+  writeLine(
     '[infra] bootstrap: first run (or resuming one) — using the local backend'
   );
   useLocalBackend(PATHS);

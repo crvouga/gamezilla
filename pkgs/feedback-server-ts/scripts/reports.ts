@@ -57,14 +57,14 @@ if (command === '--list') {
       console.error(`Unreadable bug report: .feedback/${key}`);
       continue;
     }
-    console.log(
-      JSON.stringify({
+    process.stdout.write(
+      `${JSON.stringify({
         id: report.id,
         title: bugReportTitle(report.description),
         createdAt: report.createdAt,
         screenshots: report.screenshots.length,
         path: `.feedback/${key.replace('report.json', 'report.md')}`,
-      })
+      })}\n`
     );
   }
 } else if (command === '--inspect') {
@@ -72,7 +72,7 @@ if (command === '--list') {
     throw new Error('Supply a bug report id from bun feedback --list');
   const report = await read(`reports/${id}/report.json`);
   if (!isRecord(report)) throw new Error('Bug report not found');
-  console.log(JSON.stringify(report, null, 2));
+  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 } else {
   throw new Error('Usage: bun feedback --list | --inspect <id>');
 }

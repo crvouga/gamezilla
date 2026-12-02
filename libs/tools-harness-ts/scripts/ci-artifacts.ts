@@ -7,6 +7,10 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { jsonField } from './json-fields';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 export interface RunArtifact {
   readonly id: number;
   readonly name: string;
@@ -227,7 +231,7 @@ async function downloadOne(
   const directory = resolve(destination);
   if (!(await downloadArtifact({ api, runId, name, directory })))
     throw new Error(`No CI artifact ${name} in run ${runId}`);
-  console.log(
+  printLine(
     `Downloaded CI artifact ${name} (${countFiles(directory)} entries)`
   );
 }
@@ -249,7 +253,7 @@ async function downloadAll(
       name,
       directory: join(root, name),
     });
-  console.log(`Downloaded ${names.length} CI artifacts: ${names.join(', ')}`);
+  printLine(`Downloaded ${names.length} CI artifacts: ${names.join(', ')}`);
 }
 
 async function deleteByPrefix(
@@ -258,7 +262,7 @@ async function deleteByPrefix(
   prefix: string
 ): Promise<void> {
   const count = await deleteArtifacts({ api, runId, prefix });
-  console.log(`Deleted ${count} ${prefix}* CI artifacts`);
+  printLine(`Deleted ${count} ${prefix}* CI artifacts`);
 }
 
 function usageError(): Error {

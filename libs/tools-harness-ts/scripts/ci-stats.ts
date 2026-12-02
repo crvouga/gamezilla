@@ -23,6 +23,10 @@ import {
 } from './ci-stats-render';
 import { readWorkload, type WorkflowDefinition } from './ci-stats-workload';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 const ROOT = join(import.meta.dirname, '../../..');
 const CACHE_DIR = join(ROOT, '.cache/ci-stats');
 const DEFAULT_OUT = join(CACHE_DIR, 'CI_STATS.md');
@@ -178,7 +182,7 @@ async function collectHistory(
     workflows.map((workflow) => listRuns(repository, workflow, window.from))
   );
   const runs = perWorkflow.flat();
-  console.log(`ci-stats: fetching jobs for ${String(runs.length)} runs`);
+  printLine(`ci-stats: fetching jobs for ${String(runs.length)} runs`);
   const fetched = await pool(runs, FETCH_CONCURRENCY, async (run) => {
     try {
       return await runJobs(repository, run);
@@ -312,9 +316,9 @@ async function main(): Promise<void> {
   if (collected) {
     const historyPath = join(dirname(out), 'ci-history.json');
     writeFileSync(historyPath, JSON.stringify(collected, null, 2));
-    console.log(`ci-stats: wrote ${historyPath}`);
+    printLine(`ci-stats: wrote ${historyPath}`);
   }
-  console.log(`ci-stats: wrote ${out}`);
+  printLine(`ci-stats: wrote ${out}`);
 }
 
 if (import.meta.main) await main();

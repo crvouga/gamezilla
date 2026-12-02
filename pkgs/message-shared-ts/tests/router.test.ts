@@ -21,6 +21,9 @@ function captureError(fn: () => unknown): unknown {
   return undefined;
 }
 
+const NOOP = () => {};
+const MISS = () => 'miss';
+
 function registerDispatchTests(): void {
   it('dispatches to the handler for the registered tag type', () => {
     const ns = createMessageNamespace('app');
@@ -171,7 +174,7 @@ describe('createMessageRouter with namespace', () => {
     const nsB = createMessageNamespace('nb');
     const TagB = nsB('xx', acceptUnknownPayload);
     expect(() =>
-      createMessageRouter<void, void, void>(nsA).on(TagB, () => {})
+      createMessageRouter<void, void, void>(nsA).on(TagB, NOOP)
     ).toThrow(/not in router namespace/);
   });
 
@@ -274,7 +277,7 @@ describe('composing message routers (fallback delegation)', () => {
     ).toBe('outer-hit');
     expect(
       outer.dispatch(undefined, undefined, InnerOnly({}), (s, c, m) =>
-        inner.dispatch(s, c, m, () => 'miss')
+        inner.dispatch(s, c, m, MISS)
       )
     ).toBe('inner-hit');
     expect(
@@ -282,7 +285,7 @@ describe('composing message routers (fallback delegation)', () => {
         undefined,
         undefined,
         { type: asKeyword('nope/xx'), payload: {} },
-        (s, c, m) => inner.dispatch(s, c, m, () => 'miss')
+        (s, c, m) => inner.dispatch(s, c, m, MISS)
       )
     ).toBe('miss');
   });

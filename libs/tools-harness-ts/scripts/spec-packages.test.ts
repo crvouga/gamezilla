@@ -1,13 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { MAX_SPEC_PARTS, MODELS_RUNNER } from './spec-constants';
 import { liveObjectivePaths } from './spec-live';
-import {
-  importedSteps,
-  MAX_SPEC_PARTS,
-  MODELS_RUNNER,
-  modelTaskProblems,
-  specPackages,
-  specPartProblems,
-} from './spec-packages';
+import { modelTaskProblems } from './spec-model-tasks';
+import { importedSteps, specPackages } from './spec-packages';
+import { specPartProblems } from './spec-part-problems';
 
 const RUNNER = 'bun run ../../libs/harness-ts/scripts/test-spec.ts';
 

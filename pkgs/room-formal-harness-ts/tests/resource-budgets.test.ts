@@ -15,6 +15,10 @@ function kindOf(frame: unknown): unknown {
   return fieldOf(frame, 'kind');
 }
 
+function committedFrameOf(frames: unknown[]): unknown {
+  return frames.find((frame) => kindOf(frame) === ROOM_WIRE_KIND.committed);
+}
+
 async function room(audienceCalls?: { count: number }) {
   const storage = new CountingStorage();
   const module = {
@@ -82,9 +86,7 @@ describe('hot-path budgets: operation counts that must not grow', () => {
   test('a commit is serialized once and one frame object reaches every reader', async () => {
     const { server, received } = await room();
     await server.handleClientMessage('p0', 'p0', command('shared', AddOne({})));
-    const committed = [...received.values()].map((frames) =>
-      frames.find((frame) => kindOf(frame) === ROOM_WIRE_KIND.committed)
-    );
+    const committed = [...received.values()].map(committedFrameOf);
     expect(new Set(committed).size).toBe(1);
     expect(committed[0]).toBeDefined();
   });

@@ -333,14 +333,17 @@ function writeMeasuredCosts(
 
 function printOutcome(verdict: Verdict, why: readonly string[]): void {
   if (why.length)
-    console.log(
-      `\n${'!'.repeat(78)}\nWHY THIS RUN IS RED\n${why.map((line) => `  - ${line}`).join('\n')}\n${'!'.repeat(78)}\n`
+    process.stdout.write(
+      `\n${'!'.repeat(78)}\nWHY THIS RUN IS RED\n${why.map((line) => `  - ${line}`).join('\n')}\n${'!'.repeat(78)}\n\n`
     );
-  for (const line of why) console.log(`::error title=Verify::${line}`);
-  console.log(formatTable(verdict));
+  for (const line of why)
+    process.stdout.write(`::error title=Verify::${line}\n`);
+  process.stdout.write(`${formatTable(verdict)}\n`);
   for (const suite of verdict.suites)
     for (const task of suite.failed)
-      console.log(`::error title=${suite.name}::${task.taskId} ${task.reason}`);
+      process.stdout.write(
+        `::error title=${suite.name}::${task.taskId} ${task.reason}\n`
+      );
 }
 
 function main(env: NodeJS.ProcessEnv): number {

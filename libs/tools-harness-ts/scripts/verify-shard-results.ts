@@ -184,6 +184,7 @@ function executedResults(args: {
   summary: ReturnType<typeof readLatestRunSummary>;
   needed: ReadonlySet<string>;
   env: NodeJS.ProcessEnv;
+  onComplete: ((line: string) => void) | undefined;
 }): Result[] {
   const results: Result[] = [];
   for (const item of args.summary?.tasks ?? []) {
@@ -193,7 +194,7 @@ function executedResults(args: {
       continue;
     }
     const result = resultOf(task);
-    console.log(
+    args.onComplete?.(
       `COMPLETE ${task.taskId}; exit: ${result.exitCode}; elapsed: ${(result.milliseconds / 1000).toFixed(3)}s; cache: ${result.cache}`
     );
     results.push(result);
@@ -228,11 +229,12 @@ export function collectResults(args: {
   status: number;
   env: NodeJS.ProcessEnv;
   running?: readonly RunningTask[];
+  onComplete?: (line: string) => void;
 }): { results: Result[]; verdict: number; budgetOverruns: string } {
-  const { plan, shard, summary, needed, status, env } = args;
+  const { plan, shard, summary, needed, status, env, onComplete } = args;
   const results = [
     ...hitResults(shard, summary),
-    ...executedResults({ plan, shard, summary, needed, env }),
+    ...executedResults({ plan, shard, summary, needed, env, onComplete }),
   ];
   const complete = completeResults(shard.tasks, results, status, args.running);
   const checked = checkedVerdict(shard, complete, status);

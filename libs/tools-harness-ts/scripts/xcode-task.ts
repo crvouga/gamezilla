@@ -199,8 +199,8 @@ function reportTestSummary(
     console.error(`xcode-task: ${problem} (${results})`);
     return 1;
   }
-  console.log(
-    `xcode-task: ${parsed.passedTests} test(s) passed on ${args.pins.simulatorDevice}, iOS ${args.pins.simulatorRuntime}`
+  process.stdout.write(
+    `xcode-task: ${parsed.passedTests} test(s) passed on ${args.pins.simulatorDevice}, iOS ${args.pins.simulatorRuntime}\n`
   );
   return 0;
 }

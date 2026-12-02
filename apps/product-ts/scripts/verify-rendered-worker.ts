@@ -43,7 +43,9 @@ function checkRenderedConfig(
   );
   rmSync(config, { force: true });
   if (result.status === 0) {
-    console.log(`rendered worker: ${name} config accepted by wrangler`);
+    process.stdout.write(
+      `rendered worker: ${name} config accepted by wrangler\n`
+    );
     return true;
   }
   process.stderr.write(result.stdout + result.stderr);

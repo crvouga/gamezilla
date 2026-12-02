@@ -38,20 +38,58 @@ function sseTextWithNoise(
 
 const arbFrames = fc.array(arbNdjsonFrame(), { maxLength: 6 });
 const arbCuts = fc.array(fc.nat({ max: 400 }), { maxLength: 8 });
+const arbNonFrameValue = fc.oneof(
+  fc.jsonValue().filter((v) => !isNdjsonFrame(v)),
+  fc.record({
+    frame: fc.constantFrom('result', 'error', 'other'),
+    index: fc.string(),
+  })
+);
+
+function checkEncodedEventShape(frame: NdjsonFrame): void {
+  const event = encodeNdjsonFrame(frame);
+  expect(event.startsWith('data: ')).toBe(true);
+  expect(event.endsWith('\n\n')).toBe(true);
+  expect(event.slice(0, -2).includes('\n')).toBe(false);
+  const parsed: unknown = JSON.parse(event.slice('data: '.length));
+  expect(isNdjsonFrame(parsed)).toBe(true);
+  expect(parsed).toEqual(frame);
+}
+
+function checkRoundTripUnderChunking(
+  frames: NdjsonFrame[],
+  cuts: number[]
+): void {
+  const text = frames.map((f) => encodeNdjsonFrame(f)).join('');
+  expect(decodeText(text, cuts)).toEqual(frames);
+}
+
+function checkSseNoiseIgnored(
+  frames: NdjsonFrame[],
+  noise: string[],
+  crlf: boolean,
+  cuts: number[]
+): void {
+  const text = sseTextWithNoise(frames, noise, crlf);
+  expect(decodeText(text, cuts)).toEqual(frames);
+}
+
+function checkBareNdjsonLines(frames: NdjsonFrame[]): void {
+  const text = frames.map((f) => JSON.stringify(f)).join('\n');
+  expect(decodeText(text)).toEqual(frames);
+}
+
+function expectNonFrameRefused(value: unknown): void {
+  expect(() => decodeText(`data: ${JSON.stringify(value)}\n`)).toThrow(
+    /unrecognized frame shape/
+  );
+}
 
 describe('encodeNdjsonFrame', () => {
   test('every encoded frame is one SSE data event holding a recognised frame', () => {
     assertProperty(
       'encode emits `data: <json>\\n\\n` and the json is a frame',
-      fc.property(arbNdjsonFrame(), (frame) => {
-        const event = encodeNdjsonFrame(frame);
-        expect(event.startsWith('data: ')).toBe(true);
-        expect(event.endsWith('\n\n')).toBe(true);
-        expect(event.slice(0, -2).includes('\n')).toBe(false);
-        const parsed: unknown = JSON.parse(event.slice('data: '.length));
-        expect(isNdjsonFrame(parsed)).toBe(true);
-        expect(parsed).toEqual(frame);
-      })
+      fc.property(arbNdjsonFrame(), checkEncodedEventShape)
     );
   });
 });
@@ -60,10 +98,7 @@ describe('NdjsonStreamDecoder', () => {
   test('decode ∘ encode = id under any chunking (incl. mid-codepoint cuts)', () => {
     assertProperty(
       'round-trip under chunk splits',
-      fc.property(arbFrames, arbCuts, (frames, cuts) => {
-        const text = frames.map((f) => encodeNdjsonFrame(f)).join('');
-        expect(decodeText(text, cuts)).toEqual(frames);
-      })
+      fc.property(arbFrames, arbCuts, checkRoundTripUnderChunking)
     );
   });
 
@@ -77,10 +112,7 @@ describe('NdjsonStreamDecoder', () => {
         }),
         fc.boolean(),
         arbCuts,
-        (frames, noise, crlf, cuts) => {
-          const text = sseTextWithNoise(frames, noise, crlf);
-          expect(decodeText(text, cuts)).toEqual(frames);
-        }
+        checkSseNoiseIgnored
       )
     );
   });
@@ -90,30 +122,14 @@ describe('NdjsonStreamDecoder', () => {
   test('bare JSON lines (no `data:` prefix) and an unterminated last line decode', () => {
     assertProperty(
       'NDJSON lines decode like SSE events',
-      fc.property(arbFrames, (frames) => {
-        const text = frames.map((f) => JSON.stringify(f)).join('\n');
-        expect(decodeText(text)).toEqual(frames);
-      })
+      fc.property(arbFrames, checkBareNdjsonLines)
     );
   });
 
   test('a JSON value that is not a frame is refused', () => {
     assertProperty(
       'non-frame payload ⇒ throws',
-      fc.property(
-        fc.oneof(
-          fc.jsonValue().filter((v) => !isNdjsonFrame(v)),
-          fc.record({
-            frame: fc.constantFrom('result', 'error', 'other'),
-            index: fc.string(),
-          })
-        ),
-        (value) => {
-          expect(() => decodeText(`data: ${JSON.stringify(value)}\n`)).toThrow(
-            /unrecognized frame shape/
-          );
-        }
-      )
+      fc.property(arbNonFrameValue, expectNonFrameRefused)
     );
   });
 });

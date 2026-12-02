@@ -234,16 +234,26 @@ describe('topicsFromHeldRows', () => {
   });
 });
 
+function tablesWithSubscribeTopics(
+  specs: Readonly<Record<string, { readonly subscribe?: unknown }>>
+): string[] {
+  return Object.entries(specs)
+    .filter(([, spec]) => spec.subscribe)
+    .map(([table]) => table)
+    .sort();
+}
+
+function publishedRows(rows: readonly Row[]): Row[] {
+  return rows.filter((row) => row['pub'] === true);
+}
+
 describe('subscribeTables', () => {
   test('is exactly the tables whose entry defines subscribeTopics', () => {
     assertProperty(
       'subscribeTables oracle',
       fc.property(arbSpecs, (specs) => {
         const got = [...subscribeTables(buildMap(specs))].sort();
-        const want = Object.entries(specs)
-          .filter(([, spec]) => spec.subscribe)
-          .map(([table]) => table)
-          .sort();
+        const want = tablesWithSubscribeTopics(specs);
         expect(got).toEqual(want);
       })
     );
@@ -272,7 +282,7 @@ describe('filterPublishableImages', () => {
             expected[table] = rows;
             continue;
           }
-          const kept = rows.filter((row) => row['pub'] === true);
+          const kept = publishedRows(rows);
           if (kept.length !== rows.length) vetoed = true;
           if (kept.length > 0) expected[table] = kept;
         }

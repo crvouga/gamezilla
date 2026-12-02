@@ -15,80 +15,30 @@ import {
   failedGroups,
   formatNightlyMarkdown,
   formatNightlyTable,
-  NIGHTLY_VISUAL_JOBS,
   nightlyGroupNames,
   nightlyGroups,
-  scopeNotes,
   tracksNightlyIssue,
 } from './verify-nightly-verdict';
-import { isRecord } from './verify-plan-shape';
 import {
   activeProfile,
   applyProfileEnv,
   localVerifyArgs,
-  NIGHTLY_JOB_MINUTES,
   NIGHTLY_SUITES,
   profileDeadlineSeconds,
   profileManifest,
   suiteDeadlineSeconds,
   verifyAggregatorTasks,
 } from './verify-profile';
+import { type Job, ROOT, workflow } from './verify-workflow-fixture';
+
+const NIGHTLY = { VERIFY_PROFILE: 'nightly' };
+const nightly = workflow('verify-nightly.yml');
 
 // regression: deploy-journeys-missing-pr-browser-gate
 test('the full verification catalog retains production-bundle journeys', () => {
   for (const task of RELEASE_JOURNEY_TASKS)
     expect(MAIN_VERIFY_TASKS).toContain(task);
 });
-
-const ROOT = join(import.meta.dirname, '../../..');
-const NIGHTLY = { VERIFY_PROFILE: 'nightly' };
-
-type Step = {
-  name?: string;
-  run?: string;
-  env?: Record<string, string>;
-  uses?: string;
-  if?: string;
-  'timeout-minutes'?: number | string;
-  with?: Record<string, string>;
-};
-type Job = {
-  name: string;
-  strategy?: {
-    'fail-fast'?: boolean | string;
-    matrix?: { shard?: number[] | string; revision?: string };
-  };
-  env?: Record<string, string>;
-  needs?: string[];
-  if?: string;
-  uses?: string;
-  with?: Record<string, string>;
-  permissions?: Record<string, string>;
-  'timeout-minutes'?: number;
-  steps?: Step[];
-};
-type Workflow = {
-  on: {
-    workflow_dispatch?: { inputs: Record<string, { default: string }> };
-    [event: string]: unknown;
-  };
-  permissions: Record<string, string>;
-  env: Record<string, string>;
-  concurrency: { group: string; 'cancel-in-progress': boolean | string };
-  jobs: Record<string, Job>;
-};
-
-function isWorkflowShape(value: unknown): value is Workflow {
-  return isRecord(value) && isRecord(value['on']) && isRecord(value['jobs']);
-}
-
-function workflow(file: string): Workflow {
-  const parsed: unknown = Bun.YAML.parse(
-    readFileSync(join(ROOT, '.github/workflows', file), 'utf8')
-  );
-  if (!isWorkflowShape(parsed)) throw new Error(`${file} is not a workflow`);
-  return parsed;
-}
 
 function isNumberArray(value: unknown): value is number[] {
   return (
@@ -112,8 +62,6 @@ function scriptsOf(text: string): Record<string, string> {
   }
   return out;
 }
-
-type SuiteShape = { readonly shards: number; readonly deadlineSeconds: number };
 
 describe('verification profiles', () => {
   test('an unnamed profile is the whole gate, and an unknown one is refused', () => {
@@ -235,9 +183,6 @@ describe('verification commands', () => {
   });
 });
 
-const nightly = workflow('verify-nightly.yml');
-const gate = workflow('verify-full.yml');
-
 // regression: nightly-visual-sibling-cancelled
 const FAIL_FAST: Readonly<Record<string, boolean | string>> = {
   browser: "${{ inputs.browser-journey != 'game-table' }}",
@@ -258,43 +203,6 @@ function shardList(job: Job): number[] {
   );
   if (!isNumberArray(parsed)) throw new Error('shard list is not numbers');
   return parsed;
-}
-
-function expectSuiteJob(suite: string, config: SuiteShape): void {
-  const job = present(
-    nightly.jobs[`verify-nightly-${suite}`],
-    'nightly.jobs[`verify-nightly-${suite}`]'
-  );
-  const run = present(
-    present(job.steps, 'job.steps').find(
-      (step) => step.name === `verify-nightly:${suite}`
-    ),
-    'job.steps!.find( (step) => step.name === `verify-nightly:${suite}` )'
-  );
-  expect(run.run).toContain(
-    `libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:${suite}`
-  );
-  expect(Number(run['timeout-minutes']) * 60).toBeGreaterThan(
-    config.deadlineSeconds
-  );
-  expect(
-    present(job['timeout-minutes'], "job['timeout-minutes']") * 60
-  ).toBeGreaterThan(Number(run['timeout-minutes']) * 60);
-  const upload = present(
-    present(job.steps, 'job.steps').find((step) =>
-      step.uses?.startsWith('actions/upload-artifact@')
-    ),
-    "job.steps!.find((step) => step.uses?.startsWith('actions/upload-artifact@') )"
-  );
-  expect(upload.if).toBe('always() && !cancelled()');
-  expect(upload.with?.['name']).toBe(
-    config.shards > 1
-      ? `verify-nightly-${suite}-\${{ github.run_id }}-\${{ matrix.shard }}`
-      : `verify-nightly-${suite}-\${{ github.run_id }}`
-  );
-  expect(
-    present(job.steps, 'job.steps').some((step) => 'continue-on-error' in step)
-  ).toBe(false);
 }
 
 describe('Verify Nightly workflow', () => {
@@ -343,34 +251,6 @@ describe('Verify Nightly workflow', () => {
     expect(tracksNightlyIssue('random', 'refs/heads/main')).toBe(false);
     expect(tracksNightlyIssue('all', 'refs/heads/main')).toBe(true);
     expect(tracksNightlyIssue('all', 'refs/heads/branch')).toBe(false);
-  });
-});
-
-describe('Verify Nightly triggers', () => {
-  test('runs every night on main and by hand, and never on a pull request', () => {
-    expect(Object.keys(nightly.on).sort()).toEqual([
-      'schedule',
-      'workflow_dispatch',
-    ]);
-    expect(nightly.on['schedule']).toEqual([{ cron: '23 10 * * *' }]);
-    expect(nightly.env['VERIFY_PROFILE']).toBe('nightly');
-    expect(nightly.concurrency['cancel-in-progress']).toBe(
-      "${{ github.event_name == 'workflow_dispatch' && inputs.group != '' && inputs.group != 'all' }}"
-    );
-    expect(nightly.env['SECRETS_ENV']).toBe('dev');
-    const text = readFileSync(
-      join(ROOT, '.github/workflows/verify-nightly.yml'),
-      'utf8'
-    );
-    expect(text).not.toMatch(/environment: production|deploy:local/);
-    expect(nightly.permissions).toEqual({ contents: 'read' });
-  });
-
-  test('the gate group is the Verify PR jobs at nightly depth', () => {
-    expect(nightly.jobs['verify-nightly-gate']).toMatchObject({
-      uses: './.github/workflows/verify-full.yml',
-      with: { profile: 'nightly' },
-    });
   });
 });
 
@@ -436,176 +316,6 @@ describe('Verify Nightly shard spread', () => {
         expect(job.steps).toEqual(present(jobs[0], 'jobs[0]').steps);
       }
     }
-  });
-});
-
-describe('Verify Nightly budgets', () => {
-  test('no nightly job or step outlives the nightly time limit', () => {
-    for (const [id, job] of Object.entries(nightly.jobs)) {
-      if (job.uses !== undefined) continue;
-      expect(job['timeout-minutes'], id).toBeLessThanOrEqual(
-        NIGHTLY_JOB_MINUTES
-      );
-      for (const step of job.steps ?? [])
-        if (typeof step['timeout-minutes'] === 'number')
-          expect(step['timeout-minutes'], step.name).toBeLessThan(
-            present(job['timeout-minutes'], "job['timeout-minutes']")
-          );
-    }
-  });
-
-  test('all suites share the timestamp read at Nightly admission', () => {
-    for (const [id, job] of Object.entries(nightly.jobs)) {
-      if (id === 'verify-nightly-admission') continue;
-      expect([job.needs].flat(), id).toContain('verify-nightly-admission');
-      const source = '${{ needs.verify-nightly-admission.outputs.created_at }}';
-      if (job.uses) expect(job.with?.['created-at'], id).toBe(source);
-      else expect(job.steps?.[0]?.env?.['SHARED_CREATED_AT'], id).toBe(source);
-    }
-  });
-});
-
-describe('Verify Nightly suite jobs', () => {
-  test('only the declared suites and diagnostics run after shared admission', () => {
-    const groups = [
-      'gate',
-      ...Object.keys(NIGHTLY_SUITES),
-      'storybook',
-      'pr-load',
-      'admission',
-      'end',
-    ];
-    const jobIds = new Set([
-      ...groups.map((group) => `verify-nightly-${group}`),
-      ...NIGHTLY_VISUAL_JOBS,
-    ]);
-    expect(Object.keys(nightly.jobs).sort()).toEqual([...jobIds].sort());
-    for (const [suite, config] of Object.entries(NIGHTLY_SUITES))
-      expectSuiteJob(suite, config);
-  });
-});
-
-describe('Verify Nightly verdict', () => {
-  test('a green night says which groups verified only their turn of partitions', () => {
-    const green = Object.fromEntries(
-      Object.keys(nightly.jobs)
-        .filter((job) => job !== 'verify-nightly-end')
-        .map((job) => [job, { result: 'success' }])
-    );
-    const groups = nightlyGroups(green);
-    expect(failedGroups(groups)).toEqual([]);
-    expect(
-      nightly.jobs['verify-nightly-gate']?.with?.['rotate-game-specs']
-    ).toBe(
-      "${{ github.event_name == 'schedule' || !inputs.group || inputs.group == 'all' }}"
-    );
-    expect(formatNightlyTable(groups)).toContain(
-      '4 UTC turns of numbered game specs'
-    );
-    expect(nightlyGroups(green, 'gate')[0]?.summary).toContain(
-      'complete verification catalog'
-    );
-    const rotating = Object.entries(NIGHTLY_SUITES)
-      .filter(([, suite]) => suite.nightlyScope === 'rotating')
-      .map(([name]) => name);
-    expect(rotating).toEqual(['browser']);
-    const [note] = scopeNotes(groups);
-    expect(note).toContain('verify-nightly:browser');
-    expect(note).toContain('not its whole suite');
-    expect(formatNightlyTable(groups)).toContain(present(note, 'note'));
-    expect(
-      formatNightlyMarkdown(groups, { url: 'run', sha: 'head' })
-    ).toContain(present(note, 'note'));
-    const red = nightlyGroups({
-      ...green,
-      'verify-nightly-browser': { result: 'failure' },
-    });
-    expect(failedGroups(red).map((group) => group.name)).toEqual(['browser']);
-    expect(
-      present(
-        red.find((group) => group.name === 'browser'),
-        "red.find((group) => group.name === 'browser')"
-      ).reproduce
-    ).toContain('-f browser-partition=');
-    expect(scopeNotes(nightlyGroups(green, 'random'))).toEqual([]);
-  });
-});
-
-describe('Verify Nightly ending', () => {
-  test('the ending word reads every group and fails on any red one', () => {
-    const end = present(
-      nightly.jobs['verify-nightly-end'],
-      "nightly.jobs['verify-nightly-end']"
-    );
-    expect([...present(end.needs, 'end.needs')].sort()).toEqual(
-      Object.keys(nightly.jobs)
-        .filter((job) => job !== 'verify-nightly-end')
-        .sort()
-    );
-    expect(end.if).toBe('always() && !cancelled()');
-    expect(
-      present(
-        present(end.steps, 'end.steps').find(
-          (step) => step.name === 'verify-nightly:end'
-        ),
-        "end.steps!.find((step) => step.name === 'verify-nightly:end')"
-      ).run
-    ).toContain('verify-nightly-verdict.ts');
-    const needs = {
-      'verify-nightly-gate': { result: 'success' },
-      'verify-nightly-random': { result: 'failure' },
-      'verify-nightly-browser': { result: 'success' },
-      'verify-nightly-visual': { result: 'cancelled' },
-      'verify-nightly-coverage': { result: 'success' },
-    };
-    const groups = nightlyGroups(needs);
-    expect(failedGroups(groups).map((group) => group.name)).toEqual([
-      'random',
-      'visual',
-      'performance',
-    ]);
-    expect(formatNightlyTable(groups)).toContain(
-      '3 of 6 nightly groups did not pass'
-    );
-    const markdown = formatNightlyMarkdown(groups, {
-      url: 'https://example.test/run',
-      sha: 'abc123',
-    });
-    expect(markdown).toContain('`bun verify-nightly random`');
-    expect(markdown).toContain('abc123');
-    expect(
-      failedGroups(
-        nightlyGroups(
-          Object.fromEntries(
-            Object.keys(nightly.jobs)
-              .filter((job) => job !== 'verify-nightly-end')
-              .map((job) => [job, { result: 'success' }])
-          )
-        )
-      )
-    ).toEqual([]);
-  });
-});
-
-describe('Verify Nightly deadline', () => {
-  test('the nightly shard deadline fires before its step timeout', () => {
-    const step = present(
-      present(
-        present(gate.jobs['verify-shards'], "gate.jobs['verify-shards']").steps,
-        "gate.jobs['verify-shards']!.steps"
-      ).find((candidate) => candidate.name === 'verify'),
-      "gate.jobs['verify-shards']!.steps!.find( (candidate) => candidate.name === 'veri"
-    );
-    const minutes = /inputs\.profile == 'nightly' && (\d+) \|\|/.exec(
-      String(step['timeout-minutes'])
-    );
-    expect(minutes).not.toBeNull();
-    expect(Number(present(minutes, 'minutes')[1]) * 60).toBeGreaterThan(
-      present(
-        profileDeadlineSeconds(NIGHTLY, true),
-        'profileDeadlineSeconds(NIGHTLY, true)'
-      )
-    );
   });
 });
 

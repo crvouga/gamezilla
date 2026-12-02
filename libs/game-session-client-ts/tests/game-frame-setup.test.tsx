@@ -103,6 +103,20 @@ test('a start reason names the first blocker and its count', () => {
   );
 });
 
+function everySeating(
+  kinds: readonly GameSessionParticipant['kind'][]
+): GameSessionParticipant['kind'][][] {
+  return kinds.flatMap((first) =>
+    kinds.flatMap((second) =>
+      kinds.map((third): GameSessionParticipant['kind'][] => [
+        first,
+        second,
+        third,
+      ])
+    )
+  );
+}
+
 test('a game has no start reason exactly when it can start', () => {
   const kinds: GameSessionParticipant['kind'][] = [
     'person',
@@ -115,15 +129,7 @@ test('a game has no start reason exactly when it can start', () => {
   const readiness = [0, 1, 2, 3, 4, 5, 6, 7].map((mask) =>
     THREE.filter((_, index) => (mask & (1 << index)) !== 0)
   );
-  const seatings = kinds.flatMap((first) =>
-    kinds.flatMap((second) =>
-      kinds.map((third): GameSessionParticipant['kind'][] => [
-        first,
-        second,
-        third,
-      ])
-    )
-  );
+  const seatings = everySeating(kinds);
   const cases = seatings.flatMap((seats) =>
     readiness.map((ready) => ({ seats, ready }))
   );

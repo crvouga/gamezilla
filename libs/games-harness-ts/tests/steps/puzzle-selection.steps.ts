@@ -3,7 +3,7 @@ import {
   knownPuzzlesOf,
   theKnownPuzzle,
 } from '@libs/game-session-harness-ts/puzzle-moves';
-import { readPuzzleOnBoard } from '@libs/game-session-harness-ts/puzzle-screen';
+import { readPuzzleOnBoard } from '@libs/game-session-harness-ts/puzzle-probe';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { otherDevice } from '@libs/harness-ts/platform';

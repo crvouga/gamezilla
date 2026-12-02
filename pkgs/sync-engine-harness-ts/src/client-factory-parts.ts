@@ -8,7 +8,7 @@ import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
 import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/mutation-status';
-import { HARNESS_QUERY_RECONCILE_INTERVAL_MS } from '@pkgs/sync-engine-client-ts/subscription-constants';
+import { HARNESS_QUERY_RECONCILE_INTERVAL_MS } from '@pkgs/sync-engine-client-ts/subscription-runtime';
 import type {
   CreateLocalSyncEngineOptions,
   SyncEngine,
@@ -19,8 +19,10 @@ import type {
   MutationEnv,
   MutationRegistry,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
-import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type {
+  QueryChannelsCtx,
+  QueryRegistry,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { recordBestEffortFailure } from './best-effort-failure';
 import type { HarnessPushChannels } from './harness-domain-pack';

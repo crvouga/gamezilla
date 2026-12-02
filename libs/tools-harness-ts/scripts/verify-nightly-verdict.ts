@@ -243,11 +243,13 @@ function printVerdict(
   selection: string
 ): void {
   if (env['STORYBOOK_EVIDENCE_RUN'])
-    console.log('Evidence transfer only; no browser tests executed.');
-  console.log(formatNightlyTable(groups, selection));
+    process.stdout.write(
+      'Evidence transfer only; no browser tests executed.\n'
+    );
+  process.stdout.write(`${formatNightlyTable(groups, selection)}\n`);
   for (const group of failed)
-    console.log(
-      `::error title=verify-nightly:${group.name}::${group.result} — ${group.summary}`
+    process.stdout.write(
+      `::error title=verify-nightly:${group.name}::${group.result} — ${group.summary}\n`
     );
 }
 

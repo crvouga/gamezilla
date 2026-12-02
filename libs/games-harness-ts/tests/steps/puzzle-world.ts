@@ -1,5 +1,5 @@
 import { expect } from 'bun:test';
-import { rulesTrail } from '@libs/game-session-harness-ts/game-puzzle-laws';
+import { rulesTrail } from '@libs/game-session-harness-ts/game-puzzle-trails';
 import type { PuzzleFixture } from '@libs/game-session-harness-ts/known-puzzles';
 import { startUnnamedPuzzle } from '@libs/game-session-harness-ts/puzzle-allowance';
 import { chosenFeedTheme } from '@libs/game-session-harness-ts/puzzle-feed-choices';
@@ -19,23 +19,25 @@ import {
   writeKnownPuzzlePool,
 } from '@libs/game-session-harness-ts/puzzle-pool';
 import {
-  isPuzzleStatsShown,
-  leaveGamePuzzleStats,
-  openPuzzleStatsPlace,
-  readCataloguePuzzles,
-  readStatsPuzzleRating,
-  showGamePuzzleStats,
-} from '@libs/game-session-harness-ts/puzzle-records';
-import {
-  goBackToGamePuzzles,
-  isPuzzleScreenShown,
-  openGamePuzzles,
-  openGamePuzzlesNoWait,
   readPuzzleBoardPosition,
   readPuzzleOnBoard,
   readPuzzleProbe,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import { readCataloguePuzzles } from '@libs/game-session-harness-ts/puzzle-records';
+import {
+  goBackToGamePuzzles,
+  openGamePuzzles,
+  openGamePuzzlesNoWait,
 } from '@libs/game-session-harness-ts/puzzle-screen';
+import { isPuzzleScreenShown } from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { readPuzzleSoundsPlayed } from '@libs/game-session-harness-ts/puzzle-sounds';
+import {
+  isPuzzleStatsShown,
+  leaveGamePuzzleStats,
+  openPuzzleStatsPlace,
+  readStatsPuzzleRating,
+  showGamePuzzleStats,
+} from '@libs/game-session-harness-ts/puzzle-stats-records';
 import { returnToTabs, signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import { otherDevice } from '@libs/harness-ts/platform';

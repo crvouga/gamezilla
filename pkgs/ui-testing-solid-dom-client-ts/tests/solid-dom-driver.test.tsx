@@ -270,17 +270,22 @@ test('scroll moves a ScrollView host and fires scroll', async () => {
   expect(scroller?.scrollTop).toBe(0);
 });
 
+function recordFrameWidths(
+  host: HTMLElement | undefined,
+  sizes: number[]
+): void {
+  if (host === undefined) return;
+  host.addEventListener('ui-testing:element-layout', () => {
+    sizes.push(host.getBoundingClientRect().width);
+  });
+}
+
 test('layout dispatches ELEMENT_LAYOUT_EVENT so size listeners remeasure', async () => {
   const sizes: number[] = [];
   const driver = track(
     customDriver(() => {
       let host: HTMLElement | undefined;
-      onSettled(() => {
-        host?.addEventListener('ui-testing:element-layout', () => {
-          if (host === undefined) return;
-          sizes.push(host.getBoundingClientRect().width);
-        });
-      });
+      onSettled(() => recordFrameWidths(host, sizes));
       return (
         <div
           class="box w-full h-full"
@@ -300,17 +305,23 @@ test('layout dispatches ELEMENT_LAYOUT_EVENT so size listeners remeasure', async
   expect(sizes[sizes.length - 1]).toBe(390);
 });
 
+function remeasureOnLayout(
+  host: HTMLElement | undefined,
+  setWidth: (width: number) => void
+): void {
+  if (host === undefined) return;
+  host.addEventListener('ui-testing:element-layout', () => {
+    setWidth(host.getBoundingClientRect().width);
+  });
+}
+
 test('observing an application measures its controls before any gesture', async () => {
   // regression: solid-dom-observation-leaves-board-unmeasured
   const driver = track(
     customDriver(() => {
       const [width, setWidth] = createSignal(0);
       let host: HTMLElement | undefined;
-      onSettled(() => {
-        host?.addEventListener('ui-testing:element-layout', () => {
-          setWidth(host?.getBoundingClientRect().width ?? 0);
-        });
-      });
+      onSettled(() => remeasureOnLayout(host, setWidth));
       return (
         <div
           class="box w-full"

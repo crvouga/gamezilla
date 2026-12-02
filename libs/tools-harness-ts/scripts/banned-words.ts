@@ -8,7 +8,7 @@ type BannedWord = {
 const NO_DEBT =
   'the finished design now: delete the code or move it onto its owner in this change; the repo keeps no debt markers, ledgers, baselines or pinned counts (AGENTS.md, "No technical debt")';
 const DEBT_POLICY_FILES =
-  /^AGENTS\.md$|^docs\/CI_REQUIREMENTS\.md$|^libs\/tools-harness-ts\/cache-hygiene\.json$|^libs\/tools-harness-ts\/scripts\/cache-hygiene(\.test)?\.ts$/;
+  /^AGENTS\.md$|^docs\/CI_REQUIREMENTS\.md$|^libs\/tools-harness-ts\/cache-hygiene\.json$|^libs\/tools-harness-ts\/scripts\/cache-(hygiene(\.test)?|policy-json)\.ts$/;
 
 const BANNED: readonly BannedWord[] = [
   {

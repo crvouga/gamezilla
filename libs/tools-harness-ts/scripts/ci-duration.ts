@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { jsonField } from './json-fields';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 const HEADROOM_WARNING_FRACTION = 0.8;
 const PERCENTILES = [50, 95, 99] as const;
 
@@ -258,7 +262,7 @@ function main(): number {
     if (distinct < (pages[0]?.total_count ?? 0))
       throw new Error(`Incomplete run history for ${stage}`);
     const report = durationReport(stage, runs, now);
-    for (const line of report.lines) console.log(line);
+    for (const line of report.lines) printLine(line);
     missed += report.missed;
   }
   return missed > 0 ? 1 : 0;

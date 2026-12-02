@@ -21,6 +21,10 @@ function stackHarness() {
   });
 }
 
+function keepPosition(position: string): string {
+  return position;
+}
+
 function outcomeOf(run: () => unknown): Promise<unknown> {
   return Promise.resolve()
     .then(run)
@@ -79,11 +83,11 @@ describe('what a stack host cannot do ends the scenario as a host limit', () => 
       restoreDeviceSimulation(
         stackHarness(),
         { actor: 'alice', gameId: 'game-1' },
-        (position) => position
+        keepPosition
       )
     );
     const room = await outcomeOf(() =>
-      restoreSharedSimulation(stackHarness(), (position) => position)
+      restoreSharedSimulation(stackHarness(), keepPosition)
     );
     expect(isHostLimit(device)).toBe(true);
     expect(isHostLimit(room)).toBe(true);

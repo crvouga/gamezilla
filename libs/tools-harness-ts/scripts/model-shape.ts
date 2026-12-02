@@ -6,8 +6,8 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { modelShapeIssues } from '@pkgs/quint-shared-ts/shape';
 import { formatModelShapeIssue } from '@pkgs/quint-shared-ts/shape-model';
+import { REPO_ROOT, SPECS_DIR } from './spec-constants';
 import { maintenanceVocabulary } from './spec-glossary';
-import { REPO_ROOT, SPECS_DIR } from './spec-packages';
 
 export function modelShapeProblems(
   campaignDomains: ReadonlySet<string>,

@@ -1,4 +1,4 @@
-// @io-wall-ok clock environment
+// @io-wall-ok clock environment process
 
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { FaultyRoomStorage } from '@pkgs/room-formal-harness-ts/faulty-room-storage';
@@ -22,8 +22,8 @@ function percentile(sorted: readonly number[], p: number): number {
 function summarize(label: string, samples: number[]): void {
   const sorted = [...samples].sort((a, b) => a - b);
   const fmt = (n: number) => `${(n * 1000).toFixed(1)}us`;
-  console.log(
-    `${label.padEnd(34)} p50 ${fmt(percentile(sorted, 0.5))}  p95 ${fmt(percentile(sorted, 0.95))}  p99 ${fmt(percentile(sorted, 0.99))}  n=${String(sorted.length)}`
+  process.stdout.write(
+    `${label.padEnd(34)} p50 ${fmt(percentile(sorted, 0.5))}  p95 ${fmt(percentile(sorted, 0.95))}  p99 ${fmt(percentile(sorted, 0.99))}  n=${String(sorted.length)}\n`
   );
 }
 

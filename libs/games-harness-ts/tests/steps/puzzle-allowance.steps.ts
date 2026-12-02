@@ -5,14 +5,16 @@ import {
   useUpPuzzleStartsToday,
 } from '@libs/game-session-harness-ts/puzzle-allowance';
 import { solveKnownPuzzle } from '@libs/game-session-harness-ts/puzzle-moves';
+import { readPuzzleOnBoard } from '@libs/game-session-harness-ts/puzzle-probe';
+import {
+  moveOnToNextPuzzle,
+  moveOnWithoutWaiting,
+} from '@libs/game-session-harness-ts/puzzle-screen';
 import {
   isPuzzleLimitShown,
   isPuzzleLimitSignInOffered,
-  moveOnToNextPuzzle,
-  moveOnWithoutWaiting,
-  readPuzzleOnBoard,
   readPuzzleStartsLeft,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { focusActor } from '@libs/harness-ts/shell-actions';

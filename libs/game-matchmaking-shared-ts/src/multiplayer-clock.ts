@@ -129,17 +129,22 @@ function clockSpeedOf(speed: string): ClockSpeed | null {
   return MULTIPLAYER_SPEEDS.find((candidate) => candidate === speed) ?? null;
 }
 
-export function lowOnTimeLimitMs(
-  timeControl: string | null | undefined
-): number {
+/** The low-on-time threshold, or null when the pool is not a clock speed (a game pool has none). */
+function lowOnTimeLimit(timeControl: string | null | undefined): number | null {
   const control = timeControlOf(timeControl);
   if (control === null) return 0;
   const speed = clockSpeedOf(
     present(control.speed.split(':').at(-1), "control.speed.split(':').at(-1)")
   );
-  if (speed === null) return 0;
+  if (speed === null) return null;
   if (speed !== 'daily') return LOW_ON_TIME_MS[speed];
   return control.daysPerMove === 1 ? 6 * HOUR_MS : DAY_MS;
+}
+
+export function lowOnTimeLimitMs(
+  timeControl: string | null | undefined
+): number {
+  return lowOnTimeLimit(timeControl) ?? 0;
 }
 
 export function clockLowOnTime(
@@ -147,18 +152,19 @@ export function clockLowOnTime(
   side: MultiplayerSide,
   nowMs: number
 ): boolean {
+  const limit = lowOnTimeLimit(game.time_control);
   return (
+    limit !== null &&
     clockRunning(game) &&
     sideToMove(game) === side &&
-    clockLeftMs(game, side, nowMs) <= lowOnTimeLimitMs(game.time_control)
+    clockLeftMs(game, side, nowMs) <= limit
   );
 }
 
 export function lowOnTimeAtMs(game: ClockFields): number | null {
   const deadline = clockRunning(game) ? multiplayerDeadlineMs(game) : null;
-  return deadline === null
-    ? null
-    : deadline - lowOnTimeLimitMs(game.time_control);
+  const limit = lowOnTimeLimit(game.time_control);
+  return deadline === null || limit === null ? null : deadline - limit;
 }
 
 function abandonedGame(game: MultiplayerGame, group: boolean): MultiplayerGame {

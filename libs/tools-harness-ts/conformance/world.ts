@@ -24,8 +24,9 @@ import {
   optionalField,
 } from '../scripts/json-checks';
 import type { JsonRecord } from '../scripts/json-fields';
+import { REPO_ROOT, SPECS_DIR } from '../scripts/spec-constants';
 import type { SpecPackage } from '../scripts/spec-packages';
-import { REPO_ROOT, SPECS_DIR, specPackages } from '../scripts/spec-packages';
+import { specPackages } from '../scripts/spec-packages';
 import { MAIN_VERIFY_TASKS } from '../scripts/turbo-ci-run';
 import { readTurboTasks } from '../scripts/turbo-config';
 import { campaignBindings } from './campaigns';

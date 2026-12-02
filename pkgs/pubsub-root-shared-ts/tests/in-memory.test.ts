@@ -10,6 +10,7 @@ import { PubSubClosedError } from '@pkgs/pubsub-root-shared-ts/pubsub-closed-err
 import { PubSubNotSupportedError } from '@pkgs/pubsub-root-shared-ts/pubsub-not-supported-error';
 
 const logger = createNoopLogger();
+const NOOP = () => undefined;
 
 describe('createInMemoryPubSub', () => {
   test('routes through encode decode', async () => {
@@ -51,9 +52,7 @@ describe('createInMemoryPubSub', () => {
   test('returning a closed singleton fails subscribe', () => {
     const singleton = createInMemoryPubSub({ logger });
     singleton.close();
-    expect(() => singleton.subscribe('t', () => undefined)).toThrow(
-      PubSubClosedError
-    );
+    expect(() => singleton.subscribe('t', NOOP)).toThrow(PubSubClosedError);
   });
 });
 
@@ -98,9 +97,7 @@ describe('createInMemoryPublishOnlyPubSub', () => {
   test('publish-only rejects subscribe', () => {
     const bus = createInMemoryBus();
     const only = createInMemoryPublishOnlyPubSub({ bus, logger });
-    expect(() => only.subscribe('t', () => undefined)).toThrow(
-      PubSubNotSupportedError
-    );
+    expect(() => only.subscribe('t', NOOP)).toThrow(PubSubNotSupportedError);
     only.close();
   });
 });

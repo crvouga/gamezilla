@@ -4,13 +4,9 @@ import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { TurnHarnessGame } from './harness-game';
 import { turnHarnessGameOf } from './harness-game-of';
 import type { PuzzleFixture, PuzzleFixtureMove } from './known-puzzles';
-import {
-  PUZZLE_BOARD,
-  readPuzzleOnBoard,
-  readPuzzleProbe,
-  showPuzzleBoard,
-  waitSolverMayMove,
-} from './puzzle-screen';
+import { readPuzzleOnBoard, readPuzzleProbe } from './puzzle-probe';
+import { showPuzzleBoard, waitSolverMayMove } from './puzzle-screen';
+import { PUZZLE_BOARD } from './puzzle-screen-shared';
 
 const WAIT_MS = 15_000;
 const POLL_MS = 250;

@@ -5,6 +5,7 @@ import {
   assuranceViolations,
   CLASSIFICATIONS,
   type Context,
+  type Invariant,
   loadAssuranceCase,
   REQUIRED_INVARIANTS,
   strongest,
@@ -130,11 +131,13 @@ describe('the machine-readable assurance case: claims against evidence', () => {
   });
 });
 
+function hasUnverifiedEvidence(invariant: Invariant): boolean {
+  return invariant.evidence.some((item) => item.kind === 'unverified');
+}
+
 describe('the machine-readable assurance case: open items and threats', () => {
   test('an unverified item must be written down as a limitation', () => {
-    const open = assurance.invariants.filter((invariant) =>
-      invariant.evidence.some((item) => item.kind === 'unverified')
-    );
+    const open = assurance.invariants.filter(hasUnverifiedEvidence);
     expect(open.length).toBeGreaterThan(0);
     for (const invariant of open)
       expect(invariant.limitations.length).toBeGreaterThan(0);

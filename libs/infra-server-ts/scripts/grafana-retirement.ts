@@ -13,6 +13,7 @@ import {
   showArgs,
 } from '@libs/infra-shared-ts/tofu-command';
 import { backupState } from './state-backup';
+import { writeLine } from './stdout-line';
 import { conftest, fail, spawnTool, tofu, tofuInit } from './tofu-process';
 
 export async function planGrafanaScope(input: {
@@ -57,11 +58,11 @@ export async function retireArchivedGrafana(input: {
     ...evaluatePlanPolicy(plan, input.policyDir, conftest).denials,
   ];
   if (denials.length > 0) fail(denials.join('\n'));
-  console.log(
+  writeLine(
     '[infra] archived Grafana: state-only retirement; remote objects preserved'
   );
   if (input.preview) {
-    console.log(
+    writeLine(
       '[infra] preview: fully refreshed foundation plan follows retirement on apply'
     );
     return true;

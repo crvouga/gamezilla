@@ -5,6 +5,41 @@ import { testScriptViolations } from './test-scripts';
 
 const spec = 'bun run ../../libs/harness-ts/scripts/test-spec.ts';
 
+function gateScriptsFor(
+  dirs: readonly string[],
+  withTest: boolean
+): Record<string, string> {
+  const scripts: Record<string, string> = {};
+  if (dirs.length > 0) {
+    scripts['test'] =
+      `bun test --path-ignore-patterns='tests/harness/**' ${dirs.join(' ')}`;
+  }
+  if (withTest) scripts['test:spec'] = spec;
+  return scripts;
+}
+
+function listedViolationLines(
+  scripts: Record<string, string>,
+  files: string[]
+): Set<string> {
+  return new Set(
+    testScriptViolations({ scripts, files })
+      .join('\n')
+      .split('\n')
+      .map((line) => line.trim())
+  );
+}
+
+function isReached(
+  file: string,
+  dirs: readonly string[],
+  withTest: boolean
+): boolean {
+  return file.startsWith('tests/harness/')
+    ? withTest
+    : dirs.some((dir) => file.startsWith(`${dir}/`));
+}
+
 describe('testScriptViolations', () => {
   test('a plain `bun test` over tests/ is clean', () => {
     expect(
@@ -193,23 +228,12 @@ describe('testScriptViolations: disabled files and orphans', () => {
         fc.subarray(['tests', 'src', 'scripts']),
         fc.boolean(),
         (files, dirs, withTest) => {
-          const scripts: Record<string, string> = {};
-          if (dirs.length > 0) {
-            scripts['test'] =
-              `bun test --path-ignore-patterns='tests/harness/**' ${dirs.join(' ')}`;
-          }
-          if (withTest) scripts['test:spec'] = spec;
-          const listed = new Set(
-            testScriptViolations({ scripts, files })
-              .join('\n')
-              .split('\n')
-              .map((line) => line.trim())
+          const listed = listedViolationLines(
+            gateScriptsFor(dirs, withTest),
+            files
           );
           for (const file of files) {
-            const reached = file.startsWith('tests/harness/')
-              ? withTest
-              : dirs.some((dir) => file.startsWith(`${dir}/`));
-            expect(listed.has(file)).toBe(!reached);
+            expect(listed.has(file)).toBe(!isReached(file, dirs, withTest));
           }
         }
       )

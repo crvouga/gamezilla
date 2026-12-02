@@ -5,7 +5,6 @@
     "src": {
       "inputs": ["$TURBO_EXTENDS$", "!src/tsconfig.json"],
       "dependsOn": [
-        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/async-root-client-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
         "@pkgs/ui-devtools-shared-ts#src",

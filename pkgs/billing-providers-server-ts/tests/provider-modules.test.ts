@@ -41,6 +41,12 @@ const CONFIGURED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   paddle: { [PaddleSecretKeys.apiKey]: 'pdl_sdbx_apikey_x' },
 };
 
+function secretNames(): string[] {
+  return MEMBERSHIP_PROVIDER_MODULES.flatMap((m) =>
+    m.secrets.map((s) => s.name)
+  );
+}
+
 describe('the provider modules', () => {
   test('ids are unique slugs', () => {
     const ids = MEMBERSHIP_PROVIDER_MODULES.map((m) => m.provider);
@@ -49,9 +55,7 @@ describe('the provider modules', () => {
   });
 
   test('secret names never collide, and every one is optional', () => {
-    const names = MEMBERSHIP_PROVIDER_MODULES.flatMap((m) =>
-      m.secrets.map((s) => s.name)
-    );
+    const names = secretNames();
     expect(new Set(names).size).toBe(names.length);
     for (const m of MEMBERSHIP_PROVIDER_MODULES) {
       for (const secret of m.secrets) expect(secret.optional).toBe(true);

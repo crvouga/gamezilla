@@ -69,11 +69,11 @@ async function writeOutputs(): Promise<boolean> {
     const name = slashPath(path.relative(REPO, output.file));
     if (!check) {
       await Bun.write(output.file, output.text);
-      console.log(`wrote ${name}`);
+      process.stdout.write(`wrote ${name}\n`);
       continue;
     }
     if ((await read(output.file)) === output.text) {
-      console.log(`${name} up to date`);
+      process.stdout.write(`${name} up to date\n`);
       continue;
     }
     staleNames.push(name);

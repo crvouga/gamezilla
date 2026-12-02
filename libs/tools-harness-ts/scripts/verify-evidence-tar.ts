@@ -72,7 +72,8 @@ if (import.meta.main) {
   if (command === 'pack' && archive && rest.length >= 1)
     await packArchive(archive, present(rest[0], 'rest[0]'), rest.slice(1));
   else if (command === 'list' && archive && rest.length === 0)
-    for (const name of await listArchive(archive)) console.log(name);
+    for (const name of await listArchive(archive))
+      process.stdout.write(`${name}\n`);
   else if (command === 'extract' && archive && rest.length === 2)
     await extractArchive(
       archive,

@@ -81,6 +81,13 @@ function changeRole(role: string, change: (spec: Spec) => Spec): AppPolicy {
   });
 }
 
+function withoutPermission(key: string): (spec: Spec) => Spec {
+  return (spec) => ({
+    ...spec,
+    permissions: (spec.permissions ?? []).filter((k) => k !== key),
+  });
+}
+
 const UNGOVERNED = {
   subscribe: 'the checkout route lives in billing',
   'use the billing portal': 'the portal route lives in billing',
@@ -149,12 +156,10 @@ describe('the shipped permission system agrees with every table', () => {
 
 describe('seeded faults: a changed permission', () => {
   test('an inverted permission: guests may no longer join a space', async () => {
-    const policy = changeRole(ROLE.planGuest, (spec) => ({
-      ...spec,
-      permissions: (spec.permissions ?? []).filter(
-        (key) => key !== PERMISSION.spacesJoin
-      ),
-    }));
+    const policy = changeRole(
+      ROLE.planGuest,
+      withoutPermission(PERMISSION.spacesJoin)
+    );
     const application = await mismatches(
       ACCESS,
       accessApplicationLayer(policy)

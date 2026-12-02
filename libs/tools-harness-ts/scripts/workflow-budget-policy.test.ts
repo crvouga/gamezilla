@@ -32,19 +32,21 @@ function violations(sources: WorkflowSources): string {
   return workflowBudgetViolations(budgets(), sources).join('\n');
 }
 
+function boundWorkflowFiles(): string[] {
+  return Object.values(budgets().stages).flatMap((stage) =>
+    stage.workflows
+      .filter((binding) => binding.platform !== true)
+      .map((binding) => binding.file)
+  );
+}
+
 describe('the repository workflows', () => {
   test('every workflow belongs to a stage and honors its budget', () => {
     expect(workflowBudgetViolations(budgets(), repository())).toEqual([]);
   });
 
   test('every workflow file is bound by exactly the stages that list it', () => {
-    const bound = new Set(
-      Object.values(budgets().stages).flatMap((stage) =>
-        stage.workflows
-          .filter((binding) => binding.platform !== true)
-          .map((binding) => binding.file)
-      )
-    );
+    const bound = new Set(boundWorkflowFiles());
     expect([...bound].sort()).toEqual(Object.keys(repository()).sort());
   });
 });

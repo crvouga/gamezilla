@@ -158,10 +158,11 @@ describe('DataTable selection and clicks', () => {
     const onRowClick = mock();
     const onSelectedKeysChange = mock((_keys: readonly string[]) => {});
     const [selected, setSelected] = createSignal<readonly string[]>([]);
+    const loadPage = createMemoryPageLoader(() => ROWS.slice(0, 3));
     renderUi(() => (
       <DataTable
         columns={COLUMNS}
-        loadPage={createMemoryPageLoader(() => ROWS.slice(0, 3))}
+        loadPage={loadPage}
         getRowId={(r) => r.id}
         onRowClick={onRowClick}
         selectionMode="multiple"

@@ -3,8 +3,9 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import fc from 'fast-check';
-import type { GameLaw } from './game-rules-laws';
-import { knownGamePositions, law, must } from './game-rules-laws';
+import type { GameLaw } from './game-law-framework';
+import { law, must } from './game-law-framework';
+import { knownGamePositions } from './game-rules-walks';
 import type { HarnessGame, SimulationHarnessGame } from './harness-game';
 import {
   assertSimulationFixtures,

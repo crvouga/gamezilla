@@ -5,8 +5,10 @@ import type {
 } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
-import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type {
+  QueryChannelsCtx,
+  QueryRegistry,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { subscribeTables } from '@pkgs/sync-engine-shared-ts/topic-map';

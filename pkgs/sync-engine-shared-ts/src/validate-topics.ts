@@ -1,7 +1,6 @@
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { assertValidTopic } from '@pkgs/pubsub-root-shared-ts/topic';
-import type { QueryChannelsCtx } from './push-payload';
-import type { QueryContract } from './queries-types';
+import type { QueryChannelsCtx, QueryContract } from './queries-types';
 
 const SENTINEL_CHANNELS_CTX: QueryChannelsCtx = {
   actorId: 'actor_x',

@@ -7,6 +7,7 @@ import type { Stack } from '@libs/infra-shared-ts/tofu-command';
 import { ENV_STACKS } from '@libs/infra-shared-ts/tofu-command';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
+import { writeLine } from './stdout-line';
 
 const SCRIPT = join(import.meta.dirname, 'tofu.ts');
 const STACK_TIMEOUT_MS = 6 * 60 * 1000;
@@ -22,7 +23,7 @@ export async function verifyDeclaredEnvironment(): Promise<void> {
       {
         label,
         timeoutMs: STACK_TIMEOUT_MS,
-        report: (message) => console.log(`[infra] ${message}`),
+        report: (message) => writeLine(`[infra] ${message}`),
       }
     );
     if (status !== 0)

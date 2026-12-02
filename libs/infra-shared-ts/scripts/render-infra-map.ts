@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok filesystem
+// @io-wall-ok filesystem process
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
@@ -105,6 +105,6 @@ const html = renderInfraMap(model, {
 
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(OUT_HTML, html);
-console.log(
-  `wrote ${slashPath(relative(REPO_ROOT, OUT_HTML))} (${html.length} bytes)`
+process.stdout.write(
+  `wrote ${slashPath(relative(REPO_ROOT, OUT_HTML))} (${html.length} bytes)\n`
 );

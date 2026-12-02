@@ -1,4 +1,4 @@
-// @io-wall-ok filesystem
+// @io-wall-ok filesystem process
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
@@ -138,4 +138,5 @@ export function verifyRuntimeCycles(root: string): string {
   return summary;
 }
 
-if (import.meta.main) console.log(verifyRuntimeCycles(REPO_ROOT));
+if (import.meta.main)
+  process.stdout.write(`${verifyRuntimeCycles(REPO_ROOT)}\n`);

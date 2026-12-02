@@ -168,6 +168,7 @@ jobs:
             libs/infra-server-ts/scripts/promote.ts
             libs/infra-server-ts/scripts/recover.ts
             libs/infra-server-ts/scripts/rollback.ts
+            libs/infra-server-ts/scripts/stdout-line.ts
             libs/infra-server-ts/src/cloudflare-wire.ts
             libs/infra-server-ts/src/promotion.ts
             libs/infra-server-ts/src/release-health.ts

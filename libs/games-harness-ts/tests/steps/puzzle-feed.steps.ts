@@ -34,11 +34,11 @@ import {
   solveKnownPuzzle,
   theKnownPuzzle,
 } from '@libs/game-session-harness-ts/puzzle-moves';
+import { readPuzzleOnBoard } from '@libs/game-session-harness-ts/puzzle-probe';
 import {
   isEmptyFeedForNoFailedAttempts,
   isEmptyFeedShown,
-  readPuzzleOnBoard,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { cutConnection } from '@libs/harness-ts/platform';

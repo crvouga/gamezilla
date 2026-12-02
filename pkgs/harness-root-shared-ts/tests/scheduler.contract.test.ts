@@ -6,6 +6,8 @@ import { createVirtualScheduler } from '@pkgs/harness-root-shared-ts/scheduler-a
 import { createTimers } from '@pkgs/harness-root-shared-ts/timers';
 import { createTraceRecorder } from '@pkgs/harness-root-shared-ts/trace';
 
+function noop(): void {}
+
 describe('Scheduler contract', () => {
   test('sleep jumps the clock and fires each overdue task once', async () => {
     const clock = createVirtualClock(0);
@@ -76,7 +78,7 @@ describe('Scheduler contract: runUntil and seeded choice', () => {
       await new Promise<void>((r) => {
         setImmediate(r);
       });
-      sched.scheduleAfter(5_000, () => {});
+      sched.scheduleAfter(5_000, noop);
       scheduledAt = clock.now();
       done = true;
     });
@@ -127,7 +129,7 @@ describe('Scheduler contract: seeded choice and due times', () => {
 
   test('scheduleAt at<0 throws', () => {
     const sched = createScheduler(createVirtualClock(0));
-    expect(() => sched.scheduleAt(-1, () => {})).toThrow(/bad at/);
+    expect(() => sched.scheduleAt(-1, noop)).toThrow(/bad at/);
   });
 
   test('scheduleAfter negatives clamp to 0', async () => {
@@ -173,12 +175,14 @@ describe('Scheduler contract: nested scheduling and determinism', () => {
     const clock = createVirtualClock(0);
     const sched = createScheduler(clock);
     const order: number[] = [];
-    sched.scheduleAt(0, () => {
+    const pushSecond = () => {
+      order.push(2);
+    };
+    const pushFirst = () => {
       order.push(1);
-      sched.scheduleAt(0, () => {
-        order.push(2);
-      });
-    });
+      sched.scheduleAt(0, pushSecond);
+    };
+    sched.scheduleAt(0, pushFirst);
     await sched.runFor(0);
     expect(order).toEqual([1, 2]);
   });

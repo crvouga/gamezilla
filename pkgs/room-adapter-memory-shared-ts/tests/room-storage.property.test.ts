@@ -204,21 +204,22 @@ const arbCommand: fc.Arbitrary<Cmd> = fc.oneof(
   }
 );
 
+function freshRoomModel(): { model: Model; real: Real } {
+  const model: Model = new Map();
+  return { model, real: new InMemoryRoomStorage() };
+}
+
+async function runRoomCommands(cmds: Iterable<Cmd>): Promise<void> {
+  await fc.asyncModelRun(freshRoomModel, cmds);
+}
+
 describe('InMemoryRoomStorage model', () => {
   test('log, dedup and topic lifecycle agree with the reference model', async () => {
     await assertProperty(
       'room storage model',
       fc.asyncProperty(
         fc.commands([arbCommand], { maxCommands: 30, size: 'large' }),
-        async (cmds) => {
-          await fc.asyncModelRun(
-            () => ({
-              model: new Map() satisfies Model,
-              real: new InMemoryRoomStorage(),
-            }),
-            cmds
-          );
-        }
+        runRoomCommands
       )
     );
   });

@@ -3,27 +3,25 @@ import type { Scheduler as VirtualScheduler } from '@pkgs/harness-root-shared-ts
 import { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/client-storage';
 import type { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { RoomClient } from '@pkgs/room-root-client-ts/room-client';
-import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import type { RoomServer } from '@pkgs/room-root-server-ts/room-server';
 import { createTimerScheduleStack } from '@pkgs/room-root-shared-ts/timer-schedule-stack';
 import type {
   RoomCommandPayload,
-  RoomError,
   RoomEvent,
   RoomModule,
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
+import { buildClientStateView } from './client-state-view';
 import { scheduledDispatchSink } from './command-views';
 import type { RoomEdgeFaultController } from './edge-faults';
 import type { RoomHarnessClient, RoomHarnessNode } from './handles';
 import { HarnessLoopbackRoomTransport } from './loopback-transport';
 import type { HarnessRoomNetwork } from './network';
-import { isRoomError } from './room-state-guard';
 import type { SerialQueue } from './serial-queue';
 import type { RoomHarnessClientSlot } from './wait-for-idle';
-import { clientDomainHash, drainRoomHarness } from './wait-for-idle';
+import { drainRoomHarness } from './wait-for-idle';
 
 export type RoomKernel<
   S extends RoomState,
@@ -50,10 +48,6 @@ export type RoomKernel<
   bindScheduleInject: (server: RoomServer<S, C, E, string>) => void;
   onBoundaryCrash?: (clientKey: string) => void;
 };
-
-function asRoomError(v: unknown): RoomError | null {
-  return isRoomError(v) ? v : null;
-}
 
 function drainKernel<
   S extends RoomState,
@@ -359,65 +353,6 @@ export function rebindLiveConnections<
       { silent: true }
     );
   }
-}
-
-type ClientStateView<
-  S extends RoomState,
-  C extends RoomCommandPayload,
-  E extends RoomEvent,
-> = Pick<
-  RoomHarnessClient<S, C, E>,
-  | 'id'
-  | 'identity'
-  | 'clientId'
-  | 'snapshot'
-  | 'hash'
-  | 'isSynced'
-  | 'isConnected'
-  | 'isCrashed'
-  | 'room'
-  | 'lastRejection'
->;
-
-function buildClientStateView<
-  S extends RoomState,
-  C extends RoomCommandPayload,
-  E extends RoomEvent,
->(
-  k: RoomKernel<S, C, E>,
-  slot: RoomHarnessClientSlot<S, C, E>
-): ClientStateView<S, C, E> {
-  return {
-    id: slot.key,
-    identity: slot.identity,
-    clientId: slot.clientId,
-    snapshot: () => {
-      if (slot.room === null) {
-        throw new Error(`snapshot: client ${slot.key} is disconnected`);
-      }
-      return slot.room.getSnapshot();
-    },
-    hash: () => {
-      if (slot.room === null) {
-        throw new Error(`hash: client ${slot.key} is disconnected`);
-      }
-      return clientDomainHash(k.module, slot.room);
-    },
-    isSynced: () => {
-      if (slot.room === null) return false;
-      return RoomMetaAttr.isSynced.from(slot.room.getSnapshot());
-    },
-    isConnected: () => {
-      if (slot.room === null || slot.transport === null) return false;
-      return RoomMetaAttr.isConnected.from(slot.room.getSnapshot());
-    },
-    isCrashed: () => slot.crashed,
-    room: () => slot.room,
-    lastRejection: () => {
-      if (slot.room === null) return null;
-      return asRoomError(RoomMetaAttr.lastError.from(slot.room.getSnapshot()));
-    },
-  };
 }
 
 function buildClientWireView<

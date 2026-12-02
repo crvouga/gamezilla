@@ -30,6 +30,14 @@ function entryAt<T>(items: readonly T[], index: number): T {
   return item;
 }
 
+function hasAnyDependency(g: Graph): boolean {
+  return g.deps.some((ds) => ds.length > 0);
+}
+
+function tasksExcept<T>(tasks: readonly T[], index: number): T[] {
+  return tasks.filter((_, i) => i !== index);
+}
+
 function countEdges(g: Graph): number {
   return g.deps.flat().length;
 }
@@ -243,19 +251,16 @@ describe('TaskRunner properties', () => {
   test('a dependency outside the task set is rejected before anything runs', async () => {
     await assertProperty(
       'missing dependency',
-      fc.asyncProperty(
-        arbDag().filter((g) => g.deps.some((ds) => ds.length > 0)),
-        async (g) => {
-          const { tasks, log } = buildTasks(g, []);
-          const [missing] = g.deps.flat();
-          if (missing === undefined) throw new Error('expected a dependency');
-          const subset = tasks.filter((_, i) => i !== missing);
-          await expect(new TaskRunner().run(subset)).rejects.toThrow(
-            'which is not in the task set'
-          );
-          expect(log).toEqual([]);
-        }
-      )
+      fc.asyncProperty(arbDag().filter(hasAnyDependency), async (g) => {
+        const { tasks, log } = buildTasks(g, []);
+        const [missing] = g.deps.flat();
+        if (missing === undefined) throw new Error('expected a dependency');
+        const subset = tasksExcept(tasks, missing);
+        await expect(new TaskRunner().run(subset)).rejects.toThrow(
+          'which is not in the task set'
+        );
+        expect(log).toEqual([]);
+      })
     );
   });
 

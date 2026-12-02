@@ -25,6 +25,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function readText(v: unknown): string {
+  return typeof v === 'string' ? v : '';
+}
+
+function isString(x: unknown): x is string {
+  return typeof x === 'string';
+}
+
 describe('createAttrNamespace', () => {
   it('rejects zero segments', () => {
     expect(() => createAttrNamespace()).toThrow();
@@ -59,30 +67,22 @@ describe('createAttrNamespace', () => {
 describe('createAttrNamespace', () => {
   it('rejects empty name', () => {
     const ns = createAttrNamespace('games');
-    expect(() =>
-      ns.text('', (v) => (typeof v === 'string' ? v : ''))
-    ).toThrow();
+    expect(() => ns.text('', readText)).toThrow();
   });
 
   it('rejects slash in name', () => {
     const ns = createAttrNamespace('games');
-    expect(() =>
-      ns.text('foo/bar', (v) => (typeof v === 'string' ? v : ''))
-    ).toThrow();
+    expect(() => ns.text('foo/bar', readText)).toThrow();
   });
 
   it('rejects camelCase local name', () => {
     const ns = createAttrNamespace('games');
-    expect(() =>
-      ns.text('displayName', (v) => (typeof v === 'string' ? v : ''))
-    ).toThrow();
+    expect(() => ns.text('displayName', readText)).toThrow();
   });
 
   it('rejects single-character local name', () => {
     const ns = createAttrNamespace('games');
-    expect(() =>
-      ns.text('x', (v) => (typeof v === 'string' ? v : ''))
-    ).toThrow();
+    expect(() => ns.text('x', readText)).toThrow();
   });
 });
 
@@ -204,9 +204,7 @@ describe('DataType + nullable metadata', () => {
     expect(ns.json('cfg', (v) => (isRecord(v) ? v : {})).dataType).toBe('json');
     expect(
       ns.array<string>('themes', (v) =>
-        Array.isArray(v)
-          ? v.filter((x): x is string => typeof x === 'string')
-          : []
+        Array.isArray(v) ? v.filter(isString) : []
       ).dataType
     ).toBe('array');
   });
@@ -318,9 +316,7 @@ describe('indexed()', () => {
   it('rejects indexed() on array tags', () => {
     const ns = createAttrNamespace('demo');
     const Tag = ns.array('tags', (v) =>
-      Array.isArray(v)
-        ? v.filter((x): x is string => typeof x === 'string')
-        : []
+      Array.isArray(v) ? v.filter(isString) : []
     );
     expect(() => Tag.indexed()).toThrow();
   });

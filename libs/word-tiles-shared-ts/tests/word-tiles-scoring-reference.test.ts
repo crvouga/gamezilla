@@ -206,27 +206,30 @@ function placements(board: string): fc.Arbitrary<readonly Placed[]> {
   );
 }
 
+function placementsWithBoard(board: string) {
+  return placements(board).map((placed) => [board, placed] as const);
+}
+
+function wordsScored(words: readonly { readonly word: string }[]): string[] {
+  return words.map((w) => w.word).sort();
+}
+
 describe('scoring against an independent reference', () => {
   test('the game and the reference accept the same placements and score them alike', () =>
     assertProperty(
       'placements agree with the reference scorer',
-      fc.property(
-        BOARD.chain((board) =>
-          placements(board).map((placed) => [board, placed] as const)
-        ),
-        ([board, placed]) => {
-          const expected = reference(board, placed);
-          const evaluation = evaluatePlacement(board, placed);
-          expect(
-            evaluation.ok
-              ? {
-                  total: evaluation.score.total,
-                  words: evaluation.score.words.map((w) => w.word).sort(),
-                }
-              : null
-          ).toEqual(expected);
-        }
-      ),
+      fc.property(BOARD.chain(placementsWithBoard), ([board, placed]) => {
+        const expected = reference(board, placed);
+        const evaluation = evaluatePlacement(board, placed);
+        expect(
+          evaluation.ok
+            ? {
+                total: evaluation.score.total,
+                words: wordsScored(evaluation.score.words),
+              }
+            : null
+        ).toEqual(expected);
+      }),
       { numRuns: 3000 }
     ));
 });

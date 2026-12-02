@@ -5,8 +5,8 @@ import type {
   GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import fc from 'fast-check';
-import type { GameLaw } from './game-rules-laws';
-import { law, must } from './game-rules-laws';
+import type { GameLaw } from './game-law-framework';
+import { law, must } from './game-law-framework';
 import type { HarnessGame } from './harness-game';
 
 export function simulationEndingReasons(game: HarnessGame): readonly string[] {

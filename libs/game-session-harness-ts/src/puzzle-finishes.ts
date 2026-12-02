@@ -27,6 +27,7 @@ import {
   winKnownPuzzleAnotherWay,
   wrongMoveAt,
 } from './puzzle-moves';
+import { readPuzzleOnBoard, readPuzzleProbe } from './puzzle-probe';
 import {
   closePuzzleApp,
   readLocalPuzzleResult,
@@ -34,8 +35,6 @@ import {
 } from './puzzle-result-recovery';
 import {
   moveOnToNextPuzzle,
-  readPuzzleOnBoard,
-  readPuzzleProbe,
   retryGamePuzzle,
   showPuzzleSolution,
   skipGamePuzzle,

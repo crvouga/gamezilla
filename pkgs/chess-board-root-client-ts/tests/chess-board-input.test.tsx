@@ -41,6 +41,25 @@ const insideE4 = fc
     return { x: c.x + dx, y: c.y + dy };
   });
 
+type Point = { x: number; y: number };
+type Records = ReturnType<typeof mutationsDuring>;
+
+function hoverWrites(board: MountedBoard, path: readonly Point[]): Records {
+  return mutationsDuring(board.host, () => {
+    for (const at of path) board.move({ at, buttons: 0 });
+  });
+}
+
+function dragMoveWrites(board: MountedBoard, at: Point): Records {
+  return mutationsDuring(document.body, () => board.move({ at }));
+}
+
+function everyChildWritten(parent: HTMLElement, records: Records): boolean {
+  return [...parent.children].every((child) =>
+    records.some((r) => r.target === child)
+  );
+}
+
 describe('hot paths stay out of the framework', () => {
   test('moving the pointer over an idle board writes nothing', () => {
     const board = open();
@@ -55,10 +74,7 @@ describe('hot paths stay out of the framework', () => {
           { maxLength: 20 }
         ),
         (path) => {
-          const records = mutationsDuring(board.host, () => {
-            for (const at of path) board.move({ at, buttons: 0 });
-          });
-          expect(records).toHaveLength(0);
+          expect(hoverWrites(board, path)).toHaveLength(0);
         }
       )
     );
@@ -74,9 +90,7 @@ describe('hot paths stay out of the framework', () => {
     assertProperty(
       'drag-move-writes',
       fc.property(insideE4, (at) => {
-        const records = mutationsDuring(document.body, () =>
-          board.move({ at })
-        );
+        const records = dragMoveWrites(board, at);
         expect(records).toHaveLength(1);
         expect(records[0]?.target).toBe(avatar);
         expect(records[0]?.attributeName).toBe('style');
@@ -171,11 +185,7 @@ describe('render budgets', () => {
     expect(records).toHaveLength(64);
     expect(records.every((r) => r.attributeName === 'style')).toBe(true);
     expect(new Set(records.map((r) => r.target)).size).toBe(64);
-    expect(
-      [...buttons.children].every((button) =>
-        records.some((r) => r.target === button)
-      )
-    ).toBe(true);
+    expect(everyChildWritten(buttons, records)).toBe(true);
   });
 });
 

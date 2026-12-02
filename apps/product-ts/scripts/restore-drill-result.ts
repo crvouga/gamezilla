@@ -69,7 +69,7 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
-  console.log(
-    `restore-drill-result: ${passed ? 'passed' : 'failed'} recorded in ${environment}`
+  process.stdout.write(
+    `restore-drill-result: ${passed ? 'passed' : 'failed'} recorded in ${environment}\n`
   );
 }

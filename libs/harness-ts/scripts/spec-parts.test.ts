@@ -221,6 +221,19 @@ const unit = (path: string, weight: number): SpecUnit => ({ path, weight });
 const units = [unit('a', 10), unit('b', 6), unit('c', 5), unit('d', 1)];
 const paths = (list: readonly SpecUnit[]) => list.map((u) => u.path);
 
+function tracesOfPart(part: readonly SpecUnit[], traceCount: number): number[] {
+  return part.flatMap((unit) => {
+    const slice = present(unit.slice, 'unit.slice');
+    return Array.from({ length: traceCount }, (_, i) => i).filter(
+      (i) => i % slice.count === slice.index
+    );
+  });
+}
+
+function sliceIndexesOf(parts: readonly (readonly SpecUnit[])[]): unknown[][] {
+  return parts.map((part) => part.map((unit) => unit.slice?.index));
+}
+
 describe('partOf', () => {
   // regression: github-chess-spec-trace-batch-timeout
   test('sixty-four parts preserve all 256 matched-game traces in smaller batches', () => {
@@ -228,15 +241,7 @@ describe('partOf', () => {
     const parts = Array.from({ length: 64 }, (_, index) =>
       partOf(units, { index, count: 64 })
     );
-    const traces = parts.map((part) =>
-      part.flatMap((unit) =>
-        Array.from({ length: 256 }, (_, i) => i).filter(
-          (i) =>
-            i % present(unit.slice, 'unit.slice').count ===
-            present(unit.slice, 'unit.slice').index
-        )
-      )
-    );
+    const traces = parts.map((part) => tracesOfPart(part, 256));
     expect(traces.flat().sort((a, b) => a - b)).toEqual(
       Array.from({ length: 256 }, (_, i) => i)
     );
@@ -250,15 +255,7 @@ describe('partOf', () => {
     const parts = Array.from({ length: 8 }, (_, index) =>
       partOf(units, { index, count: 8 })
     );
-    const traces = parts.map((part) =>
-      part.flatMap((unit) =>
-        Array.from({ length: 128 }, (_, i) => i).filter(
-          (i) =>
-            i % present(unit.slice, 'unit.slice').count ===
-            present(unit.slice, 'unit.slice').index
-        )
-      )
-    );
+    const traces = parts.map((part) => tracesOfPart(part, 128));
     expect(traces.flat().sort((a, b) => a - b)).toEqual(
       Array.from({ length: 128 }, (_, i) => i)
     );
@@ -320,7 +317,7 @@ describe('partOf ownership', () => {
       weight: 5,
     }));
     const parts = [0, 1].map((index) => partOf(sliced, { index, count: 2 }));
-    expect(parts.map((p) => p.map((u) => u.slice?.index))).toEqual([[0], [1]]);
+    expect(sliceIndexesOf(parts)).toEqual([[0], [1]]);
   });
 });
 

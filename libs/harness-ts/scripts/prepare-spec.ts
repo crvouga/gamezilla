@@ -118,8 +118,8 @@ async function drawBatch(draws: readonly ModelDraw[]): Promise<void> {
     const cases = modelParameterCases(source, quintModuleName(draw.path));
     for (const parameters of cases) {
       const id = modelParameterId(parameters);
-      console.log(
-        `quint: preparing ${basename(draw.path)}${id === '' ? '' : ` [${id}]`}`
+      process.stdout.write(
+        `quint: preparing ${basename(draw.path)}${id === '' ? '' : ` [${id}]`}\n`
       );
       simulate({
         specPath: draw.path,

@@ -26,6 +26,27 @@ const honestCopy: DatabaseSnapshot = {
   },
 };
 
+function coreRowsAt(
+  count: number
+): Record<string, { total: number; createdBefore: number }> {
+  return Object.fromEntries(
+    CORE_TABLES.map((table) => [table, { total: count, createdBefore: count }])
+  );
+}
+
+function rejectsCompleteLoss(lost: string, count: number): void {
+  const rows = coreRowsAt(count);
+  const problems = restoreProblems({
+    production: { tables: CORE_TABLES, rows },
+    restored: {
+      tables: CORE_TABLES,
+      rows: { ...rows, [lost]: { total: 0, createdBefore: 0 } },
+    },
+  });
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toContain(lost);
+}
+
 describe('the restore drill verdict', () => {
   test('losing all rows in any required recovery table is detected', () => {
     assertProperty(
@@ -33,23 +54,7 @@ describe('the restore drill verdict', () => {
       fc.property(
         fc.constantFrom(...CORE_TABLES),
         fc.integer({ min: 1, max: 1000000 }),
-        (lost, count) => {
-          const rows = Object.fromEntries(
-            CORE_TABLES.map((table) => [
-              table,
-              { total: count, createdBefore: count },
-            ])
-          );
-          const problems = restoreProblems({
-            production: { tables: CORE_TABLES, rows },
-            restored: {
-              tables: CORE_TABLES,
-              rows: { ...rows, [lost]: { total: 0, createdBefore: 0 } },
-            },
-          });
-          expect(problems).toHaveLength(1);
-          expect(problems[0]).toContain(lost);
-        }
+        rejectsCompleteLoss
       )
     );
   });

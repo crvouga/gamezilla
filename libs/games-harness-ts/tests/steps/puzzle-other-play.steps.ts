@@ -6,10 +6,12 @@ import {
 import { useUpPuzzleStartsToday } from '@libs/game-session-harness-ts/puzzle-allowance';
 import { solveKnownPuzzle } from '@libs/game-session-harness-ts/puzzle-moves';
 import {
-  leavePuzzleForGameChoices,
-  openGamePuzzles,
   readPuzzleBoardPosition,
   readPuzzleOnBoard,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import {
+  leavePuzzleForGameChoices,
+  openGamePuzzles,
 } from '@libs/game-session-harness-ts/puzzle-screen';
 import { attemptGoBackToGameChoice } from '@libs/game-session-harness-ts/space-game-choice';
 import { Given, Then, When } from '@libs/harness-ts/define';

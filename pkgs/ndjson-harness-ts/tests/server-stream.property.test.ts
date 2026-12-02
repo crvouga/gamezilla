@@ -92,6 +92,65 @@ function mapError(index: number, error: unknown): NdjsonErrorFrame {
   };
 }
 
+function settleUnits(units: readonly Unit[]) {
+  return streamParallelIndexed(
+    units.length,
+    (i) => runUnit(unitAt(units, i)),
+    mapError
+  );
+}
+
+function checkBodyFrame(units: readonly Unit[], f: NdjsonFrame): void {
+  if (f.frame === 'end') throw new Error('end frame before the tail');
+  const unit = unitAt(units, f.index);
+  if (unit.ok) {
+    expect(f).toEqual({
+      frame: 'result',
+      index: f.index,
+      result: unit.value,
+    });
+  } else {
+    expect(f).toEqual(mapError(f.index, unit.error));
+  }
+}
+
+async function checkEachIndexSettlesOnce(
+  units: readonly Unit[]
+): Promise<void> {
+  const frames = await collectAll(settleUnits(units));
+  expect(frames.at(-1)).toEqual({ frame: 'end' });
+  const body = frames.slice(0, -1);
+  expect(body.map((f) => f.frame !== 'end' && f.index).sort()).toEqual(
+    units.map((_, i) => i).sort()
+  );
+  for (const f of body) checkBodyFrame(units, f);
+}
+
+async function checkEndToEnd(units: readonly Unit[]): Promise<void> {
+  const body = encodeNdjsonReadableStream(settleUnits(units));
+  const run = collectIndexedNdjsonStream<unknown>(
+    body,
+    units.length,
+    (raw) => raw
+  );
+  if (units.every((u) => u.ok)) {
+    expect(await run).toEqual(units.map((u) => (u.ok ? u.value : null)));
+  } else {
+    await expect(run).rejects.toBeInstanceOf(IndexedNdjsonStreamError);
+  }
+}
+
+function checkAcceptsAdvertisedStream(fallback: string): void {
+  expect(acceptsEventStream(eventStreamAcceptHeader(fallback))).toBe(true);
+}
+
+function checkAcceptIffContentType(parts: string[]): void {
+  const header = parts.join('');
+  expect(acceptsEventStream(header)).toBe(
+    header.includes(EVENT_STREAM_CONTENT_TYPE)
+  );
+}
+
 describe('encodeNdjsonReadableStream', () => {
   test('a completed iterable round-trips through bytes unchanged', async () => {
     await assertProperty(
@@ -146,58 +205,17 @@ describe('streamParallelIndexed', () => {
   test('emits one frame per unit (result or error), then exactly one `end`', async () => {
     await assertProperty(
       'every index settles into exactly one frame',
-      fc.asyncProperty(fc.array(arbUnit, { maxLength: 6 }), async (units) => {
-        const frames = await collectAll(
-          streamParallelIndexed(
-            units.length,
-            (i) => runUnit(unitAt(units, i)),
-            mapError
-          )
-        );
-        expect(frames.at(-1)).toEqual({ frame: 'end' });
-        const body = frames.slice(0, -1);
-        expect(body.map((f) => f.frame !== 'end' && f.index).sort()).toEqual(
-          units.map((_, i) => i).sort()
-        );
-        for (const f of body) {
-          if (f.frame === 'end') throw new Error('end frame before the tail');
-          const unit = unitAt(units, f.index);
-          if (unit.ok) {
-            expect(f).toEqual({
-              frame: 'result',
-              index: f.index,
-              result: unit.value,
-            });
-          } else {
-            expect(f).toEqual(mapError(f.index, unit.error));
-          }
-        }
-      })
+      fc.asyncProperty(
+        fc.array(arbUnit, { maxLength: 6 }),
+        checkEachIndexSettlesOnce
+      )
     );
   });
 
   test('server → bytes → client restores index order or surfaces the first error', async () => {
     await assertProperty(
       'end-to-end pipeline',
-      fc.asyncProperty(fc.array(arbUnit, { maxLength: 6 }), async (units) => {
-        const body = encodeNdjsonReadableStream(
-          streamParallelIndexed(
-            units.length,
-            (i) => runUnit(unitAt(units, i)),
-            mapError
-          )
-        );
-        const run = collectIndexedNdjsonStream<unknown>(
-          body,
-          units.length,
-          (raw) => raw
-        );
-        if (units.every((u) => u.ok)) {
-          expect(await run).toEqual(units.map((u) => (u.ok ? u.value : null)));
-        } else {
-          await expect(run).rejects.toBeInstanceOf(IndexedNdjsonStreamError);
-        }
-      })
+      fc.asyncProperty(fc.array(arbUnit, { maxLength: 6 }), checkEndToEnd)
     );
   });
 });
@@ -206,11 +224,7 @@ describe('Accept negotiation', () => {
   test('eventStreamAcceptHeader always advertises the event stream', () => {
     assertProperty(
       'acceptsEventStream ∘ eventStreamAcceptHeader = true',
-      fc.property(fc.string({ maxLength: 30 }), (fallback) => {
-        expect(acceptsEventStream(eventStreamAcceptHeader(fallback))).toBe(
-          true
-        );
-      })
+      fc.property(fc.string({ maxLength: 30 }), checkAcceptsAdvertisedStream)
     );
   });
 
@@ -228,12 +242,7 @@ describe('Accept negotiation', () => {
           ),
           { maxLength: 4 }
         ),
-        (parts) => {
-          const header = parts.join('');
-          expect(acceptsEventStream(header)).toBe(
-            header.includes(EVENT_STREAM_CONTENT_TYPE)
-          );
-        }
+        checkAcceptIffContentType
       )
     );
     expect(acceptsEventStream(null)).toBe(false);

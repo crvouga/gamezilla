@@ -31,8 +31,8 @@ function checkPassed(check: ManifestCheck, run: TlcRun | undefined): boolean {
 function reportCheck(check: ManifestCheck, result: TlcResult): boolean {
   const run = 'error' in result ? undefined : result;
   const passed = checkPassed(check, run);
-  console.log(
-    `${passed ? 'ok    ' : 'FAILED'} ${check.id} (${check.config}): ${String(run?.distinctStates ?? 'no run')} distinct states`
+  process.stdout.write(
+    `${passed ? 'ok    ' : 'FAILED'} ${check.id} (${check.config}): ${String(run?.distinctStates ?? 'no run')} distinct states\n`
   );
   if (!passed)
     console.error(run?.output.slice(-2000) ?? JSON.stringify(result));

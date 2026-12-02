@@ -1,6 +1,23 @@
 import { expect, type Page, test } from '@playwright/test';
 import axe from 'axe-core';
 
+function overflowingSeatFacts(nodes: Element[]): (string | null)[] {
+  return nodes.flatMap((seat) => {
+    const plate = seat.getBoundingClientRect();
+    return [...seat.querySelectorAll(':scope > span > span')]
+      .filter((fact) => {
+        const box = fact.getBoundingClientRect();
+        return (
+          box.width > 0 &&
+          (box.left < plate.left - 0.5 ||
+            box.right > plate.right + 0.5 ||
+            box.bottom > plate.bottom + 0.5)
+        );
+      })
+      .map((fact) => fact.textContent);
+  });
+}
+
 async function open(page: Page, story: string) {
   await page.goto(`/iframe.html?id=${story}&viewMode=story`);
   await expect(page.locator('#storybook-root')).toHaveAttribute(
@@ -41,22 +58,7 @@ for (const viewport of [
       }
       const seats = page.locator('[data-table-felt] section[data-position]');
       await expect(seats).toHaveCount(4);
-      const overflow = await seats.evaluateAll((nodes) =>
-        nodes.flatMap((seat) => {
-          const plate = seat.getBoundingClientRect();
-          return [...seat.querySelectorAll(':scope > span > span')]
-            .filter((fact) => {
-              const box = fact.getBoundingClientRect();
-              return (
-                box.width > 0 &&
-                (box.left < plate.left - 0.5 ||
-                  box.right > plate.right + 0.5 ||
-                  box.bottom > plate.bottom + 0.5)
-              );
-            })
-            .map((fact) => fact.textContent);
-        })
-      );
+      const overflow = await seats.evaluateAll(overflowingSeatFacts);
       expect(overflow).toEqual([]);
       await info.attach('compact-phone', {
         body: await page.screenshot(),

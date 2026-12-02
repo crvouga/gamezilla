@@ -46,6 +46,22 @@ function panelsOf(json: unknown): readonly Panel[] {
   return panels.filter(isPanel);
 }
 
+type MetricTarget = { panel: string; expr: string };
+
+function metricTargetsOf(panels: readonly Panel[]): MetricTarget[] {
+  return panels.flatMap((panel) =>
+    panel.targets
+      .filter((target) => target.datasource.uid === 'metrics')
+      .map((target) => ({ panel: panel.title, expr: target.expr }))
+  );
+}
+
+function queryIssuesOf(file: string, metricTargets: MetricTarget[]): string[] {
+  return metricTargets.flatMap(({ panel, expr }) =>
+    expressionIssues(expr).map((issue) => `${file} / ${panel}: ${issue}`)
+  );
+}
+
 describe('every dashboard query on metrics', () => {
   for (const file of readdirSync(DASHBOARDS).filter((name) =>
     name.endsWith('.json.tftpl')
@@ -56,14 +72,7 @@ describe('every dashboard query on metrics', () => {
         .replaceAll('${metrics_uid}', 'metrics')
         .replaceAll('${logs_uid}', 'logs');
       const panels = panelsOf(JSON.parse(rendered));
-      const metricTargets = panels.flatMap((panel) =>
-        panel.targets
-          .filter((target) => target.datasource.uid === 'metrics')
-          .map((target) => ({ panel: panel.title, expr: target.expr }))
-      );
-      const issues = metricTargets.flatMap(({ panel, expr }) =>
-        expressionIssues(expr).map((issue) => `${file} / ${panel}: ${issue}`)
-      );
+      const issues = queryIssuesOf(file, metricTargetsOf(panels));
       expect(issues).toEqual([]);
     });
 

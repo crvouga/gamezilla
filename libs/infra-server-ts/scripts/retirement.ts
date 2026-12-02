@@ -19,6 +19,7 @@ import {
   stackDir,
 } from '@libs/infra-shared-ts/tofu-command';
 import { backupState } from './state-backup';
+import { writeLine } from './stdout-line';
 import { conftest, fail, spawnTool, tofu, tofuInit } from './tofu-process';
 
 export function stackRetirementSources(
@@ -70,6 +71,6 @@ export async function applyRetirements(input: {
   await backupState({ target, env });
   if (tofu(applyArgs(paths, target), env) !== 0)
     fail('retirement: apply failed');
-  console.log(`[infra] ${target.stack}: retirements applied`);
+  writeLine(`[infra] ${target.stack}: retirements applied`);
   return 'retired';
 }

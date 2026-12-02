@@ -82,6 +82,44 @@ describe('sustained and burst load', () => {
   });
 });
 
+type Promotion = ReturnType<typeof coalescedPromotions>[number];
+
+function startedPromotions(arrivals: number[], service: number): Promotion[] {
+  return coalescedPromotions(arrivals, service).filter(
+    (p) => p.startedAt !== null
+  );
+}
+
+function startOrder(promoted: Promotion[]): Promotion[] {
+  return [...promoted].sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0));
+}
+
+function arrivalsInOrder(ordered: Promotion[]): boolean {
+  return ordered.every(
+    (p, i) => i === 0 || p.arrivedAt >= (ordered[i - 1]?.arrivedAt ?? 0)
+  );
+}
+
+function slotsExclusive(ordered: Promotion[]): boolean {
+  return ordered.every(
+    (p, i) => i === 0 || (p.startedAt ?? 0) >= (ordered[i - 1]?.finishedAt ?? 0)
+  );
+}
+
+function orderedAndExclusive(arrivals: number[], service: number): boolean {
+  const promoted = startedPromotions(arrivals, service);
+  const ordered = startOrder(promoted);
+  const newest = Math.max(...arrivals);
+  const newestPromoted = promoted.some((p) => p.arrivedAt === newest);
+  return arrivalsInOrder(ordered) && slotsExclusive(ordered) && newestPromoted;
+}
+
+function withinOneSection(arrivals: number[], service: number): boolean {
+  return coalescedPromotions(arrivals, service).every(
+    (p) => waitSeconds(p) <= service
+  );
+}
+
 describe('coalesced promotions', () => {
   test('promotion order follows arrival order and slots never overlap', () => {
     assertProperty(
@@ -92,24 +130,7 @@ describe('coalesced promotions', () => {
           maxLength: 200,
         }),
         fc.integer({ min: 1, max: 120 }),
-        (arrivals, service) => {
-          const promoted = coalescedPromotions(arrivals, service).filter(
-            (p) => p.startedAt !== null
-          );
-          const ordered = [...promoted].sort(
-            (a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0)
-          );
-          const arrivalsInOrder = ordered.every(
-            (p, i) => i === 0 || p.arrivedAt >= (ordered[i - 1]?.arrivedAt ?? 0)
-          );
-          const exclusive = ordered.every(
-            (p, i) =>
-              i === 0 || (p.startedAt ?? 0) >= (ordered[i - 1]?.finishedAt ?? 0)
-          );
-          const newest = Math.max(...arrivals);
-          const newestPromoted = promoted.some((p) => p.arrivedAt === newest);
-          return arrivalsInOrder && exclusive && newestPromoted;
-        }
+        (arrivals, service) => orderedAndExclusive(arrivals, service)
       )
     );
   });
@@ -123,10 +144,7 @@ describe('coalesced promotions', () => {
           maxLength: 200,
         }),
         fc.integer({ min: 1, max: 120 }),
-        (arrivals, service) =>
-          coalescedPromotions(arrivals, service).every(
-            (p) => waitSeconds(p) <= service
-          )
+        (arrivals, service) => withinOneSection(arrivals, service)
       )
     );
   });

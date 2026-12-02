@@ -24,6 +24,10 @@ import {
   type WatchdogAction,
 } from './ci-watchdog';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 export type Gh = (args: readonly string[]) => string;
 
 export type WatchdogResult = {
@@ -219,7 +223,7 @@ function main(): number {
     repo,
     nowSeconds: Math.floor(Date.now() / 1000),
   });
-  console.log(result.report);
+  printLine(result.report);
   const summary = process.env['GITHUB_STEP_SUMMARY'];
   if (summary !== undefined && summary !== '')
     appendFileSync(summary, `${result.report}\n`);

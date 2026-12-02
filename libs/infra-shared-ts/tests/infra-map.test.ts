@@ -190,13 +190,16 @@ describe('infrastructure map model', () => {
   });
 });
 
+const hasNoLinks = (n: NodeModel): boolean =>
+  n.instances.every((i) => i.links.length === 0);
+
 describe('infrastructure map model: names and expansion', () => {
   test('every managed resource that has a console also links to it', () => {
     const linkless = STACKS.flatMap((s) => s.nodes)
       .filter((n) => n.mode === 'managed' && n.category !== 'Plumbing')
       .filter((n) => n.category !== 'Secrets')
       .filter((n) => n.instances.length > 0)
-      .filter((n) => n.instances.every((i) => i.links.length === 0))
+      .filter(hasNoLinks)
       .map((n) => n.type);
     expect([...new Set(linkless)].sort()).toEqual([]);
   });

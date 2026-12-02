@@ -34,7 +34,9 @@ if (violations.length > 0) {
   );
   process.exit(1);
 }
-console.log(`package names: ${packages.length} packages follow the convention`);
+process.stdout.write(
+  `package names: ${packages.length} packages follow the convention\n`
+);
 
 const licenseFiles = packages.flatMap((pkg) =>
   readdirSync(join(ROOT, pkg.dir))
@@ -48,6 +50,6 @@ if (licensing.length > 0) {
   );
   process.exit(1);
 }
-console.log(
-  `package licensing: ${packages.length} packages are private and unlicensed`
+process.stdout.write(
+  `package licensing: ${packages.length} packages are private and unlicensed\n`
 );

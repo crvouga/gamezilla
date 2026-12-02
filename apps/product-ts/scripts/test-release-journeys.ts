@@ -15,7 +15,8 @@ import {
   SQLITE_WEB_COEP,
   SQLITE_WEB_COOP,
 } from './dist-headers';
-import { healthTestArguments, parseCli, selectSpecs } from './health';
+import { healthTestArguments } from './health';
+import { parseCli, selectSpecs } from './health-scope';
 import { LOCAL_MONITOR_TOKEN } from './local-api-env';
 import { removeManifest } from './manifest';
 import { databaseVerdict, profileOf } from './production-database';
@@ -139,11 +140,11 @@ function databaseExitCode(booted: {
   if (booted.databaseLink === null) return 0;
   const summary = booted.databaseLink.summary();
   const verdict = databaseVerdict(summary);
-  console.log(
-    `database link: ${String(summary.connections)} requests, at most ${String(summary.peakSessions)} pooled sessions at once; costliest:\n  ${verdict.costliest.join('\n  ')}`
+  process.stdout.write(
+    `database link: ${String(summary.connections)} requests, at most ${String(summary.peakSessions)} pooled sessions at once; costliest:\n  ${verdict.costliest.join('\n  ')}\n`
   );
   if (!verdict.ok || process.env['STACK_DATABASE_PROFILE'] === '1')
-    console.log(`database link profile:\n${profileOf(summary)}`);
+    process.stdout.write(`database link profile:\n${profileOf(summary)}\n`);
   for (const violation of verdict.violations)
     console.error(`database link: ${violation}`);
   return verdict.ok ? 0 : 1;

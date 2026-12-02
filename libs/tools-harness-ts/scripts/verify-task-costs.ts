@@ -306,8 +306,8 @@ async function runCli(argv: readonly string[]): Promise<void> {
   }
   const costs = mergeCosts(readTaskCosts(), summaries);
   writeFileSync(TASK_COSTS_PATH, `${JSON.stringify(costs, null, 2)}\n`);
-  console.log(
-    `verify-task-costs: ${String(summaries.length)} summaries → ${String(Object.keys(costs).length)} task costs in ${TASK_COSTS_PATH}`
+  process.stdout.write(
+    `verify-task-costs: ${String(summaries.length)} summaries → ${String(Object.keys(costs).length)} task costs in ${TASK_COSTS_PATH}\n`
   );
 }
 

@@ -277,6 +277,17 @@ const { rich: arbRich } = fc.letrec<{ rich: unknown }>((tie) => ({
   ),
 }));
 
+function positionMap<T>(xs: readonly T[]): Map<T, { i: number }> {
+  return new Map(xs.map((x, i) => [x, { i }] as const));
+}
+
+function lookupMap<T>(
+  keys: readonly T[],
+  xs: readonly T[]
+): Map<T, { i: number }> {
+  return new Map(keys.map((x) => [x, { i: xs.indexOf(x) }] as const));
+}
+
 describe('isEqual properties', () => {
   test('agrees with the sorted-key JSON oracle on JSON values', () => {
     assertProperty(
@@ -326,10 +337,8 @@ describe('isEqual properties', () => {
         (xs) => {
           const rev = [...xs].reverse();
           expect(isEqual(new Set(xs), new Set(rev))).toBe(true);
-          const m1 = new Map(xs.map((x, i) => [x, { i }] as const));
-          const m2 = new Map(
-            rev.map((x) => [x, { i: xs.indexOf(x) }] as const)
-          );
+          const m1 = positionMap(xs);
+          const m2 = lookupMap(rev, xs);
           expect(isEqual(m1, m2)).toBe(true);
         }
       )

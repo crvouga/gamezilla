@@ -1,4 +1,4 @@
-// @io-wall-ok clock filesystem
+// @io-wall-ok clock filesystem process
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { present } from '@pkgs/assert-root-shared-ts/present';
@@ -8,13 +8,10 @@ import {
   nightlyGameSpecTurn,
 } from './nightly-game-spec-turn';
 import { SECRETS_RANGE_ENV, secretsScanRange } from './secrets-scan-range';
-import {
-  flattenVerifyAggregators,
-  turboChildEnv,
-  writePlatformCacheKey,
-} from './turbo-ci-run';
+import { flattenVerifyAggregators, turboChildEnv } from './turbo-ci-run';
 import { captureTurboDryRun } from './turbo-dry-run';
 import type { GlobalCacheInputs } from './turbo-dry-run-projection';
+import { writePlatformCacheKey } from './turbo-platform-key';
 import type { RunPlan } from './turbo-preflight';
 import {
   planFromDryRun,
@@ -43,6 +40,10 @@ const DIRECTORY = join(ROOT, '.cache/verify-ci');
 const SHARD_SETUP_SECONDS = 30;
 
 const SHARD_SETUP_MULTIPLE = 3;
+
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
 
 function positive(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
@@ -93,7 +94,7 @@ export function planShards(
   const shardCount = plan.shards.filter(
     (shard) => shard.stage === 'verifications' && shard.tasks.length > 0
   ).length;
-  console.log(
+  printLine(
     `shards: ${String(shardCount)} for ${target.uncachedSeconds.toFixed(0)} s of uncached work; ` +
       `${target.targetSeconds.toFixed(0)} s per shard (efficiency floor ${target.efficiencySeconds.toFixed(0)} s, ` +
       `longest group ${target.longestGroupSeconds.toFixed(0)} s); ` +
@@ -145,7 +146,7 @@ function turnSelectedTasks(
   const turn = createdAt ? nightlyGameSpecTurn(createdAt) : undefined;
   if (!turn) return raw.tasks;
   const selected = raw.tasks.filter((task) => turn.includes(task.taskId));
-  console.log(
+  printLine(
     `Game specs: UTC turn ${turn.turn + 1}/${GAME_SPEC_NIGHTS}; deferred ${raw.tasks.length - selected.length} numbered partitions. Dispatch group=gate for every partition.`
   );
   return selected;
@@ -198,7 +199,7 @@ function printCacheMisses(
   responsesByHash: Record<string, number>
 ): void {
   for (const miss of cacheDiagnostics(tasks, responsesByHash).slice(0, 5))
-    console.log(`cache miss ${miss.taskId} ${miss.hash}: ${miss.reason}`);
+    printLine(`cache miss ${miss.taskId} ${miss.hash}: ${miss.reason}`);
 }
 
 export async function createVerifyPlan(): Promise<void> {
@@ -232,7 +233,7 @@ export async function createVerifyPlan(): Promise<void> {
     responsesByHash,
   });
   printPlan(plan, discoveryMs, lookupMs);
-  console.log(`repo-wide hash inputs: ${JSON.stringify(repoWide)}`);
+  printLine(`repo-wide hash inputs: ${JSON.stringify(repoWide)}`);
   schedulePlan(plan);
   printCacheMisses(tasks, responsesByHash);
   writeContext(env);
@@ -241,7 +242,7 @@ export async function createVerifyPlan(): Promise<void> {
 function writeContext(env: NodeJS.ProcessEnv): void {
   const manifest = profileManifest(env);
   writeFileSync(join(DIRECTORY, 'profile.json'), JSON.stringify(manifest));
-  console.log(`profile: ${JSON.stringify(manifest)}`);
+  printLine(`profile: ${JSON.stringify(manifest)}`);
   writeFileSync(
     join(DIRECTORY, 'context.json'),
     JSON.stringify({
@@ -269,7 +270,7 @@ async function resolveCache(local: RunPlan, env: NodeJS.ProcessEnv) {
       'Remote cache authentication rejected; verification TURBO_TOKEN and scope'
     );
   if (env['TURBO_TOKEN'])
-    console.log(
+    printLine(
       `cache: ${new URL(present(env['TURBO_API'], "env['TURBO_API']")).origin}; scope ${env['TURBO_TEAM']}; artifact statuses ${JSON.stringify(remoteResponses)}`
     );
   return { resolved, remoteResponses, responsesByHash };
@@ -289,7 +290,7 @@ export function repoWideInputs(global: GlobalCacheInputs | undefined) {
 
 function schedulePlan(plan: ReturnType<typeof balanceShards>): void {
   const schedule = writeSchedule(plan);
-  console.log(
+  printLine(
     `schedule: ${schedule.shards.length} of ${plan.shards.filter((shard) => shard.stage === 'verifications').length} shards have uncached work; consumers ${schedule.consumers ? 'scheduled' : 'cached'}; ${schedule.cached.length} shards recorded from the cache`
   );
 }
@@ -301,10 +302,10 @@ function printPlan(
 ): void {
   for (const shard of plan.shards)
     if (shard.tasks.length > 0 || shard.stage !== 'verifications')
-      console.log(shardSummary(shard));
+      printLine(shardSummary(shard));
   for (const warning of planWarnings(plan))
     console.warn(`::warning::${warning}`);
-  console.log(
+  printLine(
     `plan: ${plan.tasks.length} exact task identities; discovery ${discoveryMs.toFixed(0)}ms; cache lookup ${lookupMs.toFixed(0)}ms`
   );
 }

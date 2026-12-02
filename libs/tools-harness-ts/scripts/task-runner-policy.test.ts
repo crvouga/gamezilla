@@ -159,6 +159,23 @@ describe('package scripts', () => {
   });
 });
 
+function packageScriptViolationsIn(tier: string, dir: string): string[] {
+  const manifest = `${tier}/${dir}/package.json`;
+  if (!existsSync(join(REPO_ROOT, manifest))) return [];
+  return packageScriptViolations({
+    pkg: `${tier}/${dir}`,
+    scripts: scriptsOf(manifest) ?? {},
+  }).map((violation) => `${tier}/${dir}: ${violation}`);
+}
+
+function repositoryPackageScriptViolations(): string[] {
+  return ['apps', 'libs', 'pkgs'].flatMap((tier) =>
+    readdirSync(join(REPO_ROOT, tier)).flatMap((dir) =>
+      packageScriptViolationsIn(tier, dir)
+    )
+  );
+}
+
 describe('task caching', () => {
   test('a task is cached on purpose or not at all', () => {
     expect(
@@ -190,17 +207,7 @@ describe('this repository', () => {
   });
 
   test('no package script runs another script', () => {
-    const violations = ['apps', 'libs', 'pkgs'].flatMap((tier) =>
-      readdirSync(join(REPO_ROOT, tier)).flatMap((dir) => {
-        const manifest = `${tier}/${dir}/package.json`;
-        if (!existsSync(join(REPO_ROOT, manifest))) return [];
-        return packageScriptViolations({
-          pkg: `${tier}/${dir}`,
-          scripts: scriptsOf(manifest) ?? {},
-        }).map((violation) => `${tier}/${dir}: ${violation}`);
-      })
-    );
-    expect(violations).toEqual([]);
+    expect(repositoryPackageScriptViolations()).toEqual([]);
   });
 });
 

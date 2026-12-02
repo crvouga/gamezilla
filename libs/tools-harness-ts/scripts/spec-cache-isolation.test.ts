@@ -1,8 +1,12 @@
 import { expect, test } from 'bun:test';
-import { partOf, specUnits } from '@libs/harness-ts/spec-parts';
+import { partOf, type SpecUnit, specUnits } from '@libs/harness-ts/spec-parts';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
+
+function identitiesOf(items: readonly SpecUnit[]): string[] {
+  return items.map((unit) => `${unit.path}:${unit.slice?.index ?? 0}`);
+}
 
 test('feature edits retain every unit and never move unrelated specs or model batches', () => {
   assertProperty(
@@ -29,10 +33,8 @@ test('feature edits retain every unit and never move unrelated specs or model ba
           const part = { index, count };
           const before = partOf(units, part);
           const after = partOf(edited, part);
-          const identities = (items: typeof before) =>
-            items.map((unit) => `${unit.path}:${unit.slice?.index ?? 0}`);
-          expect(identities(after)).toEqual(identities(before));
-          return identities(after);
+          expect(identitiesOf(after)).toEqual(identitiesOf(before));
+          return identitiesOf(after);
         });
         expect(assignments.flat()).toHaveLength(units.length);
         expect(new Set(assignments.flat()).size).toBe(units.length);

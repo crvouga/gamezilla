@@ -14,6 +14,13 @@ import fc from 'fast-check';
 const peopleGroups: readonly string[] = PEOPLE_ROUTE_GROUPS;
 const interactiveGroups: readonly string[] = INTERACTIVE_ROUTE_GROUPS;
 
+function rulesLongerThan(route: string, prefixLength: number) {
+  return ROUTE_RULES.filter(
+    (other) =>
+      other.prefix.length > prefixLength && route.startsWith(`${other.prefix}/`)
+  );
+}
+
 describe('the group a route belongs to', () => {
   test.each([
     ['/api/query', 'sync'],
@@ -70,11 +77,7 @@ describe('the group a route belongs to for any pattern', () => {
         fc.array(fc.stringMatching(/^[a-z:]{1,8}$/), { maxLength: 3 }),
         (rule, rest) => {
           const route = [rule.prefix, ...rest].join('/');
-          const longer = ROUTE_RULES.filter(
-            (other) =>
-              other.prefix.length > rule.prefix.length &&
-              route.startsWith(`${other.prefix}/`)
-          );
+          const longer = rulesLongerThan(route, rule.prefix.length);
           fc.pre(longer.length === 0);
           expect(routeGroupOf(route)).toBe(rule.group);
         }

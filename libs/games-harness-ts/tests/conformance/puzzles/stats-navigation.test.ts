@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { showGamePuzzleStats } from '@libs/game-session-harness-ts/puzzle-records';
+import { showGamePuzzleStats } from '@libs/game-session-harness-ts/puzzle-stats-records';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { fakeProductHarness } from '../../fake-product-harness';
 import { forEveryTurnGame } from '../game-suite';

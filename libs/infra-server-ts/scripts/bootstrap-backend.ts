@@ -9,6 +9,7 @@ import {
   outputArgs,
   stackDir,
 } from '@libs/infra-shared-ts/tofu-command';
+import { writeLine } from './stdout-line';
 import { fail, spawnTool, tofu } from './tofu-process';
 
 const OVERRIDE = 'zz_local_backend_override.tf';
@@ -53,7 +54,7 @@ export async function migrateToBucket(
     fieldOf(fieldOf(outputs, 'state_secret_access_key'), 'value') ?? ''
   );
   if (accessKeyId.length === 0 || secretAccessKey.length === 0) {
-    console.log(
+    writeLine(
       `[infra] bootstrap: state bucket not created yet; state stays at ${localStatePath(paths)} for the next run`
     );
     return;
@@ -68,7 +69,7 @@ export async function migrateToBucket(
     if (tofu(migrateStateArgs(paths, target), credentials) === 0) {
       rmSync(localStatePath(paths), { force: true });
       rmSync(`${localStatePath(paths)}.backup`, { force: true });
-      console.log('[infra] bootstrap: state migrated into the state bucket');
+      writeLine('[infra] bootstrap: state migrated into the state bucket');
       return;
     }
     await Bun.sleep(MIGRATE_BACKOFF_MS * attempt);

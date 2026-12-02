@@ -7,11 +7,11 @@ import {
   sharePuzzleLink,
 } from '@libs/game-session-harness-ts/puzzle-link';
 import { theKnownPuzzle } from '@libs/game-session-harness-ts/puzzle-moves';
-import { hasPlayedPuzzle } from '@libs/game-session-harness-ts/puzzle-records';
 import {
   isPuzzleAttemptRated,
   readPuzzleOnBoard,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import { hasPlayedPuzzle } from '@libs/game-session-harness-ts/puzzle-records';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { focusActor } from '@libs/harness-ts/shell-actions';

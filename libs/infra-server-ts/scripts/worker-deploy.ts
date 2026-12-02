@@ -1,4 +1,5 @@
 // @io-wall-ok timers network filesystem process environment
+
 import {
   appendFileSync,
   mkdirSync,
@@ -37,6 +38,7 @@ import {
   uploadVersion,
   type WranglerResult,
 } from '../src/worker-release';
+import { writeLine } from './stdout-line';
 
 export function activeEnvFile(): EnvFile {
   const name = (process.env['SECRETS_ENV'] ?? '').trim();
@@ -142,7 +144,7 @@ function releasePorts(accountId: string): ReleasePorts {
       }
     },
     sleep: (ms) => Bun.sleep(ms),
-    log: (line) => console.log(line),
+    log: (line) => writeLine(line),
   };
 }
 

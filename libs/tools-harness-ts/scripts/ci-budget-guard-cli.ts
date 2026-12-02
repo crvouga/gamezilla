@@ -21,6 +21,10 @@ import {
 import type { JsonRecord } from './json-fields';
 import type { WorkflowSources } from './workflow-budget-policy';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 export type Gh = (args: readonly string[]) => string;
 
 const RAW = ['-H', 'Accept: application/vnd.github.raw'];
@@ -207,7 +211,7 @@ function main(): number {
           'CI performance budgets are not intact:',
           ...violations.map((v) => `- ${v}`),
         ].join('\n');
-  console.log(report);
+  printLine(report);
   const summary = process.env['GITHUB_STEP_SUMMARY'];
   if (summary !== undefined && summary !== '')
     appendFileSync(summary, `${report}\n`);

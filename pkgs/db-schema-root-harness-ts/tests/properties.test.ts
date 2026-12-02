@@ -72,6 +72,29 @@ function expectMonotone(
   }
 }
 
+function catalogSummary(catalog: IntrospectedCatalog): string {
+  return JSON.stringify([
+    [...catalog.tables.entries()].map(([n, t]) => [
+      n,
+      t.columns.map((x) => [x.name, x.type, x.nullable]),
+    ]),
+    catalog.indexes.map((ix) => [ix.name, ix.invalid === true]).sort(),
+  ]);
+}
+
+function extraColumnDeviations(specs: readonly TableSpec[]) {
+  return {
+    tables: specs.map(() => ({
+      present: true,
+      deviations: Array.from({ length: 8 }, () => 'present' as const),
+      extras: 1,
+      missingRetired: false,
+      invalidIndex: false,
+      foreignIndex: false,
+    })),
+  };
+}
+
 function idempotenceProperty(engine: Engine): void {
   assertProperty(
     `${engine} idempotence`,
@@ -216,15 +239,9 @@ describe('postgres: plans split by phase compose to the single plan', () => {
         );
         const whole = simulatePlan(all.operations, input, POSTGRES_CAPS);
         if (!finish.ok || !whole.ok) throw new Error('simulation refused');
-        const summary = (c: IntrospectedCatalog) =>
-          JSON.stringify([
-            [...c.tables.entries()].map(([n, t]) => [
-              n,
-              t.columns.map((x) => [x.name, x.type, x.nullable]),
-            ]),
-            c.indexes.map((ix) => [ix.name, ix.invalid === true]).sort(),
-          ]);
-        expect(summary(finish.catalog)).toBe(summary(whole.catalog));
+        expect(catalogSummary(finish.catalog)).toBe(
+          catalogSummary(whole.catalog)
+        );
         return true;
       })
     );
@@ -236,16 +253,7 @@ describe('dangerous deviations are refused', () => {
     assertProperty(
       'extra column',
       fc.property(schemaSpecArb, (specs) => {
-        const extra = {
-          tables: specs.map(() => ({
-            present: true,
-            deviations: Array.from({ length: 8 }, () => 'present' as const),
-            extras: 1,
-            missingRetired: false,
-            invalidIndex: false,
-            foreignIndex: false,
-          })),
-        };
+        const extra = extraColumnDeviations(specs);
         const pg = planServer(
           declaredOf(specs),
           catalogOf('postgres', specs, extra)

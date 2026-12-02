@@ -63,16 +63,18 @@ function withClock(children: () => JSX.Element): JSX.Element {
   );
 }
 
+function renderInClock(view: () => JSX.Element): void {
+  render(() => withClock(view));
+}
+
+function renderWithKv(kv: Kv, view: () => JSX.Element): void {
+  renderInClock(() => <KvProvider value={kv}>{view()}</KvProvider>);
+}
+
 describe('createKvState', () => {
   test('hydrates from kv and persists writes', async () => {
     const kv = createFakeKv();
-    render(() =>
-      withClock(() => (
-        <KvProvider value={kv}>
-          <Flag />
-        </KvProvider>
-      ))
-    );
+    renderWithKv(kv, () => <Flag />);
     const button = screen.getByRole('button');
     expect(button).toHaveTextContent('off');
 
@@ -86,13 +88,7 @@ describe('createKvState', () => {
 
   test('a late hydrate cannot clobber a local write', async () => {
     const kv = createFakeKv();
-    render(() =>
-      withClock(() => (
-        <KvProvider value={kv}>
-          <Flag />
-        </KvProvider>
-      ))
-    );
+    renderWithKv(kv, () => <Flag />);
     const button = screen.getByRole('button');
     button.click();
     expect(button).toHaveTextContent('on');
@@ -118,13 +114,7 @@ describe('createKvState', () => {
       });
       return <span>{flag() ? 'on' : 'off'}</span>;
     }
-    render(() =>
-      withClock(() => (
-        <KvProvider value={kv}>
-          <Flag />
-        </KvProvider>
-      ))
-    );
+    renderWithKv(kv, () => <Flag />);
     expect(hydrated).toBe(0);
     kv.resolveGet(CODEC.encode(true));
     await waitFor(() => expect(hydrated).toBe(1));
@@ -144,7 +134,7 @@ describe('createKvState', () => {
       });
       return null;
     }
-    render(() => withClock(() => <Flag />));
+    renderInClock(() => <Flag />);
     await waitFor(() => expect(hydrated).toBe(1));
   });
 });
@@ -156,7 +146,7 @@ describe('createKvState', () => {
       ambient = useKvOptional();
       return <Flag />;
     }
-    render(() => withClock(() => <Probe />));
+    renderInClock(() => <Probe />);
     expect(ambient).toBeUndefined();
     const button = screen.getByRole('button');
     button.click();

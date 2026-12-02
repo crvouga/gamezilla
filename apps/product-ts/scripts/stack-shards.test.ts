@@ -59,6 +59,23 @@ function unitsRun(
   });
 }
 
+function wholeSuiteUnits(pkg: StackPackage): string[] {
+  return present(pkg.partsAt(1)[0], `whole suite of ${pkg.dir}`).map(
+    (unit) => `${pkg.dir}:${unit.path}`
+  );
+}
+
+function codedParts(
+  units: readonly SpecUnit[],
+  count: number
+): (readonly SpecUnit[])[] {
+  return Array.from({ length: count }, (_, part) =>
+    count === 1
+      ? units
+      : units.filter((_, index) => index % (count - 1) === part - 1)
+  );
+}
+
 const light = spec('pkgs/light', features('light', [6, 6, 4]), 0.5);
 const heavy = spec(
   'libs/heavy',
@@ -101,11 +118,7 @@ describe('the browser partitions', () => {
     const runs = plan.shards.flat();
     for (const run of runs)
       expect(unitsRun(PACKAGES, [run]).length, run.dir).toBeGreaterThan(0);
-    const expected = PACKAGES.flatMap((pkg) =>
-      present(pkg.partsAt(1)[0], `whole suite of ${pkg.dir}`).map(
-        (unit) => `${pkg.dir}:${unit.path}`
-      )
-    );
+    const expected = PACKAGES.flatMap(wholeSuiteUnits);
     expect(unitsRun(PACKAGES, runs).toSorted()).toEqual(expected.toSorted());
   });
 });
@@ -114,12 +127,7 @@ describe('the browser partitions: planning', () => {
   test('part 0 keeps the code tests even when it holds no spec', () => {
     const units = features('coded', [6, 6, 6]);
     const coded = spec('libs/coded', units, 300, {
-      partsAt: (count) =>
-        Array.from({ length: count }, (_, part) =>
-          count === 1
-            ? units
-            : units.filter((_, index) => index % (count - 1) === part - 1)
-        ),
+      partsAt: (count) => codedParts(units, count),
       codeTests: true,
     });
     expect(packageRuns(coded).map((run) => run.part?.index)).toContain(0);

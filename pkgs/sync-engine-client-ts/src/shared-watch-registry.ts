@@ -1,11 +1,24 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import { isRowRecords } from './checked-rows';
 import type { ScheduleNotify } from './sql-watch';
 import { createSqlWatch } from './sql-watch';
 import type { WatchSubscription } from './sync-engine-port';
 import type { TableChangeBus } from './table-change-bus';
+
+function isRowObject(value: unknown): boolean {
+  return typeof value === 'object' && value !== null;
+}
+
+/**
+ * Runtime check that every value is a row object. The `Sql<T>` row constraint
+ * promises no more than that, so this is the narrowing the types can state.
+ */
+export function isRowRecords<T extends Record<string, unknown>>(
+  rows: readonly unknown[]
+): rows is T[] {
+  return rows.every(isRowObject);
+}
 
 function watchQueryKey(sql: string, paramsKey: string): string {
   return `${sql}\0${paramsKey}`;

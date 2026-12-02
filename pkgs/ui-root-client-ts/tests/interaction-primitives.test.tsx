@@ -8,7 +8,14 @@ import { createScrollTarget } from '@pkgs/ui-root-client-ts/scroll';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { fireEvent, render } from '@solidjs/testing-library';
-import { createEffect, createSignal, For, flush, Show } from 'solid-js';
+import {
+  type Accessor,
+  createEffect,
+  createSignal,
+  For,
+  flush,
+  Show,
+} from 'solid-js';
 
 function byTestId(testId: string): HTMLElement {
   const element = document.querySelector<HTMLElement>(
@@ -18,17 +25,22 @@ function byTestId(testId: string): HTMLElement {
   return element;
 }
 
+function toggleFlag(value: boolean): boolean {
+  return !value;
+}
+
 describe('Pressable', () => {
   test('a button by default: press, toggle and current state as ARIA', () => {
     let presses = 0;
     const [on, setOn] = createSignal(false);
+    const press = () => {
+      presses += 1;
+      setOn(toggleFlag);
+    };
     render(() => (
       <Pressable
         testId="p"
-        onPress={() => {
-          presses += 1;
-          setOn((value) => !value);
-        }}
+        onPress={press}
         pressed={on()}
         selected={on()}
         aria-label="Follow"
@@ -179,26 +191,36 @@ function elementsMatching(prefix: string): HTMLElement[] {
   );
 }
 
+function ScrollFixture(props: {
+  selected: Accessor<number>;
+  current: ReturnType<typeof createScrollTarget>;
+}) {
+  createEffect(
+    () => props.selected(),
+    () => {
+      props.current.scrollIntoView({ inline: 'center' });
+    }
+  );
+  return (
+    <For each={[0, 1, 2]}>
+      {(index) => (
+        <StackVertical
+          testId={`item-${index}`}
+          scrollTarget={
+            index === props.selected() ? props.current.target : undefined
+          }
+        />
+      )}
+    </For>
+  );
+}
+
 describe('scroll targets', () => {
   test('an effect reveals the component the target moves to', () => {
     const [selected, setSelected] = createSignal(0);
     const current = createScrollTarget();
     const revealed: string[] = [];
-    render(() => {
-      createEffect(selected, () => {
-        current.scrollIntoView({ inline: 'center' });
-      });
-      return (
-        <For each={[0, 1, 2]}>
-          {(index) => (
-            <StackVertical
-              testId={`item-${index}`}
-              scrollTarget={index === selected() ? current.target : undefined}
-            />
-          )}
-        </For>
-      );
-    });
+    render(() => <ScrollFixture selected={selected} current={current} />);
     for (const item of elementsMatching('item-')) {
       item.scrollIntoView = () => {
         revealed.push(item.getAttribute('data-testid') ?? '');
@@ -259,18 +281,25 @@ describe('scroll targets', () => {
   });
 });
 
+function recordFrameSizes(
+  frame: ReturnType<typeof createMeasure>,
+  seen: string[]
+): void {
+  createEffect(
+    () => `${frame.width()}x${frame.height()}`,
+    (size) => {
+      seen.push(size);
+    }
+  );
+}
+
 describe('measure', () => {
   test('reports the held component in whole px and follows layout events', () => {
     let size = { width: 320.7, height: 200.2 };
     const seen: string[] = [];
     render(() => {
       const frame = createMeasure();
-      createEffect(
-        () => `${frame.width()}x${frame.height()}`,
-        (size) => {
-          seen.push(size);
-        }
-      );
+      recordFrameSizes(frame, seen);
       return <StackVertical testId="frame" measureTarget={frame.target} />;
     });
     const frame = byTestId('frame');
@@ -283,6 +312,10 @@ describe('measure', () => {
     expect(seen.at(-1)).toBe('480x300');
   });
 });
+
+function renderEmptyStack() {
+  return <StackVertical />;
+}
 
 function hidePage(): void {
   const PageEvent = eventConstructor(window);
@@ -312,7 +345,7 @@ describe('mountApplication', () => {
 
   test('a missing mount element is an error, not a silent blank page', () => {
     expect(() =>
-      mountApplication(() => <StackVertical />, { rootId: 'absent' })
+      mountApplication(renderEmptyStack, { rootId: 'absent' })
     ).toThrow('no #absent element');
   });
 });

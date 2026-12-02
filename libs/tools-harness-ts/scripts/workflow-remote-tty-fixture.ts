@@ -11,7 +11,7 @@ async function awaitTypedKeys(): Promise<void> {
 }
 
 const hold = holdTTY();
-console.log('READY');
+process.stdout.write('READY\n');
 await awaitTypedKeys();
 hold.release();
-console.log('DONE');
+process.stdout.write('DONE\n');

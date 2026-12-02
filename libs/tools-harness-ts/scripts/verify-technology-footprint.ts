@@ -185,7 +185,7 @@ if (import.meta.main) {
     );
     process.exit(1);
   }
-  console.log(
-    `technology footprint: ${String(facts.files.length)} files, ${String(facts.miseTools.length)} tools, ${String(facts.tofuSources.length)} providers, ${facts.installedMegabytes === null ? 'installed sizes not measured' : `${String(facts.installedMegabytes.size)} installed packages measured`}`
+  process.stdout.write(
+    `technology footprint: ${String(facts.files.length)} files, ${String(facts.miseTools.length)} tools, ${String(facts.tofuSources.length)} providers, ${facts.installedMegabytes === null ? 'installed sizes not measured' : `${String(facts.installedMegabytes.size)} installed packages measured`}\n`
   );
 }

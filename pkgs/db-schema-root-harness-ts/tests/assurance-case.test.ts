@@ -6,12 +6,14 @@ import {
   assuranceViolations,
   CLASSIFICATIONS,
   type Evidence,
-  loadAssuranceCase,
-  parseAssuranceCase,
   REQUIRED_INVARIANTS,
   strongest,
   wallSource,
 } from '@pkgs/db-schema-root-harness-ts/assurance-case';
+import {
+  loadAssuranceCase,
+  parseAssuranceCase,
+} from '@pkgs/db-schema-root-harness-ts/assurance-case-parse';
 import { FORMAL_ROOT } from '@pkgs/db-schema-root-harness-ts/toolchain';
 
 const leanDir = join(FORMAL_ROOT, 'lean', 'dbschema');

@@ -7,16 +7,16 @@ import {
 import type { SeededPuzzleRating } from '@libs/game-session-harness-ts/puzzle-pool';
 import { seedPuzzleRating } from '@libs/game-session-harness-ts/puzzle-pool';
 import {
+  moveOnToNextPuzzle,
+  skipGamePuzzle,
+} from '@libs/game-session-harness-ts/puzzle-screen';
+import {
   readStatsPuzzleRating,
   readStatsRatingDirections,
   readStatsRatingHistory,
   readStatsRatingLabel,
   showGamePuzzleStats,
-} from '@libs/game-session-harness-ts/puzzle-records';
-import {
-  moveOnToNextPuzzle,
-  skipGamePuzzle,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-stats-records';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { cutConnection, otherDevice } from '@libs/harness-ts/platform';

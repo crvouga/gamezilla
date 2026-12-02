@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok filesystem
+// @io-wall-ok filesystem process
 import {
   type Dirent,
   existsSync,
@@ -260,5 +260,7 @@ export function syncSrcEdges(): number {
 }
 
 if (import.meta.main) {
-  console.log(`src task edges: ${syncSrcEdges()} turbo.json files rewritten`);
+  process.stdout.write(
+    `src task edges: ${syncSrcEdges()} turbo.json files rewritten\n`
+  );
 }

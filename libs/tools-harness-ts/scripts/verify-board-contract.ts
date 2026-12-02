@@ -125,7 +125,7 @@ if (issues.length > 0) {
   console.error(issues.join('\n'));
   process.exitCode = 1;
 } else {
-  console.log(
-    `ok: ${paths.length} Chess sources use the public board contract`
+  process.stdout.write(
+    `ok: ${paths.length} Chess sources use the public board contract\n`
   );
 }

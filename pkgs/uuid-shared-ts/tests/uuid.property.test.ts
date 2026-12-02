@@ -4,6 +4,7 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import {
   createHarnessIds,
   createSeededCreateId,
+  type HarnessIds,
 } from '@pkgs/uuid-shared-ts/seeded-create-id';
 import { assertUuid, isUuid } from '@pkgs/uuid-shared-ts/uuid';
 import { createUuidV7 } from '@pkgs/uuid-shared-ts/uuid-v7';
@@ -47,13 +48,25 @@ function throws(run: () => unknown): boolean {
   }
 }
 
+function assertUuidThunk(value: unknown): () => void {
+  return () => assertUuid(value, 'uuid');
+}
+
+function createV7Thunk(ms: number, entropy: string): () => string {
+  return () => createUuidV7(ms, entropy);
+}
+
+function mintIds(ids: HarnessIds, count: number): string[] {
+  return Array.from({ length: count }, () => ids.createId());
+}
+
 describe('isUuid / assertUuid', () => {
   test('accepts every RFC 9562-shaped id, either case', () => {
     assertProperty(
       'accepts every RFC 9562-shaped id, either case',
       fc.property(arbUuid, (id) => {
         expect(isUuid(id)).toBe(true);
-        expect(throws(() => assertUuid(id, 'uuid'))).toBe(false);
+        expect(throws(assertUuidThunk(id))).toBe(false);
       })
     );
   });
@@ -69,7 +82,7 @@ describe('isUuid / assertUuid', () => {
           fc.pre(id[at] !== bad);
           const mutated = `${id.slice(0, at)}${bad}${id.slice(at + 1)}`;
           expect(isUuid(mutated)).toBe(false);
-          expect(throws(() => assertUuid(mutated, 'uuid'))).toBe(true);
+          expect(throws(assertUuidThunk(mutated))).toBe(true);
         }
       )
     );
@@ -99,7 +112,7 @@ describe('isUuid / assertUuid', () => {
         fc.anything().filter((v) => typeof v !== 'string'),
         (value) => {
           expect(isUuid(value)).toBe(false);
-          expect(throws(() => assertUuid(value, 'uuid'))).toBe(true);
+          expect(throws(assertUuidThunk(value))).toBe(true);
         }
       )
     );
@@ -132,8 +145,8 @@ describe('createHarnessIds', () => {
         const a = createHarnessIds(seed);
         const b = createHarnessIds(seed);
         expect(a.seed).toBe(b.seed);
-        const ids = Array.from({ length: 20 }, () => a.createId());
-        expect(Array.from({ length: 20 }, () => b.createId())).toEqual(ids);
+        const ids = mintIds(a, 20);
+        expect(mintIds(b, 20)).toEqual(ids);
         expect(new Set(ids).size).toBe(ids.length);
         expect(a.random()).toBe(b.random());
       })
@@ -223,7 +236,7 @@ describe('createUuidV7 ordering and entropy', () => {
         arbMs,
         fc.string({ maxLength: 40 }).filter((s) => !isUuid(s)),
         (ms, entropy) => {
-          expect(throws(() => createUuidV7(ms, entropy))).toBe(true);
+          expect(throws(createV7Thunk(ms, entropy))).toBe(true);
         }
       )
     );

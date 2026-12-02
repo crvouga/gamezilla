@@ -5,22 +5,16 @@ import {
 } from '@libs/game-puzzle-shared-ts/play-attr';
 import {
   ClearPuzzlePlay,
-  ClearPuzzleRecommendation,
   ReclaimPuzzlePlay,
-  RecommendPuzzleMove,
   RequestPuzzleHint,
   ResetPuzzlePlay,
   RevealPuzzleSolution,
   SeekPuzzlePlay,
-  SkipPuzzlePlay,
   StartPuzzlePlay,
   StepBackPuzzlePlay,
   StepForwardPuzzlePlay,
-  SubmitPuzzleMove,
 } from '@libs/game-puzzle-shared-ts/play-messages';
-import { PUZZLE_MAX_RECOMMENDATIONS } from '@libs/game-puzzle-shared-ts/recommendations';
 import { projectBoardPosition } from '@libs/game-puzzle-shared-ts/solve-projection';
-import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import { forEveryTurnGame } from '../game-suite';
@@ -30,40 +24,14 @@ import {
   GUEST,
   HOST,
   idleSession,
-  puzzleCase,
   send,
   started,
 } from './puzzle-room';
-
-const errorOf = (result: ReturnType<typeof send>) =>
-  result.ok ? null : result.error.type;
-
-function puzzleContext(game: TurnHarnessGame) {
-  const c = puzzleCase(game);
-  const { long, layout } = c;
-  const first = long.solution[0] ?? '';
-  const trail = c.trail(long);
-  const wrong = { ...long.wrongMove };
-  const followedTo = (at: number): RoomState => {
-    let state = started(long);
-    for (const action of long.solution.slice(
-      0,
-      (at - layout.start) / layout.solverStep
-    ))
-      state = apply(state, SubmitPuzzleMove({ uci: action }));
-    return state;
-  };
-  const move = (action: string) => SubmitPuzzleMove({ uci: action });
-  return { c, long, layout, first, trail, wrong, followedTo, move };
-}
-
-type PuzzleContext = ReturnType<typeof puzzleContext>;
-
-function solutionCellsOf({ c, trail, layout, first }: PuzzleContext) {
-  const marks = c.puzzles.marks(trail[layout.start] ?? '', first);
-  if (marks === null) throw new Error(`${first} names no cells`);
-  return { from: marks.from ?? marks.to, to: marks.to };
-}
+import {
+  errorOf,
+  type PuzzleContext,
+  puzzleContext,
+} from './puzzle-session-context';
 
 function startsFromSetup({ c, long, layout }: PuzzleContext): void {
   // regression: solver-only-shared-suite-parity
@@ -457,75 +425,6 @@ function stepping({ long, layout, first, trail, move }: PuzzleContext): void {
   });
 }
 
-function watcherControls({ long, layout }: PuzzleContext): void {
-  test('a watcher is refused every control and the session is untouched', () => {
-    const state = started(long);
-    const before = JSON.stringify(state);
-    for (const payload of [
-      RequestPuzzleHint({}),
-      RevealPuzzleSolution({}),
-      StepBackPuzzlePlay({}),
-      StepForwardPuzzlePlay({}),
-      SeekPuzzlePlay({ solveIdx: layout.start }),
-      ResetPuzzlePlay({}),
-      ClearPuzzlePlay({}),
-      SkipPuzzlePlay({}),
-    ]) {
-      expect(send(state, payload, GUEST).ok).toBe(false);
-      expect(JSON.stringify(state)).toBe(before);
-    }
-  });
-}
-
-function watcherSuggestions(x: PuzzleContext): void {
-  const { long, first, move } = x;
-  test('a watcher suggests a move by its cells while the host solves, and clears it', () => {
-    const cells = solutionCellsOf(x);
-    expect(
-      errorOf(send(idleSession(), RecommendPuzzleMove(cells), GUEST))
-    ).toBe(ROOM_ERROR_TYPE.conflict);
-    const state = apply(started(long), RecommendPuzzleMove(cells), GUEST);
-    expect(PuzzlePlayAttr.recommendations.from(state)).toEqual({
-      [GUEST]: { ...cells, seq: 1 },
-    });
-    expect(
-      PuzzlePlayAttr.recommendations.from(
-        apply(state, ClearPuzzleRecommendation({}), GUEST)
-      )
-    ).toEqual({});
-    expect(
-      send(
-        started(long),
-        RecommendPuzzleMove({ from: 'not-a-cell', to: cells.to }),
-        GUEST
-      ).ok
-    ).toBe(false);
-  });
-
-  test('the oldest suggestion gives way at the cap, and the host moving clears them all', () => {
-    let state = started(long);
-    for (let i = 0; i <= PUZZLE_MAX_RECOMMENDATIONS; i += 1)
-      state = apply(
-        state,
-        RecommendPuzzleMove(solutionCellsOf(x)),
-        `guest-${i}`
-      );
-    const map = PuzzlePlayAttr.recommendations.from(state);
-    expect(Object.keys(map)).toHaveLength(PUZZLE_MAX_RECOMMENDATIONS);
-    expect(map['guest-0']).toBeUndefined();
-    expect(
-      PuzzlePlayAttr.recommendations.from(apply(state, move(first)))
-    ).toEqual({});
-  });
-}
-
-function watchers(x: PuzzleContext): void {
-  describe('watchers', () => {
-    watcherControls(x);
-    watcherSuggestions(x);
-  });
-}
-
 forEveryTurnGame(import.meta.path, (game) => {
   const x = puzzleContext(game);
   startingAPuzzle(x);
@@ -533,5 +432,4 @@ forEveryTurnGame(import.meta.path, (game) => {
   hints(x);
   retryingClearingAndReclaiming(x);
   stepping(x);
-  watchers(x);
 });

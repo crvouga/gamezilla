@@ -11,8 +11,10 @@ import type {
   MutationEnv,
   MutationRegistry,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
-import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type {
+  QueryChannelsCtx,
+  QueryRegistry,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type {
   HarnessClient,

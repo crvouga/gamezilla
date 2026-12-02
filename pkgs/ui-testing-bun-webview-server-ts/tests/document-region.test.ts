@@ -106,19 +106,19 @@ test('a provider form read waits for the ongoing document operation', async () =
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
   const reads: string[] = [];
+  const readNode = (id: string) =>
+    fakeNode(async () => {
+      reads.push(id);
+      if (id === 'ongoing-control') {
+        entered.resolve();
+        await release.promise;
+      }
+      return id === 'oauth-mock-consent';
+    });
   const handler = createBrowserRequestHandler(
     async () => ({
       view: { url: google, loading: false },
-      driver: fakeDriver((id: string) =>
-        fakeNode(async () => {
-          reads.push(id);
-          if (id === 'ongoing-control') {
-            entered.resolve();
-            await release.promise;
-          }
-          return id === 'oauth-mock-consent';
-        })
-      ),
+      driver: fakeDriver(readNode),
       close: async () => {},
     }),
     () => {}

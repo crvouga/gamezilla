@@ -170,28 +170,29 @@ describe('model parts', () => {
       fc.property(
         fc.integer({ min: 1, max: 40 }),
         fc.integer({ min: 1, max: 16 }),
-        (models, count) => {
-          const verifications = modelVerificationsFromBindings(
-            Array.from(
-              { length: models },
-              (_, index) => `specs/a/model-${String(index)}.qnt`
-            ),
-            new Map()
-          );
-          const parts = Array.from({ length: count }, (_, index) =>
-            modelPartVerifications(verifications, { index, count })
-          );
-          expect(
-            parts
-              .flat()
-              .map((verify) => verify.specUri)
-              .sort()
-          ).toEqual(verifications.map((verify) => verify.specUri).sort());
-          expect(modelPartVerifications(verifications, null)).toEqual(
-            verifications
-          );
-        }
+        checkModelParts
       )
     );
   });
 });
+
+function specUriOf(verify: { readonly specUri: string }): string {
+  return verify.specUri;
+}
+
+function checkModelParts(models: number, count: number): void {
+  const verifications = modelVerificationsFromBindings(
+    Array.from(
+      { length: models },
+      (_, index) => `specs/a/model-${String(index)}.qnt`
+    ),
+    new Map()
+  );
+  const parts = Array.from({ length: count }, (_, index) =>
+    modelPartVerifications(verifications, { index, count })
+  );
+  expect(parts.flat().map(specUriOf).sort()).toEqual(
+    verifications.map(specUriOf).sort()
+  );
+  expect(modelPartVerifications(verifications, null)).toEqual(verifications);
+}

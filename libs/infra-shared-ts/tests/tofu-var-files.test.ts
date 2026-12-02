@@ -139,6 +139,12 @@ describe('resolved OpenTofu var files: adoption and layout', () => {
   });
 });
 
+function targetsOf(stack: (typeof STACKS)[number]): Target[] {
+  return GLOBAL_STACKS.includes(stack)
+    ? [{ stack, env: null }]
+    : Object.keys(ENV_FILES).map((env) => ({ stack, env }));
+}
+
 describe('resolved OpenTofu var files: schema and identity', () => {
   // regression: repository-empty-homepage
   test.each([
@@ -159,11 +165,7 @@ describe('resolved OpenTofu var files: schema and identity', () => {
 
   test('every file a stack is handed is written, under the tofu cache', () => {
     const paths = { tofuDir: '/repo/tofu', cacheDir: '/repo/cache' };
-    const targets = STACKS.flatMap((stack): Target[] =>
-      GLOBAL_STACKS.includes(stack)
-        ? [{ stack, env: null }]
-        : Object.keys(ENV_FILES).map((env) => ({ stack, env }))
-    );
+    const targets = STACKS.flatMap(targetsOf);
     for (const target of targets) {
       for (const file of varFiles(target)) expect(FILES.has(file)).toBe(true);
       for (const arg of varFileArgs(paths, target))

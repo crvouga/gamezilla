@@ -217,8 +217,8 @@ async function main(): Promise<void> {
       ghJson(['repo', 'view', '--json', 'nameWithOwner']),
       'nameWithOwner'
     );
-  console.log(
-    `Branches ${apply ? 'deleted' : 'eligible'}: ${JSON.stringify(await cleanupBranches(githubPort(repo), apply))}`
+  process.stdout.write(
+    `Branches ${apply ? 'deleted' : 'eligible'}: ${JSON.stringify(await cleanupBranches(githubPort(repo), apply))}\n`
   );
 }
 

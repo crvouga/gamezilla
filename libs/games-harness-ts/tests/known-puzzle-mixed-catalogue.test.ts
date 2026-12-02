@@ -9,11 +9,11 @@ import {
   openGameHarness,
 } from '@libs/game-session-harness-ts/game-system';
 import { readCataloguePuzzle } from '@libs/game-session-harness-ts/puzzle-pool';
-import { readCataloguePuzzles } from '@libs/game-session-harness-ts/puzzle-records';
 import {
   readPuzzleOnBoard,
   readPuzzleProbe,
-} from '@libs/game-session-harness-ts/puzzle-screen';
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import { readCataloguePuzzles } from '@libs/game-session-harness-ts/puzzle-records';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { enterKnownPuzzle, enterKnownPuzzleRated } from './steps/puzzle-world';

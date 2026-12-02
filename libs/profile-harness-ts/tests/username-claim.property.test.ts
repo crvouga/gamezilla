@@ -90,6 +90,10 @@ function readProfiles(db: SqlClient): Promise<readonly ProfileRow[]> {
   `);
 }
 
+function distinctNorms(rows: readonly ProfileRow[]): number {
+  return new Set(rows.map((r) => r.username_norm)).size;
+}
+
 describe('ensureProfile username bootstrap', () => {
   test('always assigns a valid username, unique across profiles', async () => {
     await assertProperty(
@@ -108,8 +112,7 @@ describe('ensureProfile username bootstrap', () => {
             expect(validateUsername(row.username, moderation)).toBeNull();
             expect(row.username_norm).toBe(row.username.toLowerCase());
           }
-          const norms = new Set(rows.map((r) => r.username_norm));
-          expect(norms.size).toBe(rows.length);
+          expect(distinctNorms(rows)).toBe(rows.length);
         }
       )
     );
@@ -127,6 +130,13 @@ const VALIDATION_CODES: Record<UsernameValidationError, string> = {
 type Held = { username: string; changedAtMs: number | null };
 type Model = { nowMs: number; readonly held: Map<User, Held> };
 type Real = { readonly db: SqlClient };
+
+function freshStateOf(db: SqlClient, held: Map<User, Held>) {
+  return (): { model: Model; real: Real } => ({
+    model: { nowMs: T0, held },
+    real: { db },
+  });
+}
 
 function other(user: User): User {
   return user === 'u1' ? 'u2' : 'u1';
@@ -236,10 +246,7 @@ describe('claimUsername state machine', () => {
               changedAtMs: null,
             });
           }
-          await fc.asyncModelRun(
-            () => ({ model: { nowMs: T0, held }, real: { db } }),
-            commands
-          );
+          await fc.asyncModelRun(freshStateOf(db, held), commands);
         }
       )
     );

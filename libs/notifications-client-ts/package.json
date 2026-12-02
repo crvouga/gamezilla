@@ -28,8 +28,6 @@
     "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
-    "@pkgs/http-client-client-ts": "workspace:*",
-    "@pkgs/http-client-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/solid-context-client-ts": "workspace:*",

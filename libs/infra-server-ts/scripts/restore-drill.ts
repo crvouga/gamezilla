@@ -31,6 +31,7 @@ import {
   tofuEnvironment,
 } from '@libs/infra-shared-ts/tofu-command';
 import { SQL } from 'bun';
+import { writeLine } from './stdout-line';
 import { fail, spawnTool, tofuInit } from './tofu-process';
 import { writeResolvedVarFiles } from './tofu-var-files';
 
@@ -110,7 +111,7 @@ async function waitUntilReady(
   for (let poll = 0; poll < READY_MAX_POLLS; poll++) {
     if (await isBranchReady(at, branch, token)) return;
     if (Date.now() > deadline) break;
-    console.log(`[drill] waiting for ${branch} to be ready`);
+    writeLine(`[drill] waiting for ${branch} to be ready`);
     await Bun.sleep(READY_POLL_MS);
   }
   fail(
@@ -198,7 +199,7 @@ function reportTableCounts(
   for (const table of CORE_TABLES) {
     const copy = restored.rows[table];
     const live = production.rows[table];
-    console.log(
+    writeLine(
       `[drill] ${table}: copy ${String(copy?.total ?? '-')} rows; production ${String(live?.total ?? '-')} now, ${String(live?.createdBefore ?? '-')} created before the backup`
     );
   }
@@ -231,7 +232,7 @@ async function main(): Promise<void> {
   const drill = await drillOutputs(target);
   const backupStartedAtMs = Date.parse(drill.backupStartedAt);
   assertBackupIsFresh(drill, backupStartedAtMs, verificationStartedAt);
-  console.log(
+  writeLine(
     `[drill] ${drill.branch}: restored backup ${drill.backupId}, started ${drill.backupStartedAt}`
   );
   await waitUntilReady(target, drill.branch, token);
@@ -246,7 +247,7 @@ async function main(): Promise<void> {
       `restore-drill: the copy of backup ${drill.backupId} does not hold what production held`
     );
   }
-  console.log(
+  writeLine(
     `[drill] isolated backup structural checks passed: ${String(restored.tables.length)} tables; recovery point ${drill.backupStartedAt}; backup age at verification ${String(verificationStartedAt - backupStartedAtMs)}ms; verification duration ${String(Date.now() - verificationStartedAt)}ms (excludes provisioning, cleanup and cutover)`
   );
 }

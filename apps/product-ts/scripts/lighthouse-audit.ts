@@ -490,7 +490,7 @@ export async function auditDist(dist: string): Promise<{
   }
   const report = parseLighthouseReport(JSON.parse(readFileSync(out, 'utf8')));
   const diagnostics = performanceDiagnostics(report);
-  console.log(diagnostics.join('\n'));
+  process.stdout.write(`${diagnostics.join('\n')}\n`);
   const scores = categoryScores(report);
   return { scores, failures: lighthouseFailures(scores), diagnostics };
 }
@@ -499,7 +499,7 @@ if (import.meta.main) {
   const dist = resolve(import.meta.dirname, '../dist');
   const result = await auditDist(dist);
   for (const [category, score] of Object.entries(result.scores)) {
-    console.log(`${category} ${String(score)}`);
+    process.stdout.write(`${category} ${String(score)}\n`);
   }
   if (result.failures.length > 0) {
     console.error(result.failures.join('\n'));

@@ -6,7 +6,12 @@ import {
   variantFeatureUnits,
 } from '@libs/harness-ts/feature-variants';
 import { packageSpecInventory } from '@libs/harness-ts/replay-plans';
-import { PART_LOAD, partLoad, partsOf } from '@libs/harness-ts/spec-parts';
+import {
+  PART_LOAD,
+  partLoad,
+  partsOf,
+  type SpecUnit,
+} from '@libs/harness-ts/spec-parts';
 import { packageSpecs } from '@libs/harness-ts/spec-sources';
 import { parseFeature } from '@pkgs/gherkin-shared-ts/parse';
 import { conformanceVariants, sharedSpecifications } from './conformance-world';
@@ -31,6 +36,18 @@ test('generated feature counts match every game the registry requires', () => {
   );
 });
 
+function unitCaseIds(
+  unit: SpecUnit,
+  scenarioCount: number,
+  variants: ReturnType<typeof conformanceVariants>
+): string[] {
+  const count = unit.slice?.count ?? 1;
+  const index = unit.slice?.index ?? 0;
+  return Array.from({ length: scenarioCount }, (_, i) => i)
+    .filter((i) => i % count === index)
+    .flatMap((i) => variants.map((variant) => `${i}:${variant.id}`));
+}
+
 // regression: games-feature-variants-overfill-spec-part
 test('the five features in release part 113 retain all 138 cases across bounded parts', () => {
   const failed = [
@@ -52,11 +69,7 @@ test('the five features in release part 113 retain all 138 cases across bounded 
       variants.map((variant) => `${i}:${variant.id}`)
     );
     const actual = variantFeatureUnits(uri, source, plan).flatMap((unit) =>
-      scenarios.flatMap((_, i) =>
-        i % (unit.slice?.count ?? 1) === (unit.slice?.index ?? 0)
-          ? variants.map((variant) => `${i}:${variant.id}`)
-          : []
-      )
+      unitCaseIds(unit, scenarios.length, variants)
     );
     expect(actual.sort()).toEqual(expected.sort());
   }

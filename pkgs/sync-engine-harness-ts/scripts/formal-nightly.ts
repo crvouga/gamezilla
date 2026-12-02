@@ -54,8 +54,8 @@ async function runNightlyChecks(): Promise<boolean> {
     }
     const run = 'error' in result ? undefined : result;
     const passed = nightlyPassed(check, run);
-    console.log(
-      `${passed ? 'ok    ' : 'FAILED'} ${check.id} (${check.config}): ${String(run?.distinctStates ?? 'no run')} distinct states`
+    process.stdout.write(
+      `${passed ? 'ok    ' : 'FAILED'} ${check.id} (${check.config}): ${String(run?.distinctStates ?? 'no run')} distinct states\n`
     );
     if (!passed) {
       failed = true;

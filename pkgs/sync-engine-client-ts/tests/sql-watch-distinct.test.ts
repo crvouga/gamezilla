@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { isRowRecords } from '@pkgs/sync-engine-client-ts/checked-rows';
+import { isRowRecords } from '@pkgs/sync-engine-client-ts/shared-watch-registry';
 import {
   createSqlWatch,
   WATCH_RETRY_FIRST_MS,

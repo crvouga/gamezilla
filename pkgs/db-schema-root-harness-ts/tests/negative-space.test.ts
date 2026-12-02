@@ -204,6 +204,10 @@ const SEALED_CATALOG = catalogWith(baseColumns, [
   },
 ]);
 
+const BODY_NOT_NULL_CATALOG = catalogWith(
+  baseColumns.map((c) => (c.name === 'body' ? { ...c, nullable: false } : c))
+);
+
 const REJECTED_OPERATIONS: readonly [string, ServerOperation, string][] = [
   [
     'dropping a valid index',
@@ -289,11 +293,7 @@ describe('a plan cannot be sealed unless every operation is provably safe', () =
             column: ident('body'),
           },
         ],
-        catalogWith(
-          baseColumns.map((c) =>
-            c.name === 'body' ? { ...c, nullable: false } : c
-          )
-        ),
+        BODY_NOT_NULL_CATALOG,
         SQLITE_CAPS
       )
     ).toThrow('sqlite does not permit drop_not_null');

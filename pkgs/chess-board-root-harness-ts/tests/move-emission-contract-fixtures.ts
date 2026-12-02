@@ -59,18 +59,26 @@ const PROMOTION_SETUPS = [
     capture: 'b1',
   },
 ] satisfies readonly PromotionSetup[];
+function promotionCasesFor(
+  setup: PromotionSetup,
+  orientation: 'white' | 'black',
+  promotion: 'q' | 'r' | 'b' | 'n'
+): EmissionCase[] {
+  return (['quiet', 'capture'] as const).map((kind) => ({
+    name: `${setup.side} ${kind} promotion to ${promotion} facing ${orientation}`,
+    fen: setup.fen,
+    from: setup.from,
+    to: setup[kind],
+    promotion,
+    orientation,
+  }));
+}
+
 const PROMOTION_MATRIX: readonly EmissionCase[] = PROMOTION_SETUPS.flatMap(
   (setup) =>
     (['white', 'black'] as const).flatMap((orientation) =>
       (['q', 'r', 'b', 'n'] as const).flatMap((promotion) =>
-        (['quiet', 'capture'] as const).map((kind) => ({
-          name: `${setup.side} ${kind} promotion to ${promotion} facing ${orientation}`,
-          fen: setup.fen,
-          from: setup.from,
-          to: setup[kind],
-          promotion,
-          orientation,
-        }))
+        promotionCasesFor(setup, orientation, promotion)
       )
     )
 );

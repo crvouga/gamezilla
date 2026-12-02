@@ -14,6 +14,14 @@ import {
 
 const PERIOD_END_MS = DISCOVERY_NOW_MS + 30 * DAY_MS;
 
+const ignoreRejection = (): void => undefined;
+
+function subscriptionIdsOf(memberships: number): string[] {
+  return expectedProjections(memberships).map(
+    (row) => row.provider_subscription_id
+  );
+}
+
 async function paidWithoutRecord(
   w: DiscoveryWorld,
   n: number,
@@ -218,7 +226,7 @@ describe('the discovery scan', () => {
             for (let n = 0; n < memberships; n += 1)
               await paidWithoutRecord(w, n, n % 2 === 0 ? 'linked' : 'tagged');
             await w.scheduleTick();
-            await w.drain(w.crashingAfter(crashAt)).catch(() => undefined);
+            await w.drain(w.crashingAfter(crashAt)).catch(ignoreRejection);
             await w.ticksFor(60 * MINUTE_MS);
             expect(await w.projections()).toEqual(
               expectedProjections(memberships)
@@ -266,9 +274,7 @@ describe('the discovery scan', () => {
               expectedProjections(memberships)
             );
             expect([...w.provider.reads].sort()).toEqual(
-              expectedProjections(memberships).map(
-                (row) => row.provider_subscription_id
-              )
+              subscriptionIdsOf(memberships)
             );
           } finally {
             await w.db.disconnect();

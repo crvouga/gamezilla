@@ -45,19 +45,21 @@ async function open(page: Page, id: string, width: number): Promise<void> {
   );
 }
 
+function delayFramesWhileStarting(): void {
+  const frame = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (callback) =>
+    document.querySelector('[data-starting-style]') === null
+      ? frame(callback)
+      : frame(() => {
+          window.setTimeout(() => frame(callback), 300);
+        });
+}
+
 // regression: crash-details-asserted-before-fade-in
 test('storybook integration: the crash screen details are shown once their fade-in starts on a slow frame', async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    const frame = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) =>
-      document.querySelector('[data-starting-style]') === null
-        ? frame(callback)
-        : frame(() => {
-            window.setTimeout(() => frame(callback), 300);
-          });
-  });
+  await page.addInitScript(delayFramesWhileStarting);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(
     '/iframe.html?id=screens-shell-crash--long-message-details&viewMode=story&globals=theme:dark'

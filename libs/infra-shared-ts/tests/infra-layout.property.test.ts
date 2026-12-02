@@ -1,10 +1,20 @@
 import { describe, expect, test } from 'bun:test';
-import type { LayoutNode } from '@libs/infra-shared-ts/infra-layout';
+import type {
+  Layout,
+  LayoutEdge,
+  LayoutNode,
+  Placed,
+} from '@libs/infra-shared-ts/infra-layout';
 import { layoutLayered } from '@libs/infra-shared-ts/infra-layout';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
 const OPTIONS = { gapX: 40, gapY: 12, pad: 10 };
+
+type Graph = {
+  readonly nodes: readonly LayoutNode[];
+  readonly edges: readonly LayoutEdge[];
+};
 
 const graph = fc.integer({ min: 1, max: 12 }).chain((n) =>
   fc.record({
@@ -28,49 +38,69 @@ const graph = fc.integer({ min: 1, max: 12 }).chain((n) =>
   })
 );
 
+const idOf = (node: { readonly id: string }): string => node.id;
+
+const edgeKey = (edge: LayoutEdge): string => `${edge.from}>${edge.to}`;
+
+function insideCanvas(node: Placed, layout: Layout): void {
+  expect(node.x).toBeGreaterThanOrEqual(0);
+  expect(node.y).toBeGreaterThanOrEqual(0);
+  expect(node.x + node.width).toBeLessThanOrEqual(layout.width);
+  expect(node.y + node.height).toBeLessThanOrEqual(layout.height);
+}
+
+function apart(a: Placed, b: Placed): boolean {
+  return (
+    a.x + a.width <= b.x ||
+    b.x + b.width <= a.x ||
+    a.y + a.height <= b.y ||
+    b.y + b.height <= a.y
+  );
+}
+
+function everyNodeOnceInsideWithoutOverlap({ nodes, edges }: Graph): void {
+  const layout = layoutLayered(nodes, edges, OPTIONS);
+  expect(layout.nodes.map(idOf).sort()).toEqual(nodes.map(idOf).sort());
+  for (const a of layout.nodes) {
+    insideCanvas(a, layout);
+    for (const b of layout.nodes) {
+      if (a.id === b.id) continue;
+      expect(apart(a, b)).toBe(true);
+    }
+  }
+}
+
+function distinctValidEdges(
+  nodes: readonly LayoutNode[],
+  edges: readonly LayoutEdge[]
+): Set<string> {
+  const ids = new Set(nodes.map(idOf));
+  return new Set(
+    edges
+      .filter((e) => ids.has(e.from) && ids.has(e.to) && e.from !== e.to)
+      .map(edgeKey)
+  );
+}
+
+function routesEachDistinctValidEdgeOnce({ nodes, edges }: Graph): void {
+  const layout = layoutLayered(nodes, edges, OPTIONS);
+  expect(new Set(layout.routes.map(edgeKey))).toEqual(
+    distinctValidEdges(nodes, edges)
+  );
+}
+
 describe('layered layout', () => {
   test('places every node exactly once, inside the canvas, without overlap', () => {
     assertProperty(
       'places every node once, inside the canvas, without overlap',
-      fc.property(graph, ({ nodes, edges }) => {
-        const layout = layoutLayered(nodes, edges, OPTIONS);
-        expect(layout.nodes.map((n) => n.id).sort()).toEqual(
-          nodes.map((n) => n.id).sort()
-        );
-        for (const a of layout.nodes) {
-          expect(a.x).toBeGreaterThanOrEqual(0);
-          expect(a.y).toBeGreaterThanOrEqual(0);
-          expect(a.x + a.width).toBeLessThanOrEqual(layout.width);
-          expect(a.y + a.height).toBeLessThanOrEqual(layout.height);
-          for (const b of layout.nodes) {
-            if (a.id === b.id) continue;
-            const apart =
-              a.x + a.width <= b.x ||
-              b.x + b.width <= a.x ||
-              a.y + a.height <= b.y ||
-              b.y + b.height <= a.y;
-            expect(apart).toBe(true);
-          }
-        }
-      })
+      fc.property(graph, everyNodeOnceInsideWithoutOverlap)
     );
   });
 
   test('routes each distinct valid edge once and ignores loops and strays', () => {
     assertProperty(
       'routes each distinct valid edge once',
-      fc.property(graph, ({ nodes, edges }) => {
-        const ids = new Set(nodes.map((n) => n.id));
-        const expected = new Set(
-          edges
-            .filter((e) => ids.has(e.from) && ids.has(e.to) && e.from !== e.to)
-            .map((e) => `${e.from}>${e.to}`)
-        );
-        const layout = layoutLayered(nodes, edges, OPTIONS);
-        expect(new Set(layout.routes.map((r) => `${r.from}>${r.to}`))).toEqual(
-          expected
-        );
-      })
+      fc.property(graph, routesEachDistinctValidEdgeOnce)
     );
   });
 

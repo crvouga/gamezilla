@@ -110,6 +110,14 @@ async function measureDrag(page: Page) {
   return drag;
 }
 
+async function waitThroughThreeFrames(): Promise<void> {
+  for (let frame = 0; frame < 3; frame += 1) {
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve())
+    );
+  }
+}
+
 async function measureResize(page: Page, viewport: Viewport) {
   await startRecording(page);
   const resizeStart = await page.evaluate(() => performance.now());
@@ -117,14 +125,7 @@ async function measureResize(page: Page, viewport: Viewport) {
     width: viewport.width,
     height: viewport.height - 200,
   });
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-        )
-      )
-  );
+  await page.evaluate(waitThroughThreeFrames);
   const resizeSettledMs = await page.evaluate(
     (start) => performance.now() - start,
     resizeStart

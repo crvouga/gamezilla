@@ -192,19 +192,19 @@ describe('fleet placement', () => {
   });
 });
 
+function assertRandomFleetIsLegal(seed: number): void {
+  const setup = setupRules.random(createSeededRng(seed).random);
+  expect(accept(setup)).toBe(setup);
+  const cells = occupancy(setup);
+  expect(cells.size).toBe(17);
+  expect([...cells.keys()].every((cell) => CELLS.includes(cell))).toBe(true);
+}
+
 describe('random fleets', () => {
   test('every drawn fleet is legal and covers 17 distinct cells', () =>
     assertProperty(
       'random fleets are legal',
-      fc.property(fc.integer(), (seed) => {
-        const setup = setupRules.random(createSeededRng(seed).random);
-        expect(accept(setup)).toBe(setup);
-        const cells = occupancy(setup);
-        expect(cells.size).toBe(17);
-        expect([...cells.keys()].every((cell) => CELLS.includes(cell))).toBe(
-          true
-        );
-      }),
+      fc.property(fc.integer(), assertRandomFleetIsLegal),
       { numRuns: 300 }
     ));
   test('extreme draws still give a legal fleet', () => {

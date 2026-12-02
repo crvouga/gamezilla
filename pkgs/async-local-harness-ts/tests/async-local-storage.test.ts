@@ -7,6 +7,12 @@ import {
 } from '@pkgs/async-local-shared-ts/async-local-storage';
 import { StackAsyncLocalStorage } from '@pkgs/async-local-shared-ts/stack-async-local-storage';
 
+function expectInnerStore(als: AsyncLocalStorage<string>): void {
+  als.run('inner', () => {
+    expect(als.getStore()).toBe('inner');
+  });
+}
+
 describe('AsyncLocalStorage', () => {
   test('getStore is undefined outside run', () => {
     const als = new AsyncLocalStorage<number>();
@@ -17,9 +23,7 @@ describe('AsyncLocalStorage', () => {
     const als = new AsyncLocalStorage<string>();
     als.run('outer', () => {
       expect(als.getStore()).toBe('outer');
-      als.run('inner', () => {
-        expect(als.getStore()).toBe('inner');
-      });
+      expectInnerStore(als);
       expect(als.getStore()).toBe('outer');
     });
     expect(als.getStore()).toBeUndefined();

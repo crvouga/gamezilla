@@ -32,6 +32,8 @@ import {
   startServer,
 } from './server-rig';
 
+const dropMessage = (): undefined => undefined;
+
 describe('a client cannot claim an id the room mints for itself', () => {
   test.each([
     'availability:1000:1',
@@ -102,7 +104,7 @@ describe('only the room itself can act as the room', () => {
     expect(() =>
       rig.server.registerConnection(
         'mallory',
-        () => undefined,
+        dropMessage,
         { id: identity, clientId: 'phone' },
         { grants: [] }
       )

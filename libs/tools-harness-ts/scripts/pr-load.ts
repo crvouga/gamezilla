@@ -169,7 +169,7 @@ async function run(): Promise<number> {
   const elapsed = (performance.now() - started) / 1000;
   const usage = child.resourceUsage();
   const log = readFileSync(logPath, 'utf8');
-  console.log(log);
+  process.stdout.write(`${log}\n`);
   writeMetrics({
     revision,
     exitCode,

@@ -21,7 +21,7 @@ async function runConsumers(): Promise<number> {
     "plan.shards.find((shard) => shard.stage === 'consumers')"
   );
   if (!executes(consumers)) {
-    console.log('consumers: nothing to execute');
+    process.stdout.write('consumers: nothing to execute\n');
     return 0;
   }
   execFileSync(

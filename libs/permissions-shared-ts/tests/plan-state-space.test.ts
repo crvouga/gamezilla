@@ -86,15 +86,21 @@ type Case = {
   readonly grace: number;
 };
 
+type Status = Case['status'];
+
+function casesOfEnd(signedIn: boolean, status: Status, end: PeriodEnd): Case[] {
+  return CANCEL_FLAGS.flatMap((flag) =>
+    GRACES.map((grace) => ({ signedIn, status, end, flag, grace }))
+  );
+}
+
+function casesOfStatus(signedIn: boolean, status: Status): Case[] {
+  return PERIOD_ENDS.flatMap((end) => casesOfEnd(signedIn, status, end));
+}
+
 function allCases(): Case[] {
   return [false, true].flatMap((signedIn) =>
-    STATUSES.flatMap((status) =>
-      PERIOD_ENDS.flatMap((end) =>
-        CANCEL_FLAGS.flatMap((flag) =>
-          GRACES.map((grace) => ({ signedIn, status, end, flag, grace }))
-        )
-      )
-    )
+    STATUSES.flatMap((status) => casesOfStatus(signedIn, status))
   );
 }
 

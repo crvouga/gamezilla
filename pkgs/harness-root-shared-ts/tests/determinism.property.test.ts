@@ -42,6 +42,23 @@ async function tieOrder(seed: number, tasks: number): Promise<number[]> {
   return order;
 }
 
+function ascending(values: readonly number[]): number[] {
+  return [...values].sort((a, b) => a - b);
+}
+
+function identityOrder(tasks: number): number[] {
+  return Array.from({ length: tasks }, (_, id) => id);
+}
+
+async function expectTieOrderRepeats(
+  seed: number,
+  tasks: number
+): Promise<void> {
+  const first = await tieOrder(seed, tasks);
+  expect(await tieOrder(seed, tasks)).toEqual(first);
+  expect(ascending(first)).toEqual(identityOrder(tasks));
+}
+
 describe('the same seed and inputs give the same run (tested, not proven)', () => {
   test('a random walk repeats exactly', async () => {
     await assertProperty(
@@ -77,13 +94,7 @@ describe('the same seed and inputs give the same run (tested, not proven)', () =
       fc.asyncProperty(
         fc.integer({ min: 0, max: 2 ** 31 - 1 }),
         fc.integer({ min: 2, max: 8 }),
-        async (seed, tasks) => {
-          const first = await tieOrder(seed, tasks);
-          expect(await tieOrder(seed, tasks)).toEqual(first);
-          expect([...first].sort((a, b) => a - b)).toEqual(
-            Array.from({ length: tasks }, (_, id) => id)
-          );
-        }
+        expectTieOrderRepeats
       )
     );
   });

@@ -209,6 +209,11 @@ describe('puzzle library places', () => {
   });
 });
 
+const keyOf = (entry: ContentSubject): string => JSON.stringify(entry);
+
+const isLibraryEntry = (entry: ContentSubject): boolean =>
+  entry.kind === 'library';
+
 describe('puzzle library places', () => {
   test('Back retraces what was opened: a puzzle to its pack, then the list', () => {
     assertProperty(
@@ -219,10 +224,8 @@ describe('puzzle library places', () => {
           trail = openContentSubject(trail, next);
           expect(trail[0]).toEqual({ kind: 'library' });
           expect(trail.at(-1)).toEqual(next);
-          const keys = trail.map((entry) => JSON.stringify(entry));
-          expect(trail.filter((entry) => entry.kind === 'library').length).toBe(
-            1
-          );
+          const keys = trail.map(keyOf);
+          expect(trail.filter(isLibraryEntry).length).toBe(1);
           for (let index = 1; index < trail.length; index += 1)
             expect(
               trail[index - 1]?.kind === 'attempt' &&

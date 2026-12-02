@@ -9,8 +9,9 @@ import type {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { gameSides, winningSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import fc from 'fast-check';
-import type { GameLaw } from './game-rules-laws';
-import { knownGamePositions, law, must, picks, walk } from './game-rules-laws';
+import type { GameLaw } from './game-law-framework';
+import { law, must } from './game-law-framework';
+import { knownGamePositions, picks, walk } from './game-rules-walks';
 import type { HarnessGame, TurnHarnessGame } from './harness-game';
 import { isTurnHarnessGame } from './harness-game';
 import { playedRulesOf, publicPosition } from './played-rules';

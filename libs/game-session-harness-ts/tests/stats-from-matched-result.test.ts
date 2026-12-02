@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { MULTIPLAYER_SCREEN } from '@libs/game-matchmaking-harness-ts/multiplayer-places';
-import { showGamePuzzleStats } from '@libs/game-session-harness-ts/puzzle-records';
+import { showGamePuzzleStats } from '@libs/game-session-harness-ts/puzzle-stats-records';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { fakeProductHarness } from './fake-product-harness';
 

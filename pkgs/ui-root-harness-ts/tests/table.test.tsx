@@ -29,6 +29,13 @@ const COLUMNS: readonly TableColumn<Game>[] = [
   },
 ];
 
+function withSortValue(column: TableColumn<Game>) {
+  return {
+    ...column,
+    sortValue: (g: Game) => (column.key === 'moves' ? g.moves : g.opponent),
+  };
+}
+
 describe('Table', () => {
   test('wide: a captioned table with column headers and one row per record', () => {
     renderUi(() => (
@@ -122,11 +129,7 @@ describe('Table sorting', () => {
     const user = userEvent.setup();
     renderUi(() => (
       <Table
-        columns={COLUMNS.map((column) => ({
-          ...column,
-          sortValue: (g: Game) =>
-            column.key === 'moves' ? g.moves : g.opponent,
-        }))}
+        columns={COLUMNS.map(withSortValue)}
         rows={[...GAMES, { id: 'g3', opponent: 'Linus', moves: 40 }]}
         rowKey={(g) => g.id}
         defaultSort={{ key: 'moves', direction: 'descending' }}

@@ -110,6 +110,6 @@ if (problems.length > 0 || violations.length > 0) {
   );
   process.exit(1);
 }
-console.log(
-  `brand policy: ${String(files.length)} files, none spells the brand outside @libs/product-identity (${String(exempt.size)} verified generated artifacts)`
+process.stdout.write(
+  `brand policy: ${String(files.length)} files, none spells the brand outside @libs/product-identity (${String(exempt.size)} verified generated artifacts)\n`
 );

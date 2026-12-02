@@ -231,6 +231,12 @@ test('a shared producer brings its private generators along instead of becoming 
   }
 });
 
+function checksAfter(producer: VerifyTask, width: number): VerifyTask[] {
+  return Array.from({ length: width }, (_, index) =>
+    task(`${producer.taskId}-check-${index}`, [producer.taskId])
+  );
+}
+
 test('staged shared producer chains reach the same prerequisite fixed point in any discovery order', () => {
   assertProperty(
     'shared prerequisite closure',
@@ -245,9 +251,7 @@ test('staged shared producer chains reach the same prerequisite fixed point in a
           )
         );
         const leaves = producers.flatMap((producer) =>
-          Array.from({ length: width }, (_, index) =>
-            task(`${producer.taskId}-check-${index}`, [producer.taskId])
-          )
+          checksAfter(producer, width)
         );
         const tasks = [...producers, ...leaves];
         const stages = verifyStages(tasks);

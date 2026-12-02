@@ -11,12 +11,9 @@ import { mixedPuzzleFile, readId } from './puzzle-file-fixtures';
 import { puzzleFileGameOf, usePuzzleFileGameOf } from './puzzle-file-game';
 import { followPuzzleImport, startPuzzleLoading } from './puzzle-import-ui';
 import { puzzleNamespaceOfGame } from './puzzle-pool';
+import { readPuzzleOnBoard } from './puzzle-probe';
 import { readCataloguePuzzles, retireCataloguePuzzle } from './puzzle-records';
-import {
-  moveOnToNextPuzzle,
-  readPuzzleOnBoard,
-  skipGamePuzzle,
-} from './puzzle-screen';
+import { moveOnToNextPuzzle, skipGamePuzzle } from './puzzle-screen';
 import { SAVED_PUZZLE_FILE_NAME } from './puzzle-source-ui';
 
 const added = new WeakMap<ProductHarness, readonly string[]>();

@@ -24,6 +24,7 @@ import {
   s3ChildEnv,
   wireS3,
 } from './inspect-sql.ts';
+import { writeLine } from './stdout-line';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 const DEFAULT_DB_PATH = '.local/inspect.duckdb';
@@ -89,19 +90,19 @@ function ensureDuckdbOnPath(): void {
 }
 
 function printDryRun(sql: string, envNames: readonly string[]): void {
-  console.log('-- init.sql');
-  console.log(sql);
-  console.log('-- env var names passed to duckdb (values redacted)');
+  writeLine('-- init.sql');
+  writeLine(sql);
+  writeLine('-- env var names passed to duckdb (values redacted)');
   for (const name of envNames) {
     const note = SECRET_KEY_RE.test(name) ? ' (secret)' : '';
-    console.log(`  ${name}${note}`);
+    writeLine(`  ${name}${note}`);
   }
 }
 
 function printHelperNames(queries: readonly HelperQuery[]): void {
-  console.log('Helper queries seeded into catalog:');
-  for (const q of queries) console.log(`  - ${q.name}: ${q.description}`);
-  console.log('Run `FROM helper_queries;` in the UI to see full SQL.');
+  writeLine('Helper queries seeded into catalog:');
+  for (const q of queries) writeLine(`  - ${q.name}: ${q.description}`);
+  writeLine('Run `FROM helper_queries;` in the UI to see full SQL.');
 }
 
 function registerCleanup(tmpDir: string): void {
@@ -207,19 +208,19 @@ function printAttachSummary(input: {
   readonly postgresEnvs: readonly { readonly envName: SecretsEnvName }[];
 }): void {
   for (const pg of input.postgresEnvs) {
-    console.log(`Postgres: pg_${envIdent(pg.envName)} (READ_ONLY)`);
+    writeLine(`Postgres: pg_${envIdent(pg.envName)} (READ_ONLY)`);
   }
   if (input.postgresEnvs.length === 0) {
-    console.log('Postgres: none (no DATABASE_URL in any env)');
+    writeLine('Postgres: none (no DATABASE_URL in any env)');
   }
   for (const s3 of input.s3Stores) {
     const ident = envIdent(s3.envName);
-    console.log(
+    writeLine(
       `S3: s3_${ident} bucket=${s3.s3.bucket ?? '<none>'} — FROM s3_${ident}_objects();`
     );
   }
   if (input.s3Stores.length === 0) {
-    console.log('S3: none (missing S3 credentials in every env)');
+    writeLine('S3: none (missing S3 credentials in every env)');
   }
 }
 
@@ -265,7 +266,7 @@ async function main(): Promise<number> {
 
   printHelperNames(queries);
   printAttachSummary({ s3Stores, postgresEnvs });
-  if (flags.headless) console.log(`Headless UI server: ${UI_URL}`);
+  if (flags.headless) writeLine(`Headless UI server: ${UI_URL}`);
 
   return await launchDuckdb({
     initPath,

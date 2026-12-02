@@ -196,7 +196,9 @@ async function measureCases(options: {
     const summary = summarize(samples);
     const failed = samples.some((sample) => sample.exitCode !== 0);
     results[benchCase.id] = { ...summary, failed };
-    console.log(caseLine(benchCase.id, summary, failed, options.instances));
+    process.stdout.write(
+      `${caseLine(benchCase.id, summary, failed, options.instances)}\n`
+    );
     if (options.checkBudgets && options.instances === 1)
       breaches.push(
         ...budgetBreaches(benchCase.id, summary, options.budgets[benchCase.id])

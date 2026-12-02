@@ -36,108 +36,116 @@ async function withSeededUsersCli(
   }
 }
 
-describe('createSqlCli help and input', () => {
-  test('help lists commands', async () => {
-    await withSeededUsersCli(async ({ evaluate }) => {
-      const result = await evaluate('help');
-      expect(result.kind).toBe('rows');
-      if (result.kind !== 'rows') return;
-      expect(result.rows.length).toBeGreaterThan(0);
-      expect(
-        result.rows.some((row) => String(row['description']).includes('tables'))
-      ).toBe(true);
-    });
-  });
+async function helpListsCommands({ evaluate }: SqlCli): Promise<void> {
+  const result = await evaluate('help');
+  expect(result.kind).toBe('rows');
+  if (result.kind !== 'rows') return;
+  expect(result.rows.length).toBeGreaterThan(0);
+  expect(
+    result.rows.some((row) => String(row['description']).includes('tables'))
+  ).toBe(true);
+}
 
-  test('empty input returns message', async () => {
-    await withSeededUsersCli(async ({ evaluate }) => {
-      const result = await evaluate('   ');
-      expect(result).toEqual({
-        kind: 'message',
-        message: 'No command provided',
-      });
-    });
+async function emptyInputReturnsMessage({ evaluate }: SqlCli): Promise<void> {
+  const result = await evaluate('   ');
+  expect(result).toEqual({
+    kind: 'message',
+    message: 'No command provided',
   });
+}
+
+async function dtListsTables({ evaluate }: SqlCli): Promise<void> {
+  const result = await evaluate('\\dt');
+  expect(result.kind).toBe('rows');
+  if (result.kind !== 'rows') return;
+  expect(result.rows).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ table_name: 'users', type: 'table' }),
+    ])
+  );
+}
+
+async function dtWithoutBackslashListsTables({
+  evaluate,
+}: SqlCli): Promise<void> {
+  const result = await evaluate('dt');
+  expect(result.kind).toBe('rows');
+}
+
+async function describesTable({ evaluate }: SqlCli): Promise<void> {
+  const result = await evaluate('\\d users');
+  expect(result.kind).toBe('rows');
+  if (result.kind !== 'rows') return;
+  expect(result.rows.length).toBeGreaterThanOrEqual(2);
+  expect(result.rows.map((row) => row['name'])).toEqual(
+    expect.arrayContaining([
+      'id',
+      'name',
+      'created_at',
+      'updated_at',
+      'deleted_at',
+    ])
+  );
+}
+
+async function summaryReturnsRowCounts({ evaluate }: SqlCli): Promise<void> {
+  const result = await evaluate('summary');
+  expect(result.kind).toBe('rows');
+  if (result.kind !== 'rows') return;
+  expect(result.rows).toEqual([
+    expect.objectContaining({ table_name: 'users', row_count: '1' }),
+  ]);
+}
+
+async function selectReturnsRowsViaTemplate({ sql }: SqlCli): Promise<void> {
+  const result = await sql`SELECT name FROM users`;
+  expect(result.kind).toBe('rows');
+  if (result.kind !== 'rows') return;
+  expect(result.rows).toEqual([{ name: 'alice' }]);
+}
+
+async function insertReturnsRunResult({ evaluate }: SqlCli): Promise<void> {
+  const result = await evaluate(
+    `INSERT INTO users (id, name) VALUES ('u2', 'bob')`
+  );
+  expect(result.kind).toBe('run');
+  if (result.kind !== 'run') return;
+  expect(result.result.changes).toBe(1);
+}
+
+async function taggedTemplatePreservesDt({ sql }: SqlCli): Promise<void> {
+  const result = await sql`\dt`;
+  expect(result.kind).toBe('rows');
+}
+
+describe('createSqlCli help and input', () => {
+  test('help lists commands', () => withSeededUsersCli(helpListsCommands));
+
+  test('empty input returns message', () =>
+    withSeededUsersCli(emptyInputReturnsMessage));
 });
 
 describe('createSqlCli catalog commands', () => {
-  test('\\dt lists tables', async () => {
-    await withSeededUsersCli(async ({ evaluate }) => {
-      const result = await evaluate('\\dt');
-      expect(result.kind).toBe('rows');
-      if (result.kind !== 'rows') return;
-      expect(result.rows).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ table_name: 'users', type: 'table' }),
-        ])
-      );
-    });
-  });
+  test('\\dt lists tables', () => withSeededUsersCli(dtListsTables));
 
-  test('dt without backslash lists tables', async () => {
-    await withSeededUsersCli(async ({ evaluate }) => {
-      const result = await evaluate('dt');
-      expect(result.kind).toBe('rows');
-    });
-  });
+  test('dt without backslash lists tables', () =>
+    withSeededUsersCli(dtWithoutBackslashListsTables));
 
-  test('\\d describes a table', async () => {
-    await withSeededUsersCli(async ({ evaluate }) => {
-      const result = await evaluate('\\d users');
-      expect(result.kind).toBe('rows');
-      if (result.kind !== 'rows') return;
-      expect(result.rows.length).toBeGreaterThanOrEqual(2);
-      expect(result.rows.map((row) => row['name'])).toEqual(
-        expect.arrayContaining([
-          'id',
-          'name',
-          'created_at',
-          'updated_at',
-          'deleted_at',
-        ])
-      );
-    });
-  });
+  test('\\d describes a table', () => withSeededUsersCli(describesTable));
 
-  test('summary returns row counts', async () => {
-    await withSeededUsersCli(async ({ evaluate }) => {
-      const result = await evaluate('summary');
-      expect(result.kind).toBe('rows');
-      if (result.kind !== 'rows') return;
-      expect(result.rows).toEqual([
-        expect.objectContaining({ table_name: 'users', row_count: '1' }),
-      ]);
-    });
-  });
+  test('summary returns row counts', () =>
+    withSeededUsersCli(summaryReturnsRowCounts));
 });
 
 describe('createSqlCli SQL statements', () => {
-  test('SELECT returns rows via tagged template', async () => {
-    await withSeededUsersCli(async ({ sql }) => {
-      const result = await sql`SELECT name FROM users`;
-      expect(result.kind).toBe('rows');
-      if (result.kind !== 'rows') return;
-      expect(result.rows).toEqual([{ name: 'alice' }]);
-    });
-  });
+  test('SELECT returns rows via tagged template', () =>
+    withSeededUsersCli(selectReturnsRowsViaTemplate));
 
-  test('INSERT returns run result', async () => {
-    await withSeededUsersCli(async ({ evaluate }) => {
-      const result = await evaluate(
-        `INSERT INTO users (id, name) VALUES ('u2', 'bob')`
-      );
-      expect(result.kind).toBe('run');
-      if (result.kind !== 'run') return;
-      expect(result.result.changes).toBe(1);
-    });
-  });
+  test('INSERT returns run result', () =>
+    withSeededUsersCli(insertReturnsRunResult));
 
-  test('tagged template preserves \\dt via .raw', async () => {
-    await withSeededUsersCli(async ({ sql }) => {
-      const result = await sql`\dt`;
-      expect(result.kind).toBe('rows');
-    });
-  });
+  test('tagged template preserves \\dt via .raw', () =>
+    withSeededUsersCli(taggedTemplatePreservesDt));
 });
 
 describe('attachToGlobal', () => {

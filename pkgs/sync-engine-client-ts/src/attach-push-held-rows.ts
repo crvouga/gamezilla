@@ -1,8 +1,8 @@
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { ident } from '@pkgs/sql-root-shared-ts/sql';
-import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
 import type {
+  QueryChannelsCtx,
   QueryContract,
   QueryRegistry,
 } from '@pkgs/sync-engine-shared-ts/queries-types';

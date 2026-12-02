@@ -88,21 +88,22 @@ const arbCommand: fc.Arbitrary<Cmd> = fc.oneof(
     .map(([ids, ts]): Cmd => saveQueue(ids, ts))
 );
 
+function freshClientModel(): { model: Model; real: Real } {
+  const model: Model = { entries: [], queue: [] };
+  return { model, real: new InMemoryClientStorage() };
+}
+
+async function runClientCommands(cmds: Iterable<Cmd>): Promise<void> {
+  await fc.asyncModelRun(freshClientModel, cmds);
+}
+
 describe('InMemoryClientStorage model', () => {
   test('committed log and outbound queue agree with the reference model', async () => {
     await assertProperty(
       'client storage model',
       fc.asyncProperty(
         fc.commands([arbCommand], { maxCommands: 25, size: 'large' }),
-        async (cmds) => {
-          await fc.asyncModelRun(
-            () => ({
-              model: { entries: [], queue: [] },
-              real: new InMemoryClientStorage(),
-            }),
-            cmds
-          );
-        }
+        runClientCommands
       )
     );
   });

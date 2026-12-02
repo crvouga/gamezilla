@@ -22,6 +22,30 @@ function styleWrites(el: HTMLElement, run: () => void): number {
   return n;
 }
 
+type PieceDrag = ReturnType<typeof createPieceDrag>;
+type HoverSquare = ReturnType<typeof createHoverSquare>;
+type HoverStep = { col: number; row: number } | null;
+
+function dragMoveWrites(
+  drag: PieceDrag,
+  target: HTMLElement,
+  x: number,
+  y: number
+): number {
+  return styleWrites(target, () => drag.move(x, y));
+}
+
+function hoverStepWrites(
+  el: HTMLElement,
+  hover: HoverSquare,
+  step: HoverStep
+): number {
+  return styleWrites(el, () => {
+    if (step === null) hover.hide();
+    else hover.show(step.col, step.row);
+  });
+}
+
 describe('board hit testing', () => {
   test('the square under a point agrees with the core geometry', () => {
     assertProperty(
@@ -146,8 +170,8 @@ describe('createPieceDrag', () => {
         fc.integer({ min: -500, max: 3000 }),
         fc.integer({ min: -500, max: 3000 }),
         (x, y) => {
-          expect(styleWrites(avatar, () => drag.move(x, y))).toBe(1);
-          expect(styleWrites(el, () => drag.move(x, y))).toBe(0);
+          expect(dragMoveWrites(drag, avatar, x, y)).toBe(1);
+          expect(dragMoveWrites(drag, el, x, y)).toBe(0);
           expect(avatar.style.transform).toBe(avatarTransform(x, y, g));
         }
       )
@@ -218,10 +242,7 @@ describe('createHoverSquare', () => {
           let shown: string | null = null;
           for (const step of path) {
             const key = step === null ? null : `${step.col},${step.row}`;
-            const writes = styleWrites(el, () => {
-              if (step === null) hover.hide();
-              else hover.show(step.col, step.row);
-            });
+            const writes = hoverStepWrites(el, hover, step);
             if (key === shown) expect(writes).toBe(0);
             else expect(writes).toBeGreaterThan(0);
             shown = key;

@@ -55,18 +55,19 @@ const arbCommands = fc.commands([arbEnqueue, arbFlush, arbClear], {
   maxCommands: 40,
 });
 
+function freshPendingState() {
+  return {
+    model: { queues: new Map<string, number[]>() },
+    real: { pending: createSpaceOpenRoomsPending() },
+  };
+}
+
 describe('createSpaceOpenRoomsPending', () => {
   test('behaves as an independent FIFO per space', () => {
     assertProperty(
       'pending buffer = per-space FIFO',
       fc.property(arbCommands, (commands) => {
-        fc.modelRun(
-          () => ({
-            model: { queues: new Map<string, number[]>() },
-            real: { pending: createSpaceOpenRoomsPending() },
-          }),
-          commands
-        );
+        fc.modelRun(freshPendingState, commands);
       })
     );
   });

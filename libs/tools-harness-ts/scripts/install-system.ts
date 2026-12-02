@@ -68,11 +68,15 @@ export function miseInstallCommand(): readonly string[] {
   return ['mise', 'install', '--yes'];
 }
 
+function line(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 function run(
   cmd: readonly string[],
   extraEnv?: Readonly<Record<string, string>>
 ): void {
-  console.log(`install-system: $ ${cmd.join(' ')}`);
+  line(`install-system: $ ${cmd.join(' ')}`);
   const result = Bun.spawnSync([...cmd], {
     cwd: REPO_ROOT,
     stdio: ['inherit', 'inherit', 'inherit'],
@@ -108,7 +112,7 @@ function bumpMiseTools(): void {
   const tools = installedMiseTools();
   for (const [tool, reason] of Object.entries(HELD)) {
     if (tools.includes(tool))
-      console.log(`install-system: holding ${tool} — ${reason}`);
+      line(`install-system: holding ${tool} — ${reason}`);
   }
   const bump = tools.filter((tool) => !(tool in HELD));
   if (bump.length > 0) run(miseUpgradeCommand(bump));
@@ -124,7 +128,7 @@ function syncInfisicalCopy(
   if (realpathSync(path) === pinnedReal) return;
   if (output([path, '--version']) === pinnedVersion) return;
   copyFileSync(pinned, path);
-  console.log(`install-system: ${path} → ${pinnedVersion ?? pinned}`);
+  line(`install-system: ${path} → ${pinnedVersion ?? pinned}`);
 }
 
 function infisicalPathEntries(): string[] {
@@ -163,7 +167,7 @@ function syncPackageManager(): void {
   );
   if (next !== text) {
     writeFileSync(path, next);
-    console.log(`install-system: packageManager → bun@${bun}`);
+    line(`install-system: packageManager → bun@${bun}`);
   }
 }
 
@@ -177,7 +181,7 @@ if (import.meta.main) {
   run(['mise', 'exec', '--', 'bun', 'install']);
   run(graphifyInstallCommand());
   run(skillsUpdateCommand(AGENT_SKILLS));
-  console.log(
+  line(
     'install-system: done — commit mise.toml, package.json files, bun.lock and skills-lock.json'
   );
 }

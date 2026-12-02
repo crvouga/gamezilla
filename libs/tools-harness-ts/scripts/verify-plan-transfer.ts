@@ -172,12 +172,14 @@ if (import.meta.main) {
   const started = process.hrtime.bigint();
   if (process.argv[2] === '--export') {
     const payload = packPlan();
-    console.log(`Execution plan: ${payload.length} compressed transport bytes`);
+    process.stdout.write(
+      `Execution plan: ${payload.length} compressed transport bytes\n`
+    );
     writeFileSync(join(DIRECTORY, 'plan.payload'), payload);
   } else {
     restorePlan(readFileSync(join(DIRECTORY, 'plan.payload'), 'utf8'));
   }
-  console.log(
-    `Plan transfer: ${(Number(process.hrtime.bigint() - started) / 1e6).toFixed(1)}ms`
+  process.stdout.write(
+    `Plan transfer: ${(Number(process.hrtime.bigint() - started) / 1e6).toFixed(1)}ms\n`
   );
 }

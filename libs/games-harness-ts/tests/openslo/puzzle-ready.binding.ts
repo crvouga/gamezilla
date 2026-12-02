@@ -6,10 +6,10 @@ import {
   isNullOrNonNegativeInteger,
 } from '@libs/game-puzzle-shared-ts/play-attr';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import { readPuzzleOnBoard } from '@libs/game-session-harness-ts/puzzle-probe';
 import {
   moveOnWithoutWaiting,
   openGamePuzzles,
-  readPuzzleOnBoard,
   skipGamePuzzle,
 } from '@libs/game-session-harness-ts/puzzle-screen';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';

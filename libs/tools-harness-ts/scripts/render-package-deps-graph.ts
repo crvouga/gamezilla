@@ -239,7 +239,7 @@ function tryOpen(path: string): void {
   } else if (process.platform === 'linux') {
     spawnSync('xdg-open', [path], { stdio: 'ignore' });
   } else {
-    console.log(`Wrote ${path}`);
+    process.stdout.write(`Wrote ${path}\n`);
   }
 }
 
@@ -272,7 +272,7 @@ function writeDataReport(values: CliValues, graph: PackageEdges): void {
   if (values.output) {
     mkdirSync(dirname(values.output), { recursive: true });
     writeFileSync(values.output, json + '\n');
-  } else console.log(json);
+  } else process.stdout.write(`${json}\n`);
 }
 
 function writeHtmlGraph(graph: PackageEdges): void {
@@ -283,7 +283,7 @@ function writeHtmlGraph(graph: PackageEdges): void {
     omitted > 0
       ? ` (${omitted} isolated package${omitted === 1 ? '' : 's'} omitted)`
       : '';
-  console.log(`Wrote ${OUT_HTML}${omittedNote}`);
+  process.stdout.write(`Wrote ${OUT_HTML}${omittedNote}\n`);
   tryOpen(OUT_HTML);
 }
 

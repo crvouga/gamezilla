@@ -141,7 +141,7 @@ if (import.meta.main) {
   const measured = process.argv.includes('--measure')
     ? measureRepository()
     : undefined;
-  console.log(
-    JSON.stringify(buildCoverage(readCoverageSource(), measured), null, 2)
+  process.stdout.write(
+    `${JSON.stringify(buildCoverage(readCoverageSource(), measured), null, 2)}\n`
   );
 }

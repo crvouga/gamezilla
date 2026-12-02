@@ -50,7 +50,9 @@ function reportBundle(dir: string, name: string): boolean {
     );
     return true;
   }
-  console.log(`worker bundle: ${name} ${kib} KiB gzip (limit ${limitKib} KiB)`);
+  process.stdout.write(
+    `worker bundle: ${name} ${kib} KiB gzip (limit ${limitKib} KiB)\n`
+  );
   return false;
 }
 

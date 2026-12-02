@@ -15,6 +15,14 @@ function draws(rng: SeededRng, n: number): number[] {
   return Array.from({ length: n }, () => rng.random());
 }
 
+function refusingInt(rng: SeededRng, max: number): () => number {
+  return () => rng.int(max);
+}
+
+function refusingPick(rng: SeededRng): () => unknown {
+  return () => rng.pick([]);
+}
+
 describe('createSeededRng', () => {
   test('same seed ⇒ same stream across random / int / bool / pick', () => {
     assertProperty(
@@ -91,8 +99,8 @@ describe('createSeededRng draws and bounds', () => {
         ),
         (seed, max) => {
           const rng = createSeededRng(seed);
-          expect(() => rng.int(max)).toThrow();
-          expect(() => rng.pick([])).toThrow();
+          expect(refusingInt(rng, max)).toThrow();
+          expect(refusingPick(rng)).toThrow();
         }
       )
     );

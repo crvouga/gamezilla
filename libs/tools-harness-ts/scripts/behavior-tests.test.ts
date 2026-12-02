@@ -108,33 +108,39 @@ describe('behaviorTestViolations shape', () => {
   test('property: clean iff no harness test, no forked app and at most one example-app', () => {
     assertProperty(
       'behavior test shape',
-      fc.property(fc.uniqueArray(file, { maxLength: 10 }), (files) => {
-        const dirs = new Set(
-          files.flatMap((f) => {
-            const parts = f.split('/');
-            return parts
-              .slice(0, -1)
-              .map((_, i) => parts.slice(0, i + 1).join('/'));
-          })
-        );
-        const base = (d: string) => d.split('/').at(-1) ?? '';
-        const harnessTest = files.some((f) => {
-          const parts = f.split('/').slice(0, -1);
-          return (
-            /\.test\.tsx?$/.test(f) &&
-            parts.some((p, i) => p === 'tests' && parts[i + 1] === 'harness')
-          );
-        });
-        const forked = [...dirs].some(
-          (d) => base(d).startsWith('example-') && base(d) !== 'example-app'
-        );
-        const apps = [...dirs].filter((d) => base(d) === 'example-app').length;
-        const clean = !harnessTest && !forked && apps <= 1;
-        expect(behaviorTestViolations({ files }).length === 0).toBe(clean);
-      })
+      fc.property(fc.uniqueArray(file, { maxLength: 10 }), expectShapeMatches)
     );
   });
 });
+
+function dirPrefixes(file: string): string[] {
+  const parts = file.split('/');
+  return parts.slice(0, -1).map((_, i) => parts.slice(0, i + 1).join('/'));
+}
+
+function baseName(dir: string): string {
+  return dir.split('/').at(-1) ?? '';
+}
+
+function harnessTestPresent(files: readonly string[]): boolean {
+  return files.some((f) => {
+    const parts = f.split('/').slice(0, -1);
+    return (
+      /\.test\.tsx?$/.test(f) &&
+      parts.some((p, i) => p === 'tests' && parts[i + 1] === 'harness')
+    );
+  });
+}
+
+function expectShapeMatches(files: readonly string[]): void {
+  const dirs = new Set(files.flatMap(dirPrefixes));
+  const forked = [...dirs].some(
+    (d) => baseName(d).startsWith('example-') && baseName(d) !== 'example-app'
+  );
+  const apps = [...dirs].filter((d) => baseName(d) === 'example-app').length;
+  const clean = !harnessTestPresent(files) && !forked && apps <= 1;
+  expect(behaviorTestViolations({ files }).length === 0).toBe(clean);
+}
 
 describe('randomWalkViolations', () => {
   test('a random walk in a spec package test is reported', () => {

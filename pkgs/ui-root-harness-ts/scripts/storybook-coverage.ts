@@ -373,8 +373,8 @@ writeFileSync(
   resolve(out, 'storybook-coverage.md'),
   `# Storybook coverage\n\n${entries.length} component exports; ${stories.length} story files.\n\n| Category | Component | Implementation | Stories | Tests | Source JSDoc |\n| --- | --- | --- | --- | --- | --- |\n${entries.map((entry) => `| ${entry.category} | ${entry.name} | ${entry.implementation} | ${entry.storyIds.length} | ${entry.tests.length} | ${entry.documented ? 'yes' : 'no'} |`).join('\n')}\n\n${errors.join('\n')}\n`
 );
-console.log(
-  `${entries.length} UI exports, ${stories.length} story files, ${errors.length} violations`
+process.stdout.write(
+  `${entries.length} UI exports, ${stories.length} story files, ${errors.length} violations\n`
 );
 for (const error of errors) console.error(error);
 if (errors.length) process.exitCode = 1;

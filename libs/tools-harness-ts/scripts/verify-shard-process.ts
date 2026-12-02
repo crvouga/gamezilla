@@ -126,7 +126,7 @@ function startStreams(
 ): TaskStream {
   const output = taskStream(
     tasks,
-    (line) => console.log(redactSecrets(line, env)),
+    (line) => process.stdout.write(`${redactSecrets(line, env)}\n`),
     {
       now: () => Number(process.hrtime.bigint()) / 1e6,
       completed: (task) =>
@@ -210,7 +210,7 @@ function executePass(
   const cold = env['VERIFY_CACHE_MODE'] === 'cold';
   verifyExecution(ids, tasks, env);
   const resources = createRunnerResourceDiagnostics((line) =>
-    console.log(redactSecrets(line, env))
+    process.stdout.write(`${redactSecrets(line, env)}\n`)
   );
   resources('start');
   const child = spawnTurbo(ids, env, cold);

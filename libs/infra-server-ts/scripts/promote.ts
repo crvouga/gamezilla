@@ -29,6 +29,7 @@ import {
   productTargets,
   required,
 } from './rollback.ts';
+import { writeLine } from './stdout-line.ts';
 
 const MESSAGE = 'workers/message';
 const VERSION_ID =
@@ -256,12 +257,12 @@ async function main(): Promise<void> {
       relation: githubRelation,
       probe: healthy,
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-      log: (line) => console.log(line),
+      log: (line) => writeLine(line),
     },
     request
   );
   const line = summarize(workerName, request, outcome);
-  console.log(line);
+  writeLine(line);
   const summary = process.env['GITHUB_STEP_SUMMARY'];
   if (summary) appendFileSync(summary, `### Release promotion\n\n${line}\n`);
 }

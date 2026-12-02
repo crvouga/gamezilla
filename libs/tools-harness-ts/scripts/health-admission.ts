@@ -197,7 +197,7 @@ function main(env: NodeJS.ProcessEnv): number {
     event: env['GH_EVENT'] ?? '',
     nowMs: Date.now(),
   });
-  console.log(admission.reason);
+  process.stdout.write(`${admission.reason}\n`);
   if (env['GITHUB_STEP_SUMMARY'])
     appendFileSync(env['GITHUB_STEP_SUMMARY'], `${admission.reason}\n`);
   if (env['GITHUB_OUTPUT'])

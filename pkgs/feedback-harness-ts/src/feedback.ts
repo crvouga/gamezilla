@@ -18,8 +18,8 @@ import {
   createExamplePerson,
   type ExampleFile,
   type ExamplePerson,
-  screen,
 } from './example-person';
+import { screen } from './example-person-screen';
 
 const SECOND_MS = 1000;
 const SHORT_HOLD_MS = 900;

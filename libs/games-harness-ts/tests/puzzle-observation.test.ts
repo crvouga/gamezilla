@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { readPuzzleStartsLeft } from '@libs/game-session-harness-ts/puzzle-screen';
+import { readPuzzleStartsLeft } from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
 import { fakeProductHarness } from './fake-product-harness';
 

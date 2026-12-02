@@ -320,13 +320,22 @@ describe('I18nProvider', () => {
   registerLingui16Part4();
 });
 
+function renderGreetingWithoutProvider(): unknown {
+  return render(() => <Greeting />);
+}
+
+function Runtime(): JSX.Element {
+  const lingui = useRuntimeLingui();
+  return <p>{lingui.i18n().locale}</p>;
+}
+
+function renderRuntimeWithoutProvider(): unknown {
+  return render(() => <Runtime />);
+}
+
 describe('useLingui', () => {
   test('throws without a provider', () => {
-    expect(() => render(() => <Greeting />)).toThrow();
-    function Runtime(): JSX.Element {
-      const lingui = useRuntimeLingui();
-      return <p>{lingui.i18n().locale}</p>;
-    }
-    expect(() => render(() => <Runtime />)).toThrow();
+    expect(renderGreetingWithoutProvider).toThrow();
+    expect(renderRuntimeWithoutProvider).toThrow();
   });
 });

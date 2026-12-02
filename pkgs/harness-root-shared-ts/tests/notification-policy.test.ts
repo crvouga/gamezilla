@@ -110,6 +110,17 @@ function ids(arrivals: readonly Arrival[]): number[] {
   return arrivals.map((arrival) => arrival.id);
 }
 
+function indexesOf(messages: readonly unknown[]): number[] {
+  return messages.map((_, id) => id);
+}
+
+function routesFollowFault(
+  arrivals: readonly Arrival[],
+  misdirected: boolean
+): boolean {
+  return arrivals.every((a) => (a.route === 'configured') !== misdirected);
+}
+
 type Delivery = {
   readonly sent: readonly number[];
   readonly immediate: number;
@@ -178,13 +189,9 @@ describe('a notification policy', () => {
           const delivery = await deliver(seed, fault, messages);
           expect(delivery.pending).toBe(0);
           const misdirected = fault.kind === 'misconfigure-endpoint';
-          expect(
-            delivery.arrivals.every(
-              (a) => (a.route === 'configured') !== misdirected
-            )
-          ).toBe(true);
+          expect(routesFollowFault(delivery.arrivals, misdirected)).toBe(true);
           checkPromise(fault, {
-            sent: messages.map((_, id) => id),
+            sent: indexesOf(messages),
             immediate: delivery.immediate,
             arrivals: delivery.arrivals,
           });
@@ -204,6 +211,6 @@ describe('a notification policy', () => {
       },
       ['webhook', 'push', 'webhook']
     );
-    expect(await run.read((s) => s.arrivals.map((a) => a.id))).toEqual([1]);
+    expect(await run.read((s) => ids(s.arrivals))).toEqual([1]);
   });
 });

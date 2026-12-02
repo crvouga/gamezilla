@@ -53,7 +53,7 @@ export async function downloadEvidence(args: {
   }
   if (failures.length)
     throw new AggregateError(failures, 'Evidence transfer failed');
-  console.log(`Transferred ${names.length} evidence artifacts`);
+  process.stdout.write(`Transferred ${names.length} evidence artifacts\n`);
 }
 
 async function consumeTransfer(directory: string): Promise<void> {
@@ -76,7 +76,9 @@ async function run(): Promise<number> {
     }
   );
   const log = (line: string) =>
-    console.log(redactSecrets(transferDiagnostic(line), process.env));
+    process.stdout.write(
+      `${redactSecrets(transferDiagnostic(line), process.env)}\n`
+    );
   createInterface({ input: child.stdout }).on('line', log);
   createInterface({ input: child.stderr }).on('line', log);
   return new Promise((resolve, reject) => {

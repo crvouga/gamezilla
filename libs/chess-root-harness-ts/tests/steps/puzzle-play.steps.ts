@@ -21,19 +21,21 @@ import {
 import { CHESS_GAME_ID } from '@libs/chess-root-harness-ts/chess-playable';
 import {
   isPuzzleSolved,
+  readPuzzleHelp,
+  readPuzzleProbe,
+  readPuzzleState,
+  readPuzzleWatch,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import {
   leavePuzzleForGameChoices,
   moveOnToNextPuzzle,
   openGamePuzzlesNoWait,
-  readPuzzleHelp,
-  readPuzzleProbe,
-  readPuzzlePrompt,
-  readPuzzleState,
-  readPuzzleWatch,
   retryGamePuzzle,
   showPuzzleSolution,
   skipGamePuzzle,
   takePuzzleHint,
 } from '@libs/game-session-harness-ts/puzzle-screen';
+import { readPuzzlePrompt } from '@libs/game-session-harness-ts/puzzle-screen-observations';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { focusActor } from '@libs/harness-ts/shell-actions';

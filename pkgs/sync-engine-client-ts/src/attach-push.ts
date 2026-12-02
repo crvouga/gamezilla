@@ -7,7 +7,7 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { warnPush } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
 import { clearRemovedPushApplied } from '@pkgs/sync-engine-shared-ts/push-applied';
-import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
+import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { commitPendingPushSeqs, handlePush } from './attach-push-handle';
 import { deriveScopeRowTopics } from './attach-push-held-rows';
 import type {

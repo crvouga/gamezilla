@@ -119,7 +119,9 @@ async function exportEvidence(runId: string): Promise<void> {
   const publicKey = recipientPublicKey();
   assertRsaRecipient(publicKey);
   const emit = (record: string): void => {
-    console.log(sealEvidence(record, publicKey, randomBytes(44)));
+    process.stdout.write(
+      `${sealEvidence(record, publicKey, randomBytes(44))}\n`
+    );
   };
   const sealed = await withScratchDirectory((directory) =>
     sealStorybookResults(runId, directory, emit)
@@ -130,8 +132,8 @@ async function exportEvidence(runId: string): Promise<void> {
       Buffer.from(JSON.stringify({ runId, files: sealed.files }))
     )
   );
-  console.log(
-    `Exported ${sealed.paths.length} Storybook evidence files from run ${runId}`
+  process.stdout.write(
+    `Exported ${sealed.paths.length} Storybook evidence files from run ${runId}\n`
   );
 }
 

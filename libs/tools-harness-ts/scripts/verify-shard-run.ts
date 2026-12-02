@@ -12,7 +12,8 @@ import { join } from 'node:path';
 import { present } from '@pkgs/assert-root-shared-ts/present';
 import { writeHostKey } from './package-hosts';
 import { SECRETS_RANGE_ENV } from './secrets-scan-range';
-import { turboChildEnv, writePlatformCacheKey } from './turbo-ci-run';
+import { turboChildEnv } from './turbo-ci-run';
+import { writePlatformCacheKey } from './turbo-platform-key';
 import { readLatestRunSummary, SLOW_RUNNER_MULTIPLIER } from './verify-budget';
 import { packShardEvidence } from './verify-evidence-pack';
 import { preserveInterruptedModels } from './verify-interrupted-models';
@@ -145,8 +146,8 @@ function logShardSummary(args: {
   plannedMisses: number;
 }): void {
   const { index, shard, actualMs, prefetchMs, hits, plannedMisses } = args;
-  console.log(
-    `shard ${index}: ${shard.tasks.length} tasks; estimated ${shard.seconds.toFixed(1)} task-seconds; actual ${(actualMs / 1000).toFixed(3)}s; ${hits} hits; ${plannedMisses} planned misses; prefetch ${prefetchMs.toFixed(0)}ms`
+  process.stdout.write(
+    `shard ${index}: ${shard.tasks.length} tasks; estimated ${shard.seconds.toFixed(1)} task-seconds; actual ${(actualMs / 1000).toFixed(3)}s; ${hits} hits; ${plannedMisses} planned misses; prefetch ${prefetchMs.toFixed(0)}ms\n`
   );
 }
 
@@ -173,6 +174,7 @@ export async function runShard(
     status: execution.status || (staged.blockedCount > 0 ? 1 : 0),
     env,
     running: execution.stream.running,
+    onComplete: (line) => process.stdout.write(`${line}\n`),
   });
   const actualMs = Number(process.hrtime.bigint() - start) / 1e6;
   const diagnosis =

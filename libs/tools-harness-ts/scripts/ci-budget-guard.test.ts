@@ -119,15 +119,16 @@ describe('guarding a pull request: label and ruleset edits', () => {
       stageOf(d, 'reporting').workflows = stageOf(
         d,
         'reporting'
-      ).workflows.filter(
-        (binding: { file: string }) => binding.file !== 'ci-watchdog.yml'
-      );
+      ).workflows.filter(isNotWatchdog);
     });
     const problems = check({ head, changedFiles: [BUDGET_FILE] });
     expect(problems).toContain('reporting no longer covers ci-watchdog.yml');
     expect(problems).toContain('ci-watchdog.yml: belongs to no CI stage');
   });
 });
+
+const isNotWatchdog = (binding: { file: string }): boolean =>
+  binding.file !== 'ci-watchdog.yml';
 
 function signed(
   committedAt: string,

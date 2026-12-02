@@ -23,14 +23,24 @@ const arbEntries = fc
       )
   );
 
+function byShuffleKey(seed: number) {
+  return (a: { readonly id: string }, b: { readonly id: string }) =>
+    ((a.id.length + seed) % 3) - ((b.id.length + seed) % 3);
+}
+
+function strictlyBetterCount(
+  entries: readonly { readonly score: number }[],
+  score: number
+): number {
+  return entries.filter((other) => other.score > score).length;
+}
+
 describe('rankEntries', () => {
   test('order is independent of input order and ties order by id', () => {
     assertProperty(
       'rank order',
       fc.property(arbEntries, fc.integer(), (entries, seed) => {
-        const shuffled = [...entries].sort(
-          (a, b) => ((a.id.length + seed) % 3) - ((b.id.length + seed) % 3)
-        );
+        const shuffled = [...entries].sort(byShuffleKey(seed));
         expect(rankEntries(shuffled)).toEqual(rankEntries(entries));
         const ranked = rankEntries(entries);
         for (let i = 1; i < ranked.length; i += 1) {
@@ -48,8 +58,8 @@ describe('rankEntries', () => {
       'rank formula',
       fc.property(arbEntries, (entries) => {
         for (const entry of rankEntries(entries)) {
-          const better = entries.filter((other) => other.score > entry.score);
-          expect(entry.rank).toBe(better.length + 1);
+          const better = strictlyBetterCount(entries, entry.score);
+          expect(entry.rank).toBe(better + 1);
         }
       })
     );

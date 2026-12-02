@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  type EngineName,
   openWorld,
   reconcileOnce,
 } from '@pkgs/db-schema-root-harness-ts/reconcile-world';
+import type { EngineName } from '@pkgs/db-schema-root-harness-ts/reconcile-world-model';
 import type { Mutation } from '@pkgs/db-schema-root-harness-ts/schema-chain';
 
 const MUTATIONS: readonly Mutation[] = [

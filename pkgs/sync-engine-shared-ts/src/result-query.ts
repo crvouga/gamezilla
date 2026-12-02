@@ -1,6 +1,6 @@
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-import type { QueryChannelsCtx } from './push-payload';
+import type { QueryChannelsCtx } from './queries-types';
 import { MAX_RESULT_BYTES } from './v2';
 
 export const DEFAULT_RESULT_BYTES = 64 * 1024;

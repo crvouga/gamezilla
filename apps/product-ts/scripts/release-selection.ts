@@ -1,5 +1,7 @@
 import { resolve, sep } from 'node:path';
-import { allSpecs, type Environment, hostSkips } from './health';
+import type { Environment } from './health-hosts';
+import { hostSkips } from './health-hosts';
+import { allSpecs } from './health-scope';
 
 export const RELEASE_ENVIRONMENT: Environment = {
   production: false,

@@ -295,7 +295,7 @@ function deleteBranch(branch: InventoryEntry): void {
 }
 
 function report(entry: Record<string, string>): void {
-  console.log(JSON.stringify(entry));
+  process.stdout.write(`${JSON.stringify(entry)}\n`);
 }
 
 function settleBranch(branch: InventoryEntry, apply: boolean): void {

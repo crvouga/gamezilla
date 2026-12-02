@@ -114,6 +114,10 @@ function Status() {
   );
 }
 
+function renderStatusWithoutProvider(): void {
+  render(() => <Status />);
+}
+
 describe('@pkgs/sync-engine/solid', () => {
   test('createQuery tracks the watch, re-subscribes when params change', () => {
     const fake = createFakeEngine();
@@ -164,7 +168,7 @@ describe('@pkgs/sync-engine/solid', () => {
   });
 
   test('hooks fail loudly outside the provider', () => {
-    expect(() => render(() => <Status />)).toThrow(
+    expect(renderStatusWithoutProvider).toThrow(
       'useSyncEngine: provider missing'
     );
   });

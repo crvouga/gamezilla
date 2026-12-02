@@ -21,6 +21,10 @@ const GAMES = [
 
 type Game = (typeof GAMES)[number]['key'];
 
+function withGoDisabled(game: (typeof GAMES)[number]) {
+  return { ...game, disabled: game.key === 'go' };
+}
+
 describe('Button faces follow the brief', () => {
   test('secondary actions keep a quiet outline when disabled', () => {
     expect(buttonFaceName({ intent: 'neutral' })).toBe('neutral');
@@ -101,10 +105,7 @@ describe('ChipGroup multiple selection', () => {
       <ChipGroup<Game>
         selection="multiple"
         aria-label="Games"
-        options={GAMES.map((game) => ({
-          ...game,
-          disabled: game.key === 'go',
-        }))}
+        options={GAMES.map(withGoDisabled)}
         selected={[]}
         onSelect={onSelect}
       />

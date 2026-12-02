@@ -127,6 +127,19 @@ async function withBoundDevice(
   }
 }
 
+function grantingAndRecording(seen: RoomGrantsCtx[]) {
+  return (ctx: RoomGrantsCtx): Promise<readonly string[]> => {
+    seen.push(ctx);
+    return Promise.resolve(['spaces:leave', 'spaces:select-game']);
+  };
+}
+
+function grantsOnlyForAccount(ctx: RoomGrantsCtx): Promise<readonly string[]> {
+  return Promise.resolve(
+    ctx.actor.accountId === ACCOUNT_ID ? ['spaces:leave'] : []
+  );
+}
+
 function recordingRoomHost() {
   const forwarded: Request[] = [];
   return {
@@ -165,14 +178,7 @@ describe('room gateway: the grants a connection is admitted with', () => {
   test('a guest connects as the same account that created their space', async () => {
     await withBoundDevice(true, async (boundStore) => {
       const seen: RoomGrantsCtx[] = [];
-      const result = await upgrade(
-        (ctx) => {
-          seen.push(ctx);
-          return Promise.resolve(['spaces:leave', 'spaces:select-game']);
-        },
-        {},
-        boundStore
-      );
+      const result = await upgrade(grantingAndRecording(seen), {}, boundStore);
       expect(result.response.status).toBe(200);
       expect(result.forwarded[0]?.headers.get(ROOM_ACTOR_ID_HEADER)).toBe(
         ACCOUNT_ID
@@ -187,14 +193,7 @@ describe('room gateway: the grants a connection is admitted with', () => {
 
   test('an unauthenticated device cannot claim its bound signed-in account', async () => {
     await withBoundDevice(false, async (boundStore) => {
-      const result = await upgrade(
-        (ctx) =>
-          Promise.resolve(
-            ctx.actor.accountId === ACCOUNT_ID ? ['spaces:leave'] : []
-          ),
-        {},
-        boundStore
-      );
+      const result = await upgrade(grantsOnlyForAccount, {}, boundStore);
       expect(result.response.status).toBe(403);
       expect(result.forwarded).toEqual([]);
     });
@@ -287,10 +286,7 @@ describe('room gateway: whether a device would be admitted, without connecting',
   test('a session the gateway does not recognise is not a refusal by the room', async () => {
     const time = createHarnessAdapters({ seed: 1, startMs: START_MS });
     const result = await askAdmission(
-      (ctx) =>
-        Promise.resolve(
-          ctx.actor.accountId === ACCOUNT_ID ? ['spaces:leave'] : []
-        ),
+      grantsOnlyForAccount,
       '&token=expired-session',
       requestStore(
         time,

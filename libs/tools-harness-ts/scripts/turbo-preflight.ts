@@ -467,10 +467,11 @@ export async function prefetchRemoteHits(
     wallPrefetchIo(env, cacheDir, timeoutMs),
     verifyCacheConcurrency(env, PREFETCH_CONCURRENCY)
   );
-  console.log(
+  process.stdout.write(
     `turbo-ci-run: prefetched ${String(result.fetched)} remote cache hit(s) into ${cacheDir}` +
       (result.failed > 0
         ? ` (${String(result.failed)} left for turbo to fetch)`
-        : '')
+        : '') +
+      '\n'
   );
 }

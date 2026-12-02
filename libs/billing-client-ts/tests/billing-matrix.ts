@@ -49,12 +49,16 @@ export type MatrixCase = {
   readonly hasCustomer: boolean;
 };
 
-export const MATRIX_CASES: readonly MatrixCase[] = CALLERS.flatMap((caller) =>
-  ROW_KIND_LIST.flatMap((kind) =>
+function matrixCasesFor(caller: Caller): MatrixCase[] {
+  return ROW_KIND_LIST.flatMap((kind) =>
     SWITCHES.flatMap((enabled) =>
       SWITCHES.map((hasCustomer) => ({ caller, kind, enabled, hasCustomer }))
     )
-  )
+  );
+}
+
+export const MATRIX_CASES: readonly MatrixCase[] = CALLERS.flatMap((caller) =>
+  matrixCasesFor(caller)
 );
 
 export function matrixCaseName({

@@ -15,6 +15,10 @@ import {
   requiredString,
 } from './json-fields';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 export type Gh = (args: readonly string[]) => string;
 
 export const SWEPT_WORKFLOWS: readonly string[] = [
@@ -404,7 +408,7 @@ function main(env: NodeJS.ProcessEnv): number {
     nowMs: Date.now(),
   });
   const report = lines.map((line) => `- ${line}`).join('\n');
-  console.log(report);
+  printLine(report);
   if (env['GITHUB_STEP_SUMMARY'])
     appendFileSync(
       env['GITHUB_STEP_SUMMARY'],

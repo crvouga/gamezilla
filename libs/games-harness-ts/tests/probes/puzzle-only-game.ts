@@ -2,9 +2,9 @@ import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import type { TurnGameCapabilities } from '@pkgs/turn-game-shared-ts/game-rules';
+import { COUNTING_RACE_FIXTURES } from '../reference-game/counting-race-fixtures';
 import {
   COUNTING_RACE_CLIENT,
-  COUNTING_RACE_FIXTURES,
   COUNTING_RACE_GAME,
   COUNTING_RACE_PUZZLES,
   COUNTING_RACE_TURN_GAME,

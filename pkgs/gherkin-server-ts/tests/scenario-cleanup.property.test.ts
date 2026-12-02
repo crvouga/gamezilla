@@ -10,6 +10,28 @@ function aggregateOf(value: unknown): AggregateError {
   throw new Error(`expected an AggregateError, got ${String(value)}`);
 }
 
+function failingStep(
+  calls: string[],
+  name: string,
+  failure: unknown
+): () => Promise<never> {
+  return async () => {
+    calls.push(name);
+    throw failure;
+  };
+}
+
+function nestedCleanup(
+  calls: string[],
+  failures: readonly unknown[]
+): () => Promise<never> {
+  return () =>
+    withScenarioCleanup(
+      failingStep(calls, 'dispose', failures[1]),
+      failingStep(calls, 'report', failures[2])
+    );
+}
+
 test('all failing phases survive nested scenario, disposal and report cleanup', async () => {
   await assertProperty(
     'scenario-cleanup-keeps-every-failure',
@@ -18,21 +40,8 @@ test('all failing phases survive nested scenario, disposal and report cleanup', 
       let caught: unknown;
       try {
         await withScenarioCleanup(
-          async () => {
-            calls.push('scenario');
-            throw failures[0];
-          },
-          () =>
-            withScenarioCleanup(
-              async () => {
-                calls.push('dispose');
-                throw failures[1];
-              },
-              async () => {
-                calls.push('report');
-                throw failures[2];
-              }
-            )
+          failingStep(calls, 'scenario', failures[0]),
+          nestedCleanup(calls, failures)
         );
       } catch (error) {
         caught = error;

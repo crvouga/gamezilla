@@ -270,7 +270,7 @@
         },
         {
           "existing": "biome.json",
-          "check": "p10-config-policy.ts pins guarded rules at error and caps at or below the standard"
+          "check": "p10-config-policy.ts pins guarded rules at error, caps at or below the standard, and rejects any override"
         },
         {
           "existing": "oxlint.config.mts",
@@ -285,13 +285,7 @@
           "check": "no step can pass while failing"
         }
       ],
-      "gaps": [
-        {
-          "id": "GAP-10-BIOME-OVERRIDES",
-          "description": "biome.json overrides still switch off the size and complexity caps for tests, scripts and a few named files; the Power of 10 analyzer enforces its own stricter limits there, so the standard is not weakened, but the overrides remain.",
-          "next": "Remove the overrides once the burn-down for those paths reaches zero."
-        }
-      ]
+      "gaps": []
     }
   }
 }

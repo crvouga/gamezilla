@@ -4,11 +4,8 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { isHiddenFromAt } from '@pkgs/a11y-shared-ts/visibility';
-import {
-  readPuzzleState,
-  waitNextPuzzle,
-  waitPuzzleHelp,
-} from './puzzle-screen';
+import { readPuzzleState } from './puzzle-probe';
+import { waitNextPuzzle, waitPuzzleHelp } from './puzzle-screen';
 
 const WAIT_MS = 15_000;
 const POLL_MS = 100;

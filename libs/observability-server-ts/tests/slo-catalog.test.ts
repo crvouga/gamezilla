@@ -42,15 +42,19 @@ function metric(sli: string): MetricIndicator {
   return found;
 }
 
+function liveIndicatorNames(): string[] {
+  return objectiveFiles()
+    .filter((file) => file.live)
+    .flatMap((file) => file.doc.slos.map((slo) => slo.indicator));
+}
+
 describe('the live objective files and the indicator catalog', () => {
   test('agree: every live indicator is bound, every binding is used', () => {
     expect(catalogIssues(objectiveFiles())).toEqual([]);
   });
 
   test('bind every live indicator the repository has, and only those', () => {
-    const live = objectiveFiles()
-      .filter((file) => file.live)
-      .flatMap((file) => file.doc.slos.map((slo) => slo.indicator));
+    const live = liveIndicatorNames();
     expect([...new Set(live)].sort()).toEqual(
       INDICATORS.map((i) => i.sli).sort()
     );

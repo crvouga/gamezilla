@@ -9,6 +9,10 @@ import {
 import { failureIssueTitle, fileFailureIssue } from './ci-failure-issue';
 import type { Verdict } from './verify-verdict';
 
+function printLine(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
 export type JobResults = Readonly<Record<string, { readonly result?: string }>>;
 
 export type JobVerdict = { readonly job: string; readonly result: string };
@@ -155,10 +159,8 @@ function reportJobs(
   red: readonly JobVerdict[]
 ): void {
   for (const verdict of red)
-    console.log(
-      `::error title=${workflow} · ${verdict.job}::${verdict.result}`
-    );
-  console.log(
+    printLine(`::error title=${workflow} · ${verdict.job}::${verdict.result}`);
+  printLine(
     red.length === 0
       ? `${workflow}: every job passed`
       : `${workflow}: ${red.length} of ${verdicts.length} jobs did not pass`
@@ -178,13 +180,13 @@ function fileWorkflowIssue(
     owner: context.owner,
     runUrl: context.url,
   });
-  console.log(`${context.workflow}: issue ${action.kind}`);
+  printLine(`${context.workflow}: issue ${action.kind}`);
 }
 
 function fileCheckIssues(context: RunContext, verdict: Verdict | null): void {
   if (verdict === null) {
     if (context.verdictPath)
-      console.log(
+      printLine(
         `::warning title=${context.workflow}::No verification verdict was retained; check issues are unchanged`
       );
     return;
@@ -195,7 +197,7 @@ function fileCheckIssues(context: RunContext, verdict: Verdict | null): void {
     run: { url: context.url, sha: context.sha },
     owner: context.owner,
   });
-  console.log(
+  printLine(
     `${context.workflow}: check issues — ${plan.create.length} opened, ${plan.update.length} updated, ${plan.close.length} closed, ${plan.overflow.length} left to the workflow issue`
   );
 }

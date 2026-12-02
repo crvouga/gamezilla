@@ -1,7 +1,7 @@
 import { StartPuzzlePlay } from '@libs/game-puzzle-shared-ts/play-messages';
 import { PUZZLE_SESSIONS } from '@libs/game-puzzle-shared-ts/puzzle-sessions';
 import type { PuzzleGame } from '@libs/game-puzzle-shared-ts/puzzle-setup';
-import { rulesTrail } from '@libs/game-session-harness-ts/game-puzzle-laws';
+import { rulesTrail } from '@libs/game-session-harness-ts/game-puzzle-trails';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type { PuzzleFixture } from '@libs/game-session-harness-ts/known-puzzles';
 import type { GameCommandContext } from '@libs/spaces-shared-ts/game';

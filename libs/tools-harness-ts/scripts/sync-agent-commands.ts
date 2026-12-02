@@ -274,8 +274,8 @@ if (import.meta.main) {
     if (verify && !blocked) console.error(`  fix: ${SYNC_COMMAND}`);
     process.exit(1);
   }
-  for (const line of drift) console.log(`synced: ${line}`);
-  console.log(
-    `ok: agent commands in sync with ${SOURCE_DIR}, MCP servers in every harness`
+  for (const line of drift) process.stdout.write(`synced: ${line}\n`);
+  process.stdout.write(
+    `ok: agent commands in sync with ${SOURCE_DIR}, MCP servers in every harness\n`
   );
 }

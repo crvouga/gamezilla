@@ -58,7 +58,9 @@ function isSymlink(path: string): boolean {
 if (import.meta.main) {
   const graphify = resolveGraphify();
   if (graphify === undefined) {
-    console.log('graphify:install: graphify not installed; run `mise install`');
+    process.stdout.write(
+      'graphify:install: graphify not installed; run `mise install`\n'
+    );
   } else {
     const result = Bun.spawnSync([...graphifyInstallCommand(graphify)], {
       cwd: ROOT,

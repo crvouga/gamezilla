@@ -4,7 +4,8 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { REPO_ROOT, specPackages } from './spec-packages';
+import { REPO_ROOT } from './spec-constants';
+import { specPackages } from './spec-packages';
 
 type Cli = {
   readonly keepGoing: boolean;
@@ -100,7 +101,7 @@ function runSpecPackages(
         `${pkg.name} runs specDomains but has no test:spec script`
       );
     }
-    console.log(`spec: ${pkg.name}`);
+    process.stdout.write(`spec: ${pkg.name}\n`);
     const result = spawnSync(
       'bun',
       ['run', '--filter', pkg.name, 'test:spec', ...runnerArgsFor(cli, pkg)],

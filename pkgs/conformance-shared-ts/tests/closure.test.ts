@@ -20,6 +20,20 @@ function withManifest(
   return { ...world, manifest: edit(world.manifest) };
 }
 
+function decidedByNowhere(
+  manifest: ClosureWorld['manifest']
+): ClosureWorld['manifest'] {
+  return {
+    ...manifest,
+    product: {
+      ...manifest.product,
+      capabilities: manifest.product.capabilities.map((c) =>
+        c.id === 'create a space' ? { ...c, 'decided by': 'nowhere' } : c
+      ),
+    },
+  };
+}
+
 describe('closureProblems', () => {
   test('a closed world has none', () => {
     expect(closureProblems(closedWorld(SHAPE))).toEqual([]);
@@ -56,15 +70,7 @@ describe('closureProblems: capabilities and decisions', () => {
   });
 
   test('a capability names a decision that exists', () => {
-    const world = withManifest(closedWorld(SHAPE), (manifest) => ({
-      ...manifest,
-      product: {
-        ...manifest.product,
-        capabilities: manifest.product.capabilities.map((c) =>
-          c.id === 'create a space' ? { ...c, 'decided by': 'nowhere' } : c
-        ),
-      },
-    }));
+    const world = withManifest(closedWorld(SHAPE), decidedByNowhere);
     expect(closureProblems(world)).toEqual([
       'capability "create a space": no decision table has the decision "nowhere"',
       'specs/spaces/decision-0.dmn decision "decision-0": answers "create a space", which the manifest says is decided by "nowhere"',

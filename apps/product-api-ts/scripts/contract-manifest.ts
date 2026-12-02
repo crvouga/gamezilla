@@ -1,4 +1,4 @@
-// @io-wall-ok filesystem
+// @io-wall-ok filesystem process
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { APP } from '@libs/runtime-shared-ts/app-subs';
@@ -58,5 +58,5 @@ export function missingNames(
 if (import.meta.main) {
   const manifest = await buildContractManifest();
   writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`);
-  console.log('contract manifest written');
+  process.stdout.write('contract manifest written\n');
 }

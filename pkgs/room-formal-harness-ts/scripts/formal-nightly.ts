@@ -42,8 +42,8 @@ function reportCheck(
       ? run.exitCode === 0
       : run.exitCode !== 0 &&
         run.output.includes(check.violationMessage ?? ''));
-  console.log(
-    `${passed ? 'ok    ' : 'FAILED'} ${check.id} (${check.config}): ${String(run?.distinctStates ?? 'no run')} distinct states`
+  process.stdout.write(
+    `${passed ? 'ok    ' : 'FAILED'} ${check.id} (${check.config}): ${String(run?.distinctStates ?? 'no run')} distinct states\n`
   );
   if (!passed)
     console.error(run?.output.slice(-2000) ?? JSON.stringify(result));

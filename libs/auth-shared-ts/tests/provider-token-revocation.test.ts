@@ -15,6 +15,13 @@ import fc from 'fast-check';
 
 const RETRY_GAP_MS = 60 * 60_000;
 
+function outagesFor(failures: number): ProviderTokenRevocation[] {
+  return Array.from(
+    { length: failures },
+    (): ProviderTokenRevocation => 'unavailable'
+  );
+}
+
 async function openRevocations(outcomes: readonly ProviderTokenRevocation[]) {
   const db: SqlClient = SqlClientImplBunSqlite.open(':memory:');
   await db.connect();
@@ -83,9 +90,7 @@ describe('a provider token released by removing a sign-in method is revoked unti
     await assertProperty(
       'released tokens are revoked after any outage',
       fc.asyncProperty(fc.integer({ min: 0, max: 20 }), async (failures) => {
-        const run = await openRevocations(
-          Array.from({ length: failures }, () => 'unavailable' as const)
-        );
+        const run = await openRevocations(outagesFor(failures));
         try {
           await run.release();
           for (let round = 0; round <= failures; round++) {

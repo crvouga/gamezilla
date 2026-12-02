@@ -2,6 +2,8 @@ import {
   isPuzzleSolved,
   readPuzzleBoardPosition,
   readPuzzleProbe,
+} from '@libs/game-session-harness-ts/puzzle-probe';
+import {
   showPuzzleBoard,
   waitPuzzleState,
 } from '@libs/game-session-harness-ts/puzzle-screen';

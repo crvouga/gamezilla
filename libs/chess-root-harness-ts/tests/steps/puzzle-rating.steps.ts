@@ -1,7 +1,7 @@
 import {
   readGameLogTitle,
   readStatsFigures,
-} from '@libs/game-session-harness-ts/puzzle-records';
+} from '@libs/game-session-harness-ts/puzzle-stats-records';
 import { Then } from '@libs/harness-ts/define';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import type { Actor } from '@libs/harness-ts/parameter-types';
