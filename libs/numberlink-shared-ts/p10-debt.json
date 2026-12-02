@@ -26,8 +26,7 @@
     "libs/numberlink-shared-ts/src/numberlink-puzzle-content.ts": 2
   },
   "P10-7-EMPTY-CATCH": {
-    "libs/numberlink-shared-ts/src/numberlink-definition.ts": 1,
-    "libs/numberlink-shared-ts/src/numberlink-puzzle-content.ts": 1
+    "libs/numberlink-shared-ts/src/numberlink-definition.ts": 1
   },
   "P10-7-NON-NULL": {
     "libs/numberlink-shared-ts/src/numberlink-catalog-puzzle.ts": 2,

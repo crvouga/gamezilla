@@ -1,4 +1,5 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
+import { numberlinkCues } from '@libs/numberlink-shared-ts/numberlink-cues';
 import { decodeNumberlinkDraft } from '@libs/numberlink-shared-ts/numberlink-definition';
 import { numberlinkGameShared } from '@libs/numberlink-shared-ts/numberlink-game';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
@@ -32,6 +33,7 @@ export const numberlinkGameClient = defineGameClient({
   subtitle: () => <Trans>Connect each matching pair and fill the board.</Trans>,
   lesson: numberlinkLesson,
   puzzleContent: {
+    cues: numberlinkCues,
     Player: NumberlinkPlayer,
     Support: NumberlinkSupport,
     Preview: NumberlinkPreview,

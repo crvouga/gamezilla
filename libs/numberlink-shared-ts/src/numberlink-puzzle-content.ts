@@ -5,7 +5,7 @@ import type {
   PuzzleSolution,
   PuzzleValidation,
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
-import { z } from 'zod';
+import { parseNumberlinkAction } from './numberlink-action';
 import { decodeNumberlinkDefinition } from './numberlink-definition';
 import { solveNumberlink } from './numberlink-solver';
 import {
@@ -20,15 +20,6 @@ import type {
   NumberlinkState,
   Validation,
 } from './numberlink-types';
-
-const actionSchema = z
-  .object({
-    pairId: z.string().min(1).max(64),
-    cells: z
-      .array(z.object({ x: z.number().int(), y: z.number().int() }).strict())
-      .max(400),
-  })
-  .strict();
 
 let lastBoard:
   | { definition: string; checked: Validation<NumberlinkDefinition> }
@@ -83,14 +74,12 @@ function apply(
   if (!board.valid) return { accepted: false, issues: board.issues };
   const progress = readProgress(board.value, state);
   if (!progress.valid) return { accepted: false, issues: progress.issues };
-  try {
-    const parsed = actionSchema.safeParse(JSON.parse(action));
-    if (parsed.success)
-      return stateChange(
-        board.value,
-        applyNumberlinkAction(board.value, progress.value, parsed.data)
-      );
-  } catch {}
+  const played = parseNumberlinkAction(action);
+  if (played !== null)
+    return stateChange(
+      board.value,
+      applyNumberlinkAction(board.value, progress.value, played)
+    );
   return {
     accepted: false,
     issues: [
