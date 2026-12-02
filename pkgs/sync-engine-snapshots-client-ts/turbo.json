@@ -4,6 +4,7 @@
   "tasks": {
     "src": {
       "dependsOn": [
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/equal-shared-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",

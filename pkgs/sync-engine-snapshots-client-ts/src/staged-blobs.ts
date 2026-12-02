@@ -157,7 +157,8 @@ export async function markChunkSent(
   `);
   await db.run(sql`
     UPDATE sync_engine_staged_blobs
-    SET uploaded_bytes = uploaded_bytes + ${length}, updated_at = ${iso(nowMs)}
+    SET uploaded_bytes = uploaded_bytes + ${length}, error_code = ${null},
+      updated_at = ${iso(nowMs)}
     WHERE blob_id = ${blobId}
   `);
 }
@@ -199,7 +200,8 @@ export async function markStagedReady(
 ): Promise<void> {
   await tx.run(sql`
     UPDATE sync_engine_staged_blobs
-    SET state = ${'ready'}, uploaded_bytes = size, updated_at = ${iso(nowMs)}
+    SET state = ${'ready'}, uploaded_bytes = size, error_code = ${null},
+      updated_at = ${iso(nowMs)}
     WHERE blob_id = ${blobId}
   `);
 }

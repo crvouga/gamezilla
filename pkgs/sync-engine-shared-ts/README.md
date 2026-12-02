@@ -433,7 +433,8 @@ await mutate(importPuzzles, { filename: picked.name, file });
 | `engine.blobs.put(bytes \| Blob \| ReadableStream, { contentType })` | Hashes and persists chunks in the device database (the store that holds the mutation queue) and resolves with the `BlobRef` once they are durable. It does not wait for the network. An empty or oversized source is refused (`blob_empty`, `blob_too_large`, `blob_quota`) |
 | `mutate(def, args)` | Refuses with `blob_missing` when a reference was not staged on this device, and with `INVALID_ARGS` when the mutation is not `execution: 'server'` |
 | `ExecuteCtx.blobs` | `open(ref, range?)` (stream) and `bytes(ref, range?)`; `range` is `{ offset, length }`, validated against the file and at most 32 MiB (`blob_range` rejection). Only references recorded for that operation can be read |
-| Outcome | `queued` carries `upload` progress while bytes are being sent. Refusals arrive as `rejected` with the blob code |
+| `engine.cancelUnacceptedMutation(mutationId)` | Discards a queued `execution: 'server'` mutation the server has not yet been sent, and releases its staged files, so nothing is uploaded or executed for it. Resolves `'cancelled'`, or `'not_cancellable'` when the request has left the device (in flight or acknowledged), is unknown or already settled, or is not a server mutation; a request that was already sent still runs to its outcome |
+| Outcome | `queued` carries `upload` progress while bytes are being sent, with `interrupted: true` while the latest attempt to send the files or the request failed and the engine is waiting to retry (going offline is not an interruption). Refusals arrive as `rejected` with the blob code |
 
 Refusal codes: `blob_missing` (unknown, unfinished, expired, another actor's, or a
 reference that does not match the stored file), `blob_too_large`, `blob_type`,

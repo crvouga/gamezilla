@@ -9,6 +9,7 @@ import {
   SYNC_ENGINE_STAGED_MUTATION_BLOBS,
 } from '@pkgs/sync-engine-shared-ts/tables';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
+import { markMutationBlobsInterrupted } from './blob-interruption';
 import type { BlobPut } from './blob-put';
 import { createBlobPut } from './blob-put';
 import { releaseMutationBlobs } from './blob-release';
@@ -24,6 +25,7 @@ export type EngineBlobRuntime = {
   readonly stop: () => Promise<void>;
   readonly wake: () => void;
   readonly release: (mutationIds: readonly string[]) => Promise<void>;
+  readonly markInterrupted: (mutationIds: readonly string[]) => Promise<void>;
 };
 
 export type EngineBlobDeps = {
@@ -98,6 +100,10 @@ export function createEngineBlobs(deps: EngineBlobDeps): EngineBlobRuntime {
     release: async (mutationIds) => {
       await releaseMutationBlobs(deps.db, mutationIds);
       deps.bus.emit(STAGED_BLOB_TABLES);
+    },
+    markInterrupted: async (mutationIds) => {
+      await markMutationBlobsInterrupted(deps.db, mutationIds, deps.now());
+      changed();
     },
   };
 }

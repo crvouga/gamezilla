@@ -26,13 +26,13 @@ import {
 import { isStorageFullError } from '@pkgs/sync-engine-shared-ts/storage-full-error';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 import { linkMutationBlobs } from '@pkgs/sync-engine-snapshots-client-ts/mutation-blob-links';
+import { reobservePendingChoice } from '@pkgs/sync-engine-snapshots-client-ts/reobserve-pending-choice';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { assertUuid } from '@pkgs/uuid-shared-ts/uuid';
 import { createUuidV7 } from '@pkgs/uuid-shared-ts/uuid-v7';
 import type { MutationVerdict } from './mutation-status';
 import { OFFLINE_REFUSAL } from './online-only-refusal';
 import { recordOptimisticOwnRows } from './optimistic-own-rows';
-import { reobservePendingChoice } from './reobserve-pending-choice';
 import {
   storeLocalRefusal,
   storeMutationChoice,

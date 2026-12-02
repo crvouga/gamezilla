@@ -27,6 +27,7 @@ import type { QueryWatch } from '@pkgs/sync-engine-snapshots-client-ts/query-sta
 import type { RetentionLimits } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { SyncEnginePushOptions } from './attach-configured-push';
+import type { MutationCancellation } from './cancel-unaccepted-mutation';
 import type {
   LocalDomainSchema,
   LocalMigratePhase,
@@ -100,6 +101,9 @@ export type SyncEngine = {
   readonly unheardRefusals: () => WatchSubscription<readonly WriteRefusal[]>;
   readonly pendingMutationCount: () => Promise<number>;
   readonly blobs: EngineBlobs;
+  readonly cancelUnacceptedMutation: (
+    mutationId: string
+  ) => Promise<MutationCancellation>;
   readonly wakeUploads: () => void;
   readonly notifyLocalMutation: (
     mutation: Mutation<unknown>,

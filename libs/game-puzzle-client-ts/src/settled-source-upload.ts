@@ -1,35 +1,82 @@
 import { uploadCatalogueSource } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-source-contracts';
+import type { useMutationOutcome } from '@pkgs/sync-engine-client-ts/create-query';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 
-type OpenOperation = Pick<SyncEngine, 'openOperation'>;
+type UploadEngine = Pick<
+  SyncEngine,
+  'openOperation' | 'cancelUnacceptedMutation'
+>;
+
+export type SourceUploadOutcome = NonNullable<
+  ReturnType<
+    ReturnType<typeof useMutationOutcome<typeof uploadCatalogueSource>>
+  >
+>;
+
+export type SourceUploadWatch = {
+  readonly signal: AbortSignal;
+  readonly onOutcome: (outcome: SourceUploadOutcome) => void;
+};
+
+const STOPPED_MESSAGE =
+  'Saving stopped. Any complete saved file remains available.';
+
+export function savingStopped(signal: AbortSignal): Error {
+  const { reason } = signal;
+  return reason instanceof Error && reason.name !== 'AbortError'
+    ? reason
+    : new Error(STOPPED_MESSAGE);
+}
 
 export function settledSourceUpload(
-  engine: OpenOperation,
+  engine: UploadEngine,
   mutationId: string,
-  sourceName: string
+  sourceName: string,
+  watching: SourceUploadWatch
 ): Promise<void> {
   const watch = engine.openOperation(uploadCatalogueSource, { mutationId });
+  const { signal } = watching;
   return new Promise<void>((resolve, reject) => {
-    const settle = (finish: () => void): void => {
+    let settled = false;
+    const finish = (settle: () => void): void => {
+      if (settled) return;
+      settled = true;
       stop();
-      finish();
+      signal.removeEventListener('abort', onAbort);
+      settle();
     };
+    const withdraw = (reason: Error): void =>
+      finish(() => {
+        void engine
+          .cancelUnacceptedMutation(mutationId)
+          .then(() => reject(reason), reject);
+      });
+    const onAbort = (): void => withdraw(savingStopped(signal));
     const check = (): void => {
       const outcome = watch.getSnapshot();
       if (outcome === undefined || outcome === null) return;
-      if (outcome.phase === 'succeeded') settle(resolve);
+      watching.onOutcome(outcome);
+      if (outcome.phase === 'succeeded') finish(resolve);
       else if (outcome.phase === 'rejected')
-        settle(() => reject(new Error(outcome.message)));
+        finish(() => reject(new Error(outcome.message)));
       else if (outcome.phase === 'unresolved')
-        settle(() =>
+        finish(() =>
           reject(
             new Error(
               `The ${sourceName} could not be confirmed. Check for the saved file again.`
             )
           )
         );
+      else if (outcome.phase === 'queued' && outcome.upload?.interrupted)
+        withdraw(
+          new Error(
+            `The ${sourceName} could not be saved. Check your connection and try again.`
+          )
+        );
     };
     const stop = watch.subscribe(check);
-    check();
+    signal.addEventListener('abort', onAbort, { once: true });
+    if (signal.aborted) onAbort();
+    else check();
   });
 }

@@ -1864,7 +1864,6 @@
         "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
         "@pkgs/property-shared-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-root-shared-ts": "workspace:*",
-        "@pkgs/sync-engine-results-shared-ts": "workspace:*",
         "@solidjs/testing-library": "catalog:",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
@@ -1927,7 +1926,6 @@
       "name": "@libs/game-puzzle-server-ts",
       "version": "0.0.0",
       "dependencies": {
-        "@libs/app-root-server-ts": "workspace:*",
         "@libs/app-root-shared-ts": "workspace:*",
         "@libs/game-puzzle-catalogue-shared-ts": "workspace:*",
         "@libs/game-puzzle-shared-ts": "workspace:*",
@@ -7739,6 +7737,7 @@
       "name": "@pkgs/sync-engine-snapshots-client-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/equal-shared-ts": "workspace:*",
         "@pkgs/sql-client-root-shared-ts": "workspace:*",

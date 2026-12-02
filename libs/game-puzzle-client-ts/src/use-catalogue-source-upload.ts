@@ -1,6 +1,5 @@
 import { CATALOGUE_SOURCE_CONTENT_TYPE } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load';
 import { uploadCatalogueSource } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-source-contracts';
-import { useMutationOutcome } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import {
   useSyncEngine,
@@ -8,10 +7,14 @@ import {
 } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { usePendingOperation } from '@pkgs/ui-root-client-ts/pending-navigation';
-import { createMemo, createSignal, onCleanup } from 'solid-js';
+import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 import type { CatalogueSourceUpload } from './catalogue-load-client';
 import { catalogueSourceStream } from './catalogue-source-stream';
-import { settledSourceUpload } from './settled-source-upload';
+import {
+  type SourceUploadOutcome,
+  savingStopped,
+  settledSourceUpload,
+} from './settled-source-upload';
 
 const SERVER_WORKING_PROGRESS = 0.99;
 
@@ -19,30 +22,32 @@ type UploadFacts = {
   readonly staging: boolean;
   readonly sending: boolean;
   readonly size: number;
-  readonly outcome: ReturnType<ReturnType<typeof useMutationOutcome>>;
+  readonly outcome: SourceUploadOutcome | null;
 };
 
+function queuedView(facts: UploadFacts): CatalogueSourceUpload {
+  const upload =
+    facts.outcome?.phase === 'queued' ? facts.outcome.upload : undefined;
+  const total = upload?.totalBytes ?? facts.size;
+  const sent = upload?.sentBytes ?? 0;
+  return {
+    progress: total === 0 ? 0 : Math.min(sent / total, SERVER_WORKING_PROGRESS),
+    sentBytes: sent,
+    totalBytes: total,
+    stoppable: true,
+  };
+}
+
 function uploadView(facts: UploadFacts): CatalogueSourceUpload | null {
-  const { outcome, size } = facts;
-  if (facts.staging)
-    return { progress: 0, sentBytes: 0, totalBytes: size, stoppable: true };
-  if (!facts.sending || outcome === undefined || outcome === null) return null;
-  if (outcome.phase === 'queued') {
-    const sent = outcome.upload?.sentBytes ?? 0;
-    const total = outcome.upload?.totalBytes ?? 0;
-    return {
-      progress:
-        total === 0 ? 0 : Math.min(sent / total, SERVER_WORKING_PROGRESS),
-      sentBytes: sent,
-      totalBytes: total,
-      stoppable: false,
-    };
-  }
-  if (outcome.phase === 'accepted' || outcome.phase === 'retrying')
+  if (facts.staging) return { ...queuedView(facts), progress: 0 };
+  if (!facts.sending) return null;
+  const phase = facts.outcome?.phase ?? 'queued';
+  if (phase === 'queued') return queuedView(facts);
+  if (phase === 'accepted' || phase === 'retrying')
     return {
       progress: SERVER_WORKING_PROGRESS,
-      sentBytes: size,
-      totalBytes: size,
+      sentBytes: facts.size,
+      totalBytes: facts.size,
       stoppable: false,
     };
   return null;
@@ -52,21 +57,33 @@ export function useCatalogueSourceUpload(source: PuzzleCatalogueSource) {
   const connection = useSyncEngine();
   const engine = useSyncEngineInstance();
   const mutations = useMutationClient();
-  const operation = useMutationOutcome(uploadCatalogueSource);
   const [file, setFile] = createSignal<File | null>(null);
   const [staging, setStaging] = createSignal(false);
   const [sending, setSending] = createSignal(false);
+  const [outcome, setOutcome] = createSignal<SourceUploadOutcome | null>(null);
   let controller: AbortController | undefined;
   const upload = createMemo(() =>
     uploadView({
       staging: staging(),
       sending: sending(),
       size: file()?.size ?? 0,
-      outcome: operation(),
+      outcome: outcome(),
     })
   );
   const uploading = createMemo(() => upload() !== null);
-  usePendingOperation(uploading, () => controller?.abort());
+  const blocking = createMemo(() => uploading() && connection.status().online);
+  usePendingOperation(blocking, () => controller?.abort());
+  createEffect(
+    () => !connection.status().online && uploading(),
+    (cutOff) => {
+      if (cutOff)
+        controller?.abort(
+          new Error(
+            `The ${source.name} could not finish saving without a connection.`
+          )
+        );
+    }
+  );
   onCleanup(() => controller?.abort());
   const save = async (): Promise<void> => {
     if (!connection.status().online)
@@ -93,17 +110,19 @@ export function useCatalogueSourceUpload(source: PuzzleCatalogueSource) {
         throw new Error(
           submitted.failures.map((failure) => failure.message).join(' ')
         );
-      await settledSourceUpload(engine, submitted.mutationId, source.name);
+      await settledSourceUpload(engine, submitted.mutationId, source.name, {
+        signal,
+        onOutcome: setOutcome,
+      });
+      await connection.refreshQueries();
       setFile(null);
     } catch (error) {
-      if (signal.aborted)
-        throw new Error(
-          'Saving stopped. Any complete saved file remains available.'
-        );
+      if (signal.aborted) throw savingStopped(signal);
       throw error;
     } finally {
       setStaging(false);
       setSending(false);
+      setOutcome(null);
     }
   };
   return {

@@ -50,6 +50,7 @@ export type OperationWire = {
 export type OperationUpload = {
   readonly sentBytes: number;
   readonly totalBytes: number;
+  readonly interrupted?: true;
 };
 
 export type OperationOutcome<R> =

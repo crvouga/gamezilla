@@ -16,6 +16,8 @@ import type { QueryObservers } from '@pkgs/sync-engine-snapshots-client-ts/query
 import { createEngineObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
 import { attachPushIfConfigured, detachPush } from './attach-configured-push';
 import { bindSyncConnectivity } from './bind-sync-connectivity';
+import { mutationCanceller } from './cancel-unaccepted-mutation';
+import { interruptedOnFailure } from './interrupted-on-failure';
 import { seedLastSyncedAt } from './last-synced';
 import { clearLocalCache, migrateLocalSchema } from './local-schema-migrate';
 import type { LocalSyncStatusStore } from './local-sync-status';
@@ -121,7 +123,10 @@ function createUploadQueue(
     db: options.db,
     bus,
     clientId: options.getClientId,
-    postBatch: options.postMutations,
+    postBatch: interruptedOnFailure(options.postMutations, {
+      isOnline: () => options.lifecycle?.isOnline() ?? true,
+      markInterrupted: (ids) => readState(stateRef).blobs.markInterrupted(ids),
+    }),
     lifecycle: options.lifecycle,
     onAckFence: () => {
       const state = readState(stateRef);
@@ -427,6 +432,7 @@ function toEngine(state: LocalEngineState): SyncEngine {
       timers: state.options.timers,
     }),
     blobs: state.blobs.api,
+    cancelUnacceptedMutation: mutationCanceller(state),
     wakeUploads: () => wakeUploads(state),
     notifyLocalMutation: (mutation, _args, capture) =>
       relayLocalMutationFanout({

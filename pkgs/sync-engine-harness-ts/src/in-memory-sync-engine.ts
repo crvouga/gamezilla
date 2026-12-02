@@ -262,6 +262,7 @@ export async function createInMemorySyncEngine(
         sql<WriteRefusal>`SELECT NULL AS "mutationId" WHERE false`
       ),
     pendingMutationCount: async () => 0,
+    cancelUnacceptedMutation: async () => 'not_cancellable',
     wakeUploads: () => undefined,
     notifyLocalMutation: () => undefined,
     registerMutationDrain: () => () => undefined,

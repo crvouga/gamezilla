@@ -63,7 +63,12 @@ async function consumerExample(
     assertType<
       Equals<
         typeof current.upload,
-        { readonly sentBytes: number; readonly totalBytes: number } | undefined
+        | {
+            readonly sentBytes: number;
+            readonly totalBytes: number;
+            readonly interrupted?: true;
+          }
+        | undefined
       >
     >();
 }

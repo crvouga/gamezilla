@@ -4,7 +4,6 @@
   "tasks": {
     "src": {
       "dependsOn": [
-        "@libs/app-root-server-ts#src",
         "@libs/app-root-shared-ts#src",
         "@libs/game-puzzle-catalogue-shared-ts#src",
         "@libs/game-puzzle-shared-ts#src",

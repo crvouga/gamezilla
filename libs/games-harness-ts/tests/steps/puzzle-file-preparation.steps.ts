@@ -1,5 +1,6 @@
 import {
   askToStopPuzzleLoading,
+  awaitPuzzleFileSaveSettled,
   cancelStoppingPuzzleLoading,
   checkPuzzleFileAgain,
   choosePuzzleFile,
@@ -7,7 +8,7 @@ import {
   controlPuzzleFileCheck,
   controlPuzzleFileSave,
   forgetPuzzleFileChecks,
-  reopenPuzzleFile,
+  reopenPuzzleFileWithCheck,
   saveChosenPuzzleFile,
 } from '@libs/game-session-harness-ts/puzzle-file-actions';
 import {
@@ -33,8 +34,7 @@ Given('{actor} is checking for the saved puzzle file', (w) =>
 );
 
 Given('checking for the saved puzzle file has not finished', async (w) => {
-  await w.s.apply(controlPuzzleFileCheck, 'hold');
-  await w.s.apply(reopenPuzzleFile);
+  await w.s.apply(reopenPuzzleFileWithCheck, 'hold');
 });
 Given('checking for the saved puzzle file has failed', async (w) => {
   await w.s.apply(controlPuzzleFileCheck, 'fail');
@@ -43,14 +43,12 @@ Given('checking for the saved puzzle file has failed', async (w) => {
 Given(
   '{actor} could not check for the saved puzzle file',
   async (w, actor: Actor) => {
-    await w.s.apply(controlPuzzleFileCheck, 'fail', actor);
-    await w.s.apply(reopenPuzzleFile, actor);
+    await w.s.apply(reopenPuzzleFileWithCheck, 'fail', actor);
     await w.s.apply(controlPuzzleFileCheck, null, actor);
   }
 );
 Given('checking for the saved puzzle file keeps failing', async (w) => {
-  await w.s.apply(controlPuzzleFileCheck, 'fail');
-  await w.s.apply(reopenPuzzleFile);
+  await w.s.apply(reopenPuzzleFileWithCheck, 'fail');
 });
 Given('{actor} has seen the saved puzzle file', async (w, actor: Actor) => {
   await w.s.apply(seedSavedPuzzleFile);
@@ -58,8 +56,7 @@ Given('{actor} has seen the saved puzzle file', async (w, actor: Actor) => {
 });
 Given('{actor} has no previous puzzle file check', async (w, actor: Actor) => {
   await w.s.apply(forgetPuzzleFileChecks, actor);
-  await w.s.apply(controlPuzzleFileCheck, 'hold', actor);
-  await w.s.apply(reopenPuzzleFile, actor);
+  await w.s.apply(reopenPuzzleFileWithCheck, 'hold', actor);
 });
 Given(
   '{actor} could not check for the saved puzzle file while offline',
@@ -127,9 +124,11 @@ When(
 );
 When("saving {actor}'s puzzle file finishes", async (w, actor: Actor) => {
   await w.s.apply(controlPuzzleFileSave, null, actor);
+  await w.s.apply(awaitPuzzleFileSaveSettled, actor);
 });
 When("saving {actor}'s puzzle file fails", async (w, actor: Actor) => {
   await w.s.apply(controlPuzzleFileSave, 'fail', actor);
+  await w.s.apply(awaitPuzzleFileSaveSettled, actor);
 });
 When('{actor} saves the chosen puzzle file again', async (w, actor: Actor) => {
   await w.s.apply(saveChosenPuzzleFile, actor);

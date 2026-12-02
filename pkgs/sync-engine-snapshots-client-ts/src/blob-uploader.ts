@@ -5,8 +5,10 @@ import type { BlobTransport } from '@pkgs/sync-engine-results-shared-ts/blob-wir
 import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import type { BlobRefusalCode } from '@pkgs/sync-engine-shared-ts/failures';
 import { BlobRefusedError } from '@pkgs/sync-engine-shared-ts/failures';
+import { markBlobInterrupted } from './blob-interruption';
 import { collectOrphanBlobs } from './blob-release';
 import { sendBlob } from './blob-send';
+import { haltingBlobTransport, UploadHalted } from './halting-blob-transport';
 import type { StagedBlobRow } from './staged-blobs';
 import { markStagedFailed } from './staged-blobs';
 
@@ -121,6 +123,7 @@ type UploadState = {
   running: boolean;
   online: boolean;
   errorAttempts: number;
+  halt: AbortController;
 };
 
 async function uploadNext(
@@ -131,7 +134,11 @@ async function uploadNext(
   if (blob === undefined) return false;
   try {
     const sent = await sendBlob(
-      { ...deps, isActive: () => state.running && state.online },
+      {
+        ...deps,
+        transport: haltingBlobTransport(deps.transport, state.halt.signal),
+        isActive: () => state.running && state.online,
+      },
       blob
     );
     if (sent) {
@@ -143,6 +150,10 @@ async function uploadNext(
     if (error instanceof BlobRefusedError && error.code !== 'blob_incomplete') {
       await failBlob(deps, blob, error.code);
       return true;
+    }
+    if (!(error instanceof UploadHalted) && state.running && state.online) {
+      await markBlobInterrupted(deps.db, blob.blob_id, deps.now());
+      deps.changed();
     }
     throw error;
   }
@@ -165,7 +176,7 @@ async function uploadLoop(
       await waiter.sleep(null);
     } catch (error) {
       if (!state.running) return;
-      if (!state.online) continue;
+      if (!state.online || error instanceof UploadHalted) continue;
       deps.onError(error);
       state.errorAttempts += 1;
       waiter.clearPending();
@@ -175,7 +186,12 @@ async function uploadLoop(
 }
 
 export function createBlobUploader(deps: BlobUploaderDeps): BlobUploader {
-  const state: UploadState = { running: false, online: true, errorAttempts: 0 };
+  const state: UploadState = {
+    running: false,
+    online: true,
+    errorAttempts: 0,
+    halt: new AbortController(),
+  };
   const waiter = createWaiter(deps.timers, () => state.running);
   let loop: Promise<void> | null = null;
   let disposeLifecycle: (() => void) | null = null;
@@ -183,18 +199,22 @@ export function createBlobUploader(deps: BlobUploaderDeps): BlobUploader {
     start() {
       if (state.running) return;
       state.running = true;
+      state.halt = new AbortController();
       state.online = deps.lifecycle?.isOnline() ?? true;
       disposeLifecycle =
         deps.lifecycle?.subscribe((event) => {
           if (event !== 'online' && event !== 'offline') return;
           state.online = event === 'online';
           state.errorAttempts = 0;
+          if (state.online) state.halt = new AbortController();
+          else state.halt.abort();
           waiter.wake();
         }) ?? null;
       loop = uploadLoop(deps, state, waiter);
     },
     async stop() {
       state.running = false;
+      state.halt.abort();
       disposeLifecycle?.();
       disposeLifecycle = null;
       waiter.wake();

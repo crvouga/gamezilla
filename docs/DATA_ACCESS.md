@@ -166,7 +166,9 @@ registry entry names a billing file that is not provider ingress.
 A file, CSV or image is not sent by a feature. The feature calls
 `engine.blobs.put`, receives a `BlobRef`, and passes it as a field of a mutation;
 the engine uploads the bytes, resumably and idempotently, before the mutation is
-submitted. See the blob section of the
+submitted. A caller that stops, or gives up on an interrupted upload, withdraws
+the request with `engine.cancelUnacceptedMutation`; once the server has accepted
+it, it runs to its outcome. See the blob section of the
 [sync engine reference](../pkgs/sync-engine-shared-ts/README.md).
 
 ## Adding a network client

@@ -65,6 +65,8 @@ export function useSyncEngine(): SyncEngineApi {
     unheardRefusals: () => engine.unheardRefusals(),
     pendingMutationCount: () => engine.pendingMutationCount(),
     blobs: engine.blobs,
+    cancelUnacceptedMutation: (mutationId) =>
+      engine.cancelUnacceptedMutation(mutationId),
     wakeUploads: engine.wakeUploads,
     notifyLocalMutation: engine.notifyLocalMutation,
     registerMutationDrain: engine.registerMutationDrain,

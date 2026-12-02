@@ -182,6 +182,29 @@ package is at its size bound) and is wired by `createLocalSyncEngine`.
   outcome reports as `rejected`. Going offline pauses, coming online resumes.
 - **Progress.** `mutationUploadQuery` sums staged bytes sent for a mutation; the
   operation observer reports it as `queued` with `upload: { sentBytes, totalBytes }`.
+- **Interruption** (`blob-interruption.ts`, `interrupted-on-failure.ts`). While the
+  device is online, a failed attempt to send a file (uploader) or the request
+  that carries it (`postMutations`) marks the linked staged files with
+  `error_code = 'upload_interrupted'`. The mark is cleared by the next chunk that
+  gets through or when the file is ready, and `upload.interrupted: true` is
+  reported meanwhile. The engine keeps retrying; a caller that prefers to give up
+  cancels (below). Offline pauses without marking.
+- **Cancel** (`cancel-unaccepted-mutation.ts`). `engine.cancelUnacceptedMutation(id)`
+  soft-deletes a queued server mutation and releases its staged files (the
+  server's partial chunks expire with the unreferenced-file window). The upload
+  queue holds the id back while the cancel runs and refuses the cancel once the
+  request is in flight, so `'cancelled'` means the engine sends nothing more for it; a
+  request the server has acknowledged, or that is in flight, answers
+  `'not_cancellable'` and runs to its outcome. A send the queue abandoned because
+  the device went offline is no longer in flight and can be cancelled, but that
+  abandoned send may still reach the server.
+- **Stop.** `stop()` and going offline halt the uploader's in-flight requests
+  (`halting-blob-transport.ts`), so a request that never answers cannot keep the
+  engine from stopping.
+- **Outcome timing.** The operation observer reads the server's outcome only
+  after the device has the server's acknowledgement of the mutation; before that
+  the outcome is `queued`, so an operation the server has not yet seen is never
+  reported as unknown.
 - **Release** (`blob-release.ts`). When a mutation is acknowledged or refused its
   links are removed and files with no remaining link are deleted. A staged file
   no mutation referenced is deleted 24 h after it was created, when the uploader

@@ -4,6 +4,7 @@ import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import { createObjectStoreBlobStore } from '@pkgs/sync-engine-server-ts/object-store-blob-store';
+import { provideOperationObjects } from '@pkgs/sync-engine-server-ts/operation-objects';
 import { operationNotifier } from '@pkgs/sync-engine-server-ts/operation-query-runner';
 import { createOperationWorker } from '@pkgs/sync-engine-server-ts/operation-worker';
 import type {
@@ -37,7 +38,7 @@ export function createOperationHost(deps: OperationHostDeps): OperationHost {
     db: SqlClient,
     objects: ObjectStore
   ): Promise<number> => {
-    currentObjects = objects;
+    provideOperationObjects(objects);
     const worker = createOperationWorker({
       db,
       mutations: deps.mutations,
@@ -79,14 +80,6 @@ export function createOperationHost(deps: OperationHostDeps): OperationHost {
 }
 
 let current: OperationHost | null = null;
-let currentObjects: ObjectStore | null = null;
-
-export function getOperationObjects(): ObjectStore {
-  if (currentObjects === null)
-    throw new Error('operations: object storage is not available yet');
-  return currentObjects;
-}
-
 export function setOperationHost(host: OperationHost | null): void {
   current = host;
 }

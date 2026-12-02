@@ -1084,6 +1084,14 @@ time independent of the file size.
   `createOperationWorker().runDue()` when the worker has a store, so the
   scheduled round drives it) deletes at most 20 files per call: store first,
   then rows, so a failed store delete is retried next round.
+- **Stopping before acceptance.** A save the person stops, or gives up because the
+  connection failed, is withdrawn on the device with
+  `engine.cancelUnacceptedMutation(mutationId)` before the request reaches the
+  server, so no operation exists and the executor never runs. Chunks already
+  uploaded stay unreferenced and expire with the retention window above. Once the
+  server has the request it cannot be recalled: the operation runs to its
+  outcome, and an executor that must not publish partial results settles only
+  complete work.
 - **Limits.** 256 KiB per chunk (the request body cap), 2 GiB per file, 32 files
   and 4 GiB declared per actor (`blob_quota`), 3 concurrent chunk uploads per
   device. Mutation arguments stay at 16 KiB: only the reference is in them.

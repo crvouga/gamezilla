@@ -55,7 +55,6 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
-    "@pkgs/sync-engine-results-shared-ts": "workspace:*",
     "@libs/billing-shared-ts": "workspace:*",
     "@pkgs/a11y-shared-ts": "workspace:*",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",

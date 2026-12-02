@@ -9,7 +9,8 @@ import { openPuzzleLoader, showLoaderPlace } from './puzzle-loader-places';
 import { surveyPuzzleSource } from './puzzle-source-ui';
 
 const SOURCE_CHECK_PATH = '/api/query';
-const SOURCE_SAVE_PATH = '/api/mutations';
+const SOURCE_SAVE_METHOD = 'PUT';
+const SOURCE_SAVE_PATH = '/api/blobs/*';
 
 export const leavePuzzleLoading = scenarioAction({
   name: 'leavePuzzleLoading',
@@ -52,6 +53,21 @@ export const reopenPuzzleFile = scenarioAction({
   name: 'reopenPuzzleFile',
   act: async (s, actor: string = 'alice') => {
     await Promise.resolve(leavePuzzleLoading.act(s, actor));
+    await openPuzzleLoader(s, actor);
+    await s.session.waitForIdle();
+  },
+});
+
+export const reopenPuzzleFileWithCheck = scenarioAction({
+  name: 'reopenPuzzleFileWithCheck',
+  act: async (s, outcome: 'hold' | 'fail' | null, actor: string = 'alice') => {
+    await Promise.resolve(leavePuzzleLoading.act(s, actor));
+    s.harness.loadBalancer.requests.set(
+      actor,
+      'POST',
+      SOURCE_CHECK_PATH,
+      outcome
+    );
     await openPuzzleLoader(s, actor);
     await s.session.waitForIdle();
   },
@@ -102,9 +118,20 @@ export const controlPuzzleFileSave = scenarioAction({
   act: async (s, outcome: 'hold' | 'fail' | null, actor: string = 'alice') => {
     s.harness.loadBalancer.requests.set(
       actor,
-      'POST',
+      SOURCE_SAVE_METHOD,
       SOURCE_SAVE_PATH,
       outcome
+    );
+  },
+});
+
+export const awaitPuzzleFileSaveSettled = scenarioAction({
+  name: 'awaitPuzzleFileSaveSettled',
+  act: async (s, actor: string = 'alice') => {
+    await pollUntil(
+      s,
+      async () => ((await surveyPuzzleSource(s, actor)).saving ? null : true),
+      { maxMs: 15000, description: 'puzzle file save settled' }
     );
   },
 });

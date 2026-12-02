@@ -43,7 +43,7 @@ type Settlement = HydratedSource<LocalVerdict>;
 type Binding = {
   readonly id: string | null;
   readonly settlement: Settlement | null;
-  readonly snapshot: QueryWatch<OperationWire> | null;
+  snapshot: QueryWatch<OperationWire> | null;
   readonly stop: () => void;
 };
 
@@ -62,6 +62,12 @@ const UNBOUND: Binding = {
   stop: () => undefined,
 };
 
+function localVerdict(binding: Binding): LocalVerdict | undefined {
+  const { settlement } = binding;
+  if (settlement === null || !settlement.getHydrated()) return undefined;
+  return settlement.getSnapshot();
+}
+
 function emit(state: WatchState): void {
   for (const listener of [...state.listeners]) listener();
 }
@@ -73,26 +79,30 @@ function bindOperation(
 ): Binding {
   state.binding.stop();
   if (id === null) return UNBOUND;
-  const settlement = deps.settlement(id);
-  const snapshot = deps.outcomeScope(id);
   const notify = (): void => emit(state);
-  const stopSettlement = settlement.subscribe(notify);
-  const stopSnapshot = snapshot.subscribe(notify);
-  return {
+  const settlement = deps.settlement(id);
+  let stopSnapshot = (): void => undefined;
+  const binding: Binding = {
     id,
     settlement,
-    snapshot,
+    snapshot: null,
     stop: () => {
       stopSettlement();
       stopSnapshot();
     },
   };
-}
-
-function localVerdict(binding: Binding): LocalVerdict | undefined {
-  const { settlement } = binding;
-  if (settlement === null || !settlement.getHydrated()) return undefined;
-  return settlement.getSnapshot();
+  const readServerOutcome = (): void => {
+    if (binding.snapshot !== null) return;
+    if (localVerdict(binding)?.status !== 'confirmed') return;
+    binding.snapshot = deps.outcomeScope(id);
+    stopSnapshot = binding.snapshot.subscribe(notify);
+  };
+  const stopSettlement = settlement.subscribe(() => {
+    readServerOutcome();
+    notify();
+  });
+  readServerOutcome();
+  return binding;
 }
 
 function scheduleExpiry(

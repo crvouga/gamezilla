@@ -62,7 +62,7 @@ test('a file is staged locally, uploaded in chunks, and read by the executor fro
   expect(ops.policy.imported).toEqual([{ label: 'one', bytes: THREE_CHUNKS }]);
 });
 
-test('while offline the outcome stays queued and reports no bytes sent, then progress reaches the total', async () => {
+test('while requests fail the outcome stays queued with no bytes sent and reports the interruption, then progress reaches the total', async () => {
   ops = await openOperationWorld();
   const alice = await ops.world.openClient({ actorId: 'alice' });
   const outcome = outcomeOf(alice);
@@ -72,7 +72,7 @@ test('while offline the outcome stays queued and reports no bytes sent, then pro
   await alice.settle();
   expect(outcome()).toEqual({
     phase: 'queued',
-    upload: { sentBytes: 0, totalBytes: THREE_CHUNKS },
+    upload: { sentBytes: 0, totalBytes: THREE_CHUNKS, interrupted: true },
   });
   alice.link.online();
   ops.world.time.clock.advance(60 * SECOND);
