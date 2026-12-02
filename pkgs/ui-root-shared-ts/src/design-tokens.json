@@ -1676,6 +1676,9 @@
           "sans-serif"
         ]
       },
+      "system": {
+        "$value": ["system-ui", "sans-serif"]
+      },
       "mono": {
         "$value": [
           "ui-monospace",

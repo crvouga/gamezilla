@@ -14,7 +14,7 @@ export type GeometryOverflow =
 
 export type GeometryKind = 'control' | 'text' | 'other';
 
-export type GeometryTextClip = 'none' | 'ellipsis' | 'clamp';
+export type GeometryTextClip = 'none' | 'ellipsis' | 'clamp' | 'field';
 
 export type GeometryNode = {
   readonly id: number;

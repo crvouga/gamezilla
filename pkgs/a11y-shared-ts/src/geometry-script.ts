@@ -97,7 +97,8 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
     if (el.matches(CONTROL)) return scrollRegion(el, s) ? 'other' : 'control';
     return !PLAIN[el.localName] && hasOwnText(el) ? 'text' : 'other';
   }
-  function clipOf(s) {
+  function clipOf(el, s) {
+    if (el.matches('input, textarea')) return 'field';
     if (s.textOverflow === 'ellipsis') return 'ellipsis';
     var clamp = s.getPropertyValue('-webkit-line-clamp') || s.getPropertyValue('line-clamp');
     return clamp && clamp !== 'none' ? 'clamp' : 'none';
@@ -145,7 +146,7 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
       scrollHeight: el.scrollHeight,
       overflowX: clipsHere ? overflow(c.s.overflowX) : 'visible',
       overflowY: clipsHere ? overflow(c.s.overflowY) : 'visible',
-      textClip: clipOf(c.s),
+      textClip: clipOf(el, c.s),
       fixed: c.s.position === 'fixed' && blockOf(el) === null,
       inline: c.inline,
       pressable: c.s.pointerEvents !== 'none',

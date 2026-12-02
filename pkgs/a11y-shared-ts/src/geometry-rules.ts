@@ -103,6 +103,16 @@ function describeLoss(
   return `${describeRect(node.rect)} is cut off ${side} ${cause} with no way to scroll to it`;
 }
 
+function shortenedWithASign(
+  node: GeometryNode,
+  index: NodeIndex,
+  axis: GeometryAxis
+): boolean {
+  if (node.kind !== 'text') return false;
+  const clip = clippedBy(node, index, axis);
+  return clip !== null && clip.textClip !== 'none';
+}
+
 export function reachViolations(
   audited: Audited,
   snapshot: GeometrySnapshot,
@@ -112,7 +122,7 @@ export function reachViolations(
   for (const node of audited.nodes) {
     if (node.kind === 'other') continue;
     const axis = lostAxis(node, reachOf(node, snapshot, index));
-    if (axis === null) continue;
+    if (axis === null || shortenedWithASign(node, index, axis)) continue;
     out.push({
       rule: isControl(node) ? 'control-unreachable' : 'content-unreachable',
       target: node.label,

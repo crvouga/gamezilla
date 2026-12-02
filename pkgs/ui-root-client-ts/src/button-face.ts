@@ -92,6 +92,7 @@ export type ButtonInteraction = {
   face: ButtonFaceName;
   nonInteractive: boolean;
   handleClick: (() => void) | undefined;
+  pressCue: UiCueChoice;
 };
 
 export function buttonInteraction(input: ButtonRenderInput): ButtonInteraction {
@@ -105,6 +106,7 @@ export function buttonInteraction(input: ButtonRenderInput): ButtonInteraction {
     face: buttonFaceName(input),
     nonInteractive,
     handleClick,
+    pressCue: buttonPressCue(input),
   };
 }
 
@@ -115,7 +117,7 @@ const PRESS_CUE = {
   neutral: 'press-secondary',
 } as const satisfies Record<ButtonIntent, UiCue>;
 
-export function buttonPressCue(input: ButtonRenderInput): UiCueChoice {
+function buttonPressCue(input: ButtonRenderInput): UiCueChoice {
   if (buttonPhase(input) === 'error') return 'retry';
   if (input.locked === true) return 'warning';
   if (input.cue !== undefined) return input.cue;
