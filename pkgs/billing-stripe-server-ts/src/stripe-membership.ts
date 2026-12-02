@@ -3,6 +3,8 @@ import type {
   Membership,
   MembershipBilling,
   MembershipChange,
+  MembershipListPage,
+  MembershipListRequest,
   OpenPortalInput,
   PaidCheckout,
   ReadCallbackInput,
@@ -21,6 +23,7 @@ import {
   expireStripeCheckouts,
   liveStripeSubscription,
 } from './stripe-checkout-reuse';
+import { listStripeMemberships } from './stripe-membership-listing';
 import { startStripeCheckout } from './stripe-start-checkout';
 import type { UnknownRecord } from './stripe-subscription-fields';
 import {
@@ -280,6 +283,10 @@ export class StripeMembershipBilling implements MembershipBilling {
     return subscription === null
       ? null
       : await this.changeOf(subscription, false);
+  }
+
+  listMemberships(request: MembershipListRequest): Promise<MembershipListPage> {
+    return listStripeMemberships(this.stripe, request);
   }
 
   async readPaidCheckout(sessionId: string): Promise<PaidCheckout | null> {

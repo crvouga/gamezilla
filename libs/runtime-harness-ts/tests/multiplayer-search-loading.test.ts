@@ -322,6 +322,9 @@ test('recovery setup can establish its unfinished game beyond the separate timed
     openAndChooseSettings: async () => {
       throw new Error('Unexpected app opening');
     },
+    reopenEachScreen: async () => {
+      throw new Error('Unexpected screen opening');
+    },
     openPeer: async () => {},
     peerDevice: {
       spaceLink: async () => '',

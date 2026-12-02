@@ -28,6 +28,7 @@ const snapshotArb: fc.Arbitrary<SubscriptionSnapshot> = fc.record({
   status: statusArb,
   currentPeriodEndMs: fc.option(msArb, { nil: null }),
   cancelAtPeriodEnd: fc.boolean(),
+  verifiedAtMs: fc.option(msArb, { nil: null }),
 });
 
 const factsArb: fc.Arbitrary<AccessInputs> = fc.record({
@@ -95,6 +96,7 @@ describe('plan resolver properties', () => {
               status,
               current_period_end: end,
               cancel_at_period_end: 1,
+              confirmed_at: null,
             })
           ).toBeNull();
         }
@@ -133,6 +135,7 @@ describe('plan resolver properties', () => {
               status,
               currentPeriodEndMs: end,
               cancelAtPeriodEnd,
+              verifiedAtMs: null,
             },
             nowMs: end + graceMs,
             graceMs,
@@ -163,6 +166,7 @@ describe('plan resolver properties', () => {
               status,
               currentPeriodEndMs: null,
               cancelAtPeriodEnd: false,
+              verifiedAtMs: null,
             },
             nowMs: confirmedAtMs + graceMs,
             graceMs,

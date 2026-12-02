@@ -22,19 +22,22 @@ function lastReadFailed(sync: SyncState): boolean {
 }
 
 export function observedRead<T>(state: QueryState<T>): ObservedRead<T> {
-  if (state.availability === 'reading')
-    return { value: undefined, loading: true, failed: false };
-  if (state.availability === 'denied')
-    return { value: undefined, loading: false, failed: true };
-  if (state.availability === 'not_downloaded')
-    return {
-      value: undefined,
-      loading: isWorking(state.sync),
-      failed: lastReadFailed(state.sync),
-    };
-  return {
-    value: state.value,
-    loading: state.sync.kind === 'refreshing',
-    failed: lastReadFailed(state.sync),
-  };
+  switch (state.availability) {
+    case 'reading':
+      return { value: undefined, loading: true, failed: false };
+    case 'denied':
+      return { value: undefined, loading: false, failed: true };
+    case 'not_downloaded':
+      return {
+        value: undefined,
+        loading: isWorking(state.sync),
+        failed: lastReadFailed(state.sync),
+      };
+    case 'available':
+      return {
+        value: state.value,
+        loading: state.sync.kind === 'refreshing',
+        failed: lastReadFailed(state.sync),
+      };
+  }
 }

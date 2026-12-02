@@ -33,7 +33,6 @@
         "@pkgs/sql-root-shared-ts#src",
         "@pkgs/sync-engine-client-ts#src",
         "@pkgs/sync-engine-shared-ts#src",
-        "@pkgs/sync-engine-snapshots-client-ts#src",
         "@pkgs/turn-game-client-ts#src",
         "@pkgs/turn-game-shared-ts#src",
         "@pkgs/ui-root-client-ts#src",

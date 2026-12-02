@@ -31,6 +31,7 @@ function provider(canceled: string[]): MembershipBilling {
     refundPayment: async () => {},
     readCallback: async () => ({ kind: 'ignored' }),
     readMembership: async () => null,
+    listMemberships: async () => ({ memberships: [], cursor: null }),
     readPaidCheckout: async () => null,
     closeCheckouts: async () => null,
     readLiveMembership: async () => null,

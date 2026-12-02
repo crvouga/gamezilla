@@ -8,6 +8,7 @@ import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
 import { openSettings } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
+import { appScreenPaths } from '@libs/runtime-harness-ts/app-screen-paths';
 import { setWorkOfflineFromCurrentPlace } from '@libs/runtime-harness-ts/app-settings';
 import { harnessJourneyBrowser } from '@libs/runtime-harness-ts/harness-journey-browser';
 import { confirmSignedIn } from '@libs/runtime-harness-ts/journey-gestures';
@@ -106,6 +107,10 @@ export function harnessJourneyHost(w: Pick<HarnessWorld, 's'>): JourneyHost {
       );
       return { kind: 'simulated', settingsVisible };
     },
+    reopenEachScreen: async () => ({
+      kind: 'simulated',
+      screens: appScreenPaths(),
+    }),
     act,
     peerDevice: harnessJourneyPeerDevice(w, {
       current: () => guestId,

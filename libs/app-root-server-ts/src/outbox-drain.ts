@@ -113,6 +113,7 @@ type DrainAndNotifyArgs = {
   readonly eventIds?: readonly string[];
   readonly causationIds?: readonly string[];
   readonly eventTypes?: readonly string[];
+  readonly reconcileSinceMs?: number;
   readonly topicMap?: TopicMap;
   readonly nextCheckpoint?: () => string;
   readonly maxPasses?: number;
@@ -238,6 +239,9 @@ function capturedPass(
     ...(args.causationIds === undefined
       ? {}
       : { causationIds: args.causationIds }),
+    ...(args.reconcileSinceMs === undefined
+      ? {}
+      : { reconcileSinceMs: args.reconcileSinceMs }),
     wrapConsumerTx: (tx) => {
       const wrapped = wrapMutationDb(tx, accountMutationEnv('', args));
       attempted.push(wrapped);

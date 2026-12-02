@@ -17,32 +17,51 @@ export function useSavedCatalogueSource(
       void connection.refreshQueries();
     }
   );
-  const known = createMemo(() => state().availability === 'available');
+  const known = createMemo(() => {
+    switch (state().availability) {
+      case 'available':
+        return true;
+      default:
+        return false;
+    }
+  });
   const source = createMemo(() => {
     const current = state();
-    return current.availability === 'available' ? current.value : null;
+    switch (current.availability) {
+      case 'available':
+        return current.value;
+      default:
+        return null;
+    }
   });
   const loading = createMemo(() => {
     const current = state();
-    if (current.availability === 'reading') return true;
-    if (current.availability === 'denied') return false;
-    if (current.sync.kind === 'refreshing') return true;
-    return (
-      current.availability === 'not_downloaded' &&
-      current.sync.kind !== 'offline' &&
-      current.sync.kind !== 'failed' &&
-      current.sync.kind !== 'retrying'
-    );
+    switch (current.availability) {
+      case 'reading':
+        return true;
+      case 'denied':
+        return false;
+      case 'available':
+        return current.sync.kind === 'refreshing';
+      case 'not_downloaded':
+        return (
+          current.sync.kind === 'refreshing' || current.sync.kind === 'synced'
+        );
+    }
   });
   const error = createMemo(() => {
     const current = state();
-    if (current.availability === 'reading' || current.availability === 'denied')
-      return null;
-    const failed =
-      current.sync.kind === 'failed' || current.sync.kind === 'retrying';
-    return failed
-      ? new Error(`The saved ${file.name} could not be checked.`)
-      : null;
+    switch (current.availability) {
+      case 'reading':
+      case 'denied':
+        return null;
+      case 'available':
+      case 'not_downloaded':
+        return current.sync.kind === 'failed' ||
+          current.sync.kind === 'retrying'
+          ? new Error(`The saved ${file.name} could not be checked.`)
+          : null;
+    }
   });
   return {
     source,

@@ -1,3 +1,5 @@
+import { SSO_CALLBACK_COOP, SSO_CALLBACK_PATH } from '../src/document-policy';
+
 export const SQLITE_WEB_COOP = 'same-origin';
 export const SQLITE_WEB_COEP = 'require-corp';
 
@@ -39,8 +41,8 @@ export function distHeadersFile(files: readonly string[]): string {
     `\tCross-Origin-Embedder-Policy: ${SQLITE_WEB_COEP}`,
     `\tCache-Control: ${DOCUMENT_CACHE_CONTROL}`,
     '',
-    '/sso-callback',
-    '\tCross-Origin-Opener-Policy: same-origin-allow-popups',
+    SSO_CALLBACK_PATH,
+    `\tCross-Origin-Opener-Policy: ${SSO_CALLBACK_COOP}`,
     '',
     ...(hashed
       ? [

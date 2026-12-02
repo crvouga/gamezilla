@@ -13,6 +13,7 @@ import { stripePaidCheckoutReturnUrl } from '@pkgs/billing-root-shared-ts/checko
 import {
   BILLING_WAIT_MS,
   backOnBilling,
+  dismissPlusWelcome,
   payOnCheckoutPage,
   pressBillingButton,
   STRIPE_PAGE,
@@ -98,6 +99,20 @@ export const releasePaymentConfirmations = scenarioAction({
   },
 });
 
+export const cutOffPaymentProvider = scenarioAction({
+  name: 'cutOffPaymentProvider',
+  act: (s) => {
+    for (const [provider, app] of confirmationLinks(s)) {
+      s.session.network.partition(provider, app);
+      s.harness.partition(provider, app);
+      for (const server of serverIds(s)) {
+        s.session.network.partition(server, provider);
+        s.harness.partition(server, provider);
+      }
+    }
+  },
+});
+
 export const subscribeToPlus = scenarioAction({
   name: 'subscribeToPlus',
   act: async (s, actorId: string) => {
@@ -114,6 +129,7 @@ export const subscribeToPlus = scenarioAction({
       },
       { maxMs: WAIT_MS, description: 'the new membership and paid access' }
     );
+    await dismissPlusWelcome(s, actorId);
   },
 });
 
@@ -357,4 +373,5 @@ export const BILLING_HARNESS_ACTIONS = [
   ...CHECKOUT_HARNESS_ACTIONS,
   holdPaymentConfirmations,
   releasePaymentConfirmations,
+  cutOffPaymentProvider,
 ];

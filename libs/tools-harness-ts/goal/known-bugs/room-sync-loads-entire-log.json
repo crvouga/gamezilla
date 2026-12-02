@@ -1,0 +1,4 @@
+{
+  "summary": "Every sync frame loaded the whole event log from storage before slicing one welcome page, so a single client could force an unbounded read per message. Storage reads now take a page limit and a welcome reads at most one page.",
+  "regressionTest": "pkgs/room-root-harness-ts/tests/room-authority-hardening.test.ts"
+}

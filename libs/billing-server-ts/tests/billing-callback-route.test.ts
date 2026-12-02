@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { BillingCallbackRoutes } from '@libs/billing-server-ts/billing-callback-route';
+import { reconcileBillingCallback } from '@libs/billing-server-ts/reconcile-billing-callback';
 import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
 import { context, metrics, propagation, trace } from '@opentelemetry/api';
 import {
@@ -54,6 +55,10 @@ class StubBilling implements MembershipBilling {
 
   openPortal(_input: OpenPortalInput): Promise<{ readonly url: string }> {
     return Promise.resolve({ url: 'https://portal.test' });
+  }
+
+  async listMemberships() {
+    return { memberships: [], cursor: null };
   }
 
   readMembership(): Promise<null> {
@@ -136,9 +141,18 @@ function post(app: ReturnType<BillingCallbackRoutes['build']>) {
   });
 }
 
+function routesOf(routeDeps: BillingRouteDeps) {
+  return new BillingCallbackRoutes({
+    billing: routeDeps.billing,
+    clock: routeDeps.clock,
+    log: routeDeps.log,
+    reconcile: reconcileBillingCallback(routeDeps),
+  });
+}
+
 describe('BillingCallbackRoutes', () => {
   it('returns 503 when billing is not configured', async () => {
-    const app = new BillingCallbackRoutes(
+    const app = routesOf(
       await deps(CHANGE, 'acc_1', { billing: null })
     ).build();
     expect((await post(app)).status).toBe(503);
@@ -146,7 +160,7 @@ describe('BillingCallbackRoutes', () => {
 
   it('rejects an unverified callback without recording it', async () => {
     const d = await deps({ kind: 'unverified' }, 'acc_1');
-    const app = new BillingCallbackRoutes(d).build();
+    const app = routesOf(d).build();
     const res = await post(app);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: 'Invalid callback signature' });
@@ -155,7 +169,7 @@ describe('BillingCallbackRoutes', () => {
 
   it('acknowledges an ignored callback without recording or writing', async () => {
     const d = await deps({ kind: 'ignored' }, 'acc_1');
-    const res = await post(new BillingCallbackRoutes(d).build());
+    const res = await post(routesOf(d).build());
     expect(res.status).toBe(200);
     expect(await eventRows(d.db)).toEqual([]);
   });
@@ -168,7 +182,7 @@ describe('BillingCallbackRoutes', () => {
         return Promise.resolve();
       },
     });
-    const res = await post(new BillingCallbackRoutes(d).build());
+    const res = await post(routesOf(d).build());
     expect(res.status).toBe(200);
     expect(await eventRows(d.db)).toEqual([
       { status: 'received', attempts: 1, source: 'billing:stub' },
@@ -183,7 +197,7 @@ describe('BillingCallbackRoutes', () => {
 
   it('records a delivery once however often the provider repeats it', async () => {
     const d = await deps(CHANGE, 'acc_1');
-    const app = new BillingCallbackRoutes(d).build();
+    const app = routesOf(d).build();
     expect((await post(app)).status).toBe(200);
     expect((await post(app)).status).toBe(200);
     expect(await eventRows(d.db)).toEqual([
@@ -199,7 +213,7 @@ describe('BillingCallbackRoutes', () => {
         return Promise.resolve();
       },
     });
-    const res = await post(new BillingCallbackRoutes(d).build());
+    const res = await post(routesOf(d).build());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ received: true });
     expect(
@@ -246,22 +260,18 @@ describe('BillingCallbackRoutes outcomes', () => {
       exporter: new InMemorySpanExporter(),
       metricExporter: exporter,
     });
-    const refused = new BillingCallbackRoutes(
+    const refused = routesOf(
       await deps({ kind: 'unverified' }, 'acc_1')
     ).build();
     expect((await post(refused)).status).toBe(400);
     expect((await post(refused)).status).toBe(400);
-    const accepted = new BillingCallbackRoutes(
-      await deps(CHANGE, 'acc_1')
-    ).build();
+    const accepted = routesOf(await deps(CHANGE, 'acc_1')).build();
     expect((await post(accepted)).status).toBe(200);
     const crossedDeps = await deps({ ...CHANGE, provider: 'other' }, 'acc_1');
-    const crossed = new BillingCallbackRoutes(crossedDeps).build();
-    expect((await post(crossed)).status).toBe(200);
-    expect(await eventRows(crossedDeps.db)).toEqual([
-      { status: 'received', attempts: 1, source: 'billing:stub' },
-    ]);
-    const unreachable = new BillingCallbackRoutes({
+    const crossed = routesOf(crossedDeps).build();
+    expect((await post(crossed)).status).toBe(500);
+    expect(await eventRows(crossedDeps.db)).toEqual([]);
+    const unreachable = routesOf({
       ...(await deps(CHANGE, 'acc_1')),
       getSqlClient: () => {
         throw new Error('database unreachable');
@@ -285,8 +295,8 @@ describe('BillingCallbackRoutes outcomes', () => {
       ?.dataPoints.map((p) => [p.attributes['app.outcome'], p.value]);
     expect(Object.fromEntries(points ?? [])).toEqual({
       unverified: 2,
-      accepted: 2,
-      failed: 1,
+      accepted: 1,
+      failed: 2,
       unknown_provider: 1,
     });
     expect(

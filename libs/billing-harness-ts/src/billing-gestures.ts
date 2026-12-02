@@ -67,6 +67,24 @@ export async function backOnBilling(s: ProductHarness, actorId: string) {
     .expect.visible({ timeoutMs: BILLING_WAIT_MS });
 }
 
+export type PersonUi = Pick<Awaited<ReturnType<typeof actorUi>>, 'get'>;
+
+export async function dismissPlusWelcomeOn(ui: PersonUi): Promise<void> {
+  const welcome = ui.get(Handles.billingPlusWelcome);
+  if (!(await welcome.isVisible())) return;
+  await ui
+    .get(Handles.billingPlusWelcomeContinue)
+    .tap({ timeoutMs: BILLING_WAIT_MS });
+  await welcome.expect.hidden({ timeoutMs: BILLING_WAIT_MS });
+}
+
+export async function dismissPlusWelcome(
+  s: ProductHarness,
+  actorId: string
+): Promise<void> {
+  await dismissPlusWelcomeOn(await actorUi(s, actorId));
+}
+
 export async function pressBillingButton(
   s: ProductHarness,
   actorId: string,
@@ -80,6 +98,7 @@ export async function pressBillingButton(
       description: `the billing ${which} button to accept a press`,
     }
   );
+  await dismissPlusWelcome(s, actorId);
   const ui = await actorUi(s, actorId);
   await ui
     .get(

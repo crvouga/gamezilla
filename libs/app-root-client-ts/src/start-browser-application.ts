@@ -2,7 +2,7 @@ import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity'
 
 export type BrowserApplicationStarter = {
   readonly load: () => Promise<unknown>;
-  readonly recoverOnce: boolean;
+  readonly refreshAssets: () => Promise<void>;
   readonly recoveryAttempted: () => boolean;
   readonly markRecoveryAttempted: () => void;
   readonly clearRecoveryAttempted: () => void;
@@ -17,8 +17,9 @@ export async function startBrowserApplication(
     await starter.load();
     starter.clearRecoveryAttempted();
   } catch (error) {
-    if (starter.recoverOnce && !starter.recoveryAttempted()) {
+    if (!starter.recoveryAttempted()) {
       starter.markRecoveryAttempted();
+      await starter.refreshAssets();
       starter.reload();
       return;
     }

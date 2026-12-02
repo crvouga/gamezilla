@@ -25,6 +25,8 @@
     "@libs/profile-shared-ts": "workspace:*",
     "@libs/sub-client-ts": "workspace:*",
     "@libs/test-ids-shared-ts": "workspace:*",
+    "@pkgs/async-root-client-ts": "workspace:*",
+    "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",

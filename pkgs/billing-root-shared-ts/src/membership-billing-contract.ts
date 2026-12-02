@@ -5,44 +5,15 @@ import {
   CONTRACT_PERIOD_END_MS,
   CONTRACT_SITUATIONS,
 } from './contract-fixtures';
+import type { StartCheckoutResult } from './membership';
 import type {
-  MembershipBilling,
-  ReadCallbackInput,
-  StartCheckoutResult,
-} from './membership';
+  ContractCallbackKind,
+  ContractSignature,
+  ContractSubscription,
+  MembershipBillingContractHarness,
+} from './membership-contract-harness';
+import { describeListing } from './membership-listing-contract';
 import { isMembershipProviderId } from './providers';
-
-export type ContractSubscription = {
-  readonly id: string;
-  readonly customerId: string;
-  readonly priceKey: string | null;
-  readonly situation: ContractSituation;
-};
-
-export type ContractSignature =
-  | 'valid'
-  | 'missing'
-  | 'wrong_secret'
-  | 'tampered'
-  | 'stale';
-
-export type ContractCallbackKind =
-  | 'subscription_changed'
-  | 'subscription_ended'
-  | 'subscription_paused'
-  | 'subscription_resumed'
-  | 'unrelated';
-
-export type MembershipBillingContractHarness = {
-  readonly billing: MembershipBilling;
-  setSubscription(subscription: ContractSubscription): void;
-  setUnavailable(unavailable: boolean): void;
-  callback(args: {
-    readonly subscriptionId: string;
-    readonly kind: ContractCallbackKind;
-    readonly signature: ContractSignature;
-  }): Promise<ReadCallbackInput>;
-};
 
 const RETURN_URL = 'https://app.test/more/billing';
 
@@ -538,5 +509,6 @@ export function describeMembershipBillingContract(
       describeProjection(open, options.unreachable ?? {}));
     describe('delivery', () => describeDelivery(open));
     describe('re-check', () => describeRecheck(open));
+    describe('listing live memberships', () => describeListing(open));
   });
 }

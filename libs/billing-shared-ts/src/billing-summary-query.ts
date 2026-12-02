@@ -11,6 +11,7 @@ const membershipRow = z.object({
   current_period_end: z.string().nullable(),
   cancel_at_period_end: z.boolean().nullable(),
   credit_cents: z.number().nullable(),
+  confirmed_at: z.string().nullable(),
 });
 
 export const BillingSummary = z.object({

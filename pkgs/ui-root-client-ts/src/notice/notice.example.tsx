@@ -8,7 +8,6 @@ export default function NoticeExample(): JSX.Element {
     <ExampleRoot>
       <Notice>{'Changes apply the next time you sign in.'}</Notice>
       <Notice tone="info">{'Rated games count toward your rating.'}</Notice>
-      <Notice tone="success">{'Your username is available.'}</Notice>
       <Notice tone="warning">
         {'You are offline. Moves sync when you reconnect.'}
       </Notice>

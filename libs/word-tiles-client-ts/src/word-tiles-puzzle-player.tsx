@@ -4,7 +4,6 @@ import {
   usePuzzleLibraryNavigation,
 } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import {
-  puzzleProgress,
   readPuzzle,
   type WordTilesPuzzle,
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
@@ -26,19 +25,6 @@ import {
   framePosition,
   WordTilesPuzzlePlayerView,
 } from './word-tiles-puzzle-player-view';
-
-export function wordTilesPuzzleStatus(
-  definition: string,
-  state: string
-): string | null {
-  const read = readPuzzle(definition);
-  if (!read.valid) return null;
-  const target = read.value.target;
-  const score = puzzleProgress(state).score;
-  return score === null
-    ? t`Score at least ${target} points in one move.`
-    : t`Your last move scored ${score} of ${target}.`;
-}
 
 /** One-move challenge: the shared player keeps the attempt; this board makes each move. */
 export function WordTilesPuzzlePlayer(props: PuzzlePlayerProps): JSX.Element {

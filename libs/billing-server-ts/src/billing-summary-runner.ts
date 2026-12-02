@@ -23,6 +23,7 @@ type StoredRow = {
   readonly current_period_end: string | null;
   readonly cancel_at_period_end: number | boolean | null;
   readonly credit_cents: number | string | null;
+  readonly confirmed_at: string | Date | null;
 };
 
 type SummaryRow = NonNullable<BillingSummaryValue['membership']>;
@@ -39,6 +40,11 @@ function credit(value: number | string | null): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function timestamp(value: string | Date | null): string | null {
+  if (value === null) return null;
+  return value instanceof Date ? value.toISOString() : value;
+}
+
 function materializedRow(row: StoredRow): SummaryRow {
   return {
     status: row.status,
@@ -46,10 +52,12 @@ function materializedRow(row: StoredRow): SummaryRow {
     current_period_end: row.current_period_end,
     cancel_at_period_end: flag(row.cancel_at_period_end),
     credit_cents: credit(row.credit_cents),
+    confirmed_at: timestamp(row.confirmed_at),
   };
 }
 
-function providerRow(change: MembershipChange): SummaryRow {
+function providerRow(live: LiveMembership): SummaryRow {
+  const { change } = live;
   return {
     status: change.membership.status,
     price_key: change.offerPriceKey,
@@ -59,6 +67,7 @@ function providerRow(change: MembershipChange): SummaryRow {
         : new Date(change.membership.periodEndMs).toISOString(),
     cancel_at_period_end: change.membership.endsAtPeriodEnd,
     credit_cents: change.creditCents ?? null,
+    confirmed_at: new Date(live.asOfMs).toISOString(),
   };
 }
 
@@ -76,10 +85,15 @@ async function linkedCustomer(
   return typeof id === 'string' && id.length > 0 ? id : null;
 }
 
+type LiveMembership = {
+  readonly change: MembershipChange;
+  readonly asOfMs: number;
+};
+
 async function liveAtProviders(
   ctx: ComposeCtx,
   providers: MembershipProviders
-): Promise<MembershipChange | null> {
+): Promise<LiveMembership | null> {
   for (const provider of providers.byId.values()) {
     const customerId = await linkedCustomer(ctx, provider.provider);
     if (customerId === null) continue;
@@ -97,7 +111,7 @@ async function liveAtProviders(
       change.provider === provider.provider &&
       change.customerId === customerId
     )
-      return change;
+      return { change, asOfMs: read.asOfMs };
   }
   return null;
 }
@@ -108,7 +122,7 @@ export function billingSummaryRunner(
   return implementQuery(billingSummary, {
     async compose(ctx): Promise<BillingSummaryValue> {
       const rows = (await ctx.db.query(sql<StoredRow>`
-        SELECT status, price_key, current_period_end, cancel_at_period_end, credit_cents
+        SELECT status, price_key, current_period_end, cancel_at_period_end, credit_cents, confirmed_at
         FROM billing_subscriptions
         WHERE account_id = ${ctx.env.actorId} AND deleted_at IS NULL
         ORDER BY updated_at DESC

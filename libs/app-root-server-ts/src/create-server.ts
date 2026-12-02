@@ -8,8 +8,13 @@ import { apiCors } from '@libs/app-root-shared-ts/cors';
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
 import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
 import { AuthApiRoutes } from '@libs/auth-server-ts/auth-routes';
+import { registerChangedAuthUserConsumer } from '@libs/auth-server-ts/changed-auth-user-consumer';
 import { registerAccountDeletionConsumers } from '@libs/auth-shared-ts/account-deletion-consumers';
 import type { ApiHonoEnv } from '@libs/auth-shared-ts/api-hono-env';
+import {
+  recordReleasedProviderToken,
+  registerProviderTokenRevocationConsumer,
+} from '@libs/auth-shared-ts/provider-token-revocation';
 import type { AuthContext } from '@libs/auth-shared-ts/types';
 import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
 import { permissionPolicyForAdmins } from '@libs/permissions-shared-ts/permission-policy';
@@ -30,6 +35,7 @@ import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { mountBrowserTelemetryIngress } from './browser-telemetry-ingress';
+import { changedAuthUserOutbox } from './changed-auth-user-outbox';
 import {
   createExternalEventHost,
   setExternalEventHost,
@@ -38,7 +44,6 @@ import { createHealthApp } from './health-route';
 import { notifyUserChannels } from './notify-user-channels';
 import { setOutboxConsumerRegistry } from './outbox-drain';
 import { createPubSubApp } from './pubsub-route';
-import { pushChangedAuthUser } from './push-changed-auth-user';
 import { createRequestDbMiddleware } from './request-db-middleware';
 import {
   createRequestTelemetryMiddleware,
@@ -325,7 +330,15 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
       clock: env.clock,
       createId: env.createId,
       http: { fetch: env.fetch },
-      onUserChanged: pushChangedAuthUser,
+      onUserChanged: changedAuthUserOutbox({
+        outboxConsumers: args.servers.outboxConsumers,
+        clock: env.clock,
+        createId: env.createId,
+      }),
+      onProviderTokenReleased: recordReleasedProviderToken({
+        clock: env.clock,
+        createId: env.createId,
+      }),
     }),
     createTtsAppForServer(env),
     createLlmAppForServer(env),
@@ -334,6 +347,8 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
   ]);
 
   registerAccountDeletionConsumers(args.servers.outboxConsumers, auth.server);
+  registerChangedAuthUserConsumer(args.servers.outboxConsumers, auth.server);
+  registerProviderTokenRevocationConsumer(args.servers.outboxConsumers, auth);
   const desiredClientConfig =
     args.clientConfigOwner === 'external'
       ? null

@@ -52,7 +52,7 @@ export function SeatOptionsToggle(props: {
         {props.label}
       </span>
       <span
-        class={`${styles['chevron']} ${seat['seatToggleChevron']}`}
+        class={styles['chevron']}
         data-open={String(props.state.open())}
         aria-hidden="true"
       >

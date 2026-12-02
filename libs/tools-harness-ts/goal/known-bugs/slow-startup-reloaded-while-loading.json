@@ -1,0 +1,4 @@
+{
+  "summary": "Under a slow device or connection the opening kept loading startup chunks, but the 20 second stall timer ran from the start regardless, refreshed every startup module and reloaded the page, doubling the requests and bytes. Lighthouse then reported no performance score.",
+  "regressionTest": "libs/app-root-client-ts/tests/startup-stall.test.ts"
+}

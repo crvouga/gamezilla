@@ -1,4 +1,7 @@
-import type { MembershipChange } from '@pkgs/billing-root-shared-ts/membership';
+import type {
+  Membership,
+  MembershipChange,
+} from '@pkgs/billing-root-shared-ts/membership';
 import {
   createMessageNamespace,
   isPlainRecord,
@@ -29,33 +32,45 @@ export const membershipRecheckDue = createMessageNamespace(
 );
 
 export function membershipRecheckAtMs(
-  change: MembershipChange,
+  membership: Pick<Membership, 'status' | 'periodEndMs'>,
   nowMs: number
 ): number | null {
-  if (change.membership.status === 'ended') return null;
+  if (membership.status === 'ended') return null;
   const afterPeriod =
-    (change.membership.periodEndMs ?? nowMs) +
-    MEMBERSHIP_RECHECK_AFTER_PERIOD_END_MS;
+    (membership.periodEndMs ?? nowMs) + MEMBERSHIP_RECHECK_AFTER_PERIOD_END_MS;
   return Math.max(afterPeriod, nowMs + MEMBERSHIP_RECHECK_MIN_INTERVAL_MS);
 }
+
+export type MembershipRecheckTarget = {
+  readonly provider: string;
+  readonly subscriptionId: string;
+};
 
 export async function scheduleMembershipRecheck(
   tx: SqlTx,
   change: MembershipChange,
   nowMs: number
 ): Promise<void> {
-  const atMs = membershipRecheckAtMs(change, nowMs);
+  const atMs = membershipRecheckAtMs(change.membership, nowMs);
   if (atMs === null) return;
-  const id = `billing-recheck:${change.provider}:${change.subscriptionId}:${String(atMs)}`;
+  await scheduleMembershipRecheckAt(tx, change, { atMs, nowMs });
+}
+
+export async function scheduleMembershipRecheckAt(
+  tx: SqlTx,
+  target: MembershipRecheckTarget,
+  at: { readonly atMs: number; readonly nowMs: number }
+): Promise<void> {
+  const id = `billing-recheck:${target.provider}:${target.subscriptionId}:${String(at.atMs)}`;
   await new Outbox({
     tx,
-    env: { now: () => new Date(nowMs), createId: () => id },
+    env: { now: () => new Date(at.nowMs), createId: () => id },
   }).send({
     id,
     message: membershipRecheckDue({
-      provider: change.provider,
-      subscriptionId: change.subscriptionId,
+      provider: target.provider,
+      subscriptionId: target.subscriptionId,
     }),
-    availableAt: new Date(atMs),
+    availableAt: new Date(at.atMs),
   });
 }

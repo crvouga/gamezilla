@@ -2,7 +2,10 @@ import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-dep
 import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
 import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
 import { isMembershipLive } from '@pkgs/billing-root-shared-ts/precedence';
-import { applyCurrentMembership } from './apply-membership-change';
+import {
+  applyCurrentMembership,
+  transactWith,
+} from './apply-membership-change';
 
 export type ConfirmPaidCheckoutResult =
   | { readonly kind: 'confirmed' }
@@ -18,6 +21,7 @@ export async function confirmPaidCheckout(args: {
 }): Promise<ConfirmPaidCheckoutResult> {
   const { deps, provider, accountId, sessionId } = args;
   let paid: Awaited<ReturnType<MembershipBilling['readPaidCheckout']>>;
+  const readAtMs = deps.clock.now();
   try {
     paid = await provider.readPaidCheckout(sessionId);
   } catch (error) {
@@ -67,10 +71,11 @@ export async function confirmPaidCheckout(args: {
     ]);
   }
   const applied = await applyCurrentMembership({
-    sql,
+    transact: transactWith(sql),
     clock: deps.clock,
     accountId,
     change: paid.change,
+    readAtMs,
     read: () => provider.readMembership(paid.change.subscriptionId),
   });
   if (applied) {

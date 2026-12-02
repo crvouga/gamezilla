@@ -33,6 +33,7 @@ const ACTIVE: BillingSummaryValue = {
     current_period_end: '2999-01-01T00:00:00.000Z',
     cancel_at_period_end: false,
     credit_cents: null,
+    confirmed_at: null,
   },
 };
 

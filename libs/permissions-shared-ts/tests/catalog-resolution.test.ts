@@ -80,6 +80,7 @@ describe('catalog resolution under the shipped policy', () => {
           fc.integer({ min: NOW - 30 * DAY, max: NOW + 30 * DAY })
         ),
         cancelAtPeriodEnd: fc.boolean(),
+        verifiedAtMs: fc.constant(null),
       }),
       { nil: null }
     );

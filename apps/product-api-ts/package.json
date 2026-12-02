@@ -73,6 +73,7 @@
     "@pkgs/db-migrate-shared-ts": "workspace:*",
     "@pkgs/dev-owner-server-ts": "workspace:*",
     "@pkgs/fs-server-ts": "workspace:*",
+    "@pkgs/notification-adapter-shared-ts": "workspace:*",
     "@pkgs/object-store-node-fs-server-ts": "workspace:*",
     "@pkgs/object-store-root-shared-ts": "workspace:*",
     "@pkgs/postgres-local-shared-ts": "workspace:*",

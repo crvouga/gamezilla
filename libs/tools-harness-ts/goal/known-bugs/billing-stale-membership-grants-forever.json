@@ -1,0 +1,4 @@
+{
+  "summary": "The server treated every stored membership as freshly confirmed, so an active or trialing membership the payment provider could no longer confirm (provider unreachable, readings unverifiable, notifications lost) kept granting paid access with no time limit. Each provider reading now records when the membership was last confirmed; past its period end an unconfirmed live membership keeps paid access only through grace, then pauses it without deleting the membership, and the next confirmation restores it at once.",
+  "regressionTest": "libs/billing-server-ts/tests/unverifiable-membership.test.ts"
+}

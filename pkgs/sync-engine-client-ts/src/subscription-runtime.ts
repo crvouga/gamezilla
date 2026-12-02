@@ -280,8 +280,7 @@ export class SubscriptionRuntime {
   }
 
   wakeAll(): void {
-    if (!this.running || !this.foregrounded || !this.lifecycle.isOnline())
-      return;
+    if (!this.canWake()) return;
     this.enqueue('all');
   }
 
@@ -295,8 +294,7 @@ export class SubscriptionRuntime {
   }
 
   wakeAllAndDrain(): Promise<void> {
-    if (!this.running || !this.foregrounded || !this.lifecycle.isOnline())
-      return Promise.resolve();
+    if (!this.canWake()) return Promise.resolve();
     this.enqueue('all');
     if (this.pending === null && !this.inFlight) return Promise.resolve();
     const after = this.sweepsDone + (this.inFlight ? 2 : 1);
@@ -367,6 +365,12 @@ export class SubscriptionRuntime {
     };
   }
 
+  private canWake(): boolean {
+    const visible = this.lifecycle.isForeground();
+    const online = this.lifecycle.isOnline();
+    return this.running && visible && this.foregrounded && online;
+  }
+
   private onLifecycle(event: AppLifecycleEvent): void {
     if (event === 'foreground') {
       this.foregrounded = true;
@@ -377,7 +381,6 @@ export class SubscriptionRuntime {
     if (event === 'background') {
       this.foregrounded = false;
       this.clearCoalesceTimer();
-      this.clearReconcileTick();
       return;
     }
     if (event === 'online') {
@@ -395,7 +398,7 @@ export class SubscriptionRuntime {
   private startReconcileTick(): void {
     if (this.reconcileTimer !== null) return;
     if (this.reconcileIntervalMs <= 0) return;
-    if (!this.running || !this.foregrounded) return;
+    if (!this.running) return;
     this.reconcileTimer = this.timers.setInterval(() => {
       this.wakeAll();
     }, this.reconcileIntervalMs);

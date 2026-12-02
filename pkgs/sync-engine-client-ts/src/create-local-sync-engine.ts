@@ -217,6 +217,7 @@ function createState(
   const watches = createSqlWatchRegistry({
     db: appDb,
     bus,
+    timers: options.timers,
     scheduleNotify: options.scheduleNotify,
   });
   const observers = createEngineObservers({

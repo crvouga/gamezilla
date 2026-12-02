@@ -3,10 +3,15 @@ import { GameReviewScreen } from '@pkgs/game-ui-client-ts/game-review-screen';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
+import { SkeletonContent } from '@pkgs/ui-root-client-ts/skeleton';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 
-export type PuzzleReviewStatus = 'unselected' | 'unavailable' | 'ready';
+export type PuzzleReviewStatus =
+  | 'unselected'
+  | 'loading'
+  | 'unavailable'
+  | 'ready';
 
 export type PuzzleReviewScreenViewProps = {
   readonly status: PuzzleReviewStatus;
@@ -85,26 +90,31 @@ export function PuzzleReviewScreenView(
         }
       >
         <Show
-          when={props.status === 'ready'}
-          fallback={
-            <EmptyState
-              icon={PuzzleArt}
-              title={<Trans>Puzzle unavailable</Trans>}
-              body={
-                <Trans>
-                  This puzzle is not on this device yet. It shows here once your
-                  puzzles have synced.
-                </Trans>
-              }
-              action={{
-                label: <Trans>Back to the game log</Trans>,
-                onClick: props.onBackToLog,
-              }}
-              dataSet={{ testid: 'chess-puzzle-review-unavailable' }}
-            />
-          }
+          when={props.status !== 'loading'}
+          fallback={<SkeletonContent variant="board" />}
         >
-          {props.board}
+          <Show
+            when={props.status === 'ready'}
+            fallback={
+              <EmptyState
+                icon={PuzzleArt}
+                title={<Trans>Puzzle unavailable</Trans>}
+                body={
+                  <Trans>
+                    This puzzle is not on this device yet. It shows here once
+                    your puzzles have synced.
+                  </Trans>
+                }
+                action={{
+                  label: <Trans>Back to the game log</Trans>,
+                  onClick: props.onBackToLog,
+                }}
+                dataSet={{ testid: 'chess-puzzle-review-unavailable' }}
+              />
+            }
+          >
+            {props.board}
+          </Show>
         </Show>
       </GameReviewScreen>
     </Show>

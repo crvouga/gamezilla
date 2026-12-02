@@ -23,6 +23,7 @@ function adapter(provider: string): MembershipBilling {
     readCallback: unused,
     readMembership: unused,
     readPaidCheckout: unused,
+    listMemberships: unused,
   };
 }
 

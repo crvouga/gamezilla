@@ -13,6 +13,8 @@ export const billingSubscriptions = defineTable({
     cancel_at_period_end: 'boolean',
     canceled_at: 'timestamp',
     credit_cents: 'integer',
+    confirmed_at: 'timestamp',
+    read_at: 'timestamp',
   },
   indexes: ['account_id'],
   uniqueIndexes: [['provider', 'provider_subscription_id']],
@@ -28,6 +30,7 @@ export const billingAccountClosures = defineTable({
     customer_id: 'text',
     confirmed_at: 'timestamp',
     cancellation_status: 'text',
+    payments_checked_at: 'timestamp',
   },
   uniqueIndexes: [['provider', 'subscription_id']],
   indexes: ['account_id'],
@@ -65,9 +68,26 @@ export const billingCancellationFeedback = defineTable({
   uniqueIndexes: [['subscription_id']],
 });
 
+export const billingReconciliationProgress = defineTable({
+  domain: 'billing',
+  name: 'billing_reconciliation_progress',
+  columns: {
+    provider: 'text',
+    cursor: 'text',
+    generation: 'integer',
+    scan_started_at: 'timestamp',
+    last_full_scan_at: 'timestamp',
+    retry_at: 'timestamp',
+    failures: 'integer',
+    unavailable_since: 'timestamp',
+  },
+  uniqueIndexes: [['provider']],
+});
+
 export const BILLING_TABLES = [
   billingCancellationFeedback,
   billingSubscriptions,
   billingAccountClosures,
   billingPaymentEvidence,
+  billingReconciliationProgress,
 ] as const;

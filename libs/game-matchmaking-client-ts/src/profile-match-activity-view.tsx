@@ -5,6 +5,10 @@ import {
   type GameTileMotif,
 } from '@pkgs/game-ui-client-ts/game-tile';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import {
+  drawRegion,
+  type QueryRegion,
+} from '@pkgs/sync-engine-client-ts/query-region';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Card } from '@pkgs/ui-root-client-ts/card';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
@@ -17,7 +21,7 @@ import { SkeletonContent } from '@pkgs/ui-root-client-ts/skeleton';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
-import type { MatchRegion } from './profile-match-region';
+import { MatchActivityPlaceholder } from './profile-match-placeholders';
 import { SavedResultsCaption } from './saved-results-caption';
 
 export type MatchActivityEntry = {
@@ -32,7 +36,7 @@ export type MatchActivityValues = {
   readonly drawn: number;
   readonly recent: readonly MatchActivityEntry[];
 };
-export type MatchActivityState = MatchRegion<MatchActivityValues>;
+export type MatchActivityState = QueryRegion<MatchActivityValues>;
 
 function MatchActivityRow(props: {
   readonly entry: MatchActivityEntry;
@@ -133,43 +137,43 @@ function MatchRecordPending(props: {
   readonly sync: 'downloading' | 'offline' | 'failed';
   readonly onRetry: () => void;
 }): JSX.Element {
-  const { t } = useLingui();
+  return (
+    <Switch fallback={<MatchActivityPlaceholder />}>
+      <Match when={props.sync === 'offline'}>
+        <MatchRecordError
+          title={<Trans>Your match results aren’t on this device yet</Trans>}
+          body={<Trans>Reconnect and they will download automatically.</Trans>}
+          onRetry={props.onRetry}
+        />
+      </Match>
+      <Match when={props.sync === 'failed'}>
+        <MatchRecordError
+          title={<Trans>Match results couldn’t load</Trans>}
+          body={<Trans>Try again to download your results.</Trans>}
+          onRetry={props.onRetry}
+        />
+      </Match>
+    </Switch>
+  );
+}
+
+function MatchRecordError(props: {
+  readonly title: JSX.Element;
+  readonly body: JSX.Element;
+  readonly onRetry: () => void;
+}): JSX.Element {
   return (
     <StackVertical gap="lg">
       <Card>
         <H2 size="subtitle">
           <Trans>Match stats</Trans>
         </H2>
-        <Switch
-          fallback={
-            <SkeletonContent
-              variant="rows"
-              count={1}
-              label={t`Downloading your match results`}
-            />
-          }
-        >
-          <Match when={props.sync === 'offline'}>
-            <ErrorState
-              variant="compact"
-              title={
-                <Trans>Your match results aren’t on this device yet</Trans>
-              }
-              body={
-                <Trans>Reconnect and they will download automatically.</Trans>
-              }
-              retry={{ onClick: props.onRetry }}
-            />
-          </Match>
-          <Match when={props.sync === 'failed'}>
-            <ErrorState
-              variant="compact"
-              title={<Trans>Match results couldn’t load</Trans>}
-              body={<Trans>Try again to download your results.</Trans>}
-              retry={{ onClick: props.onRetry }}
-            />
-          </Match>
-        </Switch>
+        <ErrorState
+          variant="compact"
+          title={props.title}
+          body={props.body}
+          retry={{ onClick: props.onRetry }}
+        />
       </Card>
       <Card>
         <H2 size="subtitle">
@@ -186,28 +190,26 @@ export function ProfileMatchActivityView(props: {
   readonly state: MatchActivityState;
   readonly onRetry: () => void;
 }): JSX.Element {
-  const pending = () =>
-    props.state.kind === 'not_downloaded' ? props.state : undefined;
-  const ready = () => (props.state.kind === 'ready' ? props.state : undefined);
   return (
-    <Switch>
-      <Match when={pending()}>
-        {(state) => (
-          <MatchRecordPending sync={state().sync} onRetry={props.onRetry} />
-        )}
-      </Match>
-      <Match when={props.state.kind === 'denied'}>
-        <EmptyState
-          align="start"
-          variant="compact"
-          title={<Trans>Match results are unavailable</Trans>}
-          body={<Trans>This account can’t see match results right now.</Trans>}
-          dataSet={{ testid: 'profile-match-activity-denied' }}
-        />
-      </Match>
-      <Match when={ready()}>
-        {(record) => <MatchRecord state={record()} />}
-      </Match>
-    </Switch>
+    <>
+      {drawRegion(props.state, {
+        reading: () => <MatchActivityPlaceholder />,
+        notDownloaded: (sync) => (
+          <MatchRecordPending sync={sync} onRetry={props.onRetry} />
+        ),
+        denied: () => (
+          <EmptyState
+            align="start"
+            variant="compact"
+            title={<Trans>Match results are unavailable</Trans>}
+            body={
+              <Trans>This account can’t see match results right now.</Trans>
+            }
+            dataSet={{ testid: 'profile-match-activity-denied' }}
+          />
+        ),
+        ready: (record) => <MatchRecord state={record} />,
+      })}
+    </>
   );
 }

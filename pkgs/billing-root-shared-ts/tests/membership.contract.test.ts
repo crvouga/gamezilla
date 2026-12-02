@@ -9,18 +9,21 @@ import type {
   CallbackResult,
   MembershipBilling,
   MembershipChange,
+  MembershipListPage,
+  MembershipListRequest,
   MembershipStatus,
   OpenPortalInput,
   ReadCallbackInput,
   StartCheckoutInput,
   StartCheckoutResult,
 } from '@pkgs/billing-root-shared-ts/membership';
+import { describeMembershipBillingContract } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
 import type {
   ContractSignature,
   ContractSubscription,
   MembershipBillingContractHarness,
-} from '@pkgs/billing-root-shared-ts/membership-billing-contract';
-import { describeMembershipBillingContract } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
+} from '@pkgs/billing-root-shared-ts/membership-contract-harness';
+import { isMembershipListed } from '@pkgs/billing-root-shared-ts/precedence';
 
 type Phase =
   | 'trial'
@@ -67,6 +70,7 @@ type Plan = {
   readonly sku: string;
   readonly paidThrough: number;
   readonly stoppedAt: number | null;
+  readonly buyer: string | null;
 };
 
 const SECRET = 'other-secret';
@@ -199,6 +203,35 @@ class OtherProviderBilling implements MembershipBilling {
     );
   }
 
+  listMemberships(request: MembershipListRequest): Promise<MembershipListPage> {
+    if (this.world.down) {
+      return Promise.reject(new Error('other provider: 503'));
+    }
+    const live = [...this.world.plans.values()]
+      .filter((plan) => plan.ref > (request.cursor ?? ''))
+      .filter(
+        (plan) =>
+          request.customerId === null || plan.holder === request.customerId
+      )
+      .filter((plan) =>
+        isMembershipListed(
+          this.changeOf(plan, false).membership,
+          request.endedSinceMs
+        )
+      )
+      .sort((a, b) => (a.ref < b.ref ? -1 : 1));
+    const page = live.slice(0, request.limit);
+    return Promise.resolve({
+      memberships: page.map((plan) => ({
+        subscriptionId: plan.ref,
+        customerId: plan.holder,
+        accountId: plan.buyer,
+        membership: this.changeOf(plan, false).membership,
+      })),
+      cursor: live.length > page.length ? (page.at(-1)?.ref ?? null) : null,
+    });
+  }
+
   private changeOf(plan: Plan, ended: boolean): MembershipChange {
     const offerKey = Object.values(CONTRACT_OFFER.prices).find(
       (price) => price.catalogPriceId === plan.sku
@@ -242,6 +275,7 @@ function planOf(subscription: ContractSubscription): Plan {
         : (CONTRACT_OFFER.prices[subscription.priceKey]?.catalogPriceId ?? ''),
     paidThrough: CONTRACT_PERIOD_END_MS,
     stoppedAt: phase === 'cut_short' ? CONTRACT_ENDED_AT_MS : null,
+    buyer: subscription.accountId ?? null,
   };
 }
 

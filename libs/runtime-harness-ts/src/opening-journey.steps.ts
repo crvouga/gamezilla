@@ -1,11 +1,21 @@
 import { stepsFor } from '@pkgs/gherkin-shared-ts/registry';
-import type { JourneyWorld, OpeningResult } from './journey-types';
+import type {
+  JourneyWorld,
+  OpeningResult,
+  ScreensOpening,
+} from './journey-types';
+import { movedScreens } from './moved-screens';
 
 const { When, Then } = stepsFor<JourneyWorld>();
 
 function observedOpening(w: JourneyWorld): OpeningResult {
   if (!w.opening) throw new Error('No app opening was observed');
   return w.opening;
+}
+
+function observedScreens(w: JourneyWorld): ScreensOpening {
+  if (!w.screens) throw new Error('No screens were reopened');
+  return w.screens;
 }
 
 function missed(result: OpeningResult): Error {
@@ -52,4 +62,21 @@ Then('nothing on screen moved while the app opened', (w) => {
   const result = observedOpening(w);
   if (result.kind === 'simulated') return;
   if (result.layoutShift !== 0) throw missed(result);
+});
+
+When('they reopen each screen of the app', async (w) => {
+  w.screens = await w.journey.reopenEachScreen();
+});
+
+Then('nothing on any screen moved while it opened', (w) => {
+  const result = observedScreens(w);
+  if (result.kind === 'simulated') {
+    if (result.screens.length === 0) throw new Error('The app has no screens');
+    return;
+  }
+  const moved = movedScreens(result.openings);
+  if (result.openings.length === 0 || moved.length > 0)
+    throw new Error(
+      `Screens that moved while opening: ${JSON.stringify(moved)}`
+    );
 });

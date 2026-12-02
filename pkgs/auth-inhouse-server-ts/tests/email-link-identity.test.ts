@@ -182,7 +182,6 @@ describe('email link identity', () => {
       expect(removed.status).toBe(200);
       expect(await removed.json()).toMatchObject({
         removed: true,
-        providerRevoked: false,
         identities: [{ provider: 'google' }],
       });
       const res = await fixture.post('email/confirm', { token: sent });
@@ -201,7 +200,10 @@ describe('email link identity', () => {
       const account = await fixture.signIn(ALICE);
       const sent = await fixture.mailedToken(ALICE);
       const kept = await fixture.mailedToken(BOB);
-      await createAuthServerAdapter(fixture.deps).deleteUser(account.user.id);
+      await createAuthServerAdapter(fixture.deps).deleteUser(
+        account.user.id,
+        fixture.db
+      );
       expect(
         (await fixture.post('email/confirm', { token: sent })).status
       ).toBe(401);

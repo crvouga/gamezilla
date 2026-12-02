@@ -1,3 +1,4 @@
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { ScheduleNotify } from './sql-watch';
@@ -118,6 +119,7 @@ export function createSharedWatchRegistry(open: OpenWatchSql): {
 export function createSqlWatchRegistry(args: {
   readonly db: SqlClient;
   readonly bus: TableChangeBus;
+  readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
   readonly scheduleNotify: ScheduleNotify | undefined;
 }) {
   return createSharedWatchRegistry((query) =>
@@ -125,6 +127,7 @@ export function createSqlWatchRegistry(args: {
       db: args.db,
       bus: args.bus,
       query,
+      timers: args.timers,
       ...(args.scheduleNotify === undefined
         ? {}
         : { scheduleNotify: args.scheduleNotify }),

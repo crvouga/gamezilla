@@ -7,6 +7,7 @@ import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import type {
   MembershipBilling,
   MembershipChange,
+  MembershipPayment,
 } from '@pkgs/billing-root-shared-ts/membership';
 import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
@@ -37,7 +38,10 @@ function change(
   };
 }
 
-function stubProvider(current: () => MembershipChange | null) {
+function stubProvider(
+  current: () => MembershipChange | null,
+  payments: readonly MembershipPayment[] = []
+) {
   const reads: string[] = [];
   const provider: MembershipBilling = {
     provider: 'stub',
@@ -48,11 +52,12 @@ function stubProvider(current: () => MembershipChange | null) {
     readCallback: async () => ({ kind: 'ignored' }),
     closeCheckouts: async () => null,
     readLiveMembership: async () => null,
-    readPayments: async () => [],
+    readPayments: async () => payments,
     readMembership: async (id) => {
       reads.push(id);
       return current();
     },
+    listMemberships: async () => ({ memberships: [], cursor: null }),
     readPaidCheckout: async () => null,
   };
   return { provider, reads };
@@ -99,6 +104,7 @@ describe('a membership whose renewal news never arrived', () => {
       await applyMembershipChange({
         sql: db,
         clock,
+        readAtMs: clock.now(),
         accountId: ACCOUNT,
         change: change(firstEnd),
       });
@@ -131,6 +137,7 @@ describe('a membership whose renewal news never arrived', () => {
       await applyMembershipChange({
         sql: db,
         clock,
+        readAtMs: clock.now(),
         accountId: ACCOUNT,
         change: change(NOW + DAY_MS, 'ended'),
       });
@@ -144,6 +151,145 @@ describe('a membership whose renewal news never arrived', () => {
       time.now = NOW + 365 * DAY_MS;
       await drainOutbox({ db, clock, createId: ports.createId, registry });
       expect(reads).toEqual([]);
+    } finally {
+      await db.disconnect();
+    }
+  });
+});
+
+async function recheckWorld(
+  current: () => MembershipChange | null,
+  payments: readonly MembershipPayment[] = []
+) {
+  const world = await openWorld();
+  const { provider, reads } = stubProvider(current, payments);
+  const registry = new OutboxConsumerRegistry();
+  registerMembershipRecheck(
+    registry,
+    createMembershipProviders({ all: [provider], checkout: 'stub' })
+  );
+  await syncOutboxSubscriptions(world.db, { clock: world.clock, registry });
+  const ports = createHarnessAdapters({ seed: 13 });
+  const drain = () =>
+    drainOutbox({
+      db: world.db,
+      clock: world.clock,
+      createId: ports.createId,
+      registry,
+    });
+  return { ...world, reads, drain };
+}
+
+describe('a membership the provider cannot confirm', () => {
+  test('keeps its standing and is asked about again the next day', async () => {
+    // regression: billing-recheck-ends-on-unverifiable-reading
+    const periodEnd = NOW + DAY_MS;
+    const { db, time, clock, reads, drain } = await recheckWorld(() => null);
+    try {
+      await applyMembershipChange({
+        sql: db,
+        clock,
+        readAtMs: clock.now(),
+        accountId: ACCOUNT,
+        change: change(periodEnd),
+      });
+      time.now = periodEnd + MEMBERSHIP_RECHECK_AFTER_PERIOD_END_MS;
+      await drain();
+      expect(reads).toEqual(['sub_ada']);
+      expect(await storedPeriodEnd(db)).toBe(new Date(periodEnd).toISOString());
+
+      time.now += DAY_MS;
+      await drain();
+      expect(reads).toEqual(['sub_ada', 'sub_ada']);
+    } finally {
+      await db.disconnect();
+    }
+  });
+});
+
+describe('a membership whose provider is not configured when its re-check runs', () => {
+  test('keeps its re-check chain and is read once the provider is back', async () => {
+    // regression: billing-recheck-chain-ends-without-provider
+    const periodEnd = NOW + DAY_MS;
+    const { db, time, clock } = await openWorld();
+    try {
+      const ports = createHarnessAdapters({ seed: 14 });
+      const withoutProvider = new OutboxConsumerRegistry();
+      registerMembershipRecheck(withoutProvider, null);
+      await syncOutboxSubscriptions(db, { clock, registry: withoutProvider });
+      await applyMembershipChange({
+        sql: db,
+        clock,
+        readAtMs: clock.now(),
+        accountId: ACCOUNT,
+        change: change(periodEnd),
+      });
+      time.now = periodEnd + MEMBERSHIP_RECHECK_AFTER_PERIOD_END_MS;
+      await drainOutbox({
+        db,
+        clock,
+        createId: ports.createId,
+        registry: withoutProvider,
+      });
+
+      const renewedEnd = periodEnd + 30 * DAY_MS;
+      const { provider, reads } = stubProvider(() => change(renewedEnd));
+      const restored = new OutboxConsumerRegistry();
+      registerMembershipRecheck(
+        restored,
+        createMembershipProviders({ all: [provider], checkout: 'stub' })
+      );
+      time.now += DAY_MS;
+      await drainOutbox({
+        db,
+        clock,
+        createId: ports.createId,
+        registry: restored,
+      });
+
+      expect(reads).toEqual(['sub_ada']);
+      expect(await storedPeriodEnd(db)).toBe(
+        new Date(renewedEnd).toISOString()
+      );
+    } finally {
+      await db.disconnect();
+    }
+  });
+});
+
+describe('a payment whose news never arrived', () => {
+  test('is kept as evidence by the re-check that reads the renewal', async () => {
+    // regression: billing-payment-evidence-only-from-callbacks
+    const firstEnd = NOW + DAY_MS;
+    const renewal: MembershipPayment = {
+      id: 'pay_renewal',
+      paidAtMs: firstEnd,
+      amountMinor: 500,
+      currency: 'usd',
+      refundedMinor: 0,
+    };
+    const { db, time, clock, drain } = await recheckWorld(
+      () => change(firstEnd + 30 * DAY_MS),
+      [renewal]
+    );
+    try {
+      await applyMembershipChange({
+        sql: db,
+        clock,
+        readAtMs: clock.now(),
+        accountId: ACCOUNT,
+        change: change(firstEnd),
+      });
+      time.now = firstEnd + MEMBERSHIP_RECHECK_AFTER_PERIOD_END_MS;
+      await drain();
+      expect(
+        await db.query(
+          sql<{
+            payment_id: string;
+            account_id: string;
+          }>`SELECT payment_id, account_id FROM billing_payment_evidence`
+        )
+      ).toEqual([{ payment_id: 'pay_renewal', account_id: ACCOUNT }]);
     } finally {
       await db.disconnect();
     }

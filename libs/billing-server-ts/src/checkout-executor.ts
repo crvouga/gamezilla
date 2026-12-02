@@ -3,6 +3,7 @@ import {
   BILLING_OPERATION_REJECTIONS,
   startCheckout,
 } from '@libs/billing-shared-ts/billing-operations';
+import { recordPendingCheckout } from '@libs/billing-shared-ts/checkout-settlement';
 import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
 import { MembershipRepository } from '@libs/billing-shared-ts/membership-repository';
 import type {
@@ -16,10 +17,14 @@ import {
 } from '@pkgs/billing-root-shared-ts/precedence';
 import { requireAction } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import { implementMutation } from '@pkgs/sync-engine-server-ts/implement-mutation';
-import { applyCurrentMembership } from './apply-membership-change';
+import {
+  applyCurrentMembership,
+  transactWith,
+} from './apply-membership-change';
 import type { BillingRun, BillingServices } from './billing-execution';
 import {
   billingRun,
+  providerReading,
   providerStep,
   refuse,
   requireBillingAccount,
@@ -34,17 +39,19 @@ const REFUSALS = BILLING_OPERATION_REJECTIONS;
 async function projectLiveMembership(
   run: BillingRun,
   at: MembershipBilling,
-  checkout: Extract<StartCheckoutResult, { kind: 'live_membership' }>
+  checkout: Extract<StartCheckoutResult, { kind: 'live_membership' }>,
+  readAtMs: number
 ): Promise<never> {
   const { change } = checkout;
   if (
     change.provider === at.provider &&
     change.customerId === checkout.customerId &&
     (await applyCurrentMembership({
-      sql: run.deps.getSqlClient(),
+      transact: transactWith(run.deps.getSqlClient()),
       clock: run.deps.clock,
       accountId: run.accountId,
       change,
+      readAtMs,
       read: () => at.readMembership(change.subscriptionId),
     }))
   )
@@ -66,18 +73,23 @@ async function settleOtherProviders(
     if (other.provider === checkoutProvider.provider) continue;
     const customerId = await links.customerOf(run.accountId, other.provider);
     if (customerId === null) continue;
-    const live = await providerStep(run, {
+    const closed = await providerReading(run, {
       key: `close:${other.provider}`,
       provider: other.provider,
       result: nullableChangeSchema,
       call: () => other.closeCheckouts(customerId),
     });
-    if (live !== null)
-      await projectLiveMembership(run, other, {
-        kind: 'live_membership',
-        customerId,
-        change: live,
-      });
+    if (closed.value !== null)
+      await projectLiveMembership(
+        run,
+        other,
+        {
+          kind: 'live_membership',
+          customerId,
+          change: closed.value,
+        },
+        closed.readAtMs
+      );
   }
 }
 
@@ -165,20 +177,34 @@ export function checkoutExecutor(services: BillingServices) {
         provider,
         returnUrl
       );
-      const started = await providerStep(run, {
+      const reading = await providerReading(run, {
         key: 'checkout:start',
         provider: provider.provider,
         result: startCheckoutResultSchema,
         call: () => provider.startCheckout(input),
       });
+      const started = reading.value;
       const checkout =
         existing === null
           ? await linkFirstCustomer(run, provider, input, started)
           : started;
       if (checkout.kind === 'live_membership')
-        return projectLiveMembership(run, provider, checkout);
+        return projectLiveMembership(run, provider, checkout, reading.readAtMs);
       if (checkout.url.length === 0)
         throw refuse(REFUSALS.providerNoUrl, 'Billing checkout URL missing.');
+      const startedAtMs = run.deps.clock.now();
+      await ctx.sql.transaction((tx) =>
+        recordPendingCheckout(
+          tx,
+          {
+            provider: provider.provider,
+            accountId: run.accountId,
+            customerId: checkout.customerId,
+            startedAtMs,
+          },
+          { stage: 'grace', nowMs: startedAtMs }
+        )
+      );
       return requireAction(
         { provider: provider.provider },
         { url: checkout.url }

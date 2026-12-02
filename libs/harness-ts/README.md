@@ -153,6 +153,21 @@ billing screen keeps Subscribe hidden while the grace window still grants
 access). `advanceBillingClock(ms)` is the virtual-time escape hatch; the
 grace-window rule itself is unit-proven in `@libs/permissions`.
 
+**Notifications are hints** — every optional notification the harness
+relays passes one seeded gate, `harness.notifications`
+(`@pkgs/harness-root-shared-ts/notification-policy`): the provider's
+webhooks (channel `billing-webhook`) and every server pubsub publish, which
+carries `notifyUser` wake-ups (`server-push`). The default delivers
+everything unchanged; `setNotificationPolicy` (or `setPolicy` on the gate)
+suppresses, drops, duplicates, delays, reorders or misdirects them, for all
+channels or one, on virtual time and reproducibly from the policy's seed.
+A suite runs the same schedule with notifications on and off and asserts the
+same outcome. Provider faults are the simulated vendor's own:
+`HarnessBillingProvider.injectFault` adds a Mockingbird fault rule (provider
+unavailable, rate-limited, or a write that succeeds with its response lost)
+that only the API servers' requests meet, for a window on the provider's
+clock; `clearFaults` ends it.
+
 **System snapshots** — `openHarness({ snapshot: '<id>' })` restores a
 committed fixture from the running package's `fixtures/snapshots/<id>.json`
 (portable logical dump: server/client SQL rows + client KV + rooms + clock). A stale `localSchemaVersion` fails restore.

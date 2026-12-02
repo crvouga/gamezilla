@@ -21,6 +21,7 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { OperationFault } from '@pkgs/sync-engine-server-ts/operation-errors';
 import { syncEngineExternalEvents } from '@pkgs/sync-engine-shared-ts/tables';
 import { Hono } from 'hono';
+import { clientConfigFixture } from './client-config-fixture';
 
 const NOW = Date.parse('2026-09-21T12:00:00.000Z');
 const DAY = 86_400_000;
@@ -253,6 +254,7 @@ async function openTwoProviders(): Promise<TwoProviders> {
       ...BILLING_TABLES,
       ...OUTBOX_TABLES,
       syncEngineExternalEvents,
+      clientConfigFixture,
     ])
   );
   const two = new TwoProviders(db);

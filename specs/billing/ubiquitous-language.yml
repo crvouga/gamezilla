@@ -201,7 +201,10 @@ terms:
     definition: >-
       The 7 days after a delinquent or ended membership's period end during
       which its Plus member keeps paid access. A device without a connection
-      also keeps paid access for 7 days. A refund has no grace.
+      also keeps paid access for 7 days, and so does a live membership the
+      payment provider cannot be reached to confirm after its period end;
+      its paid access comes back as soon as the payment provider can be
+      reached again. A refund has no grace.
     forms: [offline grace, days pass]
     avoid: [grace window, buffer]
 

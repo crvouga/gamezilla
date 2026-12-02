@@ -7,6 +7,7 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -241,22 +242,26 @@ export function CatalogueLoadSourceView(
       <SourceCheck {...props} />
       <SourceFiles source={props.source} sourceName={props.copy.sourceName} />
       <Show when={status() === 'saved'}>
-        <Notice tone="success" dataSet={{ testid: 'puzzle-source-ready' }}>
-          <Show
-            when={props.link === 'offline'}
-            fallback={
+        <SuccessState
+          variant="compact"
+          dataSet={{ testid: 'puzzle-source-ready' }}
+          title={
+            <Show
+              when={props.link === 'offline'}
+              fallback={
+                <Trans>
+                  The {props.copy.sourceName} is saved. Go back to start loading
+                  its puzzles.
+                </Trans>
+              }
+            >
               <Trans>
-                The {props.copy.sourceName} is saved. Go back to start loading
-                its puzzles.
+                The {props.copy.sourceName} is saved. Loading its puzzles can
+                start once you are back online.
               </Trans>
-            }
-          >
-            <Trans>
-              The {props.copy.sourceName} is saved. Loading its puzzles can
-              start once you are back online.
-            </Trans>
-          </Show>
-        </Notice>
+            </Show>
+          }
+        />
         <Button
           title={t`Back to loading`}
           intent={props.link === 'offline' ? 'neutral' : 'primary'}

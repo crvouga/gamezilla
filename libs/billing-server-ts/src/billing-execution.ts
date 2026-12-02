@@ -16,6 +16,7 @@ import {
   rejectOperation,
 } from '@pkgs/sync-engine-server-ts/operation-errors';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { z } from 'zod';
 
 export type BillingServices = {
   readonly billing: MembershipProviders | null;
@@ -123,5 +124,30 @@ export function providerStep<T>(
       atProvider(run, { provider: step.provider, what: step.key }, step.call),
     result: step.result,
     reconcile: () => Promise.resolve({ found: false }),
+  });
+}
+
+export type Reading<T> = { readonly value: T; readonly readAtMs: number };
+
+export function providerReading<T>(
+  run: BillingRun,
+  step: {
+    readonly key: string;
+    readonly provider: string;
+    readonly result: z.ZodType<T>;
+    readonly call: () => Promise<T>;
+  }
+): Promise<Reading<T>> {
+  return providerStep<Reading<T>>(run, {
+    key: step.key,
+    provider: step.provider,
+    result: z.object({
+      value: step.result,
+      readAtMs: z.number(),
+    }),
+    call: async () => {
+      const readAtMs = run.deps.clock.now();
+      return { value: await step.call(), readAtMs };
+    },
   });
 }

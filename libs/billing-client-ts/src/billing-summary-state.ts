@@ -6,15 +6,28 @@ import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-sta
 export function membershipRowOf(
   state: QueryState<BillingSummaryValue>
 ): MembershipRow | null {
-  if (state.availability !== 'available') return null;
-  const { membership } = state.value;
-  return governingRow(membership === null ? [] : [membership]);
+  switch (state.availability) {
+    case 'available': {
+      const { membership } = state.value;
+      return governingRow(membership === null ? [] : [membership]);
+    }
+    case 'reading':
+    case 'not_downloaded':
+    case 'denied':
+      return null;
+  }
 }
 
 export function summaryIsLoading(
   state: QueryState<BillingSummaryValue>
 ): boolean {
-  if (state.availability === 'reading') return true;
-  if (state.availability !== 'not_downloaded') return false;
-  return state.sync.kind === 'synced' || state.sync.kind === 'refreshing';
+  switch (state.availability) {
+    case 'reading':
+      return true;
+    case 'not_downloaded':
+      return state.sync.kind === 'synced' || state.sync.kind === 'refreshing';
+    case 'available':
+    case 'denied':
+      return false;
+  }
 }

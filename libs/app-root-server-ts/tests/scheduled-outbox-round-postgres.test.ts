@@ -10,6 +10,11 @@ import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import { OUTBOX_RECONCILIATION_WINDOW_MS } from '@pkgs/outbox-shared-ts/ensure-deliveries';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
 import { reconcileOutboxPostgres } from '@pkgs/outbox-shared-ts/reconcile';
+import {
+  defineRecurringOutboxConsumer,
+  ensureRecurringOutboxEvents,
+  isOutboxRecurringSlot,
+} from '@pkgs/outbox-shared-ts/recurring';
 import { SqlClientImplMockingbirdPostgres } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
 import type {
   SqlClient,
@@ -229,6 +234,52 @@ test('a scheduled round checks each settled confirmed change once', async () => 
       'change-kept-exactly:good',
       'change-kept-exactly:bad',
     ]);
+  } finally {
+    await h.db.disconnect();
+  }
+});
+
+const Tick = createMessageNamespace('outbox', 'scheduled-round')(
+  'tick',
+  isOutboxRecurringSlot
+);
+
+test('a recurring consumer runs once in each of its periods, however often rounds run', async () => {
+  const h = await openScheduledOutbox();
+  try {
+    const slots: number[] = [];
+    const registry = new OutboxConsumerRegistry();
+    registry.register(
+      defineRecurringOutboxConsumer({
+        id: 'tick',
+        on: Tick,
+        everyMs: 10 * 60_000,
+        handler: async (_ctx, slot) => {
+          slots.push(slot.slotMs);
+        },
+      })
+    );
+    const round = () =>
+      runScheduledOutboxRound({
+        db: h.db,
+        clock: { now: () => h.env.now().getTime() },
+        createId: h.env.createId,
+        consumerRegistry: registry,
+        objectStore: new ObjectStoreImplInMemory(),
+        pubsub: null,
+      });
+    const start = h.env.now().getTime();
+    await round();
+    h.advance(60_000);
+    await round();
+    await ensureRecurringOutboxEvents(h.db, {
+      clock: { now: () => h.env.now().getTime() },
+      registry,
+    });
+    await round();
+    h.advance(10 * 60_000);
+    await round();
+    expect(slots).toEqual([start, start + 10 * 60_000]);
   } finally {
     await h.db.disconnect();
   }

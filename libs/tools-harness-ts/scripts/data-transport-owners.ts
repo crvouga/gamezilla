@@ -80,9 +80,21 @@ export const DATA_TRANSPORT_OWNERS: readonly DataTransportOwner[] = [
     reason: 'hands the authenticated fetch to the speech client',
   },
   {
-    path: 'libs/app-root-client-ts/src/boot-browser-observability.ts',
+    path: 'libs/app-root-client-ts/src/start-browser-observability.ts',
     category: 'OBSERVABILITY',
     reason: 'builds the telemetry endpoint URLs for the browser exporters',
+  },
+  {
+    path: 'libs/app-root-client-ts/src/refresh-startup-modules.ts',
+    category: 'INJECTED_CLIENT',
+    reason:
+      'reloads the application code modules through the fetch it is handed; carries no feature data',
+  },
+  {
+    path: 'apps/product-ts/src/asset-fallback.ts',
+    category: 'INJECTED_CLIENT',
+    reason:
+      'serves static application assets through the asset binding it is handed; carries no feature data',
   },
   {
     path: 'libs/app-root-client-ts/src/offline-client-env.ts',
@@ -262,6 +274,11 @@ export const DATA_TRANSPORT_OWNERS: readonly DataTransportOwner[] = [
   },
   {
     path: 'pkgs/auth-inhouse-client-ts/src/in-process-open-auth-session.ts',
+    category: 'AUTH_BOOTSTRAP',
+    reason: AUTH_PORT,
+  },
+  {
+    path: 'pkgs/auth-inhouse-client-ts/src/sign-out-revocations.ts',
     category: 'AUTH_BOOTSTRAP',
     reason: AUTH_PORT,
   },

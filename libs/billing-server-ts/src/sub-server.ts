@@ -10,12 +10,16 @@ import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { registerBillingPrivacyConsumers } from './account-privacy-consumers';
 import { BillingApp } from './billing-app';
-import { BILLING_EVENT_SOURCE_PREFIX } from './billing-callback-route';
-import { billingEventHandler } from './billing-event-handler';
+import {
+  BILLING_EVENT_SOURCE_PREFIX,
+  billingEventHandler,
+} from './billing-event-handler';
 import type { BillingServices } from './billing-execution';
 import { billingExecutors } from './billing-executors';
 import { billingLiveReadKey } from './billing-reads';
 import { billingSummaryRunner } from './billing-summary-runner';
+import { registerCheckoutSettlement } from './checkout-settlement-consumer';
+import { registerMembershipDiscovery } from './membership-discovery-consumer';
 import { registerMembershipRecheck } from './membership-recheck-consumer';
 import { registerPaymentAccessCheck } from './payment-access-consumer';
 
@@ -66,6 +70,8 @@ export function createBillingServer(billing: MembershipProviders | null) {
     registerOutbox: (registry) => {
       registerBillingPrivacyConsumers(registry, billing);
       registerMembershipRecheck(registry, billing);
+      registerMembershipDiscovery(registry, billing);
+      registerCheckoutSettlement(registry, billing);
       registerPaymentAccessCheck(registry);
     },
     queryRunners: [billingSummaryRunner(() => billing)],

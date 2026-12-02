@@ -13,6 +13,7 @@ export async function projectMembershipChange(args: {
   readonly clock: Clock;
   readonly accountId: string;
   readonly change: MembershipChange;
+  readonly readAtMs: number;
 }): Promise<boolean> {
   const { change } = args;
   const applied = await new BillingSubscriptionRepository(
@@ -27,6 +28,7 @@ export async function projectMembershipChange(args: {
     periodEndMs: change.membership.periodEndMs,
     endsAtPeriodEnd: change.membership.endsAtPeriodEnd,
     creditCents: change.creditCents ?? null,
+    readAtMs: args.readAtMs,
   });
   if (applied) {
     await scheduleMembershipRecheck(args.tx, change, args.clock.now());
@@ -34,11 +36,22 @@ export async function projectMembershipChange(args: {
   return applied;
 }
 
+export type Transact = <T>(work: (tx: SqlTx) => Promise<T>) => Promise<T>;
+
+export function transactWith(sql: SqlClient): Transact {
+  return (work) => sql.transaction(work);
+}
+
+export function transactWithin(tx: SqlTx): Transact {
+  return (work) => work(tx);
+}
+
 export async function applyMembershipChange(args: {
   readonly sql: SqlClient;
   readonly clock: Clock;
   readonly accountId: string;
   readonly change: MembershipChange;
+  readonly readAtMs: number;
 }): Promise<boolean> {
   return args.sql.transaction((tx) => projectMembershipChange({ ...args, tx }));
 }
@@ -57,18 +70,30 @@ function sameReading(a: MembershipChange, b: MembershipChange): boolean {
 const MAX_PROJECTIONS = 3;
 
 export async function applyCurrentMembership(args: {
-  readonly sql: SqlClient;
+  readonly transact: Transact;
   readonly clock: Clock;
   readonly accountId: string;
   readonly change: MembershipChange;
+  readonly readAtMs: number;
   readonly read: () => Promise<MembershipChange | null>;
 }): Promise<boolean> {
   let change = args.change;
+  let readAtMs = args.readAtMs;
   let applied = false;
   for (let attempt = 0; attempt < MAX_PROJECTIONS; attempt++) {
     const written = change;
+    const writtenReadAtMs = readAtMs;
     applied =
-      (await applyMembershipChange({ ...args, change: written })) || applied;
+      (await args.transact((tx) =>
+        projectMembershipChange({
+          tx,
+          clock: args.clock,
+          accountId: args.accountId,
+          change: written,
+          readAtMs: writtenReadAtMs,
+        })
+      )) || applied;
+    readAtMs = args.clock.now();
     const current = await args.read();
     if (
       current === null ||

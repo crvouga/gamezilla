@@ -52,6 +52,8 @@ import {
 import type { OfflineNetworkController } from './offline-network-controller';
 import { createOfflineHttp, offlineNetworkError } from './offline-network-http';
 import { setOriginAvailability } from './origin-availability-for-env';
+import { refreshStartupModules } from './refresh-startup-modules';
+import { wallStartupProgress } from './startup-progress';
 import { type StartupStallWatch, watchStartupStall } from './startup-stall';
 import { webDevicePorts } from './test-device-ports';
 import { createWallOpenAuthSession } from './wall-open-auth-session';
@@ -80,9 +82,21 @@ function readBrowserOrigin(): string | undefined {
 }
 
 export function watchStartupStallOnWall(
-  watch: Omit<StartupStallWatch, 'timers'>
+  watch: Omit<StartupStallWatch, 'timers' | 'progress'>
 ): void {
-  watchStartupStall({ ...watch, timers: wallTimers });
+  watchStartupStall({
+    ...watch,
+    timers: wallTimers,
+    progress: wallStartupProgress,
+  });
+}
+
+export function refreshStartupModulesOnWall(document: Document): Promise<void> {
+  return refreshStartupModules({
+    document,
+    timers: wallTimers,
+    fetch: (url, init) => globalThis.fetch(url, init),
+  });
 }
 
 export const wallCreateId = (): string => crypto.randomUUID();

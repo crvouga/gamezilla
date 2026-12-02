@@ -3,6 +3,7 @@ import {
   APPLE_CLIENT_SECRET_AUDIENCE,
   IDP_PROVIDER_APPLE,
 } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
+import type { ProviderTokenRevocation } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { importJWK, type JWK, SignJWT } from 'jose';
@@ -13,7 +14,7 @@ import type {
   ProviderCallback,
   ProviderIdentity,
 } from './provider-identity';
-import { claimFlag, claimString } from './provider-identity';
+import { claimFlag, claimString, revocationOf } from './provider-identity';
 
 export type AppleProviderConfig = {
   readonly clientId: string;
@@ -157,7 +158,7 @@ export async function exchangeAppleAuthorizationCode(args: {
 async function revokeAppleToken(
   args: { http: HttpClient; clock: Clock; apple: AppleProviderConfig },
   token: string
-): Promise<boolean> {
+): Promise<ProviderTokenRevocation> {
   try {
     const res = await postForm(args.http, args.apple.endpoints.revokeUrl, {
       client_id: args.apple.clientId,
@@ -166,9 +167,9 @@ async function revokeAppleToken(
       token_type_hint: 'refresh_token',
     });
     await res.body?.cancel();
-    return res.ok;
+    return revocationOf(res.status);
   } catch {
-    return false;
+    return 'unavailable';
   }
 }
 

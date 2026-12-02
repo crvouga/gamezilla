@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { createFaultInjectingSqlClient } from '@pkgs/sql-client-root-shared-ts/fault-injecting-sql-client';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -94,8 +95,9 @@ test('the refusal of a command with no device writes is available while unrelate
     },
   });
   const bus = createTableChangeBus();
+  const { timers } = createHarnessClock();
   const { watch } = createSharedWatchRegistry((query) =>
-    createSqlWatch({ db, query, bus })
+    createSqlWatch({ db, query, bus, timers })
   );
   try {
     for (const { mutation, legacy } of [
@@ -152,6 +154,7 @@ test('the waiting abort receives the refusal already read from SQLite', async ()
   const raw = SqlClientImplBunSqlite.openMemory();
   const { client: db, failNextCallWith } = createFaultInjectingSqlClient(raw);
   const bus = createTableChangeBus();
+  const { timers } = createHarnessClock();
   const hydrated = Promise.withResolvers<void>();
   let committed = false;
   const { watch } = createSharedWatchRegistry((query) =>
@@ -159,6 +162,7 @@ test('the waiting abort receives the refusal already read from SQLite', async ()
       db,
       bus,
       query,
+      timers,
       scheduleNotify(notify) {
         if (committed)
           failNextCallWith(new Error('another database read was required'));

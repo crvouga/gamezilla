@@ -1,9 +1,9 @@
 // @io-wall-ok locale
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import type { SavedResultsNotice } from '@pkgs/sync-engine-client-ts/query-region';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
-import type { SavedResultsNotice } from './profile-match-region';
 
 function SavedResultsLine(props: {
   readonly notice: SavedResultsNotice;

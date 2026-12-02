@@ -32,6 +32,8 @@ Keep living competitor research with its product area. Follow the [market resear
 
 - **Never leave deprecated code.** No `@deprecated` markers, deprecated aliases, shim re-exports, or "kept for migration" optional fields. Delete the old API and update every call site in the same change.
 
+- **Notifications are hints, never the only carrier of an obligation.** Follow [notification independence](docs/NOTIFICATION_INDEPENDENCE.md) and add or update its row when a workflow changes.
+
 - **Access is decided only by `@libs/permissions`.** Sub gates, usage limits, upsells and "sign in to…" prompts all come from a permission decision: `useCan` / `useDecision` / `usePermissions` on the client, `requireInMutation` / `decideInMutation` in mutation bodies, `requirePermission` in server routes. What a denial unlocks is policy config (`unlockRefs`), rendered by `DenialSurface` or run by `useUnlock` — never a sub's own branch. No product code outside auth, billing and permissions reads `isAnon` / `isSignedIn`, imports `@libs/auth/public/access-facts`, queries `is_anon` / `billing_subscriptions`, or names a role or plan (`@libs/permissions/root/access-model` is for tests and the policy root only). The shell chrome shows identity, never a tier. Account-only actions deny anonymous subjects through a policy restriction (`reason: 'requires_account'`). CI: `import-access-facts.grit`, `import-access-model.grit`, `no-access-state-vocabulary.grit`, `no-tier-vocabulary*.grit`.
 
 - **All nondeterministic I/O is injected, and every read of the world is declared.** Product runtime (`apps/*`, `libs/*`, `pkgs/*`, scripts included) takes time, timers, randomness, ids, HTTP, files, environment, device and locale as explicit values or injected ports (`Clock` / `Timers` from `@pkgs/clock`, `@pkgs/http-client`, `createId` / `random` from `@pkgs/uuid`, `@pkgs/object-store`), wired at composition roots (`createClient(env)` / `createServer(env)` / `createRoomServer(env)` / `createHarness`) or via Solid context (`useClock` / `useTimers` / `useHttpClient` / `useCreateId`) — never a silent wall fallback, never an `Io` bag, never `resolveNow` / `resolveTimers` / `resolveCreateId` / `resolveRandom` / `resolveClock`, `cryptoCreateId` or `mathRandom`. A file that must read the world is an entry point and says exactly what it reads on its first lines: `// @io-wall-ok clock timers` (capabilities in [`docs/DETERMINISM.md`](docs/DETERMINISM.md)); `lint` fails an undeclared read (aliased or not), a stale declaration, a wall read in a test (only `*.contract.test.ts` may), an isomorphic package that is not listed under `"wallModules"` in its package.json with a reason, a core file that imports a wall module, an id / date / random dependency, and SQL that mints time, ids or randomness (`now()`, `gen_random_uuid()`, `DEFAULT`, serials, triggers). Never widen a declaration to silence a message: pass the value down. `Session` / Runtime are harness-only (`@libs/harness-ts`, `@apps/product-ts`, `-harness` packages, tests). Scenario authoring lives only in `@pkgs/harness-root-shared-ts` (`defineSystem` / `defineAction` / `defineProperty`, run by `system.run` / `system.explore` / `system.replay`; no package-local world openers or DSLs; guide: [`pkgs/harness-root-shared-ts/README.md`](pkgs/harness-root-shared-ts/README.md)). Gotchas (floats, key order, locale, `hash(state)`, LWW) and what is proven versus tested: [`docs/DETERMINISM.md`](docs/DETERMINISM.md), [`README.md`](README.md#correctness-machinery).
@@ -276,6 +278,20 @@ Make every mutation's outcome obvious; pick the surface by weight:
 - **Card-level inline async** → `useAsync` + compact `SuccessState` /
   `ErrorState`.
 
+### Wait, success and error UI
+
+One block per state, used everywhere; a package never invents another.
+
+- **Waiting** → `LoadingState` (a screen or section, `compact` inside a card)
+  or `Skeleton` / `SkeletonContent` (a placeholder in the shape of what
+  arrives); a mutation waits on its `Button` (`loading`, `useMutationButton`).
+  Never a line of caption text (lint: `no-text-only-loading.grit`).
+- **Success** → `SuccessState` (`fill` in a dialog or screen, `compact` inline);
+  a lightweight action shows the `useMutationButton` check. `Notice` has no
+  success tone.
+- **Failure** → `ErrorState` (`compact` inline) with a retry; `Notice
+  tone="error"` only beside the form field or content it is about.
+
 Centered modals take `size="small" | "medium" | "large" | "fullWidth"`
 (default `medium`; confirms stay `medium`), never an ad-hoc width.
 
@@ -290,7 +306,7 @@ Five workflows, one contract each. Details:
 | Verify Nightly (`verify-nightly.yml`) | `bun verify-nightly` | Comprehensive verification and exploration on `main`, every night. Owns test reports, diagnostics and reproducibility. Never gates a merge or a deploy. |
 | Release (`deploy.yml`) | `bun deploy` | Continuous production release of the one Worker in four stages: `release-build` (per-commit, concurrent: build, upload a version), `release-data` (serialized, commit-ordered: expand-only migrations and data publishers, skipped when a newer commit already claimed them), `release-promote` (serialized, no workspace: ordered compare-and-switch of 100% of traffic through one Cloudflare call, smoke check, automatic rollback within 30 seconds on failure) and `release-recover` (rolls production back only when it does not answer ok after a failed release). Verifies nothing again: Verify PR is the gate. A `rollback` dispatch redeploys an earlier version. A commit older than the live one never overwrites it; newer pending promotions supersede older pending ones; active ones finish. |
 | Infra (`infra.yml`) | — | Applies the OpenTofu stacks on `main` when `libs/infra-shared-ts/tofu/**` or the plan policy change, or on dispatch: plan, policy, backup, apply. |
-| Health (`health.yml`) | `bun health` | Scheduled verification that production is available and correct. Releases nothing. |
+| Health (`health.yml`) | `bun health` | Scheduled verification that production is available and correct. Builds and promotes nothing itself; its `health:reconcile` job requests a Release of `main` when production is behind it, and reports failed runs and an absent Verify Nightly that no event reported. |
 
 - **Heavy verification runs on hosted runners, never queued on this machine.**
   Run scoped, cached checks for the change (`bunx turbo run tc lint test --filter=<pkg>`).
@@ -455,6 +471,18 @@ test:max`: sidecars from `@pkgs/postgres-mockingbird-server-ts` and
   the same change; `tests/repository-guards.test.ts` fails on schema-changing SQL
   outside the approved emitters and `tests/assurance-case.test.ts` on missing
   evidence. Never weaken them.
+- **Room authority is enforced by the kernel, and verified.** Clients send
+  intentions; the room server decides, stamps server time, and takes the actor
+  from the connection's registration. Client command ids may not contain a
+  colon and everything the room mints does; a connection cannot be the
+  scheduler, presence or service identity or carry the service grant; storage
+  reads and frames are bounded. Never add a path that lets a frame carry state,
+  identity or time, or that skips `authorize` and `handle`. Evidence, proofs,
+  bounds and gaps: [`pkgs/room-formal-harness-ts/README.md`](pkgs/room-formal-harness-ts/README.md),
+  mapped in `formal/assurance-case.json`. A new storage adapter joins
+  `tests/storage-conformance.test.ts`; a new protection needs a mutant in
+  `tests/mutation.test.ts`; the assurance test fails on missing evidence. Never
+  weaken them.
 - Tables are `defineTable` only — domain tables in a sub's
   `shared/schema/` (exported via `public/schema.ts`, registered in
   `@libs/runtime/root/app-schema`), framework tables (sync-engine, outbox, kv,

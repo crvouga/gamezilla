@@ -6,13 +6,19 @@ import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import { syncEngineServerSchema } from '@pkgs/sync-engine-shared-ts/tables';
+import { clientConfigFixture } from './client-config-fixture';
 
 export async function openBillingDb(): Promise<SqlClient> {
   const db = SqlClientImplBunSqlite.open(':memory:');
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
+    registerTables([
+      ...AUTH_TABLES,
+      ...BILLING_TABLES,
+      ...OUTBOX_TABLES,
+      clientConfigFixture,
+    ])
   );
   await reconcileSqliteSchema(db, syncEngineServerSchema);
   return db;

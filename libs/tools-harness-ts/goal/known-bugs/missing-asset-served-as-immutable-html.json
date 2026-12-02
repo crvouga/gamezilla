@@ -1,0 +1,4 @@
+{
+  "summary": "A hashed asset requested while a release was going live was answered with the single-page-application fallback: the app document, status 200, text/html, under the immutable one-year cache header of /assets/*. The browser and the Cloudflare edge kept that HTML as the JavaScript module, so the app stayed on its opening splash with 'Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of text/html' and reloading did not clear it. The Worker now answers every miss that is not a page navigation, and anything under /assets/, with an uncacheable 404, and startup re-fetches its modules past the HTTP cache before it reloads.",
+  "regressionTest": "apps/product-ts/tests/worker.test.ts"
+}

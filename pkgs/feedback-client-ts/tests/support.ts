@@ -38,6 +38,7 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
     clock,
     sent,
     answer: 'sent' as SendOutcome,
+    unanswered: false,
     highlights: [] as (ScreenshotOptions['highlight'] | null)[],
     capture: (): Promise<ScreenshotFile | null> =>
       Promise.resolve({ contentType: 'image/png', bytes: PNG }),
@@ -48,6 +49,7 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
     storage: new BugReportStorage(store, createId),
     send(submission, pictures) {
       sent.push({ submission, pictures });
+      if (world.unanswered) return new Promise<SendOutcome>(() => undefined);
       return Promise.resolve(world.answer);
     },
     screenshot: {

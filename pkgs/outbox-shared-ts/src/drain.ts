@@ -42,6 +42,7 @@ export type DrainOutboxDeps = {
   readonly limit?: number;
   readonly eventIds?: readonly string[];
   readonly causationIds?: readonly string[];
+  readonly reconcileSinceMs?: number;
   readonly observeDelivery?: ObserveDelivery;
   readonly observePhase?: ObserveOutboxPhase;
   readonly measureDelivery?: (info: {
@@ -386,6 +387,10 @@ async function markProcessed(
   `);
 }
 
+export const EXHAUSTED_DELIVERY_RETRY_INTERVAL_MS = 60 * 60_000;
+
+const UNREADABLE_DELIVERY_SET_ASIDE_MS = 365 * 24 * 60 * 60_000;
+
 async function failDelivery(args: {
   readonly tx: SqlTx;
   readonly clock: Clock;
@@ -405,11 +410,16 @@ async function failDelivery(args: {
       attempts,
       error,
     });
-    const far = new Date(nowMs + 365 * 24 * 60 * 60 * 1000).toISOString();
+    const setAsideUntil = new Date(
+      nowMs +
+        (permanent
+          ? UNREADABLE_DELIVERY_SET_ASIDE_MS
+          : EXHAUSTED_DELIVERY_RETRY_INTERVAL_MS)
+    ).toISOString();
     await tx.run(sql`
       UPDATE outbox_deliveries
          SET attempts = ${attempts},
-             available_at = ${far},
+             available_at = ${setAsideUntil},
              claimed_until = ${null},
              last_error = ${error}
        WHERE event_id = ${claim.event_id}

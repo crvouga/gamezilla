@@ -68,7 +68,10 @@ async function world() {
         source: 'billing:stub',
         eventId,
         orderKey: null,
-        payload: JSON.stringify({ kind: 'membership', ...CHANGE }),
+        payload: JSON.stringify({
+          change: { kind: 'membership', ...CHANGE },
+          readAtMs: NOW,
+        }),
       }),
     drain: () =>
       processExternalEvents(
@@ -121,7 +124,7 @@ test('events delivered out of order converge on the provider current state', asy
       source: 'billing:stub',
       eventId: 'evt_stale',
       orderKey: null,
-      payload: JSON.stringify(stale),
+      payload: JSON.stringify({ change: stale, readAtMs: NOW - 1000 }),
     }
   );
   await w.record('evt_current');
