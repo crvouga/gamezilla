@@ -36,6 +36,7 @@ export function node(
     fixed: false,
     inline: false,
     disabled: false,
+    pressable: true,
     modal: false,
     shown: true,
     ...overrides,
