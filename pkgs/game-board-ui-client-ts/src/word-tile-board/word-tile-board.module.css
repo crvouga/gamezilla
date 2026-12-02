@@ -268,7 +268,7 @@
 }
 
 .board[data-measure="full"][data-enlarged="false"] {
-  max-width: 23rem;
+  max-width: 25rem;
   margin-inline: auto;
 }
 
