@@ -21,9 +21,6 @@ const WARM_SOUND_IDS: readonly SoundId[] = [
   'navigation.click',
   'feedback.success',
   'feedback.error',
-  'feedback.failure',
-  'social.roomJoined',
-  'social.roomLeft',
 ];
 
 type AudioPlayerLike = {

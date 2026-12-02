@@ -170,23 +170,6 @@
     "status": "active"
   },
   {
-    "id": "feedback.failure",
-    "category": "feedback",
-    "filename": "feedback/failure.mp3",
-    "durationMs": 620,
-    "tags": ["feedback", "failure"],
-    "volume": 1,
-    "license": "CC0-1.0",
-    "attribution": "Original synthesis from this repository, released under CC0 1.0",
-    "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "sourceFile": "scripts/synth recipe feedback.failure",
-    "intendedUsage": "An action failed",
-    "layer": "feedback",
-    "peakDecibels": -15.4,
-    "loudnessDecibels": -24,
-    "status": "active"
-  },
-  {
     "id": "feedback.failureSubtle",
     "category": "feedback",
     "filename": "feedback/failure-subtle.mp3",

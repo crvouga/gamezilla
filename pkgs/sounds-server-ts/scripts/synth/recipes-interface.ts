@@ -126,10 +126,6 @@ const FEEDBACK: readonly Recipe[] = [
   recipe('feedback.successSubtle', 'feedback', 'A quiet success', [
     ...bars(['A5'], 0, 110, { brightness: 0.6 }),
   ]),
-  recipe('feedback.failure', 'feedback', 'An action failed', [
-    ...softs(['A4', 'E4', 'B3'], 85, 150),
-    cloth(90, 160, 1000, { gain: 0.6 }),
-  ]),
   recipe('feedback.failureSubtle', 'feedback', 'A quiet failure', [
     ...softs(['E4'], 0, 100),
   ]),
