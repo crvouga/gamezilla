@@ -292,11 +292,12 @@ invalid or valid; the first load or reload of a list, a roster or a
 connection is silent; and a person's own choice (working offline, their own
 joining a space) is answered by the control they pressed, not by the moment
 it causes. `cue-coverage.test.ts` in `@pkgs/ui-root-harness-ts`
-parses the design system, `@pkgs/game-ui-client-ts`, `@pkgs/space-ui-client-ts`
-and `@pkgs/game-board-ui-client-ts`
+parses the design system, `@pkgs/game-ui-client-ts`, `@pkgs/space-ui-client-ts`,
+`@pkgs/game-board-ui-client-ts` and the Battleship, Hearts, Quoridor and
+Sokoban board packages
 with the TypeScript compiler and fails when a file attaches an interaction
 handler to a native or SDK element without calling `useUiCue`, unless the file
-is in its `SILENT` table with the reason; in the board package that includes
+is in its `SILENT` table with the reason; in the board packages that includes
 pointer, touch, key and drag handlers and their listeners. `ui-cues.test.tsx`,
 `board-cues.test.tsx` and `ui-cue-mutations.test.tsx` record the cues each
 component plays and prove it plays none without a theme.

@@ -110,7 +110,14 @@
       "outputs": []
     },
     "test": {
-      "dependsOn": ["^src", "storybook:build"]
+      "dependsOn": [
+        "^src",
+        "storybook:build",
+        "@pkgs/battleship-board-client-ts#src",
+        "@pkgs/hearts-board-client-ts#src",
+        "@pkgs/quoridor-board-client-ts#src",
+        "@pkgs/sokoban-board-client-ts#src"
+      ]
     },
     "ci:storybook:0": {
       "dependsOn": ["storybook:build", "storybook:coverage"],
