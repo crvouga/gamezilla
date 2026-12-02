@@ -138,6 +138,29 @@ terms:
     avoid: [audio, sfx]
     published: true
 
+  - term: notification
+    definition: >-
+      Something new for a person that the app shows under Notifications in the
+      tabs, such as a friend request. While the app is open and sounds are on,
+      a person hears one arrive. One waiting before the app opened is not
+      heard.
+    forms: [notifications]
+    avoid: [alert, push]
+
+  - term: friend request
+    definition: >-
+      One person asking another to be their friend. It reaches the person
+      asked as a notification.
+    forms: [friend requests]
+
+  - term: volume
+    definition: >-
+      How loud the app's sounds are, from silent to full: a preference a
+      person sets in Settings while sounds are on. At silent the app plays no
+      sound. It is kept on the device after the app closes.
+    forms: [the volume]
+    avoid: [gain, loudness, sound level]
+
   - term: About in Settings
     definition: The part of Settings that shows which version of the app a person has.
 
@@ -301,6 +324,12 @@ terms:
   - term: host
     from: spaces
   - term: end a space
+    from: spaces
+  - term: join
+    from: spaces
+  - term: leave
+    from: spaces
+  - term: space link
     from: spaces
 
   # Borrowed from Friends.
