@@ -26,7 +26,7 @@ export default function SpacePersonMenuExample(props: {
   onInvite: () => void;
 }): JSX.Element {
   return (
-    <ExampleRoot>
+    <ExampleRoot minHeight="md">
       <ExampleSection title="Press a person for what the host can do">
         <div class="box h-28 border-y border-border">
           <SpacePeople

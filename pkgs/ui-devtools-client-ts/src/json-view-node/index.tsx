@@ -141,14 +141,17 @@ function NodeRow(props: {
       <Show
         when={props.expandable}
         fallback={
-          <TreeItemLabel class="box" style={rowStyle(props.depth)}>
+          <TreeItemLabel
+            class="box flex-1 min-w-0"
+            style={rowStyle(props.depth)}
+          >
             {content()}
           </TreeItemLabel>
         }
       >
         <TreeItemLabel
           render={(attrs) => <button {...attrs} type="button" tabindex="-1" />}
-          class="clickable text-left"
+          class="clickable text-left flex-1 min-w-0"
           style={rowStyle(props.depth)}
           aria-expanded={props.expanded ? 'true' : 'false'}
         >
@@ -242,7 +245,7 @@ function ValueOrSummary(props: {
       when={props.expandable}
       fallback={
         <code
-          class="text textMono flex-1 min-w-0"
+          class="text textMono flex-1 min-w-0 break-words"
           style={{ color: colorVar(VALUE_COLORS[props.kind]) }}
         >
           {formatLeafPreview(props.value, props.kind)}
@@ -280,7 +283,7 @@ function CopyValueButton(props: {
   const { t } = useLingui();
   return (
     <SdkButton
-      class="clickable clickableOpacity w-5 h-5 items-center justify-center opacity-muted shrink-0"
+      class="clickable clickableOpacity w-6 h-6 items-center justify-center opacity-muted shrink-0"
       type="button"
       aria-label={t`Copy value`}
       onClick={() => {

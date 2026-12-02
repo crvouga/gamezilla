@@ -1,0 +1,4 @@
+{
+  "summary": "Each JsonView row's 'Copy value' button was 20x20, under the 24px touch minimum, and a long value pushed the button past the right edge of the scroller where it was cut off with no way to scroll to it. The button is 24x24 and the row's label shrinks and wraps beside it.",
+  "regressionTest": "pkgs/ui-devtools-client-ts/tests/json-view.test.tsx"
+}
