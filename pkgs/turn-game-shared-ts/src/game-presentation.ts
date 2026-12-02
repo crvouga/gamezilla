@@ -1,3 +1,4 @@
+import type { GameCues } from './game-cue';
 import type { GameFrame } from './game-frame';
 import type { GameSide } from './game-rules';
 export type GameSimulationControls = {
@@ -74,4 +75,5 @@ export type GamePresentation<View = unknown> = {
   readonly endingLabel: (reason: string) => string;
   readonly refusalDescription?: (reason: string) => string | undefined;
   readonly moveHeading?: () => string;
+  readonly cues?: GameCues;
 };

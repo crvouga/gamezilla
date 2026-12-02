@@ -519,3 +519,28 @@ test("a frame's seats may take a board's own paint, never an unknown one", () =>
     })
   ).toThrow("race: the black seat's color is player1 to player8");
 });
+
+test('a game declares its cues as a function or as owned by its board, nothing else', () => {
+  const cues = () => ['move' as const];
+  expect(() =>
+    defineGameClient({
+      ...parts,
+      presentation: { ...parts.presentation, cues },
+      shared: plain,
+    })
+  ).not.toThrow();
+  expect(() =>
+    defineGameClient({
+      ...parts,
+      presentation: { ...parts.presentation, cues: 'board-owned' },
+      shared: plain,
+    })
+  ).not.toThrow();
+  expect(() =>
+    defineUntypedClient({
+      ...parts,
+      presentation: { ...parts.presentation, cues: 'move' },
+      shared: plain,
+    })
+  ).toThrow('race: presentation.cues must be a function');
+});

@@ -12,6 +12,7 @@ import type {
 } from '@libs/spaces-shared-ts/game';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
+import { assertGameCues } from '@pkgs/turn-game-shared-ts/game-cue';
 import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { gameFamily, gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
@@ -171,6 +172,11 @@ function assertFrames(game: GameClient): void {
     assertContentFrame(game.shared.id, game.puzzleContent);
 }
 
+function assertCues(game: GameClient): void {
+  if (game.presentation?.cues !== undefined)
+    assertGameCues(game.shared.id, game.presentation.cues);
+}
+
 export function defineGameClient<G extends AnyGameRegistration>(
   game: GameClient<G> & { readonly shared: G }
 ): GameClientRegistration<G> {
@@ -179,6 +185,7 @@ export function defineGameClient<G extends AnyGameRegistration>(
   assertPuzzlesPart(game);
   assertSetupBoard(game);
   assertFrames(game);
+  assertCues(game);
   if (
     game.shared.registration?.capabilities.matchmaking?.clockChoices === true &&
     typeof game.presentation?.timeoutDrawDescription !== 'function'
