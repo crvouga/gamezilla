@@ -2,6 +2,10 @@ import {
   type TileBoardDirection,
   tileBoardSwipe,
 } from '@pkgs/game-board-ui-client-ts/tile-board';
+import {
+  type UiCuePort,
+  useUiCue,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import { createEffect, onCleanup } from 'solid-js';
 import { boardCamera, type Point, tileUnder } from './viewport';
 
@@ -47,7 +51,8 @@ class WarehouseInput {
   inspecting = false;
   constructor(
     readonly board: HTMLElement,
-    readonly play: Play
+    readonly play: Play,
+    private readonly cue: UiCuePort
   ) {
     this.camera = boardCamera(board);
   }
@@ -113,6 +118,7 @@ class WarehouseInput {
     const travelled = distance(contact.origin, end);
     const held = event.timeStamp - contact.time >= 450;
     if (!contact.dragged && travelled < 8 && held) {
+      this.cue('tick');
       const anchor = this.camera.point(end);
       this.camera.move(anchor, anchor, this.camera.read().scale > 1 ? 0 : 2);
       return;
@@ -250,6 +256,7 @@ class WarehouseInput {
 }
 
 export function useWarehouseGestures(play: Play) {
+  const cue = useUiCue();
   let dispose: (() => void) | undefined;
   let current: WarehouseInput | undefined;
   createEffect(play.puzzle, () => current?.fit());
@@ -260,7 +267,7 @@ export function useWarehouseGestures(play: Play) {
   onCleanup(() => dispose?.());
   function bind(board: HTMLElement) {
     dispose?.();
-    current = new WarehouseInput(board, play);
+    current = new WarehouseInput(board, play, cue);
     dispose = current.bind();
   }
   return {

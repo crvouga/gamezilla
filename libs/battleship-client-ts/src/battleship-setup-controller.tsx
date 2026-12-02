@@ -5,10 +5,17 @@ import {
   type ShipId,
   shipLength,
 } from '@libs/battleship-shared-ts/battleship-board';
-import type { Orientation } from '@libs/battleship-shared-ts/battleship-fleet';
+import type {
+  Orientation,
+  Placement,
+} from '@libs/battleship-shared-ts/battleship-fleet';
 import { t } from '@lingui/core/macro';
 import type { CellGridCell } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
+import {
+  type UiCuePort,
+  useUiCue,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 import {
   GLYPHS,
@@ -192,9 +199,26 @@ function setupActions(state: SetupState): SetupActions {
   };
 }
 
+function placeDragged(
+  state: SetupState,
+  cue: UiCuePort
+): (ship: ShipId, placement: Placement) => void {
+  return (ship, placement) => {
+    if (state.props.locked) return;
+    const placed = commit(
+      state,
+      ship,
+      placeInDraft(state.draft(), ship, placement)
+    );
+    cue(placed ? 'pick' : 'warning');
+    if (placed) state.setChosen(null);
+  };
+}
+
 export function createSetupController(
   props: GameSetupBoardProps
 ): SetupController {
+  const cue = useUiCue();
   const draft = createMemo(() => parseDraft(props.setup));
   const [chosen, setChosen] = createSignal<ShipId | null>(null);
   const [orientation, setOrientation] = createSignal<Orientation>('h');
@@ -237,6 +261,7 @@ export function createSetupController(
     ...actions,
     rotateKey: (key) => {
       if (key.toLowerCase() !== 'r') return false;
+      if (!props.locked && selected() !== null) cue('tick');
       actions.rotate();
       return true;
     },
@@ -252,13 +277,7 @@ export function createSetupController(
                 setDrag(preview);
                 if (!preview) setHovered(null);
               },
-              place: (ship, placement) => {
-                if (
-                  !props.locked &&
-                  commit(state, ship, placeInDraft(draft(), ship, placement))
-                )
-                  setChosen(null);
-              },
+              place: placeDragged(state, cue),
             },
             cell
           ),

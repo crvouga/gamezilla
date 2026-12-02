@@ -12,10 +12,18 @@ const COVERED_PACKAGES = [
   'game-ui-client-ts',
   'space-ui-client-ts',
   'game-board-ui-client-ts',
+  'battleship-board-client-ts',
+  'quoridor-board-client-ts',
+  'sokoban-board-client-ts',
+  'hearts-board-client-ts',
 ] as const;
 
 const GESTURE_PACKAGES: ReadonlySet<string> = new Set([
   'game-board-ui-client-ts',
+  'battleship-board-client-ts',
+  'quoridor-board-client-ts',
+  'sokoban-board-client-ts',
+  'hearts-board-client-ts',
 ]);
 
 const DESIGN_SYSTEM_PREFIX = '@pkgs/ui-root-client-ts/';
@@ -123,6 +131,12 @@ const SILENT: Readonly<Record<string, string>> = {
     'pan and pinch only move the view; the tile drag it hosts is cued by TileRack where it drops',
   'game-board-ui-client-ts/word-tile-board/word-tile-overview.tsx':
     'the button opens a surface that plays modal-open as it appears',
+  'battleship-board-client-ts/navigable-grid/bind.ts':
+    'pan, pinch, wheel and zoom keys only move the view; a ship drag is handed to the setup, which voices where it lands',
+  'quoridor-board-client-ts/surface.tsx':
+    'a pawn step or drop is a committed move the game cues; a wall, a refusal and the magnifier are voiced by the Quoridor board that owns them, and pan, pinch and keys only move the view',
+  'hearts-board-client-ts/input.ts':
+    'a dragged card is dropped by clicking it, which the card table voices; pan, pinch, wheel and zoom keys only move the view',
 };
 
 function productionSources(): string[] {
@@ -143,13 +157,20 @@ function splitPackage(file: string): string {
   return join(pkg, 'src', ...rest);
 }
 
-function parse(file: string): ts.SourceFile {
+function parseText(file: string, text: string): ts.SourceFile {
   return ts.createSourceFile(
     file,
-    readFileSync(join(PACKAGES_ROOT, splitPackage(file)), 'utf8'),
+    text,
     ts.ScriptTarget.Latest,
     true,
     ts.ScriptKind.TSX
+  );
+}
+
+function parse(file: string): ts.SourceFile {
+  return parseText(
+    file,
+    readFileSync(join(PACKAGES_ROOT, splitPackage(file)), 'utf8')
   );
 }
 
@@ -298,7 +319,10 @@ type Audit = {
 };
 
 function audit(file: string): Audit {
-  const source = parse(file);
+  return auditSource(file, parse(file));
+}
+
+function auditSource(file: string, source: ts.SourceFile): Audit {
   const gesture = GESTURE_PACKAGES.has(file.split('/')[0] ?? '');
   return {
     file,
@@ -358,5 +382,42 @@ describe('the design system and the boards play a cue for every interaction they
     expect(
       handlersOf('game-board-ui-client-ts/disc-drop-board/rack-gestures.tsx')
     ).toContain("addEventListener('pointerdown')");
+  });
+
+  test('the scan sees the gestures of the battleship, quoridor, sokoban and hearts boards', () => {
+    const handlersOf = (file: string) =>
+      AUDITS.find((entry) => entry.file === file)?.handlers ?? [];
+    expect(
+      handlersOf('battleship-board-client-ts/navigable-grid/bind.ts')
+    ).toContain("addEventListener('pointerdown')");
+    expect(handlersOf('quoridor-board-client-ts/surface.tsx')).toContain(
+      "addEventListener('click')"
+    );
+    expect(handlersOf('sokoban-board-client-ts/gestures.ts')).toContain(
+      "addEventListener('keydown')"
+    );
+    expect(handlersOf('hearts-board-client-ts/input.ts')).toContain(
+      "addEventListener('pointerup')"
+    );
+  });
+
+  test('a fresh pointer handler in one of those boards is flagged until it cues', () => {
+    const unvoiced = auditSource(
+      'sokoban-board-client-ts/fresh.tsx',
+      parseText(
+        'fresh.tsx',
+        "export const bind = (board: HTMLElement) => board.addEventListener('pointerdown', () => {});"
+      )
+    );
+    expect(unvoiced.handlers).toEqual(["addEventListener('pointerdown')"]);
+    expect(unvoiced.cued).toBe(false);
+    const voiced = auditSource(
+      'sokoban-board-client-ts/fresh.tsx',
+      parseText(
+        'fresh.tsx',
+        "const cue = useUiCue(); export const bind = (board: HTMLElement) => board.addEventListener('pointerdown', () => cue('tick'));"
+      )
+    );
+    expect(voiced.cued).toBe(true);
   });
 });

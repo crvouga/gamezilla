@@ -6,6 +6,7 @@ import {
 import { t } from '@lingui/core/macro';
 import type { GameFrameAction } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import {
   type Accessor,
   createEffect,
@@ -112,6 +113,7 @@ function createWallProposal(props: BoardViewProps) {
 }
 
 export function createBoardSelection(props: BoardViewProps) {
+  const cue = useUiCue();
   const game = () => props.state.game();
   const tool = () => props.state.tool();
   const {
@@ -155,6 +157,7 @@ export function createBoardSelection(props: BoardViewProps) {
   const chooseWall = (wall: string) => {
     if (selected() === wall) commit();
     else {
+      cue('choose');
       props.state.setRefusal('');
       setChosen({ wall, position: props.position });
     }
