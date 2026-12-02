@@ -234,6 +234,7 @@ function createWatches(
       db: appDb,
       bus,
       query,
+      timers: options.timers,
       ...(options.scheduleNotify === undefined
         ? {}
         : { scheduleNotify: options.scheduleNotify }),
