@@ -5,26 +5,17 @@ import { Card } from '@pkgs/ui-root-client-ts/card';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { TournamentsArt } from '@pkgs/ui-root-client-ts/illustration';
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 
 function StatPlaceholder(props: { readonly label: JSX.Element }): JSX.Element {
-  return (
-    <GameStat
-      label={props.label}
-      value={<Skeleton width="40%" height="title" />}
-    />
-  );
+  return <GameStat label={props.label} value={<Spinner size="sm" />} />;
 }
 
 function ResultRowsPlaceholder(): JSX.Element {
-  return (
-    <StackVertical gap="sm">
-      <Skeleton height="row" />
-      <Skeleton height="row" />
-    </StackVertical>
-  );
+  return <LoadingState variant="compact" />;
 }
 
 /** The stats card and the recent-activity card, held at the size they fill once the results arrive. */

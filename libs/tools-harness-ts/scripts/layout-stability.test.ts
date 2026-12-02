@@ -19,7 +19,7 @@ test('a Show with a placeholder is accepted', () => {
   expect(
     layoutStabilityViolations(
       screen(
-        'export const A = () => <Show when={!rows.isLoading()} fallback={<Skeleton />}><List /></Show>;'
+        'export const A = () => <Show when={!rows.isLoading()} fallback={<LoadingState />}><List /></Show>;'
       )
     )
   ).toEqual([]);
@@ -57,7 +57,9 @@ test('a conditional or && that draws nothing while pending is refused', () => {
 test('a conditional that draws a placeholder is accepted', () => {
   expect(
     layoutStabilityViolations(
-      screen('export const A = () => isLoading() ? <Skeleton /> : <List />;')
+      screen(
+        'export const A = () => isLoading() ? <LoadingState /> : <List />;'
+      )
     )
   ).toEqual([]);
 });

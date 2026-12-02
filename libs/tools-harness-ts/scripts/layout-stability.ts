@@ -20,7 +20,7 @@ const SWAPPING_FONT_DISPLAY =
   /font-display\s*:\s*(?:swap|auto|fallback|block)/i;
 
 const HOLD_THE_PLACE =
-  'draw a placeholder the size of what arrives (a Skeleton, or the same component with skeleton content) so the page does not move when it settles, or say why nothing can move with <AbsentWhilePending reason="…" />';
+  'show LoadingState (or a Spinner where a value or avatar belongs) so the wait is visible and the page does not move when it settles, or say why nothing can move with <AbsentWhilePending reason="…" />';
 
 type Signal = 'pending' | 'settled' | null;
 type Aliases = ReadonlyMap<string, ts.Expression>;

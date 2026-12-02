@@ -137,29 +137,6 @@
 }
 
 @layer components {
-  .skeleton {
-    animation: ui-skeleton-pulse calc(var(--ui-duration-breathe) / 2)
-      var(--ui-easing-standard) infinite alternate;
-  }
-
-  @keyframes ui-skeleton-pulse {
-    from {
-      opacity: 1;
-    }
-
-    to {
-      opacity: var(--ui-opacity-muted);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .skeleton {
-      animation: none;
-    }
-  }
-}
-
-@layer components {
   @keyframes ui-breathe {
     0%,
     100% {

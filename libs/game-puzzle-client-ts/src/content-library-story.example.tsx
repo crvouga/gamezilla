@@ -190,7 +190,6 @@ export const withLibraryConnection = (status: {
 }) =>
   createJSXDecorator((Story) => (
     <ContentConnectionStatusView
-      loading={false}
       online={status.online}
       lastError={status.lastError}
       onReconnect={fn()}

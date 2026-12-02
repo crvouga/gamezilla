@@ -62,7 +62,7 @@ export function GameStat(props: {
         <div class="w-full py-1">
           <ProgressBar
             size="sm"
-            progress={props.progress}
+            progress={props.progress ?? 0}
             accessibleLabel={props.progressLabel}
           />
         </div>

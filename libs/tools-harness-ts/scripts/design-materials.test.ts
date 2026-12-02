@@ -247,10 +247,10 @@ describe('composition: what a screen may say about appearance', () => {
 
   test('a pixel dimension is refused on any component, a named step is not', () => {
     expect(hits('const a = <Avatar size={40} />;')).toHaveLength(1);
-    expect(hits('const a = <Skeleton height={28} />;')).toHaveLength(1);
+    expect(hits('const a = <Spinner size={28} />;')).toHaveLength(1);
     expect(hits('const a = <IconButton size={44} />;')).toHaveLength(1);
     expect(hits('const a = <Avatar size="md" />;')).toEqual([]);
-    expect(hits('const a = <Skeleton height="title" width="60%" />;')).toEqual(
+    expect(hits('const a = <Surface height="title" width="60%" />;')).toEqual(
       []
     );
     expect(

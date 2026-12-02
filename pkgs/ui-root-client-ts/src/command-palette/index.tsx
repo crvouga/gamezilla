@@ -28,7 +28,7 @@ import type { CommandRegistryContextValue } from '../command-registry-context/in
 import { useCommandRegistry } from '../command-registry-context/index';
 import { ModalContent } from '../modal-content/index';
 import { ModalRoot } from '../modal-root/index';
-import { ProgressBar } from '../progress-bar/index';
+import { Spinner } from '../spinner/index';
 import { useUiCue } from '../theme-context/index';
 import { isCommandEnabled } from '../types';
 
@@ -136,9 +136,11 @@ function PaletteCard(props: {
       class="box rounded-sheet border border-border overflow-hidden bg-surface-overlay"
       data-component="CommandPaletteCard"
     >
-      <Show when={running()} fallback={<div class="box h-1" />}>
-        <ProgressBar size="sm" />
-      </Show>
+      <div class="box h-4 items-center">
+        <Show when={running()}>
+          <Spinner size="sm" />
+        </Show>
+      </div>
       <div class="box px-3 py-2">
         <CommandPaletteInput
           value={reg.query()}
