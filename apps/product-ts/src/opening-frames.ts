@@ -147,6 +147,22 @@ function observeOpening(
   requestAnimationFrame(sample);
 }
 
+function markOpening(): void {
+  const marks: Record<string, number> = {};
+  Reflect.set(window, '__openingMarks', marks);
+  let seen = false;
+  const watch = new MutationObserver(() => {
+    if (document.querySelector('[data-startup-shell]')) {
+      seen = true;
+      return;
+    }
+    if (!seen) return;
+    marks['shellGoneAtMs'] = performance.now();
+    watch.disconnect();
+  });
+  watch.observe(document, { childList: true, subtree: true });
+}
+
 export function openingObserverScript(controls: OpeningControls): string {
-  return `(${observeOpening.toString()})(${JSON.stringify(controls)}, ${findExposed.toString()}, ${describeShift.toString()})`;
+  return `(${observeOpening.toString()})(${JSON.stringify(controls)}, ${findExposed.toString()}, ${describeShift.toString()});(${markOpening.toString()})()`;
 }

@@ -9,6 +9,7 @@ export async function reportOpeningPerformance(
     navigation: performance.getEntriesByType('navigation').map(entry => entry.toJSON()),
     paint: performance.getEntriesByType('paint').map(entry => entry.toJSON()),
     layoutShifts: globalThis.__openingShifts ?? [],
+    marks: globalThis.__openingMarks ?? {},
     resources: performance.getEntriesByType('resource').slice(0, 40).map(entry => ({
       path: new URL(entry.name).pathname,
       initiatorType: entry.initiatorType,
