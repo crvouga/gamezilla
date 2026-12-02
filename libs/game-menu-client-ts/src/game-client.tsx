@@ -173,8 +173,8 @@ function assertFrames(game: GameClient): void {
 }
 
 function assertCues(game: GameClient): void {
-  for (const cues of [game.presentation?.cues, game.puzzleContent?.cues])
-    if (cues !== undefined) assertGameCues(game.shared.id, cues);
+  for (const part of [game.presentation, game.puzzleContent])
+    if (part !== undefined) assertGameCues(game.shared.id, part.cues);
 }
 
 export function defineGameClient<G extends AnyGameRegistration>(

@@ -88,6 +88,7 @@ const parts = {
   subtitle: () => 'Take turns counting on.',
   presentation: {
     canFlip: false,
+    cues: () => [],
     name: () => 'Race',
     Board: () => null,
     sideLabel: (side: GameSide) => (side === 'white' ? 'Hare' : 'Tortoise'),
@@ -125,7 +126,7 @@ test('a puzzle-only client needs its player and no turn-game presentation', () =
     caption: 'Reach seven',
     tile: 'paths',
     subtitle: () => 'Count on.',
-    puzzleContent: { Player, frame: contentFrame },
+    puzzleContent: { cues: () => [], Player, frame: contentFrame },
   });
   expect(defined.presentation).toBeUndefined();
   expect(defined.puzzles).toBeUndefined();
@@ -141,7 +142,7 @@ test("a puzzle-only game's menu offers playing, building and history apart, with
     caption: 'Reach seven',
     tile: 'paths',
     subtitle: () => 'Count on.',
-    puzzleContent: { Player: () => null, frame: contentFrame },
+    puzzleContent: { cues: () => [], Player: () => null, frame: contentFrame },
   };
   expect(gameChoices(game, () => false).map((choice) => choice.screen)).toEqual(
     [
@@ -251,13 +252,13 @@ test('puzzle rendering agrees with standalone and combined registrations', () =>
     defineGameClient({
       ...parts,
       shared: combined,
-      puzzleContent: { Player, frame: contentFrame },
+      puzzleContent: { cues: () => [], Player, frame: contentFrame },
     }).puzzleContent?.Player
   ).toBe(Player);
   const unexpectedPlayer = {
     ...parts,
     shared: plain,
-    puzzleContent: { Player, frame: contentFrame },
+    puzzleContent: { cues: () => [], Player, frame: contentFrame },
   };
   expectTypeOf(unexpectedPlayer).not.toExtend<GameClient<typeof plain>>();
   expect(() => defineUntypedClient(unexpectedPlayer)).toThrow(
@@ -376,7 +377,7 @@ test('a presentation or puzzle content without its frame is refused at type chec
     caption: '',
     tile: 'paths',
     subtitle: () => '',
-    puzzleContent: { Player: () => null },
+    puzzleContent: { cues: () => [], Player: () => null },
   } as const;
   expectTypeOf(missingContentFrame).not.toExtend<GameClient<typeof shared>>();
   expect(() => defineUntypedClient(missingContentFrame)).toThrow(
@@ -540,6 +541,17 @@ test('a game declares its cues as a function or as owned by its board, nothing e
     defineUntypedClient({
       ...parts,
       presentation: { ...parts.presentation, cues: 'move' },
+      shared: plain,
+    })
+  ).toThrow('race: presentation.cues must be a function');
+});
+
+test('a game that declares no cues is refused', () => {
+  const { cues: _declared, ...withoutCues } = parts.presentation;
+  expect(() =>
+    defineUntypedClient({
+      ...parts,
+      presentation: withoutCues,
       shared: plain,
     })
   ).toThrow('race: presentation.cues must be a function');

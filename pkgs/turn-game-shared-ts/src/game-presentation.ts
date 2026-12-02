@@ -75,5 +75,5 @@ export type GamePresentation<View = unknown> = {
   readonly endingLabel: (reason: string) => string;
   readonly refusalDescription?: (reason: string) => string | undefined;
   readonly moveHeading?: () => string;
-  readonly cues?: GameCues;
+  readonly cues: GameCues;
 };

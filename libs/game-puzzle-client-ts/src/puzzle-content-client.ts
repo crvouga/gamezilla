@@ -42,7 +42,7 @@ export type PuzzleContentFrame = {
 };
 
 export type PuzzleContentClient = {
-  readonly cues?: GameCues;
+  readonly cues: GameCues;
   readonly Player: Component<PuzzlePlayerProps>;
   readonly Support?: Component<PuzzlePlayerProps>;
   readonly frame: PuzzleContentFrame;
