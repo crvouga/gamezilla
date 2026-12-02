@@ -25,4 +25,10 @@ test('the row of puzzle commands wraps instead of squeezing a label past its but
   expect(screen.getByTestId('chess-puzzle-action-row').className).toContain(
     'flex-wrap'
   );
+  expect(screen.getByTestId('chess-puzzle-action-hint').className).toContain(
+    'flex-auto'
+  );
+  expect(
+    screen.getByTestId('chess-puzzle-action-hint').className
+  ).not.toContain('flex-1');
 });
