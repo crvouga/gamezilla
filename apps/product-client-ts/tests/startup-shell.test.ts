@@ -29,7 +29,8 @@ test('the opening document paints navigation in the product palette', async () =
 // regression: boot-opening-layout-flash
 // regression: startup-reset-and-action-shift
 // regression: opening-spaces-action
-test('the opening document is one fixed overlay the app replaces in one frame, and keeps the app hidden until it reveals', async () => {
+// regression: opening-shows-activity-indicator
+test('the opening document draws nothing the app could move, and keeps the app hidden until it reveals', async () => {
   const html = await Bun.file(join(import.meta.dir, '..', 'index.html')).text();
   const doc = new DOMParser().parseFromString(
     opening.transformIndexHtml.handler(html),
@@ -37,16 +38,14 @@ test('the opening document is one fixed overlay the app replaces in one frame, a
   );
   const shell = doc.querySelector('[data-startup-shell]');
   expect(shell).not.toBeNull();
-  expect([...(shell?.children ?? [])].map((child) => child.className)).toEqual([
-    'startup-shell-logo',
-    'startup-shell-name',
-    'activity-socket',
-  ]);
+  expect(shell?.children).toHaveLength(1);
+  expect(
+    doc.querySelector(
+      '.activity-indicator, [role="progressbar"], [data-activity-indicator]'
+    )
+  ).toBeNull();
   expect(shell?.querySelector('h1.startup-shell-name')?.textContent).toBe(
     '%BRAND_NAME%'
-  );
-  expect(shell?.querySelector('.startup-shell-logo')?.textContent).toBe(
-    '%BRAND_MARK%'
   );
   expect(doc.querySelectorAll('body script:not([type="module"])')).toHaveLength(
     0
@@ -54,9 +53,5 @@ test('the opening document is one fixed overlay the app replaces in one frame, a
   expect(shell?.nextElementSibling?.id).toBe('root');
   expect(doc.head.textContent).toContain(
     '[data-startup-shell] ~ #root {\n  visibility: hidden;'
-  );
-  expect(doc.head.textContent).toContain('.startup-shell {');
-  expect(doc.head.textContent).toMatch(
-    /\.startup-shell \{[^}]*position: fixed;/
   );
 });

@@ -14,23 +14,22 @@ export function startupShellIssues(
   surface: 'product' | 'harness'
 ): readonly string[] {
   const issues: string[] = [];
-  const step = `${ACTIVITY_REVOLUTION_MS}ms steps(${ACTIVITY_PETALS}, end)`;
   if (surface === 'product') {
-    const start = html.search(/<div\b[^>]*\bdata-startup-shell\b[^>]*>/i);
-    const end = html.indexOf('<div id="root">');
-    if (start === -1 || end < start) {
+    const shell =
+      /<div\b[^>]*\bdata-startup-shell\b[^>]*>([\s\S]*?)<\/div>/i.exec(html);
+    if (shell === null) {
       issues.push('the opening document has no startup shell');
     } else {
-      const body = html.slice(start, end);
-      const name = /<h1 class="startup-shell-name">([^<]*)<\/h1>/.exec(body);
+      const body = (shell[1] ?? '').trim();
+      const name = /^<h1 class="startup-shell-name">([^<]*)<\/h1>$/.exec(body);
       if (name === null || (name[1] ?? '').trim() === '') {
-        issues.push('the opening document does not show the product name');
-      }
-      if (!body.includes(activityIndicatorMarkup(40)) || !html.includes(step)) {
-        issues.push('the opening indicator differs from the design system');
+        issues.push(
+          'the opening document draws content other than the product name'
+        );
       }
     }
   } else {
+    const step = `${ACTIVITY_REVOLUTION_MS}ms steps(${ACTIVITY_PETALS}, end)`;
     if (!html.includes(activityIndicatorMarkup(40)) || !html.includes(step)) {
       issues.push(
         'the harness opening indicator differs from the design system'

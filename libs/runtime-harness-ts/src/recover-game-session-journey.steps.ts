@@ -10,7 +10,6 @@ import {
 } from './journey-gestures';
 import { hostDeferringEnd } from './journey-space';
 import type { JourneyWorld } from './journey-types';
-import { dismissCancelledGameResult } from './recovered-game-result';
 
 const { Given, When, Then } = stepsFor<JourneyWorld>();
 
@@ -37,34 +36,6 @@ When('they choose Pong and reopen their space', async (w) => {
   await w.journey.reopen();
   await w.journey.openLink(link);
 });
-
-Then('they see the Quoridor seats and can cancel that game', (w) =>
-  w.journey.act('recoverQuoridorSeats', async (ui) => {
-    await ui
-      .get('game-session-mode')
-      .expect.text('Quoridor', { exact: false, timeoutMs: JOURNEY_WAIT_MS });
-    await expectVisible(ui, 'game-session-white-host');
-    await ui
-      .get('game-session-black-person')
-      .expect.text('Open', { exact: false });
-    await expectVisible(ui, 'game-session-cancel');
-    await ui.get('play-bots-setup-seats').expect.hidden();
-  })
-);
-
-When('they ask to cancel Quoridor', (w) =>
-  w.journey.act('confirmQuoridorCancellation', async (ui) => {
-    await tap(ui, 'game-session-cancel');
-    await expectVisible(ui, 'game-session-cancel-confirm');
-  })
-);
-
-When('they confirm the cancellation', (w) =>
-  w.journey.act('cancelQuoridor', async (ui) => {
-    await tap(ui, 'game-session-cancel-confirm');
-    await dismissCancelledGameResult(ui);
-  })
-);
 
 Then('they can start Pong against a bot', (w) =>
   w.journey.act('offerPong', async (ui) => {
