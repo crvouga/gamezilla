@@ -10,7 +10,6 @@ import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
 import { NameText } from '@pkgs/ui-root-client-ts/name-text';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -64,9 +63,6 @@ export type SpaceJoinScreenViewProps = {
   readonly joinDisabled: boolean;
   /** Joins; the button shows joining / joined / failed in place. */
   readonly onJoin: () => Promise<void>;
-  readonly onJoinPhaseChange?:
-    | ((transition: MutationStateTransition) => void)
-    | undefined;
   readonly onLeave: () => void;
   readonly onBackToSpaces: () => void;
   /** Offline: asks the server again; rejects while still offline. */

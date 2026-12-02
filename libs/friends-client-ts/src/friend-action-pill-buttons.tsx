@@ -1,31 +1,11 @@
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';
-import type { SoundId } from '@pkgs/sounds-shared-ts/sound-id';
-import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
-import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
-import { untrack } from 'solid-js';
 import { useFriendRequestDecision } from './use-friend-request-decision';
-
-function usePillSounds(
-  sounds: () => { success?: SoundId; error?: SoundId }
-): (transition: MutationStateTransition) => void {
-  const engine = useOptionalSoundEngine();
-  return (transition) => {
-    const current = untrack(() => engine?.());
-    if (current === undefined) return;
-    const chosen = untrack(sounds);
-    if (transition.to === 'success') {
-      current.play(chosen.success ?? Sounds.feedback.success);
-    } else if (transition.to === 'error') {
-      current.play(chosen.error ?? Sounds.feedback.error);
-    }
-  };
-}
 
 /**
  * A request's answer: Accept / Decline, the same two words the inbox and the
@@ -55,6 +35,7 @@ export function AcceptDeclinePills(props: {
       };
     },
     successHoldMs: 0,
+    successCue: 'friend-request-accepted',
   });
   const decline = useMutationButton({
     operation: () => decision.run(props.onDecline),
@@ -70,6 +51,7 @@ export function AcceptDeclinePills(props: {
       };
     },
     successHoldMs: 0,
+    successCue: 'friend-request-declined',
   });
   const compact = (): boolean => props.compact === true;
   return (
@@ -113,10 +95,9 @@ export function SingleActionPill(props: {
   compact?: boolean;
   icon?: IconComponent;
   disabled?: boolean;
-  sounds?: { success?: SoundId; error?: SoundId };
+  successCue?: UiCue;
   testID?: string;
 }): JSX.Element {
-  const onPhaseChange = usePillSounds(() => props.sounds ?? {});
   const labels = {
     get idle() {
       return props.idle;
@@ -138,7 +119,9 @@ export function SingleActionPill(props: {
     get disabled() {
       return props.disabled ?? false;
     },
-    onPhaseChange,
+    get successCue() {
+      return props.successCue;
+    },
   });
   const small = (): boolean => props.compact === true;
   const variant = (): 'solid' | 'outline' | 'ghost' =>

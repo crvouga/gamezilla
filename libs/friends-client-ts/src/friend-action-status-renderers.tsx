@@ -7,7 +7,6 @@ import {
 import type { FriendshipStatus } from '@libs/friends-shared-ts/friends-types';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { CheckIcon, UserPlusIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -187,10 +186,7 @@ function renderNone(
         loading={t`Sending…`}
         success={t`Sent`}
         error={sendFailureLabel(addFailureCode())}
-        sounds={{
-          success: Sounds.social.friendRequestReceived,
-          error: Sounds.feedback.error,
-        }}
+        successCue="friend-request-sent"
         {...(username !== undefined && username.length > 0
           ? { testID: Handles.friendAdd(username) }
           : {})}

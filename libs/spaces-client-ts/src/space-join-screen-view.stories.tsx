@@ -23,7 +23,6 @@ const meta = {
     joinPending: false,
     joinDisabled: false,
     onJoin: fn(() => Promise.resolve()),
-    onJoinPhaseChange: fn(),
     onLeave: fn(),
     onBackToSpaces: fn(),
     onRetry: fn(() => Promise.resolve()),
