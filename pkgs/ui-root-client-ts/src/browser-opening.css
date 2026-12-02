@@ -25,7 +25,7 @@ html {
 .startup-shell {
   align-items: center;
   display: flex;
-  font-family: system-ui, sans-serif;
+  font-family: var(--ui-font-system, system-ui, sans-serif);
   font-size: var(--ui-text-body-size);
   justify-content: center;
   line-height: var(--ui-text-body-leading);

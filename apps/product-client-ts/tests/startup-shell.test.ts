@@ -56,6 +56,6 @@ test('the opening document draws nothing the app could move, and keeps the app h
     '[data-startup-shell] ~ #root {\n  visibility: hidden;'
   );
   expect(doc.head.textContent).toMatch(
-    /\.startup-shell \{[^}]*font-family: system-ui, sans-serif;/
+    /\.startup-shell \{[^}]*font-family: var\(--ui-font-system, system-ui, sans-serif\);/
   );
 });
