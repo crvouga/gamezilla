@@ -11,6 +11,7 @@ import type { JSX } from '@solidjs/web';
 import { useBrowserOpening } from './browser-opening';
 import { DevicePortsProvider } from './device-ports-context';
 import { PerfRoot } from './perf-root';
+import { UiCueSoundProvider } from './ui-cue-sound-provider';
 
 export function AppShellProvider(props: {
   readonly children: JSX.Element;
@@ -22,11 +23,13 @@ export function AppShellProvider(props: {
       <AudioPlaybackProvider value={env.audio}>
         <SoundsPreferenceProvider>
           <SoundEngineProvider>
-            <I18nProvider i18n={i18n}>
-              <SpinnerProvider quietActivity={opening?.quietActivity}>
-                <PerfRoot>{props.children}</PerfRoot>
-              </SpinnerProvider>
-            </I18nProvider>
+            <UiCueSoundProvider>
+              <I18nProvider i18n={i18n}>
+                <SpinnerProvider quietActivity={opening?.quietActivity}>
+                  <PerfRoot>{props.children}</PerfRoot>
+                </SpinnerProvider>
+              </I18nProvider>
+            </UiCueSoundProvider>
           </SoundEngineProvider>
         </SoundsPreferenceProvider>
       </AudioPlaybackProvider>
