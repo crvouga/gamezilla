@@ -4,6 +4,7 @@ import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import type { MainMenuItem } from '@pkgs/ui-root-client-ts/main-menu-item-row';
 import { useConfirmNavigation } from '@pkgs/ui-root-client-ts/pending-navigation';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -35,12 +36,16 @@ export type GameMenuScreenProps = {
 
 function ChoiceTile(props: { choice: GameMenuChoice }): JSX.Element {
   const confirmNavigation = useConfirmNavigation();
+  const cue = useUiCue();
   const Artwork = dynamic(() => props.choice.icon);
   return (
     <SdkButton
       type="button"
       class={`${styles['tile']} clickable clickableTint`}
-      onClick={() => confirmNavigation(props.choice.onClick)}
+      onClick={() => {
+        cue('forward');
+        confirmNavigation(props.choice.onClick);
+      }}
       {...dataAttrs({ component: 'GameMenuChoice', ...props.choice.dataSet })}
     >
       <Artwork size="2xl" />

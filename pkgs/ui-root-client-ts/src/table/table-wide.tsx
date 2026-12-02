@@ -6,6 +6,7 @@ import { createParts } from '@ui-sdk/solid/primitive';
 import { For, Show } from 'solid-js';
 import { ChevronDownIcon, ChevronUpIcon } from '../icons';
 import { spaced } from '../layout-classes';
+import { useUiCue } from '../theme-context/index';
 import {
   ariaSort,
   cellClass,
@@ -65,7 +66,11 @@ export type TableBodyProps<R> = {
 };
 
 function WideRow<R>(props: { table: TableBodyProps<R>; row: R }): JSX.Element {
-  const press = (): void => props.table.onRowPress?.(props.row);
+  const cue = useUiCue();
+  const press = (): void => {
+    cue('press');
+    props.table.onRowPress?.(props.row);
+  };
   const pressable = (): boolean => props.table.onRowPress !== undefined;
   return (
     <ActionRow
@@ -95,6 +100,7 @@ function HeaderCell<R>(props: {
   table: TableBodyProps<R>;
   column: TableColumn<R>;
 }): JSX.Element {
+  const cue = useUiCue();
   const active = () => props.table.sort?.key === props.column.key;
   const label = (
     <span class="text textFootnote text-text-secondary">
@@ -111,9 +117,10 @@ function HeaderCell<R>(props: {
         <SdkButton
           type="button"
           class="clickable inline-flex flex-row items-center gap-ui-xs rounded-sm focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2"
-          onClick={() =>
-            props.table.onSort(nextSort(props.table.sort, props.column.key))
-          }
+          onClick={() => {
+            cue('press-secondary');
+            props.table.onSort(nextSort(props.table.sort, props.column.key));
+          }}
         >
           {label}
           <Show when={active()}>

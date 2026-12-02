@@ -2,6 +2,7 @@ import { GameTile } from '@pkgs/game-ui-client-ts/game-tile';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -250,6 +251,16 @@ function TileMark(props: {
   );
 }
 
+function useCuedPress(press: () => (() => void) | undefined): () => void {
+  const cue = useUiCue();
+  return () => {
+    const run = press();
+    if (run === undefined) return;
+    cue('press');
+    run();
+  };
+}
+
 /**
  * One launcher card: the game's board as its face, then its name and one
  * line under it (its fit with the room, a suggestion, or where the host
@@ -281,6 +292,7 @@ export function SpaceLauncherTile(props: {
     if (props.role === 'guest' && dimmed()) return undefined;
     return props.onPress;
   };
+  const onClick = useCuedPress(press);
   return (
     <SdkButton
       type="button"
@@ -291,7 +303,7 @@ export function SpaceLauncherTile(props: {
       data-looking={String(props.looking)}
       aria-disabled={press() === undefined ? 'true' : undefined}
       aria-pressed={props.role === 'guest' ? pressed() : undefined}
-      onClick={() => press()?.()}
+      onClick={onClick}
     >
       <span class={styles['art']}>
         <GameTile motif={props.game.motif} size="cover" />

@@ -4,6 +4,7 @@ import {
   candidateProposal,
   newCandidate,
   pressCell,
+  pressChangesCandidate,
   pressTile,
   rebase,
   recallAll,
@@ -30,6 +31,18 @@ function placeOn(cells: readonly number[], tiles: readonly number[]) {
   });
   return c;
 }
+
+describe('a press that changes nothing', () => {
+  test('on an empty square with no tile chosen is not a change', () => {
+    expect(pressChangesCandidate(newCandidate(START, HAND), h8)).toBe(false);
+  });
+
+  test('with a tile chosen, or on a tentative tile, is a change', () => {
+    const chosen = pressTile(newCandidate(START, HAND), 11);
+    expect(pressChangesCandidate(chosen, h8)).toBe(true);
+    expect(pressChangesCandidate(placeOn([h8], [11]), h8)).toBe(true);
+  });
+});
 
 describe('the candidate', () => {
   test('placing tiles makes one atomic proposal, in cell order', () => {

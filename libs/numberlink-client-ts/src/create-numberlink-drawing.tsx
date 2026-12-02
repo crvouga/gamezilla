@@ -11,6 +11,7 @@ import type {
   NumberlinkState,
 } from '@libs/numberlink-shared-ts/numberlink-types';
 import { sameCell } from '@libs/numberlink-shared-ts/numberlink-types';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import {
   type Accessor,
   createEffect,
@@ -86,6 +87,7 @@ function createGesture(ports: DrawingPorts) {
 }
 
 export function createNumberlinkDrawing(ports: DrawingPorts) {
+  const cue = useUiCue();
   const drawing = createGesture(ports);
   const rejection = createRejection();
   const cell = (index: number): Cell => cellAt(index, ports.definition().width);
@@ -138,6 +140,7 @@ export function createNumberlinkDrawing(ports: DrawingPorts) {
   };
   const key = (name: string, index: number): boolean => {
     if (name === 'Escape') {
+      if (drawing.current() !== null) cue('cancel');
       cancel();
       return true;
     }

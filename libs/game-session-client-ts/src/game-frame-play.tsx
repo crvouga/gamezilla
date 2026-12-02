@@ -1,12 +1,14 @@
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
 import type { GameActionItem } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type {
   GameFrameAction,
   GameFrameBoardProps,
   GameFrameBoardSession,
 } from '@pkgs/turn-game-shared-ts/game-frame';
+import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import {
@@ -63,6 +65,7 @@ type BoardState = {
   readonly interactive: Accessor<boolean>;
   readonly orientation: Accessor<GameSide>;
   readonly syncKey: Accessor<number>;
+  readonly arrival: Accessor<GameArrival | null>;
   readonly onAction: (action: string) => void;
 };
 
@@ -97,6 +100,9 @@ function useFrameBoardProps(
     },
     get syncKey() {
       return state.syncKey();
+    },
+    get arrival() {
+      return state.arrival();
     },
     onAction: state.onAction,
     testId: BOARD_TEST_ID,
@@ -133,9 +139,11 @@ function useFrameBoardProps(
 
 export function useFrameBoard(
   model: GameSessionScreenModel,
-  review: GameSessionReview
+  review: GameSessionReview,
+  arrival: Accessor<GameArrival | null>
 ): FrameBoard {
   const presentation = useGamePresentation();
+  const cues = useGameCuePort();
   const simulation = model.simulation;
   const [reset, setReset] = createSignal(0);
   const position = createMemo(() =>
@@ -153,8 +161,10 @@ export function useFrameBoard(
     interactive,
     orientation,
     syncKey: reset,
+    arrival,
     onAction: (action) => {
       void model.choose(gestureChoice(model, action)).catch(() => {
+        cues.play('refused');
         setReset((value) => value + 1);
       });
     },

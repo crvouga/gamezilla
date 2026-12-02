@@ -23,25 +23,13 @@ export function playAudioOrIgnoreAutoplayBlock(
   play: () => void | Promise<void>,
   onBlocked: () => void = () => undefined
 ): void {
+  const dropRefusal = (error: unknown): void => {
+    if (isAutoplayBlockedError(error)) onBlocked();
+  };
   try {
-    const result = play();
-    if (
-      result !== undefined &&
-      typeof (result as Promise<void>).then === 'function'
-    ) {
-      void (result as Promise<void>).catch((error: unknown) => {
-        if (isIgnorableAudioPlayError(error)) {
-          if (isAutoplayBlockedError(error)) onBlocked();
-          return;
-        }
-        throw error;
-      });
-    }
+    void Promise.resolve(play()).catch(dropRefusal);
   } catch (error) {
-    if (isIgnorableAudioPlayError(error)) {
-      if (isAutoplayBlockedError(error)) onBlocked();
-      return;
-    }
-    throw error;
+    if (!isIgnorableAudioPlayError(error)) throw error;
+    dropRefusal(error);
   }
 }

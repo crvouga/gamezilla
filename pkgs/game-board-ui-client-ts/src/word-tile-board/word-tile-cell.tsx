@@ -1,4 +1,5 @@
 import { createBoardArrival } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo, createProjection, For, Show } from 'solid-js';
@@ -14,6 +15,7 @@ function BoardCell(props: {
   onFocusIndex: (index: number) => void;
   onKey: (event: KeyboardEvent, index: number) => void;
 }): JSX.Element {
+  const cue = useUiCue();
   const cell = createMemo(() => props.cells()[props.index]);
   const arrived = createBoardArrival(
     () => cell()?.state === 'committed' || cell()?.state === 'recent'
@@ -37,8 +39,13 @@ function BoardCell(props: {
         onClick={() => {
           props.onFocusIndex(props.index);
           const id = cell()?.id;
-          if (id !== undefined && cell()?.enabled === true)
-            props.board.onActivate?.(id);
+          if (id === undefined || cell()?.enabled !== true) return;
+          if (
+            props.board.purpose !== 'locator' &&
+            props.board.canActivate?.(id) !== false
+          )
+            cue(cell()?.state === 'tentative' ? 'cancel' : 'pick');
+          props.board.onActivate?.(id);
         }}
       >
         <Show

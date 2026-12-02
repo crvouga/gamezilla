@@ -409,8 +409,8 @@ export function pongStatusStage(
  * The Pong court as a person sees it: the court with its paddles and ball,
  * its status over the play (the serve's count, a pause, the final score),
  * and a paddle slider per side this device controls. The stage around it
- * names the players with their points, the points that win and how to play. `PongBoard` adds the sounds and
- * releases the controls when the court closes.
+ * names the players with their points, the points that win and how to play. `PongBoard` releases the controls when
+ * the court closes.
  */
 export function PongBoardView(props: PongBoardViewProps): JSX.Element {
   const [reading, setReading] = createSignal(0);

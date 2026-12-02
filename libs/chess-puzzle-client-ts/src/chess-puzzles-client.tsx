@@ -15,7 +15,6 @@ import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component
 import { requireTwoPlayerSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import { chessCatalogueCopy } from './chess-catalogue-copy';
-import { useChessPuzzleFeedback } from './use-chess-puzzle-feedback';
 
 const ChessPuzzleBoard = deferredComponent(
   () => import('./chess-puzzle-board'),
@@ -66,6 +65,5 @@ export const chessPuzzlesClient: GamePuzzlesClient = {
       formatSanNotation(label, chessMoveNotationOf(notation)),
     moveNumber: chessMoveNumber,
   },
-  useFeedback: useChessPuzzleFeedback,
   catalogue: chessCatalogueCopy,
 };

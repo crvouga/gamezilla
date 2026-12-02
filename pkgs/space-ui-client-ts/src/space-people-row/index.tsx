@@ -2,6 +2,7 @@ import { GameSeatSwatch } from '@pkgs/game-ui-client-ts/game-seat-swatch';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { PlusIcon } from '@pkgs/ui-root-client-ts/icons';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -158,12 +159,16 @@ export function SpacePersonCell(props: SpacePersonCellProps): JSX.Element {
 
 function InviteCell(props: { onInvite: () => void }): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   return (
     <SdkButton
       type="button"
       class={styles['cell']}
       aria-label={t`Invite`}
-      onClick={() => props.onInvite()}
+      onClick={() => {
+        cue('press-secondary');
+        props.onInvite();
+      }}
       {...dataAttrs({ component: 'SpaceInviteCell' })}
     >
       <span class={styles['face']}>

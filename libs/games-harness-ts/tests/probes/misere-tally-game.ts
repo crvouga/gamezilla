@@ -1,6 +1,9 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type { GameFixtures } from '@libs/game-session-harness-ts/harness-game';
-import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import {
+  assertHarnessGame,
+  sameCuesEveryMove,
+} from '@libs/game-session-harness-ts/harness-game';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import type { TurnGameCapabilities } from '@pkgs/turn-game-shared-ts/game-rules';
 import { countRules, otherSide } from './count-rules';
@@ -52,4 +55,5 @@ export const MISERE_TALLY_GAME = assertHarnessGame({
     }),
   }),
   fixtures: FIXTURES,
+  cueExamples: sameCuesEveryMove(FIXTURES.firstSideVictory, ['move']),
 });

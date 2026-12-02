@@ -9,7 +9,6 @@ import type { PublishNotificationInput } from '@libs/notifications-shared-ts/pub
 import { ProfileReadRepository } from '@libs/profile-shared-ts/read-profile';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { defineOutboxConsumer } from '@pkgs/outbox-shared-ts/define-consumer';
-import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
@@ -100,7 +99,7 @@ export const friendRequestSentNotifyConsumer = defineOutboxConsumer({
           id: 'accept',
           label: 'Accept',
           variant: 'solid',
-          soundKey: Sounds.social.friendRequestAccepted,
+          soundKey: 'friend-request-accepted',
         },
         {
           id: 'decline',

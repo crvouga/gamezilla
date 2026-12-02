@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -13,6 +14,7 @@ export function WordTileRegions(props: {
   box: { x: number; y: number; width: number; height: number };
   onLocate: (id: string) => void;
 }): JSX.Element {
+  const cue = useUiCue();
   const columns = () => props.board.columnLabels.length;
   const rows = () => props.board.rowLabels.length;
   const region = (index: number) => {
@@ -74,7 +76,9 @@ export function WordTileRegions(props: {
                 aria-label={t`View ${region(index).start} to ${region(index).end}`}
                 onClick={() => {
                   const id = region(index).id;
-                  if (id) props.onLocate(id);
+                  if (!id) return;
+                  cue('choose');
+                  props.onLocate(id);
                 }}
               >
                 <span class={styles['direction']} aria-hidden="true">

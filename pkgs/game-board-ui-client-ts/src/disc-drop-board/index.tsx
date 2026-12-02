@@ -2,6 +2,7 @@ import {
   createBoardArrival,
   useGameBoardPreview,
 } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -156,18 +157,34 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
       </RackViewport>
       <Show when={!thumbnail() && props.inspection}>
         {(labels) => (
-          <button
-            tabindex={-1}
-            aria-keyshortcuts="I Escape"
-            type="button"
-            class={styles['inspect']}
-            onClick={input.toggleInspection}
-          >
-            {input.inspecting() ? labels().fit : labels().enlarge}
-          </button>
+          <InspectionToggle
+            label={input.inspecting() ? labels().fit : labels().enlarge}
+            onToggle={input.toggleInspection}
+          />
         )}
       </Show>
     </div>
+  );
+}
+
+function InspectionToggle(props: {
+  label: string;
+  onToggle: () => void;
+}): JSX.Element {
+  const cue = useUiCue();
+  return (
+    <button
+      tabindex={-1}
+      aria-keyshortcuts="I Escape"
+      type="button"
+      class={styles['inspect']}
+      onClick={() => {
+        cue('tick');
+        props.onToggle();
+      }}
+    >
+      {props.label}
+    </button>
   );
 }
 

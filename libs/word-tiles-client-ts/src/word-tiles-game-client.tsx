@@ -3,6 +3,10 @@ import {
   type GameClientPresentation,
 } from '@libs/game-menu-client-ts/game-client';
 import {
+  wordTilesCues,
+  wordTilesPuzzleCues,
+} from '@libs/word-tiles-shared-ts/word-tiles-cues';
+import {
   wordTiles3GameShared,
   wordTiles4GameShared,
   wordTilesGameShared,
@@ -53,6 +57,7 @@ function sharedLead(position: string): string | undefined {
 
 const presentation = (seats: WordTilesSeatCount): GameClientPresentation => ({
   canFlip: false,
+  cues: wordTilesCues,
   name: () => t`Word Tiles`,
   goal: () => t`Build words on the board. The highest score wins.`,
   Board: WordTilesBoard,
@@ -85,6 +90,7 @@ export const wordTilesGameClient = defineGameClient({
   lesson: wordTilesLesson,
   presentation: presentation(2),
   puzzleContent: {
+    cues: wordTilesPuzzleCues,
     Player: WordTilesPuzzlePlayer,
     Preview: WordTilesPuzzlePreview,
     frame: {

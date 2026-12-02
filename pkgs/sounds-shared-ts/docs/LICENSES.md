@@ -1,33 +1,20 @@
-# Sound Asset Licenses
+# Sound asset licenses
 
-All assets committed to `@pkgs/sounds` must be **CC0 / public domain** or equivalent unrestricted redistribution.
-
-## Committed assets (Tier 1)
-
-| Source                  | License | URL                                       | Notes                               |
-| ----------------------- | ------- | ----------------------------------------- | ----------------------------------- |
-| Kenney Interface Sounds | CC0 1.0 | https://kenney.nl/assets/interface-sounds | Optional credit: Kenney (kenney.nl) |
-| Kenney UI Audio         | CC0 1.0 | https://kenney.nl/assets/ui-audio         | Optional credit: Kenney (kenney.nl) |
-| Kenney Music Jingles    | CC0 1.0 | https://kenney.nl/assets/music-jingles    | Pizzicato subset only               |
-| Kenney Digital Audio    | CC0 1.0 | https://kenney.nl/assets/digital-audio    |                                     |
-| Kenney Impact Sounds    | CC0 1.0 | https://kenney.nl/assets/impact-sounds    |                                     |
-| Kenney RPG Audio        | CC0 1.0 | https://kenney.nl/assets/rpg-audio        |                                     |
-| Kenney Casino Audio     | CC0 1.0 | https://kenney.nl/assets/casino-audio     |                                     |
-| Kenney Sci-Fi Sounds    | CC0 1.0 | https://kenney.nl/assets/sci-fi-sounds    |                                     |
+Every committed sound is original synthesis from the recipes in
+[`pkgs/sounds-server-ts/scripts/synth`](../../sounds-server-ts/scripts/synth),
+released under CC0 1.0, and may be redistributed without restriction. The app
+ships no recorded or third-party audio.
 
 CC0 text: https://creativecommons.org/publicdomain/zero/1.0/
 
-## Do NOT commit (Tier 3)
+## Never committed
 
-These are royalty-free for **embedded use in shipped apps** but **forbid redistributing raw files as a sound library** in a public repo:
-
-| Source                         | License                    | Restriction                                           |
-| ------------------------------ | -------------------------- | ----------------------------------------------------- |
-| Sonniss GDC Game Audio Bundles | Sonniss GDC Bundle License | No standalone / library redistribution                |
-| Shapeforms Audio Free SFX      | Shapeforms royalty-free    | No redistribution as sample pack; repo commit unclear |
-
-Use Kenney CC0 packs for all in-repo assets. Tier 3 sources may be used locally for reference only.
+These forbid redistributing raw files as a library, or restrict commercial use:
+Sonniss GDC Game Audio Bundles, Shapeforms Audio Free SFX, and the Lichess
+sound sets (the default set is not free; the others are AGPL or
+non-commercial).
 
 ## Verification
 
-Run `bun run --filter @pkgs/sounds-server-ts verify:licenses` to ensure every manifest entry has a recognized license and source URL.
+`bun run --filter @pkgs/sounds-server-ts verify:licenses` checks that every
+manifest entry is CC0 and has a source URL.

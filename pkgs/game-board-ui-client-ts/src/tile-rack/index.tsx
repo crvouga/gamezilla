@@ -1,3 +1,7 @@
+import {
+  type UiCuePort,
+  useUiCue,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -35,9 +39,10 @@ export type TileRackProps = {
  * reordered, so focus survives.
  */
 export function TileRack(props: TileRackProps): JSX.Element {
+  const cue = useUiCue();
   let rack: HTMLDivElement | undefined;
   onSettled(() =>
-    rack ? bindRackDrag(rack, () => props.placement) : undefined
+    rack ? bindRackDrag(rack, () => props.placement, cue) : undefined
   );
   return (
     <div class={styles['frame']}>
@@ -65,7 +70,9 @@ export function TileRack(props: TileRackProps): JSX.Element {
               aria-label={tile().label}
               aria-disabled={tile().enabled ? 'false' : 'true'}
               onClick={() => {
-                if (tile().enabled) props.onActivate(tile().id);
+                if (!tile().enabled) return;
+                cue(tile().selected ? 'cancel' : 'choose');
+                props.onActivate(tile().id);
               }}
             >
               <span class={styles['letter']} aria-hidden="true">
@@ -89,7 +96,8 @@ type RackPlacement = {
 
 function bindRackDrag(
   rack: HTMLElement,
-  placement: () => RackPlacement | undefined
+  placement: () => RackPlacement | undefined,
+  cue: UiCuePort
 ) {
   const doc = rack.ownerDocument;
   return bindWordPointers(rack, (event) => {
@@ -153,8 +161,10 @@ function bindRackDrag(
           square &&
           tile.isConnected &&
           tile.getAttribute('aria-disabled') === 'false'
-        )
+        ) {
+          cue('pick');
           placement()?.place(id, square);
+        } else cue('cancel');
       },
       cancel: clear,
     };

@@ -39,6 +39,7 @@ export function EndSpaceConfirmModal(
       }
       submitLabel={<Trans>End space</Trans>}
       variant="destructive"
+      successCue="delete"
       operation={() => props.operation()}
       onSuccess={onSuccess}
       loadingLabel={<Trans>Ending space…</Trans>}

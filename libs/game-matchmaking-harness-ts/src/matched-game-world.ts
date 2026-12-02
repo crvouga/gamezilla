@@ -271,6 +271,8 @@ export function boardBeforeMove(w: HarnessWorld): MultiplayerGame | null {
   );
 }
 
+const BETWEEN_MOVES_MS = 100;
+
 export async function acceptedMoves(w: HarnessWorld, moves: readonly string[]) {
   const [first, second] = pairOf(w);
   const start = (await matchedGameOf(w, first)).revision;
@@ -287,6 +289,7 @@ export async function acceptedMoves(w: HarnessWorld, moves: readonly string[]) {
       second,
       (game) => game.revision === start + n + 1
     );
+    await w.s.advanceTime(BETWEEN_MOVES_MS);
   }
 }
 

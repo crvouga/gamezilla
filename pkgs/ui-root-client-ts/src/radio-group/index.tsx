@@ -7,6 +7,7 @@ import {
 import { createUniqueId, Show } from 'solid-js';
 import { useFormField } from '../form-field/index';
 import { spaced } from '../layout-classes';
+import { useUiCue } from '../theme-context/index';
 
 export type RadioGroupProps = {
   /** The checked option, or `undefined` when none is. */
@@ -63,6 +64,7 @@ export type RadioProps = {
  */
 export function RadioGroup(props: RadioGroupProps): JSX.Element {
   const field = useFormField();
+  const cue = useUiCue();
   return (
     <SdkRadioGroup
       class={spaced([
@@ -74,7 +76,9 @@ export function RadioGroup(props: RadioGroupProps): JSX.Element {
       data-component={componentId('RadioGroup')}
       value={props.value ?? null}
       onValueChange={(value) => {
-        if (value !== null) props.onValueChange(value);
+        if (value === null) return;
+        cue('choose');
+        props.onValueChange(value);
       }}
       disabled={props.disabled === true}
       aria-label={props['aria-label']}

@@ -1,3 +1,4 @@
+import type { GameCues } from './game-cue';
 import type { GameFrame } from './game-frame';
 import type { GameSide } from './game-rules';
 export type GameSimulationControls = {
@@ -8,6 +9,10 @@ export type GameSimulationControls = {
   readonly claim?: () => void;
   readonly onInput: (side: GameSide, input: unknown) => void;
   readonly onRelease: () => void;
+};
+export type GameArrival = {
+  readonly before: string;
+  readonly after: string;
 };
 export type GameBoardProps = {
   readonly simulation?: GameSimulationControls | undefined;
@@ -49,6 +54,7 @@ export type GameBoardProps = {
    * next move says the answer comes first rather than only to move.
    */
   readonly drawToAnswer?: boolean | undefined;
+  readonly arrival?: GameArrival | null | undefined;
 };
 export type GameSetupBoardProps = {
   /** The arrangement so far, as the game writes it; `''` before anything is placed. */
@@ -74,4 +80,5 @@ export type GamePresentation<View = unknown> = {
   readonly endingLabel: (reason: string) => string;
   readonly refusalDescription?: (reason: string) => string | undefined;
   readonly moveHeading?: () => string;
+  readonly cues: GameCues;
 };

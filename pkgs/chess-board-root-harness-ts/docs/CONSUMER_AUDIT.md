@@ -34,7 +34,7 @@ Baseline passes on227 own-package sources (/tmp/chess-board-consumer-sound-gate-
 
 pkgs/sounds-shared-ts/src/in-memory-audio-playback-port.ts now records actual play() source events through playedSources(), retaining them after pause/remove; prior status-only limitation is closed. readPuzzleBoardSounds in libs/chess-puzzle-harness-ts/src/chess-board-audio.ts derives chess cue names from these actual source records. It neither returns expected lists nor infers sound from a move callback/FEN.
 
-Board event assets are move/capture/check/castle/promote/illegal/gameEnd. Additional real puzzle cues are puzzleCorrectMove/puzzleCheckmate/rating gain/loss. Positive puzzle rating uses the promote asset URL, so source alone does not identify an emitting owner. Current prepared fixture class maps that actual cue to rating gain only within the declared solved-capture projection. The pair uses a global tape and makes no fabricated creator ownership claim.
+Board event assets are move/capture/check/castle/promote/illegal/gameEnd. Puzzle feedback is the framework's shared puzzle cues, heard through the same recorded play() sources. The pair uses a global tape and makes no fabricated creator ownership claim.
 
 Model init captures a fixed actual audio tape length after named fixture preparation; fingerprint retains every modeled input/configuration play from that point onward. Each real action captures a separate actual latest-action boundary before acting. Initial unrelated auto-selected puzzle noise is setup; sound emitted during a modeled preference-return event cannot be discarded as setup. Gherkin compares exact cue multiplicities; Quint heard Set captures classes only and cannot prove no duplicates.
 

@@ -1,11 +1,8 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';
-import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';
-import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, Show, untrack } from 'solid-js';
+import { createEffect, createSignal, Show } from 'solid-js';
 
 export type LeaveSpaceConfirmModalProps = {
   visible: boolean;
@@ -47,7 +44,6 @@ function LeaveSpaceTitle(props: {
 export function LeaveSpaceConfirmModal(
   props: LeaveSpaceConfirmModalProps
 ): JSX.Element {
-  const engine = useOptionalSoundEngine();
   const [confirmedAsHost, setConfirmedAsHost] = createSignal<boolean>();
   createEffect(
     () => props.visible,
@@ -58,15 +54,6 @@ export function LeaveSpaceConfirmModal(
   const operation = (): Promise<void> => {
     setConfirmedAsHost(props.asHost ?? false);
     return props.operation();
-  };
-  const onPhaseChange = (transition: MutationStateTransition): void => {
-    const current = untrack(() => engine?.());
-    if (current === undefined) return;
-    if (transition.to === 'success') {
-      current.play(Sounds.social.roomLeft);
-    } else if (transition.to === 'error') {
-      current.play(Sounds.feedback.error);
-    }
   };
   const onSuccess = (): void => {
     props.onSuccess?.();
@@ -96,7 +83,7 @@ export function LeaveSpaceConfirmModal(
       variant={asHost() ? 'destructive' : 'default'}
       operation={operation}
       onSuccess={onSuccess}
-      onPhaseChange={onPhaseChange}
+      successCue="space-left"
       loadingLabel={
         asHost() ? <Trans>Ending space…</Trans> : <Trans>Leaving…</Trans>
       }

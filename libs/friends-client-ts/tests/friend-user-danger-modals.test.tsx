@@ -5,7 +5,11 @@ import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';
+import {
+  ThemeProvider,
+  UiCueProvider,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import { LOADING_FACE_DELAY_MS } from '@pkgs/ui-root-client-ts/use-slow-loading';
 import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 
@@ -23,22 +27,26 @@ function renderModals(input: {
   readonly onRemove: () => Promise<void>;
   readonly onBlock: () => Promise<void>;
   readonly onClose: () => void;
+  readonly cues?: UiCue[];
 }): ReturnType<typeof createHarnessClock> {
   const harness = createHarnessClock();
+  const heard = input.cues ?? [];
   renderWithI18n(() => (
     <ClockProvider clock={harness.clock} timers={harness.timers}>
       <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-        <SurfaceStackProvider>
-          <FriendUserDangerModals
-            username={USERNAME}
-            removeOpen={input.removeOpen}
-            blockOpen={input.blockOpen}
-            onCloseRemove={input.onClose}
-            onCloseBlock={input.onClose}
-            onRemove={input.onRemove}
-            onBlock={input.onBlock}
-          />
-        </SurfaceStackProvider>
+        <UiCueProvider value={(cue) => heard.push(cue)}>
+          <SurfaceStackProvider>
+            <FriendUserDangerModals
+              username={USERNAME}
+              removeOpen={input.removeOpen}
+              blockOpen={input.blockOpen}
+              onCloseRemove={input.onClose}
+              onCloseBlock={input.onClose}
+              onRemove={input.onRemove}
+              onBlock={input.onBlock}
+            />
+          </SurfaceStackProvider>
+        </UiCueProvider>
       </ThemeProvider>
     </ClockProvider>
   ));
@@ -156,3 +164,32 @@ for (const kind of ['remove', 'block'] as const) {
     expect(closes).toBe(1);
   });
 }
+
+test('removing a friend is heard as a deletion and blocking is not', async () => {
+  const removed: UiCue[] = [];
+  renderModals({
+    removeOpen: true,
+    blockOpen: false,
+    onRemove: async () => {},
+    onBlock: async () => {},
+    onClose: () => {},
+    cues: removed,
+  });
+  fireEvent.click(screen.getByTestId(Handles.friendRemoveConfirm(USERNAME)));
+  await screen.findByText('Friend removed');
+  expect(removed).toContain('delete');
+  cleanup();
+
+  const blocked: UiCue[] = [];
+  renderModals({
+    removeOpen: false,
+    blockOpen: true,
+    onRemove: async () => {},
+    onBlock: async () => {},
+    onClose: () => {},
+    cues: blocked,
+  });
+  fireEvent.click(screen.getByTestId(Handles.friendBlockConfirm(USERNAME)));
+  await screen.findByText('User blocked');
+  expect(blocked).not.toContain('delete');
+});

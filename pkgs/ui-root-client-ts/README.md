@@ -209,6 +209,103 @@ Functional controls use the [Fluent UI System Icons Regular collection](src/icon
 Its default glyph is 20 px. Give an icon-only button an accessible name and
 preserve its interactive target when changing the size of its glyph.
 
+### The sound of the game table
+
+Sound is a theme, decided like `--ui-finish-*`: the design system says *what
+just happened* and the app's sound theme says what that sounds like. The
+vocabulary is `UiCue` (`UI_CUES` in `src/theme-context/index.tsx`): a closed
+list of moments in the table's own words (`press-primary`, `tab`, `toggle-on`,
+`tick`, `picker-select`, `success`, `error`, `space-joined`, ...), never a
+sound id. Every name is emitted by something: a name nothing plays is deleted,
+and `cue-vocabulary.test.ts` fails on one. A component calls `useUiCue()` and names the moment; with no theme
+mounted (stories, tests, previews) the port is silent, so nothing depends on
+sound.
+
+Who maps it: the one binder, `UiCueSoundProvider` in `@libs/app-root-client-ts`,
+holds the theme table (`UI_SOUND_THEME`: every cue to one sound, exhaustively
+checked) and a policy of quiet times (a repeat of one cue inside 30 ms is
+dropped, slider ticks space out to 45 ms, an outcome plays once per 250 ms).
+The sound engine it plays through already honours mute, master volume (the
+Volume row in Settings, shown while sounds are on) and reduced motion. Nothing
+outside the binder imports a sound or a sound id.
+
+What every component plays:
+
+- **Presses**: `Button`, `FloatingActionButton`, `IconButton`, `Pressable`,
+  `MenuRow` and the rest play `press-primary`, `press-secondary`,
+  `press-destructive` or the quiet `press` by intent; a locked button plays
+  `warning`, a retry `retry`. `cue` on a button, icon button or pressable
+  names another moment (`cancel`, `back`) or `none` when what the press
+  opens already plays its own.
+- **Choices**: `Switch` (`toggle-on` / `toggle-off`), `Checkbox`
+  (`check-on` / `check-off`), `RadioGroup` and single `ChipGroup` (`choose`),
+  `SegmentedControl`, `Chip` and menus (`pick`), `Tabs` and the tab bar
+  (`tab`), `NumberStepper` (`step-up` / `step-down`), `RangeControl`
+  (`tick` while it moves, `commit` on release), `Select` and `Combobox`
+  (`picker-open`, `picker-select`), `PaginationControls`
+  (`page-forward` / `page-back`), `Collapsible` and `DisclosureCard`
+  (`expand` / `collapse`).
+- **Fields**: `FormField`, and a `TextInput` or `Textarea` on its own, play
+  `validation-error` when the field turns invalid and `validation-success`
+  when it turns valid again: once per change, never for the state it first
+  shows, never while the message changes or the person types. A control inside
+  a `FormField` leaves the sound to the field.
+- **Surfaces**: a modal (`modal-open` / `modal-close`), a menu or popover
+  (`menu-open`), a menu action that names its own moment with `cue`
+  (`archive`) in place of the menu's `pick`, a `Notice` inside a `ToastStack`
+  (`toast`, `info`, `warning` or `error` by tone), a file taken or refused
+  (`drop-accepted` / `drop-rejected`), a copy (`copy`).
+- **Outcomes**: `useMutationLifecycle`, under every `useMutationButton`,
+  `MutationStep` and `MutationModal`, plays `success` when the work finishes
+  and `error` when it fails. A screen never plays those; it may only name a
+  better moment: `successCue` / `errorCue` on `useMutationButton` and
+  `MutationModal` (`space-joined`, `friend-request-accepted`) replace the
+  generic one, never add to it (`delete` on a removal that cannot be undone:
+  deleting the account, ending a space, removing a friend).
+- **The game board**: a board voices what a person stages, never the move
+  they commit. Choosing a tile, card, tool or region plays `choose`, taking
+  one back `cancel`, setting a tile or ship down `pick`, a magnifier `tick`, a
+  refused card `warning`, opening a puzzle `forward`. A direction step, a disc
+  dropped, a card played, a stroke or a shot is silent in the board, because
+  the game's own `cues` declaration plays it from the resulting position;
+  `cue` on a cell grid names another moment, or `none` where its press
+  commits. Drags and steering never sound per cell or frame.
+- **What happens around the person**: product code names a moment only where
+  it observes a change the person did not make, through `useUiCue()`:
+  `notification` (a new unread notification while the app is open),
+  `connection-lost` and `connection-restored` (a connection that stayed
+  missing past the settle time and its return, never the person's own choice
+  to work offline), `space-person-joined` and `space-person-left` (another
+  person coming into or going out of a space the device has open),
+  `friend-online` and `friend-offline` (a friend newly in a live room, or
+  leaving every live room, while the person has the friends list open; one
+  cue for each batch of changes, none for a friend moving between rooms).
+  Each plays on a transition, never for the state a screen first reads, a
+  reload or the catch-up after a reconnect, and never for the person's own
+  part in it.
+
+Silent by policy: hover, focus and typing never make a sound; closing a menu
+or a popover is silent, a close button leaves the sound to the surface it
+closes, and a link that only navigates plays `forward` when pressed and
+nothing as it loads. A field never sounds per keystroke, only when it turns
+invalid or valid; the first load or reload of a list, a roster or a
+connection is silent; and a person's own choice (working offline, their own
+joining a space) is answered by the control they pressed, not by the moment
+it causes. `cue-coverage.test.ts` in `@pkgs/ui-root-harness-ts`
+parses the design system, `@pkgs/game-ui-client-ts`, `@pkgs/space-ui-client-ts`,
+`@pkgs/game-board-ui-client-ts` and the Battleship, Hearts, Quoridor and
+Sokoban board packages
+with the TypeScript compiler and fails when a file attaches an interaction
+handler to a native or SDK element without calling `useUiCue`, unless the file
+is in its `SILENT` table with the reason; in the board packages that includes
+pointer, touch, key and drag handlers and their listeners. `ui-cues.test.tsx`,
+`board-cues.test.tsx` and `ui-cue-mutations.test.tsx` record the cues each
+component plays and prove it plays none without a theme.
+
+A new component names its moments with `useUiCue()`; a moment the vocabulary
+lacks is a new `UiCue` plus its line in `UI_SOUND_THEME`, never a sound id in a
+screen.
+
 ## Rules
 
 1. **Reserve the brand color for interaction.** Use `tint-active` for the

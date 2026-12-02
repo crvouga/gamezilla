@@ -19,6 +19,7 @@ import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { createScrollTarget } from '@pkgs/ui-root-client-ts/scroll';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import {
@@ -52,6 +53,7 @@ function PlayingSurface(
     selection: ReturnType<typeof createBoardSelection>;
   }
 ): JSX.Element {
+  const cue = useUiCue();
   const game = () => props.state.game();
   const tool = () => props.state.tool();
   const transition = createQuoridorTransition(game);
@@ -70,7 +72,11 @@ function PlayingSurface(
         props.interactive && game().winner === null && !quoridorMustPass(game())
       }
       onPreview={props.selection.setPreview}
-      onDrop={props.selection.activate}
+      onDrop={(cell) => {
+        if (tool() !== 'move') cue('choose');
+        props.selection.activate(cell);
+      }}
+      onMagnify={() => cue('tick')}
       zoomLabel={t`Magnify board`}
       fitLabel={t`Fit board`}
     >
@@ -86,6 +92,7 @@ function PlayingSurface(
         cellTestId={(cell) =>
           `${props.testId}-action-${cell}${tool() === 'move' ? '' : tool()}`
         }
+        cue={tool() === 'move' ? 'none' : 'choose'}
         onActivate={props.selection.activate}
         onPreview={props.selection.setPreview}
         onCellKey={(key) => {

@@ -21,6 +21,7 @@ import {
   ChevronsLeftIcon,
   ChevronsRightIcon,
 } from '../icons';
+import { useUiCue } from '../theme-context/index';
 
 const DEFAULT_SIZE = 28;
 const DEFAULT_SIBLING_COUNT = 1;
@@ -161,6 +162,7 @@ export function PaginationControls(
   props: PaginationControlsProps
 ): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   const size = () => props.size ?? DEFAULT_SIZE;
   const lastIndex = () => Math.max(0, props.pageCount - 1);
   const atStart = () => props.pageIndex <= 0;
@@ -176,7 +178,9 @@ export function PaginationControls(
   const go = (next: number): void => {
     if (disabled() || props.pageCount <= 0) return;
     const clamped = Math.min(Math.max(0, next), lastIndex());
-    if (clamped !== props.pageIndex) props.onPageChange(clamped);
+    if (clamped === props.pageIndex) return;
+    cue(clamped > props.pageIndex ? 'page-forward' : 'page-back');
+    props.onPageChange(clamped);
   };
 
   return (

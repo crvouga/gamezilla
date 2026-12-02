@@ -1,4 +1,5 @@
 import { decodeConnectFour } from '@libs/connect-four-shared-ts/connect-four';
+import { connectFourCues } from '@libs/connect-four-shared-ts/connect-four-cues';
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
@@ -44,6 +45,7 @@ function filledUp(position: string): boolean {
 
 export const connectFourPresentation: GameClientPresentation = {
   canFlip: false,
+  cues: connectFourCues,
   name: () => t`Connect Four`,
   goal: () => t`Line up four discs in a row before your opponent does.`,
   Board: ConnectFourGameBoard,

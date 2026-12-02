@@ -15,6 +15,7 @@ type SurfaceProps = BoardInput & {
   readonly revision: string;
   readonly transition: BoardMove | null;
   readonly syncKey: number;
+  readonly onMagnify: () => void;
 };
 
 function bindContacts(
@@ -111,6 +112,7 @@ function connect(
   zoom?.addEventListener(
     'click',
     () => {
+      props.onMagnify();
       contacts.cancel();
       if (camera.scale > 1) camera.fit();
       else camera.move(camera.center(), camera.center(), 2);

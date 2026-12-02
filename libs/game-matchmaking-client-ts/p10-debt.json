@@ -36,9 +36,6 @@
   "P10-6-MODULE-MUTABLE": {
     "libs/game-matchmaking-client-ts/tests/matched-game-ready.test.ts": 1
   },
-  "P10-7-EMPTY-CATCH": {
-    "libs/game-matchmaking-client-ts/src/use-multiplayer-controls.ts": 1
-  },
   "P10-7-NON-NULL": {
     "libs/game-matchmaking-client-ts/src/use-matched-simulation.ts": 1,
     "libs/game-matchmaking-client-ts/tests/multiplayer-places-view.test.tsx": 1,

@@ -2,32 +2,26 @@
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import manifest from '@pkgs/sounds-shared-ts/manifest.json';
-import { ALLOWED_LICENSES } from './curate-mapping';
 
 const log = createLogger({
   name: 'sounds:verify-licenses',
   now: wallClock.now,
 });
 
-let failed = false;
+const ALLOWED_LICENSES: readonly string[] = ['CC0-1.0'];
 
-for (const entry of manifest) {
-  if (
-    !ALLOWED_LICENSES.includes(
-      entry.license as (typeof ALLOWED_LICENSES)[number]
-    )
-  ) {
-    console.error(`Invalid license for ${entry.id}: ${entry.license}`);
-    failed = true;
-  }
-  if (!entry.sourceUrl.startsWith('https://')) {
-    console.error(`Missing source URL for ${entry.id}`);
-    failed = true;
-  }
-}
+const problems = manifest.flatMap((entry) => [
+  ...(ALLOWED_LICENSES.includes(entry.license)
+    ? []
+    : [`Invalid license for ${entry.id}: ${entry.license}`]),
+  ...(entry.sourceUrl.startsWith('https://')
+    ? []
+    : [`Missing source URL for ${entry.id}`]),
+]);
 
-if (failed) {
+if (problems.length > 0) {
+  for (const problem of problems) console.error(problem);
   process.exit(1);
 }
 
-log.info(`Verified licenses for ${manifest.length} sounds.`);
+log.info(`Verified licenses for ${String(manifest.length)} sounds.`);

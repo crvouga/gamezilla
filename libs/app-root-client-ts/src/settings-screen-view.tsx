@@ -15,6 +15,7 @@ import {
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
+import { RangeControl } from '@pkgs/ui-root-client-ts/range-control';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
@@ -27,6 +28,9 @@ export type SettingsScreenViewProps = {
   /** Whether in-app sound effects are muted. */
   readonly muted: boolean;
   readonly onMutedChange: (muted: boolean) => void;
+  /** How loud the sound effects are, from 0 to 100 percent. */
+  readonly volume: number;
+  readonly onVolumeChange: (percent: number) => void;
   readonly connectivity: StatusDotStatus;
   /** Whether the person chose to work offline. */
   readonly offline: boolean;
@@ -83,6 +87,33 @@ function AccountSection(props: SettingsScreenViewProps): JSX.Element {
   );
 }
 
+const VOLUME_STEP = 10;
+
+function VolumeRow(props: SettingsScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  const percent = (): string => t`${props.volume} percent`;
+  return (
+    <MenuRow
+      title={t`Volume`}
+      value={percent()}
+      leading={<Volume2Icon />}
+      caption={
+        <RangeControl
+          label={t`Volume`}
+          min={0}
+          max={100}
+          step={VOLUME_STEP}
+          value={props.volume}
+          valueText={percent()}
+          onInput={props.onVolumeChange}
+          dataSet={{ testid: Handles.settingsVolumeControl }}
+        />
+      }
+      dataSet={{ testid: Handles.settingsVolume }}
+    />
+  );
+}
+
 function PreferencesSection(props: SettingsScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -104,6 +135,9 @@ function PreferencesSection(props: SettingsScreenViewProps): JSX.Element {
         }
         dataSet={{ testid: Handles.settingsSound }}
       />
+      <Show when={!props.muted}>
+        <VolumeRow {...props} />
+      </Show>
     </MenuSection>
   );
 }

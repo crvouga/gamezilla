@@ -12,7 +12,7 @@ import {
   avatarSizePx,
 } from '../avatar/index';
 import { formatCompactNumber } from '../compact-number';
-import { useThemeTokens } from '../theme-context/index';
+import { useThemeTokens, useUiCue } from '../theme-context/index';
 
 export type AvatarGroupProps = {
   /** Avatar diameter: a named step; sets slot size and default overlap. */
@@ -92,6 +92,7 @@ function DefaultOverflowPill(props: {
  */
 export function AvatarGroup(props: AvatarGroupProps): JSX.Element {
   const tokens = useThemeTokens();
+  const cue = useUiCue();
   const resolved = resolveChildren(() => props.children);
   const items = createMemo(() =>
     resolved
@@ -159,7 +160,10 @@ export function AvatarGroup(props: AvatarGroupProps): JSX.Element {
           class="clickable clickableTint self-start rounded-full"
           {...dataAttrs({ component: 'AvatarGroup', ...props.dataSet })}
           type="button"
-          onClick={() => onClick()()}
+          onClick={() => {
+            cue('press');
+            onClick()();
+          }}
           aria-label={props['aria-label']}
         >
           {strip()}

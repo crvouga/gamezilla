@@ -56,6 +56,8 @@ export function ChessGameBoard(props: GameBoardProps): JSX.Element {
       orientation={requireTwoPlayerSide(props.orientation)}
       interactive={props.interactive}
       sound={props.sound}
+      endSound={false}
+      arrival={props.arrival}
       premoves={false}
       autoPromoteQueen={false}
       showCoordinates
@@ -71,6 +73,7 @@ export function ChessGameBoard(props: GameBoardProps): JSX.Element {
 }
 export const chessPresentation: GameClientPresentation = {
   canFlip: true,
+  cues: 'board-owned',
   name: () => t`chess`,
   goal: () => t`Checkmate the other king to win.`,
   Board: ChessGameBoard,

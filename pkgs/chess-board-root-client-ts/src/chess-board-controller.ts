@@ -176,6 +176,8 @@ function createModel(args: {
     onIllegal,
     sounds: createChessBoardSounds(() => props.sound !== false),
     soundEnabled: () => props.sound !== false,
+    endSound: () => props.endSound !== false,
+    arrival: () => props.arrival,
     orientation: () => props.orientation ?? 'white',
     timers,
     premoves: () => props.premoves === true,

@@ -1,6 +1,7 @@
 import { ChevronDownIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { VictoryArt } from '@pkgs/ui-root-client-ts/illustration';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -50,6 +51,7 @@ function ResultDetails(props: {
   label: string | undefined;
   children: JSX.Element;
 }): JSX.Element {
+  const cue = useUiCue();
   const [open, setOpen] = createSignal(false);
   let body: HTMLDivElement | undefined;
   const reveal = (): void => {
@@ -72,6 +74,7 @@ function ResultDetails(props: {
             aria-expanded={open() ? 'true' : 'false'}
             onClick={() => {
               const next = !open();
+              cue(next ? 'expand' : 'collapse');
               setOpen(next);
               if (next) queueMicrotask(reveal);
             }}
@@ -259,6 +262,11 @@ export function GameResultCard(props: GameResultCardProps): JSX.Element {
  * ```
  */
 export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
+  const cue = useUiCue();
+  const dismiss = (): void => {
+    cue('press-secondary');
+    props.onDismiss();
+  };
   return (
     <div
       class={styles['result']}
@@ -269,7 +277,7 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
         class={styles['scrim']}
         tabindex={-1}
         aria-hidden="true"
-        onClick={() => props.onDismiss()}
+        onClick={dismiss}
       />
       <Show when={props.tone === 'won'}>
         <Confetti />
@@ -281,7 +289,7 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
           <SdkButton
             type="button"
             class={`text textCaption ${styles['dismiss']}`}
-            onClick={() => props.onDismiss()}
+            onClick={dismiss}
             data-testid="game-result-overlay-dismiss"
           >
             <span class={styles['dismissWords']}>{props.dismissLabel}</span>

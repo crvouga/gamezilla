@@ -9,6 +9,7 @@ import { FloatingMenu } from '../floating-menu/index';
 import type { FloatingMenuPlacement } from '../floating-menu-position';
 import { IconButton, type IconButtonSize } from '../icon-button/index';
 import { EllipsisIcon, MenuIcon } from '../icons';
+import type { UiCue } from '../theme-context/index';
 import type { TooltipPlacement } from '../tooltip/index';
 import type { AnchoredMenuController } from '../use-anchored-menu';
 import { useAnchoredMenu } from '../use-anchored-menu';
@@ -35,6 +36,7 @@ export type OverflowMenuAction = {
   disabled?: boolean | undefined;
   endsGroup?: boolean | undefined;
   tone?: 'default' | 'destructive' | undefined;
+  cue?: UiCue | undefined;
   'aria-label'?: string | undefined;
   dataSet?: ComponentDataSet | undefined;
 };
@@ -58,6 +60,7 @@ export type OverflowMenuContentRow =
       trailing?: JSX.Element | undefined;
       disabled?: boolean | undefined;
       tone?: 'default' | 'destructive' | undefined;
+      cue?: UiCue | undefined;
       'aria-label'?: string | undefined;
       dataSet?: ComponentDataSet | undefined;
     }
@@ -146,6 +149,7 @@ export function buildOverflowMenuContent(
       trailing: a.trailing,
       disabled: a.disabled,
       tone: a.tone,
+      cue: a.cue,
       'aria-label': a['aria-label'],
       dataSet: a.dataSet,
     });
@@ -202,6 +206,7 @@ function TriggerFace(props: {
         <IconButton
           size={props.size}
           onClick={props.onOpen}
+          cue="none"
           label={props['aria-label']}
           aria-label={props['aria-label']}
           aria-haspopup="menu"

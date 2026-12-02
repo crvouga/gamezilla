@@ -1,8 +1,18 @@
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { soundSourceKey } from '@libs/harness-ts/sound-source';
+import type { GameCue } from '@pkgs/turn-game-shared-ts/game-cue';
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
+import { cuesOfSources } from './game-cues-heard';
 import type { PuzzleSoundKind, TurnHarnessGame } from './harness-game';
 import { turnHarnessGameOf } from './harness-game-of';
+
+const PUZZLE_CUE_SOUNDS: Readonly<Partial<Record<GameCue, PuzzleSoundKind>>> = {
+  'puzzle-correct': 'correct move',
+  'puzzle-wrong': 'wrong move',
+  'puzzle-solved': 'solved',
+  'rating-gain': 'rating',
+  'rating-loss': 'rating',
+};
 
 export function puzzleContinuationSounds(
   game: TurnHarnessGame
@@ -15,6 +25,10 @@ export function puzzleContinuationSounds(
       'move'
     ),
   ];
+}
+
+function cuePuzzleSound(cue: GameCue | undefined): PuzzleSoundKind | undefined {
+  return cue === undefined ? undefined : PUZZLE_CUE_SOUNDS[cue];
 }
 
 export async function readPuzzleSoundsPlayed(
@@ -41,7 +55,8 @@ export async function readPuzzleSoundEvidence(
   const sounds = sources.flatMap((source) => {
     const kind =
       typeof source === 'string'
-        ? named.get(soundSourceKey(source))
+        ? (named.get(soundSourceKey(source)) ??
+          cuePuzzleSound(cuesOfSources([source])[0]))
         : undefined;
     return kind === undefined ? [] : [kind];
   });

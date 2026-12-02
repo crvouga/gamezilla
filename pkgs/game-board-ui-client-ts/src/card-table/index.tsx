@@ -1,5 +1,10 @@
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { moveFocus } from '@pkgs/ui-root-client-ts/move-focus';
+import {
+  emitCue,
+  type UiCueChoice,
+  useUiCue,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -337,12 +342,18 @@ function createHandFocus(
   };
 }
 
+function selectionCue(card: CardTableHandCard): UiCueChoice {
+  if (card.selected === null) return 'none';
+  return card.selected ? 'cancel' : 'choose';
+}
+
 function Hand(
   props: CardTableProps & {
     readonly onRefused: (reason: string) => void;
     readonly reasonId: (reason: string) => string | undefined;
   }
 ): JSX.Element {
+  const cue = useUiCue();
   let row: HTMLDivElement | undefined;
   const ids = createMemo(() => props.hand.map((card) => card.id));
   const suits = createMemo(() => props.hand.map((card) => card.suit));
@@ -390,11 +401,14 @@ function Hand(
                   onKeyDown={(event) => focus.move(event, index())}
                   onClick={() => {
                     if (card().enabled) {
+                      emitCue(cue, selectionCue(card()));
                       focus.markPlayed();
                       props.onCard(id);
                     } else {
                       const reason = card().refusal ?? props.handWaiting;
-                      if (reason !== undefined) props.onRefused(reason);
+                      if (reason === undefined) return;
+                      cue('warning');
+                      props.onRefused(reason);
                     }
                   }}
                 >

@@ -8,6 +8,7 @@ import {
 } from '@ui-sdk/solid/collapsible';
 import { createSignal, Show, untrack } from 'solid-js';
 import { ChevronRightIcon } from '../icons';
+import { useUiCue } from '../theme-context/index';
 
 export type CollapsibleProps = {
   title: string;
@@ -22,13 +23,17 @@ export type CollapsibleProps = {
  * The chevron turns and the body fades in and out (`.disclosurePanel`).
  */
 export function Collapsible(props: CollapsibleProps): JSX.Element {
+  const cue = useUiCue();
   const [isOpen, setIsOpen] = createSignal(
     untrack(() => props.defaultOpen ?? false)
   );
   return (
     <Disclosure
       open={isOpen()}
-      onOpenChange={setIsOpen}
+      onOpenChange={(next) => {
+        cue(next ? 'expand' : 'collapse');
+        setIsOpen(next);
+      }}
       class="box"
       {...dataAttrs({ component: 'Collapsible', ...props.dataSet })}
     >

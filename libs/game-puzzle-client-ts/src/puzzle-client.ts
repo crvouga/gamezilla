@@ -99,6 +99,5 @@ export type GamePuzzlesClient = {
     readonly format: (label: string, notation: string) => string;
     readonly moveNumber?: (before: string, plyIndex: number) => string | null;
   };
-  readonly useFeedback?: () => PuzzleFeedback;
   readonly catalogue?: CatalogueLoadCopy;
 };

@@ -1,5 +1,6 @@
 import { ChevronDownIcon } from '@pkgs/ui-root-client-ts/icons';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -39,13 +40,17 @@ export function SeatOptionsToggle(props: {
   label: JSX.Element;
   dataSet?: ComponentDataSet | undefined;
 }): JSX.Element {
+  const cue = useUiCue();
   return (
     <SdkButton
       type="button"
       class={`${seat['seatToggle']} clickable clickableTint rounded-full`}
       aria-expanded={props.state.open() ? 'true' : 'false'}
       aria-controls={props.state.id}
-      onClick={() => props.state.toggle()}
+      onClick={() => {
+        cue(props.state.open() ? 'collapse' : 'expand');
+        props.state.toggle();
+      }}
       {...dataAttrs({ component: 'GamePlayerOptionsToggle', ...props.dataSet })}
     >
       <span class={`${seat['seatToggleLabel']} text textFootnote`}>

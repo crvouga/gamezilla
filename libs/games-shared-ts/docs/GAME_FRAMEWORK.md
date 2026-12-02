@@ -231,7 +231,7 @@ Capabilities are present or absent, each with what it needs:
 | `vs-bot` | A bot in each opposing seat, difficulty selection and solo play | `bots: { difficulties, choose }` |
 | `matchmaking` | Finding an opponent at a clock choice, matched games, ratings per speed, turn and result notices, rematches, the multiplayer link | `clockNamespace` (`'<id>/'`), `notice` copy for server-sent notices; **requires `history`** |
 | `history` | History, statistics and review of finished games; the downloadable record | `record(position, history, metadata)` |
-| `puzzles` | Puzzles from the game's positions: the catalogue in the game's own namespace, the next puzzle, setting it up, judging each move, hints, the solution, ratings and feed settings per game, statistics and review, watchers' suggestions, the puzzle link, and the Puzzle and Puzzle stats screens | Shared: `namespace` (`'<id>/'`), `content.validate(record)` (and optionally `content.positionKey`), optionally `judge.canonical(position, action)` and `judge.samePosition(a, b)`, `marks(position, action)` (the cells a hint or a wrong move shows) and `isCell(cell)`. Client (`defineGameClient({ puzzles })`): `Board` (`GameBoardProps` plus size, play or review mode, marks and suggestions), optionally `coach(attempt)`, a `Companion`, feed `themes`, move `notation` (choices, the first the default; how a move is written and numbered) and `useFeedback` (sounds, haptics); **requires nothing else** |
+| `puzzles` | Puzzles from the game's positions: the catalogue in the game's own namespace, the next puzzle, setting it up, judging each move, hints, the solution, ratings and feed settings per game, statistics and review, watchers' suggestions, the puzzle link, and the Puzzle and Puzzle stats screens | Shared: `namespace` (`'<id>/'`), `content.validate(record)` (and optionally `content.positionKey`), optionally `judge.canonical(position, action)` and `judge.samePosition(a, b)`, `marks(position, action)` (the cells a hint or a wrong move shows) and `isCell(cell)`. Client (`defineGameClient({ puzzles })`): `Board` (`GameBoardProps` plus size, play or review mode, marks and suggestions), optionally `coach(attempt)`, a `Companion`, feed `themes`, move `notation` (choices, the first the default; how a move is written and numbered); **requires nothing else** |
 
 A game never supplies a placeholder for a capability it does not offer, and
 the platform shows, accepts and tests nothing for an absent one.
@@ -414,6 +414,50 @@ schedules, retries or remembers anything.
   it.
 - **Proof.** `conformance/rules/presentation` (`gamePresentationLaws`),
   `faulty-capabilities`.
+
+### Game cues: `GamePresentation.cues`
+
+- **Vocabulary.** A game's sounds are a closed set of named cues
+  (`@pkgs/turn-game-shared-ts/game-cue`): lifecycle cues (searching, match
+  found, game start, your turn, opponent left or joined, the countdown, low
+  on time, the result, draw offers, rematch, a spectator joining, a refused
+  move), table cues (select, move, capture, place, a card played, a shot
+  that hit, a crate home, a bounce, …) and puzzle cues (correct, wrong,
+  solved, hint, rating gained or lost). The app maps each cue to a sound in
+  one table (`GAME_CUE_SOUNDS`, `@libs/spaces-client-ts/game-cue-sounds`);
+  a game never names a sound.
+- **The framework plays the lifecycle.** Once per moment, for every game
+  and both ways of playing (a game session, a matched game): `useGameCues`
+  diffs the moment the screen shows (`GameCueMoment`) and plays through the
+  `GameCuePort`. Opening a game part-way, or one already over, is silent; so
+  are lessons, histories and reviews, which never mount it. A result is
+  heard from the viewer's side (victory, a game lost, a draw, a resignation,
+  a clock that ran out); a watcher hears a neutral end. The same table
+  silences itself with the app's sounds (the engine applies mute, volume and
+  reduced motion) and collapses an identical cue within 40 ms
+  (`GAME_CUE_COOLDOWN_MS`, on the injected clock).
+- **A game declares its table cues.** `presentation.cues` is a pure function
+  from a position change (`GameCueTransition`: `before`, `after`, `action`,
+  and the `mover` as the viewer sees it: `viewer`, `opponent` or `watcher`)
+  to the table cues that change makes, written over the game's own position
+  and action strings, so it is tested with no screen. A real-time game
+  compares the two simulation states itself. A game that plays a puzzle
+  from content declares `puzzleContent.cues` the same way for the actions a
+  solver plays; its transition also carries the puzzle's `definition`, which
+  an attempt's state does not repeat (the goals of a board, the endpoints of
+  a pair). A board that plays its own sounds declares `'board-owned'`
+  (chess). `defineGameClient` refuses anything else.
+- **Who plays what.** The framework plays `refused` only when the room
+  refuses an action the board accepted; a board-owned board plays its own
+  sound for a gesture it refuses itself, so nothing sounds twice. Puzzles
+  play correct, wrong, solved, hint and rating cues from
+  `@libs/game-puzzle-client-ts` for every game, beside whatever the puzzle
+  board plays for its moves.
+- **Proof.** `game-cue-moments.test.ts` (the moments), the games' own
+  `cues` unit tests, `assertHarnessGame` (`cueExamples`, the cues each move
+  of the known victory makes, held to the game's `cues`), and
+  `specs/games/game-sound.feature` (what a person hears, per game, through
+  `readGameSoundsHeard`).
 
 ### Private setups: `GameRules.setup`
 
@@ -1117,7 +1161,7 @@ What changes, verified against this branch's history:
 | --- | --- | --- | --- |
 | A game with existing capabilities | The game's packages (`<id>-shared-ts`: rules, `defineTurnGame`; `-client-ts`: board, `defineGameClient`; `-harness-ts`: `PlayableGame`, `HarnessGame`, fixtures; `specs/<id>/`); one entry each in `GAME_DEFINITIONS`, `GAME_CLIENT_DEFINITIONS`, `HARNESS_GAMES`; workspace setup ([`ADDING_A_GAME.md`](ADDING_A_GAME.md) §4: `tsconfig.paths.json`, root `tsconfig.json`, registry manifests, `turbo.json`, `lingui-scope.ts`, `specs/conformance.yaml`) | None | Connect Four's registrations (no framework file names it); `dc15000ea` (the reference game takes up puzzles: its file, its faulty copies and the suites, no framework source); the puzzle-only, misère, setup and surface probes |
 | Optional configuration of a capability | The field in its public contract module (`game-puzzles.ts`, `game-rules.ts`, `harness-game.ts`), the framework code reading it, the law holding it, `GAME_TRAITS` if specifications need it, the docs; only games opting in | Contract + reader | `efa1cf428` (`secondSideCannotWin`), `cc9ea727f` (`drawByRules`): `harness-game.ts`, `game-rules-laws.ts`, `game-conformance.ts`, the steps, and only the playables opting in. Optional capability fields (`judge`, `content.positionKey`) came with the capability (`e74e57b9b`); by inspection one more touches `game-puzzles.ts` and `game-puzzle-shared` alone |
-| A specialised action or rendering component | The game's own packages: its board, its puzzles client part (`Companion`, `coach`, `notation`, `useFeedback`), its own `screens` / `choices` or `GameOwnRoom` | None | `973dd1afd` (one file, `chess-puzzle-board.tsx`) |
+| A specialised action or rendering component | The game's own packages: its board, its puzzles client part (`Companion`, `coach`, `notation`), its own `screens` / `choices` or `GameOwnRoom` | None | `973dd1afd` (one file, `chess-puzzle-board.tsx`) |
 | A capability for a new class of game | `pkgs/turn-game-shared-ts` (the contract module, `GAME_CAPABILITIES`, `CAPABILITY_REQUIRES`, `gameApi`), `defineTurnGame` (installing its shared module), `defineGameClient` and `assertMatchingGameIds` (its client part), `GameFixtures` and `assertHarnessGame` (its known examples), its laws, `tests/conformance/<capability>/`, `SHARED_SPECIFICATIONS` and `specs/games/`, its sub and composition (`app-subs`, `gameSystem`), the docs | Contracts + internals | Puzzles: `e74e57b9b` (contract, no game file), `907e5d0f8` (`PUZZLE_SESSIONS`, `harness-game.ts`), `f4b73b343` (client part, `game-client.tsx`, `load-game-plugins.ts`, `app-sub-clients.ts`), `44df2e627` (fixtures, laws, suites), `3c6b2c60c` and the binding commits after it |
 | Evolving persisted state | Never a [durable name](#durable-names); a new partition in reads, not tables; a recorded session replayed to the same events; a game's own encoding kept readable by its `recognizes` / `play` / `replay` | Internals | `a72377df5` (puzzle namespaces through `puzzle-namespace.ts`, the catalogue and reads; `puzzle-tables.ts` untouched), `907e5d0f8` (`chess-puzzle-harness/tests/puzzle-session-compatibility`), `49a13b2e8` (`GAME_PLATFORM_NAMESPACE`) |
 | An internal framework change | Framework internals and their tests only | Internals | `aa2c6dcb6` (`settle-due-game.ts`), `287ba476f` (the matchmaking harness): no game file; likewise this probe work's `game-session-play.ts` fix and turn law |

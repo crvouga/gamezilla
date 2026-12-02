@@ -4,6 +4,7 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createUniqueId, Show } from 'solid-js';
 import { ChevronRightIcon } from '../icons';
+import { useUiCue } from '../theme-context/index';
 import styles from './preview-card-grid.module.css';
 
 export type PreviewCardGridProps = {
@@ -79,6 +80,7 @@ export type PreviewCardProps = {
 
 /** `PreviewCard` -- one thing in a `PreviewCardGrid`, the whole card a button. */
 export function PreviewCard(props: PreviewCardProps): JSX.Element {
+  const cue = useUiCue();
   return (
     <li class={styles['item']}>
       <SdkButton
@@ -86,7 +88,10 @@ export function PreviewCard(props: PreviewCardProps): JSX.Element {
         class={`clickable clickableTint ${styles['card']}`}
         aria-label={props['aria-label']}
         disabled={props.disabled === true}
-        onClick={() => props.onClick()}
+        onClick={() => {
+          cue('press');
+          props.onClick();
+        }}
         {...dataAttrs({ component: 'PreviewCard', ...props.dataSet })}
       >
         <span class={styles['picture']}>{props.picture}</span>

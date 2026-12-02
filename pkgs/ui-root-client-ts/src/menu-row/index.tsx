@@ -10,6 +10,8 @@ import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from '../icons';
 import { LinkHost } from '../link-host';
 import type { TextLines } from '../text-classes';
 import { textStyleClass } from '../text-classes';
+import type { UiCue } from '../theme-context/index';
+import { useUiCue } from '../theme-context/index';
 import styles from './menu-row.module.css';
 
 export type MenuRowSubmit = {
@@ -194,9 +196,14 @@ function menuRowHost(
   return row.onClick === undefined ? 'static' : 'action';
 }
 
+function menuRowCue(row: Pick<MenuRowProps, 'tone'>): UiCue {
+  return row.tone === 'destructive' ? 'press-destructive' : 'press';
+}
+
 function MenuRowLink(
   props: MenuRowProps & MenuRowPart & { href: string }
 ): JSX.Element {
+  const cue = useUiCue();
   return (
     <LinkHost
       class={[
@@ -216,6 +223,7 @@ function MenuRowLink(
         }
         if (props.onClick === undefined) return;
         event.preventDefault();
+        cue(menuRowCue(props));
         props.onClick();
       }}
       aria-label={props['aria-label']}
@@ -238,6 +246,7 @@ function partAttrs(
 }
 
 function MenuRowButton(props: MenuRowProps & MenuRowPart): JSX.Element {
+  const cue = useUiCue();
   return (
     <SdkButton
       class={[
@@ -248,7 +257,10 @@ function MenuRowButton(props: MenuRowProps & MenuRowPart): JSX.Element {
       type={props.submit === undefined ? 'button' : 'submit'}
       name={props.submit?.name}
       value={props.submit?.value}
-      onClick={() => props.onClick?.()}
+      onClick={() => {
+        cue(menuRowCue(props));
+        props.onClick?.();
+      }}
       disabled={props.disabled === true}
       aria-label={props['aria-label']}
       aria-current={props.selected === true ? 'true' : undefined}

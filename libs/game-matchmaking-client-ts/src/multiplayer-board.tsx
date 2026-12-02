@@ -12,15 +12,17 @@ import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
+import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
-import { For } from 'solid-js';
+import { createEffect, For } from 'solid-js';
 import { MultiplayerFrameBoard } from './multiplayer-frame-board';
 import type { MultiplayerViewer } from './multiplayer-seat';
 import { MultiplayerSeat } from './multiplayer-seat';
 import { MultiplayerStatus } from './multiplayer-status';
 import { useLowOnTime } from './use-low-on-time';
 import type { MatchRoomClient } from './use-match-room';
+import type { SimulationReport } from './use-matched-cues';
 import { useMatchedSimulation } from './use-matched-simulation';
 import { useMultiplayerViewer } from './use-multiplayer-viewer';
 import type { OwnBoard } from './use-own-board';
@@ -35,6 +37,7 @@ type BoardProps = {
   readonly connected: boolean;
   readonly moving: boolean;
   readonly syncKey: number;
+  readonly arrival: GameArrival | null;
   readonly view: OwnBoard;
   readonly onMove: (uci: string) => Promise<void>;
   /** The viewer's own private setup in this game, if it has one. */
@@ -45,6 +48,7 @@ type BoardProps = {
   readonly information?: JSX.Element;
   /** Hears the board's own words about live play, for the status line. */
   readonly onBoardLine?: ((line: string | null) => void) | undefined;
+  readonly onSimulation?: ((report: SimulationReport) => void) | undefined;
 };
 
 function OtherSeats(props: {
@@ -136,6 +140,9 @@ function useStageBoardProps(
     },
     get syncKey() {
       return props.syncKey;
+    },
+    get arrival() {
+      return props.arrival;
     },
     testId: 'multiplayer-board',
     get setup() {
@@ -231,6 +238,12 @@ export function MultiplayerBoard(props: BoardProps): JSX.Element {
   const { ownSide, participant, viewer } = useMultiplayerViewer(
     () => props.game,
     () => props.myId
+  );
+  createEffect(
+    () => (simulation.active() ? simulation.position() : null),
+    (position) => {
+      props.onSimulation?.({ gameId: props.game.id, position });
+    }
   );
   const canMove = () =>
     participant() &&

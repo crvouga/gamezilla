@@ -64,7 +64,7 @@ test('slow spec suites split into independently cached parts that all gate Verif
   // regression: chess-spec-task-budget
   expectSpecParts('libs/chess-root-harness-ts', 10, ['chess']);
   // regression: games-spec-parts-exceed-capacity-pole
-  expectSpecParts('libs/games-harness-ts', 164, ['games']);
+  expectSpecParts('libs/games-harness-ts', 168, ['games']);
 });
 
 // regression: ci-chess-board-omits-inherited-spec-inputs

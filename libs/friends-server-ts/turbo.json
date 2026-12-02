@@ -12,7 +12,6 @@
         "@libs/sub-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/outbox-shared-ts#src",
-        "@pkgs/sounds-shared-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
         "@pkgs/sql-root-shared-ts#src",
         "@pkgs/sync-engine-shared-ts#src",

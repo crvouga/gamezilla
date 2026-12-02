@@ -1,5 +1,6 @@
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -172,6 +173,7 @@ const CHIP_FRAME =
   'flex-row items-center gap-2 rounded-control border px-2 py-1 min-h-11 w-full min-w-0 flex-1';
 
 export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
+  const cue = useUiCue();
   const active = (): boolean => props.active === true;
   const look = () => ({
     'bg-surface border-border': !active(),
@@ -201,7 +203,10 @@ export function GamePlayerChip(props: GamePlayerChipProps): JSX.Element {
               `clickable clickableTint ${CHIP_FRAME} ${styles['chipFrame']}`,
               look(),
             ]}
-            onClick={() => press()()}
+            onClick={() => {
+              cue('press');
+              press()();
+            }}
           >
             <ChipFace {...props} />
           </SdkButton>

@@ -1,4 +1,5 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
+import { pongCues } from '@libs/pong-shared-ts/pong-cues';
 import { pongGameShared } from '@libs/pong-shared-ts/pong-game';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
@@ -19,6 +20,7 @@ export const pongGameClient = defineGameClient({
     name: () => t`Pong`,
     goal: () => t`Get the ball past the other paddle. First to the score wins.`,
     canFlip: false,
+    cues: pongCues,
     Board: PongBoard,
     sideLabel: (side) => (side === 'white' ? t`Left` : t`Right`),
     frame: pongFrame,

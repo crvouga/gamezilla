@@ -7,7 +7,8 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { children, Show } from 'solid-js';
 import { OnColorProvider } from '../on-color-context/index';
-import { useThemeTokens } from '../theme-context/index';
+import type { UiCueChoice } from '../theme-context/index';
+import { emitCue, useThemeTokens, useUiCue } from '../theme-context/index';
 import type { TooltipPlacement } from '../tooltip/index';
 import { Tooltip, useTooltipTrigger } from '../tooltip/index';
 
@@ -53,6 +54,8 @@ export type IconButtonProps = {
   label: JSX.Element;
   children: JSX.Element;
   onClick?: (() => void) | undefined;
+  /** The sound cue a press plays; `none` when the press is announced elsewhere. */
+  cue?: UiCueChoice | undefined;
   /** When true, shows the tooltip briefly after `onClick` (touch feedback). */
   flashTooltipOnClick?: boolean | undefined;
   /**
@@ -137,6 +140,7 @@ function IconButtonFace(
   const tokens = useThemeTokens();
   const timers = useTimers();
   const tooltip = useTooltipTrigger();
+  const cue = useUiCue();
   const label = children(() => props.label);
   const size = (): number => iconButtonEdge(props.size);
   const isAvatar = (): boolean => props.variant === 'avatar';
@@ -153,6 +157,7 @@ function IconButtonFace(
       : (resolveColor(props.background, tokens.palette) ?? 'transparent');
 
   const handleClick = (): void => {
+    emitCue(cue, props.cue ?? 'press-secondary');
     props.onClick?.();
     if (props.flashTooltipOnClick === true && tooltip !== null) {
       tooltip.show();

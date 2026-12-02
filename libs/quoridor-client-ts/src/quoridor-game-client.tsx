@@ -2,6 +2,7 @@ import {
   defineGameClient,
   type GameClientPresentation,
 } from '@libs/game-menu-client-ts/game-client';
+import { quoridorCues } from '@libs/quoridor-shared-ts/quoridor-cues';
 import {
   quoridorGameShared,
   quoridorHillGameShared,
@@ -28,6 +29,7 @@ function sideLabel(side: GameSide, hill: boolean): string {
 function presentation(hill: boolean): GameClientPresentation {
   return {
     canFlip: false,
+    cues: quoridorCues,
     name: () => (hill ? t`Quoridor: King of the Hill` : t`Classic Quoridor`),
     goal: () =>
       hill

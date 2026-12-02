@@ -1,6 +1,9 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type { GameFixtures } from '@libs/game-session-harness-ts/harness-game';
-import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import {
+  assertHarnessGame,
+  sameCuesEveryMove,
+} from '@libs/game-session-harness-ts/harness-game';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import type {
   GameRules,
@@ -145,4 +148,5 @@ export const SETUP_RACE_GAME = assertHarnessGame({
     }),
   }),
   fixtures: FIXTURES,
+  cueExamples: sameCuesEveryMove(FIXTURES.firstSideVictory, ['move']),
 });

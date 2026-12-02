@@ -227,7 +227,9 @@ export function Popover(props: PopoverProps): JSX.Element {
     (prev: LayoutRect | null | undefined): LayoutRect | null =>
       anchorRect() ?? prev ?? null
   );
-  const presence = createPresence(() => anchorRect() !== null);
+  const presence = createPresence(() => anchorRect() !== null, {
+    open: 'menu-open',
+  });
   const shownRect = (): LayoutRect | null =>
     presence.mounted() ? heldRect() : null;
   usePopoverLifecycle({

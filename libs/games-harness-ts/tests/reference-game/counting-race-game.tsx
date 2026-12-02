@@ -1,14 +1,14 @@
 import type { GameClient } from '@libs/game-menu-client-ts/game-client';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
-import type {
-  PuzzleBoardProps,
-  PuzzleFeedback,
-} from '@libs/game-puzzle-client-ts/puzzle-client';
+import type { PuzzleBoardProps } from '@libs/game-puzzle-client-ts/puzzle-client';
 import type {
   GameFixtures,
   TurnHarnessGame,
 } from '@libs/game-session-harness-ts/harness-game';
-import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import {
+  assertHarnessGame,
+  sameCuesEveryMove,
+} from '@libs/game-session-harness-ts/harness-game';
 import type {
   KnownPuzzles,
   PuzzleFixture,
@@ -19,7 +19,6 @@ import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import {
   createAudioPlayer,
   createPlayFromStartHandles,
-  useSoundsPreference,
 } from '@pkgs/sounds-client-ts/solid';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import {
@@ -263,8 +262,6 @@ function markOf(marks: PuzzleBoardProps['marks'], cell: string): string {
 export const COUNTING_RACE_SOUNDS = {
   count: soundAssetUrls['gameplay.move'],
   finish: soundAssetUrls['gameplay.victory'],
-  rightCount: soundAssetUrls['gameplay.checkpoint'],
-  wrongCount: soundAssetUrls['gameplay.invalidMove'],
 } as const;
 
 function useCountSounds(props: PuzzleBoardProps): void {
@@ -281,23 +278,6 @@ function useCountSounds(props: PuzzleBoardProps): void {
     },
     { defer: true }
   );
-}
-
-function useRaceFeedback(): PuzzleFeedback {
-  const preference = useSoundsPreference();
-  const handles = createPlayFromStartHandles({
-    right: createAudioPlayer(COUNTING_RACE_SOUNDS.rightCount),
-    wrong: createAudioPlayer(COUNTING_RACE_SOUNDS.wrongCount),
-  });
-  const play = (cue: 'right' | 'wrong') => {
-    if (!preference.muted()) handles[cue].play();
-  };
-  return {
-    onCorrectMove: () => play('right'),
-    onWrongMove: () => play('wrong'),
-    onSolved: () => {},
-    onRatingComplete: () => {},
-  };
 }
 
 function PuzzleBoard(props: PuzzleBoardProps): JSX.Element {
@@ -365,6 +345,7 @@ export const COUNTING_RACE_CLIENT: GameClient<typeof COUNTING_RACE_SHARED> = {
   subtitle: () => 'Take turns counting on.',
   presentation: {
     canFlip: false,
+    cues: () => ['move'],
     name: () => 'Counting race',
     Board,
     sideLabel,
@@ -387,7 +368,6 @@ export const COUNTING_RACE_CLIENT: GameClient<typeof COUNTING_RACE_SHARED> = {
   },
   puzzles: {
     Board: PuzzleBoard,
-    useFeedback: useRaceFeedback,
     themes: {
       choices: RACE_THEMES,
       label: (theme) => (theme === 'long' ? 'Long race' : 'Short race'),
@@ -571,10 +551,11 @@ export const COUNTING_RACE_GAME: TurnHarnessGame = assertHarnessGame({
   shared: COUNTING_RACE_SHARED,
   client: defineGameClient(COUNTING_RACE_CLIENT),
   fixtures: COUNTING_RACE_FIXTURES,
+  cueExamples: sameCuesEveryMove(COUNTING_RACE_FIXTURES.firstSideVictory, [
+    'move',
+  ]),
   puzzleSounds: {
     [COUNTING_RACE_SOUNDS.count]: 'move',
     [COUNTING_RACE_SOUNDS.finish]: 'end',
-    [COUNTING_RACE_SOUNDS.rightCount]: 'correct move',
-    [COUNTING_RACE_SOUNDS.wrongCount]: 'wrong move',
   },
 });

@@ -15,16 +15,16 @@ import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 
-const LightCyclesBoard = deferredComponent(
-  () => import('./light-cycles-board'),
-  'LightCyclesBoard'
+const LightCyclesBoardView = deferredComponent(
+  () => import('./light-cycles-board-view'),
+  'LightCyclesBoardView'
 );
 
 export function lightCyclesLesson(count: LightCyclesRiderCount): GameLesson {
   const config = lightCyclesConfig();
   const step = createLightCyclesStep(config);
   const codec = lightCyclesPositionCodec(count);
-  const Board = practiceBoard(LightCyclesBoard, {
+  const Board = practiceBoard(LightCyclesBoardView, {
     simulationInput: (input) => parseLightCyclesInput(input)?.heading ?? null,
   });
   const initial = () =>

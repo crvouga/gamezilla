@@ -5,6 +5,7 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { For, Show } from 'solid-js';
 import { ChevronRightIcon } from '../icons';
+import { useUiCue } from '../theme-context/index';
 
 export type ChromeCrumb = {
   name: JSX.Element;
@@ -73,6 +74,7 @@ function CrumbBody(props: {
 export function ChromeBreadcrumb(props: ChromeBreadcrumbProps): JSX.Element {
   const { t } = useLingui();
   const size = (): ChromeBreadcrumbSize => props.size ?? 'navigationTitle';
+  const cue = useUiCue();
   const last = (): number => props.crumbs.length - 1;
   return (
     <nav
@@ -119,7 +121,10 @@ export function ChromeBreadcrumb(props: ChromeBreadcrumbProps): JSX.Element {
                     class="clickable clickableTint box flex-row items-center gap-2 min-w-0 shrink h-10 px-2 -mx-2 rounded-control"
                     data-component="ChromeBreadcrumbLink"
                     data-testid={crumb.linkTestId}
-                    onClick={() => onClick()()}
+                    onClick={() => {
+                      cue('back');
+                      onClick()();
+                    }}
                   >
                     <CrumbBody crumb={crumb} size={size()} current={false} />
                   </SdkButton>

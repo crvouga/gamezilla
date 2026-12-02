@@ -6,6 +6,7 @@ import {
   SegmentedControlItem,
 } from '@ui-sdk/solid/segmented-control';
 import { For, Show } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 
 export type Segment<K extends string = string> = {
   key: K;
@@ -111,6 +112,7 @@ function SegmentButton<K extends string>(props: {
 export function SegmentedControl<K extends string = string>(
   props: SegmentedControlProps<K>
 ): JSX.Element {
+  const cue = useUiCue();
   const selectedIndex = (): number =>
     Math.max(
       0,
@@ -127,7 +129,9 @@ export function SegmentedControl<K extends string = string>(
       {...dataAttrs({ component: 'SegmentedControl', ...props.dataSet })}
       value={props.selected}
       onValueChange={(value) => {
-        if (value !== null) props.onSelect(value);
+        if (value === null) return;
+        cue('pick');
+        props.onSelect(value);
       }}
       disabled={props.disabled === true}
       aria-label={props['aria-label']}

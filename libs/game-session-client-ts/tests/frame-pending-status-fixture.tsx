@@ -106,6 +106,7 @@ const presentation: GamePresentation<JSX.Element> = {
   id: 'fixture',
   name: () => 'Reference game',
   canFlip: true,
+  cues: () => [],
   Board: () => null,
   sideLabel: (side) => side,
   endingDescription: (reason) => reason,

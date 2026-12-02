@@ -35,6 +35,7 @@ import type {
   MutateResult,
   Mutation,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import { createSignal } from 'solid-js';
@@ -71,6 +72,7 @@ function useMoves(
     args: Omit<A, 'requestId' | 'spaceId'>
   ) => Promise<void>
 ) {
+  const cues = useGameCuePort();
   const [boardSync, setBoardSync] = createSignal(0);
   const [moving, setMoving] = createSignal(false);
   const play = async (uci: string) => {
@@ -84,6 +86,7 @@ function useMoves(
         uci,
       });
     } catch {
+      cues.play('refused');
     } finally {
       setMoving(false);
       setBoardSync((n) => n + 1);

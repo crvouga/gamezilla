@@ -21,6 +21,7 @@ import { useOwnSpaceActivity } from './use-own-space-activity';
 
 export type OpenSpacePeople = {
   readonly people: Accessor<readonly PresencePerson[]>;
+  readonly live: Accessor<boolean>;
   readonly isLoading: Accessor<boolean>;
 };
 
@@ -76,8 +77,8 @@ function useOpenSpaceRoom(spaceId: Accessor<string>) {
 }
 
 export function useOpenSpacePeople(spaceId: Accessor<string>): OpenSpacePeople {
-  const { people, isLoading } = useOpenSpaceRoom(spaceId);
-  return { people, isLoading };
+  const { people, live, isLoading } = useOpenSpaceRoom(spaceId);
+  return { people, live, isLoading };
 }
 
 export function useOpenSpacePresence(
@@ -118,5 +119,5 @@ export function useOpenSpacePresence(
     roster().some((actor) => actor.id === myId())
       ? idle().has(myId())
       : own.idle();
-  return { people, isLoading, idle, ownActivity, ownIdle };
+  return { people, live, isLoading, idle, ownActivity, ownIdle };
 }

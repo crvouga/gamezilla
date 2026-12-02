@@ -3,6 +3,7 @@ import {
   type GameActionItem,
 } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { pushEscapeDismissHandler } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
 import type { JSX } from '@solidjs/web';
@@ -92,6 +93,7 @@ export function WordTileLetterChoices(props: {
   onLetter?: (letter: string) => void;
   children: JSX.Element;
 }): JSX.Element {
+  const cue = useUiCue();
   let root: HTMLDivElement | undefined;
   const chooseKey = (event: KeyboardEvent): void => {
     if (
@@ -102,6 +104,7 @@ export function WordTileLetterChoices(props: {
     )
       return;
     event.preventDefault();
+    cue('choose');
     props.onLetter?.(event.key.toUpperCase());
   };
   onSettled(() => {

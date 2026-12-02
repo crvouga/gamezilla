@@ -1160,7 +1160,7 @@ Spaces   ──► Friends (a friend's open space), Chess (a space plays a puzzl
 Spaces   ──► Quoridor (a space plays Quoridor)
 Spaces   ──► Hearts (a space plays Hearts)
 Friends  ──► Spaces (a friend's space in the lobby), Chess (friends watch, turn notices and result notices in the inbox), Games (block someone), App (people search), Journeys
-App      ──► Identity (trail, run into trouble), Games (keyboard, listen to the app, sounds), Journeys (tabs)
+App      ──► Identity (trail, run into trouble), Games (keyboard, listen to the app, sounds), Friends (sounds), Journeys (tabs)
 App      ──► Developer tools (address, version of the app, keyboard, control, place in the app)
 App      ──► Battleship (keyboard, control, listen to the app)
 Developer tools ──► App (the testing tool)

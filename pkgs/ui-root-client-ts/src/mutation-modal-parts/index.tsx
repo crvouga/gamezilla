@@ -4,10 +4,10 @@ import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ErrorState } from '../error-state/index';
-import { Notice } from '../notice/index';
 import { LoadingState } from '../loading-state/index';
 import { ModalBody, ModalButton, ModalFooter } from '../modal-parts/index';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
+import { Notice } from '../notice/index';
 import { SuccessState } from '../success-state/index';
 
 export type MutationModalLabels = {
@@ -128,6 +128,7 @@ function MutationFormError(props: {
       <ModalFooter>
         <ModalButton
           label={props.labels.retryLabel ?? t`Try again`}
+          cue="retry"
           onClick={() => props.onRetry()}
           dataSet={{ action: 'submit', ...props.ids.submitDataSet }}
         />

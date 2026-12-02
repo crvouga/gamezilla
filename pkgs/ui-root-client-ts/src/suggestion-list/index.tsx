@@ -3,6 +3,7 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createUniqueId, For, Show } from 'solid-js';
 import { Badge } from '../badge/index';
+import { useUiCue } from '../theme-context/index';
 
 export type SuggestionItem = {
   readonly key: string;
@@ -76,6 +77,7 @@ function SuggestionRow(props: {
  */
 export function SuggestionList(props: SuggestionListProps): JSX.Element {
   const id = createUniqueId();
+  const cue = useUiCue();
   return (
     <div
       class="box border border-border rounded-control bg-surface max-h-48 overflow-y-auto overscroll-contain"
@@ -90,7 +92,10 @@ export function SuggestionList(props: SuggestionListProps): JSX.Element {
             id={`${id}-${index()}`}
             item={item}
             highlighted={props.highlighted === index()}
-            onPick={() => props.onPick(item.key)}
+            onPick={() => {
+              cue('pick');
+              props.onPick(item.key);
+            }}
             onHover={() => props.onHighlight?.(index())}
           />
         )}

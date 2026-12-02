@@ -17,7 +17,6 @@
   "P10-7-TYPE-ASSERTION": {
     "pkgs/sounds-shared-ts/src/in-memory-audio-playback-port.ts": 4,
     "pkgs/sounds-shared-ts/src/manifest.ts": 1,
-    "pkgs/sounds-shared-ts/src/safe-audio-play.ts": 2,
     "pkgs/sounds-shared-ts/src/sound-engine.ts": 1,
     "pkgs/sounds-shared-ts/src/web-audio-playback-port.ts": 4,
     "pkgs/sounds-shared-ts/tests/sound-volumes.test.ts": 1,

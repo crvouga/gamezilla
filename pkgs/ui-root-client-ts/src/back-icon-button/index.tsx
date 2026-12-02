@@ -41,6 +41,7 @@ export function BackIconButton(props: BackIconButtonProps): JSX.Element {
       size={iconButtonPixels(size())}
       background={props.background}
       onClick={() => props.onClick()}
+      cue="back"
       label={label()}
       aria-label={label()}
       dataSet={{ component: 'BackIconButton', ...props.dataSet }}

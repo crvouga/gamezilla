@@ -7,17 +7,22 @@ import { createMemo } from 'solid-js';
 import type {
   ButtonFeedback,
   ButtonIntent,
+  ButtonRenderInput,
   ButtonVariant,
 } from '../button-face';
-import { buttonInteraction } from '../button-face';
+import { buttonInteraction, buttonPressCue } from '../button-face';
 import type { ButtonSize, ButtonSizeSpec } from '../button-parts/index';
 import { BUTTON_SIZES, ButtonContent } from '../button-parts/index';
 import type { IconComponent } from '../create-icon/index';
 import { bindElementTargets } from '../element-targets';
 import type { FocusTarget } from '../focus';
 import { LockIcon } from '../icons';
+import type { UiCueChoice } from '../theme-context/index';
+import { emitCue, useUiCue } from '../theme-context/index';
 
 export type ButtonProps = {
+  /** The sound cue a press plays; defaults to the intent's press. `none` when the press is announced elsewhere. */
+  cue?: UiCueChoice | undefined;
   /** Explanation shown when an agent action needs a person's confirmation. */
   agentConfirm?: string | undefined;
   /** Visible action label; prefer a verb that describes the outcome. */
@@ -118,19 +123,20 @@ function buttonClass(args: {
  * ```
  */
 export function Button(props: ButtonProps): JSX.Element {
+  const cue = useUiCue();
   const spec = (): ButtonSizeSpec => BUTTON_SIZES[props.size ?? 'md'];
-  const state = createMemo(() =>
-    buttonInteraction({
-      intent: props.intent,
-      variant: props.variant,
-      locked: props.locked,
-      disabled: props.disabled,
-      loading: props.loading,
-      feedback: props.feedback,
-      onClick: props.onClick,
-      onRetry: props.onRetry,
-    })
-  );
+  const input = (): ButtonRenderInput => ({
+    intent: props.intent,
+    variant: props.variant,
+    locked: props.locked,
+    disabled: props.disabled,
+    loading: props.loading,
+    feedback: props.feedback,
+    onClick: props.onClick,
+    onRetry: props.onRetry,
+    cue: props.cue,
+  });
+  const state = createMemo(() => buttonInteraction(input()));
   const flexStyle = (): JSX.CSSProperties | undefined =>
     props.flex !== undefined && props.flex !== 1
       ? { flex: String(props.flex) }
@@ -155,7 +161,10 @@ export function Button(props: ButtonProps): JSX.Element {
       data-agent-confirm={props.agentConfirm}
       name={props.name}
       value={props.value}
-      onClick={() => state().handleClick?.()}
+      onClick={() => {
+        emitCue(cue, buttonPressCue(input()));
+        state().handleClick?.();
+      }}
       disabled={state().nonInteractive}
       aria-busy={state().phase === 'loading' ? 'true' : undefined}
       aria-label={props['aria-label']}

@@ -199,6 +199,7 @@ export function BattleshipSetupBoard(
             rowLabels={ROW_LABELS}
             cells={setup.cells()}
             describedBy={props.locked ? undefined : statusId}
+            cue="pick"
             onActivate={enlarged() ? undefined : setup.place}
             onPreview={setup.preview}
             onCellKey={setup.rotateKey}

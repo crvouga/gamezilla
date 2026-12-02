@@ -9,6 +9,7 @@ import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useRandom } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
 import { untrack } from 'solid-js';
+import { GameCueSoundProvider } from './game-cue-sounds';
 import { GamesRegistryProvider } from './games-registry-context';
 import type { SpaceRoomModule } from './space-module-context';
 import { SpaceModuleProvider } from './space-module-context';
@@ -49,7 +50,7 @@ export function GamesBootstrapFromPlugins(
             client.presentation === undefined ? [] : [client.presentation]
           )}
         >
-          {props.children}
+          <GameCueSoundProvider>{props.children}</GameCueSoundProvider>
         </TurnGamesProvider>
       </GamesRegistryProvider>
     </SpaceModuleProvider>

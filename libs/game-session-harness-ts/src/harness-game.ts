@@ -8,6 +8,7 @@ import { assertGameDefinitions } from '@libs/game-session-shared-ts/game-definit
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import type { HarnessSlice } from '@libs/harness-ts/slices';
 import type { CatalogAction } from '@pkgs/harness-root-shared-ts/effect';
+import type { TableCue } from '@pkgs/turn-game-shared-ts/game-cue';
 import type {
   GameSetups,
   GameSide,
@@ -23,6 +24,7 @@ import { assertKnownPuzzles, assertMorePuzzles } from './known-puzzles';
 import {
   type KnownDeal,
   playedRulesOf,
+  publicPosition,
   recordedLine,
   scriptedRandom,
 } from './played-rules';
@@ -86,12 +88,7 @@ export type PuzzleSoundKind =
   | 'solved'
   | 'rating';
 
-export const HEARD_PUZZLE_SOUNDS: readonly PuzzleSoundKind[] = [
-  'move',
-  'correct move',
-  'wrong move',
-  'end',
-];
+export const HEARD_PUZZLE_SOUNDS: readonly PuzzleSoundKind[] = ['move', 'end'];
 
 type ConfigurationFixtures = {
   readonly configurationChoices?: readonly [string, string];
@@ -108,6 +105,7 @@ export type TurnHarnessGame<
     readonly readRecord?: (record: string) => ReadGameRecord;
     readonly puzzleSounds?: Readonly<Record<string, PuzzleSoundKind>>;
     readonly puzzleFile?: PuzzleFileFixtures;
+    readonly cueExamples?: readonly (readonly TableCue[])[];
   };
 
 export type SimulationHarnessGame<
@@ -227,6 +225,7 @@ function assertTurnHarnessGame<C extends TurnGameCapabilities>(
     if (played.play(played.initial(), action, '', []) !== null)
       fail(`the refused opening ${action} is accepted`);
   assertMoveNamesAndRecord(game, fail);
+  assertCueExamples(game, fail);
   const cannotWin = game.fixtures.secondSideCannotWin;
   if (cannotWin !== undefined) assertCannotWinLine(game, cannotWin, fail);
   const drawn = game.fixtures.drawByRules;
@@ -254,6 +253,47 @@ function assertTurnHarnessGame<C extends TurnGameCapabilities>(
     actions.push(action);
   }
   return game;
+}
+
+export function sameCuesEveryMove(
+  victory: readonly string[],
+  cues: readonly TableCue[]
+): readonly (readonly TableCue[])[] {
+  return victory.map(() => cues);
+}
+
+function assertCueExamples(
+  game: TurnHarnessGame,
+  fail: (problem: string) => void
+): void {
+  const examples = game.cueExamples;
+  const { firstSideVictory } = game.fixtures;
+  if (examples === undefined) return;
+  if (examples.length !== firstSideVictory.length)
+    fail('name the cues of every move of the first-side victory (cueExamples)');
+  const cues = game.client.presentation?.cues;
+  if (typeof cues !== 'function') return;
+  const played = playedRulesOf(game);
+  let position = played.initial();
+  let history = '';
+  const actions: string[] = [];
+  for (const [index, action] of firstSideVictory.entries()) {
+    const next = played.play(position, action, history, actions);
+    if (next === null) return;
+    const made = cues({
+      before: publicPosition(position),
+      after: publicPosition(next.position),
+      action,
+      mover: index % 2 === 0 ? 'viewer' : 'opponent',
+    });
+    if (made.join() !== (examples[index] ?? []).join())
+      fail(
+        `victory move ${action} gives the cues ${made.join(', ')}, not ${(examples[index] ?? []).join(', ')} (cueExamples)`
+      );
+    position = next.position;
+    history = next.history;
+    actions.push(action);
+  }
 }
 
 function assertPuzzleFile(

@@ -5,6 +5,7 @@ import { Show } from 'solid-js';
 import { Button } from '../button/index';
 import type { ButtonIntent, ButtonVariant } from '../button-face';
 import { useModalTitleId } from '../modal-title-id/index';
+import type { UiCueChoice } from '../theme-context/index';
 import { useLayoutMode } from '../use-layout-mode';
 
 export type ModalHeaderProps = {
@@ -100,9 +101,17 @@ export type ModalButtonProps = {
   /** `default` → solid primary, `destructive` → solid danger, `cancel` → ghost neutral. */
   variant?: ModalButtonVariant | undefined;
   onClick: () => void;
+  /** The sound cue a press plays; defaults to the variant's cue. */
+  cue?: UiCueChoice | undefined;
   disabled?: boolean | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
+};
+
+const MODAL_BUTTON_CUE: Record<ModalButtonVariant, UiCueChoice | undefined> = {
+  default: 'confirm',
+  destructive: undefined,
+  cancel: 'cancel',
 };
 
 const MODAL_BUTTON_FACE: Record<
@@ -123,6 +132,7 @@ export function ModalButton(props: ModalButtonProps): JSX.Element {
       agentConfirm={props.agentConfirm}
       intent={face().intent}
       variant={face().variant}
+      cue={props.cue ?? MODAL_BUTTON_CUE[props.variant ?? 'default']}
       size="md"
       onClick={() => props.onClick()}
       disabled={props.disabled ?? false}

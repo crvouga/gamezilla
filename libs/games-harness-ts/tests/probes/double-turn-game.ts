@@ -1,5 +1,6 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import { sameCuesEveryMove } from '@libs/game-session-harness-ts/harness-game';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import type { TurnGameCapabilities } from '@pkgs/turn-game-shared-ts/game-rules';
 import { countRules } from './count-rules';
@@ -61,6 +62,10 @@ export const DOUBLE_TURN_GAME: TurnHarnessGame<typeof CAPABILITIES> = {
     ),
     refusedOpenings: ['three', ''],
   },
+  cueExamples: sameCuesEveryMove(
+    ['one', 'one', 'one', 'one', 'one', 'one', 'one'],
+    ['move']
+  ),
 };
 
 export const DOUBLE_TURN_BY_RULES_GAME: TurnHarnessGame<typeof CAPABILITIES> = {

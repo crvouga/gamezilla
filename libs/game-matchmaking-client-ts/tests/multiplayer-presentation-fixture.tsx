@@ -107,6 +107,7 @@ export function renderMatchFrame(
     id: 'fixture',
     name: () => 'Fleet',
     canFlip: true,
+    cues: () => [],
     Board: () => null,
     sideLabel: (side) => side,
     frame,

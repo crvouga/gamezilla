@@ -23,6 +23,7 @@ import {
 } from 'solid-js';
 
 import { selectedPickerValues } from './picker-parts';
+import { useUiCue } from './theme-context/index';
 
 export type ComboboxController<T extends ComboboxValue> = {
   multiple: Accessor<boolean>;
@@ -140,6 +141,7 @@ function createSelection<T extends ComboboxValue>(props: ComboboxProps<T>) {
 export function useComboboxController<T extends ComboboxValue>(
   props: ComboboxProps<T>
 ): ComboboxController<T> {
+  const cue = useUiCue();
   const { open, setOpen } = createOpenState(props);
   const { query, setQuery, resetInternal } = createQueryState(props);
   const filtered = createMemo(() =>
@@ -161,6 +163,7 @@ export function useComboboxController<T extends ComboboxValue>(
     setOpen(true);
   };
   const handlePick = (next: T): void => {
+    cue(isMultipleComboboxProps(props) ? 'pick' : 'picker-select');
     if (isMultipleComboboxProps(props)) {
       props.onValueChange(toggleSelectedValue(selection.multiValues(), next));
       return;

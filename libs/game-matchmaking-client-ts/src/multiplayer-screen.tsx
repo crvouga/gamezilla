@@ -11,6 +11,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useGameGoal } from '@pkgs/turn-game-client-ts/turn-games-context';
+import type { GameArrival } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
@@ -25,6 +26,7 @@ import { searchYou } from './multiplayer-search-you';
 import { useReturnInsteadOfSeeking } from './return-to-game-offer';
 import { useDeadlineSettle } from './use-deadline-settle';
 import { useLowOnTime, useLowOnTimeWarning } from './use-low-on-time';
+import { type SimulationReport, useMatchedCues } from './use-matched-cues';
 import { useMatchedGameReady } from './use-matched-game-ready';
 import { useMultiplayerControls } from './use-multiplayer-controls';
 import { useMultiplayerData } from './use-multiplayer-data';
@@ -133,6 +135,8 @@ function MatchBoard(
     readonly preparation: JSX.Element;
     readonly setup: ReturnType<typeof useMultiplayerPrivateSetup>;
     readonly onBoardLine: (line: string | null) => void;
+    readonly onSimulation: (report: SimulationReport) => void;
+    readonly arrival: GameArrival | null;
   }
 ): JSX.Element {
   const sync = useSyncEngine();
@@ -152,10 +156,12 @@ function MatchBoard(
             connected={sync.status().online}
             moving={props.controls.moving()}
             syncKey={props.controls.boardSync()}
+            arrival={props.arrival}
             view={props.reviewing ? props.view : live()}
             information={props.information}
             preparation={props.preparation}
             onBoardLine={props.onBoardLine}
+            onSimulation={props.onSimulation}
             onMove={props.controls.play}
           />
         </Show>
@@ -183,8 +189,16 @@ function useMultiplayerScreen(props: ScreenProps) {
     pending
   );
   const goal = useGameGoal();
+  const simulated = createSignal<SimulationReport | null>(null);
+  const arrival = useMatchedCues({
+    game: props.data.game,
+    myId: props.data.myId,
+    view: props.view,
+    simulation: simulated[0],
+  });
   return {
     denial,
+    arrival,
     stage,
     goal: () => goal(props.data.gameId()),
     result: () => {
@@ -207,6 +221,7 @@ function useMultiplayerScreen(props: ScreenProps) {
     gamesLeft: useGamesLeft(props.controls.matchedGamesLeft),
     game: useMultiplayerGameView(props.data, props.view),
     boardLine: createSignal<string | null>(null),
+    simulated,
   };
 }
 
@@ -329,6 +344,8 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
             information={slots.information}
             preparation={slots.setup}
             onBoardLine={screen.boardLine[1]}
+            onSimulation={screen.simulated[1]}
+            arrival={screen.arrival()}
           />
         )}
         status={<MatchStatus data={data} boardLine={screen.boardLine[0]()} />}
@@ -353,6 +370,7 @@ export default function MultiplayerScreen(props: {
     return {
       seeking: data.myId() !== '' && data.myId() === data.hostId(),
       waiting: data.search()?.standing === 'waiting',
+      settled: !data.scopeLoading() && !data.loading(),
       gameId,
       playable: gameId !== null && data.game()?.id === gameId,
     };

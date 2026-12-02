@@ -8,6 +8,7 @@ import { fileInput } from '@ui-sdk/core/file-input';
 import { createParts } from '@ui-sdk/solid/primitive';
 import { createUniqueId, Show } from 'solid-js';
 import { FileIcon } from '../icons';
+import { useUiCue } from '../theme-context/index';
 import styles from './file-picker.module.css';
 
 const FileParts = createParts(fileInput, {
@@ -41,12 +42,17 @@ export type FilePickerProps = {
  * the caller’s chosen file name.
  */
 export function FilePicker(props: FilePickerProps): JSX.Element {
+  const cue = useUiCue();
   const triggerId = createUniqueId();
   const hintId = createUniqueId();
   return (
     <FileParts.Root
       disabled={props.disabled === true}
-      onValueChange={(files) => props.onSelect(files[0] ?? null)}
+      onValueChange={(files) => {
+        const file = files[0] ?? null;
+        if (file !== null) cue('drop-accepted');
+        props.onSelect(file);
+      }}
       class="box gap-2"
       aria-disabled={ariaBoolean(props.disabled ?? false)}
       {...dataAttrs({ component: 'FilePicker', ...props.dataSet })}

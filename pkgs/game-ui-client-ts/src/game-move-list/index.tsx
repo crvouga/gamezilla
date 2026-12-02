@@ -1,4 +1,5 @@
 import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -112,6 +113,7 @@ function MoveButton(props: {
   readonly current: boolean;
   readonly onSelect: (ply: number) => void;
 }): JSX.Element {
+  const cue = useUiCue();
   const column = (): number =>
     ((props.move.ply - 1) % Math.max(1, props.perTurn)) + 2;
   return (
@@ -127,7 +129,10 @@ function MoveButton(props: {
         aria-label={props.move.accessibleName}
         title={props.move.accessibleName}
         data-testid={props.move.testId}
-        onClick={() => props.onSelect(props.move.ply)}
+        onClick={() => {
+          cue('pick');
+          props.onSelect(props.move.ply);
+        }}
       >
         {props.move.label}
       </SdkButton>

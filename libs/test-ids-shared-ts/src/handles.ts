@@ -20,6 +20,8 @@ export const Handles = {
   commandPaletteInput: 'command-palette-input',
   settingsAbout: 'settings-about',
   soundEffectsSwitch: 'sound-effects-switch',
+  settingsVolume: 'settings-volume',
+  settingsVolumeControl: 'settings-volume-control',
   aboutSecurityContact: 'about-security-contact',
   aboutVersion: 'about-version',
   settingsReportBug: 'settings-report-bug',

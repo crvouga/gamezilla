@@ -5,6 +5,7 @@ import { type Accessor, createEffect, createSignal, Show } from 'solid-js';
 import { ChevronDownIcon, ChevronUpIcon } from '../icons';
 import { ELEMENT_LAYOUT_EVENT } from '../measure';
 import { observeElementResize } from '../observe-element-resize';
+import { useUiCue } from '../theme-context/index';
 import { TypingDots } from '../typing-dots/index';
 
 const BUBBLE_LINE_HEIGHT = 24;
@@ -65,6 +66,7 @@ function WholeMessageToggle(props: {
   readonly onToggle: () => void;
 }): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   return (
     <>
       <div class="box size-6 items-center justify-center" aria-hidden="true">
@@ -85,7 +87,10 @@ function WholeMessageToggle(props: {
               : 'clickable absolute -inset-x-4 top-0 -bottom-3 rounded-b-card'
           }
           type="button"
-          onClick={() => props.onToggle()}
+          onClick={() => {
+            cue(props.open ? 'collapse' : 'expand');
+            props.onToggle();
+          }}
           aria-expanded={props.open ? 'true' : 'false'}
           aria-label={
             props.open ? t`Show less of the message` : t`Show the whole message`

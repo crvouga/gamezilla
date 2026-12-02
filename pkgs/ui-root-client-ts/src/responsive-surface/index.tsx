@@ -17,6 +17,7 @@ import {
   PendingOperationScopeContext,
   useConfirmNavigation,
 } from '../pending-navigation';
+import type { PresenceCues } from '../presence';
 import { ResponsiveSurfaceHeader } from '../responsive-surface-header/index';
 import { ScrollView } from '../scroll-view/index';
 import { useLayoutMode } from '../use-layout-mode';
@@ -26,6 +27,8 @@ type ResponsiveSurfacePresentation = 'responsive' | 'modal';
 export type ResponsiveSurfaceProps = {
   visible: boolean;
   onClose: () => void;
+  /** The sound cues for opening and closing; a modal's by default. */
+  cues?: PresenceCues | undefined;
   /**
    * When `true` (default), show the close icon and dismiss on backdrop /
    * Escape. When `false`, the surface stays until the app closes it.
@@ -197,6 +200,7 @@ function CenteredModal(props: ResponsiveSurfaceProps): JSX.Element {
       onRequestClose={requestClose}
       stackId={props.stackId}
       label={props.label}
+      cues={props.cues}
     >
       <ModalBackdrop
         onClick={requestClose}

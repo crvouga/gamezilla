@@ -16,6 +16,7 @@ import {
   MutationLoading,
   MutationSuccess,
 } from '../mutation-modal-parts/index';
+import type { UiCue } from '../theme-context/index';
 import { useSlowLoading } from '../use-slow-loading';
 import { MutationPhaseFrame } from './phase-frame';
 
@@ -56,6 +57,10 @@ export type MutationStepProps = {
   onPhaseChange?: ((transition: MutationStateTransition) => void) | undefined;
   /** Optional hook after the user dismisses the success state. Prefer staying on screen. */
   onSuccess?: (() => void) | undefined;
+  /** The sound cue a finished operation plays instead of the generic success. */
+  successCue?: UiCue | undefined;
+  /** The sound cue a failed operation plays instead of the generic error. */
+  errorCue?: UiCue | undefined;
   /** `data-*` identifiers for the confirm/submit button, including retry after failure. */
   submitDataSet?: ComponentDataSet | undefined;
   /** `data-*` identifiers for the idle-phase cancel button. */
@@ -215,6 +220,12 @@ export function useMutationStep(props: MutationStepProps): MutationStep {
     operation: () => props.operation(),
     onError: (error) => props.onError?.(error),
     onPhaseChange: (transition) => props.onPhaseChange?.(transition),
+    get successCue() {
+      return props.successCue;
+    },
+    get errorCue() {
+      return props.errorCue;
+    },
   });
   const dismissSuccess = (): void => {
     props.onClose();

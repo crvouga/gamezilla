@@ -2,7 +2,7 @@
 
 A feature declares a screen, a button, a list or a navigation action and gets the
 native behavior from the layer that owns it. Feature code never implements
-gestures, viewport math, history, haptics, platform detection or global
+gestures, viewport math, history, haptics, sound, platform detection or global
 listeners. The rules below are enforced by `lint`, not by this document.
 
 The primary client is a phone's browser, installed as a web app
@@ -19,6 +19,7 @@ implement the same ports in `@pkgs/device-client-ts`.
 | Pointer, touch and wheel gestures | design-system primitives; board packages own their board's gesture | `@pkgs/ui-root-client-ts`, `pkgs/*-board-*-client-ts` |
 | Motion timing and easing | `--ui-duration-*`, `--ui-easing-*` tokens | `design-literals.ts` |
 | Haptics | `useHaptics()` through a primitive; the policy throttles repeats | `@pkgs/device-shared-ts/haptic-policy` |
+| Sound | name what happened: a design-system component or `useUiCue`, a game's `cues`; the theme in the composition root picks the sound | `@pkgs/ui-root-client-ts` cues, `@pkgs/sounds-shared-ts/docs/SOUND_STYLE_GUIDE.md` |
 | App foreground, background, online | `useAppLifecycle()` | `@pkgs/device-client-ts` |
 | Clipboard, network, motion preference, user agent | the device ports | `@pkgs/device-client-ts` |
 | Bounded caches | `createBoundedCache` | `@pkgs/ui-root-shared-ts/bounded-cache` |
@@ -34,6 +35,7 @@ alternative:
 - `viewport-read`: `innerWidth`, `matchMedia`, `visualViewport`, `screen.*`.
 - `platform-sniffing`: `navigator.userAgent`, `platform`, `maxTouchPoints`.
 - `direct-haptics`: `navigator.vibrate`.
+- `direct-sound-playback`: the sound engine, audio players, sound ids and URLs outside the packages that own sound; reading `useSoundsPreference` is allowed.
 - `history-manipulation`: `history.pushState`, `location.assign`, `location.reload`, assigning `location`.
 - `gesture-recognizer`: pointer, touch and wheel listeners and handlers.
 - `global-listener`: `addEventListener` on `window`, `document`, `globalThis`.

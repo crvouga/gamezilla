@@ -25,7 +25,7 @@ import { frameViewerHeld, usePersonName } from './game-session-status';
 import type { GameSessionReview } from './use-game-session-review';
 import type { GameSessionScreenModel } from './use-game-session-screen';
 
-function awayOpponent(model: GameSessionScreenModel): string | null {
+export function awayOpponent(model: GameSessionScreenModel): string | null {
   const game = model.current();
   const side = model.mySide();
   if (game === null || side === null) return null;

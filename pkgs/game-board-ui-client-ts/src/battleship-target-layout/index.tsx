@@ -1,4 +1,8 @@
 import { createFrameResizeObserver } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import {
+  type UiCuePort,
+  useUiCue,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -13,6 +17,15 @@ import {
 } from 'solid-js';
 import styles from './battleship-target-layout.module.css';
 
+function chooseRegion(
+  cue: UiCuePort,
+  onRegion: (region: number) => void,
+  region: number
+): void {
+  cue('choose');
+  onRegion(region);
+}
+
 /** Visible spatial regions over a square ocean; only the enlarged cells commit input. */
 export function BattleshipRegionOverview(props: {
   overview: JSX.Element;
@@ -26,6 +39,7 @@ export function BattleshipRegionOverview(props: {
   placement?: boolean;
   disabled?: boolean;
 }): JSX.Element {
+  const cue = useUiCue();
   const descriptionId = createUniqueId();
   return (
     <div
@@ -55,7 +69,7 @@ export function BattleshipRegionOverview(props: {
                 aria-pressed={ariaBoolean(props.region === index())}
                 disabled={props.disabled === true}
                 data-testid={`${props.testId}-area-${index()}`}
-                onClick={() => props.onRegion(index())}
+                onClick={() => chooseRegion(cue, props.onRegion, index())}
               >
                 <span class={styles['regionName']}>{label}</span>
                 <span

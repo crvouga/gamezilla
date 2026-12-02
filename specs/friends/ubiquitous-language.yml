@@ -62,7 +62,7 @@ terms:
       A friend who is in an open space right now. Their entry in the friends
       list shows them as live (their live mark) and takes the person into
       that space; the mark goes once the space ends.
-    forms: [live friends, live friend's, live mark]
+    forms: [live friends, live friend's, live mark, go live, goes live, stop being live, stops being live]
     avoid: [live space badge, live badge]
 
   # --- Friend requests ------------------------------------------------------
@@ -267,3 +267,7 @@ terms:
     from: spaces
   - term: open space
     from: spaces
+
+  - term: sounds
+    from: runtime
+    forms: [sound, silent, turned sounds on, turned sounds off]

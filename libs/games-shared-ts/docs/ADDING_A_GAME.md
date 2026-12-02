@@ -148,8 +148,8 @@ Puzzles are offered by a part on each side, and nothing else changes:
   line the coach says), a `Companion` (the game's own live region or
   probes beside the board), `themes` (feed filters and their names),
   `notation` (the move list's notations, the first the default; how a
-  move is written and numbered) and `useFeedback` (its sounds; the
-  platform plays the haptics). The prompt names the solver's side as the
+  move is written and numbered). The platform plays the haptics and the
+  puzzle sounds (correct, wrong, solved, hint, rating). The prompt names the solver's side as the
   game's `presentation.sideLabel` does, and the platform shows the
   attempt's test probes itself.
 - **Catalogue** — every puzzle enters through `admitCataloguePuzzle`
@@ -188,11 +188,10 @@ Puzzles are offered by a part on each side, and nothing else changes:
   puzzle is, none repeating another's position and line), which days of
   offline play stock. Use `extraPuzzleRating(index)` from
   `@libs/game-session-harness-ts/known-puzzles` to give distinct fixtures the
-  ratings used in the shared puzzle-rating scenarios. Name the sounds its puzzles play
-  (`puzzleSounds` on the `HarnessGame`: each source its `useFeedback` or
-  board plays, as a move, a correct move, a wrong move, the end of the
-  line, a solve or a rating), with at least a move, a correct move, a
-  wrong move and an end sound. That is all a game supplies: every puzzle suite and specification, its
+  ratings used in the shared puzzle-rating scenarios. Name the sounds its puzzle board plays
+  (`puzzleSounds` on the `HarnessGame`: each source the board plays, as a
+  move or the end of the line), with at least a move and an end sound.
+  That is all a game supplies: every puzzle suite and specification, its
   orchestration and assertions and the faulty copies that prove them are
   the framework's.
 
@@ -379,6 +378,19 @@ That is all. The game is now enrolled automatically:
 No shared suite, specification or screen changes. If one would have to,
 that is a framework defect: fix the framework, not the suite.
 
+### Sounds: declare `cues`
+
+A game declares what each position change sounds like; the framework plays
+the rest of the game's sound (search, start, turns, results, offers,
+puzzles). `presentation.cues` is a pure function over the game's own
+positions and actions, `puzzleContent.cues` the same for a content puzzle,
+and a board that plays its own sound declares `'board-owned'`. The
+vocabulary, the rules for who plays what, and the proof are in
+[GAME_FRAMEWORK.md](GAME_FRAMEWORK.md#game-cues-gamepresentationcues).
+On the harness game, `cueExamples` names the cues each move of
+`firstSideVictory` makes; `assertHarnessGame` holds them to the declaration
+and `specs/games/game-sound.feature` holds them to what a person hears.
+
 ## 4. Workspace setup every new package needs
 
 New packages are wired like any other package; each omission fails a check:
@@ -414,6 +426,7 @@ A game's own Gherkin parameter types join `libs/harness-ts/src/parameter-types.t
 | A puzzle its validation refuses or another game's it accepts, a line its judge does not follow to the solve, a wrong move judged otherwise, a legal move judged illegal, marks that name no cell, a board its automation cannot play the solution on | `tests/conformance/puzzles` |
 | Rules that break a shared law (replay, isolation, legality, sides taking turns, automation, bots) | `tests/conformance/rules`, `…/game-sessions` |
 | Endings or side names the shared screens cannot show | `tests/conformance/rules/presentation` |
+| `cues` that is neither a function nor `'board-owned'`; `cueExamples` that disagree with the game's `cues` or with what a person hears | `defineGameClient` (`assertGameCues`), `assertHarnessGame`, `specs/games/game-sound.feature` |
 | A game record with the wrong people, result, clock or moves | `tests/conformance/history/game-record` |
 | A game depending on another game or a registry; a framework package depending on a game | the package's `lint` (`gameViolations`) |
 | A game importing a framework module outside its `gameApi` | the package's `lint` (`gameApiViolations`) |
