@@ -45,6 +45,7 @@ import { useFrameSetup } from './use-frame-setup';
 import { useGameSessionReview } from './use-game-session-review';
 import type { GameSessionScreenModel } from './use-game-session-screen';
 import { useGameSessionScreen } from './use-game-session-screen';
+import { useSessionCues } from './use-session-cues';
 
 const views = {
   'vs-human': PlayFriendScreenView,
@@ -137,6 +138,12 @@ function useFrameEntry(model: FrameProps['model']) {
   });
 }
 
+function useHeardWatchers(model: GameSessionScreenModel) {
+  const watchers = useFrameWatcherCount(model.current);
+  useSessionCues(model, watchers);
+  return watchers;
+}
+
 function GameSessionFrame(props: FrameProps): JSX.Element {
   const model = props.model;
   const review = useGameSessionReview(model);
@@ -144,7 +151,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
   const board = useFrameBoard(model, review);
   const refusal = useRefusalText();
   const status = useStageStatus(model, board);
-  const watchers = useFrameWatcherCount(model.current);
+  const watchers = useHeardWatchers(model);
   const setup = useFrameSetup(model);
   const entry = useFrameEntry(model);
   const table = useFrameTable(model, board);

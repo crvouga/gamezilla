@@ -1,6 +1,7 @@
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
 import type { GameActionItem } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type {
   GameFrameAction,
@@ -136,6 +137,7 @@ export function useFrameBoard(
   review: GameSessionReview
 ): FrameBoard {
   const presentation = useGamePresentation();
+  const cues = useGameCuePort();
   const simulation = model.simulation;
   const [reset, setReset] = createSignal(0);
   const position = createMemo(() =>
@@ -155,6 +157,7 @@ export function useFrameBoard(
     syncKey: reset,
     onAction: (action) => {
       void model.choose(gestureChoice(model, action)).catch(() => {
+        cues.play('refused');
         setReset((value) => value + 1);
       });
     },
