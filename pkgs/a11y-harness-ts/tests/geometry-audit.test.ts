@@ -187,7 +187,6 @@ describe('touch targets and overlap', () => {
     expect(rules([first, inner])).toEqual([]);
   });
 
-  // regression: geometry-layer-with-a-way-out-reported-as-covering
   test('a control inside a layer over the page may lie over it, two layers may not lie over each other', () => {
     const cell = node(0, { rect: rect(16, 16, 120, 48) });
     const dismiss = node(1, { layers: [7], rect: rect(80, 30, 120, 48) });

@@ -59,7 +59,6 @@ test('a blocking surface with nothing focusable inside can still be scrolled by 
   }
 });
 
-// regression: geometry-waiting-dialog-reported-as-trap
 test('a blocking surface that waits on a handoff says it is busy', async () => {
   const view = renderUi(() => (
     <SurfaceStackProvider>

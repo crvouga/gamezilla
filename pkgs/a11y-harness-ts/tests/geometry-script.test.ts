@@ -168,7 +168,6 @@ describe('a control the pointer passes through', () => {
 });
 
 describe('a dialog that is busy', () => {
-  // regression: geometry-waiting-dialog-reported-as-trap
   test('is marked as waiting only while something inside it is busy', () => {
     const { result } = collect(
       '<div id="a" data-testid="a" role="dialog" aria-modal="true"><button disabled aria-busy="true">Saving</button></div>' +
