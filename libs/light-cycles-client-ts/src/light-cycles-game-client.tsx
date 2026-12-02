@@ -1,5 +1,6 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type { LightCyclesRiderCount } from '@libs/light-cycles-shared-ts/light-cycles-config';
+import { lightCyclesCues } from '@libs/light-cycles-shared-ts/light-cycles-cues';
 import {
   lightCyclesDuelShared,
   lightCyclesQuadShared,
@@ -13,9 +14,9 @@ import { lightCyclesFrame } from './light-cycles-frame';
 import { lightCyclesLesson } from './light-cycles-lesson';
 import { riderName } from './light-cycles-view';
 
-const LightCyclesBoard = deferredComponent(
-  () => import('./light-cycles-board'),
-  'LightCyclesBoard'
+const LightCyclesBoardView = deferredComponent(
+  () => import('./light-cycles-board-view'),
+  'LightCyclesBoardView'
 );
 
 function sharedLead(position: string): string | undefined {
@@ -32,7 +33,8 @@ const presentation = (name: () => string, riders: LightCyclesRiderCount) => ({
   goal: () =>
     t`Outlast the other riders. Every trail and the arena's edge crash you.`,
   canFlip: false,
-  Board: LightCyclesBoard,
+  cues: lightCyclesCues,
+  Board: LightCyclesBoardView,
   sideLabel: riderName,
   frame: lightCyclesFrame(riders),
   endingDescription: (reason: string) =>

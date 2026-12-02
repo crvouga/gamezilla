@@ -306,7 +306,7 @@ function Arena(props: {
  * rider this device steers. The stage around it names the riders with
  * their round wins and says the round, who rides and a round's result in
  * its one line; a listener hears the scores and their own steering here. Everything comes from the position and
- * the simulation controls; `LightCyclesBoard` adds the sounds.
+ * the simulation controls.
  */
 export function LightCyclesBoardView(props: GameBoardProps): JSX.Element {
   const state = createMemo(() => decodeLightCycles(props.position));

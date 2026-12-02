@@ -28,9 +28,9 @@ import { createMemo } from 'solid-js';
 import { decodeLightCycles } from './light-cycles-decode';
 import { riderName, steeringLine } from './light-cycles-view';
 
-const LightCyclesBoard = deferredComponent(
-  () => import('./light-cycles-board'),
-  'LightCyclesBoard'
+const LightCyclesBoardView = deferredComponent(
+  () => import('./light-cycles-board-view'),
+  'LightCyclesBoardView'
 );
 
 const RIDER_COLORS: Readonly<Record<LightCyclesSeat, FrameBoardPaint>> = {
@@ -76,7 +76,7 @@ function lightCyclesBoard(
     return state === null ? null : steeringLine(state, props.simulation);
   });
   return {
-    Board: () => LightCyclesBoard(props),
+    Board: () => LightCyclesBoardView(props),
     actions: () => rideHere(props.simulation),
     line,
   };

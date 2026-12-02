@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { LightCyclesBoard } from '@libs/light-cycles-client-ts/light-cycles-board';
+import { LightCyclesBoardView } from '@libs/light-cycles-client-ts/light-cycles-board-view';
 import { lightCyclesFrame } from '@libs/light-cycles-client-ts/light-cycles-frame';
 import { lightCyclesConfig } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import {
@@ -29,7 +29,7 @@ function board(sides: readonly GameSide[], initial: LightCyclesState) {
   const inputs: unknown[] = [];
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-      <LightCyclesBoard
+      <LightCyclesBoardView
         position={position()}
         orientation="white"
         interactive={true}
@@ -210,7 +210,7 @@ test('a finished game tells its riders it is finished, not that they watch', () 
   );
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-      <LightCyclesBoard
+      <LightCyclesBoardView
         position={trio.encode(finished)}
         orientation="white"
         interactive={false}
@@ -246,7 +246,7 @@ test("a person's other device says it does not steer their rider and offers to r
   const position = trio.encode(running(lightCyclesStart(3, 3)));
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-      <LightCyclesBoard
+      <LightCyclesBoardView
         position={position}
         orientation="white"
         interactive={true}
