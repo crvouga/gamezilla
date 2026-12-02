@@ -5,6 +5,7 @@ import type {
   ColumnType,
   DeclaredColumn,
   DriftError,
+  IndexDef,
   IntrospectedCatalog,
   IntrospectedColumn,
   IntrospectedTable,
@@ -390,22 +391,35 @@ export function classifyDelta(args: {
   return out;
 }
 
+function missingUniqueIndexes(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog
+): readonly IndexDef[] {
+  return declared.uniqueIndexes.filter((def) => {
+    if (!catalog.tables.has(def[0])) return false;
+    const name = fingerprintForIndexDef(def, true);
+    return !catalog.indexes.some(
+      (ix) => ix.name === name && ix.invalid !== true
+    );
+  });
+}
+
+export function uniqueIndexDriftTables(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog
+): readonly string[] {
+  return [
+    ...new Set(missingUniqueIndexes(declared, catalog).map((def) => def[0])),
+  ];
+}
+
 export function uniqueIndexDrift(
   declared: ReadonlyDeclaredSchema,
   catalog: IntrospectedCatalog
 ): DriftError[] {
-  const drift: DriftError[] = [];
-  for (const def of declared.uniqueIndexes) {
-    if (!catalog.tables.has(def[0])) continue;
-    const name = fingerprintForIndexDef(def, true);
-    if (catalog.indexes.some((ix) => ix.name === name && ix.invalid !== true)) {
-      continue;
-    }
-    drift.push({
-      path: `${def[0]}.${def.slice(1).join(',')}`,
-      message:
-        'unique index is missing or invalid on an existing table — uniqueness can only be introduced with the table, because existing rows and older application versions may violate it',
-    });
-  }
-  return drift;
+  return missingUniqueIndexes(declared, catalog).map((def) => ({
+    path: `${def[0]}.${def.slice(1).join(',')}`,
+    message:
+      'unique index is missing or invalid on an existing table — uniqueness can only be introduced with the table, because existing rows and older application versions may violate it',
+  }));
 }
