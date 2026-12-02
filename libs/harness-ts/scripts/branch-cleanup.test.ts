@@ -124,7 +124,6 @@ test('branch cleanup archives idle unmerged work before deleting it and keeps op
   expect(applied.archived).toEqual(archived);
 });
 
-// regression: health-cleanup-diff-temporarily-unavailable
 test('a branch whose integration GitHub cannot compare is retained while the rest of the inventory is swept', async () => {
   const removed: string[] = [];
   const now = Date.parse('2026-12-02T00:00:00Z');
