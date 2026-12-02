@@ -60,7 +60,7 @@
 }
 
 .layout {
-  --word-tile-fitted-size: 23rem;
+  --word-tile-fitted-size: 25rem;
   --word-tile-fitted-margin: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
