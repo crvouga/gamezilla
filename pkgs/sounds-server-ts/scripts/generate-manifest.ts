@@ -118,8 +118,8 @@ export function isSoundId(value: string): value is SoundId {
 
 const SYNTHESIS_ATTRIBUTION =
   'Original synthesis from this repository, released under CC0 1.0';
-const SYNTHESIS_SOURCE_URL =
-  'https://github.com/crvouga/gamezilla/tree/main/pkgs/sounds-server-ts/scripts/synth';
+const SYNTHESIS_LICENSE_URL =
+  'https://creativecommons.org/publicdomain/zero/1.0/';
 
 async function synthesizedEntries(): Promise<ManifestEntry[]> {
   const entries: ManifestEntry[] = [];
@@ -141,7 +141,7 @@ async function synthesizedEntries(): Promise<ManifestEntry[]> {
       volume: 1,
       license: 'CC0-1.0',
       attribution: SYNTHESIS_ATTRIBUTION,
-      sourceUrl: SYNTHESIS_SOURCE_URL,
+      sourceUrl: SYNTHESIS_LICENSE_URL,
       sourceFile: `scripts/synth recipe ${recipe.id}`,
       intendedUsage: recipe.usage,
       layer: recipe.layer,
