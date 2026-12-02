@@ -61,7 +61,6 @@
     "libs/runtime-harness-ts/tests/game-session-party-journey.test.ts": 3,
     "libs/runtime-harness-ts/tests/multiplayer-journey-cleanup.test.ts": 1,
     "libs/runtime-harness-ts/tests/party-journey-review-contract.test.ts": 1,
-    "libs/runtime-harness-ts/tests/recovered-game-result.test.ts": 1,
     "libs/runtime-harness-ts/tests/tablet-settings-navigation.test.ts": 1,
     "libs/runtime-harness-ts/tests/update-app.test.ts": 1
   }

@@ -10,7 +10,7 @@ import type {
   ButtonRenderInput,
   ButtonVariant,
 } from '../button-face';
-import { buttonInteraction, buttonPressCue } from '../button-face';
+import { buttonInteraction } from '../button-face';
 import type { ButtonSize, ButtonSizeSpec } from '../button-parts/index';
 import { BUTTON_SIZES, ButtonContent } from '../button-parts/index';
 import type { IconComponent } from '../create-icon/index';
@@ -162,7 +162,7 @@ export function Button(props: ButtonProps): JSX.Element {
       name={props.name}
       value={props.value}
       onClick={() => {
-        emitCue(cue, buttonPressCue(input()));
+        emitCue(cue, state().pressCue);
         state().handleClick?.();
       }}
       disabled={state().nonInteractive}

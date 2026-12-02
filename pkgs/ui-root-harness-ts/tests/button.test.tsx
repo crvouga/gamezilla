@@ -24,6 +24,7 @@ import {
 import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
+import { createContext, useContext } from 'solid-js';
 import { cssOf, mustQuery, renderUi } from './render';
 
 // regression: ui-translated-icon-label-unnamed
@@ -49,6 +50,27 @@ describe('Button', () => {
     expect(button.getAttribute('type')).toBe('button');
     fireEvent.click(button);
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  // regression: button-press-rereads-props
+  test('a press builds nothing from the props it was given', () => {
+    const Needs = createContext<string>();
+    function Offer(): JSX.Element {
+      useContext(Needs);
+      return <span>offer</span>;
+    }
+    const onClick = mock();
+    renderUi(() => (
+      <Needs value="provided">
+        <Button
+          title="Next"
+          intent={Offer() === undefined ? 'neutral' : 'primary'}
+          onClick={onClick}
+        />
+      </Needs>
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   test('renders a native button, fires onClick, and applies size', () => {

@@ -26,12 +26,7 @@ html {
   align-items: center;
   display: flex;
   flex-direction: column;
-  font-family: var(
-    --ui-font-sans,
-    "Nunito Sans Variable",
-    system-ui,
-    sans-serif
-  );
+  font-family: var(--ui-font-system, system-ui, sans-serif);
   font-size: var(--ui-text-body-size);
   gap: var(--ui-space-md);
   justify-content: center;

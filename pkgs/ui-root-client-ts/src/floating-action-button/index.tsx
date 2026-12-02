@@ -8,11 +8,7 @@ import type {
   ButtonIntent,
   ButtonRenderInput,
 } from '../button-face';
-import {
-  buttonInteraction,
-  buttonPressCue,
-  MUTATION_FEEDBACK_ICONS,
-} from '../button-face';
+import { buttonInteraction, MUTATION_FEEDBACK_ICONS } from '../button-face';
 import type { IconComponent } from '../create-icon/index';
 import { PlusIcon } from '../icons';
 import { Spinner } from '../spinner/index';
@@ -141,7 +137,7 @@ export function FloatingActionButton(
       })}
       type="button"
       onClick={() => {
-        emitCue(cue, buttonPressCue(input()));
+        emitCue(cue, state().pressCue);
         state().handleClick?.();
       }}
       disabled={state().nonInteractive}
