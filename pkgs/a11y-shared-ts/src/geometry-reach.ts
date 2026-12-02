@@ -107,6 +107,20 @@ function axisKept(
   return holdWithin(span, 0, size).kept;
 }
 
+export function clippedBy(
+  node: GeometryNode,
+  index: NodeIndex,
+  axis: GeometryAxis
+): GeometryNode | null {
+  const start = startOf(node.rect, axis);
+  let span: Span = { start, end: start + lengthOf(node.rect, axis), kept: 1 };
+  for (const clip of clipChain(node, index)) {
+    span = stepThrough(span, clip, axis);
+    if (span.kept < KEPT_ENOUGH) return clip;
+  }
+  return null;
+}
+
 export function reachOf(
   node: GeometryNode,
   snapshot: GeometrySnapshot,

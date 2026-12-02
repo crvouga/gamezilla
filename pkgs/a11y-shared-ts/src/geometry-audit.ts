@@ -3,6 +3,7 @@ import type { GeometryViolation } from './geometry-rules';
 import {
   auditedNodes,
   clipViolations,
+  describeRect,
   isControl,
   modalViolations,
   overlapViolations,
@@ -50,7 +51,7 @@ export function probePoints(snapshot: GeometrySnapshot): readonly ProbePoint[] {
   const index = indexNodes(snapshot.nodes);
   const audited = auditedNodes(snapshot, index);
   return audited.nodes
-    .filter((node) => isControl(node) && !node.disabled)
+    .filter((node) => isControl(node) && node.pressable && !node.disabled)
     .flatMap((node) => {
       const seen = visibleRect(node, snapshot, index);
       const probed =
@@ -71,7 +72,7 @@ export function obstructionViolations(
   points: readonly ProbePoint[],
   results: readonly string[]
 ): readonly GeometryViolation[] {
-  const labels = new Map(snapshot.nodes.map((node) => [node.id, node.label]));
+  const placed = new Map(snapshot.nodes.map((node) => [node.id, node]));
   const foreign = new Map<number, string[]>();
   for (const [position, point] of points.entries()) {
     const result = results[position] ?? '';
@@ -84,8 +85,8 @@ export function obstructionViolations(
     .filter(([, covers]) => covers.length >= FOREIGN_MAJORITY)
     .map(([id, covers]) => ({
       rule: 'control-obscured',
-      target: labels.get(id) ?? `#${id}`,
-      detail: `covered by ${covers[0] ?? 'another element'}`,
+      target: placed.get(id)?.label ?? `#${id}`,
+      detail: `covered by ${covers[0] ?? 'another element'}, the control is ${describeRect(placed.get(id)?.rect ?? { x: 0, y: 0, width: 0, height: 0 })}`,
     }));
 }
 
