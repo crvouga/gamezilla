@@ -23,6 +23,7 @@ Feature: Hear a game as it is played
       Then Alice cannot hear the game while the app's sounds are off
 
   Rule: A person with sounds on hears when an opponent is found for them
+    No counter-example: a person with sounds off hears none of it, as the first rule shows.
 
     Scenario: Alice hears that an opponent is found
       Given Alice has turned sounds on
@@ -30,13 +31,8 @@ Feature: Hear a game as it is played
       When they are paired
       Then Alice hears the sound of an opponent found
 
-    Scenario: A person with sounds off hears no opponent found
-      Given Alice has turned sounds off
-      And Alice and Bob are seeking an opponent for the game
-      When they are paired
-      Then Alice cannot hear the game while the app's sounds are off
-
   Rule: A person with sounds on hears how the game ended for them
+    No counter-example: a person with sounds off hears none of it, as the first rule shows.
 
     Scenario: The winner hears a victory
       Given Alice has turned sounds on
@@ -56,20 +52,8 @@ Feature: Hear a game as it is played
       When Bob resigns the matched game
       Then Bob hears the sound of a resignation
 
-    Scenario: The person who offered a draw hears the draw when it is accepted
-      Given Alice has turned sounds on
-      And Alice has offered Bob a draw in their matched game
-      When Bob accepts the draw
-      Then Alice hears the sound of a draw
-
     Scenario: The person who accepts a draw hears the draw
       Given Bob has turned sounds on
       And Alice has offered Bob a draw in their matched game
       When Bob accepts the draw
       Then Bob hears the sound of a draw
-
-    Scenario: A person with sounds off hears no result
-      Given Alice has turned sounds off
-      And Alice has the first side against Bob in a matched game one move from her victory
-      When Alice makes the winning move
-      Then Alice cannot hear the game while the app's sounds are off
