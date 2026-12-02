@@ -1,6 +1,5 @@
 {
   "P10-1-COMPLEXITY": {
-    "libs/harness-ts/scripts/branch-cleanup.ts": 1,
     "libs/harness-ts/scripts/prepare-spec.ts": 1,
     "libs/harness-ts/scripts/spec-parts.ts": 1,
     "libs/harness-ts/scripts/test-spec.ts": 1,

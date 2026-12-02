@@ -12,5 +12,10 @@ export function branchComparison(result: {
     result.stderr.includes('(HTTP 404)')
   )
     return 'unrelated';
+  if (
+    result.stderr.includes('this diff is temporarily unavailable') &&
+    result.stderr.includes('(HTTP 500)')
+  )
+    return 'unavailable';
   throw new Error(`GitHub maintenance failed: ${result.stderr}`);
 }

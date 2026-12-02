@@ -31,6 +31,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const integrated = (comparison: string) =>
   comparison === 'behind' || comparison === 'identical';
 
+async function integration(
+  port: BranchCleanupPort,
+  base: string,
+  shas: readonly string[]
+): Promise<'merged' | 'unmerged' | 'unknown'> {
+  let unknown = false;
+  for (const sha of shas) {
+    const comparison = await port.compare(base, sha);
+    if (integrated(comparison)) return 'merged';
+    unknown ||= comparison === 'unavailable';
+  }
+  return unknown ? 'unknown' : 'unmerged';
+}
+
 type Disposition =
   | { kind: 'retain'; reason: string }
   | { kind: 'remove' }
@@ -54,11 +68,14 @@ async function disposition(
       pull.baseBranch === base &&
       pull.mergeSha !== null
   );
-  const included =
-    proof?.mergeSha !== null &&
-    proof?.mergeSha !== undefined &&
-    integrated(await port.compare(base, proof.mergeSha));
-  const merged = included || integrated(await port.compare(base, branch.sha));
+  const verdict = await integration(
+    port,
+    base,
+    proof?.mergeSha ? [proof.mergeSha, branch.sha] : [branch.sha]
+  );
+  if (verdict === 'unknown')
+    return { kind: 'retain', reason: 'integration comparison unavailable' };
+  const merged = verdict === 'merged';
   if (!merged) {
     const idleMs = port.now() - (await port.committedAt(branch.sha));
     if (idleMs < IDLE_DAYS * DAY_MS)
