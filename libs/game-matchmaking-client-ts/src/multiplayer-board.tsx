@@ -11,18 +11,17 @@ import { isDailyTimeControl } from '@libs/game-matchmaking-shared-ts/time-contro
 import { GameBoardStage } from '@pkgs/game-ui-client-ts/game-board-stage';
 import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { useGameCues } from '@pkgs/turn-game-client-ts/use-game-cues';
 import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
-import { createMemo, For } from 'solid-js';
+import { createEffect, For } from 'solid-js';
 import { MultiplayerFrameBoard } from './multiplayer-frame-board';
 import type { MultiplayerViewer } from './multiplayer-seat';
 import { MultiplayerSeat } from './multiplayer-seat';
 import { MultiplayerStatus } from './multiplayer-status';
 import { useLowOnTime } from './use-low-on-time';
 import type { MatchRoomClient } from './use-match-room';
-import { matchedMoment } from './use-matched-cues';
+import type { SimulationReport } from './use-matched-cues';
 import { useMatchedSimulation } from './use-matched-simulation';
 import { useMultiplayerViewer } from './use-multiplayer-viewer';
 import type { OwnBoard } from './use-own-board';
@@ -47,6 +46,7 @@ type BoardProps = {
   readonly information?: JSX.Element;
   /** Hears the board's own words about live play, for the status line. */
   readonly onBoardLine?: ((line: string | null) => void) | undefined;
+  readonly onSimulation?: ((report: SimulationReport) => void) | undefined;
 };
 
 function OtherSeats(props: {
@@ -234,15 +234,11 @@ export function MultiplayerBoard(props: BoardProps): JSX.Element {
     () => props.game,
     () => props.myId
   );
-  useGameCues(
-    createMemo(() =>
-      matchedMoment({
-        game: props.game,
-        myId: props.myId,
-        lastAction: props.view.moves().at(-1)?.action ?? null,
-        simulationPosition: simulation.active() ? simulation.position() : null,
-      })
-    )
+  createEffect(
+    () => (simulation.active() ? simulation.position() : null),
+    (position) => {
+      props.onSimulation?.({ gameId: props.game.id, position });
+    }
   );
   const canMove = () =>
     participant() &&

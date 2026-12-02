@@ -25,6 +25,7 @@ import { searchYou } from './multiplayer-search-you';
 import { useReturnInsteadOfSeeking } from './return-to-game-offer';
 import { useDeadlineSettle } from './use-deadline-settle';
 import { useLowOnTime, useLowOnTimeWarning } from './use-low-on-time';
+import { type SimulationReport, useMatchedCues } from './use-matched-cues';
 import { useMatchedGameReady } from './use-matched-game-ready';
 import { useMultiplayerControls } from './use-multiplayer-controls';
 import { useMultiplayerData } from './use-multiplayer-data';
@@ -133,6 +134,7 @@ function MatchBoard(
     readonly preparation: JSX.Element;
     readonly setup: ReturnType<typeof useMultiplayerPrivateSetup>;
     readonly onBoardLine: (line: string | null) => void;
+    readonly onSimulation: (report: SimulationReport) => void;
   }
 ): JSX.Element {
   const sync = useSyncEngine();
@@ -156,6 +158,7 @@ function MatchBoard(
             information={props.information}
             preparation={props.preparation}
             onBoardLine={props.onBoardLine}
+            onSimulation={props.onSimulation}
             onMove={props.controls.play}
           />
         </Show>
@@ -183,6 +186,13 @@ function useMultiplayerScreen(props: ScreenProps) {
     pending
   );
   const goal = useGameGoal();
+  const simulated = createSignal<SimulationReport | null>(null);
+  useMatchedCues({
+    game: props.data.game,
+    myId: props.data.myId,
+    view: props.view,
+    simulation: simulated[0],
+  });
   return {
     denial,
     stage,
@@ -207,6 +217,7 @@ function useMultiplayerScreen(props: ScreenProps) {
     gamesLeft: useGamesLeft(props.controls.matchedGamesLeft),
     game: useMultiplayerGameView(props.data, props.view),
     boardLine: createSignal<string | null>(null),
+    simulated,
   };
 }
 
@@ -329,6 +340,7 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
             information={slots.information}
             preparation={slots.setup}
             onBoardLine={screen.boardLine[1]}
+            onSimulation={screen.simulated[1]}
           />
         )}
         status={<MatchStatus data={data} boardLine={screen.boardLine[0]()} />}

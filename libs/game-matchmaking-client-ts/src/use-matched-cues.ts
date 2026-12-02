@@ -1,12 +1,21 @@
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import { awaitingSetups } from '@libs/game-matchmaking-shared-ts/game-state';
 import { multiplayerSideOf } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
-import type {
-  GameCueEnding,
-  GameCueMoment,
-  GameCuePhase,
+import {
+  type GameCueEnding,
+  type GameCueMoment,
+  type GameCuePhase,
+  IDLE_MOMENT,
 } from '@pkgs/turn-game-client-ts/game-cue-moments';
+import { useGameCues } from '@pkgs/turn-game-client-ts/use-game-cues';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
+import { type Accessor, createMemo } from 'solid-js';
+import type { OwnBoard } from './use-own-board';
+
+export type SimulationReport = {
+  readonly gameId: string;
+  readonly position: string | null;
+};
 
 export type MatchedFacts = {
   readonly game: MultiplayerGame;
@@ -77,4 +86,28 @@ export function matchedMoment(facts: MatchedFacts): GameCueMoment {
     opponentAway: false,
     watchers: 0,
   };
+}
+
+export function useMatchedCues(args: {
+  readonly game: Accessor<MultiplayerGame | null>;
+  readonly myId: Accessor<string>;
+  readonly view: OwnBoard;
+  readonly simulation: Accessor<SimulationReport | null>;
+}): void {
+  useGameCues(
+    createMemo(() => {
+      const game = args.game();
+      return game === null
+        ? IDLE_MOMENT
+        : matchedMoment({
+            game,
+            myId: args.myId(),
+            lastAction: args.view.moves().at(-1)?.action ?? null,
+            simulationPosition:
+              args.simulation()?.gameId === game.id
+                ? (args.simulation()?.position ?? null)
+                : null,
+          });
+    })
+  );
 }
