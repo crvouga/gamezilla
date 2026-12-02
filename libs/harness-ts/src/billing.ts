@@ -328,6 +328,7 @@ export function harnessMembershipBilling(args: {
       now: () => args.clock.now(),
       transport: {
         origin: node.origin,
+        maxNetworkRetries: 0,
         fetch: fromAppServer(
           harnessBillingFetchFrom({
             billing: node,

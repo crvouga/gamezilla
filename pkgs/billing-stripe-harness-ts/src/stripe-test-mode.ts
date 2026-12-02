@@ -166,6 +166,7 @@ export class StripeTestMode {
       current_period_start: nowS,
       current_period_end: subscription.currentPeriodEndS,
     };
+    this.ensureCustomer(subscription.customer);
     if (account.subscriptionItems.has(itemId)) {
       account.subscriptionItems.update(itemId, item);
     } else {
@@ -176,6 +177,37 @@ export class StripeTestMode {
     } else {
       account.subscriptions.insert(subscription.id, record);
     }
+  }
+
+  private ensureCustomer(id: string): void {
+    const account = this.runtime.instance().scopeFor(ACCOUNT).account;
+    if (account.customers.has(id)) return;
+    account.customers.insert(id, {
+      kind: 'live',
+      customer: {
+        id,
+        address: null,
+        balance: 0,
+        created: Math.floor(this.now() / 1000),
+        currency: null,
+        description: null,
+        email: null,
+        invoice_prefix: id.slice(4, 12).toUpperCase(),
+        invoice_settings: {
+          custom_fields: null,
+          default_payment_method: null,
+          footer: null,
+          rendering_options: null,
+        },
+        metadata: {},
+        name: null,
+        phone: null,
+        preferred_locales: [],
+        shipping: null,
+        tax_exempt: 'none',
+        test_clock: null,
+      },
+    });
   }
 
   private async createPrice(lookupKey: string): Promise<Stripe.Price> {

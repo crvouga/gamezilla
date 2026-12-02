@@ -1,0 +1,4 @@
+{
+  "summary": "The checkout navigation test drove a person with nodes that cannot report visibility, so the Welcome to Plus dismissal threw welcome.isVisible is not a function.",
+  "regressionTest": "libs/billing-harness-ts/tests/checkout-navigation.test.ts"
+}

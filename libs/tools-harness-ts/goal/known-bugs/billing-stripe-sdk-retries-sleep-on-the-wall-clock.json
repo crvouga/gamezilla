@@ -1,0 +1,4 @@
+{
+  "summary": "The Stripe client retried a failed connection after a real-time sleep, so every hourly provider outage re-check in a six-day virtual billing scenario cost seconds of wall time and the scenario timed out.",
+  "regressionTest": "pkgs/billing-stripe-harness-ts/tests/stripe-membership.test.ts"
+}

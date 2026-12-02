@@ -9,6 +9,7 @@ const stripe = 'http://127.0.0.1:34310';
 
 // regression: checkout-input-during-document-replacement
 // regression: billing-resubscribe-completes-on-grace-access
+// regression: billing-checkout-navigation-fake-lacks-node-visibility
 test('a returning subscriber reaches Stripe before typing and waits for the new membership', async () => {
   let destination = app;
   let loaded = app;
@@ -39,6 +40,7 @@ test('a returning subscriber reaches Stripe before typing and waits for the new 
         },
         hidden: async () => {},
       },
+      isVisible: async () => false,
       text: async () => 'paid',
     }),
   };

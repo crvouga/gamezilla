@@ -8,6 +8,7 @@ import {
   backOnBilling,
   payOnCheckoutPage,
   pressBillingButton,
+  releaseConfirmationLookups,
   STRIPE_PAGE,
 } from './billing-gestures';
 import {
@@ -72,6 +73,7 @@ export const payAtCheckoutUnconfirmed = scenarioAction({
   name: 'payAtCheckoutUnconfirmed',
   act: async (s, actorId: string) => {
     const provider = billingProviders(s).checkout();
+    s.session.network.partition(provider.netNode, HARNESS_LOAD_BALANCER_ID);
     s.harness.partition(provider.netNode, HARNESS_LOAD_BALANCER_ID);
     await pressBillingButton(s, actorId, 'subscribe');
     await payOnCheckoutPage(s, actorId);
@@ -107,6 +109,7 @@ async function waitForSubscribeOffer(
 export const trySubscribingAgain = scenarioAction({
   name: 'trySubscribingAgain',
   act: async (s, actorId: string) => {
+    releaseConfirmationLookups(s);
     await waitForSubscribeOffer(s, actorId);
     if (await appKnowsTheMembership(s, actorId)) return;
     await pressBillingButton(s, actorId, 'subscribe');
