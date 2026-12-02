@@ -110,7 +110,7 @@ test('a one-line alert is as tall as the close control that sits in its corner',
 });
 
 // regression: two-alert-stacks-lie-over-each-other
-test('stacks with the same placement share one host, other placements keep their own', () => {
+test('bottom stacks share one host whatever clears they ask for, the top keeps its own', () => {
   renderUi(() => (
     <>
       <ToastStack>
@@ -118,6 +118,9 @@ test('stacks with the same placement share one host, other placements keep their
       </ToastStack>
       <ToastStack>
         <Notice tone="error">That did not go through.</Notice>
+      </ToastStack>
+      <ToastStack placement="above-commands">
+        <Notice tone="warning">Pick a column.</Notice>
       </ToastStack>
       <ToastStack placement="top">
         <Notice tone="info">Reconnecting.</Notice>
@@ -127,7 +130,8 @@ test('stacks with the same placement share one host, other placements keep their
   const stacks = [
     ...document.querySelectorAll('[data-component="ToastStack"]'),
   ];
-  expect(stacks).toHaveLength(3);
+  expect(stacks).toHaveLength(4);
   expect(stacks[0]?.parentElement).toBe(stacks[1]?.parentElement);
-  expect(stacks[2]?.parentElement).not.toBe(stacks[0]?.parentElement);
+  expect(stacks[2]?.parentElement).toBe(stacks[0]?.parentElement);
+  expect(stacks[3]?.parentElement).not.toBe(stacks[0]?.parentElement);
 });

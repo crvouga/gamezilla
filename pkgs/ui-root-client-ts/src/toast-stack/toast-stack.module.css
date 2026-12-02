@@ -35,7 +35,7 @@
       var(--toast-dock-lift)
     );
   }
-  .host[data-placement="above-actions"] {
+  .host[data-placement="bottom"]:has([data-placement="above-actions"]) {
     bottom: calc(
       env(safe-area-inset-bottom, 0px) +
       176px +
@@ -58,7 +58,7 @@
     bottom: auto;
   }
 }
-.host[data-placement="above-commands"] {
+.host[data-placement="bottom"]:has([data-placement="above-commands"]) {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 136px);
 }
 .item {

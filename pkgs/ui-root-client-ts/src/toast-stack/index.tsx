@@ -51,15 +51,22 @@ export type ToastStackProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
+function hostedPlacement(
+  placement: ToastPlacement
+): 'top' | 'dialog' | 'bottom' {
+  return placement === 'top' || placement === 'dialog' ? placement : 'bottom';
+}
+
 function toastHost(placement: ToastPlacement): HTMLElement {
+  const anchor = hostedPlacement(placement);
   const found = document.querySelector<HTMLElement>(
-    `[data-toast-host="${placement}"]`
+    `[data-toast-host="${anchor}"]`
   );
   if (found !== null) return found;
   const host = document.createElement('div');
   host.className = styles['host'] ?? '';
-  host.dataset['toastHost'] = placement;
-  host.dataset['placement'] = placement;
+  host.dataset['toastHost'] = anchor;
+  host.dataset['placement'] = anchor;
   document.body.append(host);
   return host;
 }
@@ -73,9 +80,9 @@ function alertsKey(nodes: readonly unknown[]): string {
 /**
  * `ToastStack` -- the one place a temporary alert shows: floating cards
  * over the screen, outside the page's flow, so the page (a game board above
- * all) never moves or resizes when an alert comes or goes. Stacks with the
- * same placement share one host, so two alerts at once follow each other and
- * never lie over each other. Each alert keeps
+ * all) never moves or resizes when an alert comes or goes. Stacks with the same
+ * anchor (the top, the bottom, over a dialog) share one host, so two alerts
+ * at once follow each other and never lie over each other. Each alert keeps
  * its own words, tone and way forward (a `Notice`'s action, an
  * `ErrorState`'s retry); the stack's close puts the alerts away until one
  * changes; an alert that dismisses itself (a `Notice` with `onDismiss`)
