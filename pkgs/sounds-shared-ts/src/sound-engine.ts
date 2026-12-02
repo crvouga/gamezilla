@@ -7,8 +7,8 @@ import { soundAssetUrls } from './sound-urls';
 import { getManifestVolume } from './sound-volumes';
 
 export type SoundEngineOptions = {
-  readonly muted?: boolean;
-  readonly masterVolume?: number;
+  readonly muted?: () => boolean;
+  readonly masterVolume?: () => number;
   readonly respectReducedMotion?: boolean;
   readonly audio: AudioPlaybackPort;
 };
@@ -80,8 +80,8 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
     return createNoopSoundEngine();
   }
 
-  const muted = options.muted ?? false;
-  const masterVolume = options.masterVolume ?? 1;
+  const isMuted = options.muted ?? (() => false);
+  const masterVolume = options.masterVolume ?? (() => 1);
   const respectReducedMotion = options.respectReducedMotion ?? true;
   const players = new Map<SoundId, AudioPlayerLike>();
 
@@ -103,11 +103,11 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
   }
 
   function play(id: SoundId, playOptions?: PlaySoundOptions): void {
-    if (muted) return;
+    if (isMuted()) return;
     if (respectReducedMotion && isReducedMotionEnabled()) return;
 
     const manifestVolume = getManifestVolume(id);
-    const volume = (playOptions?.volume ?? manifestVolume) * masterVolume;
+    const volume = (playOptions?.volume ?? manifestVolume) * masterVolume();
     if (volume <= 0) return;
 
     const player = getPlayer(id);

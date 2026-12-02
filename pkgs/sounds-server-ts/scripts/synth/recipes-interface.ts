@@ -20,18 +20,6 @@ const NAVIGATION: readonly Recipe[] = [
     cloth(90, 80, 900, { gain: 0.6 }),
     click(2200, 0, 0.3),
   ]),
-  recipe('navigation.release', 'touch', 'A pressed key lifts', [
-    click(4800, 0, 0.8),
-    key(320, 20, 0, 0.55),
-  ]),
-  recipe('navigation.hover', 'touch', 'A pointer rests on a control', [
-    click(6000, 0, 0.7),
-    key(340, 18, 0, 0.5),
-    ...bars(['E5'], 0, 40, { gain: 0.45, brightness: 0.4 }),
-  ]),
-  recipe('navigation.focus', 'touch', 'Keyboard focus lands on a control', [
-    ...bars(['E5'], 0, 40, { brightness: 0.4 }),
-  ]),
   recipe('navigation.tabSwitch', 'control', 'A tab becomes the selected one', [
     key(200, 55),
     ...bars(['A4'], 0, 100, { startMs: 10, brightness: 0.6 }),
@@ -49,14 +37,6 @@ const NAVIGATION: readonly Recipe[] = [
   recipe('navigation.forward', 'touch', 'Go forward one screen', [
     key(240, 45),
     click(4200, 0, 0.5),
-  ]),
-  recipe('navigation.drawerOpen', 'control', 'A sheet slides in', [
-    swish(1400, 180, 60, { gain: 0.8 }),
-    key(170, 70, 150, 0.9),
-  ]),
-  recipe('navigation.drawerClose', 'control', 'A sheet slides away', [
-    swish(1000, 160, 40, { gain: 0.7 }),
-    key(140, 60, 130, 0.8),
   ]),
   recipe('navigation.modalOpen', 'control', 'A dialog opens', [
     swish(1800, 200, 70, { gain: 0.5 }),
@@ -113,11 +93,6 @@ const FORMS: readonly Recipe[] = [
     key(200, 45),
     ...bars(['E5'], 0, 70, { startMs: 4, gain: 0.7 }),
   ]),
-  recipe('forms.textFieldFocus', 'touch', 'A text field takes focus', [
-    click(3000, 0, 0.6),
-    key(240, 22, 0, 0.6),
-    ...bars(['E5'], 0, 40, { gain: 0.45, brightness: 0.4 }),
-  ]),
   recipe('forms.validationSuccess', 'control', 'A field passes its check', [
     ...bars(['A5'], 0, 90),
   ]),
@@ -173,9 +148,6 @@ const FEEDBACK: readonly Recipe[] = [
   ]),
   recipe('feedback.cancel', 'feedback', 'An action is cancelled', [
     ...softs(['E4', 'D4'], 45, 80),
-  ]),
-  recipe('feedback.undo', 'feedback', 'A change is undone', [
-    ...bars(['F#5', 'D5'], 55, 100),
   ]),
   recipe('feedback.retry', 'feedback', 'An action is tried again', [
     ...bars(['D5', 'E5'], 50, 90),

@@ -164,17 +164,13 @@ export function useSoundsPreference(): SoundsPreference {
 
 const SoundEngineContext = defineContext<Accessor<SoundEngine>>('SoundEngine');
 
-/**
- * Builds a {@link SoundEngine} from the preference + audio port. The engine is
- * rebuilt (and the previous one disposed) whenever mute / volume change.
- */
 export function SoundEngineProvider(props: ParentProps): JSX.Element {
   const prefs = useSoundsPreference();
   const audio = useAudioPlaybackPort();
   const engine = createMemo<SoundEngine>(() => {
     const built = createSoundEngine({
-      muted: prefs.muted(),
-      masterVolume: prefs.masterVolume(),
+      muted: prefs.muted,
+      masterVolume: prefs.masterVolume,
       audio,
     });
     onCleanup(() => built.dispose());

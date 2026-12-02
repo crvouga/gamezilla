@@ -41,7 +41,3 @@ export const SONIC_KEY = {
   scale: 'major-pentatonic',
   notes: ['D', 'E', 'F#', 'A', 'B'],
 } as const;
-
-export const SONIC_ORIGINS = ['synthesized', 'recorded'] as const;
-
-export type SonicOrigin = (typeof SONIC_ORIGINS)[number];

@@ -36,20 +36,4 @@ export const CHESS_RECIPES: readonly Recipe[] = [
     ...bells(['A5'], 0, 420, { startMs: 60, gain: 0.8 }),
     cloth(110, 140, 1200, { gain: 0.5 }),
   ]),
-  recipe('chess.puzzleCheckmate', 'reward', 'A puzzle ends in checkmate', [
-    key(230, 60),
-    ...bars(['D5', 'F#5', 'A5', 'D6'], 85, 220, { startMs: 40 }),
-    ...bells(['A5', 'D6'], 100, 420, { startMs: 340 }),
-  ]),
-  recipe('chess.puzzleCorrectMove', 'play', 'A puzzle move is right', [
-    key(230, 55),
-    cloth(140, 80, 1400, { gain: 0.6 }),
-    ...bars(['A5'], 0, 90, { startMs: 40, gain: 0.7 }),
-  ]),
-  recipe(
-    'chess.puzzleEloCompleteLoss',
-    'message',
-    'A completed puzzle lowers the rating',
-    [...softs(['D5', 'A4'], 110, 220), cloth(100, 120, 1100, { gain: 0.4 })]
-  ),
 ];

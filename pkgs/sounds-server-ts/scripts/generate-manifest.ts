@@ -2,12 +2,7 @@
 import path from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
-import type {
-  SonicLayer,
-  SonicOrigin,
-} from '@pkgs/sounds-shared-ts/sonic-identity';
-import { CURATED_SOUNDS, KENNEY_ATTRIBUTION } from './curate-mapping';
-import { recordedLayerFor } from './recorded-layers';
+import type { SonicLayer } from '@pkgs/sounds-shared-ts/sonic-identity';
 import { assetPathFor, SYNTH_RECIPES } from './synth/catalog';
 import { measureAsset } from './synth/measure';
 
@@ -36,7 +31,6 @@ type ManifestEntry = {
   sourceFile: string;
   intendedUsage: string;
   layer: SonicLayer;
-  origin: SonicOrigin;
   peakDecibels: number;
   loudnessDecibels: number;
   status: 'active';
@@ -127,38 +121,6 @@ const SYNTHESIS_ATTRIBUTION =
 const SYNTHESIS_SOURCE_URL =
   'https://github.com/crvouga/gamezilla/tree/main/pkgs/sounds-server-ts/scripts/synth';
 
-async function recordedEntries(): Promise<ManifestEntry[]> {
-  const synthesized = new Set(SYNTH_RECIPES.map((recipe) => recipe.id));
-  const entries: ManifestEntry[] = [];
-  for (const sound of CURATED_SOUNDS) {
-    if (synthesized.has(sound.id)) continue;
-    const assetPath = path.join(ASSETS, sound.relativePath);
-    if (!(await Bun.file(assetPath).exists())) {
-      throw new Error(`Missing curated asset: ${assetPath}`);
-    }
-    const measured = await measureAsset(assetPath);
-    entries.push({
-      id: sound.id,
-      category: sound.category,
-      filename: sound.relativePath.replace(/^[^/]+\//, `${sound.category}/`),
-      durationMs: measured.durationMs,
-      tags: [...sound.tags],
-      volume: sound.volume,
-      license: 'CC0-1.0',
-      attribution: KENNEY_ATTRIBUTION,
-      sourceUrl: sound.sourceUrl,
-      sourceFile: sound.sourceFile,
-      intendedUsage: sound.intendedUsage,
-      layer: recordedLayerFor(sound.id),
-      origin: 'recorded',
-      peakDecibels: measured.peakDecibels,
-      loudnessDecibels: measured.loudnessDecibels,
-      status: 'active',
-    });
-  }
-  return entries;
-}
-
 async function synthesizedEntries(): Promise<ManifestEntry[]> {
   const entries: ManifestEntry[] = [];
   for (const recipe of SYNTH_RECIPES) {
@@ -183,7 +145,6 @@ async function synthesizedEntries(): Promise<ManifestEntry[]> {
       sourceFile: `scripts/synth recipe ${recipe.id}`,
       intendedUsage: recipe.usage,
       layer: recipe.layer,
-      origin: 'synthesized',
       peakDecibels: measured.peakDecibels,
       loudnessDecibels: measured.loudnessDecibels,
       status: 'active',
@@ -193,10 +154,7 @@ async function synthesizedEntries(): Promise<ManifestEntry[]> {
 }
 
 async function createManifest(): Promise<ManifestEntry[]> {
-  const entries = [
-    ...(await recordedEntries()),
-    ...(await synthesizedEntries()),
-  ];
+  const entries = await synthesizedEntries();
   return entries.sort((left, right) => (left.id < right.id ? -1 : 1));
 }
 

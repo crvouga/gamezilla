@@ -63,14 +63,13 @@ sits beside a visible state change.
 
 1. Write or edit its recipe in `scripts/synth/recipes-*.ts` (a recipe is a layer
    plus voices placed in time).
-2. Run `bun run pkgs/sounds-server-ts/scripts/synthesize-sounds.ts`, then
-   `generate-manifest.ts`, then `bunx biome format --write` on the manifest.
+2. Run `synthesize` in `@pkgs/sounds-server-ts` (renders the files and
+   rewrites the manifest), then `bunx biome format --write` on the manifest.
 3. Name it in the cue theme that owns it (`UiCue` for the design system,
    `GameCue` for games) and let the tests prove it.
 
-A recording is the exception: only real-world foley that synthesis cannot match
-(`commerce.coins`, `commerce.gems`) is curated from a CC0 pack through the same
-mastering. Never commit audio that is not CC0 or original.
+Every sound is original synthesis; there are no recordings and no third-party
+audio. Never commit audio that is not original or CC0.
 
 ## References
 

@@ -2101,8 +2101,8 @@
         "@pkgs/property-shared-ts": "workspace:*",
         "@pkgs/room-adapter-web-shared-ts": "workspace:*",
         "@pkgs/room-root-shared-ts": "workspace:*",
-        "@pkgs/sql-client-root-shared-ts": "workspace:*",
         "@pkgs/sounds-shared-ts": "workspace:*",
+        "@pkgs/sql-client-root-shared-ts": "workspace:*",
         "@pkgs/sql-root-shared-ts": "workspace:*",
         "@pkgs/sync-engine-server-ts": "workspace:*",
         "@pkgs/sync-engine-shared-ts": "workspace:*",
@@ -7302,7 +7302,6 @@
       "version": "0.0.0",
       "devDependencies": {
         "@pkgs/clock-shared-ts": "workspace:*",
-        "@pkgs/fs-server-ts": "workspace:*",
         "@pkgs/logger-shared-ts": "workspace:*",
         "@pkgs/sounds-shared-ts": "workspace:*",
         "@types/bun": "catalog:",
