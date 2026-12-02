@@ -15,9 +15,9 @@ import {
   onSettled,
   Show,
 } from 'solid-js';
-import { Notice } from '../notice/index';
 import { SearchIcon } from '../icons';
 import { LoadingState } from '../loading-state/index';
+import { Notice } from '../notice/index';
 import { pickerItems, SelectParts } from '../picker-parts';
 import { ResponsiveSurface } from '../responsive-surface/index';
 import { SelectOptions } from '../select-options/index';

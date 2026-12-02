@@ -12,9 +12,9 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ComboboxList, comboboxOptionId } from '../combobox-list/index';
 import { ComboboxSearch } from '../combobox-search/index';
-import { Notice } from '../notice/index';
 import { LoadingState } from '../loading-state/index';
 import { ModalButton, ModalFooter } from '../modal-parts/index';
+import { Notice } from '../notice/index';
 
 export type ComboboxBodyProps<T extends ComboboxValue> = {
   query: string;
