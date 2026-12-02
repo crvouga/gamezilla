@@ -30,11 +30,7 @@ export function playAudioOrIgnoreAutoplayBlock(
       typeof (result as Promise<void>).then === 'function'
     ) {
       void (result as Promise<void>).catch((error: unknown) => {
-        if (isIgnorableAudioPlayError(error)) {
-          if (isAutoplayBlockedError(error)) onBlocked();
-          return;
-        }
-        throw error;
+        if (isAutoplayBlockedError(error)) onBlocked();
       });
     }
   } catch (error) {
