@@ -40,7 +40,10 @@ function BoardCell(props: {
           props.onFocusIndex(props.index);
           const id = cell()?.id;
           if (id === undefined || cell()?.enabled !== true) return;
-          if (props.board.purpose !== 'locator')
+          if (
+            props.board.purpose !== 'locator' &&
+            props.board.canActivate?.(id) !== false
+          )
             cue(cell()?.state === 'tentative' ? 'cancel' : 'pick');
           props.board.onActivate?.(id);
         }}

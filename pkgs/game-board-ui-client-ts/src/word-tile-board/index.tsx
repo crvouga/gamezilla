@@ -97,6 +97,8 @@ export type WordTileBoardProps = {
   /** Short printed names of the squares (`2L`, `3W`, `★`). */
   readonly squareText: (square: WordTileSquare) => string;
   readonly onActivate?: ((id: string) => void) | undefined;
+  /** Whether pressing a square changes anything; a press that does nothing makes no sound. */
+  readonly canActivate?: ((id: string) => boolean) | undefined;
   readonly describedBy?: string | undefined;
 };
 

@@ -106,6 +106,13 @@ export function pressTile(candidate: Candidate, tile: number): Candidate {
   return { ...candidate, order, selected: null };
 }
 
+export function pressChangesCandidate(
+  candidate: Candidate,
+  cell: number
+): boolean {
+  return pressCell(candidate, cell) !== candidate;
+}
+
 export function pressCell(candidate: Candidate, cell: number): Candidate {
   const board = decodePosition(candidate.base)?.board ?? '';
   const tentative = candidate.placed.find((t) => t.cell === cell);
