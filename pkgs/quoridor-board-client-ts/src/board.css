@@ -67,26 +67,6 @@
   touch-action: none;
   user-select: none;
 }
-[data-quoridor-surface] [data-zoom-control] {
-  position: absolute;
-  z-index: 2;
-  inset-block-start: 0;
-  inset-inline-start: var(--board-left, 0px);
-  display: grid;
-  place-items: center;
-  width: var(--ui-space-6);
-  height: var(--ui-space-6);
-  padding: 0;
-  border-radius: var(--ui-radius-sm);
-  font-weight: bold;
-  color: var(--ui-color-game-quoridor-ink);
-  background: var(--ui-color-game-quoridor-surface);
-  cursor: pointer;
-}
-[data-quoridor-surface]:not([data-zoomed="true"]) [data-zoom-out],
-[data-quoridor-surface][data-zoomed="true"] [data-zoom-in] {
-  display: none;
-}
 [data-quoridor-surface] [data-lifted="true"] {
   position: relative;
   z-index: 2;

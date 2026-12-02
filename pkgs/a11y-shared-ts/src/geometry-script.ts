@@ -113,7 +113,7 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
     var parent = el.parentElement;
     var parentLive = el === body ? true : live.get(parent) !== false;
     var open = parentLive && !removesSubtree(el, s);
-    live.set(el, open);
+    live.set(el, open && s.getPropertyValue('content-visibility') !== 'hidden');
     if (!open || hiddenSelf(el, s) || s.display === 'contents' || PLAIN[el.localName]) return;
     var kind = kindOf(el, s);
     var inline = s.display === 'inline';

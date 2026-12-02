@@ -1,0 +1,4 @@
+{
+  "summary": "On a phone the puzzle result's one-line info row squeezed the rating line so the plain paragraph `Your rating` wrapped onto two lines and the row, a fixed 28px box, clipped the taller content. The caption now sits in a box that does not shrink; the rating change beside it still truncates.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/puzzle-rating-delta-keeps-its-label.test.tsx"
+}

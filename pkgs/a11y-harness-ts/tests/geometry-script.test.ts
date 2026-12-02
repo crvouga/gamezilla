@@ -156,6 +156,17 @@ describe('a field whose value is longer than the box', () => {
   });
 });
 
+describe('content a closed disclosure skips painting', () => {
+  // regression: geometry-closed-disclosure-text-reported-cut-off
+  test('the box is audited but what it holds is not', () => {
+    const { result } = collect(
+      '<div id="panel" style="content-visibility:hidden"><p id="help">Arrows to move</p></div>' +
+        '<button id="seen">Seen</button>'
+    );
+    expect(result.nodes.map((node) => node.label)).toEqual(['button "Seen"']);
+  });
+});
+
 describe('a control the pointer passes through', () => {
   test('is marked as not pressable', () => {
     const { named } = collect(
