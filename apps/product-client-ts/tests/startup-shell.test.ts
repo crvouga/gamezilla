@@ -60,3 +60,22 @@ test('the opening document is one fixed overlay the app replaces in one frame, a
     /\.startup-shell \{[^}]*position: fixed;/
   );
 });
+
+// regression: splash-spinner-shown-on-every-opening
+test('the opening splash shows its activity indicator only once the startup is slow', async () => {
+  const html = await Bun.file(join(import.meta.dir, '..', 'index.html')).text();
+  const head =
+    new DOMParser().parseFromString(
+      opening.transformIndexHtml.handler(html),
+      'text/html'
+    ).head.textContent ?? '';
+  expect(head).toMatch(
+    /\.startup-shell \.activity-socket \{[^}]*visibility: hidden;/
+  );
+  expect(head).toMatch(
+    /\.startup-shell-slow \.activity-socket \{[^}]*visibility: visible;/
+  );
+  expect(head.indexOf('.startup-shell .activity-socket {')).toBeLessThan(
+    head.indexOf('.startup-shell-slow .activity-socket {')
+  );
+});
