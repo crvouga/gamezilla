@@ -85,6 +85,7 @@ export function probePresentation(
   return {
     name: () => copy.name,
     canFlip: false,
+    cues: () => ['move'],
     Board: buttonBoard(rules),
     frame: probeFrame(rules),
     sideLabel: (side) => {

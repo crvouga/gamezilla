@@ -1,3 +1,4 @@
+import type { GameCues } from '@pkgs/turn-game-shared-ts/game-cue';
 import type { Component } from 'solid-js';
 import { useContentGame } from './content-game-context';
 
@@ -41,6 +42,7 @@ export type PuzzleContentFrame = {
 };
 
 export type PuzzleContentClient = {
+  readonly cues?: GameCues;
   readonly Player: Component<PuzzlePlayerProps>;
   readonly Support?: Component<PuzzlePlayerProps>;
   readonly frame: PuzzleContentFrame;

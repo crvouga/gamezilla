@@ -5,7 +5,10 @@ import type {
   ReadGameRecord,
   TurnHarnessGame,
 } from '@libs/game-session-harness-ts/harness-game';
-import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import {
+  assertHarnessGame,
+  sameCuesEveryMove,
+} from '@libs/game-session-harness-ts/harness-game';
 import type { TurnGame } from '@libs/game-session-shared-ts/game-definition';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import {
@@ -120,6 +123,7 @@ export const SECRET_PICK_CLIENT: GameClient<typeof SECRET_PICK_SHARED> = {
   subtitle: () => 'Hide a number, then guess theirs.',
   presentation: {
     canFlip: false,
+    cues: () => ['move'],
     name: () => 'Secret pick',
     Board,
     SetupBoard,
@@ -198,5 +202,8 @@ export const SECRET_PICK_GAME: TurnHarnessGame = assertHarnessGame({
   shared: SECRET_PICK_SHARED,
   client: defineGameClient(SECRET_PICK_CLIENT),
   fixtures: SECRET_PICK_FIXTURES,
+  cueExamples: sameCuesEveryMove(SECRET_PICK_FIXTURES.firstSideVictory, [
+    'move',
+  ]),
   readRecord: readSecretPickRecord,
 });

@@ -41,6 +41,10 @@ import {
 } from './puzzle-pack-stage-screen-view';
 import { puzzlePlayContext } from './puzzle-play-context';
 import { useContentAttemptChange } from './use-content-attempt-change';
+import {
+  createPlayedAction,
+  useContentAttemptCues,
+} from './use-content-attempt-cues';
 import { useDeniedView } from './use-denied-view';
 
 function summaryOf(
@@ -168,6 +172,31 @@ function useAttemptStanding(props: {
   return { writer, rulesChanged, unreadable, progress, read, figures, next };
 }
 
+function useAttemptPlay(
+  props: { attempt: ContentAttempt },
+  standing: Pick<
+    ReturnType<typeof useAttemptStanding>,
+    'writer' | 'read' | 'progress'
+  >
+): (action: string) => void {
+  const game = useContentGame();
+  const played = createPlayedAction();
+  useContentAttemptCues({
+    shown: () => ({
+      attemptId: props.attempt.id,
+      read: standing.read(),
+      state: standing.progress()?.state,
+      complete: standing.progress()?.complete ?? false,
+    }),
+    played,
+    cues: game.client.cues,
+  });
+  return (action) => {
+    played.note(action);
+    standing.writer.execute({ kind: 'play', action });
+  };
+}
+
 function AttemptSupport(props: {
   attempt: ContentAttempt;
   source: ContentBody;
@@ -239,6 +268,7 @@ function AttemptBody(props: {
   const position = useContentPositionChoice(() => props.attempt);
   const { writer, rulesChanged, unreadable, progress, read, figures, next } =
     useAttemptStanding(props);
+  const play = useAttemptPlay(props, { writer, read, progress });
   return (
     <PuzzlePackStageScreenView
       status="ready"
@@ -262,7 +292,7 @@ function AttemptBody(props: {
           source={props.source}
           state={progress()?.state}
           disabled={rulesChanged()}
-          onAction={(action) => writer.execute({ kind: 'play', action })}
+          onAction={play}
         />
       }
       support={
@@ -271,7 +301,7 @@ function AttemptBody(props: {
           source={props.source}
           state={progress()?.state}
           disabled={rulesChanged()}
-          onAction={(action) => writer.execute({ kind: 'play', action })}
+          onAction={play}
         />
       }
       wayOn={
