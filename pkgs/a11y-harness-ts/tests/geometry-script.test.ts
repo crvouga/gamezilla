@@ -160,7 +160,7 @@ describe('a control the pointer passes through', () => {
   // regression: geometry-keyboard-only-squares-reported-covered
   test('is marked as not pressable', () => {
     const { named } = collect(
-      '<div style="pointer-events:none"><button id="sq" data-testid="sq">a1</button></div>' +
+      '<button id="sq" data-testid="sq" style="pointer-events:none">a1</button>' +
         '<button id="go" data-testid="go">Go</button>'
     );
     expect(named('button[sq]')?.pressable).toBe(false);
