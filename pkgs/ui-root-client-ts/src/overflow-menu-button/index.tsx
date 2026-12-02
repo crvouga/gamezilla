@@ -36,7 +36,6 @@ export type OverflowMenuAction = {
   disabled?: boolean | undefined;
   endsGroup?: boolean | undefined;
   tone?: 'default' | 'destructive' | undefined;
-  /** The moment choosing this action names, in place of the menu's own pick. */
   cue?: UiCue | undefined;
   'aria-label'?: string | undefined;
   dataSet?: ComponentDataSet | undefined;

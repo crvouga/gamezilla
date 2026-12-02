@@ -73,14 +73,8 @@ export const UI_CUES = [
   'space-person-left',
 ] as const;
 
-/**
- * What just happened, in the table's own words. A component names the
- * moment; the app's sound theme decides what that moment sounds like, so no
- * screen ever picks a sound. Hover, focus and typing have no cue on purpose.
- */
 export type UiCue = (typeof UI_CUES)[number];
 
-/** Plays the sound the theme gives a cue; silent when no theme is mounted. */
 export type UiCuePort = (cue: UiCue) => void;
 
 const UI_CUE_SET: ReadonlySet<string> = new Set(UI_CUES);
@@ -103,10 +97,6 @@ export function emitCue(port: UiCuePort, choice: UiCueChoice): void {
 
 const silentCue: UiCuePort = () => undefined;
 
-/**
- * The cue port of the surrounding sound theme, or a silent one when the tree
- * has none (stories, tests, embedded previews).
- */
 export function useUiCue(): UiCuePort {
   return UiCueContext.useOptional() ?? silentCue;
 }

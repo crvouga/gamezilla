@@ -17,9 +17,7 @@ export type UseMutationLifecycleParams = {
   operation: (allowDeparture: () => void) => Promise<void>;
   onError?: ((error: Error) => void) | undefined;
   onPhaseChange?: ((transition: MutationStateTransition) => void) | undefined;
-  /** The sound cue a finished operation plays; `success` when omitted. */
   successCue?: UiCue | undefined;
-  /** The sound cue a failed operation plays; `error` when omitted. */
   errorCue?: UiCue | undefined;
 };
 

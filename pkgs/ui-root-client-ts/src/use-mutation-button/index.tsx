@@ -31,9 +31,7 @@ export type UseMutationButtonParams = {
   onPhaseChange?: ((transition: MutationStateTransition) => void) | undefined;
   successHoldMs?: number | undefined;
   disabled?: boolean | undefined;
-  /** The sound cue a finished operation plays instead of the generic success. */
   successCue?: UiCue | undefined;
-  /** The sound cue a failed operation plays instead of the generic error. */
   errorCue?: UiCue | undefined;
 };
 
