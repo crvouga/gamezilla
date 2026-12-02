@@ -86,6 +86,7 @@ function PlayingSurface(
         cellTestId={(cell) =>
           `${props.testId}-action-${cell}${tool() === 'move' ? '' : tool()}`
         }
+        cue={tool() === 'move' ? 'none' : 'choose'}
         onActivate={props.selection.activate}
         onPreview={props.selection.setPreview}
         onCellKey={(key) => {

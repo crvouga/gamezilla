@@ -71,6 +71,7 @@ function BoardPanel(props: {
           columnLabels={COLUMN_LABELS}
           rowLabels={ROW_LABELS}
           cells={props.cells}
+          cue="none"
           onActivate={props.onFire}
         />
       </BattleshipWholeBoard>

@@ -1,4 +1,5 @@
 import { CheckIcon } from '@pkgs/ui-root-client-ts/icons';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -33,6 +34,7 @@ export type PuzzleGridProps = {
  * one button named by its `label`; tiles wrap to the width they have.
  */
 export function PuzzleGrid(props: PuzzleGridProps): JSX.Element {
+  const cue = useUiCue();
   return (
     <ul
       class={styles['grid']}
@@ -47,7 +49,10 @@ export function PuzzleGrid(props: PuzzleGridProps): JSX.Element {
               class={`clickable clickableTint ${styles['tile']}`}
               aria-label={tile().label}
               aria-current={tile().state === 'current' ? 'true' : undefined}
-              onClick={() => tile().onPress()}
+              onClick={() => {
+                cue('forward');
+                tile().onPress();
+              }}
               {...dataAttrs({
                 component: 'PuzzleGridTile',
                 state: tile().state,

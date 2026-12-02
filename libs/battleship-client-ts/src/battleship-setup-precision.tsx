@@ -216,6 +216,7 @@ function EnlargedBoard(
               props.region.top() + 5
             )}
             cells={props.region.cells()}
+            cue="pick"
             onActivate={props.setup.place}
             onPreview={props.setup.preview}
             onCellKey={props.setup.rotateKey}

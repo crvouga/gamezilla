@@ -11,6 +11,7 @@ import type {
   TrailRiderIndex,
   TrailSlot,
 } from '@pkgs/game-ui-client-ts/trail-arena-types';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { definePrimitive } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/solid/primitive';
 import { createEffect, For, onCleanup, Show } from 'solid-js';
@@ -283,6 +284,7 @@ export function RiderCameraPicker(props: {
   inspectable: boolean;
   choose: (target: TrailRiderIndex | 'arena' | 'free') => void;
 }) {
+  const cue = useUiCue();
   return (
     <select
       class={styles['cameraPicker']}
@@ -290,6 +292,7 @@ export function RiderCameraPicker(props: {
       aria-label={t`Arena camera`}
       value={props.selected}
       onChange={(event) => {
+        cue('choose');
         const value = event.currentTarget.value;
         const rider = props.riders.find((r) => String(r.index) === value);
         props.choose(rider?.index ?? (value === 'free' ? 'free' : 'arena'));

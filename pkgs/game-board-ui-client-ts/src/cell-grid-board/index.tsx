@@ -1,3 +1,9 @@
+import {
+  emitCue,
+  type UiCueChoice,
+  type UiCuePort,
+  useUiCue,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -69,6 +75,11 @@ export type CellGridBoardProps = {
   /** Defaults to `${testId}-cell-${id}`. */
   readonly cellTestId?: ((id: string) => string) | undefined;
   readonly onActivate?: ((id: string) => void) | undefined;
+  /**
+   * The moment a press on an enabled cell names, `choose` unless set. Name
+   * `none` where the press commits a move, which the game's own cue answers.
+   */
+  readonly cue?: UiCueChoice | undefined;
   /** The cell under the pointer or focus, `null` when it leaves. */
   readonly onPreview?: ((id: string | null) => void) | undefined;
   /** A key the grid does not use itself; `true` when it was handled. */
@@ -142,6 +153,16 @@ type CellCoordinates = {
   readonly column?: string | undefined;
 };
 
+function pressCell(
+  board: CellGridBoardProps,
+  cell: CellGridCell | undefined,
+  cue: UiCuePort
+): void {
+  if (cell?.enabled !== true || board.onActivate === undefined) return;
+  emitCue(cue, board.cue ?? 'choose');
+  board.onActivate(cell.id);
+}
+
 function GridCell(props: {
   board: CellGridBoardProps;
   index: number;
@@ -150,6 +171,7 @@ function GridCell(props: {
   onFocusIndex: (index: number) => void;
   onKey: (event: KeyboardEvent, index: number) => void;
 }): JSX.Element {
+  const cue = useUiCue();
   const cell = () => props.board.cells[props.index];
   const id = () => cell()?.id ?? '';
   const shade = (): 'light' | 'dark' => {
@@ -208,9 +230,7 @@ function GridCell(props: {
         }}
         onPointerLeave={() => props.board.onPreview?.(null)}
         onKeyDown={(event) => props.onKey(event, props.index)}
-        onClick={() => {
-          if (cell()?.enabled === true) props.board.onActivate?.(id());
-        }}
+        onClick={() => pressCell(props.board, cell(), cue)}
       >
         <span class={styles['glyph']} aria-hidden="true">
           {cell()?.glyph ?? ''}

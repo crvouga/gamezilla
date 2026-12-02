@@ -1,3 +1,7 @@
+import {
+  type UiCuePort,
+  useUiCue,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -36,6 +40,16 @@ export type CellGridPaletteProps<K extends string = string> = {
   readonly disabled?: boolean | undefined;
   readonly dataSet?: ComponentDataSet | undefined;
 };
+
+function chooseTool<K extends string>(
+  palette: CellGridPaletteProps<K>,
+  key: K,
+  cue: UiCuePort
+): void {
+  if (key === palette.selected) return;
+  cue('choose');
+  palette.onSelect(key);
+}
 
 function onToolKeyDown(event: KeyboardEvent): void {
   const tool = event.currentTarget;
@@ -111,6 +125,7 @@ export function CellGridPalette<K extends string = string>(
   props: CellGridPaletteProps<K>
 ): JSX.Element {
   const id = createUniqueId();
+  const cue = useUiCue();
   const tabStop = (): K | undefined => {
     const index = rovingTabStop(
       props.items.findIndex((item) => item.key === props.selected),
@@ -151,9 +166,7 @@ export function CellGridPalette<K extends string = string>(
               tabindex={tabStop() === item.key ? 0 : -1}
               disabled={props.disabled === true}
               onKeyDown={onToolKeyDown}
-              onClick={() => {
-                if (item.key !== props.selected) props.onSelect(item.key);
-              }}
+              onClick={() => chooseTool(props, item.key, cue)}
             >
               <Swatch item={item} boardTheme={props.boardTheme} />
               <span class={`text textCaption ${styles['name']}`}>
