@@ -52,6 +52,7 @@ function backend() {
     options: {
       reporterId?: string;
       pictures?: readonly Blob[];
+      attachments?: readonly File[];
       origin?: string;
     } = {}
   ): Promise<Response> => {
@@ -69,6 +70,8 @@ function backend() {
     );
     for (const picture of options.pictures ?? [])
       form.append('screenshot', picture, 'screenshot');
+    for (const attachment of options.attachments ?? [])
+      form.append('attachment', attachment);
     return app(
       new Request(`${ORIGIN}${BUG_REPORT_PATH}`, {
         method: 'POST',
@@ -148,6 +151,64 @@ test('pictures are kept and read back at the address the issue shows', async () 
   expect(((await report.json()) as BugReport).description).toBe('Bug number 1');
 });
 
+test('any file is kept as an attachment, listed by name and served only as a download', async () => {
+  const { app, issues, send } = backend();
+  const page = new File(['<script>alert(1)</script>'], 'crash/../page.html', {
+    type: 'text/html',
+  });
+  const video = new File([new Uint8Array([0, 0, 0, 24])], 'froze.mp4', {
+    type: 'video/mp4',
+  });
+  const unknown = new File(['x'], 'notes', { type: 'not a media type' });
+  expect((await send(1, { attachments: [page, video, unknown] })).status).toBe(
+    201
+  );
+  const attachments = issues[0]?.attachments ?? [];
+  expect(
+    attachments.map(({ name, contentType, size }) => ({
+      name,
+      contentType,
+      size,
+    }))
+  ).toEqual([
+    { name: 'page.html', contentType: 'text/html', size: 25 },
+    { name: 'froze.mp4', contentType: 'video/mp4', size: 4 },
+    { name: 'notes', contentType: 'application/octet-stream', size: 1 },
+  ]);
+  expect(attachments[0]?.url).toBe(
+    `${ORIGIN}${BUG_REPORT_PATH}/reports/${reportId(1)}/attachments/1`
+  );
+  const read = await app(new Request(attachments[0]?.url ?? ''));
+  expect(read.headers.get('Content-Type')).toBe('application/octet-stream');
+  expect(read.headers.get('Content-Disposition')).toBe(
+    "attachment; filename*=UTF-8''page.html"
+  );
+  expect(read.headers.get('X-Content-Type-Options')).toBe('nosniff');
+  expect(await read.text()).toBe('<script>alert(1)</script>');
+});
+
+test.each([
+  [
+    'more than four attachments',
+    Array.from({ length: 5 }, () => new File(['x'], 'a.txt')),
+  ],
+  [
+    'an attachment over 5 MB',
+    [new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.mov')],
+  ],
+])('a bug report with %s is refused whole', async (_name, attachments) => {
+  const { issues, send } = backend();
+  expect((await send(1, { attachments })).status).toBe(400);
+  expect(issues).toHaveLength(0);
+});
+
+test('an attachment of exactly 5 MB is kept', async () => {
+  const { issues, send } = backend();
+  const attachments = [new File([new Uint8Array(5 * 1024 * 1024)], 'ok.mov')];
+  expect((await send(1, { attachments })).status).toBe(201);
+  expect(issues[0]?.attachments[0]?.size).toBe(5 * 1024 * 1024);
+});
+
 test.each([
   ['a drawing that can run scripts', [picture('<svg xmlns="x"></svg>')]],
   ['a page dressed as a picture', [picture('<html><script>')]],
@@ -167,6 +228,8 @@ test('only the app itself may send, and only what the archive holds is read', as
     `/reports/${reportId(9)}`,
     '/reports/..%2F..%2Flimits',
     `/reports/${reportId(1)}/screenshots/0`,
+    `/reports/${reportId(1)}/attachments/0`,
+    `/reports/${reportId(1)}/attachments/5`,
     `/reports/${reportId(1)}/receipt.json`,
   ];
   for (const path of paths) {
@@ -202,6 +265,7 @@ test('the GitHub issue is written with the token kept out of its text', async ()
     createdAt: '2026-03-02T10:00:00.000Z',
     debugInfo: { events: [], details: [] },
     screenshots: [],
+    attachments: [],
   });
   expect(created).toEqual({
     id: '7',

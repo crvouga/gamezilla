@@ -1,7 +1,8 @@
 context: Bug reports
 purpose: >-
-  Let anyone tell the team about a bug in a few moments, with screenshots and
-  debug info that let the team reproduce it without asking the person again.
+  Let anyone tell the team about a bug in a few moments, with screenshots,
+  attachments and debug info that let the team reproduce it without asking
+  the person again.
 terms:
   - term: bug
     definition: Something the app does differently from what a person expects.
@@ -9,9 +10,9 @@ terms:
     avoid: [defect, glitch, issue]
   - term: bug report
     definition: >-
-      What a person sends the team about a bug: a description, screenshots and
-      debug info. A person opens one by choosing to report a bug, which the
-      app offers in Settings, among its actions and wherever it says it has
+      What a person sends the team about a bug: a description, screenshots,
+      attachments and debug info. A person opens one by choosing to report a
+      bug, which the app offers in Settings, among its actions and wherever it says it has
       run into trouble, by shaking their phone, by a three-finger press, or
       by reporting a bug about one thing on the screen. A bug report from a
       signed-in person tells the team which account sent it, and a guest's
@@ -40,8 +41,8 @@ terms:
     forms: [drafts]
   - term: discard
     definition: >-
-      Give up a draft. Its description and screenshots are removed from the
-      device for good, and the team never gets them.
+      Give up a draft. Its description, screenshots and attachments are removed
+      from the device for good, and the team never gets them.
     forms: [discards, discarded, discarding]
     avoid: [delete, clear, cancel, throw away]
   - term: kept bug report
@@ -59,13 +60,28 @@ terms:
       person can remove it, and every picture they add becomes one more
       screenshot. A bug report carries at most 4.
     forms: [screenshots]
-    avoid: [screen capture, image, attachment, recording]
+    avoid: [screen capture, image, recording]
   - term: picture
     definition: >-
       A photo or drawing a person has on their device. A picture of at most
       5 MB added to a bug report becomes one of its screenshots.
     forms: [pictures]
-    avoid: [image, file, attachment]
+    avoid: [image]
+  - term: attachment
+    definition: >-
+      Any file a person adds to a bug report that is not a picture: a video, a
+      document, a log. A bug report carries at most 4, each at most 5 MB, and
+      the team gets the ones still on the bug report.
+    forms: [attachments]
+    avoid: [upload, recording]
+  - term: drop
+    definition: >-
+      Add files to a bug report by dragging them from the device onto it
+      instead of choosing them from a list. Dropped files are added exactly as
+      chosen ones are, and the bug report shows where to drop them while files
+      are dragged over it.
+    forms: [drops, dropped, dropping]
+    avoid: [upload, drag and drop]
   - term: debug info
     definition: >-
       A record the app always keeps of the last 5 minutes on a device: where

@@ -4,6 +4,7 @@ import {
   describeBug,
   listenToApp,
   moveKeyboardThroughBugReport,
+  readHeardAttachments,
   readHeardControls,
   readHeardNotice,
   readHeardScreenshots,
@@ -59,6 +60,11 @@ Then(
   'Alice hears that the bug report has {int} screenshots',
   async (w, count: number) =>
     expect(await w.read(readHeardScreenshots)).toBe(count)
+);
+Then(
+  'Alice hears that the bug report has {int} attachment(s)',
+  async (w, count: number) =>
+    expect(await w.read(readHeardAttachments)).toBe(count)
 );
 Then('Alice hears that the team has the bug report', async (w) =>
   expect(await w.read(readHeardNotice)).toBe('sent')

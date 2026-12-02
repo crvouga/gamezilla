@@ -8,6 +8,7 @@ import {
 import { nextInFocusOrder } from '@pkgs/a11y-shared-ts/focus';
 import { isHiddenFromAt } from '@pkgs/a11y-shared-ts/visibility';
 import {
+  attachmentsText,
   type BugReportNotice,
   DEBUG_INFO_NOTE,
   DESCRIPTION_FULL,
@@ -16,7 +17,10 @@ import {
   screenshotsText,
   waitingText,
 } from '@pkgs/feedback-client-ts/copy';
-import { MAX_SCREENSHOTS } from '@pkgs/feedback-shared-ts/bug-report';
+import {
+  MAX_ATTACHMENTS,
+  MAX_SCREENSHOTS,
+} from '@pkgs/feedback-shared-ts/bug-report';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { ExampleApp } from './example-app';
 
@@ -28,8 +32,9 @@ const NOTICES: readonly BugReportNotice[] = [
   'limit',
   'failed',
   'too-many',
-  'not-a-picture',
+  'too-many-attachments',
   'too-large',
+  'attachment-too-large',
 ];
 const MEGABYTE = 1024 * 1024;
 const MOST_WAITING = 100;
@@ -38,10 +43,14 @@ const FINGER_APART = 60;
 const FINGER_Y = 300;
 const SAID = '[role="status"], [role="alert"], [aria-live]';
 
-export type ExamplePicture = {
+export type ExampleFile = {
   readonly contentType: string;
   readonly megabytes?: number;
 };
+
+const NOT_A_PICTURE = new Uint8Array([
+  0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70,
+]);
 
 function find(testid: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
@@ -99,6 +108,9 @@ export const screen = {
     all('bug-report-form').length + all('bug-report-done').length,
   description: (): string => descriptionField().value,
   screenshots: (): number => all('bug-report-screenshot').length,
+  attachments: (): number => all('bug-report-attachment').length,
+  showsWhereToDrop: (): boolean =>
+    find('bug-report-drop-zone')?.hasAttribute('data-dragging') === true,
   notice(): BugReportNotice | null {
     const text = find('bug-report-notice')?.textContent.trim();
     return NOTICES.find((notice) => noticeText(notice) === text) ?? null;
@@ -145,7 +157,15 @@ export const screen = {
   heardScreenshots(): number | null {
     const heard = said();
     for (let count = 0; count <= MAX_SCREENSHOTS; count++)
-      if (heard.includes(screenshotsText(count))) return count;
+      if (heard.some((text) => text.includes(screenshotsText(count))))
+        return count;
+    return null;
+  },
+  heardAttachments(): number | null {
+    const heard = said();
+    for (let count = 0; count <= MAX_ATTACHMENTS; count++)
+      if (heard.some((text) => text.includes(attachmentsText(count))))
+        return count;
     return null;
   },
 };
@@ -256,18 +276,57 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     await send();
     await press('bug-report-done-close');
   }
-  async function addPicture(picture: ExamplePicture): Promise<void> {
-    const input = must('bug-report-picture') as HTMLInputElement;
+  function exampleFile(file: ExampleFile): File {
+    const picture = file.contentType.startsWith('image/');
+    const start = picture ? app.phone.picture : NOT_A_PICTURE;
     const bytes = new Uint8Array(
-      Math.max(app.phone.picture.length, (picture.megabytes ?? 0) * MEGABYTE)
+      Math.max(start.length, (file.megabytes ?? 0) * MEGABYTE)
     );
-    bytes.set(app.phone.picture);
-    const file = new File([bytes], 'chosen', { type: picture.contentType });
+    bytes.set(start);
+    return new File([bytes], picture ? 'chosen' : 'chosen.bin', {
+      type: file.contentType,
+    });
+  }
+  function dragging(files: readonly File[]): Record<string, unknown> {
+    return {
+      types: ['Files'],
+      items: files.map((file) => ({ kind: 'file', type: file.type })),
+      files,
+    };
+  }
+  function dragEvent(
+    type: string,
+    zone: HTMLElement,
+    files: readonly File[]
+  ): void {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', {
+      value: dragging(files),
+    });
+    zone.dispatchEvent(event);
+  }
+  async function addFiles(files: readonly ExampleFile[]): Promise<void> {
+    const input = must('bug-report-files') as HTMLInputElement;
     Object.defineProperty(input, 'files', {
       configurable: true,
-      value: [file],
+      value: files.map(exampleFile),
     });
     input.dispatchEvent(new Event('change', { bubbles: true }));
+    await app.settle();
+  }
+  async function dropFiles(files: readonly ExampleFile[]): Promise<void> {
+    const dropped = files.map(exampleFile);
+    const zone = must('bug-report-drop-zone');
+    dragEvent('dragenter', zone, dropped);
+    dragEvent('drop', zone, dropped);
+    await app.settle();
+  }
+  async function dragFilesOver(file: ExampleFile): Promise<void> {
+    dragEvent('dragenter', must('bug-report-drop-zone'), [exampleFile(file)]);
+    await app.settle();
+  }
+  async function dragFilesAway(file: ExampleFile): Promise<void> {
+    dragEvent('dragleave', must('bug-report-drop-zone'), [exampleFile(file)]);
     await app.settle();
   }
   async function type(text: string): Promise<void> {
@@ -379,7 +438,10 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
       await app.settle();
       await chooseToReport();
     },
-    addPicture,
+    addFiles,
+    dropFiles,
+    dragFilesOver,
+    dragFilesAway,
     type,
     setShake,
     async answerPhoneAboutShaking(allowed: boolean): Promise<void> {
@@ -394,7 +456,12 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     async haveScreenshots(count: number): Promise<void> {
       if (screen.openBugReports() === 0) await chooseToReport();
       while (screen.screenshots() < count)
-        await addPicture({ contentType: 'image/png' });
+        await addFiles([{ contentType: 'image/png' }]);
+    },
+    async haveAttachments(count: number): Promise<void> {
+      if (screen.openBugReports() === 0) await chooseToReport();
+      while (screen.attachments() < count)
+        await addFiles([{ contentType: 'video/mp4' }]);
     },
     async wait(ms: number): Promise<void> {
       await session.advanceTime(ms);

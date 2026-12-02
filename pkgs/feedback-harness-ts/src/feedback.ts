@@ -16,8 +16,8 @@ import {
 } from './example-app';
 import {
   createExamplePerson,
+  type ExampleFile,
   type ExamplePerson,
-  type ExamplePicture,
   screen,
 } from './example-person';
 
@@ -173,10 +173,31 @@ export const removeScreenshot = defineAction({
   name: 'removeScreenshot',
   act: (world: World) => world.alice.press('bug-report-remove-screenshot'),
 });
-export const addPicture = defineAction({
-  name: 'addPicture',
-  act: (world: World, picture: ExamplePicture) =>
-    world.alice.addPicture(picture),
+export const addFiles = defineAction({
+  name: 'addFiles',
+  act: (world: World, files: readonly ExampleFile[]) =>
+    world.alice.addFiles(files),
+});
+export const dropFiles = defineAction({
+  name: 'dropFiles',
+  act: (world: World, files: readonly ExampleFile[]) =>
+    world.alice.dropFiles(files),
+});
+export const dragFilesOver = defineAction({
+  name: 'dragFilesOver',
+  act: (world: World, file: ExampleFile) => world.alice.dragFilesOver(file),
+});
+export const dragFilesAway = defineAction({
+  name: 'dragFilesAway',
+  act: (world: World, file: ExampleFile) => world.alice.dragFilesAway(file),
+});
+export const removeAttachment = defineAction({
+  name: 'removeAttachment',
+  act: (world: World) => world.alice.press('bug-report-remove-attachment'),
+});
+export const haveAttachments = defineAction({
+  name: 'haveAttachments',
+  act: (world: World, count: number) => world.alice.haveAttachments(count),
 });
 export const haveScreenshots = defineAction({
   name: 'haveScreenshots',
@@ -230,6 +251,11 @@ export const deviceSendsAgain = defineAction({
 export const readOpenBugReports = (_world: World) => screen.openBugReports();
 export const readDescription = (_world: World) => screen.description();
 export const readScreenshots = (_world: World) => screen.screenshots();
+export const readAttachments = (_world: World) => screen.attachments();
+export const readShowsWhereToDrop = (_world: World) =>
+  screen.showsWhereToDrop();
+export const readHeardAttachments = (_world: World) =>
+  screen.heardAttachments();
 export const readNotice = (_world: World) => screen.notice();
 export const readToldAboutDebugInfo = (_world: World) =>
   screen.toldAboutDebugInfo();
@@ -240,8 +266,11 @@ export const readDraft = async (world: World) => {
   const kept = {
     described: draft.description !== '',
     screenshots: draft.screenshots.length,
+    attachments: draft.attachments.length,
   };
-  return kept.described || kept.screenshots > 0 ? kept : null;
+  return kept.described || kept.screenshots > 0 || kept.attachments > 0
+    ? kept
+    : null;
 };
 export const readToldToReportWithoutShaking = (_world: World) =>
   screen.toldToReportWithoutShaking();
@@ -341,6 +370,8 @@ export const readTeamBugReport = async (world: World) => {
     description: describedIn(issue),
     about: aboutIn(issue),
     screenshots: (issue.match(/!\[Screenshot \d+\]/g) ?? []).length,
+    attachments: (issue.match(/^- \[.*\]\(.*\/attachments\/\d+\)/gm) ?? [])
+      .length,
     ledUpTo,
     showsTrouble: ledUpTo.includes(EXAMPLE_TROUBLE),
     namesDevice: details['device']?.['agent'] === window.navigator.userAgent,
@@ -398,7 +429,12 @@ export const feedbackReportingSystem = defineSystem<World>({
     refuseShakeToReport,
     deviceTakesNoScreenshot,
     removeScreenshot,
-    addPicture,
+    addFiles,
+    dropFiles,
+    dragFilesOver,
+    dragFilesAway,
+    removeAttachment,
+    haveAttachments,
     haveScreenshots,
     openSettings,
     waitMinutes,
