@@ -17,11 +17,17 @@ function playedThrough(): {
   readonly heard: string[];
   readonly cue: (cue: UiCue) => void;
   readonly advance: (ms: number) => void;
+  readonly settle: () => Promise<void>;
 } {
   const { clock } = createHarnessClock();
   const heard: string[] = [];
   const cue = createPolicedCuePort((sound) => heard.push(sound), clock);
-  return { heard, cue, advance: (ms) => clock.advance(ms) };
+  return {
+    heard,
+    cue,
+    advance: (ms) => clock.advance(ms),
+    settle: () => Promise.resolve(),
+  };
 }
 
 const ASSET_URLS: Readonly<Record<string, string>> = soundAssetUrls;
@@ -77,56 +83,96 @@ describe('the moments around the person', () => {
 });
 
 describe('the cue policy on a virtual clock', () => {
-  test('plays the sound the theme gives the cue', () => {
-    const { heard, cue } = playedThrough();
+  test('plays the sound the theme gives the cue', async () => {
+    const { heard, cue, settle } = playedThrough();
     cue('success');
+    await settle();
     expect(heard).toEqual([UI_SOUND_THEME.success]);
   });
 
-  test('drops a repeat of the same cue inside its quiet time and plays it after', () => {
-    const { heard, cue, advance } = playedThrough();
+  test('drops a repeat of the same cue inside its quiet time and plays it after', async () => {
+    const { heard, cue, advance, settle } = playedThrough();
     cue('press');
     advance(quietMsAfter('press') - 1);
     cue('press');
+    await settle();
     expect(heard).toHaveLength(1);
     advance(1);
     cue('press');
+    await settle();
     expect(heard).toHaveLength(2);
   });
 
-  test('keeps slider ticks sparser than presses', () => {
-    const { heard, cue, advance } = playedThrough();
+  test('keeps slider ticks sparser than presses', async () => {
+    const { heard, cue, advance, settle } = playedThrough();
     cue('tick');
     advance(TICK_QUIET_MS - 1);
     cue('tick');
+    await settle();
     expect(heard).toHaveLength(1);
     advance(1);
     cue('tick');
+    await settle();
     expect(heard).toHaveLength(2);
     expect(TICK_QUIET_MS).toBeGreaterThan(quietMsAfter('press'));
   });
 
-  test('plays an outcome once however many layers announce it', () => {
-    const { heard, cue, advance } = playedThrough();
+  test('plays an outcome once however many layers announce it', async () => {
+    const { heard, cue, advance, settle } = playedThrough();
     cue('error');
     cue('error');
     advance(OUTCOME_QUIET_MS - 1);
     cue('error');
+    await settle();
     expect(heard).toHaveLength(1);
     advance(1);
     cue('error');
+    await settle();
     expect(heard).toHaveLength(2);
   });
+});
 
-  test('never silences one cue because another just played', () => {
-    const { heard, cue } = playedThrough();
+describe('one gesture, one sound', () => {
+  test('a press that opens a dialog is heard as the dialog opening, not both', async () => {
+    const { heard, cue, settle } = playedThrough();
     cue('press-primary');
+    cue('modal-open');
+    await settle();
+    expect(heard).toEqual([UI_SOUND_THEME['modal-open']]);
+  });
+
+  test('the heavier cue wins whichever came first', async () => {
+    const { heard, cue, settle } = playedThrough();
     cue('success');
+    cue('press');
+    await settle();
+    expect(heard).toEqual([UI_SOUND_THEME.success]);
+  });
+
+  test('cues of one weight keep the first, so a gesture never speaks twice', async () => {
+    const { heard, cue, settle } = playedThrough();
     cue('tab');
+    cue('toggle-on');
+    await settle();
+    expect(heard).toEqual([UI_SOUND_THEME.tab]);
+  });
+
+  test('cues in separate gestures each sound', async () => {
+    const { heard, cue, advance, settle } = playedThrough();
+    cue('press-primary');
+    await settle();
+    advance(400);
+    cue('success');
+    await settle();
     expect(heard).toEqual([
       UI_SOUND_THEME['press-primary'],
       UI_SOUND_THEME.success,
-      UI_SOUND_THEME.tab,
     ]);
+  });
+
+  test('a gesture that makes no sound settles to nothing', async () => {
+    const { heard, settle } = playedThrough();
+    await settle();
+    expect(heard).toEqual([]);
   });
 });
