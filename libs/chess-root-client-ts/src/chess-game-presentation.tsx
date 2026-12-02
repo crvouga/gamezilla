@@ -71,6 +71,7 @@ export function ChessGameBoard(props: GameBoardProps): JSX.Element {
 }
 export const chessPresentation: GameClientPresentation = {
   canFlip: true,
+  cues: 'board-owned',
   name: () => t`chess`,
   goal: () => t`Checkmate the other king to win.`,
   Board: ChessGameBoard,
