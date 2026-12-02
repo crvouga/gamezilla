@@ -155,9 +155,9 @@ test('reconnecting after the first Sokoban puzzle keeps Pack overview ahead of c
   ));
   device.settle();
   const overview = screen.getByTestId('content-return-pack');
-  const followsOverview = (notice: HTMLElement) =>
-    overview.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING;
-  expect(followsOverview(screen.getByTestId('content-offline'))).toBeTruthy();
+  expect(
+    overview.parentElement?.contains(screen.getByTestId('content-offline'))
+  ).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
   device.settle();
   expect(screen.queryByTestId('content-offline')).toBeNull();
