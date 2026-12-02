@@ -29,7 +29,7 @@ const COLUMNS: readonly TableColumn<Game>[] = [
   },
 ];
 
-function registerTable10Part1(): void {
+describe('Table', () => {
   test('wide: a captioned table with column headers and one row per record', () => {
     renderUi(() => (
       <Table
@@ -56,9 +56,7 @@ function registerTable10Part1(): void {
     expect(screen.getByTestId('games-g2').textContent).toBe('Grace51');
     expect(rows[1]).not.toHaveAttribute('tabindex');
   });
-}
 
-function registerTable10Part2(): void {
   test('wide: pressable rows answer click, Enter and Space', async () => {
     const user = userEvent.setup();
     const onRowPress = mock((_id: string) => undefined);
@@ -83,9 +81,9 @@ function registerTable10Part2(): void {
     await user.keyboard(' ');
     expect(onRowPress.mock.calls.map(([id]) => id)).toEqual(['g1', 'g2', 'g2']);
   });
-}
+});
 
-function registerTable10Part3(): void {
+describe('Table compact list', () => {
   test('compact: each row is a list item of label / value pairs', async () => {
     const user = userEvent.setup();
     const onRowPress = mock((_id: string) => undefined);
@@ -117,9 +115,9 @@ function registerTable10Part3(): void {
     await user.keyboard('{Enter}');
     expect(onRowPress).toHaveBeenCalledWith('g2');
   });
-}
+});
 
-function registerTable10Part4(): void {
+describe('Table sorting', () => {
   test('wide: a sortable header orders the rows and flips on a second press', async () => {
     const user = userEvent.setup();
     renderUi(() => (
@@ -151,9 +149,9 @@ function registerTable10Part4(): void {
     expect(moves).toHaveAttribute('aria-sort', 'none');
     expect(names()).toEqual(['Ada', 'Grace', 'Linus']);
   });
-}
+});
 
-function registerTable10Part5(): void {
+describe('Table compact cards', () => {
   test('compact: the primary column heads each card and sort is offered as chips', async () => {
     const user = userEvent.setup();
     renderUi(
@@ -193,9 +191,9 @@ function registerTable10Part5(): void {
       'games-g1',
     ]);
   });
-}
+});
 
-function registerTable10Part6(): void {
+describe('Table rows and targets', () => {
   test('pressable rows say so on the row, for both layouts', () => {
     renderUi(() => (
       <Table
@@ -212,6 +210,20 @@ function registerTable10Part6(): void {
     );
   });
 
+  // regression: table-sort-header-under-touch-minimum
+  test('wide: a sortable column heading is a target of at least 24px', () => {
+    renderUi(() => (
+      <Table
+        caption="Recent games"
+        columns={[{ ...nth(COLUMNS, 0), sortValue: (g: Game) => g.opponent }]}
+        rows={GAMES}
+        rowKey={(g) => g.id}
+      />
+    ));
+    const heading = screen.getByRole('button', { name: 'Opponent' });
+    expect(heading.className).toMatch(/\bmin-h-(6|7|8|9|10|11)\b/);
+  });
+
   test('the empty slot replaces the rows', () => {
     renderUi(() => (
       <Table
@@ -224,13 +236,4 @@ function registerTable10Part6(): void {
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.getByText('No games yet')).toBeTruthy();
   });
-}
-
-describe('Table', () => {
-  registerTable10Part1();
-  registerTable10Part2();
-  registerTable10Part3();
-  registerTable10Part4();
-  registerTable10Part5();
-  registerTable10Part6();
 });

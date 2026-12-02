@@ -18,7 +18,7 @@ const arbEntries = fc
       .map((scores) =>
         ids.map((id, index) => ({
           id,
-          score: present(scores[index], 'generated score'),
+          score: present(scores[index], 'score'),
         }))
       )
   );
@@ -34,8 +34,8 @@ describe('rankEntries', () => {
         expect(rankEntries(shuffled)).toEqual(rankEntries(entries));
         const ranked = rankEntries(entries);
         for (let i = 1; i < ranked.length; i += 1) {
-          const prev = present(ranked[i - 1], 'previous ranked entry');
-          const next = present(ranked[i], 'next ranked entry');
+          const prev = present(ranked[i - 1], 'previous entry');
+          const next = present(ranked[i], 'next entry');
           expect(prev.score >= next.score).toBe(true);
           if (prev.score === next.score) expect(prev.id < next.id).toBe(true);
         }
@@ -61,8 +61,8 @@ describe('rankEntries', () => {
       fc.property(arbEntries, (entries) => {
         const ranked = rankEntries(entries);
         for (let i = 1; i < ranked.length; i += 1) {
-          const prev = present(ranked[i - 1], 'previous ranked entry');
-          const next = present(ranked[i], 'next ranked entry');
+          const prev = present(ranked[i - 1], 'previous entry');
+          const next = present(ranked[i], 'next entry');
           expect(next.rank >= prev.rank).toBe(true);
           if (next.score === prev.score) expect(next.rank).toBe(prev.rank);
         }

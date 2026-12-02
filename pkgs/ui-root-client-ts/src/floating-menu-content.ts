@@ -1,6 +1,7 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import type { IconComponent } from './create-icon/index';
+import type { UiCue } from './theme-context/index';
 
 export type FloatingMenuHeaderSpec = {
   title: JSX.Element;
@@ -20,6 +21,7 @@ export type FloatingMenuItemRow = {
   onClick?: (() => void) | undefined;
   disabled?: boolean | undefined;
   tone?: 'default' | 'destructive' | undefined;
+  cue?: UiCue | undefined;
   'aria-label'?: string | undefined;
   dataSet?: ComponentDataSet | undefined;
 };

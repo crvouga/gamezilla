@@ -1,14 +1,14 @@
 import type { GameClient } from '@libs/game-menu-client-ts/game-client';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
-import type {
-  PuzzleBoardProps,
-  PuzzleFeedback,
-} from '@libs/game-puzzle-client-ts/puzzle-client';
+import type { PuzzleBoardProps } from '@libs/game-puzzle-client-ts/puzzle-client';
 import type {
   GameFixtures,
   TurnHarnessGame,
 } from '@libs/game-session-harness-ts/harness-game';
-import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import {
+  assertHarnessGame,
+  sameCuesEveryMove,
+} from '@libs/game-session-harness-ts/harness-game';
 import type {
   KnownPuzzles,
   PuzzleFixture,
@@ -19,7 +19,6 @@ import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import {
   createAudioPlayer,
   createPlayFromStartHandles,
-  useSoundsPreference,
 } from '@pkgs/sounds-client-ts/solid';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import {
@@ -49,9 +48,9 @@ import type { JSX } from '@solidjs/web';
 import { createEffect, For, untrack } from 'solid-js';
 
 const FINISH = 7;
-const STEP = { advance: 1, leap: 2, hop: 3 } as const;
-type RaceAction = keyof typeof STEP;
-const ACTIONS: readonly RaceAction[] = ['advance', 'leap', 'hop'];
+const ACTIONS = ['advance', 'leap', 'hop'] as const;
+type RaceAction = (typeof ACTIONS)[number];
+const STEP: Record<RaceAction, number> = { advance: 1, leap: 2, hop: 3 };
 
 const POSITION = /^race:([0-7])([wb])$/;
 
@@ -148,56 +147,52 @@ const advance = (position: string) =>
 
 const CELLS: readonly string[] = ['0', '1', '2', '3', '4', '5', '6', '7'];
 
-function refuse(reason: string, detail: string): PuzzleRecordVerdict {
-  return { ok: false, reason, detail };
-}
+const refuse = (reason: string, detail: string) =>
+  ({ ok: false, reason, detail }) as const;
 
-function refusedRaceId(id: string): PuzzleRecordVerdict | null {
-  if (/^counting-race\/[a-z0-9-]+$/.test(id)) return null;
-  return refuse('id', `${id} is not a counting race puzzle id`);
-}
-
-function raceUnderWay(position: string): Race | null {
-  const start = parse(position);
-  return start === null || start.count >= FINISH ? null : start;
-}
-
-function refusedRaceLength(
-  line: readonly string[]
+function raceStepRefusal(
+  played: PlayedPosition,
+  action: string,
+  last: boolean,
+  solverSide: GameSide
 ): PuzzleRecordVerdict | null {
-  if (line.length < 2 || line.length % 2 !== 0)
-    return refuse('line', 'the line must end with a solver move');
+  const solved = played.winner === solverSide;
+  if (played.winner !== null && !(last && solved))
+    return refuse('line', `${action} ends the race early or for the setter`);
+  if (last && !solved) return refuse('unsolved', 'the line never wins');
   return null;
 }
 
-function refusedRaceLine(
-  record: PuzzleRecord,
-  start: Race
-): PuzzleRecordVerdict | null {
-  let position = record.position;
-  for (const [index, action] of record.line.entries()) {
-    const played = play(position, action, '');
+function validateRaceLine(
+  position: string,
+  line: readonly string[],
+  solverSide: GameSide
+): PuzzleRecordVerdict {
+  let current = position;
+  for (const [index, action] of line.entries()) {
+    const played = play(current, action, '');
     if (played === null) return refuse('line', `${action} is refused`);
-    const last = index === record.line.length - 1;
-    const solved = played.winner === other(start.mover);
-    if (played.winner !== null && !(last && solved))
-      return refuse('line', `${action} ends the race early or for the setter`);
-    if (last && !solved) return refuse('unsolved', 'the line never wins');
-    position = played.position;
+    const refusal = raceStepRefusal(
+      played,
+      action,
+      index === line.length - 1,
+      solverSide
+    );
+    if (refusal !== null) return refusal;
+    current = played.position;
   }
-  return null;
+  return { ok: true };
 }
 
 function validateRacePuzzle(record: PuzzleRecord): PuzzleRecordVerdict {
-  const idRefusal = refusedRaceId(record.id);
-  if (idRefusal !== null) return idRefusal;
-  const start = raceUnderWay(record.position);
-  if (start === null)
+  if (!/^counting-race\/[a-z0-9-]+$/.test(record.id))
+    return refuse('id', `${record.id} is not a counting race puzzle id`);
+  const start = parse(record.position);
+  if (start === null || start.count >= FINISH)
     return refuse('position', `${record.position} is not a race under way`);
-  return (
-    refusedRaceLength(record.line) ??
-    refusedRaceLine(record, start) ?? { ok: true }
-  );
+  if (record.line.length < 2 || record.line.length % 2 !== 0)
+    return refuse('line', 'the line must end with a solver move');
+  return validateRaceLine(record.position, record.line, other(start.mover));
 }
 
 export const COUNTING_RACE_PUZZLES: PuzzlesCapability = {
@@ -291,8 +286,6 @@ function markOf(marks: PuzzleBoardProps['marks'], cell: string): string {
 export const COUNTING_RACE_SOUNDS = {
   count: soundAssetUrls['gameplay.move'],
   finish: soundAssetUrls['gameplay.victory'],
-  rightCount: soundAssetUrls['gameplay.checkpoint'],
-  wrongCount: soundAssetUrls['gameplay.invalidMove'],
 } as const;
 
 function useCountSounds(props: PuzzleBoardProps): void {
@@ -309,23 +302,6 @@ function useCountSounds(props: PuzzleBoardProps): void {
     },
     { defer: true }
   );
-}
-
-function useRaceFeedback(): PuzzleFeedback {
-  const preference = useSoundsPreference();
-  const handles = createPlayFromStartHandles({
-    right: createAudioPlayer(COUNTING_RACE_SOUNDS.rightCount),
-    wrong: createAudioPlayer(COUNTING_RACE_SOUNDS.wrongCount),
-  });
-  const play = (cue: 'right' | 'wrong') => {
-    if (!preference.muted()) handles[cue].play();
-  };
-  return {
-    onCorrectMove: () => play('right'),
-    onWrongMove: () => play('wrong'),
-    onSolved: () => {},
-    onRatingComplete: () => {},
-  };
 }
 
 function PuzzleBoard(props: PuzzleBoardProps): JSX.Element {
@@ -393,6 +369,7 @@ export const COUNTING_RACE_CLIENT: GameClient<typeof COUNTING_RACE_SHARED> = {
   subtitle: () => 'Take turns counting on.',
   presentation: {
     canFlip: false,
+    cues: () => ['move'],
     name: () => 'Counting race',
     Board,
     sideLabel,
@@ -415,7 +392,6 @@ export const COUNTING_RACE_CLIENT: GameClient<typeof COUNTING_RACE_SHARED> = {
   },
   puzzles: {
     Board: PuzzleBoard,
-    useFeedback: useRaceFeedback,
     themes: {
       choices: RACE_THEMES,
       label: (theme) => (theme === 'long' ? 'Long race' : 'Short race'),
@@ -599,10 +575,11 @@ export const COUNTING_RACE_GAME: TurnHarnessGame = assertHarnessGame({
   shared: COUNTING_RACE_SHARED,
   client: defineGameClient(COUNTING_RACE_CLIENT),
   fixtures: COUNTING_RACE_FIXTURES,
+  cueExamples: sameCuesEveryMove(COUNTING_RACE_FIXTURES.firstSideVictory, [
+    'move',
+  ]),
   puzzleSounds: {
     [COUNTING_RACE_SOUNDS.count]: 'move',
     [COUNTING_RACE_SOUNDS.finish]: 'end',
-    [COUNTING_RACE_SOUNDS.rightCount]: 'correct move',
-    [COUNTING_RACE_SOUNDS.wrongCount]: 'wrong move',
   },
 });

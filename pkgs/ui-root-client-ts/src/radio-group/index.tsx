@@ -7,6 +7,7 @@ import {
 import { createUniqueId, Show } from 'solid-js';
 import { useFormField } from '../form-field/index';
 import { spaced } from '../layout-classes';
+import { useUiCue } from '../theme-context/index';
 
 export type RadioGroupProps = {
   /** The checked option, or `undefined` when none is. */
@@ -61,11 +62,16 @@ export type RadioProps = {
  * </RadioGroup>
  * ```
  */
-type FormFieldContext = ReturnType<typeof useFormField>;
+function radioGroupClass(orientation: RadioGroupProps['orientation']): string {
+  return spaced([
+    'box gap-ui-xs',
+    orientation === 'horizontal' ? 'flex-row flex-wrap' : undefined,
+  ]);
+}
 
-function groupLabelledBy(
+function radioGroupLabelledBy(
   props: RadioGroupProps,
-  field: FormFieldContext
+  field: ReturnType<typeof useFormField>
 ): string | undefined {
   return (
     props['aria-labelledby'] ??
@@ -73,9 +79,9 @@ function groupLabelledBy(
   );
 }
 
-function groupInvalid(
+function radioGroupInvalid(
   props: RadioGroupProps,
-  field: FormFieldContext
+  field: ReturnType<typeof useFormField>
 ): 'true' | undefined {
   return props['aria-invalid'] === true || field?.invalid === true
     ? 'true'
@@ -84,24 +90,24 @@ function groupInvalid(
 
 export function RadioGroup(props: RadioGroupProps): JSX.Element {
   const field = useFormField();
+  const cue = useUiCue();
   return (
     <SdkRadioGroup
-      class={spaced([
-        'box gap-ui-xs',
-        props.orientation === 'horizontal' ? 'flex-row flex-wrap' : undefined,
-      ])}
+      class={radioGroupClass(props.orientation)}
       id={props.id ?? field?.id}
       data-testid={props.testId}
       data-component={componentId('RadioGroup')}
       value={props.value ?? null}
       onValueChange={(value) => {
-        if (value !== null) props.onValueChange(value);
+        if (value === null) return;
+        cue('choose');
+        props.onValueChange(value);
       }}
       disabled={props.disabled === true}
       aria-label={props['aria-label']}
-      aria-labelledby={groupLabelledBy(props, field)}
+      aria-labelledby={radioGroupLabelledBy(props, field)}
       aria-describedby={props['aria-describedby'] ?? field?.describedBy}
-      aria-invalid={groupInvalid(props, field)}
+      aria-invalid={radioGroupInvalid(props, field)}
       aria-required={field?.required === true ? 'true' : undefined}
       aria-disabled={props.disabled === true ? 'true' : undefined}
       aria-orientation={props.orientation ?? 'vertical'}

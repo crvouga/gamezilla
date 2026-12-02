@@ -5,14 +5,16 @@ import { createFaultInjectingSqlClient } from '@pkgs/sql-client-root-shared-ts/f
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/await-mutation-verdict';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import { ensureFrameworkSchema } from '@pkgs/sync-engine-client-ts/local-schema';
-import { mutationVerdict } from '@pkgs/sync-engine-client-ts/mutation-status';
+import {
+  awaitMutationVerdict,
+  mutationVerdict,
+} from '@pkgs/sync-engine-client-ts/mutation-status';
 import { storeRejection } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
 import { createSharedWatchRegistry } from '@pkgs/sync-engine-client-ts/shared-watch-registry';
 import { createSqlWatch } from '@pkgs/sync-engine-client-ts/sql-watch';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
 import { pendingNote } from '@pkgs/sync-engine-harness-ts/mutations';
 import { exampleAppSchema } from '@pkgs/sync-engine-harness-ts/schema';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
@@ -66,17 +68,20 @@ test('a refusal committed during a verdict read never turns the refused move int
   }
 });
 
-async function assertRefusalCase(args: {
+type SharedWatch = ReturnType<typeof createSharedWatchRegistry>;
+type QueuedClient = ReturnType<typeof createMutationClient>;
+
+// Queues one command, retires it, then races its verdict against a repair read
+// that is held open: a refused command answers without waiting for the repair.
+async function checkQueuedCommand(args: {
   readonly db: SqlClientImplBunSqlite;
-  readonly watch: ReturnType<typeof createSharedWatchRegistry>['watch'];
-  readonly client: ReturnType<typeof createMutationClient>;
-  readonly mutation: Parameters<
-    ReturnType<typeof createMutationClient>['mutate']
-  >[0];
-  readonly command: { readonly name: string };
+  readonly client: QueuedClient;
+  readonly watch: SharedWatch['watch'];
+  readonly mutation: typeof pendingNote;
   readonly legacy: boolean;
+  readonly refused: boolean;
 }): Promise<void> {
-  const { db, watch, client, mutation, command, legacy } = args;
+  const { db, client, watch, mutation, legacy, refused } = args;
   const saved = await client.mutate(mutation, {
     id: 'move-alice-0-k1',
     body: 'refused',
@@ -103,9 +108,7 @@ async function assertRefusalCase(args: {
   try {
     const first = await Promise.race([verdict, started.promise]);
     expect(first).toEqual(
-      mutation === command && !legacy
-        ? { status: 'rejected', ...refusal }
-        : 'repair'
+      refused ? { status: 'rejected', ...refusal } : 'repair'
     );
   } finally {
     repair.resolve();
@@ -150,13 +153,13 @@ test('the refusal of a command with no device writes is available while unrelate
       { mutation: pendingNote, legacy: false },
       { mutation: command, legacy: true },
     ]) {
-      await assertRefusalCase({
+      await checkQueuedCommand({
         db,
-        watch,
         client,
+        watch,
         mutation,
-        command,
         legacy,
+        refused: mutation === command && !legacy,
       });
     }
   } finally {

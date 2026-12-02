@@ -1,5 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
-import { metrics } from '@opentelemetry/api';
+import {
+  type Attributes,
+  type Meter,
+  type MeterProvider,
+  metrics,
+} from '@opentelemetry/api';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { installSyncPerformance } from '@pkgs/observability-root-shared-ts/metric-contract';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
@@ -8,23 +13,46 @@ import {
   handlePush,
 } from '@pkgs/sync-engine-client-ts/attach-push-handle';
 import { createPushSubscriptions } from '@pkgs/sync-engine-client-ts/push-subscriptions';
-import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
-import { fakeSqlClient } from './fake-sql-client';
-import { recordingMeterProvider } from './recording-meter';
+import { SubscriptionRuntime } from '@pkgs/sync-engine-client-ts/subscription-runtime';
+import { emptySql, unexpectedCall } from './engine-doubles';
 
 afterEach(() => metrics.disable());
 
+function stringAttributes(
+  attrs: Attributes | undefined
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(attrs ?? {})) {
+    if (typeof value === 'string') out[key] = value;
+  }
+  return out;
+}
+
 function peerOutcomes(): Record<string, string>[] {
   const outcomes: Record<string, string>[] = [];
-  metrics.setGlobalMeterProvider(
-    recordingMeterProvider((name, attrs) => {
-      if (
-        name === 'sync.work.target' &&
-        attrs['app.sync.target']?.startsWith('peer-')
-      )
-        outcomes.push(attrs);
-    })
-  );
+  const meter: Meter = {
+    createCounter: (name: string) => ({
+      add: (_value: number, attrs?: Attributes) => {
+        const target = attrs?.['app.sync.target'];
+        if (
+          name === 'sync.work.target' &&
+          typeof target === 'string' &&
+          target.startsWith('peer-')
+        )
+          outcomes.push(stringAttributes(attrs));
+      },
+    }),
+    createHistogram: () => ({ record: () => {} }),
+    createGauge: unexpectedCall,
+    createUpDownCounter: unexpectedCall,
+    createObservableGauge: unexpectedCall,
+    createObservableCounter: unexpectedCall,
+    createObservableUpDownCounter: unexpectedCall,
+    addBatchObservableCallback: unexpectedCall,
+    removeBatchObservableCallback: unexpectedCall,
+  };
+  const provider: MeterProvider = { getMeter: () => meter };
+  metrics.setGlobalMeterProvider(provider);
   return outcomes;
 }
 
@@ -42,21 +70,27 @@ function hearingDevice() {
     timers,
     cohort: () => 'foreground',
   });
+  const db = emptySql();
+  // An unstarted runtime lists no subscriptions and ignores wakes, which is the
+  // behaviour this measurement needs from its runtime.
+  const runtime = new SubscriptionRuntime({
+    actorId: () => 'actor',
+    db,
+    postQueries: unexpectedCall,
+    getMergeDeps: unexpectedCall,
+    onError: unexpectedCall,
+    onSynced: unexpectedCall,
+    timers,
+    coalesceMs: 0,
+    reconcileIntervalMs: 0,
+  });
   const bag = createPushSubscriptions({
     pubsub,
-    runtime: {
-      listActive: () => [],
-      onSubscriptionsChange: () => () => undefined,
-      setAfterSweep: () => undefined,
-      sourcesOf: () => null,
-      wakeAll: () => undefined,
-      wakeScope: () => undefined,
-      wakeScopes: () => undefined,
-    },
-    queryRegistry: {} satisfies QueryRegistry,
+    runtime,
+    queryRegistry: {},
     getChannelsCtx: () => ({ actorId: 'reader' }),
     remakePubSub: () => pubsub,
-    db: fakeSqlClient(),
+    db,
     timers,
     now: clock.now,
   });

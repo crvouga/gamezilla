@@ -29,7 +29,7 @@ function SpaceJoinButton(props: SpaceJoinScreenViewProps): JSX.Element {
     get disabled() {
       return props.joinDisabled;
     },
-    onPhaseChange: (transition) => props.onJoinPhaseChange?.(transition),
+    successCue: 'space-joined',
   });
   return (
     <Button

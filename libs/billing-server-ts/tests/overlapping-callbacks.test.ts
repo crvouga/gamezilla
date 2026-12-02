@@ -11,10 +11,11 @@ import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { syncEngineExternalEvents } from '@pkgs/sync-engine-shared-ts/tables';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
+import { interleaveFirstTransaction } from './interleave-first-transaction';
 
 const ACTIVE: Membership = {
   status: 'active',
@@ -27,7 +28,7 @@ const ENDED: Membership = {
   endsAtPeriodEnd: false,
 };
 
-function callbackProvider(readCurrent: () => Membership): MembershipBilling {
+function membershipProvider(read: () => Membership): MembershipBilling {
   return {
     provider: 'stub',
     startCheckout: async () => ({
@@ -38,7 +39,13 @@ function callbackProvider(readCurrent: () => Membership): MembershipBilling {
     openPortal: async () => ({ url: 'https://pay.test' }),
     cancelMembership: async () => {},
     refundPayment: async () => {},
-    readMembership: async () => null,
+    readMembership: async () => ({
+      provider: 'stub',
+      customerId: 'cus_alice',
+      subscriptionId: 'sub_alice',
+      offerPriceKey: null,
+      membership: read(),
+    }),
     listMemberships: async () => ({ memberships: [], cursor: null }),
     readPaidCheckout: async () => null,
     readCallback: async () => ({
@@ -47,38 +54,12 @@ function callbackProvider(readCurrent: () => Membership): MembershipBilling {
       customerId: 'cus_alice',
       subscriptionId: 'sub_alice',
       offerPriceKey: null,
-      membership: readCurrent(),
+      membership: read(),
     }),
     closeCheckouts: async () => null,
     readLiveMembership: async () => null,
     readPayments: async () => [],
   };
-}
-
-/**
- * Wraps the database so that the first transaction the callback opens first
- * runs `overtake`, as if a newer callback committed in between.
- */
-function overtakenOnFirstTransaction(
-  db: SqlClient,
-  overtake: () => Promise<void>
-): { readonly client: SqlClient; readonly overtaken: () => boolean } {
-  let overtaken = false;
-  const client = new Proxy(db, {
-    get(target, key) {
-      if (key === 'transaction')
-        return async <T>(body: (tx: SqlClient) => Promise<T>) => {
-          if (!overtaken) {
-            overtaken = true;
-            await overtake();
-          }
-          return db.transaction(body);
-        };
-      const value = Reflect.get(target, key, target);
-      return typeof value === 'function' ? value.bind(target) : value;
-    },
-  });
-  return { client, overtaken: () => overtaken };
 }
 
 test('a callback read before a newer one committed never overwrites it', async () => {
@@ -87,7 +68,12 @@ test('a callback read before a newer one committed never overwrites it', async (
   try {
     await reconcileSqliteSchema(
       db,
-      registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
+      registerTables([
+        ...AUTH_TABLES,
+        ...BILLING_TABLES,
+        ...OUTBOX_TABLES,
+        syncEngineExternalEvents,
+      ])
     );
     const ports = createHarnessAdapters({ seed: 7 });
     const account = '11111111-1111-4111-8111-111111111107';
@@ -95,31 +81,32 @@ test('a callback read before a newer one committed never overwrites it', async (
       sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${'customer-link'}, ${account}, ${'billing:stub'}, ${'cus_alice'})`
     );
     let current = ACTIVE;
-    const provider = callbackProvider(() => current);
     let app: ReturnType<BillingApp['build']>;
-    const racing = overtakenOnFirstTransaction(db, async () => {
+    const interleaved = interleaveFirstTransaction(db, async () => {
       current = ENDED;
       const second = await app.request('/billing/callback/stub', {
         method: 'POST',
-        body: '{}',
+        body: '{"delivery":2}',
       });
       expect(second.status).toBe(200);
     });
     app = new BillingApp({
-      getSqlClient: () => racing.client,
+      getSqlClient: () => interleaved.db,
       clock: ports.clock,
       createId: ports.createId,
-      requireAuth: async () => ({ accountId: account, deviceId: 'unused' }),
       log: createNoopLogger(),
-      billing: createMembershipProviders({ all: [provider], checkout: 'stub' }),
+      billing: createMembershipProviders({
+        all: [membershipProvider(() => current)],
+        checkout: 'stub',
+      }),
       notifyUser: async () => {},
     }).build();
     const first = await app.request('/billing/callback/stub', {
       method: 'POST',
-      body: '{}',
+      body: '{"delivery":1}',
     });
     expect(first.status).toBe(200);
-    expect(racing.overtaken()).toBe(true);
+    expect(interleaved.fired()).toBe(true);
     expect(
       await db.query(
         sql<{

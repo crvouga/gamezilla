@@ -15,7 +15,6 @@ const IGNORE_FILES: ReadonlySet<string> = new Set([
   '.gitattributes',
   '.gitignore',
   '.graphifyignore',
-  'CODEOWNERS',
 ]);
 
 const NATIVE_LANGUAGES: Readonly<Record<string, string>> = {

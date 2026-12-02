@@ -1,4 +1,7 @@
-import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import {
+  assertHarnessGame,
+  sameCuesEveryMove,
+} from '@libs/game-session-harness-ts/harness-game';
 import {
   quoridorGameClient,
   quoridorHillGameClient,
@@ -24,6 +27,9 @@ export const QUORIDOR_HARNESS_GAME = assertHarnessGame({
     playQuoridorBot,
   ],
   readRecord: readQuoridorRecord,
+  cueExamples: sameCuesEveryMove(QUORIDOR_PLAYABLE.fixtures.firstSideVictory, [
+    'move',
+  ]),
 });
 
 export const QUORIDOR_HILL_HARNESS_GAME = assertHarnessGame({
@@ -31,4 +37,8 @@ export const QUORIDOR_HILL_HARNESS_GAME = assertHarnessGame({
   client: quoridorHillGameClient,
   actions: QUORIDOR_ACTIONS,
   readRecord: readQuoridorRecord,
+  cueExamples: sameCuesEveryMove(
+    QUORIDOR_HILL_PLAYABLE.fixtures.firstSideVictory,
+    ['move']
+  ),
 });

@@ -8,6 +8,7 @@ import type { NotificationGate } from '@pkgs/harness-root-shared-ts/notification
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Hono } from 'hono';
+import type { BillingOperationName } from './billing-world-operations';
 
 export const MEMBER_ACCOUNT = '11111111-1111-4111-8111-111111111777';
 
@@ -19,6 +20,10 @@ export type BillingWorld = {
   readonly provider: HarnessBillingProvider;
   readonly observer: MembershipBilling;
   readonly app: Hono;
+  readonly operate: (
+    name: BillingOperationName,
+    args: unknown
+  ) => Promise<number>;
   readonly pushes: string[];
   readonly answers: number[];
   readonly paidSessions: string[];

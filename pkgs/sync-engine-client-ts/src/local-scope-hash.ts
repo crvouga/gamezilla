@@ -8,15 +8,8 @@ import type {
   QueryDef,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { DEFAULT_QUERY_LIMIT } from '@pkgs/sync-engine-shared-ts/queries-types';
-import {
-  paramsSchemaOf,
-  parseStandardSchema,
-} from '@pkgs/sync-engine-shared-ts/standard-schema';
+import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
-
-function rowSql(query: Sql<unknown>): Sql<QueryRow> {
-  return new Sql<QueryRow>(query.strings, query.values);
-}
 
 export async function computeLocalScopeHash(args: {
   readonly db: SqlClient;
@@ -24,16 +17,16 @@ export async function computeLocalScopeHash(args: {
   readonly params: Readonly<Record<string, unknown>>;
   readonly env: MutationEnv;
 }): Promise<string | null> {
-  const parsedResult = await parseStandardSchema(
-    paramsSchemaOf(args.query),
-    args.params
-  );
+  const paramsSchema = args.query.params;
+  if (paramsSchema === undefined) return null;
+  const parsedResult = await parseStandardSchema(paramsSchema, args.params);
   if (!parsedResult.ok) return null;
   const parsed = parsedResult.value;
 
   const ctx: QueryCtx = {
     db: {
-      query: (query) => args.db.query(rowSql(query)),
+      query: (query) =>
+        args.db.query(new Sql<QueryRow>(query.strings, query.values)),
     },
     env: {
       actorId: args.env.actorId,

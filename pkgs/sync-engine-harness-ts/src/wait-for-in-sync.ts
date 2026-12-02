@@ -1,7 +1,7 @@
 import type { Scheduler as VirtualScheduler } from '@pkgs/harness-root-shared-ts/scheduler';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { reconcileOptimisticPeerMarkers } from '@pkgs/sync-engine-client-ts/optimistic-peer-rows';
-import { attemptBestEffort } from './best-effort';
+import { recordBestEffortFailure } from './best-effort-failure';
 import type { HarnessClient } from './client';
 import { RELIABLE_FAULTS } from './faults';
 import type { HarnessDomainPack } from './harness-domain-pack';
@@ -51,7 +51,11 @@ async function openClientSnapshots(
 function nudgeClients(clients: ReadonlyMap<string, HarnessClient>): void {
   for (const client of clients.values()) {
     client.engine.wakeUploads();
-    void attemptBestEffort(() => client.engine.refreshQueries());
+    void client.engine
+      .refreshQueries()
+      .catch((error: unknown) =>
+        recordBestEffortFailure('query refresh nudge', error)
+      );
   }
 }
 

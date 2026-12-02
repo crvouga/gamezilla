@@ -2,10 +2,7 @@ import {
   clampHighlightedIndex,
   filterComboboxOptions,
 } from '@pkgs/ui-root-shared-ts/combobox-filter';
-import type {
-  ComboboxKeyEvent,
-  ComboboxKeyNavArgs,
-} from '@pkgs/ui-root-shared-ts/combobox-key-nav';
+import type { ComboboxKeyEvent } from '@pkgs/ui-root-shared-ts/combobox-key-nav';
 import { handleComboboxKeyNav } from '@pkgs/ui-root-shared-ts/combobox-key-nav';
 import {
   isMultipleComboboxProps,
@@ -26,6 +23,7 @@ import {
 } from 'solid-js';
 
 import { selectedPickerValues } from './picker-parts';
+import { useUiCue } from './theme-context/index';
 
 export type ComboboxController<T extends ComboboxValue> = {
   multiple: Accessor<boolean>;
@@ -140,16 +138,30 @@ function createSelection<T extends ComboboxValue>(props: ComboboxProps<T>) {
   };
 }
 
-function createComboboxKeyHandler<T extends ComboboxValue>(args: {
+function createMultiValueActions<T extends ComboboxValue>(
+  props: ComboboxProps<T>,
+  selection: ReturnType<typeof createSelection<T>>
+) {
+  const handleClear = (): void => {
+    if (isMultipleComboboxProps(props)) props.onValueChange([]);
+  };
+  const removeMultiValue = (value: T): void => {
+    if (isMultipleComboboxProps(props)) {
+      props.onValueChange(removeSelectedValue(selection.multiValues(), value));
+    }
+  };
+  return { handleClear, removeMultiValue };
+}
+
+function createKeyHandler<T extends ComboboxValue>(args: {
   open: Accessor<boolean>;
   query: Accessor<string>;
-  filtered: Accessor<readonly ComboboxOption<T>[]>;
+  filtered: Accessor<ComboboxOption<T>[]>;
   highlightedIndex: Accessor<number>;
-  setHighlightedIndex: ComboboxKeyNavArgs['setHighlightedIndex'];
-  multiple: Accessor<boolean>;
-  multiValues: Accessor<readonly T[]>;
-  onPick: (value: T) => void;
-  onRemove: (value: T) => void;
+  setHighlightedIndex: (updater: (prev: number) => number) => void;
+  selection: ReturnType<typeof createSelection<T>>;
+  handlePick: (next: T) => void;
+  removeMultiValue: (value: T) => void;
 }): (event: ComboboxKeyEvent) => void {
   return (event) => {
     if (!args.open()) return;
@@ -160,38 +172,51 @@ function createComboboxKeyHandler<T extends ComboboxValue>(args: {
       setHighlightedIndex: args.setHighlightedIndex,
       onActivate: () => {
         const option = args.filtered()[args.highlightedIndex()];
-        if (option !== undefined) args.onPick(option.value);
+        if (option !== undefined) args.handlePick(option.value);
       },
       onBackspaceEmpty: () => {
-        if (!args.multiple()) return;
-        const values = args.multiValues();
+        if (!args.selection.multiple()) return;
+        const values = args.selection.multiValues();
         const last = values[values.length - 1];
-        if (last !== undefined) args.onRemove(last);
+        if (last !== undefined) args.removeMultiValue(last);
       },
       query: args.query(),
     });
   };
 }
 
-function createFilteredHighlight<T extends ComboboxValue>(
-  props: ComboboxProps<T>,
-  open: Accessor<boolean>,
-  query: Accessor<string>
-) {
-  const filtered = createMemo(() =>
-    filterComboboxOptions(props.options, query(), props.filterOption)
-  );
-  const highlight = createHighlight(open, query, () => filtered().length);
-  return { filtered, ...highlight };
+function createPickHandler<T extends ComboboxValue>(args: {
+  props: ComboboxProps<T>;
+  cue: ReturnType<typeof useUiCue>;
+  selection: ReturnType<typeof createSelection<T>>;
+  handleClose: () => void;
+}): (next: T) => void {
+  const { props, cue, selection, handleClose } = args;
+  return (next) => {
+    cue(isMultipleComboboxProps(props) ? 'pick' : 'picker-select');
+    if (isMultipleComboboxProps(props)) {
+      props.onValueChange(toggleSelectedValue(selection.multiValues(), next));
+      return;
+    }
+    props.onValueChange(next);
+    handleClose();
+  };
 }
 
 export function useComboboxController<T extends ComboboxValue>(
   props: ComboboxProps<T>
 ): ComboboxController<T> {
+  const cue = useUiCue();
   const { open, setOpen } = createOpenState(props);
   const { query, setQuery, resetInternal } = createQueryState(props);
-  const { filtered, highlightedIndex, setHighlightedIndex } =
-    createFilteredHighlight(props, open, query);
+  const filtered = createMemo(() =>
+    filterComboboxOptions(props.options, query(), props.filterOption)
+  );
+  const { highlightedIndex, setHighlightedIndex } = createHighlight(
+    open,
+    query,
+    () => filtered().length
+  );
   const selection = createSelection(props);
 
   const handleClose = (): void => {
@@ -202,32 +227,20 @@ export function useComboboxController<T extends ComboboxValue>(
     resetInternal();
     setOpen(true);
   };
-  const handlePick = (next: T): void => {
-    if (isMultipleComboboxProps(props)) {
-      props.onValueChange(toggleSelectedValue(selection.multiValues(), next));
-      return;
-    }
-    props.onValueChange(next);
-    handleClose();
-  };
-  const handleClear = (): void => {
-    if (isMultipleComboboxProps(props)) props.onValueChange([]);
-  };
-  const removeMultiValue = (value: T): void => {
-    if (isMultipleComboboxProps(props)) {
-      props.onValueChange(removeSelectedValue(selection.multiValues(), value));
-    }
-  };
-  const onKey = createComboboxKeyHandler({
+  const handlePick = createPickHandler({ props, cue, selection, handleClose });
+  const { handleClear, removeMultiValue } = createMultiValueActions(
+    props,
+    selection
+  );
+  const onKey = createKeyHandler({
     open,
     query,
     filtered,
     highlightedIndex,
     setHighlightedIndex,
-    multiple: selection.multiple,
-    multiValues: selection.multiValues,
-    onPick: handlePick,
-    onRemove: removeMultiValue,
+    selection,
+    handlePick,
+    removeMultiValue,
   });
 
   return {

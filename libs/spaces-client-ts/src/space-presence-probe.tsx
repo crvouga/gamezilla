@@ -5,6 +5,7 @@ import { For, Show } from 'solid-js';
 import { SpacePresenceMarkers } from './space-presence-markers';
 import { useOpenSpacePresence } from './use-open-space-presence';
 import { useOpenSpaceSessionIds } from './use-open-space-session-ids';
+import { useSpacePersonCues } from './use-space-person-cues';
 
 /** Who this device's open spaces count, including while the app is closed. */
 export function SpacePresenceProbe(): JSX.Element {
@@ -21,6 +22,11 @@ function OpenSpacePresenceMarkers(props: {
 }): JSX.Element {
   const presence = useOpenSpacePresence(() => props.spaceId);
   const myId = useMyId();
+  useSpacePersonCues({
+    people: () => presence.people().map((person) => person.id),
+    live: presence.live,
+    selfId: myId,
+  });
   return (
     <Show
       when={!presence.isLoading()}

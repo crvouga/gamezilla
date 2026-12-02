@@ -1,4 +1,4 @@
 {
   "summary": "After a successful Stripe checkout the billing screen stayed on \"Confirming your payment\" until a webhook arrived, which could be never. A paid return now names the checkout session; the app reads that session and projects the membership before answering, and the first time Plus shows it opens a welcome modal.",
-  "regressionTest": "libs/billing-server-ts/tests/checkout-return.test.ts"
+  "regressionTest": "libs/billing-server-ts/tests/membership-sync-operations.test.ts"
 }

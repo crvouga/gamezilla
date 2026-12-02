@@ -32,6 +32,7 @@ export function InboxCardMenu(props: {
           id: 'archive',
           label: t`Archive`,
           icon: ArchiveIcon,
+          cue: 'archive',
           onClick: () => props.onArchive(),
           dataSet: { testid: Handles.notificationsArchive(props.cardTestId) },
         },

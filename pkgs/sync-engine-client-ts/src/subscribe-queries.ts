@@ -1,8 +1,8 @@
-import type { QuerySubscription } from './subscription-runtime-types';
 import type {
   SubscribeQueriesHandle,
   SyncEngineQuerySubscriptionSpec,
-} from './sync-engine-port';
+} from './subscribe-queries-types';
+import type { QuerySubscription } from './subscription-runtime';
 
 type SubscribeQueryFn = (
   queryName: string,

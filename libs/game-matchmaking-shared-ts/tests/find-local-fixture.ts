@@ -15,12 +15,8 @@ import {
   matchmakingRequests,
   matchmakingWaiting,
 } from '@pkgs/matchmaking-sql-shared-ts/tables';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  type MutationEnv,
-  MutationError,
-} from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MULTISEAT_GAMES } from './multiseat-fixture';
 
 const billing = defineTable({
@@ -43,37 +39,59 @@ export type FindLocalCase = {
   readonly authoritativeWaiting?: boolean;
 };
 
-async function seedFindState(
-  db: SqlClient,
-  actorId: string,
-  input: FindLocalCase
-): Promise<void> {
+type ConformanceDb = Awaited<ReturnType<typeof openConformanceDb>>;
+
+function findEnv(input: FindLocalCase) {
+  const { serverNow, ...identity } = mutationEnvFor(
+    'free account',
+    CASE_NOW_MS
+  );
+  return {
+    ...identity,
+    turnGames: MULTISEAT_GAMES,
+    ...(input.authoritativeWaiting ? { serverNow } : {}),
+  };
+}
+
+type FindEnv = ReturnType<typeof findEnv>;
+
+async function seedSpaceAndSearches(
+  db: ConformanceDb,
+  input: FindLocalCase,
+  actorId: string
+) {
   const host = input.presence === 'host' ? actorId : 'other-owner';
   await db.run(
     sql`INSERT INTO spaces (id, host_id, host_member_id) VALUES ('space', ${host}, ${host})`
   );
   if (input.presence === 'guest')
     await db.run(sql`INSERT INTO spaces_users (id, space_id, user_id, joined)
-      VALUES (${spaceUserEntityId('space', actorId)}, 'space', ${actorId}, ${true})`);
+        VALUES (${spaceUserEntityId('space', actorId)}, 'space', ${actorId}, ${true})`);
   if (input.waiting)
     await db.run(sql`INSERT INTO chess_opponent_searches (id, owner_id, standing)
-      VALUES ('waiting', ${actorId}, 'waiting')`);
+        VALUES ('waiting', ${actorId}, 'waiting')`);
   if (input.unfinished)
     await db.run(sql`INSERT INTO chess_multiplayer_games (id, white_id, black_id, outcome)
-      VALUES ('unfinished', ${actorId}, 'opponent', 'ongoing')`);
-  if (input.authoritativeWaiting) {
-    await db.run(sql`INSERT INTO matchmaking_owners (id, current_id, available)
-      VALUES (${actorId}, 'accepted-search', ${true})`);
-    await db.run(sql`INSERT INTO matchmaking_waiting (id, owner_id)
-      VALUES ('accepted-search', ${actorId})`);
-  }
+        VALUES ('unfinished', ${actorId}, 'opponent', 'ongoing')`);
+}
+
+async function seedAuthoritativeWaiting(
+  db: ConformanceDb,
+  input: FindLocalCase,
+  actorId: string
+) {
+  if (!input.authoritativeWaiting) return;
+  await db.run(sql`INSERT INTO matchmaking_owners (id, current_id, available)
+        VALUES (${actorId}, 'accepted-search', ${true})`);
+  await db.run(sql`INSERT INTO matchmaking_waiting (id, owner_id)
+        VALUES ('accepted-search', ${actorId})`);
 }
 
 async function runFind(
-  db: SqlClient,
-  env: MutationEnv,
-  statements: string[],
-  control: string | undefined
+  db: ConformanceDb,
+  env: FindEnv,
+  input: FindLocalCase,
+  statements: string[]
 ): Promise<string | null> {
   try {
     await db.transaction(async (tx) =>
@@ -94,7 +112,7 @@ async function runFind(
         {
           spaceId: 'space',
           requestId: 'literal-find',
-          timeControl: control ?? 'four-seat-reference/5+0',
+          timeControl: input.control ?? 'four-seat-reference/5+0',
         }
       )
     );
@@ -116,19 +134,12 @@ export async function localFind(input: FindLocalCase) {
     matchmakingRequests,
     matchmakingWaiting,
   ]);
-  const { serverNow: _serverNow, ...identity } = mutationEnvFor(
-    'free account',
-    CASE_NOW_MS
-  );
-  const env: MutationEnv = {
-    ...identity,
-    turnGames: MULTISEAT_GAMES,
-    ...(input.authoritativeWaiting ? { serverNow: _serverNow } : {}),
-  };
-  const statements: string[] = [];
   try {
-    await seedFindState(db, env.actorId, input);
-    const code = await runFind(db, env, statements, input.control);
+    const env = findEnv(input);
+    const statements: string[] = [];
+    await seedSpaceAndSearches(db, input, env.actorId);
+    await seedAuthoritativeWaiting(db, input, env.actorId);
+    const code = await runFind(db, env, input, statements);
     return { code, statements };
   } finally {
     await db.disconnect();

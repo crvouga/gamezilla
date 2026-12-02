@@ -1,4 +1,5 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
+import type { SyntheticUserReplayResult } from '@libs/synthetic-population-shared-ts/population-views';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -12,7 +13,6 @@ import { Text } from '@pkgs/ui-root-client-ts/text';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import type { SyntheticUserReplayResult } from './synthetic-population-api';
 import { SyntheticPopulationDenial } from './synthetic-population-denial';
 import { syntheticUserCrumbs } from './synthetic-population-frame';
 import type { SyntheticUserName } from './synthetic-user-events-screen-view';
@@ -84,9 +84,55 @@ function useDecisionColumns(): () => readonly TableColumn<ReplayedDecision>[] {
   ];
 }
 
-function ReplayedDecisionsTable(props: {
-  result: SyntheticUserReplayResult | null;
-}): JSX.Element {
+type ReplayPolicyProps = Pick<
+  SyntheticUserReplayScreenViewProps,
+  'result' | 'onReplay'
+>;
+
+function ReplayPolicySection(props: ReplayPolicyProps): JSX.Element {
+  const { t } = useLingui();
+  const action = useMutationButton({
+    labels: {
+      idle: t`Replay decisions`,
+      success: t`Replay completed`,
+      error: t`Try again`,
+    },
+    operation: () => props.onReplay(),
+  });
+  return (
+    <MenuSection
+      title={<Trans>Decision Policy replay</Trans>}
+      footer={
+        <Trans>
+          Replays recorded choices and random inputs. Application timing and
+          external services are not replayed.
+        </Trans>
+      }
+    >
+      <MenuRow
+        title={<Trans>Recorded decisions</Trans>}
+        caption={
+          props.result === null
+            ? t`Not replayed yet`
+            : t`Replayed with the current Decision Policy`
+        }
+        trailing={
+          <Button
+            {...action.buttonProps}
+            intent="neutral"
+            variant="outline"
+            size="sm"
+            dataSet={{ testid: 'synthetic-population-replay' }}
+          />
+        }
+      />
+    </MenuSection>
+  );
+}
+
+function ReplayedDecisionsTable(
+  props: Pick<SyntheticUserReplayScreenViewProps, 'result'>
+): JSX.Element {
   const { t } = useLingui();
   const columns = useDecisionColumns();
   return (
@@ -115,15 +161,6 @@ function ReplayedDecisionsTable(props: {
 }
 
 function ReplayScreen(props: SyntheticUserReplayScreenViewProps): JSX.Element {
-  const { t } = useLingui();
-  const action = useMutationButton({
-    labels: {
-      idle: t`Replay decisions`,
-      success: t`Replay completed`,
-      error: t`Try again`,
-    },
-    operation: () => props.onReplay(),
-  });
   return (
     <ContentScreen
       screenId="synthetic-user-replay"
@@ -133,33 +170,7 @@ function ReplayScreen(props: SyntheticUserReplayScreenViewProps): JSX.Element {
       width="list"
     >
       <StackVertical gap="xl">
-        <MenuSection
-          title={<Trans>Decision Policy replay</Trans>}
-          footer={
-            <Trans>
-              Replays recorded choices and random inputs. Application timing and
-              external services are not replayed.
-            </Trans>
-          }
-        >
-          <MenuRow
-            title={<Trans>Recorded decisions</Trans>}
-            caption={
-              props.result === null
-                ? t`Not replayed yet`
-                : t`Replayed with the current Decision Policy`
-            }
-            trailing={
-              <Button
-                {...action.buttonProps}
-                intent="neutral"
-                variant="outline"
-                size="sm"
-                dataSet={{ testid: 'synthetic-population-replay' }}
-              />
-            }
-          />
-        </MenuSection>
+        <ReplayPolicySection result={props.result} onReplay={props.onReplay} />
         <ReplayedDecisionsTable result={props.result} />
       </StackVertical>
     </ContentScreen>

@@ -24,6 +24,7 @@ import {
 import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
+import { createContext, useContext } from 'solid-js';
 import { cssOf, mustQuery, renderUi } from './render';
 
 // regression: ui-translated-icon-label-unnamed
@@ -36,7 +37,7 @@ test('translated icon labels name their button without showing the tooltip', () 
   expect(screen.getByRole('button', { name: 'Close space' })).toBeEnabled();
 });
 
-function registerButton17Part1(): void {
+describe('Button', () => {
   // regression: feedback-template-submit
   test('defaults to a non-submitting button inside forms', () => {
     const onSubmit = mock((event: SubmitEvent) => event.preventDefault());
@@ -51,6 +52,27 @@ function registerButton17Part1(): void {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  // regression: button-press-rereads-props
+  test('a press builds nothing from the props it was given', () => {
+    const Needs = createContext<string>();
+    function Offer(): JSX.Element {
+      useContext(Needs);
+      return <span>offer</span>;
+    }
+    const onClick = mock();
+    renderUi(() => (
+      <Needs value="provided">
+        <Button
+          title="Next"
+          intent={Offer() === undefined ? 'neutral' : 'primary'}
+          onClick={onClick}
+        />
+      </Needs>
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   test('renders a native button, fires onClick, and applies size', () => {
     const onClick = mock();
     renderUi(() => <Button title="Save" onClick={onClick} size="sm" />);
@@ -63,9 +85,9 @@ function registerButton17Part1(): void {
     fireEvent.click(el);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
-}
+});
 
-function registerButton17Part2(): void {
+describe('Button surfaces', () => {
   test('variants change the surface: solid fills, outline borders', () => {
     renderUi(() => (
       <>
@@ -87,9 +109,9 @@ function registerButton17Part2(): void {
       'primary-ghost'
     );
   });
-}
+});
 
-function registerButton17Part3(): void {
+describe('Button interaction', () => {
   test('disabled and loading block clicks; loading is aria-busy', () => {
     const onClick = mock();
     renderUi(() => (
@@ -109,9 +131,7 @@ function registerButton17Part3(): void {
     expect(onClick).not.toHaveBeenCalled();
     expect(busy).toBeDisabled();
   });
-}
 
-function registerButton17Part4(): void {
   test('keyboard focus reaches the primary button without hovering', async () => {
     const user = userEvent.setup();
     renderUi(() => (
@@ -131,16 +151,16 @@ function registerButton17Part4(): void {
     await user.tab();
     expect(document.activeElement).toBe(cancel);
   });
+});
 
+describe('Button layout', () => {
   test('fullWidth stretches and icon renders inline', () => {
     renderUi(() => <Button title="Add" icon={PlusIcon} fullWidth />);
     const el = screen.getByRole('button', { name: 'Add' });
     expect(el.className).toMatch(/w-full/);
     expect(el.querySelector('svg')).not.toBeNull();
   });
-}
 
-function registerButton17Part5(): void {
   test('endIcon stroke follows the button on-color (matches label)', () => {
     renderUi(() => (
       <Button
@@ -158,14 +178,6 @@ function registerButton17Part5(): void {
       'danger'
     );
   });
-}
-
-describe('Button', () => {
-  registerButton17Part1();
-  registerButton17Part2();
-  registerButton17Part3();
-  registerButton17Part4();
-  registerButton17Part5();
 });
 
 function MutationHarness(props: {
@@ -191,7 +203,7 @@ function MutationHarness(props: {
   return <Button {...m.buttonProps} />;
 }
 
-function registerButton19Part1(): void {
+describe('useMutationButton', () => {
   test('idle → loading → success → idle with the harness clock', async () => {
     let resolve: () => void = () => {};
     const operation = mock(
@@ -237,9 +249,9 @@ function registerButton19Part1(): void {
     );
     expect(phases).toEqual(['loading', 'success', 'idle']);
   });
-}
+});
 
-function registerButton19Part2(): void {
+describe('useMutationButton instant and error', () => {
   test('an instant action never flashes a spinner or a check', async () => {
     const onSuccess = mock();
     const phases: string[] = [];
@@ -264,9 +276,7 @@ function registerButton19Part2(): void {
     expect(faces.filter((face) => face !== 'idle')).toEqual([]);
     expect(join).toHaveAttribute('data-phase', 'idle');
   });
-}
 
-function registerButton19Part3(): void {
   test('error phase shows the error face and retries on click', async () => {
     const operation = mock<() => Promise<void>>()
       .mockRejectedValueOnce(new Error('nope'))
@@ -281,15 +291,9 @@ function registerButton19Part3(): void {
       await screen.findByRole('button', { name: 'Joined' })
     ).toBeInTheDocument();
   });
-}
-
-describe('useMutationButton', () => {
-  registerButton19Part1();
-  registerButton19Part2();
-  registerButton19Part3();
 });
 
-function registerButton20Part1(): void {
+describe('IconButton family', () => {
   test('IconButton is a ≥44px button named by its label with a tooltip', () => {
     const onClick = mock();
     renderUi(() => (
@@ -320,9 +324,7 @@ function registerButton20Part1(): void {
     fireEvent.click(el);
     expect(onClick).not.toHaveBeenCalled();
   });
-}
 
-function registerButton20Part2(): void {
   test('avatar variant keeps the disc at `size` with ring padding', () => {
     renderUi(() => (
       <IconButton label="Me" variant="avatar" size="md" tooltip="none">
@@ -351,11 +353,6 @@ function registerButton20Part2(): void {
     expect(back).toHaveBeenCalledTimes(1);
     expect(close).toHaveBeenCalledTimes(1);
   });
-}
-
-describe('IconButton family', () => {
-  registerButton20Part1();
-  registerButton20Part2();
 });
 
 describe('FloatingActionButton', () => {

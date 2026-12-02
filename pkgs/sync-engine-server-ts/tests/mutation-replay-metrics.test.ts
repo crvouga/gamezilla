@@ -48,11 +48,8 @@ function upload(id: string, name: string) {
   };
 }
 
-function startReplayTelemetry() {
-  const exporter = new InMemoryMetricExporter(
-    AggregationTemporality.CUMULATIVE
-  );
-  const runtime = createWorkerTelemetry({
+function openTelemetry(exporter: InMemoryMetricExporter) {
+  return createWorkerTelemetry({
     serviceName: 'replay-test',
     serviceVersion: '1',
     environment: 'test',
@@ -61,14 +58,10 @@ function startReplayTelemetry() {
     sampler: new AlwaysOffSampler(),
     metricExporter: exporter,
   });
-  return { exporter, runtime };
 }
 
-async function replayOutcomeCounts(
-  telemetry: ReturnType<typeof startReplayTelemetry>
-) {
-  await telemetry.runtime.forceFlush();
-  const counted = telemetry.exporter
+function replayCounts(exporter: InMemoryMetricExporter) {
+  const counted = exporter
     .getMetrics()
     .flatMap((r) => r.scopeMetrics.flatMap((s) => s.metrics))
     .find((m) => m.descriptor.name === 'sync.mutation.replays');
@@ -82,7 +75,7 @@ async function replayOutcomeCounts(
 
 function replayApp(
   db: SqlClient,
-  mutations: Parameters<typeof mutationRegistry>[0]
+  mutations: ReturnType<typeof mutationRegistry>
 ) {
   let ids = 0;
   return createSyncApp({
@@ -94,7 +87,7 @@ function replayApp(
     }),
     getSql: () => db,
     queries: {},
-    mutations: mutationRegistry(mutations),
+    mutations,
     now: () => 1_790_000_000_000,
     createId: () => `id-${++ids}`,
   });
@@ -113,7 +106,10 @@ function postMutations(app: ReturnType<typeof replayApp>, body: unknown) {
 
 // regression: mutation-replay-outcome-uncounted
 test('every replay is counted by what became of it, and a failure is the server own', async () => {
-  const telemetry = startReplayTelemetry();
+  const exporter = new InMemoryMetricExporter(
+    AggregationTemporality.CUMULATIVE
+  );
+  const runtime = openTelemetry(exporter);
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
@@ -137,14 +133,15 @@ test('every replay is counted by what became of it, and a failure is the server 
         throw new Error('could not serialize access due to concurrent update');
       },
     });
-    const app = replayApp(db, [save, deny, crash]);
+    const app = replayApp(db, mutationRegistry([save, deny, crash]));
     await postMutations(app, upload('m1', 'save'));
     await postMutations(app, upload('m1', 'save'));
     await postMutations(app, upload('m2', 'deny'));
     await Promise.resolve(postMutations(app, upload('m3', 'crash'))).catch(
       () => undefined
     );
-    expect(await replayOutcomeCounts(telemetry)).toEqual({
+    await runtime.forceFlush();
+    expect(replayCounts(exporter)).toEqual({
       applied: 1,
       duplicate: 1,
       rejected: 1,
@@ -152,13 +149,16 @@ test('every replay is counted by what became of it, and a failure is the server 
     });
   } finally {
     await db.disconnect();
-    await telemetry.runtime.shutdown();
+    await runtime.shutdown();
   }
 });
 
 // regression: mutation-replay-conflict-counted-failed
 test('a write saved after the server retried a lost race is counted once, as saved', async () => {
-  const telemetry = startReplayTelemetry();
+  const exporter = new InMemoryMetricExporter(
+    AggregationTemporality.CUMULATIVE
+  );
+  const runtime = openTelemetry(exporter);
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
@@ -181,7 +181,7 @@ test('a write saved after the server retried a lost race is counted once, as sav
           );
       },
     });
-    const app = replayApp(db, [save, race]);
+    const app = replayApp(db, mutationRegistry([save, race]));
     const response = await postMutations(app, {
       mutations: [
         ...upload('m1', 'save').mutations,
@@ -190,9 +190,10 @@ test('a write saved after the server retried a lost race is counted once, as sav
     });
     expect(response.status).toBe(200);
     expect(races).toBe(2);
-    expect(await replayOutcomeCounts(telemetry)).toEqual({ applied: 2 });
+    await runtime.forceFlush();
+    expect(replayCounts(exporter)).toEqual({ applied: 2 });
   } finally {
     await db.disconnect();
-    await telemetry.runtime.shutdown();
+    await runtime.shutdown();
   }
 });

@@ -1,8 +1,12 @@
 import { expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
+import { z } from 'zod';
 import { noteRow, openFinalSavepoint } from './final-savepoint-fixture';
-import { readMutationBatchResponse } from './mutation-batch-response';
+
+const retryVerdictsSchema = z.object({
+  verdicts: z.array(z.object({ status: z.string() })),
+});
 
 test('batch failures at every replay position leave no partial rows and retries retain stable outcomes', async () => {
   await assertProperty(
@@ -33,7 +37,7 @@ test('batch failures at every replay position leave no partial rows and retries 
           );
           const retry = await h.send(rows);
           expect(retry.status).toBe(200);
-          const result = await readMutationBatchResponse(retry);
+          const result = retryVerdictsSchema.parse(await retry.json());
           expect(result.verdicts.map((verdict) => verdict.status)).toEqual(
             expected
           );

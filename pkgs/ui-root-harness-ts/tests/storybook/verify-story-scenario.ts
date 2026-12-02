@@ -1,42 +1,18 @@
 import { expect, type Page } from '@playwright/test';
 import type { visualScenarios } from '../../storybook/scenarios';
 import { expectNoDepthUnderFlatTheme } from './flat-theme-check';
+import { expectUsableGeometry } from './geometry-check';
 import { isSeriousViolation, runStoryAxe } from './story-axe';
 
 type Scenario = ReturnType<typeof visualScenarios>[number];
 
-export async function verifyStoryScenario(
-  page: Page,
-  storyId: string,
-  scenario: Scenario
-): Promise<void> {
-  const { width, height, globals } = scenario;
-  const globalsParam = Object.entries(globals)
+function globalsParamOf(globals: Scenario['globals']): string {
+  return Object.entries(globals)
     .map(([name, value]) => `${name}:${value}`)
     .join(';');
-  await page.setViewportSize({ width, height });
-  const failures: string[] = [];
-  page.on('pageerror', (error) => failures.push(error.message));
-  await page.route('**/*', (route) =>
-    new URL(route.request().url()).hostname === '127.0.0.1'
-      ? route.continue()
-      : route.abort()
-  );
-  await page.goto(
-    `/iframe.html?id=${storyId}&viewMode=story&globals=${globalsParam}`
-  );
-  await expectStoryRendered(page);
-  await expect(page.locator('.sb-errordisplay')).not.toBeVisible();
-  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
-  await page.evaluate(() => document.fonts.ready);
-  await expectOneIconFamilyPerList(page);
-  const report = await runStoryAxe(page);
-  expect(report.violations.filter(isSeriousViolation)).toEqual([]);
-  await expectNoDepthUnderFlatTheme(page);
-  expect(failures).toEqual([]);
 }
 
-async function expectStoryRendered(page: Page): Promise<void> {
+async function waitForStoryReady(page: Page): Promise<void> {
   await expect
     .poll(async () =>
       page.locator('#storybook-root').evaluate((root) => {
@@ -74,4 +50,37 @@ async function expectOneIconFamilyPerList(page: Page): Promise<void> {
     mixedLists,
     'Leading pictures in each list share one icon family'
   ).toEqual([]);
+}
+
+async function expectNoSeriousAxeViolations(page: Page): Promise<void> {
+  const { violations } = await runStoryAxe(page);
+  expect(violations.filter(isSeriousViolation)).toEqual([]);
+}
+
+export async function verifyStoryScenario(
+  page: Page,
+  storyId: string,
+  scenario: Scenario
+): Promise<void> {
+  const { width, height, globals } = scenario;
+  await page.setViewportSize({ width, height });
+  const failures: string[] = [];
+  page.on('pageerror', (error) => failures.push(error.message));
+  await page.route('**/*', (route) =>
+    new URL(route.request().url()).hostname === '127.0.0.1'
+      ? route.continue()
+      : route.abort()
+  );
+  await page.goto(
+    `/iframe.html?id=${storyId}&viewMode=story&globals=${globalsParamOf(globals)}`
+  );
+  await waitForStoryReady(page);
+  await expect(page.locator('.sb-errordisplay')).not.toBeVisible();
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await page.evaluate(() => document.fonts.ready);
+  await expectOneIconFamilyPerList(page);
+  await expectNoSeriousAxeViolations(page);
+  await expectUsableGeometry(page);
+  await expectNoDepthUnderFlatTheme(page);
+  expect(failures).toEqual([]);
 }

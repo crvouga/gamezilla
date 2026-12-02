@@ -194,6 +194,7 @@ export function PrivacyScreenView(props: PrivacyScreenViewProps): JSX.Element {
         operation={() => props.onConfirmDelete()}
         submitLabel={t`Confirm permanent deletion`}
         variant="destructive"
+        successCue="delete"
         successTitle={t`Account deletion confirmed`}
         successBody={t`Ordinary personal data will be erased within 30 days.`}
         submitDataSet={{ testid: 'privacy-delete-confirm' }}

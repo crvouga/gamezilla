@@ -1,10 +1,21 @@
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
+import type { BlobStore } from '@pkgs/sync-engine-results-shared-ts/blob-ref';
+import type { BlobTransport } from '@pkgs/sync-engine-results-shared-ts/blob-wire';
+import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
+import { assertExecutorsMatchContracts } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
+import { withFrameworkQueries } from '@pkgs/sync-engine-results-shared-ts/with-framework-queries';
+import {
+  blobUploadStatus,
+  completeBlob,
+  storeBlobChunk,
+} from '@pkgs/sync-engine-server-ts/blob-upload';
 import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
+import { withFrameworkRunners } from '@pkgs/sync-engine-server-ts/operation-query-runner';
 import { pruneMutationArtifacts } from '@pkgs/sync-engine-server-ts/prune-mutation-artifacts';
+import type { ComposedQueryEnv } from '@pkgs/sync-engine-server-ts/run-result-query';
 import type { MonotonicCheckpoint } from '@pkgs/sync-engine-shared-ts/commit-checkpoint';
 import { createMonotonicCheckpoint } from '@pkgs/sync-engine-shared-ts/commit-checkpoint';
 import { withFrameworkTopicMap } from '@pkgs/sync-engine-shared-ts/framework-topic-map';
@@ -26,6 +37,7 @@ export type HarnessServer = {
   readonly db: SqlClient;
   readonly handlers: HarnessHttpServerHandlers;
   readonly setAuth: (auth: HarnessServerAuth) => void;
+  readonly blobTransport: (clientNode: string) => BlobTransport;
   readonly pruneArtifacts: (olderThanMs: number) => Promise<void>;
   readonly notifyFanout: (args: {
     readonly topics: readonly string[];
@@ -49,6 +61,10 @@ export type OpenHarnessServerArgs = {
   readonly faults?: EdgeFaultController;
   readonly topicMap?: TopicMap;
   readonly checkpoint?: MonotonicCheckpoint;
+  readonly executors?: MutationExecutorRegistry;
+  readonly composed?: ComposedQueryEnv;
+  readonly onOperationsAccepted?: () => void;
+  readonly blobStore?: BlobStore;
   readonly existingDb?: SqlClient;
   readonly onDisposeDb?: () => Promise<void>;
   readonly checkpointFloor?: bigint;
@@ -69,8 +85,12 @@ function buildHandlerCtx(args: {
   readonly rowImageFanout: boolean;
   readonly faults?: EdgeFaultController;
   readonly topicMap?: TopicMap;
+  readonly executors?: MutationExecutorRegistry;
+  readonly composed?: ComposedQueryEnv;
+  readonly onOperationsAccepted?: () => void;
 }): HarnessServerHandlerCtx {
   const topicMap = withFrameworkTopicMap(args.topicMap);
+  const { faults } = args;
   return {
     db: args.db,
     now: args.now,
@@ -80,16 +100,18 @@ function buildHandlerCtx(args: {
     mutations: args.mutations,
     queries: args.queries,
     ...(args.runners === undefined ? {} : { runners: args.runners }),
+    ...(args.executors === undefined ? {} : { executors: args.executors }),
+    ...(args.composed === undefined ? {} : { composed: args.composed }),
+    ...(args.onOperationsAccepted === undefined
+      ? {}
+      : { onOperationsAccepted: args.onOperationsAccepted }),
     getAuth: args.getAuth,
     setAuth: args.setAuth,
     nextCheckpoint: args.nextCheckpoint,
     rowImageFanout: args.rowImageFanout,
     ...(topicMap !== undefined ? { topicMap } : {}),
-    ...(args.faults !== undefined
-      ? {
-          shouldFailPublish: () =>
-            present(args.faults, 'args.faults').takePublishFault(),
-        }
+    ...(faults !== undefined
+      ? { shouldFailPublish: () => faults.takePublishFault() }
       : {}),
   };
 }
@@ -108,22 +130,64 @@ function authForQuery(
   return ctx.getAuth();
 }
 
-type ServerDbHandle = {
-  readonly db: SqlClient;
-  readonly closeDb: () => Promise<void>;
-};
-
 async function openServerDb(
   args: OpenHarnessServerArgs
-): Promise<ServerDbHandle> {
-  if (args.existingDb !== undefined) {
+): Promise<{ readonly db: SqlClient; readonly closeDb: () => Promise<void> }> {
+  if (args.existingDb !== undefined)
     return {
       db: args.existingDb,
       closeDb: args.onDisposeDb ?? (() => Promise.resolve()),
     };
-  }
   const bundle = await openHarnessSqliteServer(args.localSchema);
   return { db: bundle.sqlClient, closeDb: () => bundle.close() };
+}
+
+function serverBlobTransport(
+  args: OpenHarnessServerArgs,
+  db: SqlClient,
+  actorId: string
+): BlobTransport {
+  const service = () => {
+    if (args.blobStore === undefined)
+      throw new Error('harness: no blob store configured');
+    return {
+      db,
+      store: args.blobStore,
+      now: args.now,
+      createId: args.createId,
+    };
+  };
+  return {
+    putChunk: (chunk) => storeBlobChunk(service(), actorId, chunk),
+    status: (id) => blobUploadStatus(service(), actorId, id),
+    complete: (id) => completeBlob(service(), actorId, id),
+  };
+}
+
+function buildServerRegistries(args: OpenHarnessServerArgs) {
+  const mutations = withFrameworkMutations(args.mutationRegistry);
+  const queries = withFrameworkQueries(args.queryRegistry);
+  const runners = withFrameworkRunners(args.queryRunners ?? {});
+  assertExecutorsMatchContracts(mutations, args.executors ?? {});
+  return { mutations, queries, runners };
+}
+
+function createStickyAuth(): {
+  readonly get: () => HarnessServerAuth;
+  readonly set: (auth: HarnessServerAuth) => void;
+} {
+  let stickyAuth: HarnessServerAuth = {
+    actorId: 'server',
+    deviceId: 'server',
+    accountId: null,
+    isAnon: true,
+  };
+  return {
+    get: () => stickyAuth,
+    set: (auth) => {
+      stickyAuth = auth;
+    },
+  };
 }
 
 function serverCheckpoints(args: OpenHarnessServerArgs): MonotonicCheckpoint {
@@ -138,7 +202,7 @@ function serverCheckpoints(args: OpenHarnessServerArgs): MonotonicCheckpoint {
   );
 }
 
-function serverHandlers(
+function createServerHandlers(
   ctx: HarnessServerHandlerCtx
 ): HarnessHttpServerHandlers {
   const handleOneQuery = createHandleQuery(ctx);
@@ -156,27 +220,26 @@ export async function openHarnessServer(
   args: OpenHarnessServerArgs
 ): Promise<HarnessServer> {
   const { db, closeDb } = await openServerDb(args);
-  const mutations = withFrameworkMutations(args.mutationRegistry);
-  let stickyAuth: HarnessServerAuth = {
-    actorId: 'server',
-    deviceId: 'server',
-    accountId: null,
-    isAnon: true,
-  };
+  const registries = buildServerRegistries(args);
+  const sticky = createStickyAuth();
   const checkpoints = serverCheckpoints(args);
+
   const ctx = buildHandlerCtx({
     db,
     now: args.now,
     createId: args.createId,
     pubsub: args.pubsub,
     resolveAuth: args.resolveAuth,
-    mutations,
-    queries: args.queryRegistry,
-    ...(args.queryRunners === undefined ? {} : { runners: args.queryRunners }),
-    getAuth: () => stickyAuth,
-    setAuth: (auth) => {
-      stickyAuth = auth;
-    },
+    mutations: registries.mutations,
+    queries: registries.queries,
+    runners: registries.runners,
+    ...(args.executors === undefined ? {} : { executors: args.executors }),
+    ...(args.composed === undefined ? {} : { composed: args.composed }),
+    ...(args.onOperationsAccepted === undefined
+      ? {}
+      : { onOperationsAccepted: args.onOperationsAccepted }),
+    getAuth: sticky.get,
+    setAuth: sticky.set,
     nextCheckpoint: checkpoints.next,
     rowImageFanout: args.rowImageFanout !== false,
     ...(args.topicMap !== undefined ? { topicMap: args.topicMap } : {}),
@@ -185,10 +248,10 @@ export async function openHarnessServer(
 
   return {
     db,
-    setAuth: (auth) => {
-      stickyAuth = auth;
-    },
-    handlers: serverHandlers(ctx),
+    setAuth: sticky.set,
+    handlers: createServerHandlers(ctx),
+    blobTransport: (clientNode) =>
+      serverBlobTransport(args, db, authForQuery(ctx, clientNode).actorId),
     pruneArtifacts: (olderThanMs) =>
       pruneMutationArtifacts(db, olderThanMs, new Date(args.now())),
     notifyFanout: async ({ topics, tables, label }) => {

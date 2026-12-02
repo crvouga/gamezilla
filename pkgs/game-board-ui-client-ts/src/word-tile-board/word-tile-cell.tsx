@@ -1,22 +1,44 @@
 import { createBoardArrival } from '@pkgs/game-ui-client-ts/game-board-stage/board-presentation';
+import {
+  type UiCuePort,
+  useUiCue,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo, createProjection, For, Show } from 'solid-js';
-import type {
-  WordTileBoardCell,
-  WordTileBoardProps,
-  WordTileCellState,
-  WordTileSquare,
-} from './index';
+import type { WordTileBoardCell, WordTileBoardProps } from './index';
 import styles from './word-tile-board.module.css';
 
-function isArrivalState(state: WordTileCellState | undefined): boolean {
-  return state === 'committed' || state === 'recent';
+type BoardCellProps = {
+  board: WordTileBoardProps;
+  cells: () => readonly WordTileBoardCell[];
+  index: number;
+  focusable: boolean;
+  enlarged: boolean;
+  onFocusIndex: (index: number) => void;
+  onKey: (event: KeyboardEvent, index: number) => void;
+};
+
+/** A press focuses the square, then activates it when the board allows it. */
+function activateCell(
+  props: BoardCellProps,
+  cell: WordTileBoardCell | undefined,
+  cue: UiCuePort
+): void {
+  props.onFocusIndex(props.index);
+  if (!cell?.enabled) return;
+  const id = cell.id;
+  if (
+    props.board.purpose !== 'locator' &&
+    props.board.canActivate?.(id) !== false
+  )
+    cue(cell.state === 'tentative' ? 'cancel' : 'pick');
+  props.board.onActivate?.(id);
 }
 
-function CellFace(props: {
+function CellContent(props: {
+  board: WordTileBoardProps;
   cell: () => WordTileBoardCell | undefined;
-  squareText: (square: WordTileSquare) => string;
 }): JSX.Element {
   return (
     <Show
@@ -24,7 +46,7 @@ function CellFace(props: {
       fallback={
         <span class={styles['square']} aria-hidden="true">
           <Show when={props.cell()?.square}>
-            {(square) => <>{props.squareText(square())}</>}
+            {(square) => <>{props.board.squareText(square())}</>}
           </Show>
         </span>
       }
@@ -43,7 +65,8 @@ function CellFace(props: {
   );
 }
 
-function CellCoordinates(props: {
+/** Row and column headers, shown on the first column and top row of a fitted board. */
+function BoardCellAxes(props: {
   board: WordTileBoardProps;
   index: number;
   enlarged: boolean;
@@ -78,17 +101,12 @@ function CellCoordinates(props: {
   );
 }
 
-function BoardCell(props: {
-  board: WordTileBoardProps;
-  cells: () => readonly WordTileBoardCell[];
-  index: number;
-  focusable: boolean;
-  enlarged: boolean;
-  onFocusIndex: (index: number) => void;
-  onKey: (event: KeyboardEvent, index: number) => void;
-}): JSX.Element {
+function BoardCell(props: BoardCellProps): JSX.Element {
+  const cue = useUiCue();
   const cell = createMemo(() => props.cells()[props.index]);
-  const arrived = createBoardArrival(() => isArrivalState(cell()?.state));
+  const arrived = createBoardArrival(
+    () => cell()?.state === 'committed' || cell()?.state === 'recent'
+  );
   return (
     <span class={styles['tile']}>
       <SdkButton
@@ -105,16 +123,11 @@ function BoardCell(props: {
         tabindex={props.focusable ? 0 : -1}
         onFocus={() => props.onFocusIndex(props.index)}
         onKeyDown={(event) => props.onKey(event, props.index)}
-        onClick={() => {
-          props.onFocusIndex(props.index);
-          const id = cell()?.id;
-          if (id !== undefined && cell()?.enabled === true)
-            props.board.onActivate?.(id);
-        }}
+        onClick={() => activateCell(props, cell(), cue)}
       >
-        <CellFace cell={cell} squareText={props.board.squareText} />
+        <CellContent board={props.board} cell={cell} />
       </SdkButton>
-      <CellCoordinates
+      <BoardCellAxes
         board={props.board}
         index={props.index}
         enlarged={props.enlarged}

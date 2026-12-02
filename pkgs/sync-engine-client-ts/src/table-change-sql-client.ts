@@ -3,6 +3,7 @@ import type {
   SqlClient,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import type { TableChangeBus } from './table-change-bus';
 
 function changedTable(sqlText: string): string | null {
   const match =
@@ -35,7 +36,7 @@ function trackedPrepared<T extends Record<string, unknown>>(
 }
 
 function transactionClient(db: SqlClient, changed: Set<string>): SqlClient {
-  const tracked: SqlClient = {
+  const client: SqlClient = {
     connect: () => db.connect(),
     disconnect: () => Promise.resolve(),
     query: async (query) => {
@@ -50,9 +51,9 @@ function transactionClient(db: SqlClient, changed: Set<string>): SqlClient {
     },
     prepare: (query) =>
       trackedPrepared(db.prepare(query), query, changed, () => undefined),
-    transaction: async (fn) => fn(tracked),
+    transaction: async (fn) => fn(client),
   };
-  return tracked;
+  return client;
 }
 
 export function createTableChangeSqlClient(
@@ -102,24 +103,3 @@ export function relayExternalDbChanges(args: {
     args.bus.emit(args.tables);
   });
 }
-
-export type TableChangeListener = (tables: ReadonlySet<string>) => void;
-
-export function createTableChangeBus() {
-  const listeners = new Set<TableChangeListener>();
-  return {
-    subscribe(listener: TableChangeListener): () => void {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    emit(tables: readonly string[]): void {
-      if (tables.length === 0) return;
-      const set = new Set(tables);
-      for (const listener of listeners) listener(set);
-    },
-  };
-}
-
-export type TableChangeBus = ReturnType<typeof createTableChangeBus>;

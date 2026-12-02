@@ -78,7 +78,7 @@ export type BootedHarnessKernel = {
   readonly authByDevice: Map<string, ClientMeta>;
   readonly authStatusByDevice: Map<string, HarnessAuthStatus>;
   readonly storagePressure: import('./storage-pressure').StoragePressureController;
-  readonly durableCrashPoints: import('./durable-crash-points').DurableCrashPointController;
+  readonly durableCrashPoints: import('./durable-crash-points').DurableCrashPointController<HarnessClientDbBundle>;
   readonly frozenClients: Set<string>;
   readonly failNextOpenClients: Set<string>;
   readonly nextId: () => string;

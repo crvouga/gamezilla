@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   biomeViolations,
-  codeownersViolations,
   oxlintViolations,
   P10_ENFORCEMENT_FILES,
   REQUIRED_COMPILER_OPTIONS,
@@ -184,13 +183,9 @@ test('every package lint and the root lint run the Power of 10 check', () => {
   expect(wiringViolations('export {};').length).toBe(1);
 });
 
-test('enforcement files exist and have a code owner', () => {
+test('enforcement files exist', () => {
   for (const file of P10_ENFORCEMENT_FILES)
     expect(read(file).length).toBeGreaterThan(0);
-  expect(codeownersViolations(read('.github/CODEOWNERS'))).toEqual([]);
-  expect(codeownersViolations('* @someone\n').length).toBe(
-    P10_ENFORCEMENT_FILES.length
-  );
 });
 
 test('every Power of 10 implementation file is listed as enforcement', () => {

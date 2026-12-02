@@ -1,3 +1,9 @@
+import {
+  emitCue,
+  type UiCueChoice,
+  type UiCuePort,
+  useUiCue,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -69,6 +75,11 @@ export type CellGridBoardProps = {
   /** Defaults to `${testId}-cell-${id}`. */
   readonly cellTestId?: ((id: string) => string) | undefined;
   readonly onActivate?: ((id: string) => void) | undefined;
+  /**
+   * The moment a press on an enabled cell names, `choose` unless set. Name
+   * `none` where the press commits a move, which the game's own cue answers.
+   */
+  readonly cue?: UiCueChoice | undefined;
   /** The cell under the pointer or focus, `null` when it leaves. */
   readonly onPreview?: ((id: string | null) => void) | undefined;
   /** A key the grid does not use itself; `true` when it was handled. */
@@ -142,33 +153,90 @@ type CellCoordinates = {
   readonly column?: string | undefined;
 };
 
-type GridCellProps = {
-  board: CellGridBoardProps;
-  index: number;
-  coordinates?: CellCoordinates | undefined;
-  focusable: boolean;
-  onFocusIndex: (index: number) => void;
-  onKey: (event: KeyboardEvent, index: number) => void;
-};
+function pressCell(
+  board: CellGridBoardProps,
+  cell: CellGridCell | undefined,
+  cue: UiCuePort
+): void {
+  if (cell?.enabled !== true || board.onActivate === undefined) return;
+  emitCue(cue, board.cue ?? 'choose');
+  board.onActivate(cell.id);
+}
+
+function cellShade(index: number, columnCount: number): 'light' | 'dark' {
+  const columns = Math.max(1, columnCount);
+  const row = Math.floor(index / columns);
+  return (row + (index % columns)) % 2 === 0 ? 'light' : 'dark';
+}
 
 const EDGE_SIDES: readonly CellGridEdge[] = ['top', 'right', 'bottom', 'left'];
 
-function edgeAttrs(
-  prefix: string,
-  edges: readonly CellGridEdge[] | undefined
+/** One data attribute per side of a cell, telling whether that side has an edge. */
+function edgeMarks(
+  edges: readonly CellGridEdge[] | undefined,
+  name: 'edge' | 'preview-edge'
 ): Record<string, string> {
   return Object.fromEntries(
     EDGE_SIDES.map((side) => [
-      `data-${prefix}-${side}`,
+      `data-${name}-${side}`,
       String(edges?.includes(side) === true),
     ])
   );
 }
 
-function shadeOf(index: number, columnCount: number): 'light' | 'dark' {
-  const columns = Math.max(1, columnCount);
-  const row = Math.floor(index / columns);
-  return (row + (index % columns)) % 2 === 0 ? 'light' : 'dark';
+function CellButton(props: {
+  board: CellGridBoardProps;
+  index: number;
+  focusable: boolean;
+  onFocusIndex: (index: number) => void;
+  onKey: (event: KeyboardEvent, index: number) => void;
+}): JSX.Element {
+  const cue = useUiCue();
+  const cell = () => props.board.cells[props.index];
+  const id = () => cell()?.id ?? '';
+  return (
+    <SdkButton
+      type="button"
+      class={`${styles['cell']} ${battleship['cell']}`}
+      data-index={props.index}
+      data-shade={cellShade(props.index, props.board.columnLabels.length)}
+      data-cell={id()}
+      data-goal={cell()?.goal === true ? 'true' : undefined}
+      data-testid={
+        props.board.cellTestId?.(id()) ?? `${props.board.testId}-cell-${id()}`
+      }
+      data-shot-arrived={cell()?.arrivingShot}
+      data-tone={cell()?.tone ?? 'open'}
+      data-emphasis={cell()?.emphasis ?? 'none'}
+      data-outlined={String(cell()?.outlined === true)}
+      data-identity={cell()?.identity}
+      {...edgeMarks(cell()?.edges, 'edge')}
+      {...edgeMarks(cell()?.previewEdges, 'preview-edge')}
+      aria-label={cell()?.label}
+      aria-disabled={ariaBoolean(cell()?.enabled !== true)}
+      tabindex={props.focusable ? 0 : -1}
+      onFocus={() => {
+        props.onFocusIndex(props.index);
+        props.board.onPreview?.(id());
+      }}
+      onBlur={() => props.board.onPreview?.(null)}
+      onPointerEnter={(event) => {
+        if (
+          event.pointerType === 'touch' &&
+          props.board.battleshipSurface === 'fleet'
+        )
+          return;
+        props.board.onPreview?.(id());
+      }}
+      onPointerLeave={() => props.board.onPreview?.(null)}
+      onKeyDown={(event) => props.onKey(event, props.index)}
+      onClick={() => pressCell(props.board, cell(), cue)}
+    >
+      <span class={styles['glyph']} aria-hidden="true">
+        {cell()?.glyph ?? ''}
+      </span>
+    </SdkButton>
+  );
 }
 
 function CellCoordinate(props: {
@@ -190,78 +258,27 @@ function CellCoordinate(props: {
   );
 }
 
-function GridCellButton(props: GridCellProps): JSX.Element {
-  const cell = () => props.board.cells[props.index];
-  const id = () => cell()?.id ?? '';
-  return (
-    <SdkButton
-      type="button"
-      class={`${styles['cell']} ${battleship['cell']}`}
-      data-index={props.index}
-      data-shade={shadeOf(props.index, props.board.columnLabels.length)}
-      data-cell={id()}
-      data-goal={cell()?.goal === true ? 'true' : undefined}
-      data-testid={
-        props.board.cellTestId?.(id()) ?? `${props.board.testId}-cell-${id()}`
-      }
-      data-shot-arrived={cell()?.arrivingShot}
-      data-tone={cell()?.tone ?? 'open'}
-      data-emphasis={cell()?.emphasis ?? 'none'}
-      data-outlined={String(cell()?.outlined === true)}
-      data-identity={cell()?.identity}
-      {...edgeAttrs('edge', cell()?.edges)}
-      {...edgeAttrs('preview-edge', cell()?.previewEdges)}
-      aria-label={cell()?.label}
-      aria-disabled={ariaBoolean(cell()?.enabled !== true)}
-      tabindex={props.focusable ? 0 : -1}
-      onFocus={() => {
-        props.onFocusIndex(props.index);
-        props.board.onPreview?.(id());
-      }}
-      onBlur={() => props.board.onPreview?.(null)}
-      onPointerEnter={(event) => {
-        if (
-          event.pointerType === 'touch' &&
-          props.board.battleshipSurface === 'fleet'
-        )
-          return;
-        props.board.onPreview?.(id());
-      }}
-      onPointerLeave={() => props.board.onPreview?.(null)}
-      onKeyDown={(event) => props.onKey(event, props.index)}
-      onClick={() => {
-        if (cell()?.enabled === true) props.board.onActivate?.(id());
-      }}
-    >
-      <span class={styles['glyph']} aria-hidden="true">
-        {cell()?.glyph ?? ''}
-      </span>
-    </SdkButton>
-  );
-}
-
-function GridCell(props: GridCellProps): JSX.Element {
+function GridCell(props: {
+  board: CellGridBoardProps;
+  index: number;
+  coordinates?: CellCoordinates | undefined;
+  focusable: boolean;
+  onFocusIndex: (index: number) => void;
+  onKey: (event: KeyboardEvent, index: number) => void;
+}): JSX.Element {
   return (
     <span class={styles['tile']}>
-      <GridCellButton {...props} />
+      <CellButton
+        board={props.board}
+        index={props.index}
+        focusable={props.focusable}
+        onFocusIndex={props.onFocusIndex}
+        onKey={props.onKey}
+      />
       <CellCoordinate corner="row" label={props.coordinates?.row} />
       <CellCoordinate corner="column" label={props.coordinates?.column} />
     </span>
   );
-}
-
-function cellCoordinates(
-  board: CellGridBoardProps,
-  row: number,
-  column: number
-): CellCoordinates {
-  return {
-    row: column === 0 ? board.rowLabels[row] : undefined,
-    column:
-      row === board.rowLabels.length - 1
-        ? board.columnLabels[column]
-        : undefined,
-  };
 }
 
 function range(count: number): readonly number[] {
@@ -274,27 +291,52 @@ function range(count: number): readonly number[] {
  * ends (with Ctrl or Cmd, the grid's), Enter or Space activates. Cells stay
  * mounted as their content changes, so focus survives every update.
  */
-export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
-  const [focusIndex, setFocusIndex] = createSignal(0);
-  const rows = createMemo(() => range(props.rowLabels.length));
-  const columns = createMemo(() => range(props.columnLabels.length));
-  let root: HTMLDivElement | undefined;
-  const onKey = (event: KeyboardEvent, index: number): void => {
+function cellCoordinates(
+  props: CellGridBoardProps,
+  row: number,
+  column: number
+): CellCoordinates {
+  return {
+    row: column === 0 ? props.rowLabels[row] : undefined,
+    column:
+      row === props.rowLabels.length - 1
+        ? props.columnLabels[column]
+        : undefined,
+  };
+}
+
+/** Arrow, Home and End keys move focus within the grid; other keys go to the host. */
+function gridKey(
+  board: CellGridBoardProps,
+  setFocusIndex: (index: number) => void,
+  root: () => HTMLElement | undefined
+): (event: KeyboardEvent, index: number) => void {
+  return (event, index) => {
     const size = {
-      columns: props.columnLabels.length,
-      rows: props.rowLabels.length,
+      columns: board.columnLabels.length,
+      rows: board.rowLabels.length,
     };
     const next = cellGridStep(event, index, size);
     if (next !== null) {
       event.preventDefault();
       setFocusIndex(next);
-      root?.querySelector<HTMLButtonElement>(`[data-index="${next}"]`)?.focus();
+      root()
+        ?.querySelector<HTMLButtonElement>(`[data-index="${next}"]`)
+        ?.focus();
       return;
     }
-    const id = props.cells[index]?.id;
-    if (id !== undefined && props.onCellKey?.(event.key, id) === true)
+    const id = board.cells[index]?.id;
+    if (id !== undefined && board.onCellKey?.(event.key, id) === true)
       event.preventDefault();
   };
+}
+
+export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
+  const [focusIndex, setFocusIndex] = createSignal(0);
+  const rows = createMemo(() => range(props.rowLabels.length));
+  const columns = createMemo(() => range(props.columnLabels.length));
+  let root: HTMLDivElement | undefined;
+  const onKey = gridKey(props, setFocusIndex, () => root);
   return (
     <PreviewGrid
       cells={props.cells}

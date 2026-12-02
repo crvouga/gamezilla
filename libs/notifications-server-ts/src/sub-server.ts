@@ -1,13 +1,7 @@
 import { defineSubServer } from '@libs/sub-shared-ts/server';
-import { Hono } from 'hono';
-
-import { createNotificationsSubApp } from './notifications-route';
+import { performActionExecutor } from './perform-action-executor';
 
 export const NOTIFICATIONS_SERVER = defineSubServer({
   name: 'notifications',
-  routes: (ctx) =>
-    new Hono().route(
-      '/notifications',
-      createNotificationsSubApp(() => ctx.clock.now())
-    ),
+  mutationExecutors: [performActionExecutor()],
 });

@@ -51,7 +51,7 @@ const CHOSEN: CatalogueSourceView = {
 const UPLOADING: CatalogueSourceView = {
   ...CHOSEN,
   status: 'uploading',
-  upload: { progress: 0.5, puzzles: 12 },
+  upload: { progress: 0.5, sentBytes: 50, totalBytes: 100, stoppable: true },
 };
 
 const JOB: CatalogueLoadJob = {
@@ -190,7 +190,9 @@ describe('the load hub', () => {
     expect(screen.getByTestId('puzzle-load-added').textContent).toContain('3');
     expect(screen.getByTestId('puzzle-load-broken').textContent).toContain('2');
   });
+});
 
+describe('a load that ended or lost the connection', () => {
   test.each([
     ['finished', 'Finished'],
     ['failed', 'Failed'],
@@ -205,9 +207,7 @@ describe('the load hub', () => {
     expect(shown('puzzle-load-stop')).toBe(false);
     expect(shown('puzzle-load-error')).toBe(status === 'failed');
   });
-});
 
-describe('the load hub while offline or failing', () => {
   test('offline says so, keeps the last figures and disables the command', () => {
     loader({ stage: 'loading', link: 'offline', job: JOB });
     expect(shown('puzzle-load-offline')).toBe(true);
@@ -218,7 +218,9 @@ describe('the load hub while offline or failing', () => {
     expect(shown('puzzle-load-offline')).toBe(true);
     expect(disabled('puzzle-load-start')).toBe(true);
   });
+});
 
+describe('starting the load', () => {
   test.each([
     [{ source: MISSING }, 'no-source'],
     [{ source: CHOSEN }, 'no-source'],
@@ -248,12 +250,10 @@ describe('the load hub while offline or failing', () => {
   });
 });
 
-function source(
+const source = (
   view: CatalogueSourceView,
   more: Partial<CatalogueLoadScreenViewProps> = {}
-): void {
-  loader({ place: { screen: 'source' }, source: view, ...more });
-}
+) => loader({ place: { screen: 'source' }, source: view, ...more });
 
 describe('the source place', () => {
   test('holds no hub control', () => {
@@ -279,7 +279,9 @@ describe('the source place', () => {
     fireEvent.click(screen.getByTestId('puzzle-source-done'));
     expect(onOpen).toHaveBeenCalledWith({ screen: 'load' });
   });
+});
 
+describe('a source being checked or missing', () => {
   test('a check under way keeps the file seen before and offers no other check', () => {
     source({ ...SAVED, status: 'checking' });
     expect(shown('puzzle-source-checking')).toBe(true);
@@ -302,9 +304,7 @@ describe('the source place', () => {
     expect(shown('puzzle-source-missing')).toBe(false);
     expect(shown('puzzle-load-file')).toBe(false);
   });
-});
 
-describe('the source place choosing and uploading a file', () => {
   test('a missing file asks for one; uploading waits for a choice', () => {
     source(MISSING);
     expect(shown('puzzle-source-missing')).toBe(true);
@@ -314,7 +314,9 @@ describe('the source place choosing and uploading a file', () => {
     expect(disabled('puzzle-source-save')).toBe(true);
     expect(shown('puzzle-source-chosen')).toBe(false);
   });
+});
 
+describe('an upload and its saving', () => {
   test('a chosen file is named and can be uploaded, once', async () => {
     const onSave = mock(async () => undefined);
     source(CHOSEN, { onSave });
@@ -326,9 +328,7 @@ describe('the source place choosing and uploading a file', () => {
     await Promise.resolve();
     expect(onSave).toHaveBeenCalledTimes(1);
   });
-});
 
-describe('the source place uploading and saving', () => {
   test('an upload shows its progress and its stop, and offers nothing else', () => {
     source(UPLOADING, { stage: 'saving' });
     expect(shown('puzzle-source-saving')).toBe(true);
@@ -380,8 +380,10 @@ describe('the confirmed stop', () => {
     expect(onStop).not.toHaveBeenCalled();
     fireEvent.click(
       present(
-        document.querySelector('[data-testid="puzzle-load-stop-confirm"]'),
-        'the stop confirm button'
+        document.querySelector<HTMLElement>(
+          '[data-testid="puzzle-load-stop-confirm"]'
+        ),
+        'stop confirmation'
       )
     );
     await Promise.resolve();

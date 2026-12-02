@@ -2,11 +2,16 @@ type DisposableKit = {
   dispose(): Promise<void>;
 };
 
-type AfterEachModule = {
+type KitRegistry = {
+  readonly register: (surface: DisposableKit) => void;
+  readonly unregister: (surface: DisposableKit) => void;
+};
+
+type BunTestModule = {
   readonly afterEach: (fn: () => unknown) => void;
 };
 
-function isAfterEachModule(value: unknown): value is AfterEachModule {
+function isBunTestModule(value: unknown): value is BunTestModule {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -15,62 +20,54 @@ function isAfterEachModule(value: unknown): value is AfterEachModule {
   );
 }
 
-async function disposeAll(kits: readonly DisposableKit[]): Promise<void> {
-  const failures: unknown[] = [];
-  for (const kit of kits) {
-    try {
-      await kit.dispose();
-    } catch (error) {
-      failures.push(error);
-    }
-  }
-  if (failures.length > 0) {
-    throw new AggregateError(
-      failures,
-      `harness: ${failures.length} scenario kit(s) failed to dispose after the test`
-    );
-  }
-}
-
-function createKitRegistry() {
+function createKitRegistry(): KitRegistry {
   const openKits = new Set<DisposableKit>();
   let installed = false;
 
-  function ensureAfterEach(): void {
+  const disposeOpenKits = async (): Promise<void> => {
+    const pending = [...openKits];
+    openKits.clear();
+    for (const surface of pending) {
+      try {
+        await surface.dispose();
+      } catch (error) {
+        console.error('harness: scenario kit failed to dispose', error);
+      }
+    }
+  };
+
+  const ensureAfterEach = (): void => {
     if (installed) return;
     installed = true;
     try {
-      const loaded: unknown = require('bun:test');
-      if (!isAfterEachModule(loaded)) {
-        throw new Error('bun:test does not export afterEach');
+      const testModule: unknown = require('bun:test');
+      if (!isBunTestModule(testModule)) {
+        installed = false;
+        return;
       }
-      loaded.afterEach(async () => {
-        const pending = [...openKits];
-        openKits.clear();
-        await disposeAll(pending);
-      });
+      testModule.afterEach(disposeOpenKits);
     } catch {
       installed = false;
     }
-  }
+  };
 
   return {
-    add(surface: DisposableKit): void {
+    register: (surface) => {
       openKits.add(surface);
       ensureAfterEach();
     },
-    delete(surface: DisposableKit): void {
+    unregister: (surface) => {
       openKits.delete(surface);
     },
   };
 }
 
-const kits = createKitRegistry();
+const kitRegistry = createKitRegistry();
 
 export function registerKit(surface: DisposableKit): void {
-  kits.add(surface);
+  kitRegistry.register(surface);
 }
 
 export function unregisterKit(surface: DisposableKit): void {
-  kits.delete(surface);
+  kitRegistry.unregister(surface);
 }

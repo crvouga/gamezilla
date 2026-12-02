@@ -90,6 +90,10 @@ export function ToastStack(props: ToastStackProps): JSX.Element {
 
 const InStack = createContext(false);
 
+export function useInToastStack(): boolean {
+  return useContext(InStack);
+}
+
 type AlertDismissalClaims = {
   readonly claimed: Accessor<boolean>;
   readonly claim: () => () => void;

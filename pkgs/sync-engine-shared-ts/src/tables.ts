@@ -13,6 +13,16 @@ export const SYNC_ENGINE_OBSERVABILITY_EVENTS =
 export const SYNC_ENGINE_OPTIMISTIC_PEER_ROWS =
   'sync_engine_optimistic_peer_rows';
 export const SYNC_ENGINE_QUERY_SNAPSHOTS = 'sync_engine_query_snapshots';
+export const SYNC_ENGINE_OPERATIONS = 'sync_engine_operations';
+export const SYNC_ENGINE_OPERATION_STEPS = 'sync_engine_operation_steps';
+export const SYNC_ENGINE_EXTERNAL_EVENTS = 'sync_engine_external_events';
+export const SYNC_ENGINE_BLOBS = 'sync_engine_blobs';
+export const SYNC_ENGINE_BLOB_CHUNKS = 'sync_engine_blob_chunks';
+export const SYNC_ENGINE_BLOB_REFS = 'sync_engine_blob_refs';
+export const SYNC_ENGINE_STAGED_BLOBS = 'sync_engine_staged_blobs';
+export const SYNC_ENGINE_STAGED_BLOB_CHUNKS = 'sync_engine_staged_blob_chunks';
+export const SYNC_ENGINE_STAGED_MUTATION_BLOBS =
+  'sync_engine_staged_mutation_blobs';
 
 export const syncEngineMutationsApplied = defineTable({
   domain: 'sync_engine',
@@ -25,6 +35,160 @@ export const syncEngineMutationsApplied = defineTable({
   },
   uniqueIndexes: ['mutation_id'],
   indexes: [['client_id', 'seq'], 'created_at'],
+});
+
+export const syncEngineOperations = defineTable({
+  domain: 'sync_engine',
+  name: 'sync_engine_operations',
+  columns: {
+    mutation_id: 'text',
+    name: 'text',
+    actor_id: 'text',
+    account_id: 'text',
+    device_id: 'text',
+    is_anon: 'integer',
+    client_id: 'text',
+    args: 'text',
+    args_hash: 'text',
+    serial_key: 'text',
+    status: 'text',
+    attempts: 'integer',
+    next_attempt_at: 'timestamp',
+    lease_owner: 'text',
+    lease_until: 'timestamp',
+    expires_at: 'timestamp',
+    accepted_at: 'timestamp',
+    completed_at: 'timestamp',
+    reason: 'text',
+    result: 'text',
+    action: 'text',
+    action_expires_at: 'timestamp',
+    action_device_id: 'text',
+    error_code: 'text',
+    error_message: 'text',
+  },
+  uniqueIndexes: ['mutation_id'],
+  indexes: [
+    ['status', 'next_attempt_at'],
+    ['serial_key', 'created_at'],
+    'actor_id',
+  ],
+});
+
+export const syncEngineOperationSteps = defineTable({
+  domain: 'sync_engine',
+  name: 'sync_engine_operation_steps',
+  columns: {
+    mutation_id: 'text',
+    step_key: 'text',
+    idempotency_key: 'text',
+    status: 'text',
+    attempts: 'integer',
+    started_at: 'timestamp',
+    completed_at: 'timestamp',
+    result: 'text',
+  },
+  uniqueIndexes: [['mutation_id', 'step_key']],
+});
+
+export const syncEngineExternalEvents = defineTable({
+  domain: 'sync_engine',
+  name: 'sync_engine_external_events',
+  columns: {
+    source: 'text',
+    event_id: 'text',
+    order_key: 'text',
+    payload: 'text',
+    status: 'text',
+    attempts: 'integer',
+    next_attempt_at: 'timestamp',
+    lease_until: 'timestamp',
+    processed_at: 'timestamp',
+    last_error: 'text',
+  },
+  uniqueIndexes: [['source', 'event_id']],
+  indexes: [['status', 'next_attempt_at']],
+});
+
+export const syncEngineBlobs = defineTable({
+  domain: 'sync_engine',
+  name: 'sync_engine_blobs',
+  columns: {
+    blob_id: 'text',
+    actor_id: 'text',
+    size: 'integer',
+    content_type: 'text',
+    sha256: 'text',
+    state: 'text',
+    received_bytes: 'integer',
+    expires_at: 'timestamp',
+    ready_at: 'timestamp',
+  },
+  uniqueIndexes: ['blob_id'],
+  indexes: ['actor_id', ['state', 'expires_at']],
+});
+
+export const syncEngineBlobChunks = defineTable({
+  domain: 'sync_engine',
+  name: 'sync_engine_blob_chunks',
+  columns: {
+    blob_id: 'text',
+    chunk_index: 'integer',
+    size: 'integer',
+    sha256: 'text',
+  },
+  uniqueIndexes: [['blob_id', 'chunk_index']],
+});
+
+export const syncEngineBlobRefs = defineTable({
+  domain: 'sync_engine',
+  name: 'sync_engine_blob_refs',
+  columns: {
+    blob_id: 'text',
+    mutation_id: 'text',
+  },
+  uniqueIndexes: [['blob_id', 'mutation_id']],
+  indexes: ['mutation_id'],
+});
+
+export const syncEngineStagedBlobs = defineTable({
+  domain: 'sync_engine',
+  name: 'sync_engine_staged_blobs',
+  columns: {
+    blob_id: 'text',
+    content_type: 'text',
+    size: 'integer',
+    sha256: 'text',
+    chunk_count: 'integer',
+    uploaded_bytes: 'integer',
+    state: 'text',
+    error_code: 'text',
+  },
+  uniqueIndexes: ['blob_id'],
+  indexes: ['state'],
+});
+
+export const syncEngineStagedBlobChunks = defineTable({
+  domain: 'sync_engine',
+  name: 'sync_engine_staged_blob_chunks',
+  columns: {
+    blob_id: 'text',
+    chunk_index: 'integer',
+    data: 'text',
+    uploaded: 'integer',
+  },
+  uniqueIndexes: [['blob_id', 'chunk_index']],
+});
+
+export const syncEngineStagedMutationBlobs = defineTable({
+  domain: 'sync_engine',
+  name: 'sync_engine_staged_mutation_blobs',
+  columns: {
+    mutation_id: 'text',
+    blob_id: 'text',
+  },
+  uniqueIndexes: [['mutation_id', 'blob_id']],
+  indexes: ['blob_id'],
 });
 
 export const syncEngineWriteRejections = defineTable({
@@ -161,6 +325,12 @@ export const syncEngineServerSchema = registerTables([
   syncEngineTopicSeq,
   syncEngineObservabilityEvents,
   syncEngineReceiptChecks,
+  syncEngineOperations,
+  syncEngineOperationSteps,
+  syncEngineExternalEvents,
+  syncEngineBlobs,
+  syncEngineBlobChunks,
+  syncEngineBlobRefs,
 ]);
 export const syncEngineLocalSchema = registerTables([
   syncEngineMutations,
@@ -169,6 +339,9 @@ export const syncEngineLocalSchema = registerTables([
   syncEnginePushApplied,
   syncEngineWriteRejections,
   syncEngineOptimisticPeerRows,
+  syncEngineStagedBlobs,
+  syncEngineStagedBlobChunks,
+  syncEngineStagedMutationBlobs,
 ]);
 
 export function mutationAppliedId(mutationId: string): string {

@@ -7,17 +7,17 @@ type PendingInteraction = {
 
 type InteractionRequestRunner = <T>(traceparent: string, run: () => T) => T;
 
-type MutationCorrelationIdentity = {
+type MutationIdentity = {
   readonly sessionId: string;
   readonly buildSha: string;
 };
 
-export type InteractionCorrelation = {
+type InteractionCorrelation = {
   readonly setMutationCorrelationIdentity: (
     sessionId: string,
     buildSha: string
   ) => void;
-  readonly mutationCorrelationIdentity: () => MutationCorrelationIdentity | null;
+  readonly mutationCorrelationIdentity: () => MutationIdentity | null;
   readonly setPendingInteractionCorrelation: (
     interaction: PendingInteraction
   ) => void;
@@ -33,16 +33,18 @@ export type InteractionCorrelation = {
   ) => T;
 };
 
-export function createInteractionCorrelation(): InteractionCorrelation {
+function createInteractionCorrelation(): InteractionCorrelation {
   let pending: PendingInteraction | null = null;
   let requestRunner: InteractionRequestRunner | null = null;
-  let mutationIdentity: MutationCorrelationIdentity | null = null;
+  let mutationIdentity: MutationIdentity | null = null;
 
   return {
     setMutationCorrelationIdentity(sessionId, buildSha) {
       mutationIdentity = { sessionId, buildSha };
     },
-    mutationCorrelationIdentity: () => mutationIdentity,
+    mutationCorrelationIdentity() {
+      return mutationIdentity;
+    },
     setPendingInteractionCorrelation(interaction) {
       pending = interaction;
     },
@@ -72,16 +74,23 @@ const correlation = createInteractionCorrelation();
 
 export const setMutationCorrelationIdentity =
   correlation.setMutationCorrelationIdentity;
+
 export const mutationCorrelationIdentity =
   correlation.mutationCorrelationIdentity;
+
 export const setPendingInteractionCorrelation =
   correlation.setPendingInteractionCorrelation;
+
 export const clearPendingInteractionCorrelation =
   correlation.clearPendingInteractionCorrelation;
+
 export const mutationOriginTraceparent = correlation.mutationOriginTraceparent;
+
 export const pendingInteractionRequestTraceparent =
   correlation.pendingInteractionRequestTraceparent;
+
 export const setInteractionRequestRunner =
   correlation.setInteractionRequestRunner;
+
 export const runInInteractionRequestContext =
   correlation.runInInteractionRequestContext;

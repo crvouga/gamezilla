@@ -15,6 +15,7 @@ import {
   SYNC_PROTOCOL_HEADER,
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import { z } from 'zod';
 import { observeFinalSavepointSql } from './final-savepoint-sql';
 
 export const NOW = 1700000000000;
@@ -37,18 +38,38 @@ export function noteRow(body: string, seq: number): MutationRow {
   };
 }
 
-async function reconcileFinalSavepointSchemas(raw: SqlClient): Promise<void> {
+type SavepointRaw = SqlClientImplBunSqlite | SqlClientImplMockingbirdPostgres;
+type SyncApp = ReturnType<typeof createSyncApp>;
+
+const BatchVerdictsBody = z.object({
+  verdicts: z.array(z.object({ status: z.string() })),
+});
+
+/** Reads a batch response's verdict statuses, failing loudly on any other shape. */
+export async function readBatchVerdicts(response: Response) {
+  return BatchVerdictsBody.parse(await response.json());
+}
+
+async function openSavepointRaw(
+  driver: 'sqlite' | 'postgres'
+): Promise<SavepointRaw> {
+  const raw: SavepointRaw =
+    driver === 'sqlite'
+      ? SqlClientImplBunSqlite.open(':memory:')
+      : SqlClientImplMockingbirdPostgres.open({ seed: 1 });
+  await raw.connect();
   for (const schema of [syncEngineServerSchema, exampleAppSchema]) {
     if (raw instanceof SqlClientImplMockingbirdPostgres)
       await reconcilePostgresSchema(raw, schema, raw.dbScope);
     else await reconcileSqliteSchema(raw, schema);
   }
+  return raw;
 }
 
 function recordingPubSub(publications: unknown[]): PubSub {
   return {
-    publish: async (_topic, payload) => {
-      publications.push(payload);
+    publish: async (_topic, data) => {
+      publications.push(data);
     },
     subscribe: () => () => undefined,
     status: () => 'connected',
@@ -57,9 +78,9 @@ function recordingPubSub(publications: unknown[]): PubSub {
   };
 }
 
-function createSavepointApp(db: SqlClient, publications: unknown[]) {
+function createSavepointApp(db: SqlClient, publications: unknown[]): SyncApp {
   let id = 0;
-  const app = createSyncApp({
+  return createSyncApp({
     resolveAuth: async () => AUTH,
     getSql: () => db,
     queries: {},
@@ -69,14 +90,9 @@ function createSavepointApp(db: SqlClient, publications: unknown[]) {
     pubsub: recordingPubSub(publications),
     topicMap: { notes: { topics: () => ['user:alice'] } },
   });
-  app.onError(() => new Response('Transaction failed', { status: 503 }));
-  return app;
 }
 
-function sendMutations(
-  app: ReturnType<typeof createSavepointApp>,
-  mutations: readonly MutationRow[]
-) {
+function sendBatch(app: SyncApp, mutations: readonly MutationRow[]) {
   return app.request('http://test/mutations', {
     method: 'POST',
     headers: {
@@ -87,22 +103,8 @@ function sendMutations(
   });
 }
 
-export async function openFinalSavepoint(
-  driver: 'sqlite' | 'postgres' = 'sqlite'
-) {
-  const raw: SqlClient =
-    driver === 'sqlite'
-      ? SqlClientImplBunSqlite.open(':memory:')
-      : SqlClientImplMockingbirdPostgres.open({ seed: 1 });
-  await raw.connect();
-  await reconcileFinalSavepointSchemas(raw);
-  const observed = observeFinalSavepointSql(raw);
-  const publications: unknown[] = [];
-  const app = createSavepointApp(observed.db, publications);
+function savepointTables(raw: SavepointRaw) {
   return {
-    ...observed,
-    publications,
-    send: (mutations: readonly MutationRow[]) => sendMutations(app, mutations),
     notes: () =>
       raw.query(
         sql<{
@@ -130,5 +132,21 @@ export async function openFinalSavepoint(
           mutation_id: string;
         }>`SELECT mutation_id FROM sync_engine_observability_events ORDER BY mutation_id`
       ),
+  };
+}
+
+export async function openFinalSavepoint(
+  driver: 'sqlite' | 'postgres' = 'sqlite'
+) {
+  const raw = await openSavepointRaw(driver);
+  const observed = observeFinalSavepointSql(raw);
+  const publications: unknown[] = [];
+  const app = createSavepointApp(observed.db, publications);
+  app.onError(() => new Response('Transaction failed', { status: 503 }));
+  return {
+    ...observed,
+    publications,
+    send: (mutations: readonly MutationRow[]) => sendBatch(app, mutations),
+    ...savepointTables(raw),
   };
 }

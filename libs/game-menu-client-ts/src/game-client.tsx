@@ -12,6 +12,7 @@ import type {
 } from '@libs/spaces-shared-ts/game';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { GameTileMotif } from '@pkgs/game-ui-client-ts/game-tile';
+import { assertGameCues } from '@pkgs/turn-game-shared-ts/game-cue';
 import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { gameFamily, gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
@@ -121,6 +122,11 @@ export type GameClientRegistration<
     ? { readonly presentation: GamePresentation<JSX.Element> }
     : unknown);
 
+function assertPuzzlesPart(game: GameClient): void {
+  assertPuzzleOffer(game);
+  assertPuzzleCatalogue(game);
+}
+
 function assertPuzzleOffer(game: GameClient): void {
   const id = game.shared.id;
   const offered = game.shared.registration?.capabilities.puzzles !== undefined;
@@ -153,11 +159,6 @@ function assertPuzzleCatalogue(game: GameClient): void {
     );
 }
 
-function assertPuzzlesPart(game: GameClient): void {
-  assertPuzzleOffer(game);
-  assertPuzzleCatalogue(game);
-}
-
 function assertSetupBoard(game: GameClient): void {
   const id = game.shared.id;
   const setups = game.shared.registration?.rules.setup !== undefined;
@@ -180,6 +181,11 @@ function assertFrames(game: GameClient): void {
     assertContentFrame(game.shared.id, game.puzzleContent);
 }
 
+function assertCues(game: GameClient): void {
+  for (const part of [game.presentation, game.puzzleContent])
+    if (part !== undefined) assertGameCues(game.shared.id, part.cues);
+}
+
 export function defineGameClient<G extends AnyGameRegistration>(
   game: GameClient<G> & { readonly shared: G }
 ): GameClientRegistration<G>;
@@ -191,6 +197,7 @@ export function defineGameClient<G extends AnyGameRegistration>(
   assertPuzzlesPart(game);
   assertSetupBoard(game);
   assertFrames(game);
+  assertCues(game);
   if (
     game.shared.registration?.capabilities.matchmaking?.clockChoices === true &&
     typeof game.presentation?.timeoutDrawDescription !== 'function'
@@ -241,23 +248,23 @@ function assertContentPart(game: GameClient): void {
     );
 }
 
-function unmadeClientId(client: unknown): string {
-  return typeof client === 'object' && client !== null && 'id' in client
-    ? String(client.id)
-    : '?';
-}
-
 export function assertGameClientDefinitions(
   registry: string,
   clients: readonly unknown[]
 ): void {
   const made: DefinedGameClient[] = [];
   for (const [index, client] of clients.entries()) {
-    if (!DefinedGameClient.made(client))
-      throw new Error(
-        `${registry}[${String(index)}] (${unmadeClientId(client)}) was not made by defineGameClient — register the game's defineGameClient(...) value itself, never a copy or a hand-built client`
-      );
-    made.push(client);
+    if (DefinedGameClient.made(client)) {
+      made.push(client);
+      continue;
+    }
+    const id =
+      typeof client === 'object' && client !== null && 'id' in client
+        ? String(client.id)
+        : '?';
+    throw new Error(
+      `${registry}[${String(index)}] (${id}) was not made by defineGameClient — register the game's defineGameClient(...) value itself, never a copy or a hand-built client`
+    );
   }
   assertModesOfferedOnce(registry, made);
 }

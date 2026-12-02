@@ -7,6 +7,7 @@ import { ErrorState } from '../error-state/index';
 import { LoadingState } from '../loading-state/index';
 import { ModalBody, ModalButton, ModalFooter } from '../modal-parts/index';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
+import { Notice } from '../notice/index';
 import { SuccessState } from '../success-state/index';
 
 export type MutationModalLabels = {
@@ -119,16 +120,15 @@ function MutationFormError(props: {
     <>
       <div class="box gap-3 mb-4">
         {props.form}
-        <ErrorState
-          variant="compact"
-          dataSet={props.ids.errorDataSet}
-          title={props.labels.errorTitle ?? t`Something went wrong`}
-          body={props.error?.message}
-        />
+        <Notice tone="error" dataSet={props.ids.errorDataSet}>
+          {props.labels.errorTitle ?? t`Something went wrong`}.{' '}
+          {props.error?.message}
+        </Notice>
       </div>
       <ModalFooter>
         <ModalButton
           label={props.labels.retryLabel ?? t`Try again`}
+          cue="retry"
           onClick={() => props.onRetry()}
           dataSet={{ action: 'submit', ...props.ids.submitDataSet }}
         />
@@ -143,15 +143,19 @@ function MutationFormError(props: {
   );
 }
 
-function MutationBandOutcome(props: {
+function isOutcomeUnknown(error: Error | null): boolean {
+  return error instanceof MutationOutcomeUnknownError;
+}
+
+function MutationErrorBody(props: {
   ids: MutationModalIds;
   labels: MutationModalLabels;
   error: Error | null;
-  unknown: boolean;
   onRetry: () => void;
   onClose: () => void;
 }): JSX.Element {
   const { t } = useLingui();
+  const unknown = (): boolean => isOutcomeUnknown(props.error);
   return (
     <>
       <StateArea>
@@ -159,12 +163,12 @@ function MutationBandOutcome(props: {
           variant="band"
           dataSet={props.ids.errorDataSet}
           title={
-            props.unknown
+            unknown()
               ? t`Not confirmed yet`
               : (props.labels.errorTitle ?? t`Something went wrong`)
           }
           body={
-            props.unknown
+            unknown()
               ? t`You can close this and keep using the app. Check again to learn the outcome of this choice.`
               : props.error?.message
           }
@@ -174,7 +178,7 @@ function MutationBandOutcome(props: {
               typeof props.labels.submitLabel === 'string'
                 ? props.labels.submitLabel
                 : t`Confirm this action`,
-            label: props.unknown
+            label: unknown()
               ? t`Check again`
               : (props.labels.retryLabel ?? t`Try again`),
             onClick: () => props.onRetry(),
@@ -183,9 +187,7 @@ function MutationBandOutcome(props: {
       </StateArea>
       <FooterSlot>
         <ModalButton
-          label={
-            props.unknown ? t`Close` : (props.labels.cancelLabel ?? t`Cancel`)
-          }
+          label={unknown() ? t`Close` : (props.labels.cancelLabel ?? t`Cancel`)}
           variant="cancel"
           onClick={() => props.onClose()}
           dataSet={{ action: 'cancel', ...props.ids.cancelDataSet }}
@@ -204,11 +206,9 @@ export function MutationError(props: {
   onRetry: () => void;
   onClose: () => void;
 }): JSX.Element {
-  const unknown = (): boolean =>
-    props.error instanceof MutationOutcomeUnknownError;
   return (
     <Show
-      when={props.form === undefined || unknown()}
+      when={props.form === undefined || isOutcomeUnknown(props.error)}
       fallback={
         <MutationFormError
           ids={props.ids}
@@ -220,11 +220,10 @@ export function MutationError(props: {
         />
       }
     >
-      <MutationBandOutcome
+      <MutationErrorBody
         ids={props.ids}
         labels={props.labels}
         error={props.error}
-        unknown={unknown()}
         onRetry={props.onRetry}
         onClose={props.onClose}
       />

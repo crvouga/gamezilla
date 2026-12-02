@@ -14,8 +14,8 @@ import type { DeviceMutations } from '@libs/harness-ts/webview-mutations';
 import { DEFAULT_PERMISSION_POLICY } from '@libs/permissions-shared-ts/permission-policy';
 import { resolveUnlockRef } from '@pkgs/permissions-shared-ts/decision';
 import { policyAt } from '@pkgs/permissions-shared-ts/policy';
-import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/await-mutation-verdict';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
+import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/mutation-status';
 import type {
   MutateResult,
   Mutation,
@@ -160,11 +160,12 @@ export async function multiplayerRefusalCode(
 function unlockRefOf(
   meta: Record<string, unknown> | undefined
 ): string | undefined {
-  const decision: unknown = meta?.['decision'];
+  const decision = meta?.['decision'];
   if (typeof decision !== 'object' || decision === null) return undefined;
-  if (!('unlockRef' in decision) || typeof decision.unlockRef !== 'string')
-    return undefined;
-  return decision.unlockRef;
+  if (!('unlockRef' in decision)) return undefined;
+  return typeof decision.unlockRef === 'string'
+    ? decision.unlockRef
+    : undefined;
 }
 
 export async function multiplayerSignInInvited(

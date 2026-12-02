@@ -6,10 +6,9 @@ import type {
 } from '@pkgs/pubsub-root-shared-ts/interface';
 import { attachPush } from '@pkgs/sync-engine-client-ts/attach-push';
 import { SubscriptionRuntime } from '@pkgs/sync-engine-client-ts/subscription-runtime';
-import { fakeMergeDeps } from './fake-merge-deps';
-import { fakeSqlClient } from './fake-sql-client';
+import { emptySql, mergeDepsDouble } from './engine-doubles';
 
-function controlledPubSub(): {
+function statusPubSub(): {
   readonly pubsub: PubSub;
   readonly notify: (status: PubSubStatus) => void;
 } {
@@ -29,11 +28,15 @@ function controlledPubSub(): {
   return { pubsub, notify: (status) => listener(status) };
 }
 
+async function settle(): Promise<void> {
+  for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+}
+
 // regression: sync-push-loss-hides-outage
 test('push loss checks the server once, even when no mutation is pending', async () => {
   const { timers } = createHarnessClock();
-  const db = fakeSqlClient();
-  const mergeDeps = fakeMergeDeps();
+  const db = emptySql();
+  const mergeDeps = mergeDepsDouble(db);
   let requests = 0;
   let reachable = true;
   const errors: unknown[] = [];
@@ -53,7 +56,7 @@ test('push loss checks the server once, even when no mutation is pending', async
     coalesceMs: 0,
     reconcileIntervalMs: 0,
   });
-  const { pubsub, notify } = controlledPubSub();
+  const { pubsub, notify } = statusPubSub();
   runtime.start();
   await runtime.subscribe({ name: 'rows', params: {} }).waitForFirstSync();
   const detach = attachPush({
@@ -69,14 +72,14 @@ test('push loss checks the server once, even when no mutation is pending', async
   try {
     reachable = false;
     notify('down');
-    for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+    await settle();
     notify('down');
-    for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+    await settle();
     expect(requests).toBe(2);
     expect(errors).toEqual([unavailable]);
     reachable = true;
     notify('connected');
-    for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
+    await settle();
     expect(requests).toBe(3);
   } finally {
     detach();

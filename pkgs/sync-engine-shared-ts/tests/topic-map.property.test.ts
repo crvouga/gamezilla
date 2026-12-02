@@ -36,12 +36,15 @@ const arbRow: fc.Arbitrary<Row> = fc.record({
   pub: fc.boolean(),
 });
 
-const rowTopics = (row: Row, key: 't' | 's'): readonly string[] => {
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+function rowTopics(row: Row, key: 't' | 's'): readonly string[] {
   const topics = row[key];
-  return Array.isArray(topics)
-    ? topics.filter((topic): topic is string => typeof topic === 'string')
-    : [];
-};
+  if (!isStringArray(topics))
+    throw new Error(`row.${key} must be an array of topic strings`);
+  return topics;
+}
 
 type EntrySpec = {
   readonly fallback: readonly string[] | null;
@@ -137,7 +140,7 @@ function reversedCapture(capture: Capture): Capture {
   return { tables: [...capture.tables].reverse(), ids: {}, images };
 }
 
-async function batchRetainsBothOwnersAndTouchFallback(): Promise<void> {
+async function batchRetainsRepeatedOwnersAndFallback(): Promise<void> {
   let calls = 0;
   const previous = { id: 'note', owner: 'alice' };
   const next = { id: 'note', owner: 'bob' };
@@ -172,45 +175,39 @@ async function batchRetainsBothOwnersAndTouchFallback(): Promise<void> {
   expect(calls).toBe(1);
 }
 
-async function topicsMatchSortedSetOracle(): Promise<void> {
-  await assertProperty(
-    'topicsFromWriteCapture oracle',
-    fc.asyncProperty(arbSpecs, arbCapture, async (specs, capture) => {
-      const topicMap = buildMap(specs);
-      const first = await topicsFromWriteCapture({
-        topicMap,
-        capture,
-        ctx: CTX,
-      });
-      expect(first).toEqual(captureOracle(specs, capture));
-      expect(new Set(first).size).toBe(first.length);
-      expect(first).toEqual(codeUnitSorted(first));
-      const again = await topicsFromWriteCapture({
-        topicMap,
-        capture,
-        ctx: CTX,
-      });
-      expect(again).toEqual(first);
-      const reordered = await topicsFromWriteCapture({
-        topicMap,
-        capture: reversedCapture(capture),
-        ctx: CTX,
-      });
-      expect(reordered).toEqual(first);
-    })
-  );
-}
-
 describe('topicsFromWriteCapture', () => {
-  test(
-    'a batch retains both owners of repeated row ids and the touch-only fallback',
-    batchRetainsBothOwnersAndTouchFallback
-  );
+  test('a batch retains both owners of repeated row ids and the touch-only fallback', async () => {
+    await batchRetainsRepeatedOwnersAndFallback();
+  });
 
-  test(
-    'equals the sorted set-union oracle, order-independent and idempotent',
-    topicsMatchSortedSetOracle
-  );
+  test('equals the sorted set-union oracle, order-independent and idempotent', async () => {
+    await assertProperty(
+      'topicsFromWriteCapture oracle',
+      fc.asyncProperty(arbSpecs, arbCapture, async (specs, capture) => {
+        const topicMap = buildMap(specs);
+        const first = await topicsFromWriteCapture({
+          topicMap,
+          capture,
+          ctx: CTX,
+        });
+        expect(first).toEqual(captureOracle(specs, capture));
+        expect(new Set(first).size).toBe(first.length);
+        expect(first).toEqual(codeUnitSorted(first));
+        const again = await topicsFromWriteCapture({
+          topicMap,
+          capture,
+          ctx: CTX,
+        });
+        expect(again).toEqual(first);
+        const reordered = await topicsFromWriteCapture({
+          topicMap,
+          capture: reversedCapture(capture),
+          ctx: CTX,
+        });
+        expect(reordered).toEqual(first);
+      })
+    );
+  });
 });
 
 describe('topicsFromHeldRows', () => {

@@ -5,10 +5,12 @@ import type {
   ReadGameRecord,
   TurnHarnessGame,
 } from '@libs/game-session-harness-ts/harness-game';
-import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import {
+  assertHarnessGame,
+  sameCuesEveryMove,
+} from '@libs/game-session-harness-ts/harness-game';
 import type { TurnGame } from '@libs/game-session-shared-ts/game-definition';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
-import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import {
   boardOnly,
   fixedPlayers,
@@ -121,6 +123,7 @@ export const SECRET_PICK_CLIENT: GameClient<typeof SECRET_PICK_SHARED> = {
   subtitle: () => 'Hide a number, then guess theirs.',
   presentation: {
     canFlip: false,
+    cues: () => ['move'],
     name: () => 'Secret pick',
     Board,
     SetupBoard,
@@ -144,21 +147,26 @@ export const SECRET_PICK_CLIENT: GameClient<typeof SECRET_PICK_SHARED> = {
   },
 };
 
+type JsonObject = Readonly<Record<string, unknown>>;
+
+function isJsonObject(value: unknown): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function fieldOf(value: unknown, key: string): unknown {
-  return isPlainRecord(value) ? value[key] : undefined;
+  return isJsonObject(value) ? value[key] : undefined;
 }
 
-function nameOf(participant: unknown): string | null {
-  const name = fieldOf(participant, 'name');
-  return typeof name === 'string' ? name : null;
+function listOf(value: unknown): readonly unknown[] {
+  return Array.isArray(value) ? value : [];
 }
 
-function clockChoiceOf(clock: unknown): string | null {
-  if (!isPlainRecord(clock)) return null;
-  const daysPerMove = clock['daysPerMove'];
-  if (typeof daysPerMove === 'number' && daysPerMove > 0)
-    return `${String(daysPerMove)}d`;
-  return `${String(clock['minutes'])}+${String(clock['incrementSeconds'])}`;
+function stringOrNull(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function participantName(participant: unknown): string | null {
+  return stringOrNull(fieldOf(participant, 'name'));
 }
 
 function resultOf(outcome: unknown): ReadGameRecord['result'] {
@@ -167,20 +175,33 @@ function resultOf(outcome: unknown): ReadGameRecord['result'] {
     : null;
 }
 
+function clockChoiceOf(timeControl: unknown): string | null {
+  const minutes = fieldOf(timeControl, 'minutes');
+  const incrementSeconds = fieldOf(timeControl, 'incrementSeconds');
+  const daysPerMove = fieldOf(timeControl, 'daysPerMove');
+  if (
+    typeof minutes !== 'number' ||
+    typeof incrementSeconds !== 'number' ||
+    typeof daysPerMove !== 'number'
+  )
+    return null;
+  return daysPerMove > 0
+    ? `${String(daysPerMove)}d`
+    : `${String(minutes)}+${String(incrementSeconds)}`;
+}
+
 function readSecretPickRecord(record: string): ReadGameRecord {
-  const read: unknown = JSON.parse(record);
-  const metadata = fieldOf(read, 'metadata');
-  const participants = fieldOf(metadata, 'participants');
-  const [first, second] = Array.isArray(participants) ? participants : [];
-  const guesses = fieldOf(read, 'guesses');
+  const parsed: unknown = JSON.parse(record);
+  const metadata = fieldOf(parsed, 'metadata');
+  const [first, second] = listOf(fieldOf(metadata, 'participants'));
   return {
-    firstSide: nameOf(first),
-    secondSide: nameOf(second),
+    firstSide: participantName(first),
+    secondSide: participantName(second),
     result: resultOf(fieldOf(metadata, 'outcome')),
     clockChoice: clockChoiceOf(fieldOf(metadata, 'timeControl')),
-    moves: Array.isArray(guesses)
-      ? guesses.filter((guess): guess is string => typeof guess === 'string')
-      : [],
+    moves: listOf(fieldOf(parsed, 'guesses')).filter(
+      (guess): guess is string => typeof guess === 'string'
+    ),
   };
 }
 
@@ -204,5 +225,8 @@ export const SECRET_PICK_GAME: TurnHarnessGame = assertHarnessGame({
   shared: SECRET_PICK_SHARED,
   client: defineGameClient(SECRET_PICK_CLIENT),
   fixtures: SECRET_PICK_FIXTURES,
+  cueExamples: sameCuesEveryMove(SECRET_PICK_FIXTURES.firstSideVictory, [
+    'move',
+  ]),
   readRecord: readSecretPickRecord,
 });

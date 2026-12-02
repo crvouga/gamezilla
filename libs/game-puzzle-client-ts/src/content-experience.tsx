@@ -116,6 +116,8 @@ function useContentNavigation(
   return { subject, place: nav.place, openPlace: nav.open, open, back };
 }
 
+type ContentNavigation = ReturnType<typeof useContentNavigation>;
+
 type ContentExperienceProps = {
   gameId: string;
   title: string;
@@ -128,7 +130,7 @@ type ContentExperienceProps = {
 
 function contentGameValue(
   props: ContentExperienceProps,
-  nav: ReturnType<typeof useContentNavigation>
+  nav: ContentNavigation
 ): ContentGame {
   const catalog = createMemo(() =>
     createPuzzleContentCatalog([
@@ -159,12 +161,27 @@ function contentGameValue(
   };
 }
 
-function useContentStarted(
-  engine: ReturnType<typeof useSyncEngine>,
-  content: ReturnType<typeof useContentLibrary>,
-  play: ReturnType<typeof useContentAttempts>,
-  ready: Accessor<boolean>
-) {
+/** Whether the content has started arriving, or can no longer arrive. */
+function useContentStart(input: {
+  readonly gameId: Accessor<string>;
+  readonly content: ReturnType<typeof useContentLibrary>;
+  readonly play: ReturnType<typeof useContentAttempts>;
+  readonly pages: ReturnType<typeof useContentPages>;
+  readonly subject: Accessor<ContentSubject>;
+}) {
+  const { gameId, content, play, pages, subject } = input;
+  const engine = useSyncEngine();
+  const selection = () => ({
+    gameId: gameId(),
+    subject: subject(),
+    content: content.library(),
+    play: play.library(),
+    pages,
+  });
+  const ready = useContentSubscriptions(() =>
+    contentSubscriptionPlan(selection())
+  );
+  useContentSubscriptions(() => contentPreloadPlan(selection()));
   const started = createMemo<boolean>(
     (was) =>
       was === true ||
@@ -181,7 +198,6 @@ function useContentStarted(
 
 /** One shared content experience for both independent and turn-based games. */
 export function ContentExperience(props: ContentExperienceProps): JSX.Element {
-  const engine = useSyncEngine();
   const content = useContentLibrary(() => props.gameId);
   const play = useContentAttempts(() => props.gameId);
   const nav = useContentNavigation(
@@ -189,18 +205,13 @@ export function ContentExperience(props: ContentExperienceProps): JSX.Element {
     () => props.onBack()
   );
   const pages = useContentPages(content.library, play.library, nav.subject);
-  const selection = () => ({
-    gameId: props.gameId,
-    subject: nav.subject(),
-    content: content.library(),
-    play: play.library(),
+  const { started, fetching } = useContentStart({
+    gameId: () => props.gameId,
+    content,
+    play,
     pages,
+    subject: nav.subject,
   });
-  const ready = useContentSubscriptions(() =>
-    contentSubscriptionPlan(selection())
-  );
-  useContentSubscriptions(() => contentPreloadPlan(selection()));
-  const { started, fetching } = useContentStarted(engine, content, play, ready);
   const game = contentGameValue(props, nav);
   return (
     <ContentGameProvider value={game}>
@@ -218,11 +229,7 @@ export function ContentExperience(props: ContentExperienceProps): JSX.Element {
             onPress={nav.back}
             atLibrary={nav.subject().kind === 'library'}
           />
-          <ContentConnectionStatus
-            loading={
-              started() && fetching() && nav.subject().kind !== 'library'
-            }
-          >
+          <ContentConnectionStatus>
             <Show
               when={started() && !content.isLoading() && !play.isLoading()}
               fallback={<LoadingState />}

@@ -1,5 +1,6 @@
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { Action } from '@pkgs/harness-root-shared-ts/effect';
+import type { HarnessAuthStatus } from './client-factory-parts';
 import type { HarnessPubsubFault } from './edge-fault-pubsub';
 import type { HarnessCrashEvent, HarnessHttpFault } from './edge-faults';
 import type { RestartClientOpts } from './lifecycle';
@@ -9,43 +10,40 @@ import type { SyncHarness } from './scenario-system';
 import type { StoragePressureKind } from './storage-pressure';
 import type { HarnessTraffic } from './traffic';
 
-const TRAFFIC_VALUES = [
-  'live',
-  'sync',
-  'all',
-] as const satisfies readonly HarnessTraffic[];
+const HARNESS_TRAFFICS: readonly HarnessTraffic[] = ['live', 'sync', 'all'];
 
-const CRASH_EVENTS = [
+const HARNESS_CRASH_EVENTS: readonly HarnessCrashEvent[] = [
   'afterNextSyncResponseDelivered',
   'afterNextMutateResolved',
   'afterNextMutationsPostAccepted',
   'onNextTimerTickWhileSyncUndelivered',
   'onNextEngineOpenAfterCacheWipe',
-] as const satisfies readonly HarnessCrashEvent[];
+];
 
-const AUTH_STATUSES = [
+const HARNESS_AUTH_STATUSES: readonly HarnessAuthStatus[] = [
   'valid',
   'expired',
   'refreshUnavailable',
   'revoked',
   'upgrade_required',
-] as const;
+];
 
-function oneOf<const T extends string>(
-  values: readonly T[],
+function narrowTo<T extends string>(
+  allowed: readonly T[],
   value: string,
   what: string
 ): T {
-  const found = values.find((candidate) => candidate === value);
-  if (found === undefined)
-    throw new Error(`harness: unknown ${what} '${value}'`);
+  const found = allowed.find((candidate) => candidate === value);
+  if (found === undefined) {
+    throw new Error(`sync pin: unknown ${what} '${value}'`);
+  }
   return found;
 }
 
 export const netSet = defineAction({
   name: 'netSet',
   act: (s: SyncHarness, nodeId: string, traffic: string, state: NetState) => {
-    s.net(nodeId, oneOf(TRAFFIC_VALUES, traffic, 'traffic')).set(state);
+    s.net(nodeId, narrowTo(HARNESS_TRAFFICS, traffic, 'traffic')).set(state);
   },
 });
 
@@ -58,7 +56,7 @@ function netStatePin(
   return defineAction({
     name,
     act: (s: SyncHarness, nodeId: string, traffic: string) => {
-      s.net(nodeId, oneOf(TRAFFIC_VALUES, traffic, 'traffic')).set(state);
+      s.net(nodeId, narrowTo(HARNESS_TRAFFICS, traffic, 'traffic')).set(state);
     },
   });
 }
@@ -85,7 +83,7 @@ export const crashAt = defineAction({
   name: 'crashAt',
   act: (s: SyncHarness, clientId: string, event: string) => {
     void s.node(clientId).crash({
-      at: oneOf(CRASH_EVENTS, event, 'crash event'),
+      at: narrowTo(HARNESS_CRASH_EVENTS, event, 'crash event'),
     });
   },
 });
@@ -222,7 +220,7 @@ export const serverOp = defineAction({
 export const auth = defineAction({
   name: 'auth',
   act: async (s: SyncHarness, clientId: string, status: string) => {
-    const authStatus = oneOf(AUTH_STATUSES, status, 'auth status');
+    const authStatus = narrowTo(HARNESS_AUTH_STATUSES, status, 'auth status');
     s.node(clientId).auth(authStatus);
     if (authStatus === 'revoked') {
       const client = s.clients.get(clientId);

@@ -32,11 +32,10 @@ function chessEnding(reason: string): string | undefined {
 }
 
 const UCI = /^([a-h][1-8])([a-h][1-8])[qrbn]?$/;
+const SQUARE = /^[a-h][1-8]$/;
 
 type BoardMove = NonNullable<ComponentProps<typeof ChessBoard>['lastMove']>;
 type BoardSquare = BoardMove['from'];
-
-const SQUARE = /^[a-h][1-8]$/;
 
 function isBoardSquare(value: string | undefined): value is BoardSquare {
   return value !== undefined && SQUARE.test(value);
@@ -66,6 +65,8 @@ export function ChessGameBoard(props: GameBoardProps): JSX.Element {
       orientation={requireTwoPlayerSide(props.orientation)}
       interactive={props.interactive}
       sound={props.sound}
+      endSound={false}
+      arrival={props.arrival}
       premoves={false}
       autoPromoteQueen={false}
       showCoordinates
@@ -81,6 +82,7 @@ export function ChessGameBoard(props: GameBoardProps): JSX.Element {
 }
 export const chessPresentation: GameClientPresentation = {
   canFlip: true,
+  cues: 'board-owned',
   name: () => t`chess`,
   goal: () => t`Checkmate the other king to win.`,
   Board: ChessGameBoard,

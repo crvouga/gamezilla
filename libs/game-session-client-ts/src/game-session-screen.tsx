@@ -45,6 +45,7 @@ import { useFrameSetup } from './use-frame-setup';
 import { useGameSessionReview } from './use-game-session-review';
 import type { GameSessionScreenModel } from './use-game-session-screen';
 import { useGameSessionScreen } from './use-game-session-screen';
+import { useSessionCues } from './use-session-cues';
 
 const views = {
   'vs-human': PlayFriendScreenView,
@@ -137,14 +138,20 @@ function useFrameEntry(model: FrameProps['model']) {
   });
 }
 
-function useFrameSession(props: FrameProps) {
+function useHeardTable(model: GameSessionScreenModel) {
+  const watchers = useFrameWatcherCount(model.current);
+  const arrival = useSessionCues(model, watchers);
+  return { watchers, arrival };
+}
+
+function useFrameState(props: FrameProps) {
   const model = props.model;
   const review = useGameSessionReview(model);
   const place = useGameSessionPlace(model, review);
-  const board = useFrameBoard(model, review);
+  const heard = useHeardTable(model);
+  const board = useFrameBoard(model, review, heard.arrival);
   const refusal = useRefusalText();
   const status = useStageStatus(model, board);
-  const watchers = useFrameWatcherCount(model.current);
   const setup = useFrameSetup(model);
   const entry = useFrameEntry(model);
   const table = useFrameTable(model, board);
@@ -166,10 +173,10 @@ function useFrameSession(props: FrameProps) {
     model,
     review,
     place,
+    heard,
     board,
     refusal,
     status,
-    watchers,
     setup,
     entry,
     table,
@@ -186,57 +193,43 @@ function useFrameSession(props: FrameProps) {
   };
 }
 
-type FrameSession = ReturnType<typeof useFrameSession>;
+type FrameState = ReturnType<typeof useFrameState>;
 
-function FrameBackCommand(props: { readonly session: FrameSession }) {
-  const session = props.session;
-  return (
-    <GameSessionBack
-      game={session.model.current()}
-      canResign={session.play().canResign || session.play().heldResign}
-      backWithinGame={session.place.back}
-      leave={session.leave}
-      resign={() => session.model.choose({ operation: 'resign' })}
-    />
-  );
-}
-
-function FrameScreenElement(props: {
-  readonly session: FrameSession;
+function FrameScreenView(props: {
+  readonly frame: FrameState;
   readonly title: JSX.Element;
 }): JSX.Element {
-  const session = props.session;
-  const model = session.model;
-  const Screen = session.Screen;
+  const frame = props.frame;
+  const model = frame.model;
   return (
-    <Screen
-      title={session.shown.name() ?? props.title}
-      goal={session.shown.goal()}
-      otherGame={session.other.notice()}
-      phase={session.place.phase()}
-      place={session.place.place()}
-      onOpen={session.place.open}
+    <frame.Screen
+      title={frame.shown.name() ?? props.title}
+      goal={frame.shown.goal()}
+      otherGame={frame.other.notice()}
+      phase={frame.place.phase()}
+      place={frame.place.place()}
+      onOpen={frame.place.open}
       onClose={() => {
-        session.place.back();
+        frame.place.back();
       }}
       viewerSide={model.mySide()}
-      watchers={session.watchers()}
-      connection={session.connection()}
-      error={session.refusal(model.error(), model.current()?.fen)}
+      watchers={frame.heard.watchers()}
+      connection={frame.connection()}
+      error={frame.refusal(model.error(), model.current()?.fen)}
       stopped={model.simulation.error()}
       onReopen={() => model.simulation.restart()}
-      status={session.status()}
-      {...session.entry()}
-      setup={session.setup()}
-      table={session.table()}
-      play={session.play()}
-      result={session.result()}
-      next={session.next()}
-      record={session.record()}
-      board={<FrameBoardMount board={session.board} />}
+      status={frame.status()}
+      {...frame.entry()}
+      setup={frame.setup()}
+      table={frame.table()}
+      play={frame.play()}
+      result={frame.result()}
+      next={frame.next()}
+      record={frame.record()}
+      board={<FrameBoardMount board={frame.board} />}
       setupBoard={<GameSessionSetupBoard model={model} />}
-      boardState={session.boardState()}
-      {...session.shown.board()}
+      boardState={frame.boardState()}
+      {...frame.shown.board()}
       people={PEOPLE}
       onChoose={model.choose}
       onReady={model.ready}
@@ -245,23 +238,29 @@ function FrameScreenElement(props: {
       onRandomSetup={async () => {
         model.privateSetup.random();
       }}
-      onBack={session.leave}
-      onSeek={session.review.seek}
-      onReturnLive={session.review.returnLive}
-      onSelectRecord={session.review.select}
+      onBack={frame.leave}
+      onSeek={frame.review.seek}
+      onReturnLive={frame.review.returnLive}
+      onSelectRecord={frame.review.select}
       onOpenHistory={() => model.openHistory?.()}
     />
   );
 }
 
 function GameSessionFrame(props: FrameProps): JSX.Element {
-  const session = useFrameSession(props);
+  const frame = useFrameState(props);
   return (
     <>
-      <FrameBackCommand session={session} />
-      {session.other.title()}
-      <FrameScreenElement session={session} title={props.title} />
-      <GameSessionTest model={session.model} review={session.review} />
+      <GameSessionBack
+        game={frame.model.current()}
+        canResign={frame.play().canResign || frame.play().heldResign}
+        backWithinGame={frame.place.back}
+        leave={frame.leave}
+        resign={() => frame.model.choose({ operation: 'resign' })}
+      />
+      {frame.other.title()}
+      <FrameScreenView frame={frame} title={props.title} />
+      <GameSessionTest model={frame.model} review={frame.review} />
     </>
   );
 }

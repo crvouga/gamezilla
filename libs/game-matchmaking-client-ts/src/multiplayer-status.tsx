@@ -21,6 +21,8 @@ import type {
 } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { countdownCue } from '@pkgs/turn-game-client-ts/game-cue-moments';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
@@ -119,58 +121,53 @@ type TurnWords = {
   readonly turnName: () => string;
 };
 
-type GameSideLabelFn = ReturnType<typeof useGameSideLabel>;
+type TurnStatusProps = StatusProps & TurnWords;
 
-function MatchSummaryWords(props: StatusProps): JSX.Element {
+function PlayerSeatWords(props: StatusProps): JSX.Element {
+  const gameSideLabel = useGameSideLabel();
   const count = () => multiplayerSides(props.game).length;
   const timed = () => timeControlOf(props.game.time_control) !== null;
   return (
-    <Show
-      when={count() > 2}
-      fallback={
-        <>
-          <Trans>
-            Matched with {props.viewer.opponentName}, rated{' '}
-            {props.viewer.opponentRating}.
-          </Trans>{' '}
-          <Show when={timed()}>
-            <Trans>
-              Time control: {timeControlText(props.game.time_control)}.
-            </Trans>{' '}
-          </Show>
-        </>
-      }
-    >
+    <>
       <Show
-        when={timed()}
-        fallback={<Trans>A multiplayer game for {count()} players.</Trans>}
+        when={count() > 2}
+        fallback={
+          <>
+            <Trans>
+              Matched with {props.viewer.opponentName}, rated{' '}
+              {props.viewer.opponentRating}.
+            </Trans>{' '}
+            <Show when={timed()}>
+              <Trans>
+                Time control: {timeControlText(props.game.time_control)}.
+              </Trans>{' '}
+            </Show>
+          </>
+        }
       >
-        <Trans>
-          A multiplayer game for {count()} players at{' '}
-          {timeControlText(props.game.time_control)}.
-        </Trans>
-      </Show>{' '}
-    </Show>
+        <Show
+          when={timed()}
+          fallback={<Trans>A multiplayer game for {count()} players.</Trans>}
+        >
+          <Trans>
+            A multiplayer game for {count()} players at{' '}
+            {timeControlText(props.game.time_control)}.
+          </Trans>
+        </Show>{' '}
+      </Show>
+      <Trans>
+        You are {gameSideLabel(props.game.fen, ownSide(props))}.
+      </Trans>{' '}
+    </>
   );
 }
 
-function PlayerSpokenWords(
-  props: StatusProps & {
-    readonly gameSideLabel: GameSideLabelFn;
-    readonly turn: TurnWords;
-  }
-): JSX.Element {
+function PlayerTurnWords(props: TurnStatusProps): JSX.Element {
   const count = () => multiplayerSides(props.game).length;
   return (
     <>
-      <MatchSummaryWords {...props} />
-      <Trans>
-        You are {props.gameSideLabel(props.game.fen, ownSide(props))}.
-      </Trans>{' '}
       <Show
-        when={
-          count() === 2 && props.game.turn !== '' && props.turn.turnStatus()
-        }
+        when={count() === 2 && props.game.turn !== '' && props.turnStatus()}
       >
         <Show
           when={props.game.turn === props.viewer.myId}
@@ -179,46 +176,46 @@ function PlayerSpokenWords(
           <Trans>Your turn.</Trans>
         </Show>{' '}
       </Show>
-      <Show
-        when={count() > 2 && props.game.turn !== '' && props.turn.turnStatus()}
-      >
-        <Show when={props.turn.turnName()}>
-          <Trans>{props.turn.turnName()}'s turn.</Trans>
+      <Show when={count() > 2 && props.game.turn !== '' && props.turnStatus()}>
+        <Show when={props.turnName()}>
+          <Trans>{props.turnName()}'s turn.</Trans>
         </Show>{' '}
       </Show>
     </>
   );
 }
 
-function PlayerTurnLine(
-  props: StatusProps & { readonly turn: TurnWords }
-): JSX.Element {
+function PlayerTurnFallback(props: TurnStatusProps): JSX.Element {
   const count = () => multiplayerSides(props.game).length;
   return (
     <Show
-      when={props.turn.turnStatus()}
-      fallback={
-        <Show
-          when={props.game.turn !== ''}
-          fallback={<Trans>Game in progress.</Trans>}
-        >
+      when={props.game.turn !== ''}
+      fallback={<Trans>Game in progress.</Trans>}
+    >
+      <Show
+        when={props.game.turn === props.viewer.myId}
+        fallback={
           <Show
-            when={props.game.turn === props.viewer.myId}
-            fallback={
-              <Show
-                when={count() > 2}
-                fallback={<Trans>Your opponent's turn.</Trans>}
-              >
-                <Show when={props.turn.turnName()}>
-                  <Trans>{props.turn.turnName()}'s turn.</Trans>
-                </Show>
-              </Show>
-            }
+            when={count() > 2}
+            fallback={<Trans>Your opponent's turn.</Trans>}
           >
-            <Trans>Your turn.</Trans>
+            <Show when={props.turnName()}>
+              <Trans>{props.turnName()}'s turn.</Trans>
+            </Show>
           </Show>
-        </Show>
-      }
+        }
+      >
+        <Trans>Your turn.</Trans>
+      </Show>
+    </Show>
+  );
+}
+
+function PlayerTurnLine(props: TurnStatusProps): JSX.Element {
+  return (
+    <Show
+      when={props.turnStatus()}
+      fallback={<PlayerTurnFallback {...props} />}
     >
       {(status) => <>{status()}</>}
     </Show>
@@ -226,29 +223,27 @@ function PlayerTurnLine(
 }
 
 function PlayerHeadline(props: StatusProps): JSX.Element {
-  const gameSideLabel = useGameSideLabel();
-  const turn: TurnWords = {
-    turnStatus: useFrameTurnStatus(props),
-    turnName: useShownName(() => props.game.turn),
-  };
+  const turnStatus = useFrameTurnStatus(props);
+  const turnName = useShownName(() => props.game.turn);
   return (
     <Show
       when={props.game.outcome === 'ongoing'}
       fallback={<PlayerResult {...props} />}
     >
       <VisuallyHidden>
-        <PlayerSpokenWords
+        <PlayerSeatWords {...props} />
+        <PlayerTurnWords
           {...props}
-          gameSideLabel={gameSideLabel}
-          turn={turn}
+          turnStatus={turnStatus}
+          turnName={turnName}
         />
       </VisuallyHidden>
-      <PlayerTurnLine {...props} turn={turn} />
+      <PlayerTurnLine {...props} turnStatus={turnStatus} turnName={turnName} />
     </Show>
   );
 }
 
-function WatcherTitle(props: StatusProps): JSX.Element {
+function WatcherLead(props: StatusProps): JSX.Element {
   const presentation = useGamePresentation();
   return (
     <Show
@@ -266,12 +261,10 @@ function WatcherTitle(props: StatusProps): JSX.Element {
   );
 }
 
-function WatcherTurn(
-  props: StatusProps & { readonly turn: TurnWords }
-): JSX.Element {
+function WatcherTurn(props: TurnStatusProps): JSX.Element {
   return (
     <Show
-      when={props.turn.turnStatus()}
+      when={props.turnStatus()}
       fallback={
         <Show
           when={
@@ -280,8 +273,8 @@ function WatcherTurn(
           }
         >
           {' '}
-          <Show when={props.turn.turnName()}>
-            <Trans>{props.turn.turnName()}'s turn.</Trans>
+          <Show when={props.turnName()}>
+            <Trans>{props.turnName()}'s turn.</Trans>
           </Show>
         </Show>
       }
@@ -295,8 +288,8 @@ function WatcherTurn(
           >
             <VisuallyHidden>
               {' '}
-              <Show when={props.turn.turnName()}>
-                <Trans>{props.turn.turnName()}'s turn.</Trans>
+              <Show when={props.turnName()}>
+                <Trans>{props.turnName()}'s turn.</Trans>
               </Show>
             </VisuallyHidden>
           </Show>{' '}
@@ -310,7 +303,11 @@ function WatcherTurn(
 function WatcherOutcome(props: StatusProps): JSX.Element {
   return (
     <>
-      <Show when={multiplayerSides(props.game).includes(props.game.outcome)}>
+      <Show
+        when={multiplayerSides(props.game).some(
+          (side) => side === props.game.outcome
+        )}
+      >
         {' '}
         <Trans>
           {props.winnerName} won
@@ -329,14 +326,12 @@ function WatcherOutcome(props: StatusProps): JSX.Element {
 }
 
 function WatcherHeadline(props: StatusProps): JSX.Element {
-  const turn: TurnWords = {
-    turnStatus: useFrameTurnStatus(props),
-    turnName: useShownName(() => props.game.turn),
-  };
+  const turnStatus = useFrameTurnStatus(props);
+  const turnName = useShownName(() => props.game.turn);
   return (
     <>
-      <WatcherTitle {...props} />
-      <WatcherTurn {...props} turn={turn} />
+      <WatcherLead {...props} />
+      <WatcherTurn {...props} turnStatus={turnStatus} turnName={turnName} />
       <WatcherOutcome {...props} />
     </>
   );
@@ -548,10 +543,16 @@ function emphasis(props: StatusProps): GameTurnPillEmphasis {
 
 function FirstMoveCountdown(props: StatusProps): JSX.Element {
   const offlineSince = useOfflineSince();
+  const cues = useGameCuePort();
+  const own = () => props.game.turn === props.viewer.myId;
   return (
     <GameCountdown
       deadline={multiplayerDeadlineMs(props.game)}
       pausedAt={offlineSince()}
+      onSecond={(left) => {
+        const cue = countdownCue(left);
+        if (own() && cue !== null) cues.play(cue);
+      }}
       label={
         <Show
           when={props.game.turn === props.viewer.myId}

@@ -1,5 +1,6 @@
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -15,7 +16,12 @@ import {
 import { type GameSeatLook, GameSeatSwatch } from '../game-seat-swatch/index';
 import styles from '../game-ui.module.css';
 import line from './game-player-bar.module.css';
-import { SeatOptions, SeatOptionsToggle, useSeatOptions } from './seat-options';
+import {
+  SeatOptions,
+  type SeatOptionsState,
+  SeatOptionsToggle,
+  useSeatOptions,
+} from './seat-options';
 
 export const GAME_PLAYER_AVATAR_SIZE = 'md';
 
@@ -119,15 +125,16 @@ function PlayerTurn(props: { label: JSX.Element }): JSX.Element {
   );
 }
 
-type ScreenSlot = ReturnType<typeof createScreenSlot>;
-
-function PlayerAvatar(props: {
-  avatar: GamePlayerBarProps['avatar'];
-  out: boolean;
+function PlayerAvatarMark(props: {
+  avatar: JSX.Element;
+  state: GamePlayerState | null | undefined;
 }): JSX.Element {
   return (
     <span
-      class={[styles['playerAvatar'], { 'opacity-disabled': props.out }]}
+      class={[
+        styles['playerAvatar'],
+        { 'opacity-disabled': props.state?.kind === 'out' },
+      ]}
       aria-hidden="true"
     >
       <Show
@@ -140,9 +147,9 @@ function PlayerAvatar(props: {
   );
 }
 
-function PlayerTags(props: {
-  state: GamePlayerBarProps['state'];
-  tags: ScreenSlot;
+function PlayerTagRow(props: {
+  state: GamePlayerState | null | undefined;
+  tags: ReturnType<typeof createScreenSlot>;
   inline: boolean;
 }): JSX.Element {
   return (
@@ -173,9 +180,12 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
     (!tags.present() && props.state !== undefined && props.state !== null);
   const facts = (): boolean =>
     tags.present() || (props.state !== undefined && props.state !== null);
+  const tagRow = (): JSX.Element => (
+    <PlayerTagRow state={props.state} tags={tags} inline={inline()} />
+  );
   return (
     <>
-      <PlayerAvatar avatar={props.avatar} out={props.state?.kind === 'out'} />
+      <PlayerAvatarMark avatar={props.avatar} state={props.state} />
       <span
         class={[
           styles['playerIdentity'],
@@ -208,15 +218,89 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
           <Show when={turn() && keep()}>
             <PlayerTurn label={props.turnLabel} />
           </Show>
-          <Show when={inline() && facts()}>
-            <PlayerTags state={props.state} tags={tags} inline={inline()} />
-          </Show>
+          <Show when={inline() && facts()}>{tagRow()}</Show>
         </span>
-        <Show when={!inline() && facts()}>
-          <PlayerTags state={props.state} tags={tags} inline={inline()} />
-        </Show>
+        <Show when={!inline() && facts()}>{tagRow()}</Show>
       </span>
     </>
+  );
+}
+
+function PlayerPress(props: GamePlayerBarProps): JSX.Element {
+  const cue = useUiCue();
+  return (
+    <Show
+      when={props.onPress}
+      fallback={
+        <div class={styles['playerPress']}>
+          <PlayerIdentity {...props} />
+        </div>
+      }
+    >
+      {(press) => (
+        <SdkButton
+          type="button"
+          class={`clickable clickableTint rounded-control ${styles['playerPress']}`}
+          onClick={() => {
+            cue('press');
+            press()();
+          }}
+        >
+          <PlayerIdentity {...props} />
+        </SdkButton>
+      )}
+    </Show>
+  );
+}
+
+function PlayerFigure(props: {
+  stat: GameSeatStat | null | undefined;
+  statStyle: 'figure' | 'inline' | undefined;
+  active: boolean;
+}): JSX.Element {
+  return (
+    <Show when={props.stat}>
+      {(stat) => (
+        <Show
+          when={props.statStyle === 'inline'}
+          fallback={<GameSeatStatValue stat={stat()} active={props.active} />}
+        >
+          <GameSeatStatInline stat={stat()} active={props.active} />
+        </Show>
+      )}
+    </Show>
+  );
+}
+
+function PlayerControls(props: {
+  controls: ReturnType<typeof createScreenSlot>;
+}): JSX.Element {
+  return (
+    <Show when={props.controls.present()}>
+      <div class="box gap-3">{props.controls.content()}</div>
+    </Show>
+  );
+}
+
+function PlayerBelow(props: {
+  options: SeatOptionsState;
+  optionsLabel: JSX.Element;
+  optionsDataSet: ComponentDataSet | undefined;
+  controls: ReturnType<typeof createScreenSlot>;
+}): JSX.Element {
+  return (
+    <div class={styles['playerBelow']}>
+      <SeatOptionsToggle
+        state={props.options}
+        label={props.optionsLabel}
+        dataSet={props.optionsDataSet}
+      />
+      <Show when={props.controls.present()}>
+        <div class={styles['playerBelowControls']}>
+          {props.controls.content()}
+        </div>
+      </Show>
+    </div>
   );
 }
 
@@ -250,63 +334,6 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
  * />
  * ```
  */
-type SeatOptionsState = ReturnType<typeof useSeatOptions>;
-
-function PlayerPress(props: GamePlayerBarProps): JSX.Element {
-  return (
-    <Show
-      when={props.onPress}
-      fallback={
-        <div class={styles['playerPress']}>
-          <PlayerIdentity {...props} />
-        </div>
-      }
-    >
-      {(press) => (
-        <SdkButton
-          type="button"
-          class={`clickable clickableTint rounded-control ${styles['playerPress']}`}
-          onClick={() => press()()}
-        >
-          <PlayerIdentity {...props} />
-        </SdkButton>
-      )}
-    </Show>
-  );
-}
-
-function PlayerControls(props: {
-  below: boolean;
-  controls: ScreenSlot;
-  options: SeatOptionsState;
-  optionsLabel: GamePlayerBarProps['optionsLabel'];
-  optionsDataSet: GamePlayerBarProps['optionsDataSet'];
-}): JSX.Element {
-  return (
-    <Show
-      when={props.below}
-      fallback={
-        <Show when={props.controls.present()}>
-          <div class="box gap-3">{props.controls.content()}</div>
-        </Show>
-      }
-    >
-      <div class={styles['playerBelow']}>
-        <SeatOptionsToggle
-          state={props.options}
-          label={props.optionsLabel}
-          dataSet={props.optionsDataSet}
-        />
-        <Show when={props.controls.present()}>
-          <div class={styles['playerBelowControls']}>
-            {props.controls.content()}
-          </div>
-        </Show>
-      </div>
-    </Show>
-  );
-}
-
 export function GamePlayerBar(props: GamePlayerBarProps): JSX.Element {
   const active = (): boolean => props.active === true;
   const controls = createScreenSlot(() => props.children);
@@ -333,16 +360,11 @@ export function GamePlayerBar(props: GamePlayerBarProps): JSX.Element {
     >
       <div class={styles['playerRow']}>
         <PlayerPress {...props} />
-        <Show when={props.stat}>
-          {(stat) => (
-            <Show
-              when={props.statStyle === 'inline'}
-              fallback={<GameSeatStatValue stat={stat()} active={active()} />}
-            >
-              <GameSeatStatInline stat={stat()} active={active()} />
-            </Show>
-          )}
-        </Show>
+        <PlayerFigure
+          stat={props.stat}
+          statStyle={props.statStyle}
+          active={active()}
+        />
         <Show when={props.trailing}>
           <div class={styles['playerTrailing']}>{props.trailing}</div>
         </Show>
@@ -354,13 +376,14 @@ export function GamePlayerBar(props: GamePlayerBarProps): JSX.Element {
           />
         </Show>
       </div>
-      <PlayerControls
-        below={below()}
-        controls={controls}
-        options={options}
-        optionsLabel={props.optionsLabel}
-        optionsDataSet={props.optionsDataSet}
-      />
+      <Show when={below()} fallback={<PlayerControls controls={controls} />}>
+        <PlayerBelow
+          options={options}
+          optionsLabel={props.optionsLabel}
+          optionsDataSet={props.optionsDataSet}
+          controls={controls}
+        />
+      </Show>
       <SeatOptions state={options} />
     </section>
   );

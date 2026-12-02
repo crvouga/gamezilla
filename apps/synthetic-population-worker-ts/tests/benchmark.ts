@@ -3,7 +3,6 @@ import { disposeDomWindow } from '@pkgs/bun-test-solid-client-ts/register';
 import { processLifecycle } from '@pkgs/os-server-ts/process-lifecycle';
 import { startProcess } from '@pkgs/os-server-ts/streaming-process';
 import { runtimeBackend } from './runtime-backend';
-import { pollUntil } from './runtime-poll';
 import { awaitRuntimeUsers } from './runtime-session';
 
 const backend = await runtimeBackend(0);
@@ -41,13 +40,19 @@ child.stderr.on('data', (chunk: Buffer) => {
 });
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => backend.wall.timers.setTimeout(resolve, ms));
+// The 15 s heartbeat deadline polls every 10 ms, so 1_500 polls is the hard cap.
+const heartbeatAttemptLimit = 1_500;
 async function heartbeat() {
-  const worker = await pollUntil(
-    backend.wall,
-    { timeoutMs: 15_000, intervalMs: 10 },
-    async () => (await backend.repository.workers())[0]
-  );
-  if (worker !== null) return worker;
+  const deadline = backend.wall.clock.now() + 15_000;
+  for (
+    let attempt = 0;
+    attempt < heartbeatAttemptLimit && backend.wall.clock.now() < deadline;
+    attempt++
+  ) {
+    const worker = (await backend.repository.workers())[0];
+    if (worker !== undefined) return worker;
+    await sleep(10);
+  }
   throw new Error(
     `Synthetic Population Worker did not report resource use: ${errors.join('')}`
   );
@@ -92,7 +97,7 @@ try {
         elapsedMs <= 0
           ? null
           : (last.cpu_milliseconds - first.cpu_milliseconds) / elapsedMs,
-      activities: (await backend.administration.overview()).groups,
+      activities: (await backend.repository.counts()).groups,
       recoveringUsers: users.filter((user) => user.activity === 'recovering')
         .length,
       usersWithErrors: users.filter((user) => user.last_error !== null).length,

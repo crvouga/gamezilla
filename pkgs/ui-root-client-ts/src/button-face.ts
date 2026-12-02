@@ -1,5 +1,6 @@
 import type { IconComponent } from './create-icon/index';
 import { CircleCheckIcon, XIcon } from './icons';
+import type { UiCue, UiCueChoice } from './theme-context/index';
 
 export type ButtonIntent = 'primary' | 'reward' | 'danger' | 'neutral';
 export type ButtonVariant = 'solid' | 'outline' | 'ghost';
@@ -14,6 +15,7 @@ export type ButtonRenderInput = {
   feedback?: ButtonFeedback | undefined;
   onClick?: (() => void) | undefined;
   onRetry?: (() => void) | undefined;
+  cue?: UiCueChoice | undefined;
 };
 
 export const MUTATION_FEEDBACK_ICONS = {
@@ -67,10 +69,14 @@ const GHOST_FACE = {
   neutral: 'neutral-ghost',
 } as const satisfies Record<ButtonIntent, ButtonFaceName>;
 
-const FEEDBACK_FACE = {
-  success: 'feedback-success',
-  error: 'feedback-error',
-} as const satisfies Record<'success' | 'error', ButtonFaceName>;
+const FACE_BY_VARIANT = {
+  solid: SOLID_FACE,
+  outline: OUTLINE_FACE,
+  ghost: GHOST_FACE,
+} as const satisfies Record<
+  ButtonVariant,
+  Record<ButtonIntent, ButtonFaceName>
+>;
 
 function isOutlined(variant: ButtonVariant, intent: ButtonIntent): boolean {
   return variant === 'outline' || (variant === 'solid' && intent === 'neutral');
@@ -80,28 +86,19 @@ function disabledFaceName(
   variant: ButtonVariant,
   intent: ButtonIntent
 ): ButtonFaceName {
-  if (isOutlined(variant, intent)) return 'disabled-outline';
   if (variant === 'ghost') return 'disabled-ghost';
-  return 'disabled';
-}
-
-function intentFaceName(
-  variant: ButtonVariant,
-  intent: ButtonIntent
-): ButtonFaceName {
-  if (variant === 'outline') return OUTLINE_FACE[intent];
-  if (variant === 'ghost') return GHOST_FACE[intent];
-  return SOLID_FACE[intent];
+  return isOutlined(variant, intent) ? 'disabled-outline' : 'disabled';
 }
 
 export function buttonFaceName(input: ButtonRenderInput): ButtonFaceName {
   const phase = buttonPhase(input);
-  if (phase === 'success' || phase === 'error') return FEEDBACK_FACE[phase];
+  if (phase === 'success') return 'feedback-success';
+  if (phase === 'error') return 'feedback-error';
   const variant = input.variant ?? 'solid';
   const intent = input.intent ?? 'primary';
-  if (input.disabled ?? false) return disabledFaceName(variant, intent);
+  if (input.disabled === true) return disabledFaceName(variant, intent);
   if (input.locked === true) return 'locked';
-  return intentFaceName(variant, intent);
+  return FACE_BY_VARIANT[variant][intent];
 }
 
 export type ButtonInteraction = {
@@ -109,6 +106,7 @@ export type ButtonInteraction = {
   face: ButtonFaceName;
   nonInteractive: boolean;
   handleClick: (() => void) | undefined;
+  pressCue: UiCueChoice;
 };
 
 export function buttonInteraction(input: ButtonRenderInput): ButtonInteraction {
@@ -122,5 +120,22 @@ export function buttonInteraction(input: ButtonRenderInput): ButtonInteraction {
     face: buttonFaceName(input),
     nonInteractive,
     handleClick,
+    pressCue: buttonPressCue(input),
   };
+}
+
+const PRESS_CUE = {
+  primary: 'press-primary',
+  reward: 'press-primary',
+  danger: 'press-destructive',
+  neutral: 'press-secondary',
+} as const satisfies Record<ButtonIntent, UiCue>;
+
+function buttonPressCue(input: ButtonRenderInput): UiCueChoice {
+  if (buttonPhase(input) === 'error') return 'retry';
+  if (input.locked === true) return 'warning';
+  if (input.cue !== undefined) return input.cue;
+  const intent = input.intent ?? 'primary';
+  if (input.variant === 'ghost' && intent !== 'danger') return 'press';
+  return PRESS_CUE[intent];
 }

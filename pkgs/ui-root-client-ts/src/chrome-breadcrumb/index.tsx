@@ -5,6 +5,7 @@ import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { For, Show } from 'solid-js';
 import { ChevronRightIcon } from '../icons';
+import { useUiCue } from '../theme-context/index';
 
 export type ChromeCrumb = {
   name: JSX.Element;
@@ -54,75 +55,60 @@ function CrumbBody(props: {
   );
 }
 
-function CrumbSeparator(): JSX.Element {
-  return (
-    <span class="box shrink-0" aria-hidden="true">
-      <ChevronRightIcon size={SEPARATOR_SIZE} tone="secondary" />
-    </span>
-  );
-}
-
-function CrumbPlace(props: {
-  crumb: ChromeCrumb;
-  size: ChromeBreadcrumbSize;
-  isCurrent: boolean;
-}): JSX.Element {
-  return (
-    <Show
-      when={props.crumb.onClick}
-      fallback={
-        <span
-          class="box flex-row items-center gap-2 min-w-0 shrink"
-          aria-current={props.isCurrent ? 'page' : undefined}
-        >
-          <CrumbBody
-            crumb={props.crumb}
-            size={props.size}
-            current={props.isCurrent}
-          />
-        </span>
-      }
-    >
-      {(onClick) => (
-        <SdkButton
-          type="button"
-          role="link"
-          class="clickable clickableTint box flex-row items-center gap-2 min-w-0 shrink h-10 px-2 -mx-2 rounded-control"
-          data-component="ChromeBreadcrumbLink"
-          data-testid={props.crumb.linkTestId}
-          onClick={() => onClick()()}
-        >
-          <CrumbBody crumb={props.crumb} size={props.size} current={false} />
-        </SdkButton>
-      )}
-    </Show>
-  );
-}
-
 function CrumbItem(props: {
   crumb: ChromeCrumb;
   index: number;
-  isLast: boolean;
+  last: number;
   size: ChromeBreadcrumbSize;
 }): JSX.Element {
+  const cue = useUiCue();
+  const isCurrent = (): boolean => props.index === props.last;
   return (
     <li
       class={[
         'box flex-row items-center gap-1 min-w-0',
         {
-          'shrink-0': props.isLast,
-          shrink: !props.isLast,
+          'shrink-0': isCurrent(),
+          shrink: !isCurrent(),
         },
       ]}
     >
       <Show when={props.index > 0}>
-        <CrumbSeparator />
+        <span class="box shrink-0" aria-hidden="true">
+          <ChevronRightIcon size={SEPARATOR_SIZE} tone="secondary" />
+        </span>
       </Show>
-      <CrumbPlace
-        crumb={props.crumb}
-        size={props.size}
-        isCurrent={props.isLast}
-      />
+      <Show
+        when={props.crumb.onClick}
+        fallback={
+          <span
+            class="box flex-row items-center gap-2 min-w-0 shrink"
+            aria-current={isCurrent() ? 'page' : undefined}
+          >
+            <CrumbBody
+              crumb={props.crumb}
+              size={props.size}
+              current={isCurrent()}
+            />
+          </span>
+        }
+      >
+        {(onClick) => (
+          <SdkButton
+            type="button"
+            role="link"
+            class="clickable clickableTint box flex-row items-center gap-2 min-w-0 shrink h-10 px-2 -mx-2 rounded-control"
+            data-component="ChromeBreadcrumbLink"
+            data-testid={props.crumb.linkTestId}
+            onClick={() => {
+              cue('back');
+              onClick()();
+            }}
+          >
+            <CrumbBody crumb={props.crumb} size={props.size} current={false} />
+          </SdkButton>
+        )}
+      </Show>
     </li>
   );
 }
@@ -159,7 +145,7 @@ export function ChromeBreadcrumb(props: ChromeBreadcrumbProps): JSX.Element {
             <CrumbItem
               crumb={crumb}
               index={index()}
-              isLast={index() === last()}
+              last={last()}
               size={size()}
             />
           )}

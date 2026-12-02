@@ -3,14 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "fetch:assets": "bun run scripts/fetch-kenney-packs.ts && bun run scripts/curate-sounds.ts && bun run scripts/generate-manifest.ts",
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
-    "verify:licenses": "bun run scripts/verify-licenses.ts"
+    "verify:licenses": "bun run scripts/verify-licenses.ts",
+    "test": "bun test tests",
+    "synthesize": "bun run scripts/synthesize-sounds.ts && bun run scripts/generate-manifest.ts"
   },
   "devDependencies": {
     "@pkgs/clock-shared-ts": "workspace:*",
-    "@pkgs/fs-server-ts": "workspace:*",
     "@pkgs/logger-shared-ts": "workspace:*",
     "@pkgs/sounds-shared-ts": "workspace:*",
     "@types/bun": "catalog:",
@@ -18,5 +18,8 @@
     "typescript": "catalog:"
   },
   "category": "server",
-  "language": "typescript"
+  "language": "typescript",
+  "exports": {
+    "./synth/*": "./scripts/synth/*.ts"
+  }
 }

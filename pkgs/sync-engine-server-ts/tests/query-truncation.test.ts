@@ -11,7 +11,15 @@ import {
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
 import { z } from 'zod';
-import { readQueryBatchResponse } from './wire-responses';
+
+const EntitySnapshotBody = z.object({
+  responses: z.tuple([
+    z.object({
+      status: z.literal('ok'),
+      tables: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))),
+    }),
+  ]),
+});
 
 const notes = defineQuery({
   name: 'truncationNotes',
@@ -60,10 +68,9 @@ async function snapshotOf(rows: number) {
       queries: [{ name: 'truncationNotes', params: {} }],
     }),
   });
-  const body = await readQueryBatchResponse(res);
-  const [response] = body.responses;
-  if (response?.status !== 'ok' || !('tables' in response))
-    throw new Error('expected an entity snapshot');
+  const {
+    responses: [response],
+  } = EntitySnapshotBody.parse(await res.json());
   return { ids: response.tables['notes']?.map((row) => row['id']), clips };
 }
 

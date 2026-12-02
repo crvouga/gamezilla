@@ -7,6 +7,7 @@ import type {
   BottomActionBarButtonItem,
 } from '../bottom-action-bar-types';
 import { Button } from '../button/index';
+import { useUiCue } from '../theme-context/index';
 
 const ICON_SIZE = 'lg';
 const ICON_STROKE_WIDTH = 2.75;
@@ -15,6 +16,7 @@ const ICON_STROKE_WIDTH = 2.75;
 export function BottomActionBarAction(props: {
   item: BottomActionBarActionItem;
 }): JSX.Element {
+  const cue = useUiCue();
   const disabled = (): boolean => props.item.disabled === true;
   const selected = (): boolean => props.item.selected === true;
   const ItemIcon = dynamic(() => props.item.icon);
@@ -33,7 +35,10 @@ export function BottomActionBarAction(props: {
         ...props.item.dataSet,
       })}
       type="button"
-      onClick={() => props.item.onClick()}
+      onClick={() => {
+        cue('press-secondary');
+        props.item.onClick();
+      }}
       disabled={disabled()}
       aria-label={ariaLabel()}
       aria-pressed={ariaBoolean(props.item.selected)}

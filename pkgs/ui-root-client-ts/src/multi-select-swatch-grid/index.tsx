@@ -9,6 +9,7 @@ import { Checkbox } from '@ui-sdk/solid/checkbox';
 import { Toggle } from '@ui-sdk/solid/toggle';
 import { createSignal, For, Show } from 'solid-js';
 import { TextInput } from '../text-input/index';
+import { useUiCue } from '../theme-context/index';
 
 const DEFAULT_HEX = /^[0-9a-fA-F]{6}$/;
 
@@ -57,6 +58,7 @@ export function toggleSwatch(value: readonly string[], hex: string): string[] {
 }
 
 function RandomChip(props: { isRandom: boolean; onClick: () => void }) {
+  const cue = useUiCue();
   return (
     <Toggle
       class="clickable clickableTint px-3 py-2 rounded-sm border bg-surface"
@@ -64,7 +66,10 @@ function RandomChip(props: { isRandom: boolean; onClick: () => void }) {
       style={{
         'border-color': props.isRandom ? colorVar('tint') : colorVar('border'),
       }}
-      onPressedChange={() => props.onClick()}
+      onPressedChange={() => {
+        cue('pick');
+        props.onClick();
+      }}
       pressed={props.isRandom}
     >
       <p
@@ -84,6 +89,7 @@ function DefaultSwatch(props: {
   transparentToken: string;
 }): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   const isTrans = (): boolean =>
     props.hex.toLowerCase() === props.transparentToken.toLowerCase();
   return (
@@ -96,7 +102,10 @@ function DefaultSwatch(props: {
         'border-color': props.active ? colorVar('tint') : colorVar('border'),
         'background-color': isTrans() ? 'transparent' : `#${props.hex}`,
       }}
-      onCheckedChange={() => props.onClick()}
+      onCheckedChange={() => {
+        cue('pick');
+        props.onClick();
+      }}
       checked={props.active}
       aria-label={isTrans() ? t`Transparent` : t`Color ${props.hex}`}
     >
@@ -177,11 +186,7 @@ function CustomHexInput(props: {
   );
 }
 
-/**
- * `MultiSelectSwatchGrid` -- multi-select color tokens with optional random
- * preset, transparent swatch, and custom hex entry.
- */
-function isDefaultPalette(
+function isRandomPalette(
   value: readonly string[],
   defaultPalette: readonly string[] | undefined
 ): boolean {
@@ -194,6 +199,10 @@ function isDefaultPalette(
   );
 }
 
+/**
+ * `MultiSelectSwatchGrid` -- multi-select color tokens with optional random
+ * preset, transparent swatch, and custom hex entry.
+ */
 export function MultiSelectSwatchGrid(
   props: MultiSelectSwatchGridProps
 ): JSX.Element {
@@ -204,7 +213,7 @@ export function MultiSelectSwatchGrid(
   const toggle = (hex: string): void =>
     props.onChange(toggleSwatch(props.value, hex));
   const isRandom = (): boolean =>
-    isDefaultPalette(props.value, props.defaultPalette);
+    isRandomPalette(props.value, props.defaultPalette);
   return (
     <div
       class="box gap-2 py-2"

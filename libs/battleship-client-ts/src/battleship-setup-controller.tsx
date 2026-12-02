@@ -5,10 +5,17 @@ import {
   type ShipId,
   shipLength,
 } from '@libs/battleship-shared-ts/battleship-board';
-import type { Orientation } from '@libs/battleship-shared-ts/battleship-fleet';
+import type {
+  Orientation,
+  Placement,
+} from '@libs/battleship-shared-ts/battleship-fleet';
 import { t } from '@lingui/core/macro';
 import type { CellGridCell } from '@pkgs/game-board-ui-client-ts/cell-grid-board';
 import type { GameSetupBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
+import {
+  type UiCuePort,
+  useUiCue,
+} from '@pkgs/ui-root-client-ts/theme-context';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 import {
   GLYPHS,
@@ -58,11 +65,11 @@ type SetupState = {
   readonly draft: Accessor<Draft>;
   readonly selected: Accessor<ShipId | null>;
   readonly orientation: Accessor<Orientation>;
-  /** The preview under the pointer or a drag, if any. */
-  readonly activePreview: Accessor<PlacementPreview | null>;
   readonly setChosen: (ship: ShipId | null) => void;
   readonly setOrientation: (orientation: Orientation) => void;
   readonly setRefusal: (text: string | null) => void;
+  readonly setDrag: (preview: PlacementPreview | null) => void;
+  readonly setHovered: (cell: string | null) => void;
 };
 type SetupActions = Pick<
   SetupController,
@@ -194,31 +201,38 @@ function setupActions(state: SetupState): SetupActions {
   };
 }
 
-function setupViews(
-  state: SetupState
-): Pick<SetupController, 'cells' | 'status'> {
-  const chart = createMemo(() =>
-    CELLS.map((cell) =>
-      setupCell(cell, {
-        draft: state.draft(),
-        selected: state.selected(),
-        enabled: !state.props.locked && state.selected() !== null,
-      })
-    )
-  );
-  const cells = createMemo(() => previewCells(chart(), state.activePreview()));
-  const status = createMemo(() =>
-    statusText(state.draft(), state.selected(), state.orientation())
-  );
-  return { cells, status };
+function placeDragged(
+  state: SetupState,
+  cue: UiCuePort
+): (ship: ShipId, placement: Placement) => void {
+  return (ship, placement) => {
+    if (state.props.locked) return;
+    const placed = commit(
+      state,
+      ship,
+      placeInDraft(state.draft(), ship, placement)
+    );
+    cue(placed ? 'pick' : 'warning');
+    if (placed) state.setChosen(null);
+  };
+}
+
+function rotateKeyAction(
+  state: SetupState,
+  rotate: () => void,
+  cue: UiCuePort
+): SetupController['rotateKey'] {
+  return (key) => {
+    if (key.toLowerCase() !== 'r') return false;
+    if (!state.props.locked && state.selected() !== null) cue('tick');
+    rotate();
+    return true;
+  };
 }
 
 function pickupAction(
   state: SetupState,
-  hooks: {
-    readonly setDrag: (preview: PlacementPreview | null) => void;
-    readonly setHovered: (cell: string | null) => void;
-  }
+  cue: UiCuePort
 ): SetupController['pickup'] {
   return (cell) =>
     state.props.locked
@@ -229,50 +243,43 @@ function pickupAction(
             selected: state.selected(),
             orientation: state.orientation(),
             show: (preview) => {
-              hooks.setDrag(preview);
-              if (!preview) hooks.setHovered(null);
+              state.setDrag(preview);
+              if (!preview) state.setHovered(null);
             },
-            place: (ship, placement) => {
-              if (
-                !state.props.locked &&
-                commit(
-                  state,
-                  ship,
-                  placeInDraft(state.draft(), ship, placement)
-                )
-              )
-                state.setChosen(null);
-            },
+            place: placeDragged(state, cue),
           },
           cell
         );
 }
 
-function instructionText(
-  state: SetupState,
-  hovered: Accessor<string | null>,
-  refused: boolean
-): string {
-  return (
-    (refused
-      ? previewRefusal(
-          state.draft(),
-          state.selected(),
-          hovered(),
-          state.orientation()
-        )
-      : null) ?? placementInstruction(state.selected(), state.orientation())
+function createSetupCells(
+  props: GameSetupBoardProps,
+  draft: Accessor<Draft>,
+  selected: Accessor<ShipId | null>,
+  preview: Accessor<PlacementPreview | null>
+): Accessor<readonly CellGridCell[]> {
+  const chart = createMemo(() =>
+    CELLS.map((cell) =>
+      setupCell(cell, {
+        draft: draft(),
+        selected: selected(),
+        enabled: !props.locked && selected() !== null,
+      })
+    )
   );
+  return createMemo(() => previewCells(chart(), preview()));
 }
 
 export function createSetupController(
   props: GameSetupBoardProps
 ): SetupController {
+  const cue = useUiCue();
   const draft = createMemo(() => parseDraft(props.setup));
   const [chosen, setChosen] = createSignal<ShipId | null>(null);
   const [orientation, setOrientation] = createSignal<Orientation>('h');
   const [hovered, setHovered] = createSignal<string | null>(null);
   const [refusal, setRefusal] = createSignal<string | null>(null);
+  const [drag, setDrag] = createSignal<PlacementPreview | null>(null);
   const selected = createMemo(
     () => chosen() ?? unplacedShips(draft())[0] ?? null
   );
@@ -282,35 +289,41 @@ export function createSetupController(
     if (props.locked || ship === null || bow === null) return null;
     return previewPlacement(draft(), ship, { bow, orientation: orientation() });
   });
-  const [drag, setDrag] = createSignal<PlacementPreview | null>(null);
   const state: SetupState = {
     props,
     draft,
     selected,
     orientation,
-    activePreview: () => drag() ?? placing(),
     setChosen,
     setOrientation,
     setRefusal,
+    setDrag,
+    setHovered,
   };
   const actions = setupActions(state);
-  const views = setupViews(state);
+  const cells = createSetupCells(
+    props,
+    draft,
+    selected,
+    () => drag() ?? placing()
+  );
+  const status = createMemo(() =>
+    statusText(draft(), selected(), orientation())
+  );
   return {
     ...actions,
-    rotateKey: (key) => {
-      if (key.toLowerCase() !== 'r') return false;
-      actions.rotate();
-      return true;
-    },
-    pickup: pickupAction(state, { setDrag, setHovered }),
+    rotateKey: rotateKeyAction(state, actions.rotate, cue),
+    pickup: pickupAction(state, cue),
     draft,
     selected,
     orientation,
     refusal,
-    cells: views.cells,
-    status: views.status,
+    cells,
+    status,
     instruction: () =>
-      instructionText(state, hovered, !drag() && placing()?.valid === false),
+      (!drag() && placing()?.valid === false
+        ? previewRefusal(draft(), selected(), hovered(), orientation())
+        : null) ?? placementInstruction(selected(), orientation()),
     preview: setHovered,
   };
 }

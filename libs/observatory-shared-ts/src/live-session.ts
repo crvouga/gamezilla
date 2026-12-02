@@ -20,6 +20,8 @@ export const LIVE_PLACES = [
 export const livePlaceSchema = z.enum(LIVE_PLACES);
 export type LivePlace = z.infer<typeof livePlaceSchema>;
 
+export const liveSessionIdSchema = z.uuid();
+
 export const LIVE_ACTIVITIES = ['browsing', 'looking', 'playing'] as const;
 export const liveActivitySchema = z.enum(LIVE_ACTIVITIES);
 export type LiveActivity = z.infer<typeof liveActivitySchema>;
@@ -47,57 +49,41 @@ export type LiveFrame = z.infer<typeof liveFrameSchema>;
 export type LiveHeartbeatAnswer = { readonly watched: boolean };
 
 export const OBSERVATORY_TOPIC = 'observatory:live';
-export const OBSERVATORY_EVENT_PROTOCOL = 1;
+export const OBSERVATORY_FRAME_SOURCE = 'observatory:frame';
 
-export const LIVE_PRESENCE_CHANGED = 'live-presence-changed';
-export const LIVE_FRAME_CHANGED = 'live-frame';
-
-type RouteRule = {
-  readonly exact?: readonly string[];
-  readonly prefix?: readonly string[];
+interface RouteRule {
   readonly place: LivePlace;
-};
+  readonly exact: readonly string[];
+  readonly prefixes: readonly string[];
+}
 
-// Order matters: the first matching rule wins, so the narrower
-// '/more/account' rules must precede the broader '/more/' settings rule.
+// Evaluated in order; the first rule that matches decides the place.
 const ROUTE_RULES: readonly RouteRule[] = [
-  { exact: ['/', ''], place: 'spaces' },
-  { prefix: ['/space/'], place: 'space' },
-  { exact: ['/search'], prefix: ['/search/'], place: 'people-search' },
+  { place: 'spaces', exact: ['/', ''], prefixes: [] },
+  { place: 'space', exact: [], prefixes: ['/space/'] },
+  { place: 'people-search', exact: ['/search'], prefixes: ['/search/'] },
   {
-    exact: ['/more/account', '/more/account/providers'],
     place: 'sign-in-methods',
+    exact: ['/more/account', '/more/account/providers'],
+    prefixes: [],
   },
-  { exact: ['/more'], prefix: ['/more/'], place: 'settings' },
-  { exact: ['/profile'], prefix: ['/profile/'], place: 'profile' },
-  { prefix: ['/notifications'], place: 'notifications' },
-  { prefix: ['/admin/'], place: 'observatory' },
+  { place: 'settings', exact: ['/more'], prefixes: ['/more/'] },
+  { place: 'profile', exact: ['/profile'], prefixes: ['/profile/'] },
+  { place: 'notifications', exact: [], prefixes: ['/notifications'] },
+  { place: 'observatory', exact: [], prefixes: ['/admin/'] },
 ];
 
-function routeMatches(route: string, rule: RouteRule): boolean {
+function routeMatchesRule(route: string, rule: RouteRule): boolean {
   return (
-    (rule.exact ?? []).includes(route) ||
-    (rule.prefix ?? []).some((prefix) => route.startsWith(prefix))
+    rule.exact.includes(route) ||
+    rule.prefixes.some((prefix) => route.startsWith(prefix))
   );
 }
 
 export function placeOfRoute(path: string): LivePlace {
   const route = path.split(/[?#]/)[0] ?? '';
-  return (
-    ROUTE_RULES.find((rule) => routeMatches(route, rule))?.place ?? 'other'
+  const rule = ROUTE_RULES.find((candidate) =>
+    routeMatchesRule(route, candidate)
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-export function liveNotice(
-  data: unknown
-): { type: string; sessionId: string | null } | null {
-  if (!isRecord(data)) return null;
-  const { type, sessionId } = data;
-  return typeof type === 'string'
-    ? { type, sessionId: typeof sessionId === 'string' ? sessionId : null }
-    : null;
+  return rule?.place ?? 'other';
 }

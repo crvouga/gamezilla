@@ -4,6 +4,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Toggle } from '@ui-sdk/solid/toggle';
 import { Show } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 
 export const CHIP_CLASS =
   'clickable clickableTint hitTarget chip self-start flex-row items-center justify-center gap-2';
@@ -58,6 +59,7 @@ export type ChipProps = {
  * single-choice `ChipGroup` is a `radio` with `aria-checked`.
  */
 export function Chip(props: ChipProps): JSX.Element {
+  const cue = useUiCue();
   const selected = (): boolean => props.selected === true;
   const role = (): 'button' | 'radio' => props.role ?? 'button';
   return (
@@ -69,7 +71,10 @@ export function Chip(props: ChipProps): JSX.Element {
       aria-pressed={role() === 'button' ? ariaBoolean(selected()) : undefined}
       aria-checked={role() === 'radio' ? ariaBoolean(selected()) : undefined}
       tabindex={props.tabStop === false ? -1 : undefined}
-      onPressedChange={() => props.onClick?.()}
+      onPressedChange={() => {
+        cue('pick');
+        props.onClick?.();
+      }}
       onKeyDown={(event) => props.onKeyDown?.(event)}
       disabled={props.disabled === true}
     >

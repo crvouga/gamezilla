@@ -1,6 +1,15 @@
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { observeSync } from '@pkgs/observability-root-shared-ts/span';
+import type {
+  BlobChunkUpload,
+  BlobTransport,
+  BlobUploadStatus,
+} from '@pkgs/sync-engine-results-shared-ts/blob-wire';
+import { BLOB_HEADERS } from '@pkgs/sync-engine-results-shared-ts/blob-wire';
+import {
+  BlobRefusedError,
+  isBlobRefusalCode,
+} from '@pkgs/sync-engine-shared-ts/failures';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 import {
   SYNC_PROTOCOL_HEADER,
@@ -8,8 +17,8 @@ import {
 } from '@pkgs/sync-engine-shared-ts/v2';
 import type { MutationUploadRow } from './mutation-upload-queue';
 import { postQueryBatch } from './post-query-batch';
-import { isRecord, validateWireQueryBatch } from './query-wire-validation';
-import type { QueryRequest } from './subscription-runtime-types';
+import { validateWireQueryBatch } from './query-wire-validation';
+import type { QueryRequest } from './subscription-runtime';
 import { SyncHttpPayloadTooLargeError } from './sync-http-payload-too-large-error';
 import { SyncHttpRateLimitError } from './sync-http-rate-limit-error';
 import { SyncHttpServerError } from './sync-http-server-error';
@@ -44,6 +53,7 @@ export class SyncApiAuthError extends Error {
 export type SyncHttpClientPaths = {
   readonly query: string;
   readonly mutations: string;
+  readonly blobs?: string;
 };
 
 export type CreateSyncHttpClientOptions = {
@@ -59,22 +69,42 @@ export type CreateSyncHttpClientOptions = {
 
 const FRESH_TOKEN_TIMEOUT_MS = 4_000;
 const TOKEN_EXPIRY_SKEW_MS = 30_000;
-const DEFAULT_PATHS: SyncHttpClientPaths = {
+const DEFAULT_PATHS = {
   query: '/api/query',
   mutations: '/api/mutations',
+  blobs: '/api/blobs',
+} as const;
+
+type WireFields = {
+  readonly error?: unknown;
+  readonly code?: unknown;
+  readonly reason?: unknown;
+  readonly message?: unknown;
+  readonly maxBytes?: unknown;
+  readonly responses?: unknown;
+  readonly state?: unknown;
+  readonly received?: unknown;
+  readonly exp?: unknown;
 };
 
+function isRecord(value: unknown): value is WireFields {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+async function readJsonRecord(response: Response): Promise<WireFields> {
+  const body: unknown = await response.json().catch(() => null);
+  return isRecord(body) ? body : {};
+}
+
 function sessionTokenLikelyValid(token: string, now: () => number): boolean {
-  const parts = token.split('.');
-  if (parts.length < 2) return true;
+  const [, segment] = token.split('.');
+  if (segment === undefined) return true;
   try {
-    const b64 = present(parts[1], 'parts[1]')
-      .replace(/-/g, '+')
-      .replace(/_/g, '/');
-    const payload: unknown = JSON.parse(globalThis.atob(b64));
-    const exp = isRecord(payload) ? payload['exp'] : undefined;
-    if (typeof exp !== 'number') return true;
-    return exp * 1000 > now() + TOKEN_EXPIRY_SKEW_MS;
+    const b64 = segment.replace(/-/g, '+').replace(/_/g, '/');
+    const json = globalThis.atob(b64);
+    const payload: unknown = JSON.parse(json);
+    if (!isRecord(payload) || typeof payload.exp !== 'number') return true;
+    return payload.exp * 1000 > now() + TOKEN_EXPIRY_SKEW_MS;
   } catch {
     return true;
   }
@@ -160,172 +190,188 @@ export type SyncHttpClient = {
   readonly postMutations: (
     mutations: readonly MutationUploadRow[]
   ) => Promise<unknown>;
+  readonly blobs: BlobTransport;
+};
+
+type SyncRequest = {
+  readonly method: 'GET' | 'POST' | 'PUT';
+  readonly path: string;
+  readonly body?: string | Uint8Array;
+  readonly headers?: Readonly<Record<string, string>>;
 };
 
 type PostJsonArgs = {
   readonly options: CreateSyncHttpClientOptions;
   readonly anonIdHeader: string;
-  readonly path: string;
-  readonly body: string;
+  readonly request: SyncRequest;
   readonly bearer: string | null;
   readonly deviceId: string | null;
 };
 
+function requestBody(
+  body: string | Uint8Array
+): string | Uint8Array<ArrayBuffer> {
+  return typeof body === 'string' ? body : body.slice();
+}
+
 function postJson(args: PostJsonArgs): Promise<Response> {
-  return args.options.fetchFn(`${args.options.getBaseUrl()}${args.path}`, {
-    method: 'POST',
+  const { request } = args;
+  return args.options.fetchFn(`${args.options.getBaseUrl()}${request.path}`, {
+    method: request.method,
     headers: {
       'Content-Type': 'application/json',
       [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
+      ...request.headers,
       ...authHeadersFromBearer(args.bearer, args.deviceId, args.anonIdHeader),
     },
-    body: args.body,
+    ...(request.body === undefined ? {} : { body: requestBody(request.body) }),
   });
 }
 
-async function readJsonRecord(
-  response: Response
-): Promise<Readonly<Record<string, unknown>>> {
-  const json: unknown = await response.json().catch(() => ({}));
-  return isRecord(json) ? json : {};
-}
-
-async function readText(response: Response): Promise<string> {
-  return response.text().catch(() => '');
-}
-
-async function authFailure(response: Response): Promise<SyncApiAuthError> {
+async function throwIfBlobRefused(response: Response): Promise<void> {
+  if (response.status !== 422) return;
   const json = await readJsonRecord(response);
-  if (json['reason'] === 'upgrade_required') {
-    return new SyncApiAuthError('upgrade_required');
+  if (json.error === 'blob' && isBlobRefusalCode(json.code))
+    throw new BlobRefusedError(json.code);
+}
+
+async function throwForUnauthorized(response: Response): Promise<never> {
+  const json = await readJsonRecord(response);
+  if (json.reason === 'upgrade_required') {
+    throw new SyncApiAuthError('upgrade_required');
   }
-  const message = json['message'];
-  return new SyncApiAuthError(
-    json['reason'] === 'revoked' ? 'revoked' : 'expired',
-    typeof message === 'string' ? message : undefined
+  throw new SyncApiAuthError(
+    json.reason === 'revoked' ? 'revoked' : 'expired',
+    typeof json.message === 'string' ? json.message : undefined
   );
 }
 
-function rateLimitFailure(response: Response): SyncHttpRateLimitError {
+function retryAfterMsOf(response: Response): number {
   const retryHeader = response.headers.get('Retry-After');
-  const retryAfterMs =
-    retryHeader !== null && /^\d+$/.test(retryHeader)
-      ? Number(retryHeader) * 1_000
-      : 2_000;
-  return new SyncHttpRateLimitError(retryAfterMs);
+  return retryHeader !== null && /^\d+$/.test(retryHeader)
+    ? Number(retryHeader) * 1_000
+    : 2_000;
 }
 
-async function payloadTooLargeFailure(
-  response: Response
-): Promise<SyncHttpPayloadTooLargeError> {
+async function throwForPayloadTooLarge(response: Response): Promise<never> {
   const json = await readJsonRecord(response);
-  const maxBytes = json['maxBytes'];
-  return new SyncHttpPayloadTooLargeError(
-    typeof maxBytes === 'number' ? maxBytes : null
+  throw new SyncHttpPayloadTooLargeError(
+    typeof json.maxBytes === 'number' ? json.maxBytes : null
   );
 }
 
-function otherFailureMessage(
-  path: string,
-  status: number,
-  text: string
-): string {
-  const detail = text.length > 0 ? `: ${text}` : '';
-  return `${path} failed (${status})${detail}`;
+async function throwForServerError(
+  response: Response,
+  path: string
+): Promise<never> {
+  const text = await response.text().catch(() => '');
+  throw new SyncHttpServerError(path, response.status, text);
+}
+
+async function throwForFailedStatus(
+  response: Response,
+  path: string
+): Promise<never> {
+  const text = await response.text().catch(() => '');
+  throw new Error(
+    `${path} failed (${response.status})${text.length > 0 ? `: ${text}` : ''}`
+  );
 }
 
 async function throwForFailure(
   response: Response,
   path: string
 ): Promise<void> {
-  const status = response.status;
-  if (status === 401) throw await authFailure(response);
-  if (status === 429) throw rateLimitFailure(response);
-  if (status === 413) throw await payloadTooLargeFailure(response);
-  if (status >= 500) {
-    throw new SyncHttpServerError(path, status, await readText(response));
-  }
-  if (!response.ok) {
-    throw new Error(
-      otherFailureMessage(path, status, await readText(response))
-    );
-  }
+  await throwIfBlobRefused(response);
+  if (response.status === 401) await throwForUnauthorized(response);
+  if (response.status === 429)
+    throw new SyncHttpRateLimitError(retryAfterMsOf(response));
+  if (response.status === 413) await throwForPayloadTooLarge(response);
+  if (response.status >= 500) await throwForServerError(response, path);
+  if (!response.ok) await throwForFailedStatus(response, path);
 }
 
-type AuthedPost = Omit<PostJsonArgs, 'bearer'>;
+type AuthedSend = {
+  readonly options: CreateSyncHttpClientOptions;
+  readonly anonIdHeader: string;
+  readonly request: SyncRequest;
+  readonly deps: { readonly now: () => number; readonly timers: Timers };
+  readonly deviceId: string | null;
+};
 
-async function rejectUpgradeRequired(response: Response): Promise<void> {
-  const refusal: unknown = await response.json().catch(() => null);
-  if (isRecord(refusal) && refusal['reason'] === 'upgrade_required') {
-    throw new SyncApiAuthError('upgrade_required');
-  }
+function isUpgradeRequiredRefusal(refusal: unknown): boolean {
+  return isRecord(refusal) && refusal.reason === 'upgrade_required';
 }
 
-function bearerAfterRenewal(
+function isSameDeviceBearer(
   previous: string | null,
   renewed: string | null,
   deviceId: string | null
-): string | null {
-  const unchanged =
-    previous !== null && renewed !== null && previous === renewed;
-  return unchanged && deviceId !== null && deviceId.length > 0 ? null : renewed;
+): boolean {
+  return (
+    previous !== null &&
+    renewed !== null &&
+    previous === renewed &&
+    deviceId !== null &&
+    deviceId.length > 0
+  );
 }
 
-type Renewal = {
-  readonly post: AuthedPost;
-  readonly previous: string | null;
-  readonly refresh: GetFreshAuthToken;
-  readonly deps: { readonly now: () => number; readonly timers: Timers };
-};
-
-async function retryUnauthorized(
-  renewal: Renewal,
-  response: Response
+async function renewAfterRefusal(
+  send: AuthedSend,
+  previous: string | null,
+  refused: Response
 ): Promise<Response> {
-  const { post, previous, refresh, deps } = renewal;
-  await rejectUpgradeRequired(response);
-  const renewed = await resolveBearerToken(post.options.auth, refresh, deps, {
-    skipCache: true,
-  });
+  const { options, anonIdHeader, request, deps, deviceId } = send;
+  const refusal: unknown = await refused.json().catch(() => null);
+  if (isUpgradeRequiredRefusal(refusal)) {
+    throw new SyncApiAuthError('upgrade_required');
+  }
+  const renewed = await resolveBearerToken(
+    options.auth,
+    options.getFreshAuthToken,
+    deps,
+    { skipCache: true }
+  );
   return postJson({
-    ...post,
-    bearer: bearerAfterRenewal(previous, renewed, post.deviceId),
+    options,
+    anonIdHeader,
+    request,
+    bearer: isSameDeviceBearer(previous, renewed, deviceId) ? null : renewed,
+    deviceId,
   });
 }
 
-async function postAuthedJson(
+async function sendAuthed(
   options: CreateSyncHttpClientOptions,
   anonIdHeader: string,
-  path: string,
-  body: string
+  request: SyncRequest
 ): Promise<unknown> {
+  const { path } = request;
   const deps = {
     now: options.now,
     timers: options.timers,
   };
-  const post: AuthedPost = {
-    options,
-    anonIdHeader,
-    path,
-    body,
-    deviceId: options.auth.getDeviceId(),
-  };
+  const deviceId = options.auth.getDeviceId();
   const bearer = await resolveBearerToken(
     options.auth,
     options.getFreshAuthToken,
     deps
   );
-  const response = await postJson({ ...post, bearer });
-  const refresh = options.getFreshAuthToken;
-  const final =
-    response.status === 401 && refresh !== undefined
-      ? await retryUnauthorized(
-          { post, previous: bearer, refresh, deps },
-          response
-        )
-      : response;
-  await throwForFailure(final, path);
-  return final.json();
+  const send: AuthedSend = { options, anonIdHeader, request, deps, deviceId };
+  const first = await postJson({
+    options,
+    anonIdHeader,
+    request,
+    bearer,
+    deviceId,
+  });
+  const response =
+    first.status === 401 && options.getFreshAuthToken !== undefined
+      ? await renewAfterRefusal(send, bearer, first)
+      : first;
+  await throwForFailure(response, path);
+  return response.json();
 }
 
 export function createSyncHttpClient(
@@ -334,7 +380,10 @@ export function createSyncHttpClient(
   const paths = options.paths ?? DEFAULT_PATHS;
   const anonIdHeader = options.anonIdHeader ?? DEFAULT_ANON_ID_HEADER;
   const authed = (path: string, body: string) =>
-    postAuthedJson(options, anonIdHeader, path, body);
+    sendAuthed(options, anonIdHeader, { method: 'POST', path, body });
+  const blobBase = paths.blobs ?? DEFAULT_PATHS.blobs;
+  const blobRequest = (request: SyncRequest) =>
+    sendAuthed(options, anonIdHeader, request);
 
   return {
     postQueries: (requests) =>
@@ -346,6 +395,7 @@ export function createSyncHttpClient(
         undefined,
         (result) => validMutationResponse(result, mutations)
       ),
+    blobs: createBlobTransport(blobBase, blobRequest),
   };
 }
 
@@ -355,11 +405,52 @@ async function postQueriesVia(
   requests: readonly QueryRequest[]
 ): Promise<readonly QueryResponse[]> {
   return postQueryBatch(async (chunk) => {
-    const body: unknown = await postAuthedJson(
-      path,
-      JSON.stringify({ queries: chunk })
+    const body = await postAuthedJson(path, JSON.stringify({ queries: chunk }));
+    return validateWireQueryBatch(
+      isRecord(body) ? body.responses : undefined,
+      chunk.length
     );
-    const responses = isRecord(body) ? body['responses'] : undefined;
-    return validateWireQueryBatch(responses, chunk.length);
   }, requests);
+}
+
+function isBlobUploadStatus(value: unknown): value is BlobUploadStatus {
+  return (
+    isRecord(value) &&
+    (value.state === 'unknown' ||
+      value.state === 'uploading' ||
+      value.state === 'ready') &&
+    Array.isArray(value.received) &&
+    value.received.every((index) => typeof index === 'number')
+  );
+}
+
+function createBlobTransport(
+  base: string,
+  request: (request: SyncRequest) => Promise<unknown>
+): BlobTransport {
+  return {
+    putChunk: async (chunk: BlobChunkUpload) => {
+      await request({
+        method: 'PUT',
+        path: `${base}/${chunk.id}/chunks/${String(chunk.index)}`,
+        body: chunk.bytes,
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          [BLOB_HEADERS.size]: String(chunk.declaration.size),
+          [BLOB_HEADERS.contentType]: chunk.declaration.contentType,
+          [BLOB_HEADERS.sha256]: chunk.declaration.sha256,
+          [BLOB_HEADERS.chunkSha256]: chunk.sha256,
+        },
+      });
+    },
+    status: async (id) => {
+      const status = await request({ method: 'GET', path: `${base}/${id}` });
+      if (!isBlobUploadStatus(status))
+        throw new Error(`${base}/${id} returned a malformed upload status`);
+      return status;
+    },
+    complete: async (id) => {
+      await request({ method: 'POST', path: `${base}/${id}/complete` });
+    },
+  };
 }

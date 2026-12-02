@@ -35,6 +35,7 @@ import {
   dropTile,
   newCandidate,
   pressCell,
+  pressChangesCandidate,
   pressTile,
   rebase,
   recallAll,
@@ -261,6 +262,15 @@ function PuzzleFeedback(props: {
   );
 }
 
+function pressChanges(
+  candidate: Candidate,
+  editable: boolean,
+  id: string
+): boolean {
+  const cell = parseCell(id);
+  return editable && cell !== null && pressChangesCandidate(candidate, cell);
+}
+
 function PuzzleBoard(props: PuzzleBoardProps): JSX.Element {
   const state = createPuzzleBoard(props);
   const boardId = createUniqueId();
@@ -293,6 +303,7 @@ function PuzzleBoard(props: PuzzleBoardProps): JSX.Element {
             rowLabels={ROW_LABELS}
             cells={cells()}
             squareText={squareText}
+            canActivate={(id) => pressChanges(candidate(), editable(), id)}
             onActivate={(id) => {
               const cell = parseCell(id);
               if (editable() && cell !== null)

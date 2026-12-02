@@ -12,6 +12,8 @@ const meta = {
     muted: false,
     connectivity: 'online',
     onMutedChange: fn(),
+    volume: 100,
+    onVolumeChange: fn(),
     offline: false,
     canViewBilling: false,
     version: '1.0.0',
@@ -99,6 +101,26 @@ export const MuteSound: Story = {
     const target = await canvas.findByRole('switch', { name: 'Sound effects' });
     await userEvent.click(target);
     await expect(args.onMutedChange).toHaveBeenCalledWith(true);
+  },
+};
+
+/** The volume is offered while sounds are on and moves in steps of ten percent. */
+export const SetVolume: Story = {
+  args: { volume: 40 },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const slider = await canvas.findByRole('slider', { name: 'Volume' });
+    await userEvent.type(slider, '{ArrowRight}');
+    await expect(args.onVolumeChange).toHaveBeenCalledWith(50);
+  },
+};
+
+/** With sounds off there is no volume to set. */
+export const NoVolumeWhileMuted: Story = {
+  args: { muted: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole('slider', { name: 'Volume' })).toBeNull();
   },
 };
 

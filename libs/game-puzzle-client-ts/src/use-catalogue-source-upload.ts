@@ -1,109 +1,174 @@
-import type { SavedCatalogueSource } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load';
-import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { CATALOGUE_SOURCE_CONTENT_TYPE } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load';
+import { uploadCatalogueSource } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-source-contracts';
+import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
+import {
+  useSyncEngine,
+  useSyncEngineInstance,
+} from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { usePendingOperation } from '@pkgs/ui-root-client-ts/pending-navigation';
-import { useCreateId } from '@pkgs/uuid-client-ts/solid';
-import { createEffect, createSignal, onCleanup } from 'solid-js';
-import { useCatalogueSourceApi } from './catalogue-source-api';
-import { saveCatalogueSource } from './save-catalogue-source';
+import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
+import type { CatalogueSourceUpload } from './catalogue-load-client';
+import { catalogueSourceStream } from './catalogue-source-stream';
+import {
+  type SourceUploadOutcome,
+  savingStopped,
+  settledSourceUpload,
+} from './settled-source-upload';
 
-function abortWhenCutOff(
-  connection: ReturnType<typeof useSyncEngine>,
-  uploading: () => boolean,
-  abort: (reason: Error) => void,
-  name: string
-): void {
+const SERVER_WORKING_PROGRESS = 0.99;
+
+type UploadFacts = {
+  readonly staging: boolean;
+  readonly sending: boolean;
+  readonly size: number;
+  readonly outcome: SourceUploadOutcome | null;
+};
+
+function queuedView(facts: UploadFacts): CatalogueSourceUpload {
+  const upload =
+    facts.outcome?.phase === 'queued' ? facts.outcome.upload : undefined;
+  const total = upload?.totalBytes ?? facts.size;
+  const sent = upload?.sentBytes ?? 0;
+  return {
+    progress: total === 0 ? 0 : Math.min(sent / total, SERVER_WORKING_PROGRESS),
+    sentBytes: sent,
+    totalBytes: total,
+    stoppable: true,
+  };
+}
+
+function uploadView(facts: UploadFacts): CatalogueSourceUpload | null {
+  if (facts.staging) return { ...queuedView(facts), progress: 0 };
+  if (!facts.sending) return null;
+  const phase = facts.outcome?.phase ?? 'queued';
+  if (phase === 'queued') return queuedView(facts);
+  if (phase === 'accepted' || phase === 'retrying')
+    return {
+      progress: SERVER_WORKING_PROGRESS,
+      sentBytes: facts.size,
+      totalBytes: facts.size,
+      stoppable: false,
+    };
+  return null;
+}
+
+/** Ends a save under way when the connection drops, saying why. */
+function abortOnCutOff(input: {
+  readonly online: () => boolean;
+  readonly uploading: () => boolean;
+  readonly name: string;
+  readonly abort: (reason: Error) => void;
+}): void {
   createEffect(
-    () => !connection.status().online && uploading(),
+    () => !input.online() && input.uploading(),
     (cutOff) => {
       if (cutOff)
-        abort(
-          new Error(`The ${name} could not finish saving without a connection.`)
+        input.abort(
+          new Error(
+            `The ${input.name} could not finish saving without a connection.`
+          )
         );
     }
   );
 }
 
-function requireUploadable(
-  online: boolean,
-  selected: File | null,
-  name: string
-): File {
-  if (!online) throw new Error(`A connection is needed to save a ${name}.`);
-  if (selected === null) throw new Error(`Choose a ${name} first.`);
-  return selected;
-}
+type SourceUploadPhases = {
+  readonly setStaging: (staging: boolean) => void;
+  readonly setSending: (sending: boolean) => void;
+  readonly setOutcome: (outcome: SourceUploadOutcome | null) => void;
+};
 
-function rethrowSaveFailure(signal: AbortSignal, error: unknown): never {
-  if (
-    signal.aborted &&
-    signal.reason instanceof Error &&
-    signal.reason.name !== 'AbortError'
-  )
-    throw signal.reason;
-  if (signal.aborted)
+/** Stages the chosen file, submits it, and waits for the server's verdict. */
+async function sendSourceFile(
+  input: {
+    readonly connection: ReturnType<typeof useSyncEngine>;
+    readonly engine: ReturnType<typeof useSyncEngineInstance>;
+    readonly mutations: ReturnType<typeof useMutationClient>;
+    readonly source: PuzzleCatalogueSource;
+    readonly file: File;
+    readonly signal: AbortSignal;
+  },
+  phases: SourceUploadPhases
+): Promise<void> {
+  const { connection, engine, mutations, source, file, signal } = input;
+  phases.setStaging(true);
+  const staged = await engine.blobs.put(
+    catalogueSourceStream(file, source, signal),
+    { contentType: CATALOGUE_SOURCE_CONTENT_TYPE }
+  );
+  phases.setSending(true);
+  phases.setStaging(false);
+  const submitted = await mutations.mutate(uploadCatalogueSource, {
+    key: source.key,
+    filename: file.name,
+    file: staged,
+  });
+  if (!submitted.ok)
     throw new Error(
-      'Saving stopped. Any complete saved file remains available.'
+      submitted.failures.map((failure) => failure.message).join(' ')
     );
-  throw error;
+  await settledSourceUpload(engine, submitted.mutationId, source.name, {
+    signal,
+    onOutcome: phases.setOutcome,
+  });
+  await connection.refreshQueries();
 }
 
-export function useCatalogueSourceUpload(
-  source: PuzzleCatalogueSource,
-  saved: (value: SavedCatalogueSource | null) => void
-) {
+export function useCatalogueSourceUpload(source: PuzzleCatalogueSource) {
   const connection = useSyncEngine();
-  const createId = useCreateId();
-  const upload = useCatalogueSourceApi(source);
+  const engine = useSyncEngineInstance();
+  const mutations = useMutationClient();
   const [file, setFile] = createSignal<File | null>(null);
-  const [uploading, setUploading] = createSignal(false);
-  const [uploadedRows, setUploadedRows] = createSignal(0);
-  const [uploadProgress, setUploadProgress] = createSignal(0);
+  const [staging, setStaging] = createSignal(false);
+  const [sending, setSending] = createSignal(false);
+  const [outcome, setOutcome] = createSignal<SourceUploadOutcome | null>(null);
   let controller: AbortController | undefined;
-  const abort = (reason?: Error) => controller?.abort(reason);
-  usePendingOperation(uploading, () => abort());
-  abortWhenCutOff(connection, uploading, abort, source.name);
-  onCleanup(() => abort());
+  const upload = createMemo(() =>
+    uploadView({
+      staging: staging(),
+      sending: sending(),
+      size: file()?.size ?? 0,
+      outcome: outcome(),
+    })
+  );
+  const uploading = createMemo(() => upload() !== null);
+  const blocking = createMemo(() => uploading() && connection.status().online);
+  usePendingOperation(blocking, () => controller?.abort());
+  abortOnCutOff({
+    online: () => connection.status().online,
+    uploading,
+    name: source.name,
+    abort: (reason) => controller?.abort(reason),
+  });
+  onCleanup(() => controller?.abort());
   const save = async (): Promise<void> => {
-    const selected = requireUploadable(
-      connection.status().online,
-      file(),
-      source.name
-    );
+    if (!connection.status().online)
+      throw new Error(`A connection is needed to save a ${source.name}.`);
+    const selected = file();
+    if (selected === null) throw new Error(`Choose a ${source.name} first.`);
     if (uploading()) return;
     controller = new AbortController();
     const { signal } = controller;
-    const uploadId = createId();
-    setUploading(true);
-    setUploadedRows(0);
-    setUploadProgress(0);
     try {
-      const value = await saveCatalogueSource(
-        selected,
-        source,
-        {
-          uploadId,
-          signal,
-          onProgress: setUploadedRows,
-          onFileProgress: setUploadProgress,
-        },
-        upload
+      await sendSourceFile(
+        { connection, engine, mutations, source, file: selected, signal },
+        { setStaging, setSending, setOutcome }
       );
-      saved(value);
-      setUploadProgress(1);
       setFile(null);
     } catch (error) {
-      rethrowSaveFailure(signal, error);
+      if (signal.aborted) throw savingStopped(signal);
+      throw error;
     } finally {
-      setUploading(false);
+      setStaging(false);
+      setSending(false);
+      setOutcome(null);
     }
   };
   return {
     file,
     setFile,
-    uploading,
-    uploadedRows,
-    uploadProgress,
+    upload,
     save,
     abortUpload: () => controller?.abort(),
   };

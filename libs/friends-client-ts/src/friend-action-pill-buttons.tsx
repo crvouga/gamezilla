@@ -1,71 +1,39 @@
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';
-import type { SoundId } from '@pkgs/sounds-shared-ts/sound-id';
-import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
-import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
+import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';
+import {
+  type UseMutationButtonResult,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
-import { untrack } from 'solid-js';
 import { useFriendRequestDecision } from './use-friend-request-decision';
 
-function usePillSounds(
-  sounds: () => { success?: SoundId; error?: SoundId }
-): (transition: MutationStateTransition) => void {
-  const engine = useOptionalSoundEngine();
-  return (transition) => {
-    const current = untrack(() => engine?.());
-    if (current === undefined) return;
-    const chosen = untrack(sounds);
-    if (transition.to === 'success') {
-      current.play(chosen.success ?? Sounds.feedback.success);
-    } else if (transition.to === 'error') {
-      current.play(chosen.error ?? Sounds.feedback.error);
-    }
-  };
-}
-
-type AcceptDeclineHandlers = {
-  readonly onAccept: () => Promise<void>;
-  readonly onDecline: () => Promise<void>;
+type DecisionPillLabels = {
+  idle: JSX.Element;
+  loading: string;
+  success: string;
+  error: string;
 };
 
-function useAcceptDeclineMutations(props: AcceptDeclineHandlers) {
-  const { t } = useLingui();
-  const decision = useFriendRequestDecision();
-  const accept = useMutationButton({
-    operation: () => decision.run(props.onAccept),
+function useDecisionPill(options: {
+  decision: ReturnType<typeof useFriendRequestDecision>;
+  operation: () => Promise<void>;
+  labels: () => DecisionPillLabels;
+  successCue: UiCue;
+}): UseMutationButtonResult {
+  return useMutationButton({
+    operation: () => options.decision.run(options.operation),
     get disabled() {
-      return decision.pending();
+      return options.decision.pending();
     },
     get labels() {
-      return {
-        idle: <Trans>Accept</Trans>,
-        loading: t`Accepting…`,
-        success: t`Accepted`,
-        error: t`Couldn't accept`,
-      };
+      return options.labels();
     },
     successHoldMs: 0,
+    successCue: options.successCue,
   });
-  const decline = useMutationButton({
-    operation: () => decision.run(props.onDecline),
-    get disabled() {
-      return decision.pending();
-    },
-    get labels() {
-      return {
-        idle: <Trans>Decline</Trans>,
-        loading: t`Declining…`,
-        success: t`Declined`,
-        error: t`Couldn't decline`,
-      };
-    },
-    successHoldMs: 0,
-  });
-  return { accept, decline };
 }
 
 /**
@@ -80,7 +48,30 @@ export function AcceptDeclinePills(props: {
   acceptTestID?: string;
   declineTestID?: string;
 }): JSX.Element {
-  const { accept, decline } = useAcceptDeclineMutations(props);
+  const { t } = useLingui();
+  const decision = useFriendRequestDecision();
+  const accept = useDecisionPill({
+    decision,
+    operation: () => props.onAccept(),
+    labels: () => ({
+      idle: <Trans>Accept</Trans>,
+      loading: t`Accepting…`,
+      success: t`Accepted`,
+      error: t`Couldn't accept`,
+    }),
+    successCue: 'friend-request-accepted',
+  });
+  const decline = useDecisionPill({
+    decision,
+    operation: () => props.onDecline(),
+    labels: () => ({
+      idle: <Trans>Decline</Trans>,
+      loading: t`Declining…`,
+      success: t`Declined`,
+      error: t`Couldn't decline`,
+    }),
+    successCue: 'friend-request-declined',
+  });
   const compact = (): boolean => props.compact === true;
   return (
     <StackHorizontal gap="sm" self={compact() ? undefined : 'stretch'}>
@@ -123,10 +114,9 @@ export function SingleActionPill(props: {
   compact?: boolean;
   icon?: IconComponent;
   disabled?: boolean;
-  sounds?: { success?: SoundId; error?: SoundId };
+  successCue?: UiCue;
   testID?: string;
 }): JSX.Element {
-  const onPhaseChange = usePillSounds(() => props.sounds ?? {});
   const labels = {
     get idle() {
       return props.idle;
@@ -148,7 +138,9 @@ export function SingleActionPill(props: {
     get disabled() {
       return props.disabled ?? false;
     },
-    onPhaseChange,
+    get successCue() {
+      return props.successCue;
+    },
   });
   const small = (): boolean => props.compact === true;
   const variant = (): 'solid' | 'outline' | 'ghost' =>

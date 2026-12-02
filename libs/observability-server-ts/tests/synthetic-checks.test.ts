@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { isRecord, isString } from '@libs/observability-server-ts/json-shape';
 import {
   checkOfFeature,
   checkResults,
@@ -12,15 +11,79 @@ import {
 import { isSyntheticFeatureSource } from '@pkgs/gherkin-shared-ts/tags';
 import { REPO_ROOT } from './specs';
 
+function stringOf(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new Error(`expected a string, got ${typeof value}`);
+  }
+  return value;
+}
+
+function numberOf(value: unknown): number {
+  if (typeof value !== 'number') {
+    throw new Error(`expected a number, got ${typeof value}`);
+  }
+  return value;
+}
+
+function asArray(value: unknown): readonly unknown[] {
+  if (!Array.isArray(value)) throw new Error('expected an array');
+  return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function field(value: unknown, key: string): unknown {
+  if (!isRecord(value) || !(key in value)) {
+    throw new Error(`expected a field named ${key}`);
+  }
+  return value[key];
+}
+
+function nth(value: unknown, index: number): unknown {
+  const items = asArray(value);
+  if (index >= items.length) throw new Error(`no element at ${index}`);
+  return items[index];
+}
+
+function at(value: unknown, ...path: readonly (string | number)[]): unknown {
+  return path.reduce<unknown>(
+    (node, step) =>
+      typeof step === 'number' ? nth(node, step) : field(node, step),
+    value
+  );
+}
+
+function pointSummary(point: unknown): unknown[] {
+  return [
+    asArray(field(point, 'attributes')).map(
+      (attribute) =>
+        `${stringOf(field(attribute, 'key'))}=${stringOf(
+          field(field(attribute, 'value'), 'stringValue')
+        )}`
+    ),
+    stringOf(field(point, 'timeUnixNano')),
+    numberOf(field(point, 'asDouble')),
+  ];
+}
+
+function liveDomainsOf(manifest: unknown): ReadonlySet<string> {
+  const domains =
+    typeof manifest === 'object' &&
+    manifest !== null &&
+    'liveDomains' in manifest
+      ? manifest.liveDomains
+      : undefined;
+  if (domains === undefined || domains === null) return new Set();
+  return new Set(asArray(domains).map(stringOf));
+}
+
 function liveFeatures(): readonly string[] {
   const manifest: unknown = JSON.parse(
     readFileSync(join(REPO_ROOT, 'apps/product-ts/package.json'), 'utf8')
   );
-  const declared =
-    isRecord(manifest) && Array.isArray(manifest['liveDomains'])
-      ? manifest['liveDomains']
-      : [];
-  const liveDomains = new Set(declared.filter(isString));
+  const liveDomains = liveDomainsOf(manifest);
   const specs = join(REPO_ROOT, 'specs');
   return readdirSync(specs, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -41,6 +104,7 @@ describe('the check names', () => {
   // regression: game-start-journeys-missing-health-indicators
   // regression: hearts-first-trick-unnamed-health-check
   // regression: chess-history-unnamed-health-check
+  // regression: health-every-screen-opening-unnamed-check
   test('name exactly the features a health run runs', () => {
     const named = liveFeatures().map(checkOfFeature);
     expect(named).not.toContain(null);
@@ -115,18 +179,7 @@ describe("a run's results", () => {
   });
 });
 
-function gaugePoint(check: string, value: number) {
-  return {
-    attributes: [
-      { key: 'app.synthetic.check', value: { stringValue: check } },
-      { key: 'deployment.environment.name', value: { stringValue: 'prd' } },
-    ],
-    timeUnixNano: '1790000000123000000',
-    asDouble: value,
-  };
-}
-
-describe('a run reports its results as gauge points', () => {
+describe("a run's metrics", () => {
   test('become one gauge point per check, stamped with the environment', () => {
     const request = checkResultsRequest({
       results: [
@@ -137,27 +190,33 @@ describe('a run reports its results as gauge points', () => {
       atMs: 1_790_000_000_123,
       version: 'abc',
     });
-    expect(request).toMatchObject({
-      resourceMetrics: [
-        {
-          scopeMetrics: [
-            {
-              metrics: [
-                {
-                  name: 'synthetic.check.result',
-                  gauge: {
-                    dataPoints: [
-                      gaugePoint('auth.sign-in', 1),
-                      gaugePoint('spaces.spaces', 0),
-                    ],
-                  },
-                },
-              ],
-            },
-          ],
-        },
+    const metric = at(
+      request,
+      'resourceMetrics',
+      0,
+      'scopeMetrics',
+      0,
+      'metrics',
+      0
+    );
+    expect(at(metric, 'name')).toBe('synthetic.check.result');
+    expect(
+      asArray(at(metric, 'gauge', 'dataPoints')).map(pointSummary)
+    ).toEqual([
+      [
+        ['app.synthetic.check=auth.sign-in', 'deployment.environment.name=prd'],
+        '1790000000123000000',
+        1,
       ],
-    });
+      [
+        [
+          'app.synthetic.check=spaces.spaces',
+          'deployment.environment.name=prd',
+        ],
+        '1790000000123000000',
+        0,
+      ],
+    ]);
   });
 
   test('go to the collector metrics endpoint beside its traces one', () => {

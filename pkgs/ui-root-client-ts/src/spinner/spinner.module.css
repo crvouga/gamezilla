@@ -1,6 +1,7 @@
 .socket {
   background-image: var(--ui-finish-slot);
   box-shadow: var(--ui-elev-inset);
+  contain: layout paint style;
 }
 
 :global(button[aria-busy="true"]) .socket {

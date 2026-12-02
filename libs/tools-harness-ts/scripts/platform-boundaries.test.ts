@@ -332,3 +332,51 @@ describe('messages and scope', () => {
     ).toEqual(['src/a.ts']);
   });
 });
+
+describe('direct-sound-playback', () => {
+  const engine =
+    "import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';";
+
+  test('a feature cannot reach the engine, the players or the sound table', () => {
+    expect(rulesHit(engine)).toEqual(['direct-sound-playback']);
+    expect(
+      rulesHit(
+        "import { createAudioPlayer } from '@pkgs/sounds-client-ts/solid';"
+      )
+    ).toEqual(['direct-sound-playback']);
+    expect(
+      rulesHit("import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';")
+    ).toEqual(['direct-sound-playback']);
+    expect(
+      rulesHit(
+        "import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';"
+      )
+    ).toEqual(['direct-sound-playback']);
+  });
+
+  test('reading the sounds preference and naming types is fine', () => {
+    expect(
+      rulesHit(
+        "import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';"
+      )
+    ).toEqual([]);
+    expect(
+      rulesHit(
+        "import type { SoundId } from '@pkgs/sounds-shared-ts/sound-id';"
+      )
+    ).toEqual([]);
+    expect(
+      rulesHit(
+        "import { type SoundEngine, useSoundsPreference } from '@pkgs/sounds-client-ts/solid';"
+      )
+    ).toEqual([]);
+  });
+
+  test('the packages that own sound may play it', () => {
+    expect(rulesHit(engine, { pkgDir: 'libs/app-root-client-ts' })).toEqual([]);
+    expect(rulesHit(engine, { pkgDir: 'pkgs/sounds-client-ts' })).toEqual([]);
+    expect(
+      rulesHit(engine, { pkgDir: 'pkgs/chess-board-root-client-ts' })
+    ).toEqual([]);
+  });
+});

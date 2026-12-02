@@ -3,7 +3,7 @@ import type { SyncHarnessRuntime } from './api';
 import { crashBrokerImpl, restartBrokerImpl } from './broker-restart';
 import type { HarnessClient } from './client';
 import { HARNESS_SERVER_NODE_ID } from './clock-skew';
-import { HarnessProcessDied } from './durable-crash-points';
+import { HarnessProcessDied } from './harness-process-died';
 import type { InvariantViolation } from './invariant-tracker';
 import {
   checkClientFrameworkInvariants,
@@ -112,6 +112,10 @@ function clearFaultArms(k: BootedHarnessKernel, faultApi: KitFaultApi): void {
   k.storagePressure.clear();
 }
 
+function isExpectedHealFault(error: unknown): boolean {
+  return error instanceof HarnessProcessDied || isExpectedRestartFault(error);
+}
+
 async function healInfraForSettle(k: BootedHarnessKernel): Promise<void> {
   const fromAllocator = k.server.checkpointHighWater();
   const fromClock = BigInt(
@@ -128,17 +132,9 @@ async function healInfraForSettle(k: BootedHarnessKernel): Promise<void> {
       checkpointFloor,
     });
   } catch (error) {
-    if (!isTolerableSettleRestartFault(error)) throw error;
+    if (!isExpectedHealFault(error)) throw error;
   }
   restoreNonRevokedAuth(k);
-}
-
-function isTolerableSettleRestartFault(error: unknown): boolean {
-  return (
-    isExpectedRestartFault(error) ||
-    isClosedDatabaseError(error) ||
-    error instanceof HarnessProcessDied
-  );
 }
 
 function createKitDispose(args: {
@@ -164,9 +160,8 @@ function createKitDispose(args: {
   };
 }
 
-function kitFaultMethods(
-  k: BootedHarnessKernel,
-  faultApi: KitFaultApi
+function bindKitStorageMethods(
+  k: BootedHarnessKernel
 ): Pick<
   SyncHarnessRuntime,
   | 'tamperLocalStorage'
@@ -174,9 +169,6 @@ function kitFaultMethods(
   | 'clearStoragePressure'
   | 'armFailNextOpen'
   | 'clearFailNextOpen'
-  | 'brokerCrash'
-  | 'brokerRestart'
-  | 'clearEdgeFaults'
 > {
   return {
     tamperLocalStorage: (clientId, tamper) =>
@@ -197,21 +189,22 @@ function kitFaultMethods(
       }
       k.failNextOpenClients.delete(clientId);
     },
-    brokerCrash: () => {
-      crashBrokerImpl(k);
-    },
-    brokerRestart: () => restartBrokerImpl(k),
-    clearEdgeFaults: () => clearFaultArms(k, faultApi),
   };
 }
 
-function kitSettleMethods(
-  k: BootedHarnessKernel,
-  netEffects: NetEffectRegistry,
-  faultApi: KitFaultApi
-): Pick<SyncHarnessRuntime, 'recoverAll' | 'drainUntilInSync'> {
+function bindKitRecoveryMethods(args: {
+  readonly k: BootedHarnessKernel;
+  readonly netEffects: NetEffectRegistry;
+  readonly faultApi: KitFaultApi;
+}): Pick<
+  SyncHarnessRuntime,
+  'checkInvariants' | 'recoverAll' | 'drainUntilInSync'
+> {
+  const { k, netEffects, faultApi } = args;
   const { clients, scheduler, network, rng, domain } = k;
   return {
+    checkInvariants: () =>
+      checkClientSeqs(clients, rng.seed, () => k.clock.now()),
     recoverAll: () =>
       recoverAllImpl({
         network,
@@ -269,10 +262,13 @@ export function bindKitMethods(args: {
     node,
     isSchedulerQuiescent: () => scheduler.pendingTaskCount() === 0,
     pendingEventCount: () => scheduler.pendingTaskCount(),
-    checkInvariants: () =>
-      checkClientSeqs(clients, rng.seed, () => k.clock.now()),
-    ...kitSettleMethods(k, netEffects, faultApi),
-    ...kitFaultMethods(k, faultApi),
+    ...bindKitRecoveryMethods({ k, netEffects, faultApi }),
+    ...bindKitStorageMethods(k),
+    brokerCrash: () => {
+      crashBrokerImpl(k);
+    },
+    brokerRestart: () => restartBrokerImpl(k),
+    clearEdgeFaults: () => clearFaultArms(k, faultApi),
     dispose,
     async [Symbol.asyncDispose]() {
       await dispose();

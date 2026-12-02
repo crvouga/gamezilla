@@ -28,7 +28,8 @@ import type { CommandRegistryContextValue } from '../command-registry-context/in
 import { useCommandRegistry } from '../command-registry-context/index';
 import { ModalContent } from '../modal-content/index';
 import { ModalRoot } from '../modal-root/index';
-import { ProgressBar } from '../progress-bar/index';
+import { Spinner } from '../spinner/index';
+import { useUiCue } from '../theme-context/index';
 import { isCommandEnabled } from '../types';
 
 const { Root: Command, Status: CommandStatus } = createParts(command, {
@@ -95,32 +96,42 @@ function createPaletteModel(
   return { rows, items, activeId, onKeyDown };
 }
 
-type PaletteBodyProps = {
+function PaletteSearch(props: {
   reg: CommandRegistryContextValue;
   model: PaletteModel;
   listboxId: string;
   inputDataSet: ComponentDataSet | undefined;
-};
-
-function PaletteSearchField(props: PaletteBodyProps): JSX.Element {
-  const running = (): boolean => props.reg.runningId() !== null;
+  running: boolean;
+}): JSX.Element {
   return (
-    <div class="box px-3 py-2">
-      <CommandPaletteInput
-        value={props.reg.query()}
-        onChangeText={props.reg.setQuery}
-        onKeyDown={props.model.onKeyDown}
-        editable={!running()}
-        listboxId={props.listboxId}
-        activeDescendantId={props.model.activeId()}
-        dataSet={props.inputDataSet}
-      />
-    </div>
+    <>
+      <div class="box h-4 items-center">
+        <Show when={props.running}>
+          <Spinner size="sm" />
+        </Show>
+      </div>
+      <div class="box px-3 py-2">
+        <CommandPaletteInput
+          value={props.reg.query()}
+          onChangeText={props.reg.setQuery}
+          onKeyDown={props.model.onKeyDown}
+          editable={!props.running}
+          listboxId={props.listboxId}
+          activeDescendantId={props.model.activeId()}
+          dataSet={props.inputDataSet}
+        />
+      </div>
+    </>
   );
 }
 
-function PaletteResults(props: PaletteBodyProps): JSX.Element {
-  const running = (): boolean => props.reg.runningId() !== null;
+function PaletteResults(props: {
+  reg: CommandRegistryContextValue;
+  model: PaletteModel;
+  listboxId: string;
+  running: boolean;
+}): JSX.Element {
+  const cue = useUiCue();
   return (
     <Show
       when={props.model.rows().rows.length > 0}
@@ -135,7 +146,9 @@ function PaletteResults(props: PaletteBodyProps): JSX.Element {
         getError={props.reg.getError}
         onSelectIndex={props.reg.setSelectedIndex}
         onActivate={(id) => {
-          if (!running()) void props.reg.invoke(id);
+          if (props.running) return;
+          cue('pick');
+          void props.reg.invoke(id);
         }}
       />
     </Show>
@@ -152,6 +165,7 @@ function PaletteCard(props: {
   const reg = untrack(() => props.reg);
   const model = untrack(() => props.model);
   const running = (): boolean => reg.runningId() !== null;
+  const cue = useUiCue();
   const { t } = useLingui();
   const commands = createMemo(() =>
     model.items().map(({ command }) => ({
@@ -160,12 +174,6 @@ function PaletteCard(props: {
       disabled: running() || !isCommandEnabled(command),
     }))
   );
-  const bodyProps = (): PaletteBodyProps => ({
-    reg,
-    model,
-    listboxId: props.listboxId,
-    inputDataSet: props.inputDataSet,
-  });
   return (
     <Command
       items={commands()}
@@ -179,15 +187,27 @@ function PaletteCard(props: {
       }}
       filter={false}
       autoHighlight={false}
-      onAction={(id) => (running() ? undefined : reg.invoke(id))}
+      onAction={(id) => {
+        if (running()) return undefined;
+        cue('pick');
+        return reg.invoke(id);
+      }}
       class="box rounded-sheet border border-border overflow-hidden bg-surface-overlay"
       data-component="CommandPaletteCard"
     >
-      <Show when={running()} fallback={<div class="box h-1" />}>
-        <ProgressBar size="sm" />
-      </Show>
-      <PaletteSearchField {...bodyProps()} />
-      <PaletteResults {...bodyProps()} />
+      <PaletteSearch
+        reg={reg}
+        model={model}
+        listboxId={props.listboxId}
+        inputDataSet={props.inputDataSet}
+        running={running()}
+      />
+      <PaletteResults
+        reg={reg}
+        model={model}
+        listboxId={props.listboxId}
+        running={running()}
+      />
       <CommandStatus class="sr-only">
         {reg.query() === '' ? '' : t`Matching commands: ${commands().length}`}
       </CommandStatus>

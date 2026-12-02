@@ -13,6 +13,7 @@ import {
 import { createSignal, For, Show } from 'solid-js';
 import { Badge } from '../badge/index';
 import { spaced } from '../layout-classes';
+import { useUiCue } from '../theme-context/index';
 import { useLayoutMode } from '../use-layout-mode';
 
 export type TabItem<V extends string = string> = {
@@ -115,17 +116,18 @@ function onTabKeyDown(tab: HTMLElement, event: KeyboardEvent): void {
   target?.click();
 }
 
-function TabTrigger<V extends string>(props: {
+function TabsTabItem<V extends string>(props: {
   item: TabItem<V>;
+  selectedValue: V | undefined;
   variant: TabsVariant;
-  selected: boolean;
   equal: boolean;
   testId: string | undefined;
 }): JSX.Element {
+  const isSelected = (): boolean => props.item.value === props.selectedValue;
   return (
     <TabsTab
       value={props.item.value}
-      class={tabClass(props.variant, props.selected, props.equal)}
+      class={tabClass(props.variant, isSelected(), props.equal)}
       data-testid={
         props.testId === undefined
           ? undefined
@@ -145,30 +147,31 @@ function TabTrigger<V extends string>(props: {
         </span>
       </Show>
       <Show when={props.variant === 'underline'}>
-        <UnderlineRule selected={props.selected} />
+        <UnderlineRule selected={isSelected()} />
       </Show>
     </TabsTab>
   );
 }
 
-function TabPanelBody<V extends string>(props: {
+function TabsPanelItem<V extends string>(props: {
   item: TabItem<V>;
-  selected: boolean;
+  selectedValue: V | undefined;
   keepMounted: boolean;
   render: ((value: V) => JSX.Element) | undefined;
 }): JSX.Element {
+  const isSelected = (): boolean => props.item.value === props.selectedValue;
   return (
     <TabsPanel
       keepMounted
       value={props.item.value}
       class={spaced([
         'box focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2',
-        props.selected ? undefined : 'hidden',
+        isSelected() ? undefined : 'hidden',
       ])}
       data-component={componentId('TabPanel')}
       tabindex={0}
     >
-      <Show when={props.keepMounted || props.selected}>
+      <Show when={props.keepMounted || isSelected()}>
         {props.render?.(props.item.value)}
       </Show>
     </TabsPanel>
@@ -213,17 +216,18 @@ export function Tabs<V extends string = string>(
   props: TabsProps<V>
 ): JSX.Element {
   const mode = useLayoutMode();
+  const cue = useUiCue();
   const [own, setOwn] = createSignal<V | undefined>();
   const selected = (): V | undefined =>
     props.value ?? own() ?? props.defaultValue ?? firstTabValue(props.items);
   const select = (value: V): void => {
     if (value === selected()) return;
+    cue('tab');
     setOwn(() => value);
     props.onValueChange?.(value);
   };
   const variant = (): TabsVariant => props.variant ?? 'underline';
-  const equal = (): boolean =>
-    variant() === 'underline' && mode() === 'compact';
+  const even = (): boolean => variant() === 'underline' && mode() === 'compact';
   return (
     <SdkTabs<V>
       value={selected() ?? null}
@@ -245,11 +249,11 @@ export function Tabs<V extends string = string>(
       >
         <For each={props.items}>
           {(item) => (
-            <TabTrigger
+            <TabsTabItem
               item={item}
+              selectedValue={selected()}
               variant={variant()}
-              selected={item.value === selected()}
-              equal={equal()}
+              equal={even()}
               testId={props.testId}
             />
           )}
@@ -257,9 +261,9 @@ export function Tabs<V extends string = string>(
       </TabsList>
       <For each={props.items}>
         {(item) => (
-          <TabPanelBody
+          <TabsPanelItem
             item={item}
-            selected={item.value === selected()}
+            selectedValue={selected()}
             keepMounted={props.keepMounted === true}
             render={props.children}
           />

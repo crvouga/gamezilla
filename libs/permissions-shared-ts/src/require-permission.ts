@@ -1,9 +1,8 @@
 import type { AppAuth } from '@libs/auth-shared-ts/auth-context';
 import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
-import { ForbiddenError } from '@pkgs/assert-root-shared-ts/forbidden-error';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { decideForActor } from './decide-for-actor';
-import { type AppPermission, PERMISSION } from './permission-catalog';
+import type { AppPermission } from './permission-catalog';
 
 type PermissionRequest = {
   readonly db: SqlClient;
@@ -31,16 +30,4 @@ export async function requirePermission(
   if (!(await permissionDecision(args)).allowed) {
     throw new UnauthorizedError(`Permission denied: ${args.permission}`);
   }
-}
-
-export async function requireAdminAccess(
-  args: Omit<PermissionRequest, 'permission'>
-): Promise<void> {
-  if (!args.auth || args.auth.isAnon || !args.auth.accountId)
-    throw new UnauthorizedError('Sign in to open administration.');
-  if (
-    !(await permissionDecision({ ...args, permission: PERMISSION.adminAccess }))
-      .allowed
-  )
-    throw new ForbiddenError('This account does not have admin access.');
 }

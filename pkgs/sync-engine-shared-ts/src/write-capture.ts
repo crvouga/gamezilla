@@ -55,8 +55,7 @@ export function createWriteCaptureBag(): WriteCaptureBag {
         if (img !== undefined && img.size > 0) {
           images[table] = [...img.keys()]
             .sort()
-            .map((id) => present(img.get(id), 'img.get(id)'))
-            .map((r) => ({ ...r }));
+            .map((id) => ({ ...present(img.get(id), 'image row') }));
         }
       }
       return { tables, ids, images };

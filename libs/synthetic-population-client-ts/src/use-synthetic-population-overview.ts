@@ -1,19 +1,6 @@
-import { createLiveRead } from '@pkgs/async-root-client-ts/live-read';
-import { useSyntheticPopulationApi } from './synthetic-population-api';
-import {
-  useRefreshWithoutUpdates,
-  useSyntheticPopulationUpdates,
-} from './use-synthetic-population-updates';
-
-const REFRESH_MS = 5_000;
+import { syntheticPopulationOverview } from '@libs/synthetic-population-shared-ts/population-queries';
+import { usePopulationRead } from './use-population-read';
 
 export function useSyntheticPopulationOverview() {
-  const api = useSyntheticPopulationApi();
-  const overview = createLiveRead(
-    () => true,
-    () => api.overview()
-  );
-  useSyntheticPopulationUpdates(overview.reread);
-  useRefreshWithoutUpdates(overview.reread, REFRESH_MS);
-  return overview;
+  return usePopulationRead(syntheticPopulationOverview, () => ({}));
 }

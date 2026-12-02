@@ -11,6 +11,7 @@ import {
 } from '@libs/game-puzzle-shared-ts/play-messages';
 import { useGameScreen } from '@libs/spaces-client-ts/use-game-screen';
 import { useSpaceRoomDispatch } from '@libs/spaces-client-ts/use-space-room-selector';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import type { Accessor } from 'solid-js';
 
 export function isUnfinishedPuzzleStatus(
@@ -47,9 +48,11 @@ function useHintSolutionHandlers(args: {
   appendUsedHint: () => Promise<void>;
 }): { onHint: () => void; onSolution: () => void } {
   const dispatch = useSpaceRoomDispatch();
+  const cues = useGameCuePort();
 
   const onHint = (): void => {
     const hintStage = args.hintStage();
+    cues.play('puzzle-hint');
     if (hintStage === 'none') {
       dispatch(RequestPuzzleHint({}));
       void args.appendUsedHint();

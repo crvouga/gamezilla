@@ -17,6 +17,7 @@
         "@pkgs/solid-context-client-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
         "@pkgs/sql-root-shared-ts#src",
+        "@pkgs/sync-engine-results-shared-ts#src",
         "@pkgs/sync-engine-shared-ts#src",
         "@pkgs/sync-engine-snapshots-client-ts#src",
         "@pkgs/uuid-shared-ts#src"

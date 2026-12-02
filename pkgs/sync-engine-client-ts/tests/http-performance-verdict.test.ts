@@ -1,10 +1,13 @@
 import { afterEach, expect, test } from 'bun:test';
-import { metrics } from '@opentelemetry/api';
-import { present } from '@pkgs/assert-root-shared-ts/present';
+import {
+  createNoopMeter,
+  type Meter,
+  type MetricAttributes,
+  metrics,
+} from '@opentelemetry/api';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { installSyncPerformance } from '@pkgs/observability-root-shared-ts/metric-contract';
 import { createSyncHttpClient } from '@pkgs/sync-engine-client-ts/sync-http-client';
-import { recordingMeterProvider } from './recording-meter';
 
 afterEach(() => metrics.disable());
 const mutation = {
@@ -43,12 +46,17 @@ for (const [body, outcome] of [
 ] as const) {
   test(`HTTP timing classifies ${JSON.stringify(body)} without changing the response`, async () => {
     const outcomes: string[] = [];
-    metrics.setGlobalMeterProvider(
-      recordingMeterProvider((name, attrs) => {
-        if (name === 'sync.work.target')
-          outcomes.push(present(attrs['app.outcome'], "attrs['app.outcome']"));
-      })
-    );
+    const meter: Meter = {
+      ...createNoopMeter(),
+      createCounter: (name: string) => ({
+        add: (_value: number, attributes?: MetricAttributes) => {
+          if (name === 'sync.work.target')
+            outcomes.push(String(attributes?.['app.outcome']));
+        },
+      }),
+      createHistogram: () => ({ record: () => {} }),
+    };
+    metrics.setGlobalMeterProvider({ getMeter: () => meter });
     const { clock, timers } = createHarnessClock({ startMs: 0 });
     const stop = installSyncPerformance(clock.now);
     const client = createSyncHttpClient({

@@ -5,12 +5,11 @@ import type {
 } from '@pkgs/ui-root-shared-ts/combobox-types';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createUniqueId, Show, untrack } from 'solid-js';
+import { createUniqueId, Show } from 'solid-js';
 import { ComboboxBody } from '../combobox-body/index';
 import { ComboboxLabel, ComboboxTrigger } from '../combobox-trigger/index';
 import { ComboboxParts, pickerItems } from '../picker-parts';
 import { ResponsiveSurface } from '../responsive-surface/index';
-import type { ComboboxController } from '../use-combobox-controller';
 import { useComboboxController } from '../use-combobox-controller';
 
 function resolveSurfaceTitle(
@@ -31,21 +30,25 @@ function accessibleName(
   return typeof label === 'string' ? label : undefined;
 }
 
-function ComboboxSurface<T extends ComboboxValue>(props: {
-  c: ComboboxController<T>;
-  source: ComboboxProps<T>;
+type ComboboxSurfaceProps<T extends ComboboxValue> = {
+  combobox: ComboboxProps<T>;
+  controller: ReturnType<typeof useComboboxController<T>>;
   listboxId: string;
   name: string | undefined;
-}): JSX.Element {
+};
+
+function ComboboxSurface<T extends ComboboxValue>(
+  props: ComboboxSurfaceProps<T>
+): JSX.Element {
   const { t } = useLingui();
-  const c = untrack(() => props.c);
   return (
     <ResponsiveSurface
-      visible={c.open()}
-      onClose={c.handleClose}
+      visible={props.controller.open()}
+      cues={{ open: 'picker-open' }}
+      onClose={props.controller.handleClose}
       title={resolveSurfaceTitle(
-        props.source.surfaceTitle,
-        props.source.label,
+        props.combobox.surfaceTitle,
+        props.combobox.label,
         t`Choose`
       )}
       label={props.name}
@@ -53,26 +56,26 @@ function ComboboxSurface<T extends ComboboxValue>(props: {
       scroll={false}
     >
       <ComboboxBody
-        query={c.query()}
-        setQuery={c.setQuery}
-        searchPlaceholder={props.source.searchPlaceholder ?? t`Search…`}
-        options={c.filtered()}
-        value={c.singleValue()}
-        values={c.selectedSet()}
-        highlightedIndex={c.highlightedIndex()}
+        query={props.controller.query()}
+        setQuery={props.controller.setQuery}
+        searchPlaceholder={props.combobox.searchPlaceholder ?? t`Search…`}
+        options={props.controller.filtered()}
+        value={props.controller.singleValue()}
+        values={props.controller.selectedSet()}
+        highlightedIndex={props.controller.highlightedIndex()}
         listboxId={props.listboxId}
         listboxLabel={props.name}
-        multiple={c.multiple()}
-        onPick={c.handlePick}
-        onDone={c.handleClose}
-        onSearchKeyDown={c.onKey}
-        searchDataSet={props.source.searchDataSet}
-        doneDataSet={props.source.doneDataSet}
-        renderOption={props.source.renderOption}
-        loading={props.source.loading === true}
-        error={props.source.error}
-        emptyMessage={props.source.emptyMessage}
-        viewport={props.source.listViewport}
+        multiple={props.controller.multiple()}
+        onPick={props.controller.handlePick}
+        onDone={props.controller.handleClose}
+        onSearchKeyDown={props.controller.onKey}
+        searchDataSet={props.combobox.searchDataSet}
+        doneDataSet={props.combobox.doneDataSet}
+        renderOption={props.combobox.renderOption}
+        loading={props.combobox.loading === true}
+        error={props.combobox.error}
+        emptyMessage={props.combobox.emptyMessage}
+        viewport={props.combobox.listViewport}
       />
     </ResponsiveSurface>
   );
@@ -91,6 +94,7 @@ export function Combobox<T extends ComboboxValue = string>(
   props: ComboboxProps<T>
 ): JSX.Element {
   const { t } = useLingui();
+  const placeholderText = (): string => t`Select…`;
   const listboxId = `combobox-listbox-${createUniqueId()}`;
   const c = useComboboxController(props);
   const name = (): string | undefined =>
@@ -118,7 +122,7 @@ export function Combobox<T extends ComboboxValue = string>(
           selected={c.selectedSingle()}
           selectedOptions={c.selectedMulti()}
           multiple={c.multiple()}
-          placeholder={props.placeholder ?? t`Select…`}
+          placeholder={props.placeholder ?? placeholderText()}
           disabled={props.disabled === true}
           open={c.open()}
           listboxId={listboxId}
@@ -127,9 +131,9 @@ export function Combobox<T extends ComboboxValue = string>(
           aria-label={name()}
           dataSet={props.triggerDataSet}
         />
-        <ComboboxSurface
-          c={c}
-          source={props}
+        <ComboboxSurface<T>
+          combobox={props}
+          controller={c}
           listboxId={listboxId}
           name={name()}
         />

@@ -16,13 +16,7 @@ import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import {
-  createSignal,
-  createUniqueId,
-  Show,
-  type Signal,
-  untrack,
-} from 'solid-js';
+import { createSignal, createUniqueId, Show, untrack } from 'solid-js';
 import {
   COLUMN_LABELS,
   orientationName,
@@ -64,65 +58,70 @@ function SetupCommands(props: {
     return ship !== null && props.setup.draft().has(ship);
   };
   return (
-    <StackHorizontal gap="sm" wrap>
-      <Button
-        title={t`Rotate ${direction()}`}
-        intent="neutral"
-        variant="outline"
-        size="md"
-        disabled={props.locked || selected() === null}
-        onClick={props.setup.rotate}
-        dataSet={{
-          testid: `${props.testId}-rotate`,
-          orientation: props.setup.orientation(),
-        }}
-      />
-      <Show when={!props.locked && placed()}>
+    <Show when={!props.locked}>
+      <StackHorizontal gap="sm" wrap>
         <Button
-          title={t`Remove`}
+          title={t`Rotate ${direction()}`}
           intent="neutral"
-          variant="ghost"
+          variant="outline"
           size="md"
-          onClick={props.setup.remove}
-          dataSet={{ testid: `${props.testId}-remove` }}
+          disabled={props.locked || selected() === null}
+          onClick={props.setup.rotate}
+          dataSet={{
+            testid: `${props.testId}-rotate`,
+            orientation: props.setup.orientation(),
+          }}
         />
-      </Show>
-    </StackHorizontal>
+        <Show when={placed()}>
+          <Button
+            title={t`Remove`}
+            intent="neutral"
+            variant="ghost"
+            size="md"
+            onClick={props.setup.remove}
+            dataSet={{ testid: `${props.testId}-remove` }}
+          />
+        </Show>
+      </StackHorizontal>
+    </Show>
   );
 }
 
 function SetupFeedback(props: {
   setup: SetupController;
+  locked: boolean;
   testId: string;
 }): JSX.Element {
   return (
-    <Show
-      when={props.setup.refusal()}
-      fallback={
-        <P variant="caption" testId={`${props.testId}-guidance`}>
-          {props.setup.instruction()}
-        </P>
-      }
-    >
-      {(reason) => (
-        <P
-          variant="caption"
-          tone="destructive"
-          role="alert"
-          testId={`${props.testId}-refusal`}
-        >
-          {reason()} {t`Choose another bow cell or rotate, then try again.`}
-        </P>
-      )}
+    <Show when={!props.locked}>
+      <Show
+        when={props.setup.refusal()}
+        fallback={
+          <P variant="caption" testId={`${props.testId}-guidance`}>
+            {props.setup.instruction()}
+          </P>
+        }
+      >
+        {(reason) => (
+          <P
+            variant="caption"
+            tone="destructive"
+            role="alert"
+            testId={`${props.testId}-refusal`}
+          >
+            {reason()} {t`Choose another bow cell or rotate, then try again.`}
+          </P>
+        )}
+      </Show>
     </Show>
   );
 }
 
-function SetupStatus(props: {
+function SetupProgress(props: {
   setup: SetupController;
   locked: boolean;
-  statusId: string;
   testId: string;
+  statusId: string;
 }): JSX.Element {
   return (
     <Show when={!props.locked}>
@@ -139,40 +138,6 @@ function SetupStatus(props: {
   );
 }
 
-function SetupOverview(props: {
-  setup: SetupController;
-  enlarged: boolean;
-  locked: boolean;
-  statusId: string;
-  testId: string;
-}): JSX.Element {
-  return (
-    <BattleshipNavigableGrid
-      fitLabel={t`Fit board`}
-      passive={props.enlarged}
-      pickup={props.setup.pickup}
-      battleshipSurface="fleet"
-      label={t`Your waters`}
-      testId={`${props.testId}-grid`}
-      cellTestId={(cell) => `${props.testId}-cell-${cell}`}
-      columnLabels={COLUMN_LABELS}
-      rowLabels={ROW_LABELS}
-      cells={props.setup.cells()}
-      describedBy={props.locked ? undefined : props.statusId}
-      onActivate={props.enlarged ? undefined : props.setup.place}
-      onPreview={props.setup.preview}
-      onCellKey={props.setup.rotateKey}
-    />
-  );
-}
-
-/**
- * Where a side arranges its hidden fleet: choose a ship, turn it, and press
- * the cell for its bow. A placement off the board or over another ship is
- * refused with the reason and leaves the fleet as it was. Its progress is
- * `<testId>-progress`: the screen hosting it keeps `<testId>-status` for
- * its own word on the setup.
- */
 function SetupChoices(props: {
   setup: SetupController;
   locked: boolean;
@@ -191,78 +156,68 @@ function SetupChoices(props: {
   );
 }
 
-/** Responsive starts enlarged on a phone; an explicit placement is kept as given. */
-function createEnlargedState(
-  initial: 'responsive' | 'full' | 'enlarged' | undefined
-): Signal<boolean> {
-  const phone = createMediaQuery('(max-width: 639px)');
-  return createSignal(
-    untrack(
-      () =>
-        initial === 'enlarged' ||
-        ((initial ?? 'responsive') === 'responsive' && phone())
-    )
-  );
-}
-
-/** The placement layout: the status, the choices, the commands and the board. */
-function SetupLayout(props: {
+function SetupOverview(props: {
   setup: SetupController;
   locked: boolean;
   testId: string;
-  initialPlacement?: 'responsive' | 'full' | 'enlarged' | undefined;
+  enlarged: boolean;
+  statusId: string;
 }): JSX.Element {
-  const statusId = createUniqueId();
-  const [enlarged, setEnlarged] = createEnlargedState(props.initialPlacement);
   return (
-    <SetupPrecision
-      setup={props.setup}
-      locked={props.locked}
-      testId={props.testId}
-      open={enlarged()}
-      onOpenChange={setEnlarged}
-      progress={
-        <SetupStatus
-          setup={props.setup}
-          locked={props.locked}
-          statusId={statusId}
-          testId={props.testId}
-        />
-      }
-      choices={
-        <SetupChoices
-          setup={props.setup}
-          locked={props.locked}
-          testId={props.testId}
-        />
-      }
-      commands={
-        <Show when={!props.locked}>
-          <SetupCommands
-            setup={props.setup}
-            locked={props.locked}
-            testId={props.testId}
-          />
-        </Show>
-      }
-      feedback={
-        <Show when={!props.locked}>
-          <SetupFeedback setup={props.setup} testId={props.testId} />
-        </Show>
-      }
-      overview={
-        <SetupOverview
-          setup={props.setup}
-          enlarged={enlarged()}
-          locked={props.locked}
-          statusId={statusId}
-          testId={props.testId}
-        />
-      }
+    <BattleshipNavigableGrid
+      fitLabel={t`Fit board`}
+      passive={props.enlarged}
+      pickup={props.setup.pickup}
+      battleshipSurface="fleet"
+      label={t`Your waters`}
+      testId={`${props.testId}-grid`}
+      cellTestId={(cell) => `${props.testId}-cell-${cell}`}
+      columnLabels={COLUMN_LABELS}
+      rowLabels={ROW_LABELS}
+      cells={props.setup.cells()}
+      describedBy={props.locked ? undefined : props.statusId}
+      cue="pick"
+      onActivate={props.enlarged ? undefined : props.setup.place}
+      onPreview={props.setup.preview}
+      onCellKey={props.setup.rotateKey}
     />
   );
 }
 
+/** Responsive starts enlarged below 640px; an explicit choice lasts until unmount. */
+function createEnlargement(
+  initialPlacement: 'responsive' | 'full' | 'enlarged' | undefined
+) {
+  const phone = createMediaQuery('(max-width: 639px)');
+  return createSignal(
+    untrack(
+      () =>
+        initialPlacement === 'enlarged' ||
+        ((initialPlacement ?? 'responsive') === 'responsive' && phone())
+    )
+  );
+}
+
+function SetupLockedNotice(props: {
+  locked: boolean;
+  testId: string;
+}): JSX.Element {
+  return (
+    <Show when={props.locked}>
+      <Notice dataSet={{ testid: `${props.testId}-locked` }}>
+        {t`Your fleet is locked in and can no longer change.`}
+      </Notice>
+    </Show>
+  );
+}
+
+/**
+ * Where a side arranges its hidden fleet: choose a ship, turn it, and press
+ * the cell for its bow. A placement off the board or over another ship is
+ * refused with the reason and leaves the fleet as it was. Its progress is
+ * `<testId>-progress`: the screen hosting it keeps `<testId>-status` for
+ * its own word on the setup.
+ */
 export function BattleshipSetupBoard(
   props: GameSetupBoardProps & {
     /** Responsive starts enlarged below 640px; an explicit choice lasts until unmount. */
@@ -270,18 +225,55 @@ export function BattleshipSetupBoard(
   }
 ): JSX.Element {
   const setup = createSetupController(props);
+  const statusId = createUniqueId();
+  const [enlarged, setEnlarged] = createEnlargement(props.initialPlacement);
   return (
     <StackVertical gap="md" padding="md" align="center" testId={props.testId}>
-      <Show when={props.locked}>
-        <Notice dataSet={{ testid: `${props.testId}-locked` }}>
-          {t`Your fleet is locked in and can no longer change.`}
-        </Notice>
-      </Show>
-      <SetupLayout
+      <SetupLockedNotice locked={props.locked} testId={props.testId} />
+      <SetupPrecision
         setup={setup}
         locked={props.locked}
         testId={props.testId}
-        initialPlacement={props.initialPlacement}
+        open={enlarged()}
+        onOpenChange={setEnlarged}
+        progress={
+          <SetupProgress
+            setup={setup}
+            locked={props.locked}
+            testId={props.testId}
+            statusId={statusId}
+          />
+        }
+        choices={
+          <SetupChoices
+            setup={setup}
+            locked={props.locked}
+            testId={props.testId}
+          />
+        }
+        commands={
+          <SetupCommands
+            setup={setup}
+            locked={props.locked}
+            testId={props.testId}
+          />
+        }
+        feedback={
+          <SetupFeedback
+            setup={setup}
+            locked={props.locked}
+            testId={props.testId}
+          />
+        }
+        overview={
+          <SetupOverview
+            setup={setup}
+            testId={props.testId}
+            locked={props.locked}
+            enlarged={enlarged()}
+            statusId={statusId}
+          />
+        }
       />
     </StackVertical>
   );

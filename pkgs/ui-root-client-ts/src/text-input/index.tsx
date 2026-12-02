@@ -9,7 +9,9 @@ import { Input } from '@ui-sdk/solid/input';
 import { createUniqueId, omit, Show } from 'solid-js';
 import { bindElementTargets } from '../element-targets';
 import type { FocusTarget } from '../focus';
+import { useFormField } from '../form-field/index';
 import { spaced } from '../layout-classes';
+import { useValidationCue } from '../theme-context/index';
 
 export type TextInputVariant = 'default' | 'embedded';
 
@@ -21,11 +23,9 @@ export type TextInputProps = Omit<
   | 'aria-label'
   | 'value'
   | 'onInput'
-  | 'onKeyDown'
   | 'children'
 > & {
   value: string;
-  onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
   /** Fires on every keystroke with the new value. */
   onChangeText: (next: string) => void;
   /** Fires on Enter (single line) / Cmd+Enter (multiline). */
@@ -117,8 +117,11 @@ function Field(props: {
   hasAdornment: boolean;
   rest: Record<string, unknown>;
 }): JSX.Element {
-  const onKeyDown = (event: KeyboardEvent): void => {
-    props.input.onKeyDown?.(event);
+  const onKeyDown: JSX.EventHandler<HTMLInputElement, KeyboardEvent> = (
+    event
+  ) => {
+    const handler = props.input.onKeyDown;
+    if (typeof handler === 'function') handler(event);
     const submit = props.input.onSubmitEditing;
     if (event.key !== 'Enter' || submit === undefined) return;
     event.preventDefault();
@@ -182,6 +185,11 @@ export function TextInput(props: TextInputProps): JSX.Element {
   const targets = bindElementTargets(props);
   const hasAdornment = () =>
     props.startAdornment !== undefined && props.startAdornment !== null;
+  const field = useFormField();
+  useValidationCue(
+    () =>
+      field === null && (props.error !== undefined || props.invalid === true)
+  );
   return (
     <div
       class={spaced([

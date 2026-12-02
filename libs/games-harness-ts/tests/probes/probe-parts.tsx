@@ -16,7 +16,6 @@ import {
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
-import { present } from '../present-value';
 
 type BoardProps = {
   readonly position: string;
@@ -63,21 +62,21 @@ export type ProbeCopy = {
 
 const SEAT_COUNTS: readonly FrameSeatCount[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
-function seatCountOf(count: number): FrameSeatCount {
-  return present(
-    SEAT_COUNTS.find((candidate) => candidate === count),
-    `a seat count, got ${count}`
-  );
+function seatCount(count: number): FrameSeatCount {
+  const seat = SEAT_COUNTS.find((candidate) => candidate === count);
+  if (seat === undefined)
+    throw new Error(`The probe has no seat count of ${String(count)}`);
+  return seat;
 }
 
 export function probeFrame(rules: GameRules): GameFrame<JSX.Element> {
   const sides = gameSides(rules);
   return {
     drawOffers: true,
-    players: fixedPlayers(seatCountOf(sides.length)),
+    players: fixedPlayers(seatCount(sides.length)),
     options: [],
     seats: lookOnlySeats((side) => ({
-      color: seatCountOf(sides.indexOf(side) + 1),
+      color: seatCount(sides.indexOf(side) + 1),
     })),
     createBoard: boardOnly(buttonBoard(rules)),
     turnStatus: () => null,
@@ -95,6 +94,7 @@ export function probePresentation(
   return {
     name: () => copy.name,
     canFlip: false,
+    cues: () => ['move'],
     Board: buttonBoard(rules),
     frame: probeFrame(rules),
     sideLabel: (side) => {

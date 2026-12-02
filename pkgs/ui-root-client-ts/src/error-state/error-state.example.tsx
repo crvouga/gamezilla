@@ -8,9 +8,14 @@ function SectionLabel(props: { label: string }): JSX.Element {
 
 const noop = (): void => undefined;
 
-function FillExamples(): JSX.Element {
+export default function ErrorStateExample(): JSX.Element {
   return (
-    <>
+    <ExampleRoot>
+      <p class="text textCaption">
+        {
+          'An error says what broke and what to do next, with the retry as the primary action. No exclamation marks, never a trip to support.'
+        }
+      </p>
       <SectionLabel label="Fill, with retry" />
 
       <div class="box h-70">
@@ -46,11 +51,15 @@ function FillExamples(): JSX.Element {
           copy={() => Promise.resolve()}
         />
       </div>
-    </>
+
+      <div class="divider" role="separator" />
+
+      <CompactErrorStateExamples />
+    </ExampleRoot>
   );
 }
 
-function CompactExamples(): JSX.Element {
+function CompactErrorStateExamples(): JSX.Element {
   return (
     <>
       <SectionLabel label="Compact, with retry (default label)" />
@@ -64,20 +73,17 @@ function CompactExamples(): JSX.Element {
 
       <div class="divider" role="separator" />
 
-      <SectionLabel label="Compact, guidance only (a refusal)" />
+      <SectionLabel label="Compact, one recovery (a refusal)" />
 
       <ErrorState
         variant="compact"
         title="Friend request not sent"
         body="This person recently declined your request. Try again later."
+        secondary={{ label: 'Back to profile', onClick: noop }}
       />
-    </>
-  );
-}
 
-function BandExample(): JSX.Element {
-  return (
-    <>
+      <div class="divider" role="separator" />
+
       <SectionLabel label="Band (fixed-height slot)" />
 
       <div class="box h-40 panel">
@@ -89,26 +95,5 @@ function BandExample(): JSX.Element {
         />
       </div>
     </>
-  );
-}
-
-export default function ErrorStateExample(): JSX.Element {
-  return (
-    <ExampleRoot>
-      <p class="text textCaption">
-        {
-          'An error says what broke and what to do next, with the retry as the primary action. No exclamation marks, never a trip to support.'
-        }
-      </p>
-      <FillExamples />
-
-      <div class="divider" role="separator" />
-
-      <CompactExamples />
-
-      <div class="divider" role="separator" />
-
-      <BandExample />
-    </ExampleRoot>
   );
 }

@@ -2,13 +2,14 @@ import { afterEach, expect, test } from 'bun:test';
 import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
 import { ProfileFriendsCount } from '@libs/friends-client-ts/profile-friends-stats-view';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
-import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
+import { cleanup, screen, waitFor } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { fakeRowEngine, type Row } from './fake-sync-engine';
 
@@ -52,7 +53,7 @@ function slowFriendsRead() {
     setItem: async () => undefined,
     deleteItem: async () => undefined,
   });
-  render(() => (
+  renderWithI18n(() => (
     <SecureStorageStoreProvider value={storage}>
       <SyncEngineProvider value={engine}>
         <StaticAppRouterProvider

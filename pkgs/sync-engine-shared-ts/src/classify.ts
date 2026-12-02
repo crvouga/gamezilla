@@ -26,22 +26,9 @@ export type ClassifiedStatement =
   | { readonly kind: 'delete'; readonly table: string }
   | { readonly kind: 'other'; readonly reason: string };
 
+export type SqlTextSource = Pick<Sql<unknown>, 'text'>;
+
 const parser = new Parser();
-
-const MAX_NODE_WALK_VISITS = 100_000;
-
-function walkNodesBounded(
-  root: unknown,
-  children: (node: unknown) => readonly unknown[]
-): void {
-  const pending: unknown[] = [root];
-  for (let visited = 0; visited < MAX_NODE_WALK_VISITS; visited++) {
-    if (pending.length === 0) return;
-    const next = pending.pop();
-    pending.push(...children(next));
-  }
-  assert.ok(pending.length === 0, 'node walk exceeded its visit limit');
-}
 
 type AstNode = Record<string, unknown>;
 
@@ -55,7 +42,7 @@ function quoteReservedIdents(sqlText: string): string {
   });
 }
 
-export function sqlTextForAst(query: Sql<unknown>): string {
+export function sqlTextForAst(query: SqlTextSource): string {
   return quoteReservedIdents(query.text);
 }
 
@@ -71,22 +58,30 @@ function asNode(v: unknown): AstNode | undefined {
   return isAstNode(v) ? v : undefined;
 }
 
-function tableNameFromNode(node: unknown): string | undefined {
-  let current: unknown = node;
-  for (let depth = 0; depth <= MAX_AST_TABLE_WALK_DEPTH; depth++) {
-    if (Array.isArray(current)) {
-      current = current[0];
-      continue;
-    }
-    if (typeof current === 'string') return current;
-    const o = asNode(current);
-    if (o === undefined) return undefined;
-    const table = o['table'];
-    if (typeof table === 'string') return table;
-    if (!Array.isArray(table)) return undefined;
-    current = table;
+type TableWalkStep =
+  | { readonly done: true; readonly table: string | undefined }
+  | { readonly done: false; readonly next: unknown };
+
+function stepTableName(node: unknown): TableWalkStep {
+  if (node === null || node === undefined) {
+    return { done: true, table: undefined };
   }
-  assert.ok(false, 'AST table walk depth');
+  if (typeof node === 'string') return { done: true, table: node };
+  if (Array.isArray(node)) return { done: false, next: node[0] };
+  const table = asNode(node)?.['table'];
+  if (typeof table === 'string') return { done: true, table };
+  if (Array.isArray(table)) return { done: false, next: table };
+  return { done: true, table: undefined };
+}
+
+function tableNameFromNode(node: unknown): string | undefined {
+  let step = stepTableName(node);
+  for (let depth = 1; depth <= MAX_AST_TABLE_WALK_DEPTH; depth++) {
+    if (step.done) return step.table;
+    step = stepTableName(step.next);
+  }
+  assert.ok(step.done, 'AST table walk depth');
+  return step.table;
 }
 
 function collectFromTables(from: unknown, out: Set<string>): void {
@@ -125,20 +120,20 @@ function hasDeletedAtInWhere(where: unknown): boolean {
   return json.includes('"deleted_at"');
 }
 
-function stringField(node: AstNode, key: string): string | undefined {
-  const value = node[key];
+function stringField(
+  node: AstNode | undefined,
+  key: string
+): string | undefined {
+  const value = node?.[key];
   return typeof value === 'string' ? value : undefined;
 }
 
-function stringValueOf(v: unknown): string | undefined {
-  const node = asNode(v);
-  return node === undefined ? undefined : stringField(node, 'value');
-}
-
-function nestedColumnName(v: unknown): string | undefined {
-  const nested = asNode(v);
-  if (nested === undefined) return undefined;
-  return stringValueOf(nested['expr']) ?? stringField(nested, 'value');
+function nestedColumnValue(column: unknown): string | undefined {
+  const nested = asNode(column);
+  return (
+    stringField(asNode(nested?.['expr']), 'value') ??
+    stringField(nested, 'value')
+  );
 }
 
 function columnRefName(col: unknown): string | undefined {
@@ -147,8 +142,8 @@ function columnRefName(col: unknown): string | undefined {
   if (o === undefined) return undefined;
   return (
     stringField(o, 'column') ??
-    nestedColumnName(o['column']) ??
-    stringValueOf(o['expr']) ??
+    nestedColumnValue(o['column']) ??
+    stringField(asNode(o['expr']), 'value') ??
     stringField(o, 'value')
   );
 }
@@ -247,6 +242,7 @@ function classifyAst(ast: AstNode): ClassifiedStatement {
 
 const AST_CACHE_MAX = 256;
 const MAX_AST_TABLE_WALK_DEPTH = 64;
+const MAX_AST_CTE_VISITS = 1_000_000;
 const astCache = new Map<string, AstNode>();
 
 function touchCache(text: string, node: AstNode): void {
@@ -278,7 +274,7 @@ export function parseSqlAst(query: Sql<unknown>): AstNode | undefined {
 }
 
 export function classify(
-  query: Sql<unknown>,
+  query: SqlTextSource,
   _dialect: SqlAstDialect = 'postgresql'
 ): ClassifiedStatement {
   const text = sqlTextForAst(query);
@@ -302,23 +298,41 @@ export function classify(
   }
 }
 
-function commonTableExpressionsOf(record: AstNode, out: Set<string>): void {
-  const withClause = record['with'];
-  if (!Array.isArray(withClause)) return;
-  for (const cte of withClause) {
-    const name = stringValueOf(asNode(cte)?.['name']);
-    if (name !== undefined) out.add(name);
-  }
+function cteNameOf(cte: unknown): string | undefined {
+  const name = asNode(asNode(cte)?.['name'])?.['value'];
+  return typeof name === 'string' ? name : undefined;
 }
 
-function commonTableExpressionNames(node: unknown, out: Set<string>): void {
-  walkNodesBounded(node, (current) => {
-    if (Array.isArray(current)) return current;
-    const record = asNode(current);
-    if (record === undefined) return [];
-    commonTableExpressionsOf(record, out);
-    return Object.values(record);
-  });
+function cteNamesOf(record: AstNode): string[] {
+  const withClause = record['with'];
+  if (!Array.isArray(withClause)) return [];
+  return withClause
+    .map(cteNameOf)
+    .filter((name): name is string => name !== undefined);
+}
+
+function collectCteStep(
+  node: unknown,
+  out: Set<string>,
+  pending: unknown[]
+): void {
+  if (Array.isArray(node)) {
+    for (const item of node) pending.push(item);
+    return;
+  }
+  const record = asNode(node);
+  if (record === undefined) return;
+  for (const name of cteNamesOf(record)) out.add(name);
+  for (const value of Object.values(record)) pending.push(value);
+}
+
+function commonTableExpressionNames(root: unknown, out: Set<string>): void {
+  const pending: unknown[] = [root];
+  for (let visits = 0; visits < MAX_AST_CTE_VISITS; visits++) {
+    if (pending.length === 0) return;
+    collectCteStep(pending.pop(), out, pending);
+  }
+  assert.ok(pending.length === 0, 'AST common table expression walk limit');
 }
 
 const TABLE_LIST_ENTRY = /^[a-z]+::[^:]*::(.+)$/;

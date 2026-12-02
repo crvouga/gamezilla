@@ -1,17 +1,13 @@
-import type { FriendProfile } from '@libs/friends-shared-ts/friends-types';
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
+import { notificationActionCue } from '@libs/notifications-client-ts/notification-action-cue';
 import { displayNotification } from '@libs/notifications-client-ts/notification-display';
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';
-import type { SoundId } from '@pkgs/sounds-shared-ts/sound-id';
-import { isSoundId, Sounds } from '@pkgs/sounds-shared-ts/sound-id';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ModalBody, ModalFooter } from '@pkgs/ui-root-client-ts/modal-parts';
-import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
 import { useConfirmNavigation } from '@pkgs/ui-root-client-ts/pending-navigation';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -22,6 +18,9 @@ import { createMemo, Show, untrack } from 'solid-js';
 import { FriendProfileAvatar } from './friend-profile-avatar';
 import { profileFromFriendRequestNotification } from './friend-request-notification-profile';
 import { useFriendRequestDecision } from './use-friend-request-decision';
+
+type FriendRequestDecision = ReturnType<typeof useFriendRequestDecision>;
+type RequestProfile = ReturnType<typeof profileFromFriendRequestNotification>;
 
 function findAction(
   interaction: Notification,
@@ -42,36 +41,14 @@ function usernameFrom(interaction: Notification): string {
     : '';
 }
 
-function useDecisionSounds(
-  successSound: () => SoundId | undefined
-): (transition: MutationStateTransition) => void {
-  const engine = useOptionalSoundEngine();
-  return (transition) => {
-    const current = untrack(() => engine?.());
-    if (current === undefined) return;
-    if (transition.to === 'success') {
-      current.play(untrack(successSound) ?? Sounds.feedback.success);
-    } else if (transition.to === 'error') {
-      current.play(Sounds.feedback.error);
-    }
-  };
-}
-
 function AcceptButton(props: {
   interaction: Notification;
   actions: NotificationCardActions;
   onDone: () => void;
-  decision: ReturnType<typeof useFriendRequestDecision>;
+  decision: FriendRequestDecision;
 }): JSX.Element {
   const { t } = useLingui();
   const accept = createMemo(() => findAction(props.interaction, 'accept'));
-  const successSound = (): SoundId | undefined => {
-    const action = accept();
-    return action?.soundKey !== undefined && isSoundId(action.soundKey)
-      ? action.soundKey
-      : undefined;
-  };
-  const onPhaseChange = useDecisionSounds(successSound);
   const username = createMemo(() => usernameFrom(props.interaction));
   const onAnswer = async (): Promise<void> => {
     await props.actions.performAction(props.interaction.id, 'accept');
@@ -91,7 +68,9 @@ function AcceptButton(props: {
       };
     },
     successHoldMs: 0,
-    onPhaseChange,
+    get successCue() {
+      return notificationActionCue(accept()) ?? 'friend-request-accepted';
+    },
   });
   return (
     <Button
@@ -114,12 +93,11 @@ function DeclineButton(props: {
   interaction: Notification;
   actions: NotificationCardActions;
   onDone: () => void;
-  decision: ReturnType<typeof useFriendRequestDecision>;
+  decision: FriendRequestDecision;
 }): JSX.Element {
   const { t } = useLingui();
   const decline = createMemo(() => findAction(props.interaction, 'decline'));
   const username = createMemo(() => usernameFrom(props.interaction));
-  const onPhaseChange = useDecisionSounds(() => undefined);
   const onAnswer = async (): Promise<void> => {
     await props.actions.performAction(props.interaction.id, 'decline');
     props.onDone();
@@ -138,7 +116,7 @@ function DeclineButton(props: {
       };
     },
     successHoldMs: 0,
-    onPhaseChange,
+    successCue: 'friend-request-declined',
   });
   return (
     <Button
@@ -159,8 +137,8 @@ function DeclineButton(props: {
 
 function ViewProfileButton(props: {
   interaction: Notification;
-  decision: ReturnType<typeof useFriendRequestDecision>;
   username: string;
+  decision: FriendRequestDecision;
   onClose: () => void;
 }): JSX.Element {
   const router = useRouter();
@@ -171,14 +149,11 @@ function ViewProfileButton(props: {
       untrack(() => {
         if (props.decision.pending()) return;
         props.onClose();
-        if (props.interaction.deepLink === undefined) return;
+        const deepLink = props.interaction.deepLink;
+        if (deepLink === undefined) return;
         router.push({
-          pathname: props.interaction.deepLink.path,
-          ...(props.interaction.deepLink.params !== undefined
-            ? {
-                params: props.interaction.deepLink.params,
-              }
-            : {}),
+          pathname: deepLink.path,
+          ...(deepLink.params !== undefined ? { params: deepLink.params } : {}),
         });
       })
     );
@@ -204,8 +179,8 @@ function ViewProfileButton(props: {
   );
 }
 
-function DecisionSummary(props: {
-  profile: FriendProfile;
+function RequestSummary(props: {
+  profile: RequestProfile;
   title: string;
 }): JSX.Element {
   return (
@@ -252,7 +227,7 @@ export function FriendRequestDecisionModal(
       presentation="modal"
       size="medium"
     >
-      <DecisionSummary profile={profile()} title={title()} />
+      <RequestSummary profile={profile()} title={title()} />
       <ModalFooter>
         <AcceptButton
           interaction={props.interaction}
@@ -268,8 +243,8 @@ export function FriendRequestDecisionModal(
         />
         <ViewProfileButton
           interaction={props.interaction}
-          decision={decision}
           username={profile().username}
+          decision={decision}
           onClose={props.onClose}
         />
       </ModalFooter>

@@ -1,8 +1,5 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
-import type {
-  PuzzleBoardProps,
-  PuzzleFeedback,
-} from '@libs/game-puzzle-client-ts/puzzle-client';
+import type { PuzzleBoardProps } from '@libs/game-puzzle-client-ts/puzzle-client';
 import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type { PuzzleFixture } from '@libs/game-session-harness-ts/known-puzzles';
 import { extraPuzzleRating } from '@libs/game-session-harness-ts/known-puzzles';
@@ -10,7 +7,6 @@ import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import {
   createAudioPlayer,
   createPlayFromStartHandles,
-  useSoundsPreference,
 } from '@pkgs/sounds-client-ts/solid';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import type {
@@ -35,8 +31,6 @@ export const SOLO_COUNT_RULES = countRules({
 const CELLS = ['0', '1', '2', '3', '4', '5', '6', '7'];
 const SOUNDS = {
   move: soundAssetUrls['gameplay.move'],
-  right: soundAssetUrls['gameplay.checkpoint'],
-  wrong: soundAssetUrls['gameplay.invalidMove'],
   end: soundAssetUrls['gameplay.victory'],
 };
 
@@ -94,23 +88,6 @@ function PuzzleBoard(props: PuzzleBoardProps) {
   );
 }
 
-function useFeedback(): PuzzleFeedback {
-  const preference = useSoundsPreference();
-  const handles = createPlayFromStartHandles({
-    right: createAudioPlayer(SOUNDS.right),
-    wrong: createAudioPlayer(SOUNDS.wrong),
-  });
-  const play = (cue: 'right' | 'wrong') => {
-    if (!preference.muted()) handles[cue].play();
-  };
-  return {
-    onCorrectMove: () => play('right'),
-    onWrongMove: () => play('wrong'),
-    onSolved: () => {},
-    onRatingComplete: () => {},
-  };
-}
-
 const PUZZLES: PuzzlesCapability = {
   namespace: 'solo-count/',
   lineMode: 'solver-only',
@@ -141,7 +118,7 @@ const SHARED = defineGame({
 const record = (
   id: string,
   position: string,
-  line: string[]
+  line: readonly string[]
 ): PuzzleRecord => ({
   id: `solo-count/${id}`,
   position,
@@ -183,65 +160,62 @@ const ONE_TWO: PuzzleFixture = {
   wonAnotherWay: { at: 0, action: 'three' },
 };
 
-type Move = { readonly action: string; readonly step: number };
-type Prefix = { readonly count: number; readonly line: readonly Move[] };
+const SOLO_ACTIONS = ['one', 'two', 'three'] as const;
+type SoloStepAction = (typeof SOLO_ACTIONS)[number];
+const SOLO_STEP: Record<SoloStepAction, number> = { one: 1, two: 2, three: 3 };
+const SOLO_LINE_WALK_LIMIT = 256;
 
-const MOVES: readonly Move[] = [
-  { action: 'one', step: 1 },
-  { action: 'two', step: 2 },
-  { action: 'three', step: 3 },
-];
-const TARGET_COUNT = 7;
-const WALK_LIMIT = 10_000;
+type LinePrefix = {
+  readonly count: number;
+  readonly line: readonly SoloStepAction[];
+};
 
-function extensionsOf(prefix: Prefix): Prefix[] {
-  return MOVES.filter((move) => prefix.count + move.step <= TARGET_COUNT).map(
-    (move) => ({
-      count: prefix.count + move.step,
-      line: [...prefix.line, move],
-    })
-  );
+function continuations(prefix: LinePrefix): LinePrefix[] {
+  return SOLO_ACTIONS.filter(
+    (action) => prefix.count + SOLO_STEP[action] <= 7
+  ).map((action) => ({
+    count: prefix.count + SOLO_STEP[action],
+    line: [...prefix.line, action],
+  }));
 }
 
-function completeLines(): Move[][] {
-  const lines: Move[][] = [];
-  const pending: Prefix[] = [{ count: 0, line: [] }];
-  for (let visited = 0; visited < WALK_LIMIT; visited++) {
+function finishingLines(): (readonly SoloStepAction[])[] {
+  const lines: (readonly SoloStepAction[])[] = [];
+  const pending: LinePrefix[] = [{ count: 0, line: [] }];
+  for (let visit = 0; visit < SOLO_LINE_WALK_LIMIT; visit++) {
     const prefix = pending.pop();
     if (prefix === undefined) return lines;
-    if (prefix.count === TARGET_COUNT) lines.push([...prefix.line]);
-    pending.push(...[...extensionsOf(prefix)].reverse());
+    if (prefix.count === 7) lines.push(prefix.line);
+    else pending.push(...continuations(prefix).reverse());
   }
-  throw new Error('the count lines did not finish walking');
+  throw new Error('solo-count: the line walk exceeded its limit');
 }
 
 function morePuzzles(): readonly PuzzleFixture[] {
-  return completeLines()
-    .slice(0, 30)
-    .map((line, index) => {
-      const actions = line.map((move) => move.action);
-      let count = 0;
-      return {
-        record: {
-          ...record(`more-${index}`, 'solo-count:0w', actions),
-          rating: extraPuzzleRating(index),
-        },
-        solverSide: 'white',
-        solution: actions,
-        labels: line.map(({ action, step }) => {
-          count += step;
-          return `${action} to ${count}`;
-        }),
-        wrongMove: {
-          at: 0,
-          action:
-            MOVES.map((move) => move.action).find(
-              (action) => action !== actions[0] && action !== actions[1]
-            ) ?? '',
-        },
-        refusedMove: { at: 0, action: 'four' },
-      };
-    });
+  const lines = finishingLines();
+  return lines.slice(0, 30).map((line, index) => {
+    let count = 0;
+    return {
+      record: {
+        ...record(`more-${index}`, 'solo-count:0w', line),
+        rating: extraPuzzleRating(index),
+      },
+      solverSide: 'white',
+      solution: line,
+      labels: line.map((action) => {
+        count += SOLO_STEP[action];
+        return `${action} to ${count}`;
+      }),
+      wrongMove: {
+        at: 0,
+        action:
+          SOLO_ACTIONS.find(
+            (action) => action !== line[0] && action !== line[1]
+          ) ?? '',
+      },
+      refusedMove: { at: 0, action: 'four' },
+    };
+  });
 }
 
 export const SOLO_COUNT_GAME = assertHarnessGame({
@@ -260,7 +234,6 @@ export const SOLO_COUNT_GAME = assertHarnessGame({
     }),
     puzzles: {
       Board: PuzzleBoard,
-      useFeedback,
       themes: {
         choices: ['short', 'long'],
         label: (theme) => (theme === 'short' ? 'Short' : 'Long'),
@@ -278,8 +251,6 @@ export const SOLO_COUNT_GAME = assertHarnessGame({
   },
   puzzleSounds: {
     [SOUNDS.move]: 'move',
-    [SOUNDS.right]: 'correct move',
-    [SOUNDS.wrong]: 'wrong move',
     [SOUNDS.end]: 'end',
   },
 });

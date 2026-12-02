@@ -7,20 +7,28 @@ import {
 } from '@pkgs/sync-engine-shared-ts/classify';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 
+/**
+ * Types a statement as a row query. The wrapper only nests the statement, so
+ * the SQL text and bound values sent to the database are unchanged.
+ */
+export function toRowQuery(query: Sql<unknown>): Sql<QueryRow> {
+  return sql<QueryRow>`${query}`;
+}
+
 export function enforceEntitySql(
   query: Sql<unknown>,
   limit: number
 ): Sql<QueryRow> {
   const classified = classify(query);
   if (classified.kind !== 'read') {
-    return sql<QueryRow>`${query}`;
+    return toRowQuery(query);
   }
   if (classified.hasDeletedAtPredicate) {
     assert.fail(
       'defineQuery.run must not filter on deleted_at (tombstones must sync)'
     );
   }
-  let next: Sql<QueryRow> = sql<QueryRow>`${query}`;
+  let next: Sql<QueryRow> = toRowQuery(query);
   if (!classified.hasDeletedAtColumn && !classified.selectsStar) {
     next = sql<QueryRow>`SELECT *, deleted_at FROM (${query}) AS _sync_q`;
   }
@@ -54,7 +62,7 @@ export function enforceResultSql(
     `Result query ${queryName}: cannot infer source tables from this statement; declare sources on the query`
   );
   return {
-    query: sql<QueryRow>`${query}`,
+    query: toRowQuery(query),
     sources: [...(inferred ?? [])],
   };
 }

@@ -36,6 +36,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { mountBrowserTelemetryIngress } from './browser-telemetry-ingress';
 import { changedAuthUserOutbox } from './changed-auth-user-outbox';
+import { createExternalEventHost } from './external-event-host';
 import { createHealthApp } from './health-route';
 import { notifyUserChannels } from './notify-user-channels';
 import { setOutboxConsumerRegistry } from './outbox-drain';
@@ -46,6 +47,8 @@ import {
   takeRequestTraceId,
 } from './request-telemetry';
 import { createRoomApp } from './room-route';
+import type { ServerHosts } from './server-hosts';
+import { createServerHosts } from './server-hosts';
 import { createSyncApp } from './sync-app';
 import { registerTelemetryConsumers } from './telemetry-consumers';
 
@@ -86,16 +89,36 @@ function expectedApiError(err: unknown, c: ApiErrorContext): Response | null {
   return null;
 }
 
-function exposedTraceId(traceId: string | undefined): {
-  readonly traceId?: string;
-} {
-  return traceId === undefined ? {} : { traceId };
+function traceIdField(
+  exposeTraceId: boolean,
+  traceId: string | undefined
+): { traceId?: string } {
+  return exposeTraceId && traceId !== undefined ? { traceId } : {};
 }
 
-function recordUnexpectedError(err: unknown, message: string): void {
+function recordAssertionFailure(
+  err: { message: string; context?: Record<string, unknown> },
+  log: ReturnType<typeof createAppLogger>
+): void {
+  activeSpan()?.recordException(new Error(err.message));
+  log.error('assertion failure', {
+    error: err.message,
+    context: err.context,
+  });
+}
+
+function recordHandlerError(
+  err: unknown,
+  log: ReturnType<typeof createAppLogger>
+): string {
+  const message = err instanceof Error ? err.message : 'Internal server error';
   const span = activeSpan();
   span?.recordException(err instanceof Error ? err : new Error(String(err)));
   span?.setStatus({ code: SpanStatusCode.ERROR, message });
+  log.error('handler error', {
+    error: err instanceof Error ? err.message : String(err),
+  });
+  return message;
 }
 
 function createApiErrorHandler(
@@ -107,30 +130,21 @@ function createApiErrorHandler(
     const expected = expectedApiError(err, c);
     if (expected !== null) return expected;
     if (isAssertionFailure(err)) {
-      activeSpan()?.recordException(new Error(err.message));
-      log.error('assertion failure', {
-        error: err.message,
-        context: err.context,
-      });
+      recordAssertionFailure(err, log);
       return c.json(
         {
           error: 'Internal server error',
-          ...exposedTraceId(exposeTraceId ? requestTraceId : undefined),
+          ...traceIdField(exposeTraceId, requestTraceId),
         },
         500
       );
     }
-    const message =
-      err instanceof Error ? err.message : 'Internal server error';
-    recordUnexpectedError(err, message);
+    const message = recordHandlerError(err, log);
     const traceId = currentCorrelation().traceId ?? requestTraceId;
-    log.error('handler error', {
-      error: err instanceof Error ? err.message : String(err),
-    });
     return c.json(
       {
         error: message,
-        ...exposedTraceId(exposeTraceId ? traceId : undefined),
+        ...traceIdField(exposeTraceId, traceId),
       },
       500
     );
@@ -213,13 +227,17 @@ function buildDesiredClientConfig(args: {
 function createSyncAppMount(
   env: ServerEnv,
   app: ComposedSubs,
-  args: CreateServerArgs
+  args: CreateServerArgs,
+  hosts: ServerHosts
 ) {
   return createSyncApp({
     app,
     outboxConsumers: args.servers.outboxConsumers,
     authorizeServerMutation: args.servers.authorizeMutation,
     queryRunners: args.servers.queryRunners,
+    executors: args.servers.mutationExecutors,
+    timers: env.timers,
+    hosts,
     ...(args.rooms === undefined ? {} : { rooms: args.rooms }),
     now: () => env.clock.now(),
     createId: env.createId,
@@ -237,7 +255,29 @@ function mountAuthHandler(
   shell.all(`${handler.pathPrefix}/*`, (c) => handler.fetch(c.req.raw));
 }
 
-type ServerRouterArgs = {
+function mountSubRouters(
+  shell: Hono<ApiHonoEnv<AuthContext>>,
+  args: {
+    readonly env: ServerEnv;
+    readonly auth: AuthProvider;
+    readonly servers: ComposedSubServers;
+  }
+): void {
+  const { env, auth, servers } = args;
+  const subRouters = servers.routers({
+    authServer: auth.server,
+    getSqlClient: () => {
+      const store = apiRequestAsyncLocalStorage.getStore();
+      assert.defined(store, 'sub routes: request store missing');
+      return store.sqlClient;
+    },
+    clock: env.clock,
+    createId: env.createId,
+  });
+  for (const router of subRouters) shell.route('/', router);
+}
+
+function createServerRouter(args: {
   readonly env: ServerEnv;
   readonly auth: AuthProvider;
   readonly desiredClientConfig: DesiredClientConfig | null;
@@ -246,17 +286,11 @@ type ServerRouterArgs = {
   readonly llm: Awaited<ReturnType<typeof createLlmAppForServer>>;
   readonly sync: Awaited<ReturnType<typeof createSyncApp>>;
   readonly log: ReturnType<typeof createAppLogger>;
-};
-
-function createRequestShell(
-  args: Pick<
-    ServerRouterArgs,
-    'env' | 'auth' | 'desiredClientConfig' | 'servers'
-  >
-) {
-  const { env, auth, desiredClientConfig, servers } = args;
+}) {
+  const { env, auth, desiredClientConfig, servers, tts, llm, sync, log } = args;
   const { secrets, protection } = env;
-  return new Hono<ApiHonoEnv<AuthContext>>()
+
+  const shell = new Hono<ApiHonoEnv<AuthContext>>()
     .use('*', createRequestTelemetryMiddleware(env.clock.now))
     .use(
       '*',
@@ -278,16 +312,8 @@ function createRequestShell(
     )
     .use('*', apiCors)
     .route('/', createHealthApp({ clock: env.clock, timers: env.timers }));
-}
-
-function mountFeatureRoutes(
-  shell: Hono<ApiHonoEnv<AuthContext>>,
-  args: Pick<
-    ServerRouterArgs,
-    'env' | 'auth' | 'servers' | 'tts' | 'llm' | 'sync'
-  >
-): void {
-  const { env, servers, tts, llm, sync } = args;
+  mountBrowserTelemetryIngress(shell, env);
+  mountAuthHandler(shell, auth);
   shell
     .route(
       '/',
@@ -300,54 +326,50 @@ function mountFeatureRoutes(
     .route('/', tts.app)
     .route('/', llm.app)
     .route('/', createRoomApp(servers.roomGrants));
-}
 
-function mountSubRouters(
-  shell: Hono<ApiHonoEnv<AuthContext>>,
-  args: Pick<ServerRouterArgs, 'env' | 'auth' | 'servers'>
-): void {
-  const { env, auth, servers } = args;
-  const subRouters = servers.routers({
-    authServer: auth.server,
-    getSqlClient: () => {
-      const store = apiRequestAsyncLocalStorage.getStore();
-      assert.defined(store, 'sub routes: request store missing');
-      return store.sqlClient;
-    },
-    clock: env.clock,
-    createId: env.createId,
-  });
-  for (const router of subRouters) shell.route('/', router);
-}
-
-function createServerRouter(args: ServerRouterArgs) {
-  const { env, auth, log } = args;
-  const shell = createRequestShell(args);
-  mountBrowserTelemetryIngress(shell, env);
-  mountAuthHandler(shell, auth);
-  mountFeatureRoutes(shell, args);
-  mountSubRouters(shell, args);
-  return shell.onError(
-    createApiErrorHandler(log, env.protection !== 'production')
-  );
+  mountSubRouters(shell, { env, auth, servers });
+  return shell.onError(createApiErrorHandler(log, protection !== 'production'));
 }
 
 export type CreateServerArgs = {
+  readonly hosts?: ServerHosts;
   readonly clientConfigOwner?: 'this-server' | 'external';
   readonly rooms?: import('@pkgs/room-root-shared-ts/room-service').RoomServicePort;
   readonly app: ComposedSubs;
   readonly servers: ComposedSubServers;
 };
 
-export async function createServer(env: ServerEnv, args: CreateServerArgs) {
-  const log = createAppLogger(env);
-  registerTelemetryConsumers(args.servers, env);
-  setOutboxConsumerRegistry(args.servers.outboxConsumers, args.app.topicMap);
+function registerAuthConsumers(
+  servers: ComposedSubServers,
+  auth: AuthProvider
+): void {
+  registerAccountDeletionConsumers(servers.outboxConsumers, auth.server);
+  registerChangedAuthUserConsumer(servers.outboxConsumers, auth.server);
+  registerProviderTokenRevocationConsumer(servers.outboxConsumers, auth);
+}
 
+function installServerHosts(
+  env: ServerEnv,
+  args: CreateServerArgs
+): ServerHosts {
   setServerPubSub(env.events ?? undefined);
+  const hosts = args.hosts ?? createServerHosts();
+  hosts.externalEvents.install(
+    createExternalEventHost({
+      declarations: args.servers.externalEventHandlers,
+      now: () => env.clock.now(),
+      createId: env.createId,
+    })
+  );
+  return hosts;
+}
 
-  const billing = env.billing;
-  const [auth, tts, llm, sync] = await Promise.all([
+function startServerModules(
+  env: ServerEnv,
+  args: CreateServerArgs,
+  hosts: ServerHosts
+) {
+  return Promise.all([
     createAuthProvider({
       module: env.auth,
       secretStore: env.secrets,
@@ -368,24 +390,45 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
     }),
     createTtsAppForServer(env),
     createLlmAppForServer(env),
-    createSyncAppMount(env, args.app, args),
+    createSyncAppMount(env, args.app, args, hosts),
     prepareTurnGames(args.app.turnGames),
   ]);
+}
 
-  registerAccountDeletionConsumers(args.servers.outboxConsumers, auth.server);
-  registerChangedAuthUserConsumer(args.servers.outboxConsumers, auth.server);
-  registerProviderTokenRevocationConsumer(args.servers.outboxConsumers, auth);
-  const desiredClientConfig =
-    args.clientConfigOwner === 'external'
-      ? null
-      : buildDesiredClientConfig({
-          auth,
-          billingConfigured: billing !== null,
-          ttsConfigured: tts.configured,
-          llmConfigured: llm.configured,
-          adminAccountIds: env.adminAccountIds ?? [],
-          hasPublisher: env.events !== null,
-        });
+function resolveDesiredClientConfig(
+  env: ServerEnv,
+  args: CreateServerArgs,
+  modules: {
+    readonly auth: AuthProvider;
+    readonly tts: { readonly configured: boolean };
+    readonly llm: { readonly configured: boolean };
+  }
+): DesiredClientConfig | null {
+  if (args.clientConfigOwner === 'external') return null;
+  return buildDesiredClientConfig({
+    auth: modules.auth,
+    billingConfigured: env.billing !== null,
+    ttsConfigured: modules.tts.configured,
+    llmConfigured: modules.llm.configured,
+    adminAccountIds: env.adminAccountIds ?? [],
+    hasPublisher: env.events !== null,
+  });
+}
+
+export async function createServer(env: ServerEnv, args: CreateServerArgs) {
+  const log = createAppLogger(env);
+  registerTelemetryConsumers(args.servers, env);
+  setOutboxConsumerRegistry(args.servers.outboxConsumers, args.app.topicMap);
+
+  const hosts = installServerHosts(env, args);
+  const [auth, tts, llm, sync] = await startServerModules(env, args, hosts);
+
+  registerAuthConsumers(args.servers, auth);
+  const desiredClientConfig = resolveDesiredClientConfig(env, args, {
+    auth,
+    tts,
+    llm,
+  });
 
   return new Hono().route(
     API_PATH_PREFIX,

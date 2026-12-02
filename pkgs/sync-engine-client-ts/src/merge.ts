@@ -11,7 +11,6 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type {
-  Mutation,
   MutationEnv,
   MutationRegistry,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
@@ -45,7 +44,7 @@ import {
   healOptimisticPeerOrphans,
 } from './optimistic-peer-rows';
 import { replayWithSavepoints } from './replay-savepoint';
-import type { TableChangeBus } from './table-change-sql-client';
+import type { TableChangeBus } from './table-change-bus';
 
 export type MergeFullInput = {
   readonly scopeHash: string;
@@ -174,7 +173,9 @@ async function rebasePending(
   }
   const writes: Array<(db: SqlTx) => Promise<void>> = [];
   for (const row of pending) {
-    const mutation: Mutation<unknown> | undefined = deps.registry[row.name];
+    const mutation = Object.hasOwn(deps.registry, row.name)
+      ? deps.registry[row.name]
+      : undefined;
     if (mutation === undefined) continue;
     let rawArgs: unknown;
     try {

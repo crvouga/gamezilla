@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 
 const PKG_ROOT = join(import.meta.dir, '..');
@@ -36,39 +35,35 @@ const DENY: readonly { readonly re: RegExp; readonly label: string }[] = [
 
 const SKIP_LINE = /\.(?:harness\.)?(?:pbt\.)?test\.tsx?/;
 
-const SKIPPED_DIRS: ReadonlySet<string> = new Set([
-  'node_modules',
-  'dist',
-  'example-app',
-]);
-const MAX_WALKED_DIRECTORIES = 10_000;
+const WALK_LIMIT = 200_000;
+const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'example-app']);
+const SOURCE_FILE = /\.(ts|tsx|md)$/;
 
-function collectEntry(args: {
-  readonly dir: string;
-  readonly name: string;
-  readonly out: string[];
-  readonly pending: string[];
-}): void {
-  const path = join(args.dir, args.name);
-  if (statSync(path).isDirectory()) {
-    if (!SKIPPED_DIRS.has(args.name)) args.pending.push(path);
-    return;
-  }
-  if (/\.(ts|tsx|md)$/.test(args.name)) args.out.push(path);
+function isDirectory(path: string): boolean {
+  return statSync(path).isDirectory();
 }
 
-function walkFiles(root: string): string[] {
+function childPaths(path: string): string[] {
+  if (!isDirectory(path)) return [];
+  return readdirSync(path)
+    .filter(
+      (name) => !(SKIPPED_DIRS.has(name) && isDirectory(join(path, name)))
+    )
+    .map((name) => join(path, name));
+}
+
+function walkFiles(dir: string): string[] {
   const out: string[] = [];
-  const pending: string[] = [root];
-  for (let visited = 0; visited < MAX_WALKED_DIRECTORIES; visited += 1) {
-    const dir = pending.pop();
-    if (dir === undefined) return out;
-    for (const name of readdirSync(dir)) {
-      collectEntry({ dir, name, out, pending });
-    }
+  const pending = [dir];
+  for (let visited = 0; visited < WALK_LIMIT; visited++) {
+    const path = pending.pop();
+    if (path === undefined) return out;
+    if (isDirectory(path)) pending.push(...childPaths(path).reverse());
+    else if (SOURCE_FILE.test(path)) out.push(path);
   }
+  if (pending.length === 0) return out;
   throw new Error(
-    `walkFiles: more than ${String(MAX_WALKED_DIRECTORIES)} directories under ${root}`
+    `walkFiles: ${dir} holds more than ${String(WALK_LIMIT)} entries`
   );
 }
 
@@ -76,12 +71,13 @@ function scanFile(path: string): string[] {
   const rel = slashPath(relative(PKG_ROOT, path));
   const hits: string[] = [];
   const lines = readFileSync(path, 'utf8').split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const line = present(lines[i], 'lines[i]');
+  for (const [index, line] of lines.entries()) {
     if (SKIP_LINE.test(line)) continue;
     for (const { re, label } of DENY) {
       if (re.test(line)) {
-        hits.push(`${rel}:${i + 1} [${label}] ${line.trim().slice(0, 120)}`);
+        hits.push(
+          `${rel}:${index + 1} [${label}] ${line.trim().slice(0, 120)}`
+        );
       }
     }
   }

@@ -6,6 +6,7 @@ import type {
   ColumnType,
   DeclaredColumn,
   DriftError,
+  IndexDef,
   IntrospectedCatalog,
   IntrospectedColumn,
   IntrospectedTable,
@@ -66,9 +67,11 @@ export function desiredColumns(
   for (const name of MANAGED_IMPLICIT_COLUMN_NAMES) {
     cols.set(name, { type: MANAGED_IMPLICIT_COLUMNS[name] });
   }
-  for (const [name, col] of Object.entries(
-    present(declared.tables[table], 'declared.tables[table]')
-  )) {
+  const declaredTable = present(
+    declared.tables[table],
+    `declared table ${table}`
+  );
+  for (const [name, col] of Object.entries(declaredTable)) {
     cols.set(name, col);
   }
   return cols;
@@ -316,7 +319,8 @@ function classifyExistingColumns(args: {
 }): void {
   const { tableName, existing, desired, declared, caps, mode, out } = args;
   for (const col of existing.columns) {
-    if (!desired.has(col.name)) {
+    const expected = desired.get(col.name);
+    if (expected === undefined) {
       classifyExtraColumn({
         tableName,
         col,
@@ -327,7 +331,6 @@ function classifyExistingColumns(args: {
       });
       continue;
     }
-    const expected = present(desired.get(col.name), 'desired.get(col.name)');
     if (!logicalTypeMatch(expected.type, col.physical, mode, expected)) {
       classifyTypeMismatch({ tableName, col, expected, mode, out });
     }
@@ -393,22 +396,35 @@ export function classifyDelta(args: {
   return out;
 }
 
+function missingUniqueIndexes(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog
+): readonly IndexDef[] {
+  return declared.uniqueIndexes.filter((def) => {
+    if (!catalog.tables.has(def[0])) return false;
+    const name = fingerprintForIndexDef(def, true);
+    return !catalog.indexes.some(
+      (ix) => ix.name === name && ix.invalid !== true
+    );
+  });
+}
+
+export function uniqueIndexDriftTables(
+  declared: ReadonlyDeclaredSchema,
+  catalog: IntrospectedCatalog
+): readonly string[] {
+  return [
+    ...new Set(missingUniqueIndexes(declared, catalog).map((def) => def[0])),
+  ];
+}
+
 export function uniqueIndexDrift(
   declared: ReadonlyDeclaredSchema,
   catalog: IntrospectedCatalog
 ): DriftError[] {
-  const drift: DriftError[] = [];
-  for (const def of declared.uniqueIndexes) {
-    if (!catalog.tables.has(def[0])) continue;
-    const name = fingerprintForIndexDef(def, true);
-    if (catalog.indexes.some((ix) => ix.name === name && ix.invalid !== true)) {
-      continue;
-    }
-    drift.push({
-      path: `${def[0]}.${def.slice(1).join(',')}`,
-      message:
-        'unique index is missing or invalid on an existing table — uniqueness can only be introduced with the table, because existing rows and older application versions may violate it',
-    });
-  }
-  return drift;
+  return missingUniqueIndexes(declared, catalog).map((def) => ({
+    path: `${def[0]}.${def.slice(1).join(',')}`,
+    message:
+      'unique index is missing or invalid on an existing table — uniqueness can only be introduced with the table, because existing rows and older application versions may violate it',
+  }));
 }

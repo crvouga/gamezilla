@@ -50,38 +50,39 @@ function rackOf(hand: string | null): readonly number[] {
   return parseHand(hand ?? '') ?? [];
 }
 
-function boardOf(position: string): string {
-  return decodePosition(position)?.board ?? '';
-}
-
-function rebaseOrder(
-  candidate: Candidate,
+function rebasedOrder(
+  order: readonly number[],
   rack: readonly number[],
   held: ReadonlySet<number>
-): readonly number[] {
+): number[] {
   return [
-    ...candidate.order.filter((id) => held.has(id)),
-    ...rack.filter((id) => !candidate.order.includes(id)),
+    ...order.filter((id) => held.has(id)),
+    ...rack.filter((id) => !order.includes(id)),
   ];
 }
 
-function rebasePlaced(
-  candidate: Candidate,
-  board: string,
-  held: ReadonlySet<number>
-): readonly ProposedTile[] {
-  return candidate.placed.filter(
-    (t) => held.has(t.tile) && board !== '' && !isOccupied(board, t.cell)
-  );
+function keepsPlacedTile(
+  tile: ProposedTile,
+  held: ReadonlySet<number>,
+  board: string
+): boolean {
+  return held.has(tile.tile) && board !== '' && !isOccupied(board, tile.cell);
 }
 
-function rebaseExchange(
+function rebasedSelected(
+  selected: number | null,
+  held: ReadonlySet<number>
+): number | null {
+  return selected !== null && held.has(selected) ? selected : null;
+}
+
+function rebasedExchange(
   candidate: Candidate,
   position: string,
   held: ReadonlySet<number>
 ): readonly number[] | null {
-  const leftRack = candidate.exchange?.some((id) => !held.has(id)) ?? false;
-  return position !== candidate.exchangeBase && leftRack
+  const stale = candidate.exchange?.some((id) => !held.has(id)) ?? false;
+  return position !== candidate.exchangeBase && stale
     ? null
     : candidate.exchange;
 }
@@ -92,20 +93,20 @@ export function rebase(
   hand: string | null
 ): Candidate {
   const rack = rackOf(hand);
+  const board = decodePosition(position)?.board ?? '';
   const held = new Set(rack);
-  const placed = rebasePlaced(candidate, boardOf(position), held);
+  const placed = candidate.placed.filter((t) =>
+    keepsPlacedTile(t, held, board)
+  );
   const same =
     position === candidate.base && placed.length === candidate.placed.length;
   return {
     ...candidate,
     base: position,
-    order: rebaseOrder(candidate, rack, held),
+    order: rebasedOrder(candidate.order, rack, held),
     placed,
-    selected:
-      candidate.selected !== null && held.has(candidate.selected)
-        ? candidate.selected
-        : null,
-    exchange: rebaseExchange(candidate, position, held),
+    selected: rebasedSelected(candidate.selected, held),
+    exchange: rebasedExchange(candidate, position, held),
     blankAt: placed.some((t) => t.cell === candidate.blankAt)
       ? candidate.blankAt
       : null,
@@ -133,6 +134,13 @@ export function pressTile(candidate: Candidate, tile: number): Candidate {
     id === tile ? selected : id === selected ? tile : id
   );
   return { ...candidate, order, selected: null };
+}
+
+export function pressChangesCandidate(
+  candidate: Candidate,
+  cell: number
+): boolean {
+  return pressCell(candidate, cell) !== candidate;
 }
 
 export function pressCell(candidate: Candidate, cell: number): Candidate {

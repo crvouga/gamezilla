@@ -46,7 +46,7 @@ async function openMigratedDb() {
   return db;
 }
 
-async function managedColumnInjectOnUpsert(): Promise<void> {
+async function managedColumnInjectAndCapture() {
   const db = await openMigratedDb();
   const env = testEnv();
 
@@ -64,7 +64,7 @@ async function managedColumnInjectOnUpsert(): Promise<void> {
   expect(rows[0]?.body).toBe('hello');
 }
 
-async function softDeleteTombstonesRow(): Promise<void> {
+async function softDeleteTombstonesAndHidesRow() {
   const db = await openMigratedDb();
   const env = testEnv();
   const now = env.now().toISOString();
@@ -91,7 +91,7 @@ async function softDeleteTombstonesRow(): Promise<void> {
   expect(tomb[0]?.deleted_at).toBe(now);
 }
 
-async function hardDeleteIsRefused(): Promise<void> {
+async function hardDeleteRefusedAndRowStaysLive() {
   const db = await openMigratedDb();
   const env = testEnv();
   const wrapped = wrapMutationDb(db, env);
@@ -108,7 +108,7 @@ async function hardDeleteIsRefused(): Promise<void> {
   expect(live).toEqual([{ body: 'keep-me' }]);
 }
 
-async function nondeterministicSqlIsRefused(): Promise<void> {
+async function nondeterministicSqlWritesNothing() {
   const db = await openMigratedDb();
   const env = testEnv();
   const wrapped = wrapMutationDb(db, env);
@@ -128,18 +128,18 @@ async function nondeterministicSqlIsRefused(): Promise<void> {
 describe('public API: defineMutation + wrapMutationDb', () => {
   test(
     'managed-column inject + RETURNING capture on upsert',
-    managedColumnInjectOnUpsert
+    managedColumnInjectAndCapture
   );
   test(
     'softDeleteById tombstones; LIVE_ROW_SQL excludes it',
-    softDeleteTombstonesRow
+    softDeleteTombstonesAndHidesRow
   );
   test(
     'domain hard DELETE throws NO_HARD_DELETE and the row stays live',
-    hardDeleteIsRefused
+    hardDeleteRefusedAndRowStaysLive
   );
   test(
     'mutation SQL that mints time, ids or randomness throws NONDETERMINISTIC_SQL and writes nothing',
-    nondeterministicSqlIsRefused
+    nondeterministicSqlWritesNothing
   );
 });

@@ -92,7 +92,7 @@ function drag(id: string, to: { readonly x: number; readonly y: number }) {
   };
 }
 
-describe('WindowManager windows and tabs', () => {
+describe('WindowManager', () => {
   test('windows are labelled groups with a tab bar and one visible panel each', () => {
     const { root } = mount({ direction: 'row', children: [['a', 'b'], ['c']] });
     const first = screen.getByRole('group', {
@@ -134,7 +134,7 @@ describe('WindowManager windows and tabs', () => {
   });
 });
 
-describe('WindowManager keyboard', () => {
+describe('WindowManager', () => {
   test('arrow keys switch, reorder, cross windows and move panels; focus follows', () => {
     const { layout } = mount({
       direction: 'row',
@@ -163,7 +163,9 @@ describe('WindowManager keyboard', () => {
   });
 
   // regression: reopened-window-loses-tab-focus
+});
 
+describe('WindowManager', () => {
   test('Delete closes a panel, the open menu brings it back, unclosable panels stay', () => {
     const { layout, mounts } = mount(['a', 'b', 'd']);
     tab('a').focus();
@@ -187,9 +189,7 @@ describe('WindowManager keyboard', () => {
     expect(mounts['a']).toBe(2);
     expect(document.activeElement?.id).toBe(tab('a').id);
   });
-});
 
-describe('WindowManager menus and agent docking', () => {
   test('the window menu splits, moves, maximizes and restores', () => {
     const { layout } = mount(['a', 'b']);
     fireEvent.click(screen.getByRole('button', { name: 'Window actions' }));
@@ -204,7 +204,9 @@ describe('WindowManager menus and agent docking', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restore windows' }));
     expect(layout().maximized).toBeNull();
   });
+});
 
+describe('WindowManager', () => {
   test('an agent can reorder, join and dock tabs by name', async () => {
     const { layout } = mount({
       direction: 'row',
@@ -240,9 +242,7 @@ describe('WindowManager menus and agent docking', () => {
     expect((await move('placeTabBefore', 'unknown', 'Panel A')).ok).toBe(false);
     expect(tabsOf(layout())).toEqual([['a'], ['b'], ['c', 'd']]);
   });
-});
 
-describe('WindowManager agents and compact', () => {
   test('a compact workspace offers no agent docking controls', () => {
     mount({ direction: 'row', children: [['a'], ['b']] }, { compact: true });
     expect(
@@ -251,7 +251,9 @@ describe('WindowManager agents and compact', () => {
         .flatMap((component) => component.actions)
     ).not.toContain('dockPanel');
   });
+});
 
+describe('WindowManager', () => {
   test('an agent can resize adjacent windows within the divider limits', async () => {
     mount({ direction: 'row', children: [['a'], ['b']] });
     const agent = createAgent();
@@ -276,9 +278,20 @@ describe('WindowManager agents and compact', () => {
       '65'
     );
   });
+
+  // regression: window-manager-targets-under-touch-minimum
 });
 
-describe('WindowManager splitters and drops', () => {
+describe('WindowManager', () => {
+  test('a divider is a press target of 24px and a tab bar holds a 44px control', () => {
+    mount({ direction: 'row', children: [['a'], ['b']] });
+    const separator = screen.getByRole('separator');
+    expect(Number.parseFloat(separator.style.width)).toBeGreaterThanOrEqual(24);
+    const bar = part('[data-window-part="tab-bar"]');
+    expect(Number.parseFloat(bar.style.height)).toBeGreaterThanOrEqual(45);
+    expect(panel('a').className).toContain('overflow-auto');
+  });
+
   test('a divider is a window splitter the arrows resize', () => {
     const { commands } = mount({ direction: 'row', children: [['a'], ['b']] });
     const separator = screen.getByRole('separator');
@@ -305,7 +318,9 @@ describe('WindowManager splitters and drops', () => {
       'equalize',
     ]);
   });
+});
 
+describe('WindowManager', () => {
   test('dragging a tab to a window edge previews and makes a split', () => {
     const { layout, root } = mount({
       direction: 'row',
@@ -328,9 +343,7 @@ describe('WindowManager splitters and drops', () => {
       'Panel A moved to a new window on the right'
     );
   });
-});
 
-describe('WindowManager pointer drags', () => {
   test('dragging a tab onto another tab bar or window body joins its tabs', () => {
     const { layout } = mount({
       direction: 'row',
@@ -341,7 +354,9 @@ describe('WindowManager pointer drags', () => {
     drag('b', { x: 750, y: 300 }).drop();
     expect(tabsOf(layout())).toEqual([['c', 'a', 'b']]);
   });
+});
 
+describe('WindowManager', () => {
   test('a pointer that leaves the tab in one move still drags it', () => {
     const { layout, root } = mount({
       direction: 'row',
@@ -358,7 +373,9 @@ describe('WindowManager pointer drags', () => {
     fireEvent.pointerMove(panel('c'), { ...at, clientX: 100 });
     expect(root).toHaveAttribute('data-dragging', 'false');
   });
+});
 
+describe('WindowManager', () => {
   test('Escape cancels a drag and a short press is still a click', () => {
     const { layout, root } = mount({
       direction: 'row',
@@ -374,9 +391,7 @@ describe('WindowManager pointer drags', () => {
     fireEvent.click(tab('b'));
     expect(tab('b')).toHaveAttribute('aria-selected', 'true');
   });
-});
 
-describe('WindowManager focus and compact', () => {
   test('Down Arrow enters the panel and using a panel focuses its window', () => {
     const { layout } = mount({ direction: 'row', children: [['a'], ['c']] });
     fireEvent.keyDown(tab('a'), { key: 'ArrowDown' });
@@ -385,7 +400,9 @@ describe('WindowManager focus and compact', () => {
     fireEvent.pointerDown(panel('c'));
     expect(layout().focused).not.toBe(before);
   });
+});
 
+describe('WindowManager', () => {
   test('compact shows one window with every panel in a single tab bar', () => {
     const { layout } = mount(
       { direction: 'row', children: [['a', 'b'], ['c']] },

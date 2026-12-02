@@ -1,14 +1,4 @@
-const MAX_ERROR_CAUSE_DEPTH = 32;
-
-export function errorCauseChain(error: unknown): readonly unknown[] {
-  const chain: unknown[] = [error];
-  for (let depth = 0; depth < MAX_ERROR_CAUSE_DEPTH; depth++) {
-    const current = chain[chain.length - 1];
-    if (!(current instanceof Error) || current.cause === undefined) break;
-    chain.push(current.cause);
-  }
-  return chain;
-}
+import { someInErrorChain } from './error-cause-chain';
 
 export class SqliteStorageFullError extends Error {
   override readonly name = 'SqliteStorageFullError';
@@ -17,17 +7,16 @@ export class SqliteStorageFullError extends Error {
   }
 }
 
-const STORAGE_FULL_MESSAGE_RE =
+const STORAGE_FULL_PATTERN =
   /SQLITE_FULL|database or disk is full|quota exceeded|harness: torn transaction|harness: storage quota/i;
 
 export function isStorageFullError(error: unknown): boolean {
-  return errorCauseChain(error).some(
-    (link) =>
-      link instanceof SqliteStorageFullError ||
-      STORAGE_FULL_MESSAGE_RE.test(linkMessage(link))
+  return someInErrorChain(
+    error,
+    (node) =>
+      node instanceof SqliteStorageFullError ||
+      STORAGE_FULL_PATTERN.test(
+        node instanceof Error ? node.message : String(node)
+      )
   );
-}
-
-function linkMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

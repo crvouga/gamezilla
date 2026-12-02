@@ -5,6 +5,7 @@ import { createUniqueId, Show } from 'solid-js';
 import { FocusTrap } from '../focus-trap/index';
 import { ModalTitleIdProvider } from '../modal-title-id/index';
 import { OnColorReset } from '../on-color-context/index';
+import type { PresenceCues } from '../presence';
 import { createPresence, endingStyleAttr } from '../presence';
 import { SurfaceStackSlot, useIsTopSurface } from '../surface-stack/index';
 
@@ -17,6 +18,8 @@ export type ModalRootProps = {
    * stealing the top slot. Defaults to a generated unique id.
    */
   stackId?: string | undefined;
+  /** The sound cues for opening and closing; a modal's by default. */
+  cues?: PresenceCues | undefined;
   /** Accessible name fallback when no {@link ModalHeader} renders a title. */
   label?: string | undefined;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
@@ -47,7 +50,14 @@ export function ModalRoot(props: ModalRootProps): JSX.Element {
   const surfaceId = (): string => props.stackId ?? generatedId;
   const isTop = useIsTopSurface(surfaceId);
   const active = (): boolean => props.visible && isTop();
-  const presence = createPresence(() => props.visible);
+  const presence = createPresence(() => props.visible, {
+    get open() {
+      return props.cues === undefined ? 'modal-open' : props.cues.open;
+    },
+    get close() {
+      return props.cues === undefined ? 'modal-close' : props.cues.close;
+    },
+  });
   return (
     <Show when={presence.mounted()}>
       <SurfaceStackSlot id={surfaceId()} visible>

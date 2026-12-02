@@ -3,6 +3,7 @@ import type { MarkdownEditorCommand } from '@pkgs/ui-root-shared-ts/markdown-edi
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { type Accessor, For } from 'solid-js';
 import type { EditorSuggestion } from '../editor-suggestions';
+import { useUiCue } from '../theme-context/index';
 
 /**
  * Markdown command options controlled by the editor selection accessor. The editor retains keyboard focus and owns arrow-key navigation; pointer selection preserves its text selection.
@@ -13,6 +14,7 @@ export function EditorSuggestionMenu(props: {
   selected: Accessor<number>;
   choose: (command: MarkdownEditorCommand) => void;
 }) {
+  const cue = useUiCue();
   return (
     <div
       class="box shrink-0 border-t border-border bg-surface-elevated max-h-48 overflow-y-auto overscroll-contain"
@@ -34,7 +36,10 @@ export function EditorSuggestionMenu(props: {
               { 'bg-tint-subtle': props.selected() === index() },
             ]}
             onPointerDown={(event) => event.preventDefault()}
-            onClick={() => props.choose(command)}
+            onClick={() => {
+              cue('pick');
+              props.choose(command);
+            }}
           >
             <span class="text text-sm font-semibold">/{command.id}</span>
             <span class="text textCaption">{command.description}</span>

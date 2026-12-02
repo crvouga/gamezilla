@@ -7,7 +7,7 @@ import {
   type MutationUploadResult,
   type MutationUploadRow,
 } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
 
 const CLIENT = 'client-1';
 
@@ -31,7 +31,9 @@ export async function queueWith(args: readonly string[]) {
 
 export async function drain(
   db: Awaited<ReturnType<typeof queueWith>>,
-  postBatch: (rows: readonly MutationUploadRow[]) => Promise<unknown>
+  postBatch: (
+    rows: readonly MutationUploadRow[]
+  ) => Promise<MutationUploadResult>
 ) {
   const { clock, timers } = createHarnessClock({ startMs: 10_000 });
   const errors: unknown[] = [];

@@ -1,5 +1,6 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { initialSokobanDefinition } from '@libs/sokoban-shared-ts/sokoban-board-edits';
+import { sokobanCues } from '@libs/sokoban-shared-ts/sokoban-cues';
 import { sokobanGameShared } from '@libs/sokoban-shared-ts/sokoban-game';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
@@ -27,6 +28,7 @@ export const sokobanGameClient = defineGameClient({
   subtitle: () => <Trans>Push every crate onto a goal, one at a time.</Trans>,
   lesson: sokobanLesson,
   puzzleContent: {
+    cues: sokobanCues,
     Player: SokobanPlayer,
     Preview: SokobanPreview,
     frame: {

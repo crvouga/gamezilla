@@ -6,7 +6,7 @@ import {
   useScreenPlace,
 } from '@pkgs/turn-game-client-ts/use-screen-place';
 import { useNavigationState } from '@pkgs/ui-root-client-ts/app-router';
-import { SkeletonContent } from '@pkgs/ui-root-client-ts/skeleton';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
 import {
@@ -24,6 +24,7 @@ import type {
 import {
   CATALOGUE_LOAD_PLACES,
   type CatalogueLoadPlace,
+  type CatalogueLoadStage,
   catalogueLoadLink,
   catalogueLoadStage,
   catalogueSourceStatus,
@@ -101,22 +102,29 @@ function useCatalogueSource(
   return { source, save };
 }
 
-function useFrameView(
-  frame: CatalogueLoadFrame,
-  nav: ScreenPlaceNavigation<CatalogueLoadPlace>
-): Accessor<CatalogueLoadFrameView> {
-  return createMemo(
-    (): CatalogueLoadFrameView =>
-      frame.kind === 'route'
-        ? { kind: 'routed', parent: frame.parent, onBack: nav.back }
-        : { kind: 'embedded' }
+function useLoadStage(load: CatalogueLoad): Accessor<CatalogueLoadStage> {
+  return createMemo(() =>
+    catalogueLoadStage({
+      allowed: load.decision().allowed,
+      uploading: load.upload() !== null,
+      job: load.job()?.status ?? null,
+    })
   );
 }
 
-function CatalogueLoadBackButton(props: {
-  readonly frame: CatalogueLoadFrame;
-  readonly nav: ScreenPlaceNavigation<CatalogueLoadPlace>;
-  readonly leaves: Accessor<boolean>;
+function loadFrameView(
+  frame: CatalogueLoadFrame,
+  nav: ScreenPlaceNavigation<CatalogueLoadPlace>
+): CatalogueLoadFrameView {
+  return frame.kind === 'route'
+    ? { kind: 'routed', parent: frame.parent, onBack: nav.back }
+    : { kind: 'embedded' };
+}
+
+function LoadBackButton(props: {
+  frame: CatalogueLoadFrame;
+  nav: ScreenPlaceNavigation<CatalogueLoadPlace>;
+  leaves: Accessor<boolean>;
 }): JSX.Element {
   return (
     <Show when={props.frame.kind === 'space' ? props.frame : null} keyed>
@@ -142,13 +150,7 @@ export function CatalogueLoadScreen(
   props: CatalogueLoadScreenProps
 ): JSX.Element {
   const load = untrack(() => props.client.useLoad());
-  const stage = createMemo(() =>
-    catalogueLoadStage({
-      allowed: load.decision().allowed,
-      uploading: load.upload() !== null,
-      job: load.job()?.status ?? null,
-    })
-  );
+  const stage = useLoadStage(load);
   const nav = useScreenPlace(
     CATALOGUE_LOAD_PLACES,
     stage,
@@ -163,14 +165,11 @@ export function CatalogueLoadScreen(
   const leaves = createMemo(
     () => placeBehind(CATALOGUE_LOAD_PLACES, stage(), nav.place()) === null
   );
-  const frame = useFrameView(props.frame, nav);
+  const frame = createMemo(() => loadFrameView(props.frame, nav));
   return (
     <>
-      <CatalogueLoadBackButton frame={props.frame} nav={nav} leaves={leaves} />
-      <Show
-        when={!load.loading()}
-        fallback={<SkeletonContent variant="rows" />}
-      >
+      <LoadBackButton frame={props.frame} nav={nav} leaves={leaves} />
+      <Show when={!load.loading()} fallback={<LoadingState />}>
         <CatalogueLoadScreenView
           frame={frame()}
           copy={props.client.copy}

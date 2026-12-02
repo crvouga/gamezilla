@@ -1,4 +1,5 @@
-import { present } from '@pkgs/assert-root-shared-ts/present';
+import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
+import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { SyncBootDeps } from './boot-deps';
 import type { BootRuntime } from './boot-parts';
 import {
@@ -7,6 +8,7 @@ import {
   resolveAuthForDevice,
   resolveBootDomain,
 } from './boot-parts';
+import type { HarnessClientDbBundle } from './client';
 import type { HarnessAuthStatus } from './client-factory-parts';
 import { HARNESS_SERVER_NODE_ID } from './clock-skew';
 import { createDurableCrashPointController } from './durable-crash-points';
@@ -15,6 +17,7 @@ import { createBoundaryFaultController } from './edge-faults';
 import { bindHarnessHttpLoadBalancer } from './http-bridge';
 import { abandonKilledClient, fireCrashIfArmed } from './lifecycle';
 import type { SyncNetwork } from './network';
+import { requiredValue } from './required-value';
 import { openHarnessServerCluster } from './server-cluster';
 import { createStoragePressureController } from './storage-pressure';
 import { SERVER_HTTP, SERVER_PUB } from './traffic';
@@ -50,50 +53,47 @@ export function bootHarnessInfra(args: {
   return { deps, boundaryFaults, runtime };
 }
 
-type BootServerArgs = {
-  readonly infra: HarnessInfra;
-  readonly clientOpts: HarnessClientOpts;
-};
+type ServerNodes = Awaited<ReturnType<typeof openHarnessServerCluster>>;
 
-type ServerBootParts = {
+type ServerBootDeps = {
+  readonly runtime: BootRuntime;
+  readonly boundaryFaults: EdgeFaultController;
+  readonly clientOpts: HarnessClientOpts;
   readonly domain: ReturnType<typeof resolveBootDomain>;
   readonly authByDevice: Map<string, ClientMeta>;
-  readonly serverPub: ReturnType<BootRuntime['broker']['createPubSub']>;
-  readonly nextId: ReturnType<typeof makeNextId>;
+  readonly serverPub: PubSub;
+  readonly nextId: CreateId;
 };
 
-async function openServerNodes(
-  args: BootServerArgs,
-  parts: ServerBootParts
-): Promise<Awaited<ReturnType<typeof openHarnessServerCluster>>> {
-  const { runtime, boundaryFaults } = args.infra;
-  const { domain, authByDevice, serverPub, nextId } = parts;
+function openBootServerCluster(deps: ServerBootDeps): Promise<ServerNodes> {
+  const { runtime, domain, authByDevice } = deps;
   return openHarnessServerCluster({
     now: () => runtime.nowFor(HARNESS_SERVER_NODE_ID),
-    createId: nextId,
-    pubsub: serverPub,
+    createId: deps.nextId,
+    pubsub: deps.serverPub,
     resolveAuth: (clientId) => resolveAuthForDevice(authByDevice, clientId),
-    rowImageFanout: args.clientOpts.rowImageFanout !== false,
+    rowImageFanout: deps.clientOpts.rowImageFanout !== false,
     localSchema: domain.localSchema,
     mutationRegistry: domain.mutationRegistry,
     queryRegistry: domain.queryRegistry,
     ...(domain.queryRunners === undefined
       ? {}
       : { queryRunners: domain.queryRunners }),
-    faults: boundaryFaults,
+    faults: deps.boundaryFaults,
     ...(domain.topicMap !== undefined ? { topicMap: domain.topicMap } : {}),
   });
 }
 
-function bindServerHttp(
+function bindKernelHttp(
   kernel: BootedHarnessKernel,
-  args: BootServerArgs
+  runtime: BootRuntime,
+  boundaryFaults: EdgeFaultController,
+  serverNodes: ServerNodes
 ): () => void {
-  const { runtime, boundaryFaults } = args.infra;
   return bindHarnessHttpLoadBalancer({
     network: runtime.network,
     balancerId: SERVER_HTTP,
-    nodes: kernel.serverNodes.map((node) => ({
+    nodes: serverNodes.map((node) => ({
       id: node.endpointId,
       handlers: node.server.handlers,
     })),
@@ -108,15 +108,33 @@ function bindServerHttp(
   });
 }
 
-function buildServerKernel(
-  args: BootServerArgs,
-  parts: ServerBootParts,
-  serverNodes: Awaited<ReturnType<typeof openServerNodes>>,
-  server: BootedHarnessKernel['server']
-): BootedHarnessKernel {
+export async function bootHarnessServer(args: {
+  readonly infra: HarnessInfra;
+  readonly clientOpts: HarnessClientOpts;
+}): Promise<BootedHarnessKernel> {
   const { runtime, boundaryFaults } = args.infra;
-  return {
-    rng: args.infra.deps.rng,
+  const rng = args.infra.deps.rng;
+  const domain = resolveBootDomain(args.clientOpts);
+  const authByDevice = new Map<string, ClientMeta>();
+  const authStatusByDevice = new Map<string, HarnessAuthStatus>();
+  const serverPub = runtime.broker.createPubSub(SERVER_PUB);
+  const nextId = makeNextId(rng);
+  const serverNodes = await openBootServerCluster({
+    runtime,
+    boundaryFaults,
+    clientOpts: args.clientOpts,
+    domain,
+    authByDevice,
+    serverPub,
+    nextId,
+  });
+  const server = requiredValue(
+    serverNodes[0],
+    'primary harness server node'
+  ).server;
+
+  const kernel: BootedHarnessKernel = {
+    rng,
     clock: runtime.scheduler.clock,
     clockSkew: runtime.clockSkew,
     scheduler: runtime.scheduler,
@@ -127,37 +145,29 @@ function buildServerKernel(
     broker: runtime.broker,
     clients: new Map(),
     metas: new Map(),
-    authByDevice: parts.authByDevice,
-    authStatusByDevice: new Map<string, HarnessAuthStatus>(),
+    authByDevice,
+    authStatusByDevice,
     storagePressure: createStoragePressureController(),
-    durableCrashPoints: createDurableCrashPointController(),
+    durableCrashPoints:
+      createDurableCrashPointController<HarnessClientDbBundle>(),
     frozenClients: new Set(),
     failNextOpenClients: new Set(),
     clientOpts: args.clientOpts,
-    domain: parts.domain,
+    domain,
     nowFor: runtime.nowFor,
     faults: boundaryFaults,
-    serverPub: parts.serverPub,
+    serverPub,
     unbindHttp: () => undefined,
-    nextId: parts.nextId,
+    nextId,
   };
-}
 
-export async function bootHarnessServer(
-  args: BootServerArgs
-): Promise<BootedHarnessKernel> {
-  const { runtime } = args.infra;
-  const rng = args.infra.deps.rng;
-  const parts: ServerBootParts = {
-    domain: resolveBootDomain(args.clientOpts),
-    authByDevice: new Map<string, ClientMeta>(),
-    serverPub: runtime.broker.createPubSub(SERVER_PUB),
-    nextId: makeNextId(rng),
-  };
-  const serverNodes = await openServerNodes(args, parts);
-  const server = present(serverNodes[0], 'serverNodes[0]').server;
-  const kernel = buildServerKernel(args, parts, serverNodes, server);
   kernel.durableCrashPoints.onKill((id) => abandonKilledClient(kernel, id));
-  kernel.unbindHttp = bindServerHttp(kernel, args);
+  kernel.unbindHttp = bindKernelHttp(
+    kernel,
+    runtime,
+    boundaryFaults,
+    serverNodes
+  );
+
   return kernel;
 }

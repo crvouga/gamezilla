@@ -54,7 +54,7 @@ export function createAudioPlayer(source?: unknown): AudioPlayerHandle {
     try {
       player.remove();
     } catch (error) {
-      recordAudioFailure('remove audio player', error);
+      recordAudioFailure('remove player', error);
     }
   });
   return player;
@@ -75,7 +75,7 @@ async function warmPlayer(player: PlayableAudioPlayer): Promise<void> {
     await player.seekTo(0);
     player.pause?.();
   } catch (error) {
-    recordAudioFailure('warm audio player', error);
+    recordAudioFailure('warm player', error);
   }
 }
 
@@ -96,37 +96,33 @@ export function warmAudioPlayers(
   });
 }
 
-function ownKeysOf<K extends string>(
-  record: Readonly<Record<K, unknown>>
-): K[] {
-  return Object.keys(record).filter((key): key is K => key in record);
+function ownPlayerKeys<K extends string>(
+  players: Readonly<Record<K, PlayableAudioPlayer>>
+): readonly K[] {
+  return Object.keys(players).filter((key): key is K => key in players);
 }
 
-function isComplete<K extends string, V>(
-  partial: Partial<Record<K, V>>,
+function hasHandleForEveryKey<K extends string>(
+  handles: Readonly<Record<string, PlayFromStartHandle>>,
   keys: readonly K[]
-): partial is Readonly<Record<K, V>> {
-  return keys.every((key) => partial[key] !== undefined);
-}
-
-function recordFromKeys<K extends string, V>(
-  keys: readonly K[],
-  read: (key: K) => V
-): Readonly<Record<K, V>> {
-  const out: Partial<Record<K, V>> = {};
-  for (const key of keys) out[key] = read(key);
-  if (!isComplete(out, keys)) {
-    throw new Error('recordFromKeys: a key was read without a value');
-  }
-  return out;
+): handles is Readonly<Record<K, PlayFromStartHandle>> {
+  return keys.every((key) => key in handles);
 }
 
 export function createPlayFromStartHandles<K extends string>(
   players: Readonly<Record<K, PlayableAudioPlayer>>
 ): Readonly<Record<K, PlayFromStartHandle>> {
-  return recordFromKeys(ownKeysOf(players), (key) =>
-    createPlayFromStart(() => players[key])
-  );
+  const keys = ownPlayerKeys(players);
+  const handles: Readonly<Record<string, PlayFromStartHandle>> =
+    Object.fromEntries(
+      keys.map((key) => [key, createPlayFromStart(() => players[key])] as const)
+    );
+  if (!hasHandleForEveryKey(handles, keys)) {
+    throw new Error(
+      'createPlayFromStartHandles: missing a handle for a player'
+    );
+  }
+  return handles;
 }
 
 const SOUNDS_MUTED_ROW_KEY = asKeyword('ui.prefs/sounds-muted');
@@ -192,17 +188,13 @@ export function useSoundsPreference(): SoundsPreference {
 
 const SoundEngineContext = defineContext<Accessor<SoundEngine>>('SoundEngine');
 
-/**
- * Builds a {@link SoundEngine} from the preference + audio port. The engine is
- * rebuilt (and the previous one disposed) whenever mute / volume change.
- */
 export function SoundEngineProvider(props: ParentProps): JSX.Element {
   const prefs = useSoundsPreference();
   const audio = useAudioPlaybackPort();
   const engine = createMemo<SoundEngine>(() => {
     const built = createSoundEngine({
-      muted: prefs.muted(),
-      masterVolume: prefs.masterVolume(),
+      muted: prefs.muted,
+      masterVolume: prefs.masterVolume,
       audio,
     });
     onCleanup(() => built.dispose());

@@ -6,6 +6,29 @@ export type OpeningControls = {
   readonly spinner: string;
 };
 
+type OpeningResult = {
+  settingsAtMs: number | null;
+  spinnerAtMs: number | null;
+  spinnerFrames: number;
+  runtimeSettingsVisible: boolean;
+  layoutShift: number;
+};
+
+type OpeningTarget = { id: string; x: number; y: number };
+
+type OpeningState = {
+  readonly controls: OpeningControls;
+  readonly result: OpeningResult;
+  activated: boolean;
+  settingsOnPreviousFrame: boolean;
+  runtimeOnPreviousFrame: boolean;
+  target: OpeningTarget | null;
+};
+
+function testIdSelector(id: string): string {
+  return `[data-testid="${id}"]`;
+}
+
 function findExposed(selector: string, interactive = true) {
   function visibleCenter(node: Element) {
     if (
@@ -39,150 +62,133 @@ function findExposed(selector: string, interactive = true) {
   return null;
 }
 
-type Exposed = ReturnType<typeof findExposed>;
-
-type OpeningTarget = { id: string; x: number; y: number };
-
-type OpeningResult = {
-  settingsAtMs: number | null;
-  spinnerAtMs: number | null;
-  spinnerFrames: number;
-  runtimeSettingsVisible: boolean;
-  layoutShift: number;
-};
-
-type OpeningState = {
-  readonly result: OpeningResult;
-  settingsOnPreviousFrame: boolean;
-  runtimeOnPreviousFrame: boolean;
-  target: OpeningTarget | null;
-};
-
-type OpeningSampler = {
-  readonly controls: OpeningControls;
-  readonly exposed: typeof findExposed;
-  readonly activated: () => boolean;
-  readonly state: OpeningState;
-};
-
-function openingSelector(id: string): string {
-  return `[data-testid="${id}"]`;
-}
-
-function isLayoutShift(entry: PerformanceEntry): entry is PerformanceEntry & {
+type ShiftEntry = PerformanceEntry & {
   readonly value: number;
   readonly hadRecentInput: boolean;
-} {
+  readonly sources: readonly {
+    readonly node: Element | null;
+    readonly previousRect: DOMRectReadOnly;
+    readonly currentRect: DOMRectReadOnly;
+  }[];
+};
+
+function isShiftEntry(entry: PerformanceEntry): entry is ShiftEntry {
   return (
     'value' in entry &&
     typeof entry.value === 'number' &&
     'hadRecentInput' in entry &&
-    typeof entry.hadRecentInput === 'boolean'
+    typeof entry.hadRecentInput === 'boolean' &&
+    'sources' in entry &&
+    Array.isArray(entry.sources)
   );
 }
 
-function observeLayoutShift(result: OpeningResult): void {
-  new PerformanceObserver((entries) => {
-    for (const entry of entries.getEntries()) {
-      if (isLayoutShift(entry) && !entry.hadRecentInput)
-        result.layoutShift += entry.value;
-    }
-  }).observe({ type: 'layout-shift', buffered: true });
+function describeShift(shift: ShiftEntry): unknown {
+  const box = (rect: DOMRectReadOnly) =>
+    [rect.x, rect.y, rect.width, rect.height].map(Math.round);
+  return {
+    value: shift.value,
+    atMs: Math.round(shift.startTime),
+    sources: shift.sources.map((source) => ({
+      node: source.node
+        ? `${source.node.tagName.toLowerCase()}#${source.node.getAttribute('data-testid') ?? source.node.getAttribute('data-component') ?? source.node.className}`
+        : null,
+      from: box(source.previousRect),
+      to: box(source.currentRect),
+    })),
+  };
 }
 
-function trackSettingsActivation(controls: OpeningControls): () => boolean {
-  let activated = false;
+function trackSettingsActivation(state: OpeningState): void {
   document.addEventListener(
     'click',
     (event) => {
       if (
         event.isTrusted &&
         event.target instanceof Element &&
-        event.target.closest(openingSelector(controls.settings))
+        event.target.closest(testIdSelector(state.controls.settings))
       )
-        activated = true;
+        state.activated = true;
     },
     true
   );
-  return () => activated;
 }
 
-function sampleSpinner(sampler: OpeningSampler, now: number): void {
-  if (!sampler.exposed(sampler.controls.spinner, false)) return;
-  sampler.state.result.spinnerFrames++;
-  sampler.state.result.spinnerAtMs ??= now;
+function observeLayoutShifts(result: OpeningResult, shifts: unknown[]): void {
+  new PerformanceObserver((entries) => {
+    for (const entry of entries.getEntries()) {
+      if (!isShiftEntry(entry) || entry.hadRecentInput) continue;
+      result.layoutShift += entry.value;
+      shifts.push(describeShift(entry));
+    }
+  }).observe({ type: 'layout-shift', buffered: true });
 }
 
-function sampleArrival(
-  sampler: OpeningSampler,
-  now: number
-): { readonly arrived: boolean; readonly settings: Exposed } {
-  const { state } = sampler;
-  const settings = sampler.exposed(openingSelector(sampler.controls.sound));
+function sampleSpinner(state: OpeningState, now: number): void {
+  if (!findExposed(state.controls.spinner, false)) return;
+  state.result.spinnerFrames++;
+  state.result.spinnerAtMs ??= now;
+}
+
+function sampleSettings(state: OpeningState, now: number): void {
+  const settings = findExposed(testIdSelector(state.controls.sound));
   const arrived =
-    sampler.activated() && location.pathname === '/more' && settings !== null;
+    state.activated && location.pathname === '/more' && settings !== null;
   if (arrived && state.settingsOnPreviousFrame)
     state.result.settingsAtMs ??= now;
   state.settingsOnPreviousFrame = arrived;
-  return { arrived, settings };
-}
-
-function sampleRuntime(
-  sampler: OpeningSampler,
-  arrived: boolean,
-  settings: Exposed
-): void {
-  const { state } = sampler;
   const runtime =
     arrived &&
-    settings !== null &&
     !settings.node.closest('[data-startup-shell]') &&
     !document.querySelector('[data-startup-shell]');
   state.result.runtimeSettingsVisible = runtime && state.runtimeOnPreviousFrame;
   state.runtimeOnPreviousFrame = runtime;
 }
 
-function sampleTarget(sampler: OpeningSampler): void {
-  const { controls, exposed, state } = sampler;
+function findOpeningTarget(controls: OpeningControls): OpeningTarget | null {
+  for (const id of [controls.settings, controls.menu]) {
+    const control = findExposed(testIdSelector(id));
+    if (control) return { id, ...control.point };
+  }
+  return null;
+}
+
+function sampleTarget(state: OpeningState): void {
   state.target = null;
   if (
-    sampler.activated() ||
+    state.activated ||
     performance.getEntriesByName('first-contentful-paint', 'paint').length === 0
   )
     return;
-  for (const id of [controls.settings, controls.menu]) {
-    const control = exposed(openingSelector(id));
-    if (control) {
-      state.target = { id, ...control.point };
-      return;
-    }
-  }
+  state.target = findOpeningTarget(state.controls);
 }
 
-function sampleFrame(sampler: OpeningSampler): void {
+function sampleOpeningFrame(state: OpeningState): void {
   const now = performance.now();
-  sampleSpinner(sampler, now);
-  const { arrived, settings } = sampleArrival(sampler, now);
-  sampleRuntime(sampler, arrived, settings);
-  sampleTarget(sampler);
+  sampleSpinner(state, now);
+  sampleSettings(state, now);
+  sampleTarget(state);
 }
 
-function nextAnimationFrame(): Promise<number> {
-  return new Promise((resolve) => requestAnimationFrame(resolve));
+function nextAnimationFrame(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
 }
 
-async function sampleFrames(sampler: OpeningSampler): Promise<void> {
-  const frameLimit = 36_000;
-  for (let frame = 0; frame < frameLimit; frame++) {
+async function runOpeningSampler(state: OpeningState): Promise<void> {
+  const maxFrames = 216_000;
+  for (let frame = 0; frame < maxFrames; frame++) {
     await nextAnimationFrame();
-    sampleFrame(sampler);
-    if (sampler.state.result.runtimeSettingsVisible) return;
+    sampleOpeningFrame(state);
+    if (state.result.runtimeSettingsVisible) return;
   }
 }
 
 function observeOpening(controls: OpeningControls): void {
   if (window.top !== window) return;
   const state: OpeningState = {
+    controls,
     result: {
       settingsAtMs: null,
       spinnerAtMs: null,
@@ -190,46 +196,57 @@ function observeOpening(controls: OpeningControls): void {
       runtimeSettingsVisible: false,
       layoutShift: 0,
     },
+    activated: false,
     settingsOnPreviousFrame: false,
     runtimeOnPreviousFrame: false,
     target: null,
   };
-  const sampler: OpeningSampler = {
-    controls,
-    exposed: findExposed,
-    activated: trackSettingsActivation(controls),
-    state,
-  };
-  observeLayoutShift(state.result);
+  const shifts: unknown[] = [];
+  Reflect.set(window, '__openingShifts', shifts);
+  trackSettingsActivation(state);
+  observeLayoutShifts(state.result, shifts);
   Reflect.set(window, '__observedAppOpening', () => ({
     target: state.target,
     result: state.result,
   }));
-  void sampleFrames(sampler);
+  void runOpeningSampler(state);
 }
 
-const OPENING_OBSERVER_FUNCTIONS = [
+function markOpening(): void {
+  const marks: Record<string, number> = {};
+  Reflect.set(window, '__openingMarks', marks);
+  let seen = false;
+  const watch = new MutationObserver(() => {
+    if (document.querySelector('[data-startup-shell]')) {
+      seen = true;
+      return;
+    }
+    if (!seen) return;
+    marks['shellGoneAtMs'] = performance.now();
+    watch.disconnect();
+  });
+  watch.observe(document, { childList: true, subtree: true });
+}
+
+const INJECTED_IN_PAGE = [
+  testIdSelector,
   findExposed,
-  openingSelector,
-  isLayoutShift,
-  observeLayoutShift,
+  isShiftEntry,
+  describeShift,
   trackSettingsActivation,
+  observeLayoutShifts,
   sampleSpinner,
-  sampleArrival,
-  sampleRuntime,
+  sampleSettings,
+  findOpeningTarget,
   sampleTarget,
-  sampleFrame,
+  sampleOpeningFrame,
   nextAnimationFrame,
-  sampleFrames,
-  observeOpening,
+  runOpeningSampler,
 ];
 
 export function openingObserverScript(controls: OpeningControls): string {
-  const definitions = OPENING_OBSERVER_FUNCTIONS.map((fn) =>
-    fn.toString()
-  ).join('\n');
-  return `(() => {
-${definitions}
-return observeOpening(${JSON.stringify(controls)});
-})()`;
+  const helpers = INJECTED_IN_PAGE.map((helper) => helper.toString()).join(
+    '\n'
+  );
+  return `(() => {\n${helpers}\n(${observeOpening.toString()})(${JSON.stringify(controls)});\n})();(${markOpening.toString()})()`;
 }

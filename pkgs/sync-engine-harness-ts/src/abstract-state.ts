@@ -81,10 +81,10 @@ function pendingViolations(
 ): string[] {
   const held = state.pending.get(w.clientId);
   if (held === undefined) return [];
+  const out: string[] = [];
   const verdict = state.verdicts.get(w.mutationId);
   const wasPending = memory.pending.get(w.clientId)?.has(w.mutationId);
   const stillPending = held.has(w.mutationId);
-  const out: string[] = [];
   if (verdict === undefined && !stillPending) {
     out.push(`SYNC-01 saved mutation lost: ${label}`);
   }
@@ -99,13 +99,15 @@ export function abstractStepViolations(
   state: AbstractState,
   writes: readonly AbstractWrite[]
 ): string[] {
-  return writes.flatMap((w) => {
+  const out: string[] = [];
+  for (const w of writes) {
     const label = `${w.clientId} ${w.mutationId}`;
-    return [
+    out.push(
       ...verdictViolations(memory, state, w, label),
-      ...pendingViolations(memory, state, w, label),
-    ];
-  });
+      ...pendingViolations(memory, state, w, label)
+    );
+  }
+  return out;
 }
 
 export function remember(memory: AbstractMemory, state: AbstractState): void {

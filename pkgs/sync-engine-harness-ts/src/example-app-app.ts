@@ -2,19 +2,32 @@ import { exampleDomainOpArbs, exampleServerOpArbs } from './domain-arbs';
 import { exampleDomainPack } from './example-app-domain-pack';
 import { insertCatalogNote } from './insert-catalog-note';
 import type { SyncApp } from './scenario-app';
-import {
-  exampleRestartOptsForVariant,
-  parseExampleSchemaVariant,
-} from './schema-variants';
+import type { ExampleSchemaVariant } from './schema-variants';
+import { exampleRestartOptsForVariant } from './schema-variants';
 import { seedLargeCatalogNotes } from './seed-large-catalog';
 import { writeNoteBody } from './write-note-body';
+
+const EXAMPLE_SCHEMA_VARIANTS: readonly ExampleSchemaVariant[] = [
+  'baseline',
+  'extraColumn',
+  'extraTable',
+  'epochBump',
+];
+
+function asExampleSchemaVariant(variant: string): ExampleSchemaVariant {
+  const known = EXAMPLE_SCHEMA_VARIANTS.find((name) => name === variant);
+  if (known === undefined) {
+    throw new Error(`unknown example schema variant: ${variant}`);
+  }
+  return known;
+}
 
 export const exampleApp: SyncApp = {
   pack: exampleDomainPack,
   domainOpArbs: exampleDomainOpArbs,
   serverOpArbs: exampleServerOpArbs,
   restartOptsForVariant: (variant) =>
-    exampleRestartOptsForVariant(parseExampleSchemaVariant(variant)),
+    exampleRestartOptsForVariant(asExampleSchemaVariant(variant)),
   serverOps: {
     writeNoteBodySilent: async (surface, args) => {
       const noteId = args['noteId'];

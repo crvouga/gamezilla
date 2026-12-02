@@ -1,15 +1,5 @@
 import { expect, test } from 'bun:test';
-import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
-import sql from '@pkgs/sql-root-shared-ts/sql';
-import { storedReplayVerdict } from '@pkgs/sync-engine-server-ts/stored-replay-verdict';
-import {
-  mutationAppliedId,
-  syncEngineServerSchema,
-} from '@pkgs/sync-engine-shared-ts/tables';
-
-const AT = '2026-09-01T12:00:00.000Z';
+import { replayOutcomeOfStoredRow } from '@pkgs/sync-engine-server-ts/stored-replay-verdict';
 
 const DECISION = {
   decision: {
@@ -20,33 +10,18 @@ const DECISION = {
   },
 };
 
-async function txWithStoredRejection(storedMeta: unknown): Promise<SqlTx> {
-  const db = SqlClientImplMockingbirdSqlite.open();
-  await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema);
-  await db.run(
-    sql`INSERT INTO sync_engine_mutations_applied (id, mutation_id, client_id, seq, status, created_at, updated_at, deleted_at) VALUES (${mutationAppliedId('find-opponent')}, ${'find-opponent'}, ${'phone'}, ${1}, ${'rejected'}, ${AT}, ${AT}, ${null})`
-  );
-  await db.run(
-    sql`INSERT INTO sync_engine_write_rejections (id, mutation_id, client_id, code, message, meta, created_at, updated_at, deleted_at, acknowledged) VALUES (${'rejection-1'}, ${'find-opponent'}, ${'phone'}, ${'requires_account'}, ${'Permission denied: matchmaking:use'}, ${null}, ${AT}, ${AT}, ${null}, ${0})`
-  );
+function storedRejectionRow(meta: unknown) {
   return {
-    query: (query) =>
-      db
-        .query(query)
-        .then((rows) => rows.map((row) => ({ ...row, meta: storedMeta }))),
-    run: (query) => db.run(query),
+    status: 'rejected',
+    code: 'requires_account',
+    message: 'Permission denied: matchmaking:use',
+    meta,
   };
 }
 
 // regression: stored-rejection-jsonb-meta-crash
-test('a repeated upload reads refusal details Postgres already parsed', async () => {
-  expect(
-    await storedReplayVerdict(
-      await txWithStoredRejection(DECISION),
-      'find-opponent'
-    )
-  ).toEqual({
+test('a repeated upload reads refusal details Postgres already parsed', () => {
+  expect(replayOutcomeOfStoredRow(storedRejectionRow(DECISION))).toEqual({
     status: 'rejected',
     code: 'requires_account',
     message: 'Permission denied: matchmaking:use',
@@ -54,11 +29,8 @@ test('a repeated upload reads refusal details Postgres already parsed', async ()
   });
 });
 
-test('a repeated upload reads refusal details stored as text', async () => {
+test('a repeated upload reads refusal details stored as text', () => {
   expect(
-    await storedReplayVerdict(
-      await txWithStoredRejection(JSON.stringify(DECISION)),
-      'find-opponent'
-    )
+    replayOutcomeOfStoredRow(storedRejectionRow(JSON.stringify(DECISION)))
   ).toMatchObject({ status: 'rejected', meta: DECISION });
 });

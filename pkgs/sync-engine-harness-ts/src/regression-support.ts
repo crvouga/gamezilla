@@ -30,6 +30,17 @@ const DRIVE_STEP_MS = 25;
 const DRIVE_BUDGET_MS = 2_000;
 export const SUBSCRIBE_ALL_BUDGET_MS = 30_000;
 
+async function advanceUntilSettled(
+  s: SyncHarness,
+  budgetMs: number,
+  isSettled: () => boolean
+): Promise<void> {
+  const steps = Math.ceil(budgetMs / DRIVE_STEP_MS);
+  for (let step = 0; step < steps && !isSettled(); step++) {
+    await s.advance(DRIVE_STEP_MS);
+  }
+}
+
 export async function driveToSettled(
   s: SyncHarness,
   label: string,
@@ -41,10 +52,7 @@ export async function driveToSettled(
     settled = true;
   };
   const started = op().then(mark, mark);
-  const driveSteps = Math.ceil(budgetMs / DRIVE_STEP_MS);
-  for (let step = 0; step < driveSteps && !settled; step += 1) {
-    await s.advance(DRIVE_STEP_MS);
-  }
+  await advanceUntilSettled(s, budgetMs, () => settled);
   if (!settled) {
     throw new Error(
       `sync pin: '${label}' did not settle within ${String(budgetMs)}ms`
@@ -63,10 +71,7 @@ export async function driveWhilePending(
     settled = true;
   };
   void op().then(mark, mark);
-  const driveSteps = Math.ceil(budgetMs / DRIVE_STEP_MS);
-  for (let step = 0; step < driveSteps && !settled; step += 1) {
-    await s.advance(DRIVE_STEP_MS);
-  }
+  await advanceUntilSettled(s, budgetMs, () => settled);
   return settled;
 }
 

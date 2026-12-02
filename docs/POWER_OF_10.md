@@ -50,7 +50,7 @@ only for a path and rule listed in `LINT_SUPPRESSIONS`, and an exception to an
 analyzer rule only for a path, rule and exact count listed in `P10_EXCEPTIONS`,
 both in [`p10-policy.ts`](../libs/tools-harness-ts/scripts/p10-policy.ts) with a
 reason. An exception is exact: it fails when the file has more or fewer
-occurrences. Enforcement files are listed in `.github/CODEOWNERS`.
+occurrences.
 
 ## No debt
 

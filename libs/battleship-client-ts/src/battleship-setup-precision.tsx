@@ -158,25 +158,12 @@ function FullBoard(props: PrecisionProps): JSX.Element {
 
 type Region = ReturnType<typeof createRegion>;
 
-function PrecisionOverview(
-  props: PrecisionProps & { region: Region }
-): JSX.Element {
-  return (
-    <BattleshipRegionOverview
-      overview={props.overview}
-      placement
-      label={t`Fleet overview`}
-      region={['nw', 'ne', 'sw', 'se'].indexOf(props.region.area())}
-      regions={regionOptions().map((option) => option.label)}
-      onRegion={(index) =>
-        props.region.setArea(['nw', 'ne', 'sw', 'se'][index] ?? 'nw')
-      }
-      testId={props.testId}
-    />
-  );
-}
-
-function PrecisionAim(props: PrecisionProps & { region: Region }): JSX.Element {
+function EnlargedGrid(props: {
+  setup: SetupController;
+  locked: boolean;
+  testId: string;
+  region: Region;
+}): JSX.Element {
   return (
     <BattleshipNavigableGrid
       fitLabel={t`Fit board`}
@@ -192,6 +179,7 @@ function PrecisionAim(props: PrecisionProps & { region: Region }): JSX.Element {
       )}
       rowLabels={ROW_LABELS.slice(props.region.top(), props.region.top() + 5)}
       cells={props.region.cells()}
+      cue="pick"
       onActivate={props.setup.place}
       onPreview={props.setup.preview}
       onCellKey={props.setup.rotateKey}
@@ -208,7 +196,19 @@ function EnlargedBoard(
       <BattleshipPlacementLayout
         inspection={props.locked}
         overviewLabel={props.locked ? t`Inspect your fleet` : t`Choose region`}
-        overview={<PrecisionOverview {...props} />}
+        overview={
+          <BattleshipRegionOverview
+            overview={props.overview}
+            placement
+            label={t`Fleet overview`}
+            region={['nw', 'ne', 'sw', 'se'].indexOf(props.region.area())}
+            regions={regionOptions().map((option) => option.label)}
+            onRegion={(index) =>
+              props.region.setArea(['nw', 'ne', 'sw', 'se'][index] ?? 'nw')
+            }
+            testId={props.testId}
+          />
+        }
         feedback={props.feedback}
         commands={props.commands}
         controls={
@@ -225,7 +225,14 @@ function EnlargedBoard(
               : t`Place in ${regionLabel(props.region.area())}`}
           </P>
         }
-        working={<PrecisionAim {...props} />}
+        working={
+          <EnlargedGrid
+            setup={props.setup}
+            locked={props.locked}
+            testId={props.testId}
+            region={props.region}
+          />
+        }
       />
       <EnlargeToggle {...props} />
     </StackVertical>

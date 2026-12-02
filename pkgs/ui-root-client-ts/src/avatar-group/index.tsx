@@ -12,7 +12,7 @@ import {
   avatarSizePx,
 } from '../avatar/index';
 import { formatCompactNumber } from '../compact-number';
-import { useThemeTokens } from '../theme-context/index';
+import { useThemeTokens, useUiCue } from '../theme-context/index';
 
 export type AvatarGroupProps = {
   /** Avatar diameter: a named step; sets slot size and default overlap. */
@@ -61,9 +61,29 @@ function slotStyle(metrics: RingMetrics, index: number): JSX.CSSProperties {
   };
 }
 
-function ringMetricsOf(
+function DefaultOverflowPill(props: {
+  count: number;
+  metrics: RingMetrics;
+}): JSX.Element {
+  const { i18n } = useLingui();
+  return (
+    <div
+      class={`${SLOT_CLASS} bg-border px-1`}
+      style={{
+        'border-color': props.metrics.ringColor,
+        'min-width': `${props.metrics.size}px`,
+        height: `${props.metrics.size}px`,
+        'border-width': `${props.metrics.ringBorderWidth}px`,
+      }}
+    >
+      <p class="text textFootnote textNumeral text-text whitespace-nowrap">{`+${formatCompactNumber(props.count, i18n().locale)}`}</p>
+    </div>
+  );
+}
+
+function ringMetricsFor(
   props: AvatarGroupProps,
-  colors: Parameters<typeof resolveColor>[1]
+  colors: ReturnType<typeof useThemeTokens>['colors']
 ): RingMetrics {
   const size = avatarSizePx(props.size);
   const ringToken = props.ringColor ?? DEFAULT_RING_COLOR;
@@ -75,53 +95,35 @@ function ringMetricsOf(
   };
 }
 
-function OverflowSlot(props: {
-  hiddenCount: number;
+function AvatarOverflow(props: {
   visibleCount: number;
+  hiddenCount: number;
   metrics: RingMetrics;
-  renderOverflow: ((hiddenCount: number) => JSX.Element) | undefined;
+  renderOverflow: AvatarGroupProps['renderOverflow'];
 }): JSX.Element {
   return (
-    <div
-      class="box"
-      style={{
-        'margin-left':
-          props.visibleCount === 0 ? '0' : `-${props.metrics.overlap}px`,
-        'z-index': props.visibleCount + 2,
-      }}
-    >
-      <Show
-        when={props.renderOverflow}
-        fallback={
-          <DefaultOverflowPill
-            count={props.hiddenCount}
-            metrics={props.metrics}
-          />
-        }
+    <Show when={props.hiddenCount > 0}>
+      <div
+        class="box"
+        style={{
+          'margin-left':
+            props.visibleCount === 0 ? '0' : `-${props.metrics.overlap}px`,
+          'z-index': props.visibleCount + 2,
+        }}
       >
-        {(render) => render()(props.hiddenCount)}
-      </Show>
-    </div>
-  );
-}
-
-function DefaultOverflowPill(props: {
-  count: number;
-  metrics: RingMetrics;
-}): JSX.Element {
-  const { i18n } = useLingui();
-  return (
-    <div
-      class={`${SLOT_CLASS} bg-border`}
-      style={{
-        'border-color': props.metrics.ringColor,
-        width: `${props.metrics.size}px`,
-        height: `${props.metrics.size}px`,
-        'border-width': `${props.metrics.ringBorderWidth}px`,
-      }}
-    >
-      <p class="text textFootnote textNumeral text-text whitespace-nowrap">{`+${formatCompactNumber(props.count, i18n().locale)}`}</p>
-    </div>
+        <Show
+          when={props.renderOverflow}
+          fallback={
+            <DefaultOverflowPill
+              count={props.hiddenCount}
+              metrics={props.metrics}
+            />
+          }
+        >
+          {(render) => render()(props.hiddenCount)}
+        </Show>
+      </div>
+    </Show>
   );
 }
 
@@ -136,13 +138,14 @@ function DefaultOverflowPill(props: {
  */
 export function AvatarGroup(props: AvatarGroupProps): JSX.Element {
   const tokens = useThemeTokens();
+  const cue = useUiCue();
   const resolved = resolveChildren(() => props.children);
   const items = createMemo(() =>
     resolved
       .toArray()
       .filter((node) => node !== null && node !== undefined && node !== false)
   );
-  const metrics = createMemo(() => ringMetricsOf(props, tokens.colors));
+  const metrics = createMemo(() => ringMetricsFor(props, tokens.colors));
   const visible = createMemo(() =>
     items().slice(0, props.maxVisible ?? items().length)
   );
@@ -164,14 +167,12 @@ export function AvatarGroup(props: AvatarGroupProps): JSX.Element {
           </div>
         )}
       </For>
-      <Show when={hiddenCount() > 0}>
-        <OverflowSlot
-          hiddenCount={hiddenCount()}
-          visibleCount={visible().length}
-          metrics={metrics()}
-          renderOverflow={props.renderOverflow}
-        />
-      </Show>
+      <AvatarOverflow
+        visibleCount={visible().length}
+        hiddenCount={hiddenCount()}
+        metrics={metrics()}
+        renderOverflow={props.renderOverflow}
+      />
     </div>
   );
 
@@ -182,7 +183,10 @@ export function AvatarGroup(props: AvatarGroupProps): JSX.Element {
           class="clickable clickableTint self-start rounded-full"
           {...dataAttrs({ component: 'AvatarGroup', ...props.dataSet })}
           type="button"
-          onClick={() => onClick()()}
+          onClick={() => {
+            cue('press');
+            onClick()();
+          }}
           aria-label={props['aria-label']}
         >
           {strip()}

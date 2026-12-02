@@ -36,16 +36,16 @@ const CACHED = { id: 'cached', title: 'Already saved' };
 const SIBLING = { id: 'sibling', title: 'Arrived while lookup waits' };
 const LOOKUP = { id: 'lookup', title: 'Lookup recovered' };
 
-type RetryCounts = { attempts: number; siblingAttempts: number };
+type FixtureCounters = { attempts: number; siblingAttempts: number };
 
-function retryFixtureQueries(counts: RetryCounts) {
+function defineFixtureQueries(counters: FixtureCounters) {
   const lookup = defineQuery({
     name: 'lookup',
     params: z.object({}),
     sampleParams: {},
     run: async () => {
-      counts.attempts += 1;
-      if (counts.attempts === 1)
+      counters.attempts += 1;
+      if (counters.attempts === 1)
         throw new RetryableQueryError('lookup_busy', 1000, 'Please wait');
       return { notes: [note(LOOKUP.id, LOOKUP.title)] };
     },
@@ -55,21 +55,21 @@ function retryFixtureQueries(counts: RetryCounts) {
     params: z.object({}),
     sampleParams: {},
     run: async () => {
-      counts.siblingAttempts += 1;
+      counters.siblingAttempts += 1;
       return { notes: [note(SIBLING.id, SIBLING.title)] };
     },
   });
-  return [lookup, notes] as const;
+  return queryRegistry([lookup, notes]);
 }
 
-function retryFixtureApp(
+function createFixtureApp(
   db: SqlClientImplBunSqlite,
   time: ReturnType<typeof createHarnessClock>,
-  queries: ReturnType<typeof retryFixtureQueries>
+  counters: FixtureCounters
 ) {
-  const app = createSyncApp({
+  return createSyncApp({
     getSql: () => db,
-    queries: queryRegistry([...queries]),
+    queries: defineFixtureQueries(counters),
     mutations: {},
     resolveAuth: async () => ({
       actorId: 'alice',
@@ -81,12 +81,10 @@ function retryFixtureApp(
     createId: () => 'id',
     nextCheckpoint: () => '1',
   });
-  app.onError(() => Response.json({ error: 'unexpected' }, { status: 500 }));
-  return app;
 }
 
-function retryFixtureHttp(
-  app: ReturnType<typeof retryFixtureApp>,
+function createFixtureHttp(
+  app: ReturnType<typeof createSyncApp>,
   time: ReturnType<typeof createHarnessClock>
 ) {
   return createSyncHttpClient({
@@ -103,10 +101,10 @@ function retryFixtureHttp(
   });
 }
 
-function openRetryEngine(
+async function createFixtureEngine(
   db: SqlClientImplBunSqlite,
   time: ReturnType<typeof createHarnessClock>,
-  postQueries: ReturnType<typeof createSyncHttpClient>['postQueries']
+  http: ReturnType<typeof createSyncHttpClient>
 ) {
   return createLocalSyncEngine({
     db,
@@ -122,7 +120,7 @@ function openRetryEngine(
     }),
     getClientId: () => 'phone',
     sessionQueries: [{ name: 'notes', params: {} }],
-    postQueries,
+    postQueries: http.postQueries,
     postMutations: async () => ({
       ok: true,
       serverTimeMs: 0,
@@ -142,10 +140,13 @@ function openRetryEngine(
 async function open() {
   const db = SqlClientImplBunSqlite.openMemory();
   const time = createHarnessClock();
-  const counts: RetryCounts = { attempts: 0, siblingAttempts: 0 };
-  const app = retryFixtureApp(db, time, retryFixtureQueries(counts));
-  const http = retryFixtureHttp(app, time);
-  const engine = await openRetryEngine(db, time, http.postQueries);
+  const counters: FixtureCounters = { attempts: 0, siblingAttempts: 0 };
+  const app = createFixtureApp(db, time, counters);
+  const engine = await createFixtureEngine(
+    db,
+    time,
+    createFixtureHttp(app, time)
+  );
   await db.run(sql`INSERT INTO notes (id, title, body, owner_id, folder_id, space_id, created_at, updated_at, deleted_at)
     VALUES (${CACHED.id}, ${CACHED.title}, ${''}, ${'alice'}, ${''}, ${''}, ${'2026-01-01T00:00:00.000Z'}, ${'2026-01-01T00:00:00.000Z'}, ${null})`);
   const notices: Array<QueryRetryNotice | null> = [];
@@ -158,6 +159,7 @@ async function open() {
   void sub.waitForFirstSync().then(() => {
     answered = true;
   });
+  app.onError(() => Response.json({ error: 'unexpected' }, { status: 500 }));
   return {
     app,
     engine,
@@ -165,8 +167,8 @@ async function open() {
     time,
     notices,
     answered: () => answered,
-    attempts: () => counts.attempts,
-    siblingAttempts: () => counts.siblingAttempts,
+    attempts: () => counters.attempts,
+    siblingAttempts: () => counters.siblingAttempts,
     rows: () =>
       db.query(
         sql<{

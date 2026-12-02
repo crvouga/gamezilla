@@ -1,12 +1,10 @@
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   PreparedStatement,
+  RunResult,
   SqlClient,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import type { HarnessClientDbBundle } from './client';
-import type { TransactionWrap } from './nested-transaction-wrap';
-import { wrapNestedTransactions } from './nested-transaction-wrap';
+import { HarnessProcessDied } from './harness-process-died';
 
 export type CrashMoment = 'beforeCommit' | 'afterCommit';
 
@@ -27,26 +25,15 @@ export type DurableCrash = {
   readonly when: CrashMoment;
 };
 
-export class HarnessProcessDied extends Error {
-  constructor(clientId: string) {
-    super(`harness: client ${clientId} process died at a durable boundary`);
-    this.name = 'HarnessProcessDied';
-  }
-}
-
-export type DurableCrashPointController = {
+export type DurableCrashPointController<B> = {
   readonly track: (clientId: string) => void;
   readonly tracks: (clientId: string) => boolean;
   readonly arm: (clientId: string, arm: DurableCrashArm) => void;
   readonly boundaries: (clientId: string) => readonly DurableBoundary[];
   readonly crashes: () => readonly DurableCrash[];
   readonly onKill: (listener: (clientId: string) => void) => void;
-  readonly wrap: (
-    clientId: string,
-    raw: SqlClient,
-    storage: HarnessClientDbBundle
-  ) => SqlClient;
-  readonly storage: (clientId: string) => HarnessClientDbBundle | undefined;
+  readonly wrap: (clientId: string, raw: SqlClient, storage: B) => SqlClient;
+  readonly storage: (clientId: string) => B | undefined;
 };
 
 const WRITE_RE =
@@ -55,10 +42,8 @@ const WRITE_RE =
 export function classifyWrite(text: string): string | null {
   const match = WRITE_RE.exec(text);
   if (match === null) return null;
-  const verb = present(
-    (match[1] ?? '').trim().split(/\s+/)[0],
-    "(match[1] ?? '').trim().split(/\\s+/)[0]"
-  ).toLowerCase();
+  const firstWord = (match[1] ?? '').trim().split(/\s+/)[0] ?? '';
+  const verb = firstWord.toLowerCase();
   if (verb === 'pragma') return 'pragma user_version';
   return `${verb} ${match[2] ?? ''}`.trim();
 }
@@ -93,48 +78,65 @@ function noteWrite(writes: string[], text: string): boolean {
   return true;
 }
 
-function guardedCall<T>(
-  gen: Generation,
-  writes: string[],
-  text: string,
-  call: () => Promise<T>
-): Promise<T> {
-  alive(gen);
-  noteWrite(writes, text);
-  return call();
+/**
+ * The client a transaction hands to its callback. Each nested transaction
+ * gets its own scope, so the wrapping never refers back to itself.
+ */
+class TransactionScope implements SqlClient {
+  private readonly gen: Generation;
+  private readonly tx: SqlClient;
+  private readonly writes: string[];
+
+  constructor(gen: Generation, tx: SqlClient, writes: string[]) {
+    this.gen = gen;
+    this.tx = tx;
+    this.writes = writes;
+  }
+
+  connect(): Promise<void> {
+    return this.tx.connect();
+  }
+
+  disconnect(): Promise<void> {
+    return this.tx.disconnect();
+  }
+
+  query<T extends Record<string, unknown>>(query: Sql<T>): Promise<T[]> {
+    return this.guard(query.sql, () => this.tx.query(query));
+  }
+
+  run(query: Sql<unknown>): Promise<RunResult> {
+    return this.guard(query.sql, () => this.tx.run(query));
+  }
+
+  prepare<T extends Record<string, unknown>>(
+    query: Sql<T>
+  ): PreparedStatement<T> {
+    const prepared = this.tx.prepare(query);
+    return {
+      query: (params) => this.guard(query.sql, () => prepared.query(params)),
+      run: (params) => this.guard(query.sql, () => prepared.run(params)),
+    };
+  }
+
+  transaction<T>(fn: (tx: SqlClient) => Promise<T>): Promise<T> {
+    return this.tx.transaction((inner) =>
+      fn(new TransactionScope(this.gen, inner, this.writes))
+    );
+  }
+
+  private guard<T>(text: string, call: () => Promise<T>): Promise<T> {
+    alive(this.gen);
+    noteWrite(this.writes, text);
+    return call();
+  }
 }
 
-function txLevel(
-  gen: Generation,
-  writes: string[],
-  tx: SqlClient,
-  inner: TransactionWrap
-): SqlClient {
-  return {
-    connect: () => tx.connect(),
-    disconnect: () => tx.disconnect(),
-    query: (q) => guardedCall(gen, writes, q.sql, () => tx.query(q)),
-    run: (q) => guardedCall(gen, writes, q.sql, () => tx.run(q)),
-    prepare: <T extends Record<string, unknown>>(
-      q: Sql<T>
-    ): PreparedStatement<T> => {
-      const prepared = tx.prepare(q);
-      return {
-        query: (params) =>
-          guardedCall(gen, writes, q.sql, () => prepared.query(params)),
-        run: (params) =>
-          guardedCall(gen, writes, q.sql, () => prepared.run(params)),
-      };
-    },
-    transaction: (fn) => tx.transaction((nested) => fn(inner(nested))),
-  };
-}
-
-function wrapTx(gen: Generation, tx: SqlClient, writes: string[]): SqlClient {
-  return wrapNestedTransactions((level, inner) =>
-    txLevel(gen, writes, level, inner)
-  )(tx);
-}
+type Engine = {
+  readonly ctx: Ctx;
+  readonly gen: Generation;
+  readonly inner: SqlClient;
+};
 
 async function durableTransaction<T>(
   on: Engine,
@@ -147,7 +149,7 @@ async function durableTransaction<T>(
   const result = await inner.transaction(async (tx) => {
     alive(gen);
     const writes: string[] = [];
-    const value = await fn(wrapTx(gen, tx, writes));
+    const value = await fn(new TransactionScope(gen, tx, writes));
     if (writes.length === 0) return value;
     const s = ctx.state(gen.clientId);
     const entry: DurableBoundary = {
@@ -173,12 +175,6 @@ async function durableTransaction<T>(
   }
   return result;
 }
-
-type Engine = {
-  readonly ctx: Ctx;
-  readonly gen: Generation;
-  readonly inner: SqlClient;
-};
 
 function wrapClient(ctx: Ctx, gen: Generation, inner: SqlClient): SqlClient {
   const on: Engine = { ctx, gen, inner };
@@ -229,10 +225,12 @@ function wrapClient(ctx: Ctx, gen: Generation, inner: SqlClient): SqlClient {
   };
 }
 
-export function createDurableCrashPointController(): DurableCrashPointController {
+export function createDurableCrashPointController<
+  B,
+>(): DurableCrashPointController<B> {
   const states = new Map<string, ClientState>();
   const tracked = new Set<string>();
-  const storages = new Map<string, HarnessClientDbBundle>();
+  const storages = new Map<string, B>();
   const crashes: DurableCrash[] = [];
   const listeners: ((clientId: string) => void)[] = [];
   const state = (clientId: string): ClientState => {

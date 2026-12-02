@@ -23,6 +23,14 @@ export type NotebookDocSetter = (
   next: SqlNotebookDoc | ((prev: SqlNotebookDoc) => SqlNotebookDoc)
 ) => void;
 
+type LoadArgs = {
+  readonly store: NotebookStore;
+  readonly createId: () => string;
+  readonly setState: Setter<NotebookDocState>;
+  readonly id: string;
+  readonly dialectValue: SqlDialect;
+};
+
 export function useNotebookDoc(args: {
   readonly nodeId: Accessor<string>;
   readonly dialect: Accessor<SqlDialect>;
@@ -31,6 +39,7 @@ export function useNotebookDoc(args: {
   readonly state: Accessor<NotebookDocState>;
   readonly setDoc: NotebookDocSetter;
   readonly resetDoc: () => void;
+  readonly reload: () => void;
 } {
   const { nodeId, dialect, active } = args;
   const store = useNotebookStore();
@@ -39,25 +48,23 @@ export function useNotebookDoc(args: {
   const [state, setState] = createSignal<NotebookDocState>({
     status: 'loading',
   });
+  const [attempt, setAttempt] = createSignal(0);
   const saveHandle: { current: unknown } = { current: null };
 
   createEffect(
-    () => (active() ? { id: nodeId(), dialectValue: dialect() } : null),
+    () =>
+      active()
+        ? { id: nodeId(), dialectValue: dialect(), attempt: attempt() }
+        : null,
     (wanted) => {
       if (wanted === null) return;
-      let cancelled = false;
-      setState({ status: 'loading' });
-      void loadOrCreateNotebook({
+      return startLoad({
         store,
         createId,
         setState,
         id: wanted.id,
         dialectValue: wanted.dialectValue,
-        isCancelled: () => cancelled,
       });
-      return () => {
-        cancelled = true;
-      };
     }
   );
 
@@ -79,18 +86,28 @@ export function useNotebookDoc(args: {
     setDoc(doc);
   };
 
-  return { state, setDoc, resetDoc };
+  const reload = (): void => {
+    setAttempt((count) => count + 1);
+  };
+
+  return { state, setDoc, resetDoc, reload };
 }
 
-async function loadOrCreateNotebook(args: {
-  readonly store: NotebookStore;
-  readonly createId: () => string;
-  readonly setState: Setter<NotebookDocState>;
-  readonly id: string;
-  readonly dialectValue: SqlDialect;
-  readonly isCancelled: () => boolean;
-}): Promise<void> {
-  const { store, createId, setState, id, dialectValue, isCancelled } = args;
+/** Starts loading a notebook; the returned cleanup cancels stale results. */
+function startLoad(args: LoadArgs): () => void {
+  let cancelled = false;
+  args.setState({ status: 'loading' });
+  void loadNotebook(args, () => cancelled);
+  return () => {
+    cancelled = true;
+  };
+}
+
+async function loadNotebook(
+  args: LoadArgs,
+  isCancelled: () => boolean
+): Promise<void> {
+  const { store, createId, setState, id, dialectValue } = args;
   try {
     const loaded = await store.load(id);
     if (isCancelled()) return;

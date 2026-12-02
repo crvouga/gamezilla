@@ -12,7 +12,6 @@ import {
 } from '@pkgs/sync-engine-harness-ts/mutations';
 import { exampleMutationRegistry } from '@pkgs/sync-engine-harness-ts/registries';
 import { createControllableLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
-import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 
 async function settle(): Promise<void> {
@@ -21,24 +20,35 @@ async function settle(): Promise<void> {
 
 type Failure = () => Error;
 
-type LiveEngineArgs = {
+function deviceSetup(time: ReturnType<typeof createHarnessClock>) {
+  const { createId } = createHarnessIds('online-only-after-hiccup');
+  const env = {
+    actorId: 'alice',
+    deviceId: 'device',
+    accountId: 'alice',
+    isAnon: false,
+    now: () => new Date(time.clock.now()),
+    createId,
+  };
+  return { env, createId };
+}
+
+type DeviceSetup = ReturnType<typeof deviceSetup>;
+
+async function createDeviceEngine(args: {
   readonly db: SqlClientImplBunSqlite;
   readonly time: ReturnType<typeof createHarnessClock>;
   readonly control: ReturnType<typeof createControllableLifecycle>;
   readonly queryFailures: Failure[];
   readonly uploadFailures: Failure[];
-  readonly env: MutationEnv;
-  readonly createId: () => string;
-};
-
-function openLiveEngine(args: LiveEngineArgs) {
-  const { db, time, control, queryFailures, uploadFailures, env, createId } =
-    args;
+  readonly setup: DeviceSetup;
+}) {
+  const { db, time, control, queryFailures, uploadFailures, setup } = args;
   return createLocalSyncEngine({
     db,
     localSchema: exampleLocalSchema,
     mutationRegistry: exampleMutationRegistry,
-    getMutationEnv: () => env,
+    getMutationEnv: () => setup.env,
     getClientId: () => 'device',
     sessionQueries: [{ name: 'notes', params: {} }],
     postQueries: async (batch) => {
@@ -54,7 +64,7 @@ function openLiveEngine(args: LiveEngineArgs) {
     deleteDatabase: async () => undefined,
     now: time.clock.now,
     timers: time.timers,
-    createId,
+    createId: setup.createId,
     lifecycle: control.lifecycle,
     reconcileIntervalMs: 0,
   });
@@ -66,23 +76,15 @@ async function openLiveDevice() {
   const control = createControllableLifecycle({ online: true });
   const queryFailures: Failure[] = [];
   const uploadFailures: Failure[] = [];
-  const { createId } = createHarnessIds('online-only-after-hiccup');
-  const env = {
-    actorId: 'alice',
-    deviceId: 'device',
-    accountId: 'alice',
-    isAnon: false,
-    now: () => new Date(time.clock.now()),
-    createId,
-  };
-  const engine = await openLiveEngine({
+  const setup = deviceSetup(time);
+  const { env, createId } = setup;
+  const engine = await createDeviceEngine({
     db,
     time,
     control,
     queryFailures,
     uploadFailures,
-    env,
-    createId,
+    setup,
   });
   const client = createMutationClient({
     db: engine.db,

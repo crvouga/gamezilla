@@ -18,6 +18,8 @@ import type { Align, Direction, FlexItemProps, Justify } from '../layout-props';
 import { LinkHost } from '../link-host';
 import type { SpacingProps } from '../space-classes';
 import { spacingClass } from '../space-classes';
+import type { UiCueChoice } from '../theme-context/index';
+import { emitCue, useUiCue } from '../theme-context/index';
 
 export type PressableCurrent = 'page' | 'step' | 'location' | 'date' | 'time';
 
@@ -30,6 +32,8 @@ export type PressableProps = SpacingProps &
     children?: JSX.Element | undefined;
     /** Runs on click, tap and keyboard activation. */
     onPress?: (() => void) | undefined;
+    /** The sound cue a press plays; `none` when the press is announced elsewhere. */
+    cue?: UiCueChoice | undefined;
     /** Makes the region a link to this URL. */
     href?: string | undefined;
     /** Hover and press tint over the region. Default `true`. */
@@ -109,6 +113,7 @@ function isModifiedClick(event: MouseEvent): boolean {
 }
 
 function PressableLink(props: PressableProps): JSX.Element {
+  const cue = useUiCue();
   const onClick = (event: MouseEvent): void => {
     if (props.disabled === true) {
       event.preventDefault();
@@ -116,6 +121,7 @@ function PressableLink(props: PressableProps): JSX.Element {
     }
     if (props.onPress === undefined || isModifiedClick(event)) return;
     event.preventDefault();
+    emitCue(cue, props.cue ?? 'press');
     props.onPress();
   };
   const targets = bindElementTargets(props);
@@ -152,6 +158,7 @@ function PressableLink(props: PressableProps): JSX.Element {
 }
 
 function PressableButton(props: PressableProps): JSX.Element {
+  const cue = useUiCue();
   const targets = bindElementTargets(props);
   const dataSet = bindDataSet(props);
   return (
@@ -164,7 +171,10 @@ function PressableButton(props: PressableProps): JSX.Element {
       data-testid={props.testId}
       data-component={componentId('Pressable')}
       tabindex={props.tabStop === false ? -1 : undefined}
-      onClick={() => props.onPress?.()}
+      onClick={() => {
+        emitCue(cue, props.cue ?? 'press');
+        props.onPress?.();
+      }}
       onFocus={() => props.onFocusChange?.(true)}
       onBlur={() => props.onFocusChange?.(false)}
       aria-pressed={

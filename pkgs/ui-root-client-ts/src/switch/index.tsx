@@ -3,6 +3,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Switch as SdkSwitch, SwitchThumb } from '@ui-sdk/solid/switch';
 import { createUniqueId, Show } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 
 export type SwitchProps = {
   /** Current on/off setting; the parent owns and updates this value. */
@@ -37,6 +38,7 @@ export type SwitchProps = {
  * @summary Change an on/off setting immediately
  */
 export function Switch(props: SwitchProps): JSX.Element {
+  const cue = useUiCue();
   const labelId = createUniqueId();
   return (
     <div class="box flex-row items-center gap-3 shrink-0">
@@ -56,7 +58,10 @@ export function Switch(props: SwitchProps): JSX.Element {
             : undefined
         }
         disabled={props.disabled === true}
-        onCheckedChange={(checked) => props.onValueChange(checked)}
+        onCheckedChange={(checked) => {
+          cue(checked ? 'toggle-on' : 'toggle-off');
+          props.onValueChange(checked);
+        }}
       >
         <span
           class={[

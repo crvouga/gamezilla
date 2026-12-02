@@ -1,6 +1,9 @@
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type { GameFixtures } from '@libs/game-session-harness-ts/harness-game';
-import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import {
+  assertHarnessGame,
+  sameCuesEveryMove,
+} from '@libs/game-session-harness-ts/harness-game';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import type {
   GameRules,
@@ -42,16 +45,11 @@ function legal(position: string): readonly string[] {
   return race.stride[race.mover] === null ? ['pick-1', 'pick-2'] : ['run'];
 }
 
-function countAfter(
-  race: Race,
-  mover: TwoPlayerSide,
-  picked: number | null
-): number {
-  if (picked !== null) return race.count[mover];
+function runCount(race: Race, mover: TwoPlayerSide): number {
   return Math.min(HOME, race.count[mover] + (race.stride[mover] ?? 0));
 }
 
-function labelOf(picked: number | null, count: number): string {
+function moveLabel(picked: number | null, count: number): string {
   return picked === null
     ? `run to ${String(count)}`
     : `stride ${String(picked)}`;
@@ -66,7 +64,7 @@ function play(
   if (race === null || !legal(position).includes(action)) return null;
   const mover = race.mover;
   const picked = action === 'run' ? null : Number(action.slice(5));
-  const count = countAfter(race, mover, picked);
+  const count = picked === null ? runCount(race, mover) : race.count[mover];
   const next: Race = {
     stride: { ...race.stride, [mover]: picked ?? race.stride[mover] },
     count: { ...race.count, [mover]: count },
@@ -77,7 +75,7 @@ function play(
     position: show(next),
     history: history === '' ? action : `${history} ${action}`,
     turn: next.mover,
-    label: labelOf(picked, count),
+    label: moveLabel(picked, count),
     winner: home ? mover : null,
     reason: home ? 'ran home' : null,
   };
@@ -156,4 +154,5 @@ export const SETUP_RACE_GAME = assertHarnessGame({
     }),
   }),
   fixtures: FIXTURES,
+  cueExamples: sameCuesEveryMove(FIXTURES.firstSideVictory, ['move']),
 });

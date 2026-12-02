@@ -76,8 +76,11 @@ async function tryApplyFanoutRows(
   }
 }
 
-function isDuplicatePushSeq(lastPushSeq: string, pushSeq: string): boolean {
-  return compareCheckpoint(pushSeq, lastPushSeq) === 0;
+function isAlreadyApplied(
+  lastPushSeq: string | null,
+  pushSeq: string
+): boolean {
+  return lastPushSeq !== null && compareCheckpoint(pushSeq, lastPushSeq) <= 0;
 }
 
 function wakeRefetch(
@@ -88,13 +91,15 @@ function wakeRefetch(
 ): void {
   bag.pendingTopicPushSeqs.set(topic, payload.pushSeq);
   if (scopes.size === 1) {
-    bag.options.runtime.wakeScope(present([...scopes][0], '[...scopes][0]'));
+    bag.options.runtime.wakeScope(
+      present([...scopes][0], 'the single scope of a push')
+    );
     return;
   }
   bag.options.runtime.wakeScopes([...scopes]);
 }
 
-function wakeOptimistic(
+function wakeOptimisticScopes(
   bag: PushSubscriptions,
   topicScopes: Set<string>,
   payload: PushMessage
@@ -102,6 +107,14 @@ function wakeOptimistic(
   const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
   for (const result of resultScopesAmong(bag, scopes)) scopes.delete(result);
   if (scopes.size > 0) bag.options.runtime.wakeScopes([...scopes]);
+}
+
+function wakeResultProjections(
+  bag: PushSubscriptions,
+  scopes: Set<string>
+): void {
+  const projections = resultScopesAmong(bag, scopes);
+  if (projections.size > 0) bag.options.runtime.wakeScopes([...projections]);
 }
 
 async function readLastPushSeqOrWarn(
@@ -117,30 +130,16 @@ async function readLastPushSeqOrWarn(
   }
 }
 
-function isAlreadyApplied(
-  lastPushSeq: string | null,
-  pushSeq: string
-): boolean {
-  if (lastPushSeq === null) return false;
-  return (
-    isDuplicatePushSeq(lastPushSeq, pushSeq) ||
-    compareCheckpoint(pushSeq, lastPushSeq) <= 0
-  );
-}
-
-async function deliverPeerPush(
+async function applyOrQueueRefetch(
   bag: PushSubscriptions,
   topic: Topic,
-  topicScopes: Set<string>,
-  payload: PushMessage
+  payload: PushMessage,
+  scopes: Set<string>
 ): Promise<void> {
-  const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
-  if (scopes.size === 0) return;
   const shown = beginSyncMeasurement('peer');
   if (await tryApplyFanoutRows(bag, topic, payload)) {
     shown(true);
-    const projections = resultScopesAmong(bag, scopes);
-    if (projections.size > 0) bag.options.runtime.wakeScopes([...projections]);
+    wakeResultProjections(bag, scopes);
     return;
   }
   bag.pendingPeerShows.set(topic, [
@@ -161,7 +160,7 @@ export async function handlePush(
   const topicScopes = bag.topicToScopes.get(topic);
   if (topicScopes === undefined) return;
   if (payload.optimistic === true) {
-    wakeOptimistic(bag, topicScopes, payload);
+    wakeOptimisticScopes(bag, topicScopes, payload);
     return;
   }
 
@@ -171,17 +170,10 @@ export async function handlePush(
     await fenceScopesAtPush(bag, topic, payload);
     return;
   }
-  await deliverPeerPush(bag, topic, topicScopes, payload);
-}
 
-function scopesOverlap(
-  scopes: ReadonlySet<string>,
-  swept: ReadonlySet<string>
-): boolean {
-  for (const scope of scopes) {
-    if (swept.has(scope)) return true;
-  }
-  return false;
+  const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
+  if (scopes.size === 0) return;
+  await applyOrQueueRefetch(bag, topic, payload, scopes);
 }
 
 function settlePeerShows(
@@ -193,12 +185,18 @@ function settlePeerShows(
   bag.pendingPeerShows.delete(topic);
 }
 
-async function commitTopicPushSeq(
+function overlapsSwept(
+  topicScopes: Set<string>,
+  swept: ReadonlySet<string>
+): boolean {
+  return [...topicScopes].some((scope) => swept.has(scope));
+}
+
+async function recordPendingPushSeq(
   bag: PushSubscriptions,
   topic: Topic,
   pushSeq: string
 ): Promise<void> {
-  settlePeerShows(bag, topic, true);
   try {
     await recordPushApplied(bag.options.db, topic, pushSeq, {
       now: bag.options.now,
@@ -206,7 +204,6 @@ async function commitTopicPushSeq(
   } catch (error) {
     warnPush('[push] recordPushApplied failed', topic, error);
   }
-  bag.pendingTopicPushSeqs.delete(topic);
 }
 
 export async function commitPendingPushSeqs(
@@ -222,7 +219,9 @@ export async function commitPendingPushSeqs(
       bag.pendingTopicPushSeqs.delete(topic);
       continue;
     }
-    if (!scopesOverlap(topicScopes, swept)) continue;
-    await commitTopicPushSeq(bag, topic, pushSeq);
+    if (!overlapsSwept(topicScopes, swept)) continue;
+    settlePeerShows(bag, topic, true);
+    await recordPendingPushSeq(bag, topic, pushSeq);
+    bag.pendingTopicPushSeqs.delete(topic);
   }
 }

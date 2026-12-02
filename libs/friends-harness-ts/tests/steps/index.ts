@@ -1,6 +1,7 @@
 import '@libs/account-privacy-harness-ts/privacy.steps';
 
 import '@libs/harness-ts/platform';
+import '@libs/harness-ts/sounds.steps';
 import '@libs/profile-harness-ts/profile.steps';
 import '@libs/billing-harness-ts/access.steps';
 

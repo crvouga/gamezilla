@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { z } from 'zod';
 import {
   insertNotes,
   openPostgresWorld,
@@ -23,6 +24,13 @@ const ROWS = [
   },
 ] as const;
 
+const leaderboardSchema = z.object({
+  entries: z.array(
+    z.object({ rank: z.number(), id: z.string(), score: z.number() })
+  ),
+  total: z.number(),
+});
+
 async function postgres() {
   const db = await openPostgresWorld();
   await insertNotes(db, ROWS);
@@ -38,9 +46,7 @@ describe('result queries on a Postgres dialect', () => {
       await db.disconnect();
     }
   });
-});
 
-describe('result queries on a Postgres dialect', () => {
   test('an empty table is a complete zero, not an absence', async () => {
     const db = await openPostgresWorld();
     try {
@@ -55,9 +61,7 @@ describe('result queries on a Postgres dialect', () => {
       await db.disconnect();
     }
   });
-});
 
-describe('result queries on a Postgres dialect', () => {
   test('ties share the best rank, order is deterministic and the viewer rank is outside the cut', async () => {
     const { db, ask } = await postgres();
     try {
@@ -67,14 +71,14 @@ describe('result queries on a Postgres dialect', () => {
         total: 3,
         me: { rank: 1, id: 'alice', score: 2 },
       });
-      const wide = resultValue(await ask('authorLeaderboard', { top: 3 }));
-      expect(wide).toMatchObject({
-        entries: [
-          { rank: 1, id: 'alice', score: 2 },
-          { rank: 1, id: 'bob', score: 2 },
-          { rank: 3, id: 'carol', score: 1 },
-        ],
-      });
+      const wide = leaderboardSchema.parse(
+        resultValue(await ask('authorLeaderboard', { top: 3 }))
+      );
+      expect(wide.entries).toEqual([
+        { rank: 1, id: 'alice', score: 2 },
+        { rank: 1, id: 'bob', score: 2 },
+        { rank: 3, id: 'carol', score: 1 },
+      ]);
     } finally {
       await db.disconnect();
     }
@@ -90,18 +94,16 @@ describe('result queries on a Postgres dialect', () => {
         { id: 'n8', owner: 'dave', createdAt: '2026-03-05T15:00:00.000Z' },
         { id: 'n9', owner: 'dave', createdAt: '2026-03-05T16:00:00.000Z' },
       ]);
-      const top2 = resultValue(await ask('authorLeaderboard', { top: 2 }));
-      expect(top2).toMatchObject({
-        entries: [{ id: 'dave' }, { id: 'alice' }],
-        total: 4,
-      });
+      const top2 = leaderboardSchema.parse(
+        resultValue(await ask('authorLeaderboard', { top: 2 }))
+      );
+      expect(top2.entries.map((entry) => entry.id)).toEqual(['dave', 'alice']);
+      expect(top2.total).toBe(4);
     } finally {
       await db.disconnect();
     }
   });
-});
 
-describe('result queries on a Postgres dialect', () => {
   test('time buckets group by calendar day', async () => {
     const { db, ask } = await postgres();
     try {

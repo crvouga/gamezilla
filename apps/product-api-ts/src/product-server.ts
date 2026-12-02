@@ -1,12 +1,14 @@
 import { drainOutboxOnCron } from '@libs/app-root-server-ts/outbox-cron';
-import { createOnceCell } from './once-cell';
+import { toHonoExecutionContext } from './worker-execution-context';
 import { runWorkerHttp } from './worker-http';
 import {
   corsHeadersForRequest,
   fatalConfigResponse,
+  handleHealthRequest,
+  handleMisroutedSsoCallback,
   hidesErrorDetail,
   preflightResponse,
-} from './worker-responses';
+} from './worker-route-responses';
 import {
   businessEventDeliveryOptions,
   ensureWorkerTelemetry,
@@ -21,6 +23,8 @@ import { createServer } from '@libs/app-root-server-ts/create-server';
 import { createApiObjectStore } from '@libs/app-root-server-ts/object-store';
 import { openRequestDb } from '@libs/app-root-server-ts/open-request-db-postgres';
 import { observeScheduledOutboxDrain } from '@libs/app-root-server-ts/outbox-health';
+import type { ServerHosts } from '@libs/app-root-server-ts/server-hosts';
+import { createServerHosts } from '@libs/app-root-server-ts/server-hosts';
 import type { ApiWorkerEnv } from '@libs/app-root-shared-ts/env';
 import {
   assertSecretsEnvBinding,
@@ -37,7 +41,6 @@ import {
 import { ApiSecretName } from '@libs/app-root-shared-ts/secret-names';
 import { createApiSecretStore } from '@libs/app-root-shared-ts/secret-store';
 import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
-import { resolveWebClientOrigin } from '@libs/app-root-shared-ts/web-client-origin';
 import type {
   ExecutionContext,
   ExportedHandler,
@@ -93,46 +96,48 @@ function mintWallSeed(): bigint {
   return n === 0n ? 1n : n;
 }
 
-const wallSeedCell = createOnceCell<bigint>();
-
-function getWallSeed(): bigint {
-  return wallSeedCell.get(mintWallSeed);
-}
-
 const log = createLogger({ name: 'server', now: wallClock.now });
 const workerHttp = createScopedHttpClient(createGlobalHttpClient());
 
 type App = Awaited<ReturnType<typeof createServer>>;
 
+type BootedApp = {
+  readonly app: App;
+  readonly hosts: ServerHosts;
+};
+
 type BootState =
   | { readonly kind: 'pending' }
-  | { readonly kind: 'ready'; readonly app: App }
+  | { readonly kind: 'ready'; readonly booted: BootedApp }
   | { readonly kind: 'fatal'; readonly reason: string };
 
-function createBootLatch() {
+// Boot state lives in a factory-owned closure, not module-level bindings.
+function createBootStore() {
+  let wallSeed: bigint | undefined;
   let state: BootState = { kind: 'pending' };
   let fatalLogged = false;
   return {
-    current: (): BootState => state,
-    markReady(app: App): void {
-      state = { kind: 'ready', app };
+    getWallSeed(): bigint {
+      wallSeed ??= mintWallSeed();
+      return wallSeed;
     },
-    latchFatal(reason: string): void {
+    getState(): BootState {
+      return state;
+    },
+    markReady(booted: BootedApp): void {
+      state = { kind: 'ready', booted };
+    },
+    // Returns true only the first time, so the fatal reason is logged once.
+    markFatal(reason: string): boolean {
       state = { kind: 'fatal', reason };
-      if (!fatalLogged) {
-        log.error('api fatal: refusing to serve', { reason });
-        fatalLogged = true;
-      }
+      const shouldLog = !fatalLogged;
+      fatalLogged = true;
+      return shouldLog;
     },
   };
 }
 
-const boot = createBootLatch();
-
-const NO_WORKER_TELEMETRY: WorkerTelemetryRuntime = {
-  flushWith: () => undefined,
-  forceFlush: async () => undefined,
-};
+const bootStore = createBootStore();
 
 function observedFetch(
   input: RequestInfo | URL,
@@ -148,6 +153,12 @@ function observedFetch(
     { [ATTR.HTTP_REQUEST_METHOD]: init?.method ?? 'GET' },
     { kind: SpanKind.CLIENT }
   );
+}
+
+function latchFatal(reason: string): void {
+  if (bootStore.markFatal(reason)) {
+    log.error('api fatal: refusing to serve', { reason });
+  }
 }
 
 async function createMembershipBilling(
@@ -173,58 +184,67 @@ async function createMembershipBilling(
   }
 }
 
-function openSqlClientFor(
+async function openSqlClientForBoot(
   env: ApiWorkerEnv,
-  secretStore: ReturnType<typeof createApiSecretStore>
-): ServerEnv['openSqlClient'] {
-  const dbScope = appPostgresDbScope();
-  const databaseUrlOverride = readOptionalDatabaseUrlOverride(env);
-  return async () => {
-    const override = databaseUrlOverride?.trim();
-    const url =
-      override !== undefined && override.length > 0
-        ? override
-        : (
-            await secretStore.getRequired(ApiSecretName.dbUrl)
-          ).readSecretValue();
-    const opened = await openRequestDb(
-      postgresConnectionString(env, url),
-      dbScope
-    );
-    return opened.sqlClient;
-  };
+  secretStore: ReturnType<typeof createApiSecretStore>,
+  databaseUrlOverride: ReturnType<typeof readOptionalDatabaseUrlOverride>,
+  dbScope: ReturnType<typeof appPostgresDbScope>
+) {
+  const override = databaseUrlOverride?.trim();
+  const url =
+    override !== undefined && override.length > 0
+      ? override
+      : (await secretStore.getRequired(ApiSecretName.dbUrl)).readSecretValue();
+  const opened = await openRequestDb(
+    postgresConnectionString(env, url),
+    dbScope
+  );
+  return opened.sqlClient;
 }
 
-type ServerEnvInputs = {
+function buildServerEnv(args: {
+  readonly env: ApiWorkerEnv;
   readonly secretStore: ReturnType<typeof createApiSecretStore>;
-  readonly objectStore: ServerEnv['blob'];
-  readonly billing: ServerEnv['billing'];
-  readonly serverUrl: ServerEnv['serverUrl'];
-  readonly openSqlClient: ServerEnv['openSqlClient'];
-};
-
-function buildServerEnv(env: ApiWorkerEnv, inputs: ServerEnvInputs): ServerEnv {
-  const localStack = env['LOCALHOST_STACK'] === '1';
+  readonly objectStore: Awaited<ReturnType<typeof createApiObjectStore>>;
+  readonly billing: MembershipProviders | null;
+  readonly dbScope: ReturnType<typeof appPostgresDbScope>;
+  readonly serverUrl: ReturnType<typeof readOptionalApiUrlOverride>;
+  readonly databaseUrlOverride: ReturnType<
+    typeof readOptionalDatabaseUrlOverride
+  >;
+  readonly localStack: boolean;
+}): ServerEnv {
+  const {
+    env,
+    secretStore,
+    objectStore,
+    billing,
+    dbScope,
+    serverUrl,
+    databaseUrlOverride,
+    localStack,
+  } = args;
   return {
     clock: wallClock,
     timers: wallTimers,
     createId: () => crypto.randomUUID(),
     random: () => Math.random(),
-    seed: getWallSeed(),
-    openSqlClient: inputs.openSqlClient,
+    seed: bootStore.getWallSeed(),
+    openSqlClient: () =>
+      openSqlClientForBoot(env, secretStore, databaseUrlOverride, dbScope),
     events:
       env.PUBSUB_HUB === undefined ? null : createHubPublisher(env.PUBSUB_HUB),
     kv: null,
-    blob: inputs.objectStore,
-    billing: inputs.billing,
+    blob: objectStore,
+    billing,
     tts: localStack ? new InMemoryTtsProvider() : null,
     llm: localStack ? new InMemoryLlmProvider() : null,
-    secrets: inputs.secretStore,
+    secrets: secretStore,
     auth: APP_AUTH_PROVIDER,
     moderation: shippedModerationRules(),
     protection: readDeploymentProtection(env),
     adminAccountIds: readAdminAccountIds(env),
-    serverUrl: inputs.serverUrl,
+    serverUrl,
     ...telemetryEndpointOptions(env),
     ...businessEventDeliveryOptions(env, workerHttp, wallTimers),
     observabilityCollectorToken:
@@ -236,7 +256,7 @@ function buildServerEnv(env: ApiWorkerEnv, inputs: ServerEnvInputs): ServerEnv {
   };
 }
 
-async function bootApp(env: ApiWorkerEnv): Promise<App> {
+async function bootApp(env: ApiWorkerEnv): Promise<BootedApp> {
   const secretsEnv = assertSecretsEnvBinding(env);
   const secretStore = createApiSecretStore(
     workerEnvToSecretRecord(env),
@@ -247,98 +267,62 @@ async function bootApp(env: ApiWorkerEnv): Promise<App> {
     now: wallClock.now,
     http: workerHttp,
   });
+  const dbScope = appPostgresDbScope();
   const serverUrl = readOptionalApiUrlOverride(env);
-  const openSqlClient = openSqlClientFor(env, secretStore);
+  const databaseUrlOverride = readOptionalDatabaseUrlOverride(env);
+  const localStack = env['LOCALHOST_STACK'] === '1';
   const billing = await createMembershipBilling(env, secretStore);
   if (billing === null) {
     log.warn('no billing provider configured; billing routes will return 503');
   }
 
-  const serverEnv = buildServerEnv(env, {
+  const serverEnv = buildServerEnv({
+    env,
     secretStore,
     objectStore,
     billing,
+    dbScope,
     serverUrl,
-    openSqlClient,
+    databaseUrlOverride,
+    localStack,
   });
   const rooms = createRoomService(env.ROOM);
-  return await createServer(serverEnv, {
+  const hosts = createServerHosts();
+  const app = await createServer(serverEnv, {
     rooms,
+    hosts,
     app: APP,
-    servers: composeSubServers(appSubServers({ billing, rooms })),
+    servers: composeSubServers(
+      appSubServers({
+        billing,
+        rooms,
+        externalReads: hosts.externalReads.current,
+      })
+    ),
   });
+  return { app, hosts };
 }
 
-async function ensureApp(env: ApiWorkerEnv): Promise<App | null> {
-  const state = boot.current();
-  if (state.kind === 'ready') return state.app;
+async function ensureApp(env: ApiWorkerEnv): Promise<BootedApp | null> {
+  const state = bootStore.getState();
+  if (state.kind === 'ready') return state.booted;
   if (state.kind === 'fatal') return null;
 
   try {
-    const app = await bootApp(env);
-    boot.markReady(app);
-    return app;
+    const booted = await bootApp(env);
+    bootStore.markReady(booted);
+    return booted;
   } catch (err: unknown) {
     if (
       err instanceof ConfigurationError ||
       err instanceof AuthProviderConfigError ||
       isSecretStoreError(err)
     ) {
-      boot.latchFatal(err instanceof Error ? err.message : String(err));
+      latchFatal(err instanceof Error ? err.message : String(err));
       return null;
     }
     throw err;
   }
-}
-
-function handleHealthRequest(
-  request: Request,
-  pathname: string
-): Response | null {
-  if (pathname !== '/api/health') return null;
-  const cors = corsHeadersForRequest(request);
-  if (request.method === 'HEAD') {
-    return new Response(null, {
-      status: 200,
-      headers: { ...cors },
-    });
-  }
-  if (request.method === 'GET') {
-    return new Response(JSON.stringify({ status: 'ok' as const }), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        ...cors,
-      },
-    });
-  }
-  return null;
-}
-
-function handleMisroutedSsoCallback(
-  request: Request,
-  env: ApiWorkerEnv
-): Response | null {
-  const url = new URL(request.url);
-  if (url.pathname !== '/sso-callback') return null;
-  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
-  const apiUrl =
-    readOptionalApiUrlOverride(env) ??
-    env.API_URL?.trim() ??
-    'http://localhost:8788';
-  const webOrigin = resolveWebClientOrigin(apiUrl);
-  const dest = new URL(`/sso-callback${url.search}`, `${webOrigin}/`);
-  return Response.redirect(dest.toString(), 302);
-}
-
-type AppExecutionContext = NonNullable<Parameters<App['fetch']>[2]>;
-
-function appExecutionContext(ctx: ExecutionContext): AppExecutionContext {
-  return {
-    waitUntil: (promise) => ctx.waitUntil(promise),
-    passThroughOnException: () => ctx.passThroughOnException(),
-    props: undefined,
-  };
 }
 
 async function handleWorkerFetch(
@@ -358,17 +342,60 @@ async function handleWorkerFetch(
     return preflightResponse(request);
   }
 
-  const app = await ensureApp(env);
-  if (app === null) {
-    const state = boot.current();
+  const booted = await ensureApp(env);
+  if (booted === null) {
+    const state = bootStore.getState();
     const reason = state.kind === 'fatal' ? state.reason : 'unknown';
     return fatalConfigResponse(request, env, reason);
   }
-
-  return app.fetch(request, env, appExecutionContext(ctx));
+  return booted.app.fetch(request, env, toHonoExecutionContext(ctx));
 }
 
-function observeExecutionContext(
+type TraceInputs = {
+  readonly request: Request;
+  readonly env: ApiWorkerEnv;
+  readonly ctx: ExecutionContext;
+  readonly telemetry: WorkerTelemetryRuntime;
+  // Receives the trace id so the top-level error handler can report it.
+  readonly trace: { traceId?: string };
+};
+
+// Wraps the request handling in the worker.fetch span.
+function traceFetch({
+  request,
+  env,
+  ctx,
+  telemetry,
+  trace,
+}: TraceInputs): Promise<Response> {
+  const parent = extractRequestContext(request.headers);
+  return context.with(parent, () =>
+    withSpan(
+      'worker.fetch',
+      async (span) => {
+        trace.traceId = span.spanContext().traceId;
+        const response = await handleWorkerFetch(
+          request,
+          env,
+          observedExecutionContext(ctx, telemetry)
+        );
+        span.setAttribute(ATTR.HTTP_RESPONSE_STATUS_CODE, response.status);
+        if (response.status >= 500) {
+          span.setStatus({ code: SpanStatusCode.ERROR });
+        }
+        return response;
+      },
+      {
+        [ATTR.HTTP_REQUEST_METHOD]: request.method,
+        [ATTR.CODE_FILE_PATH]: 'apps/product-api-ts/src/product-server.ts',
+        [ATTR.CODE_FUNCTION_NAME]: 'fetch',
+      },
+      { kind: SpanKind.SERVER }
+    )
+  );
+}
+
+function observedExecutionContext(
   ctx: ExecutionContext,
   telemetry: WorkerTelemetryRuntime
 ): ExecutionContext {
@@ -379,25 +406,15 @@ function observeExecutionContext(
   };
 }
 
-function internalErrorResponse(request: Request): Response {
-  return new Response(JSON.stringify({ error: 'Internal server error' }), {
-    status: 500,
-    headers: {
-      'Content-Type': 'application/json',
-      'Cache-Control': 'no-store',
-      ...corsHeadersForRequest(request),
-    },
-  });
-}
-
-function workerFetchFailure(
-  err: unknown,
+function handleFetchError(
   request: Request,
-  env: ApiWorkerEnv
+  env: ApiWorkerEnv,
+  err: unknown,
+  traceId: string | undefined
 ): Response {
+  const message = err instanceof Error ? err.message : String(err);
   if (err instanceof ConfigurationError) {
-    const message = err.message;
-    boot.latchFatal(message);
+    latchFatal(message);
     return fatalConfigResponse(request, env, message);
   }
   log.error('top-level handler error', { error: err });
@@ -407,7 +424,20 @@ function workerFetchFailure(
     return preflightResponse(request);
   }
 
-  return internalErrorResponse(request);
+  return new Response(
+    JSON.stringify({
+      error: 'Internal server error',
+      ...(hidesErrorDetail(env) || traceId === undefined ? {} : { traceId }),
+    }),
+    {
+      status: 500,
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+        ...corsHeadersForRequest(request),
+      },
+    }
+  );
 }
 
 const workerImplementation = {
@@ -416,39 +446,20 @@ const workerImplementation = {
     env: ApiWorkerEnv,
     ctx: ExecutionContext
   ): Promise<Response> {
-    let telemetry: WorkerTelemetryRuntime = NO_WORKER_TELEMETRY;
+    const trace: { traceId?: string } = {};
+    let telemetry: WorkerTelemetryRuntime = {
+      flushWith: () => undefined,
+      forceFlush: async () => undefined,
+    };
     try {
       telemetry = ensureWorkerTelemetry(
         env,
         () => crypto.randomUUID(),
         workerHttp
       );
-      const parent = extractRequestContext(request.headers);
-      return await context.with(parent, () =>
-        withSpan(
-          'worker.fetch',
-          async (span) => {
-            const response = await handleWorkerFetch(
-              request,
-              env,
-              observeExecutionContext(ctx, telemetry)
-            );
-            span.setAttribute(ATTR.HTTP_RESPONSE_STATUS_CODE, response.status);
-            if (response.status >= 500) {
-              span.setStatus({ code: SpanStatusCode.ERROR });
-            }
-            return response;
-          },
-          {
-            [ATTR.HTTP_REQUEST_METHOD]: request.method,
-            [ATTR.CODE_FILE_PATH]: 'apps/product-api-ts/src/product-server.ts',
-            [ATTR.CODE_FUNCTION_NAME]: 'fetch',
-          },
-          { kind: SpanKind.SERVER }
-        )
-      );
+      return await traceFetch({ request, env, ctx, telemetry, trace });
     } catch (err: unknown) {
-      return workerFetchFailure(err, request, env);
+      return handleFetchError(request, env, err, trace.traceId);
     } finally {
       telemetry.flushWith(ctx.waitUntil.bind(ctx));
     }
@@ -475,11 +486,13 @@ const workerImplementation = {
         'outbox.drain',
         async () => {
           const processed = await observeScheduledOutboxDrain(async () => {
-            if ((await ensureApp(env)) === null)
+            const booted = await ensureApp(env);
+            if (booted === null)
               throw new ConfigurationError(
                 'Cannot drain outbox: application boot failed'
               );
             return drainOutboxOnCron(env, {
+              hosts: booted.hosts,
               http: workerHttp,
               clock: wallClock,
               createId: () => crypto.randomUUID(),

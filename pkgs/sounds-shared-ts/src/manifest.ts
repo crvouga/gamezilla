@@ -1,45 +1,49 @@
 import manifestJson from './manifest.json';
 import type { SoundManifest, SoundManifestEntry } from './manifest-types';
+import { SONIC_LAYER_NAMES } from './sonic-identity';
 
-const STRING_FIELDS = [
-  'id',
-  'category',
-  'filename',
-  'license',
-  'attribution',
-  'sourceUrl',
-  'sourceFile',
-  'intendedUsage',
-] as const;
+type FieldCheck = (value: unknown) => boolean;
 
-const NUMBER_FIELDS = ['durationMs', 'volume'] as const;
+const isString: FieldCheck = (value) => typeof value === 'string';
+const isFiniteNumber: FieldCheck = (value) =>
+  typeof value === 'number' && Number.isFinite(value);
+const isStringArray: FieldCheck = (value) =>
+  Array.isArray(value) && value.every(isString);
+const isLayer: FieldCheck = (value) =>
+  SONIC_LAYER_NAMES.some((layer) => layer === value);
+const isStatus: FieldCheck = (value) =>
+  value === 'active' || value === 'planned';
 
-function isStringArray(value: unknown): value is string[] {
-  return (
-    Array.isArray(value) && value.every((item) => typeof item === 'string')
-  );
-}
+const ENTRY_FIELD_CHECKS = {
+  id: isString,
+  category: isString,
+  filename: isString,
+  durationMs: isFiniteNumber,
+  tags: isStringArray,
+  volume: isFiniteNumber,
+  license: isString,
+  attribution: isString,
+  sourceUrl: isString,
+  sourceFile: isString,
+  intendedUsage: isString,
+  layer: isLayer,
+  peakDecibels: isFiniteNumber,
+  loudnessDecibels: isFiniteNumber,
+  status: isStatus,
+} satisfies Record<keyof SoundManifestEntry, FieldCheck>;
 
 function isSoundManifestEntry(value: unknown): value is SoundManifestEntry {
   if (typeof value !== 'object' || value === null) return false;
-  const field = (name: string): unknown => Reflect.get(value, name);
-  return (
-    STRING_FIELDS.every((name) => typeof field(name) === 'string') &&
-    NUMBER_FIELDS.every((name) => typeof field(name) === 'number') &&
-    isStringArray(field('tags')) &&
-    (field('status') === 'active' || field('status') === 'planned')
+  return Object.entries(ENTRY_FIELD_CHECKS).every(([key, check]) =>
+    check(Reflect.get(value, key))
   );
 }
 
-export function parseSoundManifest(value: unknown): SoundManifest {
+function parseSoundManifest(value: unknown): SoundManifest {
   if (!Array.isArray(value) || !value.every(isSoundManifestEntry)) {
-    throw new Error('sound manifest does not match SoundManifest');
+    throw new Error('sounds: manifest.json does not match the sound manifest');
   }
   return value;
 }
 
-export const soundManifest = parseSoundManifest(manifestJson);
-
-export function getManifestEntry(id: string) {
-  return soundManifest.find((entry) => entry.id === id);
-}
+export const soundManifest: SoundManifest = parseSoundManifest(manifestJson);

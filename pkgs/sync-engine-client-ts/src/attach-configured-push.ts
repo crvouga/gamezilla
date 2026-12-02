@@ -137,12 +137,12 @@ function abandonPushAttach(state: PushAttachState): void {
   try {
     state.disposePush?.();
   } catch (error: unknown) {
-    warnPush('[push] dispose failed while abandoning attach', error);
+    warnPush('[push] dispose failed while abandoning live push', error);
   }
   try {
     state.pushPubSub?.close();
   } catch (error: unknown) {
-    warnPush('[push] pubsub close failed while abandoning attach', error);
+    warnPush('[push] pubsub close failed while abandoning live push', error);
   }
   state.disposePush = null;
   state.pushPubSub = null;

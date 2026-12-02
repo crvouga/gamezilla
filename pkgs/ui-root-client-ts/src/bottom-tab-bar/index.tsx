@@ -8,6 +8,7 @@ import { BarSurface } from '../app-bar/index';
 import { Badge } from '../badge/index';
 import type { IconComponent } from '../create-icon/index';
 import { LinkHost } from '../link-host';
+import { useUiCue } from '../theme-context/index';
 
 export type BottomTabBarItem = {
   readonly id: string;
@@ -109,9 +110,12 @@ function BottomTabBarLink(props: {
   item: BottomTabBarItem;
   href: string;
 }): JSX.Element {
+  const cue = useUiCue();
   const onClick = (event: MouseEvent): void => {
+    if (isModifiedClick(event)) return;
+    if (!props.item.current) cue('tab');
     const press = props.item.onPress;
-    if (press === undefined || isModifiedClick(event)) return;
+    if (press === undefined) return;
     event.preventDefault();
     press();
   };
@@ -130,6 +134,7 @@ function BottomTabBarLink(props: {
 }
 
 function BottomTabBarButton(props: { item: BottomTabBarItem }): JSX.Element {
+  const cue = useUiCue();
   return (
     <SdkButton
       class={ITEM_CLASS}
@@ -137,7 +142,10 @@ function BottomTabBarButton(props: { item: BottomTabBarItem }): JSX.Element {
       type="button"
       aria-label={props.item.label}
       aria-current={props.item.current ? 'page' : undefined}
-      onClick={() => props.item.onPress?.()}
+      onClick={() => {
+        if (!props.item.current) cue('tab');
+        props.item.onPress?.();
+      }}
     >
       <BottomTabBarItemFace item={props.item} />
     </SdkButton>

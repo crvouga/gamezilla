@@ -21,32 +21,60 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createSignal, flush } from 'solid-js';
 
-function notUsedByPendingFrame(): never {
-  throw new Error('not used by the pending frame fixture');
-}
+type PendingConnection = 'online' | 'waiting' | 'offline-local' | 'needed';
 
 function pendingGame(): GameSession {
+  const game = newGameSession({
+    id: 'pending-frame',
+    creator: 'alice',
+    position: 'fixture:4',
+  });
   return {
-    ...newGameSession({
-      id: 'pending-frame',
-      creator: 'alice',
-      position: 'fixture:4',
-    }),
+    ...game,
     status: 'active',
     black: { kind: 'local', person: '' },
   };
 }
 
-function pendingModel(
-  state: Pick<
-    GameSessionFrameModel,
-    'current' | 'submitting' | 'mySide' | 'connected' | 'waiting' | 'canSubmit'
-  >,
-  error: Accessor<string>
-) {
+function pendingSignals(initial: GameSession) {
+  const [current, setCurrent] = createSignal(initial);
+  const [submitting, setSubmitting] = createSignal(false);
+  const [mySide, setMySide] = createSignal<GameSessionSide | null>('white');
+  const [error, setError] = createSignal('');
+  const [connected, setConnected] = createSignal(true);
+  const [waiting, setWaiting] = createSignal(false);
+  const [canSubmit, setCanSubmit] = createSignal(true);
   return {
-    ...state,
+    current,
+    setCurrent,
+    submitting,
+    setSubmitting,
+    mySide,
+    setMySide,
     error,
+    setError,
+    connected,
+    setConnected,
+    waiting,
+    setWaiting,
+    canSubmit,
+    setCanSubmit,
+  };
+}
+
+type PendingSignals = ReturnType<typeof pendingSignals>;
+
+function pendingModel(
+  signals: PendingSignals
+): GameSessionFrameModel & { readonly error: Accessor<string> } {
+  return {
+    current: signals.current,
+    submitting: signals.submitting,
+    mySide: signals.mySide,
+    error: signals.error,
+    connected: signals.connected,
+    waiting: signals.waiting,
+    canSubmit: signals.canSubmit,
     canPlay: () => true,
     movesWait: () => false,
     myId: () => 'alice',
@@ -56,118 +84,127 @@ function pendingModel(
   };
 }
 
-export function pendingFrameModel() {
-  const initial = pendingGame();
-  const [current, setCurrent] = createSignal(initial);
-  const [submitting, setSubmitting] = createSignal(false);
-  const [mySide, setMySide] = createSignal<GameSessionSide | null>('white');
-  const [error, setError] = createSignal('');
-  const [connected, setConnected] = createSignal(true);
-  const [waiting, setWaiting] = createSignal(false);
-  const [canSubmit, setCanSubmit] = createSignal(true);
-  const model = pendingModel(
-    {
-      current,
-      submitting,
-      mySide,
-      connected,
-      waiting,
-      canSubmit,
-    },
-    error
-  );
-  const setConnection = (
-    state: 'online' | 'waiting' | 'offline-local' | 'needed'
-  ) => {
-    setConnected(state === 'online');
-    setWaiting(state === 'waiting');
-    setCanSubmit(state !== 'needed');
+function pendingConnection(signals: PendingSignals) {
+  return (state: PendingConnection): void => {
+    signals.setConnected(state === 'online');
+    signals.setWaiting(state === 'waiting');
+    signals.setCanSubmit(state !== 'needed');
     flush();
   };
-  const submit = async (completion: Promise<void>) => {
-    setError('');
-    setSubmitting(true);
+}
+
+function pendingSubmit(signals: PendingSignals) {
+  return async (completion: Promise<void>): Promise<void> => {
+    signals.setError('');
+    signals.setSubmitting(true);
     flush();
     try {
       await completion;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Refused');
+      signals.setError(cause instanceof Error ? cause.message : 'Refused');
     } finally {
-      setSubmitting(false);
+      signals.setSubmitting(false);
       flush();
     }
   };
+}
+
+export function pendingFrameModel() {
+  const initial = pendingGame();
+  const signals = pendingSignals(initial);
   return {
     initial,
-    model,
+    model: pendingModel(signals),
     setCurrent: (game: GameSession) => {
-      setCurrent(game);
+      signals.setCurrent(game);
       flush();
     },
     setMySide: (side: GameSessionSide | null) => {
-      setMySide(side);
+      signals.setMySide(side);
       flush();
     },
-    setConnection,
-    submit,
+    setConnection: pendingConnection(signals),
+    submit: pendingSubmit(signals),
   };
 }
 
-const engine: SyncEngine = {
-  db: {
-    connect: notUsedByPendingFrame,
-    disconnect: notUsedByPendingFrame,
-    query: notUsedByPendingFrame,
-    run: notUsedByPendingFrame,
-    transaction: notUsedByPendingFrame,
-    prepare: notUsedByPendingFrame,
-  },
-  watch: () => ({
-    getSnapshot: () => [],
-    getHydrated: () => true,
-    subscribe: () => () => undefined,
-  }),
-  openQuery: notUsedByPendingFrame,
-  connect: async () => undefined,
-  disconnect: async () => undefined,
-  clearLocalData: async () => undefined,
-  waitForFirstSync: async () => undefined,
-  refreshQueries: async () => undefined,
-  subscribeQuery: notUsedByPendingFrame,
-  subscribeQueries: notUsedByPendingFrame,
-  status: {
-    getSnapshot: () => INITIAL_SYNC_STATUS,
-    subscribe: () => () => undefined,
-  },
-  mutationOutcome: notUsedByPendingFrame,
-  mutationFeedback: notUsedByPendingFrame,
-  listRejections: async () => [],
-  unheardRefusals: notUsedByPendingFrame,
-  pendingMutationCount: async () => 0,
-  wakeUploads: () => undefined,
-  notifyLocalMutation: () => undefined,
-  ensurePush: () => undefined,
-  registerMutationDrain: notUsedByPendingFrame,
-};
-const pendingPosition: GamePositionRules = {
+function unusedMember(): never {
+  throw new Error('sync engine member is not used by this test');
+}
+
+type PendingDb = SyncEngine['db'];
+
+function unusedDb(): PendingDb {
+  const client: PendingDb = {
+    connect: async () => undefined,
+    disconnect: async () => undefined,
+    query: async () => [],
+    run: async () => ({ changes: 1, lastInsertRowid: 0 }),
+    transaction: (body) => body(client),
+    prepare: unusedMember,
+  };
+  return client;
+}
+
+function pendingSyncEngine(): SyncEngine {
+  return {
+    db: unusedDb(),
+    watch: () => ({
+      getSnapshot: () => [],
+      getHydrated: () => true,
+      subscribe: () => () => undefined,
+    }),
+    openQuery: unusedMember,
+    connect: async () => undefined,
+    disconnect: async () => undefined,
+    clearLocalData: async () => undefined,
+    waitForFirstSync: async () => undefined,
+    refreshQueries: async () => undefined,
+    subscribeQuery: unusedMember,
+    subscribeQueries: unusedMember,
+    status: {
+      getSnapshot: () => INITIAL_SYNC_STATUS,
+      subscribe: () => () => undefined,
+    },
+    mutationOutcome: unusedMember,
+    mutationFeedback: unusedMember,
+    listRejections: unusedMember,
+    unheardRefusals: unusedMember,
+    pendingMutationCount: unusedMember,
+    wakeUploads: () => undefined,
+    notifyLocalMutation: () => undefined,
+    ensurePush: () => undefined,
+    openOperation: unusedMember,
+    blobs: { put: unusedMember },
+    cancelUnacceptedMutation: unusedMember,
+    registerMutationDrain: unusedMember,
+  };
+}
+
+const engine = pendingSyncEngine();
+
+const fixturePosition: GamePositionRules = {
   id: 'fixture',
-  initial: notUsedByPendingFrame,
-  recognizes: notUsedByPendingFrame,
+  recognizes: () => true,
+  initial: () => 'fixture:4',
 };
+
 const rules: TurnGames = {
   games: [],
-  forPosition: () => pendingPosition,
-  byId: notUsedByPendingFrame,
+  forPosition: () => fixturePosition,
+  byId: () => fixturePosition,
   turnsForPosition: () => undefined,
   simulation: () => undefined,
-  forControl: notUsedByPendingFrame,
+  forControl: () => fixturePosition,
   offers: () => false,
   capability: () => undefined,
 };
+
 const presentation: GamePresentation<JSX.Element> = {
   id: 'fixture',
   name: () => 'Reference game',
   canFlip: true,
+  cues: () => [],
   Board: () => null,
   sideLabel: (side) => side,
   endingDescription: (reason) => reason,

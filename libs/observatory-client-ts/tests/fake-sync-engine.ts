@@ -39,6 +39,9 @@ export function fakeSyncEngine(overrides: Partial<SyncEngine>): SyncEngine {
     wakeUploads: () => undefined,
     notifyLocalMutation: () => undefined,
     ensurePush: () => undefined,
+    openOperation: unusedMember,
+    blobs: { put: unusedMember },
+    cancelUnacceptedMutation: unusedMember,
     registerMutationDrain: unusedMember,
     ...overrides,
   };

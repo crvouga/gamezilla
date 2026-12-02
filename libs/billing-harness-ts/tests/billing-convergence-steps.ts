@@ -3,6 +3,7 @@ import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { NotificationPolicy } from '@pkgs/harness-root-shared-ts/notification-policy';
 import type Stripe from 'stripe';
 import { type BillingWorld, customerOf } from './billing-world';
+import type { BillingOperationName } from './billing-world-operations';
 
 const RETURN_URL = 'https://app.test/more/billing';
 
@@ -30,17 +31,12 @@ export type BillingStep =
 
 async function ask(
   world: BillingWorld,
-  path: string,
-  body: unknown = {}
+  name: BillingOperationName,
+  args: unknown = {}
 ): Promise<number> {
-  const response = await world.app.request(`/api/billing/${path}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  await response.body?.cancel();
-  world.answers.push(response.status);
-  return response.status;
+  const status = await world.operate(name, args);
+  world.answers.push(status);
+  return status;
 }
 
 export async function providerSubscriptionsOf(
@@ -98,48 +94,55 @@ async function returnFromCheckout(world: BillingWorld): Promise<void> {
   await ask(world, 'checkout/return', { sessionId });
 }
 
-async function atProvider(
-  world: BillingWorld,
-  change: (stripe: Stripe, subscription: Stripe.Subscription) => Promise<void>
-): Promise<void> {
-  const subscription = await liveSubscription(world);
-  if (subscription === null) return;
-  await change(world.provider.stripe, subscription);
-}
-
 function periodEndMs(subscription: Stripe.Subscription): number {
   return (subscription.items.data[0]?.current_period_end ?? 0) * 1000;
 }
 
-async function runProviderStep(
-  world: BillingWorld,
-  step: BillingStep
-): Promise<void> {
-  switch (step.kind) {
-    case 'cancel-now':
-      await atProvider(world, async (stripe, { id }) => {
-        await stripe.subscriptions.cancel(id);
-      });
-      return;
-    case 'cancel-at-period-end':
-      await atProvider(world, async (stripe, { id }) => {
-        await stripe.subscriptions.update(id, { cancel_at_period_end: true });
-      });
-      return;
-    case 'resume':
-      await atProvider(world, async (stripe, { id }) => {
-        await stripe.subscriptions.update(id, { cancel_at_period_end: false });
-      });
-      return;
-    case 'period-ends':
-      await atProvider(world, async (_stripe, subscription) => {
-        const ahead = periodEndMs(subscription) - world.provider.now() + 1000;
-        if (ahead > 0) await world.provider.advanceClock(ahead);
-      });
-      return;
-    default:
-      return;
+type ProviderChangeStep = Extract<
+  BillingStep,
+  {
+    readonly kind:
+      | 'cancel-now'
+      | 'cancel-at-period-end'
+      | 'resume'
+      | 'period-ends';
   }
+>;
+
+type ProviderChange = (
+  world: BillingWorld,
+  subscription: Stripe.Subscription
+) => Promise<void>;
+
+const PROVIDER_CHANGES: {
+  readonly [Kind in ProviderChangeStep['kind']]: ProviderChange;
+} = {
+  'cancel-now': async (world, { id }) => {
+    await world.provider.stripe.subscriptions.cancel(id);
+  },
+  'cancel-at-period-end': async (world, { id }) => {
+    await world.provider.stripe.subscriptions.update(id, {
+      cancel_at_period_end: true,
+    });
+  },
+  resume: async (world, { id }) => {
+    await world.provider.stripe.subscriptions.update(id, {
+      cancel_at_period_end: false,
+    });
+  },
+  'period-ends': async (world, subscription) => {
+    const ahead = periodEndMs(subscription) - world.provider.now() + 1000;
+    if (ahead > 0) await world.provider.advanceClock(ahead);
+  },
+};
+
+async function runProviderChange(
+  world: BillingWorld,
+  step: ProviderChangeStep
+): Promise<void> {
+  const subscription = await liveSubscription(world);
+  if (subscription === null) return;
+  await PROVIDER_CHANGES[step.kind](world, subscription);
 }
 
 async function runStep(world: BillingWorld, step: BillingStep): Promise<void> {
@@ -163,7 +166,8 @@ async function runStep(world: BillingWorld, step: BillingStep): Promise<void> {
       await world.session.advanceTime(step.ms);
       return;
     default:
-      await runProviderStep(world, step);
+      await runProviderChange(world, step);
+      return;
   }
 }
 

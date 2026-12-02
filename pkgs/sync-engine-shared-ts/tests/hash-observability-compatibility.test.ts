@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import {
   hashQueryTables,
@@ -8,32 +7,27 @@ import {
 import { sqliteWireValue } from '@pkgs/sync-engine-shared-ts/sqlite-wire-value';
 import fc from 'fast-check';
 
-function rowIdOrder(a: Record<string, unknown>, b: Record<string, unknown>) {
-  const left = String(a['id'] ?? '');
-  const right = String(b['id'] ?? '');
-  return left < right ? -1 : left > right ? 1 : 0;
-}
-
-function storedForm(row: Record<string, unknown>): string {
-  const entries = Object.keys(row)
-    .sort()
-    .filter((key) => row[key] !== undefined)
-    .map((key) => {
-      const value = sqliteWireValue(row[key]);
-      return [key, value === null ? null : String(value)] as const;
-    });
-  return JSON.stringify(Object.fromEntries(entries));
-}
-
-function tableParts(table: string, rows: Record<string, unknown>[]): string[] {
-  const sorted = [...rows].sort(rowIdOrder);
-  return [table, String(sorted.length), ...sorted.map(storedForm)];
+function storedRowText(row: Record<string, unknown>): string {
+  const stored: Record<string, string | null> = Object.create(null);
+  for (const key of Object.keys(row).sort()) {
+    const value = row[key];
+    if (value === undefined) continue;
+    const wire = sqliteWireValue(value);
+    stored[key] = wire === null ? null : String(wire);
+  }
+  return JSON.stringify(stored);
 }
 
 function originalHash(tables: Record<string, Record<string, unknown>[]>) {
   const parts = ['hqtv2'];
   for (const table of Object.keys(tables).sort()) {
-    parts.push(...tableParts(table, present(tables[table], 'tables[table]')));
+    const rows = [...(tables[table] ?? [])].sort((a, b) => {
+      const left = String(a['id'] ?? '');
+      const right = String(b['id'] ?? '');
+      return left < right ? -1 : left > right ? 1 : 0;
+    });
+    parts.push(table, String(rows.length));
+    for (const row of rows) parts.push(storedRowText(row));
   }
   return sha256Hex(parts.join('\0'));
 }

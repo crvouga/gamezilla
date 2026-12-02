@@ -1,4 +1,5 @@
 import { GameSetupPlace } from '@libs/game-session-client-ts/game-frame-table.example';
+import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import { createSignal, Show } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -23,16 +24,18 @@ const meta = {
   render: (args) => {
     const [fleet, setFleet] = createSignal(args.setup);
     return (
-      <Show when={args.initialPlacement} keyed>
-        <BattleshipSetupBoard
-          {...args}
-          setup={fleet()}
-          onChange={(value) => {
-            setFleet(value);
-            args.onChange(value);
-          }}
-        />
-      </Show>
+      <ScrollView grow>
+        <Show when={args.initialPlacement} keyed>
+          <BattleshipSetupBoard
+            {...args}
+            setup={fleet()}
+            onChange={(value) => {
+              setFleet(value);
+              args.onChange(value);
+            }}
+          />
+        </Show>
+      </ScrollView>
     );
   },
   parameters: {
@@ -157,7 +160,7 @@ export const ArrangeFullFleet: Story = {
   },
 };
 
-async function openEnlargedBoard(canvasElement: HTMLElement): Promise<void> {
+async function openEnlargedPicker(canvasElement: HTMLElement): Promise<void> {
   const canvas = within(canvasElement);
   if (!canvas.queryByTestId('game-session-setup-precision'))
     await userEvent.click(canvas.getByTestId('game-session-setup-enlarge'));
@@ -171,7 +174,7 @@ async function openEnlargedBoard(canvasElement: HTMLElement): Promise<void> {
   await checkSetupWorkspace(canvasElement);
 }
 
-async function placeEnlargedFirstShips(
+async function placeFirstEnlargedShips(
   canvasElement: HTMLElement
 ): Promise<void> {
   const canvas = within(canvasElement);
@@ -205,7 +208,7 @@ async function placeEnlargedFirstShips(
   ).toHaveTextContent('2 of 5 ships placed');
 }
 
-async function placeEnlargedRemainingShips(
+async function placeRemainingEnlargedShips(
   canvasElement: HTMLElement
 ): Promise<void> {
   const canvas = within(canvasElement);
@@ -231,18 +234,18 @@ async function placeEnlargedRemainingShips(
   await expect(
     await canvas.findByTestId('game-session-setup-cell-c2')
   ).toHaveAccessibleName('C2: Destroyer');
-  await expect(
-    canvas.getByRole('button', { name: /^Ship to place:/ })
-  ).toHaveTextContent('Choose a ship to reposition');
-  await checkSetupWorkspace(canvasElement);
 }
 
 /** Enlarged cells place the real fleet and preserve it after a refused overlap. */
 export const EnlargedPlacement: Story = {
   play: async ({ canvasElement }) => {
-    await openEnlargedBoard(canvasElement);
-    await placeEnlargedFirstShips(canvasElement);
-    await placeEnlargedRemainingShips(canvasElement);
+    await openEnlargedPicker(canvasElement);
+    await placeFirstEnlargedShips(canvasElement);
+    await placeRemainingEnlargedShips(canvasElement);
+    await expect(
+      within(canvasElement).getByRole('button', { name: /^Ship to place:/ })
+    ).toHaveTextContent('Choose a ship to reposition');
+    await checkSetupWorkspace(canvasElement);
     await repositionEnlargedShip(canvasElement);
   },
 };

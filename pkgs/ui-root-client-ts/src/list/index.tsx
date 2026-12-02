@@ -3,6 +3,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo, For, children as resolveChildren, Show } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 
 export type ListProps = {
   children: JSX.Element;
@@ -98,6 +99,7 @@ function selectedClass(selected: boolean): string {
 }
 
 export function ListItem(props: ListItemProps): JSX.Element {
+  const cue = useUiCue();
   const content = (): JSX.Element => (
     <ListItemContent
       title={props.title}
@@ -124,7 +126,10 @@ export function ListItem(props: ListItemProps): JSX.Element {
           class={`clickable clickableTint items-stretch w-full ${selectedClass(props.selected === true)}`}
           {...dataAttrs({ component: 'ListItem', ...props.dataSet })}
           type="button"
-          onClick={() => onClick()()}
+          onClick={() => {
+            cue('press');
+            onClick()();
+          }}
           aria-pressed={props.selected === true ? 'true' : undefined}
         >
           {content()}

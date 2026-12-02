@@ -15,14 +15,15 @@ import {
   onSettled,
   Show,
 } from 'solid-js';
-import { ErrorState } from '../error-state/index';
 import { SearchIcon } from '../icons';
 import { LoadingState } from '../loading-state/index';
+import { Notice } from '../notice/index';
 import { pickerItems, SelectParts } from '../picker-parts';
 import { ResponsiveSurface } from '../responsive-surface/index';
 import { SelectOptions } from '../select-options/index';
 import { SelectLabel, SelectTrigger } from '../select-trigger/index';
 import { TextInput } from '../text-input/index';
+import { useUiCue } from '../theme-context/index';
 
 function resolveTitle(
   surfaceTitle: JSX.Element | undefined,
@@ -103,11 +104,9 @@ function SelectSurfaceBody<T extends SelectValue>(
           />
         </Show>
         <Show when={hasError()}>
-          <ErrorState
-            variant="compact"
-            title={t`Failed to load`}
-            body={props.error}
-          />
+          <Notice tone="error">
+            {t`Failed to load`}. {props.error}
+          </Notice>
         </Show>
         <SelectOptions
           id={props.listboxId}
@@ -120,6 +119,57 @@ function SelectSurfaceBody<T extends SelectValue>(
         />
       </div>
     </Show>
+  );
+}
+
+function isPickableValue<T extends SelectValue>(
+  props: SelectProps<T>,
+  value: T
+): boolean {
+  return (
+    !props.loading &&
+    !props.disabled &&
+    props.options.some((option) => option.value === value && !option.disabled)
+  );
+}
+
+function SelectSurface<T extends SelectValue>(props: {
+  select: SelectProps<T>;
+  open: boolean;
+  onClose: () => void;
+  onPick: (next: T) => void;
+  listboxId: string;
+  name: string | undefined;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <ResponsiveSurface
+      visible={props.open}
+      cues={{ open: 'picker-open' }}
+      onClose={props.onClose}
+      title={resolveTitle(
+        props.select.surfaceTitle,
+        props.select.label,
+        t`Choose`
+      )}
+      label={props.name}
+      scroll={false}
+    >
+      <Show
+        when={
+          props.select.surfaceExtra !== undefined &&
+          props.select.surfaceExtra !== null
+        }
+      >
+        <div class="box mb-2">{props.select.surfaceExtra}</div>
+      </Show>
+      <SelectSurfaceBody
+        {...props.select}
+        onPick={props.onPick}
+        listboxId={props.listboxId}
+        listboxLabel={props.name}
+      />
+    </ResponsiveSurface>
   );
 }
 
@@ -136,67 +186,20 @@ function SelectSurfaceBody<T extends SelectValue>(
  * `searchable` to add a filter box above the options (focus lands there
  * instead of on the selected option).
  */
-function isPickable<T extends SelectValue>(
-  props: SelectProps<T>,
-  value: T
-): boolean {
-  return (
-    !props.loading &&
-    !props.disabled &&
-    props.options.some((option) => option.value === value && !option.disabled)
-  );
-}
-
-function SelectSurfaceExtra(props: { extra: JSX.Element }): JSX.Element {
-  return (
-    <Show when={props.extra !== undefined && props.extra !== null}>
-      <div class="box mb-2">{props.extra}</div>
-    </Show>
-  );
-}
-
-function SelectPopup<T extends SelectValue>(props: {
-  select: SelectProps<T>;
-  open: boolean;
-  title: JSX.Element;
-  name: string | undefined;
-  listboxId: string;
-  onClose: () => void;
-  onPick: (next: T) => void;
-}): JSX.Element {
-  return (
-    <ResponsiveSurface
-      visible={props.open}
-      onClose={props.onClose}
-      title={props.title}
-      label={props.name}
-      scroll={false}
-    >
-      <SelectSurfaceExtra extra={props.select.surfaceExtra} />
-      <SelectSurfaceBody
-        {...props.select}
-        onPick={props.onPick}
-        listboxId={props.listboxId}
-        listboxLabel={props.name}
-      />
-    </ResponsiveSurface>
-  );
-}
-
 export function Select<T extends SelectValue = string>(
   props: SelectProps<T>
 ): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   const [open, setOpen] = createSignal(false);
   const listboxId = `select-listbox-${createUniqueId()}`;
   const selected = createMemo(() =>
     props.options.find((option) => option.value === props.value)
   );
-  const title = (): JSX.Element =>
-    resolveTitle(props.surfaceTitle, props.label, t`Choose`);
   const name = (): string | undefined =>
     accessibleName(props['aria-label'], props.label);
   const handlePick = (next: T): void => {
+    cue('picker-select');
     props.onValueChange(next);
     setOpen(false);
   };
@@ -208,7 +211,7 @@ export function Select<T extends SelectValue = string>(
       open={open()}
       onOpenChange={(next) => setOpen(next)}
       onValueChange={(value) => {
-        if (value !== null && isPickable(props, value)) handlePick(value);
+        if (value !== null && isPickableValue(props, value)) handlePick(value);
       }}
     >
       <div
@@ -228,14 +231,13 @@ export function Select<T extends SelectValue = string>(
           aria-label={name()}
           dataSet={props.triggerDataSet}
         />
-        <SelectPopup
+        <SelectSurface
           select={props}
           open={open()}
-          title={title()}
-          name={name()}
-          listboxId={listboxId}
           onClose={() => setOpen(false)}
           onPick={handlePick}
+          listboxId={listboxId}
+          name={name()}
         />
       </div>
     </SelectParts.Root>

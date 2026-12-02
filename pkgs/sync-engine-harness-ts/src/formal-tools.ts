@@ -4,7 +4,6 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const FORMAL_DIR = join(import.meta.dirname, '../formal');
 const LEAN_DIR = join(FORMAL_DIR, 'lean');
@@ -62,25 +61,35 @@ export type LeanCheck = {
 const AXIOMS_LINE = /^'([^']+)' depends on axioms: \[([^\]]*)\]$/;
 const NO_AXIOMS_LINE = /^'([^']+)' does not depend on any axioms$/;
 
+type TheoremAxioms = {
+  readonly theorem: string;
+  readonly axioms: readonly string[];
+};
+
+function parseAxiomLine(line: string): TheoremAxioms | null {
+  const withAxioms = AXIOMS_LINE.exec(line);
+  if (withAxioms !== null) {
+    const [, theorem, list] = withAxioms;
+    if (theorem === undefined || list === undefined) return null;
+    const axioms = list
+      .split(',')
+      .map((name) => name.trim())
+      .filter((name) => name !== '');
+    return { theorem, axioms };
+  }
+  const none = NO_AXIOMS_LINE.exec(line);
+  const [, theorem] = none ?? [];
+  if (theorem === undefined) return null;
+  return { theorem, axioms: [] };
+}
+
 export function parseLeanAxioms(
   output: string
 ): ReadonlyMap<string, readonly string[]> {
   const found = new Map<string, readonly string[]>();
   for (const raw of output.split('\n')) {
-    const line = raw.trim();
-    const withAxioms = AXIOMS_LINE.exec(line);
-    if (withAxioms !== null) {
-      found.set(
-        present(withAxioms[1], 'withAxioms[1]'),
-        present(withAxioms[2], 'withAxioms[2]')
-          .split(',')
-          .map((name) => name.trim())
-          .filter((name) => name !== '')
-      );
-      continue;
-    }
-    const none = NO_AXIOMS_LINE.exec(line);
-    if (none !== null) found.set(present(none[1], 'none[1]'), []);
+    const entry = parseAxiomLine(raw.trim());
+    if (entry !== null) found.set(entry.theorem, entry.axioms);
   }
   return found;
 }
@@ -235,33 +244,21 @@ export async function runTlc(
   return parseTlcOutput(config, result.code, result.output);
 }
 
-type TlcOutcome = TlcRun | { readonly error: string };
-type TlcJob = { readonly config: string; readonly index: number };
-
-async function runTlcLane(
-  queue: TlcJob[],
-  results: TlcOutcome[],
-  limits: TlcLimits,
-  jobCount: number
-): Promise<void> {
-  for (let attempt = 0; attempt < jobCount; attempt += 1) {
-    const job = queue.shift();
-    if (job === undefined) return;
-    results[job.index] = await runTlc(job.config, limits);
-  }
-}
-
 export async function runTlcPool(
   configs: readonly string[],
   limits: TlcLimits = PULL_REQUEST_LIMITS
-): Promise<readonly TlcOutcome[]> {
-  const results: TlcOutcome[] = [];
-  const queue: TlcJob[] = configs.map((config, index) => ({ config, index }));
+): Promise<readonly (TlcRun | { readonly error: string })[]> {
+  const results: (TlcRun | { readonly error: string })[] = [];
+  const queue = configs.map((config, index) => ({ config, index }));
   const lanes = Math.max(1, availableParallelism() - 1);
   await Promise.all(
-    Array.from({ length: lanes }, () =>
-      runTlcLane(queue, results, limits, configs.length)
-    )
+    Array.from({ length: lanes }, async () => {
+      for (let pulled = 0; pulled < configs.length; pulled++) {
+        const job = queue.shift();
+        if (job === undefined) return;
+        results[job.index] = await runTlc(job.config, limits);
+      }
+    })
   );
   return results;
 }

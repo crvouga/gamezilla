@@ -8,7 +8,7 @@ import type {
   WorkloadQuery,
   WorkloadStatement,
 } from '@pkgs/db-indexes-root-shared-ts/types';
-import { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { classify, selectSourceTables } from './classify';
 import { resolveQueryStubParams } from './define-query';
 import type { QueryContract, QueryCtx, QueryRegistry } from './queries-types';
@@ -44,6 +44,11 @@ async function stubParams(query: QueryContract): Promise<unknown> {
 type WorkloadTarget = {
   readonly run: (ctx: QueryCtx, params: unknown) => Promise<unknown>;
   readonly hydrates: (captured: readonly Sql<unknown>[]) => readonly string[];
+};
+
+type CapturedRun = {
+  readonly fps: string[];
+  readonly captured: Sql<unknown>[];
 };
 
 function workloadTarget(
@@ -96,17 +101,23 @@ function fingerprintsOf(captured: readonly Sql<unknown>[]): string[] {
   return captured.map((q) => fingerprintSql(q.sql));
 }
 
-type CaptureRun = {
-  readonly fps: string[];
-  readonly captured: Sql<unknown>[];
-};
+function resolveEnvFixtures(
+  envFixtures: readonly EnvFixture[] | undefined
+): readonly EnvFixture[] {
+  const fixtures =
+    envFixtures !== undefined && envFixtures.length > 0
+      ? envFixtures
+      : [DEFAULT_ENV];
+  assert.ok(fixtures.length >= 1, 'at least one env fixture');
+  return fixtures;
+}
 
 async function captureRuns(
   target: WorkloadTarget,
   params: unknown,
   fixtures: readonly EnvFixture[]
-): Promise<CaptureRun[]> {
-  const runs: CaptureRun[] = [];
+): Promise<CapturedRun[]> {
+  const runs: CapturedRun[] = [];
   for (const fixture of fixtures) {
     const { ctx, captured } = capturingCtx(fixture);
     await target.run(ctx, params);
@@ -117,10 +128,10 @@ async function captureRuns(
 
 function assertFingerprintsAgree(
   name: string,
-  runs: readonly CaptureRun[],
-  primary: CaptureRun
+  primary: CapturedRun,
+  others: readonly CapturedRun[]
 ): void {
-  for (const other of runs) {
+  for (const other of others) {
     if (JSON.stringify(other.fps) !== JSON.stringify(primary.fps)) {
       throw new Error(
         `extractWorkload: query "${name}" fingerprint divergence across env fixtures (conditional SQL is disallowed)`
@@ -129,26 +140,23 @@ function assertFingerprintsAgree(
   }
 }
 
-function assertReadStatements(
-  name: string,
-  captured: readonly Sql<unknown>[]
-): void {
-  for (const [ci, q] of captured.entries()) {
+function assertReadStatements(name: string, captured: Sql<unknown>[]): void {
+  for (const [index, q] of captured.entries()) {
     const classified = classify(q);
     assert.ok(
       classified.kind === 'read',
-      `extractWorkload: query "${name}" stmt ${String(ci)} must be a read`,
+      `extractWorkload: query "${name}" stmt ${String(index)} must be a read`,
       { kind: classified.kind }
     );
     const fp = fingerprintSql(q.sql);
     assert.ok(
       fp.length === 64,
-      `extractWorkload: query "${name}" stmt ${String(ci)} fingerprint`
+      `extractWorkload: query "${name}" stmt ${String(index)} fingerprint`
     );
   }
 }
 
-function workloadStatements(
+function workloadStatementsOf(
   captured: readonly Sql<unknown>[]
 ): WorkloadStatement[] {
   return captured.map((q, index) => ({
@@ -164,15 +172,15 @@ function assertContiguousIndexes(
   name: string,
   statements: readonly WorkloadStatement[]
 ): void {
-  for (const [si, statement] of statements.entries()) {
+  for (const [position, statement] of statements.entries()) {
     assert.ok(
-      statement.index === si,
+      statement.index === position,
       `extractWorkload: query "${name}" statement index must be contiguous 0..n-1`
     );
   }
 }
 
-async function extractOneWorkload(
+async function extractQueryWorkload(
   name: string,
   query: QueryContract,
   fixtures: readonly EnvFixture[],
@@ -183,16 +191,16 @@ async function extractOneWorkload(
   const params = await stubParams(query);
 
   const runs = await captureRuns(target, params, fixtures);
-  const primary = present(runs[0], 'runs[0]');
+  const primary = present(runs[0], `primary workload run for ${name}`);
   if (primary.captured.length === 0) {
     throw new Error(
       `extractWorkload: query "${name}" captured zero statements`
     );
   }
-  assertFingerprintsAgree(name, runs, primary);
+  assertFingerprintsAgree(name, primary, runs.slice(1));
   assertReadStatements(name, primary.captured);
 
-  const statements = workloadStatements(primary.captured);
+  const statements = workloadStatementsOf(primary.captured);
   assertContiguousIndexes(name, statements);
 
   const hydrates = target.hydrates(primary.captured);
@@ -200,6 +208,7 @@ async function extractOneWorkload(
     hydrates.length > 0,
     `extractWorkload: query "${name}" hydrates empty after run`
   );
+
   return { name, hydrates: [...hydrates], statements };
 }
 
@@ -209,19 +218,16 @@ export async function extractWorkload(
   runners?: WorkloadRunners
 ): Promise<WorkloadManifest> {
   assert.ok(registry !== undefined, 'registry required');
-  const fixtures =
-    envFixtures !== undefined && envFixtures.length > 0
-      ? envFixtures
-      : [DEFAULT_ENV];
-  assert.ok(fixtures.length >= 1, 'at least one env fixture');
+  const fixtures = resolveEnvFixtures(envFixtures);
 
   const queries: WorkloadQuery[] = [];
   for (const name of Object.keys(registry).sort()) {
     const query = registry[name];
     assert.ok(query !== undefined, `query ${name} missing`);
-    const workload = await extractOneWorkload(name, query, fixtures, runners);
+    const workload = await extractQueryWorkload(name, query, fixtures, runners);
     if (workload !== null) queries.push(workload);
   }
+
   return { version: 1, queries };
 }
 
@@ -235,12 +241,12 @@ export async function extractQueryTables(
   for (const query of manifest.queries) {
     const tables = new Set<string>(query.hydrates);
     for (const statement of query.statements) {
-      const classified = classify(
-        new Sql<unknown>(
-          [present(statement.text, 'workload statement text')],
-          []
-        )
-      );
+      const classified = classify({
+        text: present(
+          statement.text,
+          `text of statement ${String(statement.index)}`
+        ),
+      });
       if (classified.kind !== 'read') continue;
       for (const table of classified.tables) tables.add(table);
     }

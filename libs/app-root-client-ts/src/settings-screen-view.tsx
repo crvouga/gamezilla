@@ -1,4 +1,5 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   ActivityIcon,
@@ -19,14 +20,22 @@ import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { Loading, Show } from 'solid-js';
 
 import { useConnectivityStatusLabel } from './connection-copy';
+
+const RangeControl = deferredComponent(
+  () => import('@pkgs/ui-root-client-ts/range-control'),
+  'RangeControl'
+);
 
 export type SettingsScreenViewProps = {
   /** Whether in-app sound effects are muted. */
   readonly muted: boolean;
   readonly onMutedChange: (muted: boolean) => void;
+  /** How loud the sound effects are, from 0 to 100 percent. */
+  readonly volume: number;
+  readonly onVolumeChange: (percent: number) => void;
   readonly connectivity: StatusDotStatus;
   /** Whether the person chose to work offline. */
   readonly offline: boolean;
@@ -83,6 +92,35 @@ function AccountSection(props: SettingsScreenViewProps): JSX.Element {
   );
 }
 
+const VOLUME_STEP = 10;
+
+function VolumeRow(props: SettingsScreenViewProps): JSX.Element {
+  const { t } = useLingui();
+  const percent = (): string => t`${props.volume} percent`;
+  return (
+    <MenuRow
+      title={t`Volume`}
+      value={percent()}
+      leading={<Volume2Icon />}
+      caption={
+        <Loading fallback={null}>
+          <RangeControl
+            label={t`Volume`}
+            min={0}
+            max={100}
+            step={VOLUME_STEP}
+            value={props.volume}
+            valueText={percent()}
+            onInput={props.onVolumeChange}
+            dataSet={{ testid: Handles.settingsVolumeControl }}
+          />
+        </Loading>
+      }
+      dataSet={{ testid: Handles.settingsVolume }}
+    />
+  );
+}
+
 function PreferencesSection(props: SettingsScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -104,6 +142,9 @@ function PreferencesSection(props: SettingsScreenViewProps): JSX.Element {
         }
         dataSet={{ testid: Handles.settingsSound }}
       />
+      <Show when={!props.muted}>
+        <VolumeRow {...props} />
+      </Show>
     </MenuSection>
   );
 }

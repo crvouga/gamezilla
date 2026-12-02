@@ -24,6 +24,7 @@ import {
   assignBlank,
   dropTile,
   pressCell,
+  pressChangesCandidate,
   pressTile,
 } from './word-tiles-candidate';
 import {
@@ -68,6 +69,12 @@ function SeatBoard(props: {
       rowLabels={ROW_LABELS}
       cells={cells()}
       squareText={squareText}
+      canActivate={(id) => {
+        const cell = parseCell(id);
+        return (
+          cell !== null && pressChangesCandidate(props.draft.candidate(), cell)
+        );
+      }}
       onActivate={(id) => {
         const cell = parseCell(id);
         if (cell !== null) props.draft.update((c) => pressCell(c, cell));

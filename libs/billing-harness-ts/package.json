@@ -45,7 +45,6 @@
     "stripe": "catalog:"
   },
   "devDependencies": {
-    "@libs/app-root-shared-ts": "workspace:*",
     "@libs/permissions-harness-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
     "@pkgs/billing-paddle-harness-ts": "workspace:*",
@@ -54,6 +53,7 @@
     "@pkgs/billing-stripe-harness-ts": "workspace:*",
     "@pkgs/billing-stripe-server-ts": "workspace:*",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
+    "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/db-schema-root-shared-ts": "workspace:*",
     "@pkgs/db-schema-sqlite-shared-ts": "workspace:*",
     "@pkgs/dmn-shared-ts": "workspace:*",
@@ -62,6 +62,9 @@
     "@pkgs/property-shared-ts": "workspace:*",
     "@pkgs/sql-client-sqlite-root-server-ts": "workspace:*",
     "@pkgs/sql-client-sqlite-root-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-results-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-server-ts": "workspace:*",
+    "@pkgs/sync-engine-shared-ts": "workspace:*",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
     "fast-check": "catalog:",

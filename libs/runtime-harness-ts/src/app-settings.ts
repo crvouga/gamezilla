@@ -5,6 +5,7 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { nodeText, visible } from '@libs/harness-ts/observations';
 import { chooseOfflineCommand } from '@libs/harness-ts/offline-gestures';
 import { openSettings } from '@libs/harness-ts/shell-actions';
+import { markSoundBoundary } from '@libs/harness-ts/sounds-preference';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
 const WAIT_MS = 15_000;
@@ -20,6 +21,7 @@ export const turnSoundsOff = scenarioAction({
     if ((await sound.attribute('aria-checked')) === 'true')
       await sound.tap({ timeoutMs: WAIT_MS });
     await s.session.waitForIdle();
+    await markSoundBoundary(s, actorId);
   },
 });
 
@@ -75,6 +77,42 @@ export const openAbout = scenarioAction({
     await ui.get(Handles.aboutVersion).expect.visible({ timeoutMs: WAIT_MS });
   },
 });
+
+const VOLUME_STEP_PERCENT = 10;
+
+export const setVolumeInSettings = scenarioAction({
+  name: 'setVolumeInSettings',
+  act: async (s, actorId: string, percent: number) => {
+    if (percent % VOLUME_STEP_PERCENT !== 0)
+      throw new Error(
+        `Volume moves in steps of ${String(VOLUME_STEP_PERCENT)}`
+      );
+    await Promise.resolve(openSettings.act(s, actorId));
+    const volume = (await actorUi(s, actorId)).get(
+      Handles.settingsVolumeControl
+    );
+    await volume.input(String(percent));
+    await s.session.waitForIdle();
+    await markSoundBoundary(s, actorId);
+  },
+});
+
+export async function volumeOfferedInSettings(
+  s: ProductHarness,
+  actorId: string
+): Promise<boolean | null> {
+  const ui = await actorUi(s, actorId);
+  if (!(await ui.get(Handles.soundEffectsSwitch).isVisible())) return null;
+  return ui.get(Handles.settingsVolumeControl).isVisible();
+}
+
+export async function volumeShownInSettings(
+  s: ProductHarness,
+  actorId: string
+): Promise<string | null> {
+  const ui = await actorUi(s, actorId);
+  return ui.get(Handles.settingsVolumeControl).attribute('aria-valuetext');
+}
 
 export async function soundShownInSettings(s: ProductHarness, actorId: string) {
   const ui = await actorUi(s, actorId);

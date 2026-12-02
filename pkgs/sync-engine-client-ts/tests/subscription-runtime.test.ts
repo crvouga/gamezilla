@@ -7,12 +7,11 @@ import type {
   AppLifecycleEvent,
 } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
-import { fakeMergeDeps } from './fake-merge-deps';
-import { fakeSqlClient } from './fake-sql-client';
+import { emptySql, mergeDepsDouble } from './engine-doubles';
 
-const emptyDb = fakeSqlClient();
+const emptyDb = emptySql();
 
-const mergeDeps = fakeMergeDeps();
+const mergeDeps = mergeDepsDouble(emptyDb);
 
 // regression: subscription-reset-loses-first-sync-waiter
 test('reset preserves a pending first-sync waiter', async () => {
@@ -47,7 +46,7 @@ test('reset preserves a pending first-sync waiter', async () => {
   }
 });
 
-async function replacesInvalidatedRefetch(): Promise<void> {
+async function uploadAcknowledgementReplacesPushRefetch(): Promise<void> {
   const started = Promise.withResolvers<void>();
   const response = Promise.withResolvers<readonly QueryResponse[]>();
   let requests = 0;
@@ -78,7 +77,7 @@ async function replacesInvalidatedRefetch(): Promise<void> {
   const subscription = runtime.subscribe({ name: 'rows', params: {} });
   await subscription.waitForFirstSync();
   runtime.wakeScope(
-    present(runtime.listActive()[0], 'runtime.listActive()[0]').scope
+    present(runtime.listActive()[0], 'active subscription').scope
   );
   await started.promise;
   runtime.bumpGenerations();
@@ -91,7 +90,7 @@ async function replacesInvalidatedRefetch(): Promise<void> {
   expect(confirmed).toBe(2);
 }
 
-async function resolvesWhileWakesContinue(): Promise<void> {
+async function resolvesOnceItsSweepIsDone(): Promise<void> {
   let sweeps = 0;
   let rewake = (): void => undefined;
   let starved = (): void => undefined;
@@ -117,8 +116,8 @@ async function resolvesWhileWakesContinue(): Promise<void> {
   });
   runtime.start();
   runtime.subscribe({ name: 'rows', params: {} });
-  const [scope] = runtime.listActive();
-  rewake = () => runtime.wakeScope(present(scope, 'scope').scope);
+  const scope = present(runtime.listActive()[0], 'active subscription');
+  rewake = () => runtime.wakeScope(scope.scope);
 
   const outcome = await Promise.race([
     runtime.wakeAllAndDrain().then(() => 'drained' as const),
@@ -134,13 +133,13 @@ describe('SubscriptionRuntime.wakeAllAndDrain', () => {
   // regression: sync-ack-discards-push-refetch
   test(
     'an upload acknowledgement replaces an invalidated push refetch',
-    replacesInvalidatedRefetch
+    uploadAcknowledgementReplacesPushRefetch
   );
 
   // regression: sync-refresh-starved-by-later-sweeps
   test(
     'resolves once its sweep is done, while later wakes keep sweeping',
-    resolvesWhileWakesContinue
+    resolvesOnceItsSweepIsDone
   );
 });
 

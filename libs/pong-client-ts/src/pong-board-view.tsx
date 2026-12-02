@@ -47,24 +47,24 @@ type StatusInput = {
   readonly right: number;
   readonly servingToward: PongSide;
 };
-const STATUS_INPUT_KEYS: readonly (keyof StatusInput)[] = [
-  'phase',
-  'winner',
-  'paused',
-  'stale',
-  'seconds',
-  'left',
-  'right',
-  'servingToward',
-];
+const samePlayState = (a: StatusInput, b: StatusInput): boolean =>
+  a.phase === b.phase &&
+  a.winner === b.winner &&
+  a.paused === b.paused &&
+  a.stale === b.stale;
+const sameScore = (a: StatusInput, b: StatusInput): boolean =>
+  a.seconds === b.seconds &&
+  a.left === b.left &&
+  a.right === b.right &&
+  a.servingToward === b.servingToward;
 const sameStatusInput = (
   a: StatusInput | undefined,
   b: StatusInput | undefined
-): boolean =>
-  a === b ||
-  (a !== undefined &&
-    b !== undefined &&
-    STATUS_INPUT_KEYS.every((key) => a[key] === b[key]));
+): boolean => {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  return samePlayState(a, b) && sameScore(a, b);
+};
 const seat = (side: CourtSide) =>
   side === 'first' ? ('white' as const) : ('black' as const);
 
@@ -315,12 +315,6 @@ function canMovePaddles(props: PongSceneProps): boolean {
   );
 }
 
-function controlledSides(board: PongBoardViewProps): CourtSide[] {
-  return (board.simulation?.sides ?? []).map((side) =>
-    side === 'white' ? 'first' : 'second'
-  );
-}
-
 function courtPaddles(state: PongState) {
   return (['first', 'second'] as const).map((side) => ({
     side,
@@ -333,71 +327,37 @@ function courtPaddles(state: PongState) {
   }));
 }
 
-type PongCourtProps = PongSceneProps & {
-  readonly status: () => string | undefined;
-  readonly instructionsId: string;
-};
+function courtBall(state: PongState) {
+  return {
+    x: state.ball.x,
+    y: state.ball.y,
+    size: config.ballRadius * 2,
+  };
+}
 
-function PongCourt(props: PongCourtProps): JSX.Element {
-  const mode = useLayoutMode();
-  const controlled = (): CourtSide[] => controlledSides(props.board);
-  const enabled = createMemo(() => canMovePaddles(props));
-  return (
-    <PaddleCourt
-      status={props.status()}
-      statusData={
-        props.status()
-          ? pongStatusStage(props.state, props.board.simulation)
-          : undefined
-      }
-      touchHint={mode() !== 'wide' ? t`Drag` : undefined}
-      score={{
-        first: String(props.state.score.left),
-        second: String(props.state.score.right),
-      }}
-      scoreboard="short-landscape"
-      sideLabels={sideLabels(props.board, controlled())}
-      halfControl={(side) => (
-        <PaddleSlider
-          side={seat(side)}
-          state={props.state}
-          enabled={enabled()}
-          controls={props.board.simulation}
-          testId={props.board.testId}
-        />
-      )}
-      width={config.width}
-      height={config.height}
-      testId={props.board.testId}
-      label={t`Pong court`}
-      instructionsId={props.instructionsId}
-      paddles={courtPaddles(props.state)}
-      ball={{
-        x: props.state.ball.x,
-        y: props.state.ball.y,
-        size: config.ballRadius * 2,
-      }}
-      controlled={controlled()}
+function halfSlider(
+  props: PongSceneProps,
+  enabled: () => boolean
+): (side: CourtSide) => JSX.Element {
+  return (side) => (
+    <PaddleSlider
+      side={seat(side)}
+      state={props.state}
       enabled={enabled()}
-      onDirection={(side, direction) =>
-        props.board.simulation?.onInput(seat(side), {
-          kind: 'direction',
-          direction,
-        })
-      }
-      onTarget={(side, target) =>
-        props.board.simulation?.onInput(seat(side), {
-          kind: 'target',
-          target,
-        })
-      }
-      onRelease={() => props.board.simulation?.onRelease()}
+      controls={props.board.simulation}
+      testId={props.board.testId}
     />
   );
 }
 
 function PongScene(props: PongSceneProps): JSX.Element {
   const instructionsId = createUniqueId();
+  const mode = useLayoutMode();
+  const controlled = (): CourtSide[] =>
+    (props.board.simulation?.sides ?? []).map((side) =>
+      side === 'white' ? 'first' : 'second'
+    );
+  const enabled = createMemo(() => canMovePaddles(props));
   const status = useCourtStatus(props);
   return (
     <>
@@ -406,11 +366,43 @@ function PongScene(props: PongSceneProps): JSX.Element {
         testId={props.board.testId}
         controls={props.board.simulation}
       />
-      <PongCourt
-        state={props.state}
-        board={props.board}
-        status={status}
+      <PaddleCourt
+        status={status()}
+        statusData={
+          status()
+            ? pongStatusStage(props.state, props.board.simulation)
+            : undefined
+        }
+        touchHint={mode() !== 'wide' ? t`Drag` : undefined}
+        score={{
+          first: String(props.state.score.left),
+          second: String(props.state.score.right),
+        }}
+        scoreboard="short-landscape"
+        sideLabels={sideLabels(props.board, controlled())}
+        halfControl={halfSlider(props, enabled)}
+        width={config.width}
+        height={config.height}
+        testId={props.board.testId}
+        label={t`Pong court`}
         instructionsId={instructionsId}
+        paddles={courtPaddles(props.state)}
+        ball={courtBall(props.state)}
+        controlled={controlled()}
+        enabled={enabled()}
+        onDirection={(side, direction) =>
+          props.board.simulation?.onInput(seat(side), {
+            kind: 'direction',
+            direction,
+          })
+        }
+        onTarget={(side, target) =>
+          props.board.simulation?.onInput(seat(side), {
+            kind: 'target',
+            target,
+          })
+        }
+        onRelease={() => props.board.simulation?.onRelease()}
       />
       <CourtHint id={instructionsId} state={props.state} board={props.board} />
     </>
@@ -432,8 +424,8 @@ export function pongStatusStage(
  * The Pong court as a person sees it: the court with its paddles and ball,
  * its status over the play (the serve's count, a pause, the final score),
  * and a paddle slider per side this device controls. The stage around it
- * names the players with their points, the points that win and how to play. `PongBoard` adds the sounds and
- * releases the controls when the court closes.
+ * names the players with their points, the points that win and how to play.
+ * `PongBoard` releases the controls when the court closes.
  */
 export function PongBoardView(props: PongBoardViewProps): JSX.Element {
   const [reading, setReading] = createSignal(0);

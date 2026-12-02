@@ -11,7 +11,7 @@ import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -89,7 +89,7 @@ function ProfileName(
       }
     >
       <Match when={props.status === 'loading'}>
-        <Skeleton width="40%" height="title" />
+        <Spinner size="sm" />
       </Match>
       <Match when={props.status === 'failed'}>
         <ErrorState
@@ -166,12 +166,9 @@ function ProfileFacts(props: {
   );
 }
 
-type ProfileAvatarButtonProps = Pick<
-  ProfileScreenViewProps,
-  'identity' | 'onChangeAvatar'
->;
-
-function ProfileAvatarButton(props: ProfileAvatarButtonProps): JSX.Element {
+function ProfileAvatarButton(
+  props: Pick<ProfileScreenViewProps, 'identity' | 'onChangeAvatar'>
+): JSX.Element {
   const { t } = useLingui();
   const layout = useLayoutMode();
   return (
@@ -200,19 +197,19 @@ function ProfileAvatarButton(props: ProfileAvatarButtonProps): JSX.Element {
   );
 }
 
-type ProfileIdentityBlockProps = Pick<
-  ProfileScreenViewProps,
-  | 'status'
-  | 'identity'
-  | 'standInName'
-  | 'usernameChange'
-  | 'friendsCount'
-  | 'notice'
-  | 'onRetry'
-  | 'onChooseUsername'
->;
-
-function ProfileIdentityBlock(props: ProfileIdentityBlockProps): JSX.Element {
+function ProfileIdentityColumn(
+  props: Pick<
+    ProfileScreenViewProps,
+    | 'status'
+    | 'identity'
+    | 'standInName'
+    | 'usernameChange'
+    | 'notice'
+    | 'friendsCount'
+    | 'onRetry'
+    | 'onChooseUsername'
+  >
+): JSX.Element {
   return (
     <>
       <ProfileName
@@ -298,13 +295,13 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
         />
       }
       identity={
-        <ProfileIdentityBlock
+        <ProfileIdentityColumn
           status={props.status}
           identity={props.identity}
           standInName={props.standInName}
           usernameChange={props.usernameChange}
-          friendsCount={props.friendsCount}
           notice={props.notice}
+          friendsCount={props.friendsCount}
           onRetry={props.onRetry}
           onChooseUsername={props.onChooseUsername}
         />

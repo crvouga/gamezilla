@@ -19,7 +19,6 @@ import {
   type Policy,
   type Violation,
 } from './cache-hygiene';
-import { jsonField } from './json-fields';
 import { visibleDirectories } from './src-task-edges';
 import { readTurboTasks } from './turbo-config';
 import { cacheHygieneViolations, readPolicy } from './verify-cache-hygiene';
@@ -41,6 +40,50 @@ const POLICY: Policy = {
   globalDependencies: ['tsconfig.base.json'],
   globalEnv: [],
 };
+
+type TurboTask = { taskId: string; package: string; dependencies: string[] };
+
+function isStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  );
+}
+
+function isTurboTask(value: unknown): value is TurboTask {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'taskId' in value &&
+    typeof value.taskId === 'string' &&
+    'package' in value &&
+    typeof value.package === 'string' &&
+    'dependencies' in value &&
+    isStringArray(value.dependencies)
+  );
+}
+
+function turboTasksOf(stdout: string): TurboTask[] {
+  const parsed: unknown = JSON.parse(stdout);
+  const tasks =
+    typeof parsed === 'object' && parsed !== null && 'tasks' in parsed
+      ? parsed.tasks
+      : undefined;
+  if (!Array.isArray(tasks) || !tasks.every(isTurboTask))
+    throw new Error('turbo --dry=json output has an unexpected shape');
+  return tasks;
+}
+
+function exportsField(manifest: unknown): unknown {
+  return typeof manifest === 'object' &&
+    manifest !== null &&
+    'exports' in manifest
+    ? manifest.exports
+    : undefined;
+}
+
+function hashedBy(inputs: readonly string[], sample: string): boolean {
+  return inputs.some((input) => new Bun.Glob(input).match(sample));
+}
 
 function pkg(
   name: string,
@@ -349,6 +392,14 @@ test('cache-hygiene.json explains every exception it holds', () => {
   expect(reasons.filter((reason) => reason.length < 12)).toEqual([]);
 });
 
+test('the baseline never gains a package: it can only lose them', () => {
+  const policy = readPolicy();
+  expect(Object.keys(policy.grandfathered.size).length).toBeLessThanOrEqual(11);
+  expect(Object.keys(policy.grandfathered.cohesion).length).toBeLessThanOrEqual(
+    15
+  );
+});
+
 // regression: sync-client-receive-cap-hub-size
 // regression: presence-ui-color-model-cache-hub
 test('the workspace has no cache hygiene violation', () => {
@@ -372,7 +423,7 @@ test('the blast radius computed here matches the packages Turborepo reruns', () 
     }
   );
   expect(run.status, run.stderr).toBe(0);
-  const tasks = dryRunTasks(run.stdout);
+  const tasks = turboTasksOf(run.stdout);
   const waitingOn = new Map<string, string[]>();
   for (const task of tasks)
     for (const dependency of task.dependencies)
@@ -411,66 +462,30 @@ test('the blast radius computed here matches the packages Turborepo reruns', () 
   }
 }, 120_000);
 
-type DryRunTask = {
-  readonly taskId: string;
-  readonly package: string;
-  readonly dependencies: readonly string[];
-};
-
-function isDryRunTask(value: unknown): value is DryRunTask {
-  const dependencies = jsonField(value, 'dependencies');
-  return (
-    typeof jsonField(value, 'taskId') === 'string' &&
-    typeof jsonField(value, 'package') === 'string' &&
-    Array.isArray(dependencies) &&
-    dependencies.every((dependency) => typeof dependency === 'string')
-  );
-}
-
-function dryRunTasks(stdout: string): DryRunTask[] {
-  const parsed: unknown = JSON.parse(stdout);
-  const tasks = jsonField(parsed, 'tasks');
-  if (!Array.isArray(tasks) || !tasks.every(isDryRunTask))
-    throw new Error('turbo --dry=json did not list tasks');
-  return tasks;
-}
-
-function exportsOf(manifestText: string): unknown {
-  return jsonField(JSON.parse(manifestText), 'exports');
-}
-
-function uncoveredExports(
-  dir: string,
-  exportsField: unknown,
-  coverage: readonly (readonly [string, readonly string[]])[]
-): string[] {
-  return visibleDirectories(exportsField).flatMap((visible) => {
-    const sample = `${dir}/${visible}/file.ts`;
-    return coverage
-      .filter(
-        ([, inputs]) =>
-          !inputs.some((input) => new Bun.Glob(input).match(sample))
-      )
-      .map(([label]) => `${label}: ${dir}/${visible}/**`);
-  });
-}
-
 test('the gate and the tools tests hash every directory a package exports', () => {
   const tasks = readTurboTasks(ROOT);
   const inputsOf = (task: string): string[] =>
     tasks[task]?.inputs?.map((input) => input.replace('$TURBO_ROOT$/', '')) ??
     [];
-  const coverage: readonly (readonly [string, readonly string[]])[] = [
-    ['ci:cache-hygiene', inputsOf('@libs/tools-harness-ts#ci:cache-hygiene')],
-    ['tools-harness test', inputsOf('@libs/tools-harness-ts#test')],
-  ];
-  const missing = readGraph(ROOT).flatMap((pkg) =>
-    uncoveredExports(
-      pkg.dir,
-      exportsOf(readFileSync(join(ROOT, pkg.dir, 'package.json'), 'utf8')),
-      coverage
-    )
-  );
+  const gate = inputsOf('@libs/tools-harness-ts#ci:cache-hygiene');
+  const tests = inputsOf('@libs/tools-harness-ts#test');
+  const missing: string[] = [];
+  for (const pkg of readGraph(ROOT)) {
+    const manifest: unknown = JSON.parse(
+      readFileSync(join(ROOT, pkg.dir, 'package.json'), 'utf8')
+    );
+    for (const visible of visibleDirectories(exportsField(manifest))) {
+      const sample = `${pkg.dir}/${visible}/file.ts`;
+      const checks = [
+        ['ci:cache-hygiene', gate],
+        ['tools-harness test', tests],
+      ] as const;
+      for (const [label] of checks.filter(
+        ([, inputs]) => !hashedBy(inputs, sample)
+      ))
+        missing.push(`${label}: ${pkg.dir}/${visible}/**`);
+    }
+  }
   expect(
     missing,
     'add the directory to the inputs of both tasks in libs/tools-harness-ts/turbo.json'

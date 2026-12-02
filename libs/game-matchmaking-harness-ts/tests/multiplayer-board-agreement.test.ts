@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test';
 import { sameBoards } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import { MATCH_GAME_KEY } from '@libs/game-matchmaking-shared-ts/match-room';
-import type { OpenHarness } from '@libs/harness-ts/open-harness';
+import type { ProductHarness } from '@libs/harness-ts/harness';
+import type { HarnessWorld } from '@libs/harness-ts/spec-world';
+import { fakeOpenHarness } from './fake-open-harness';
 import { partialProductHarness } from './partial-harness-fixture';
 
 const game = {
@@ -37,6 +39,39 @@ function device(name: string, copy: typeof game | typeof ongoing) {
   };
 }
 
+// A world whose reads and waits run directly against the given harness.
+function worldOver(
+  surface: ProductHarness,
+  memo: Map<string, unknown>
+): HarnessWorld {
+  const open = fakeOpenHarness({
+    surface,
+    dispose: async () => undefined,
+  });
+  const read: HarnessWorld['s']['read'] = async (read, ...args) =>
+    read(surface, ...args);
+  const until: HarnessWorld['s']['until'] = async (read, opts) => {
+    const value = await read(surface);
+    const agreed = opts?.pred === undefined ? Boolean(value) : opts.pred(value);
+    if (agreed) return value;
+    throw new Error('until: predicate not met within 5000ms');
+  };
+  return {
+    memo,
+    calls: [],
+    ctx: {
+      packageName: 'game-matchmaking-harness-ts',
+      featureUri: 'multiplayer-board-agreement.test.ts',
+      featureName: 'multiplayer board agreement',
+      scenarioName: 'failed winner read',
+      scenarioLine: 41,
+      tags: [],
+      testId: 'matched-winner-read-loses-device-state',
+    },
+    s: { ...open, read, until },
+  };
+}
+
 // regression: matched-winner-read-loses-device-state
 test('after Alice resigns, a failed winner read identifies each device, the displayed boards, and the stored and live result', async () => {
   const harness = partialProductHarness({
@@ -59,18 +94,7 @@ test('after Alice resigns, a failed winner read identifies each device, the disp
       },
     },
   });
-  const s: Pick<OpenHarness, 'read' | 'until'> = {
-    read: async (read, ...args) => read(harness, ...args),
-    until: async (read, opts) => {
-      const value = await read(harness);
-      if (opts?.pred ? opts.pred(value) : value) return value;
-      throw new Error('until: predicate not met within 5000ms');
-    },
-  };
-  const world = {
-    memo: new Map([['multiplayer:game', game]]),
-    s,
-  };
+  const world = worldOver(harness, new Map([['multiplayer:game', game]]));
   const failure = await sameBoards(
     world,
     'alice',

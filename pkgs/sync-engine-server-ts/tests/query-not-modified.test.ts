@@ -12,7 +12,7 @@ import {
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
 import { z } from 'zod';
-import { readQueryBatchResponse } from './wire-responses';
+import { readQueryResponses } from './result-query-fixture';
 
 type NoteRow = {
   readonly id: string;
@@ -101,23 +101,7 @@ const storedTypesQuery = defineQuery({
   },
 });
 
-async function postQuery(
-  app: ReturnType<typeof createSyncApp>,
-  body: unknown
-): Promise<{ status: number; json: { responses: QueryResponse[] } }> {
-  const res = await app.request('http://test/query', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
-    },
-    body: JSON.stringify(body),
-  });
-  const json = await readQueryBatchResponse(res);
-  return { status: res.status, json };
-}
-
-function openQueryApp(db: SqlClient) {
+function snapshotApp(db: SqlClient) {
   let cp = 0;
   return createSyncApp({
     resolveAuth: async () => ({
@@ -135,10 +119,29 @@ function openQueryApp(db: SqlClient) {
   });
 }
 
+async function postQuery(
+  app: ReturnType<typeof snapshotApp>,
+  body: unknown
+): Promise<{
+  status: number;
+  json: { responses: readonly QueryResponse[] };
+}> {
+  const res = await app.request('http://test/query', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
+    },
+    body: JSON.stringify(body),
+  });
+  const responses = await readQueryResponses(res);
+  return { status: res.status, json: { responses } };
+}
+
 async function identicalSnapshotIsNotModified() {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  const app = openQueryApp(db);
+  const app = snapshotApp(db);
 
   const first = await postQuery(app, {
     queries: [{ name: 'publicApiSnapshot', params: { order: 'a-first' } }],
@@ -175,7 +178,7 @@ async function identicalSnapshotIsNotModified() {
 async function dateColumnHashesAsWireValue() {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  const app = openQueryApp(db);
+  const app = snapshotApp(db);
 
   const asIso = await postQuery(app, {
     queries: [{ name: 'publicApiTimestamp', params: { as: 'iso' } }],
@@ -195,7 +198,7 @@ async function dateColumnHashesAsWireValue() {
   expect(asDate.json.responses[0]?.status).toBe('not_modified');
 }
 
-async function storedTypesHashAsClientStores() {
+async function booleansAndJsonHashAsStored() {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   await db.run(
@@ -212,7 +215,7 @@ async function storedTypesHashAsClientStores() {
   await db.run(
     sql`INSERT INTO settings (id, value) VALUES (${'enabled'}, ${1}), (${'grace_ms'}, ${GRACE_MS})`
   );
-  const app = openQueryApp(db);
+  const app = snapshotApp(db);
 
   const fromPostgres = await postQuery(app, {
     queries: [{ name: 'publicApiStoredTypes', params: { from: 'postgres' } }],
@@ -246,6 +249,6 @@ describe('public API: createSyncApp query not_modified', () => {
   // regression: sync-hash-sqlite-stored-types
   test(
     'booleans and JSON hash as the client stores them, so the client stays in sync',
-    storedTypesHashAsClientStores
+    booleansAndJsonHashAsStored
   );
 });

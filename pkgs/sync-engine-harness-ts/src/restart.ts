@@ -1,18 +1,17 @@
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { resolveAuthForDevice } from './boot-parts';
-import type { HarnessClient, HarnessClientDbBundle } from './client';
+import type { HarnessClient } from './client';
 import { HARNESS_SERVER_NODE_ID } from './clock-skew';
 import { bindHarnessHttpLoadBalancer } from './http-bridge';
 import { isDbOpen } from './invariants';
 import type { RestartClientOpts } from './lifecycle';
 import { crashClientImpl, fireCrashIfArmed } from './lifecycle';
 import { addClientImpl } from './ops-add-client';
-import type { HarnessServerNode } from './server-cluster';
+import type { OpenHarnessServerClusterArgs } from './server-cluster';
 import { openHarnessServerCluster } from './server-cluster';
 import { SERVER_HTTP } from './traffic';
 import type { AddClientArgs, BootedHarnessKernel, ClientMeta } from './types';
@@ -32,6 +31,15 @@ type StickySchemaArgs = Pick<
   | 'queryRegistry'
   | 'sessionQuery'
   | 'schemaEpoch'
+>;
+
+type DbBundle = NonNullable<ClientMeta['lastDbBundle']>;
+
+type ServerDb = BootedHarnessKernel['server']['db'];
+
+type ResolvedDomain = Pick<
+  BootedHarnessKernel['domain'],
+  'localSchema' | 'mutationRegistry' | 'queryRegistry'
 >;
 
 function resolveStickySchemaArgs(
@@ -75,27 +83,42 @@ function finalizeRestartMeta(
   if (opts?.schemaEpoch === undefined) delete live.lastSchemaEpoch;
 }
 
+type RestartDb = {
+  readonly existingDb: DbBundle | undefined;
+  readonly preserve: boolean;
+};
+
 async function resolveRestartDb(
   meta: ClientMeta,
   existing: HarnessClient | undefined,
-  opts: RestartClientOpts | undefined
-): Promise<{
-  readonly existingDb: HarnessClientDbBundle | undefined;
-  readonly preserve: boolean;
-}> {
-  let preserve = opts?.preserveLocalDb === true;
+  preserve: boolean
+): Promise<RestartDb> {
   if (preserve && existing?.dbBundle !== undefined) {
     meta.lastDbBundle = existing.dbBundle;
   }
-  let existingDb = preserve
+  const candidate = preserve
     ? (existing?.dbBundle ?? meta.lastDbBundle)
     : undefined;
-  if (existingDb !== undefined && !(await isDbOpen(existingDb.serial))) {
-    existingDb = undefined;
-    delete meta.lastDbBundle;
-    preserve = false;
+  if (candidate === undefined) return { existingDb: undefined, preserve };
+  if (await isDbOpen(candidate.serial)) {
+    return { existingDb: candidate, preserve };
   }
-  return { existingDb, preserve };
+  delete meta.lastDbBundle;
+  return { existingDb: undefined, preserve: false };
+}
+
+function restartClientArgs(
+  meta: ClientMeta,
+  existingDb: DbBundle | undefined,
+  opts: RestartClientOpts | undefined,
+  preserve: boolean
+): AddClientArgs {
+  return {
+    id: meta.id,
+    actorId: meta.actorId,
+    ...(existingDb !== undefined ? { existingDb } : {}),
+    ...resolveStickySchemaArgs(meta, opts, preserve),
+  };
 }
 
 export async function restartClientImpl(
@@ -108,7 +131,7 @@ export async function restartClientImpl(
   const { existingDb, preserve } = await resolveRestartDb(
     meta,
     k.clients.get(id),
-    opts
+    opts?.preserveLocalDb === true
   );
   if (k.clients.has(id)) {
     await crashClientImpl(k, id, { keepDb: preserve });
@@ -119,61 +142,72 @@ export async function restartClientImpl(
   }
   k.storagePressure.clear(id);
   k.authStatusByDevice.set(meta.deviceId, 'valid');
-  const args: AddClientArgs = {
-    id: meta.id,
-    actorId: meta.actorId,
-    ...(existingDb !== undefined ? { existingDb } : {}),
-    ...resolveStickySchemaArgs(meta, opts, preserve),
-  };
+  const args = restartClientArgs(meta, existingDb, opts, preserve);
   const handle = await addClientImpl(k, args);
   finalizeRestartMeta(k.metas.get(id), handle, opts, preserve);
   return handle;
 }
 
-function serverCheckpointFloor(
+function restartCheckpointFloor(
   k: BootedHarnessKernel,
   opts: RestartServerOpts | undefined
 ): bigint {
-  const previousHighWater = k.server.checkpointHighWater();
+  const prevHw = k.server.checkpointHighWater();
   const explicit = opts?.checkpointFloor ?? 0n;
-  return explicit > previousHighWater ? explicit : previousHighWater;
+  return explicit > prevHw ? explicit : prevHw;
 }
 
-async function adoptRestartDomain(
+function resolveRestartDomain(
   k: BootedHarnessKernel,
-  opts: RestartServerOpts | undefined,
-  existingDb: SqlClient | undefined
-): Promise<{
-  readonly localSchema: LocalDomainSchema;
-  readonly mutationRegistry: MutationRegistry;
-  readonly queryRegistry: QueryRegistry;
-}> {
-  const localSchema = opts?.localSchema ?? k.domain.localSchema;
-  const mutationRegistry = opts?.mutationRegistry ?? k.domain.mutationRegistry;
-  const queryRegistry = opts?.queryRegistry ?? k.domain.queryRegistry;
-
-  if (existingDb !== undefined && opts?.localSchema !== undefined) {
-    await reconcileSqliteSchema(existingDb, opts.localSchema.domainSchema);
-    Object.assign(k, {
-      domain: {
-        ...k.domain,
-        localSchema,
-        mutationRegistry,
-        queryRegistry,
-      },
-    });
-  }
-  return { localSchema, mutationRegistry, queryRegistry };
+  opts: RestartServerOpts | undefined
+): ResolvedDomain {
+  return {
+    localSchema: opts?.localSchema ?? k.domain.localSchema,
+    mutationRegistry: opts?.mutationRegistry ?? k.domain.mutationRegistry,
+    queryRegistry: opts?.queryRegistry ?? k.domain.queryRegistry,
+  };
 }
 
-function bindServerHttp(
+async function reconcileRestartedSchema(
   k: BootedHarnessKernel,
-  serverNodes: readonly HarnessServerNode[]
-): () => void {
+  existingDb: ServerDb | undefined,
+  localSchema: LocalDomainSchema | undefined,
+  domain: ResolvedDomain
+): Promise<void> {
+  if (existingDb === undefined || localSchema === undefined) return;
+  await reconcileSqliteSchema(existingDb, localSchema.domainSchema);
+  Object.assign(k, { domain: { ...k.domain, ...domain } });
+}
+
+function serverClusterArgs(
+  k: BootedHarnessKernel,
+  domain: ResolvedDomain,
+  existingDb: ServerDb | undefined,
+  checkpointFloor: bigint
+): OpenHarnessServerClusterArgs {
+  return {
+    now: () => k.nowFor(HARNESS_SERVER_NODE_ID),
+    createId: k.nextId,
+    pubsub: k.serverPub,
+    resolveAuth: (clientId) => resolveAuthForDevice(k.authByDevice, clientId),
+    rowImageFanout: k.clientOpts.rowImageFanout !== false,
+    localSchema: domain.localSchema,
+    mutationRegistry: domain.mutationRegistry,
+    queryRegistry: domain.queryRegistry,
+    faults: k.faults,
+    ...(k.domain.topicMap !== undefined ? { topicMap: k.domain.topicMap } : {}),
+    ...(existingDb !== undefined
+      ? { existingDb, onDisposeDb: () => Promise.resolve() }
+      : {}),
+    ...(checkpointFloor > 0n ? { checkpointFloor } : {}),
+  };
+}
+
+function bindRestartedServerHttp(k: BootedHarnessKernel): () => void {
   return bindHarnessHttpLoadBalancer({
     network: k.network,
     balancerId: SERVER_HTTP,
-    nodes: serverNodes.map((node) => ({
+    nodes: k.serverNodes.map((node) => ({
       id: node.endpointId,
       handlers: node.server.handlers,
     })),
@@ -191,28 +225,22 @@ export async function restartServerImpl(
   k.unbindHttp();
   const preserve = opts?.preserveDb !== false;
   const existingDb = preserve ? k.server.db : undefined;
-  const checkpointFloor = serverCheckpointFloor(k, opts);
+  const checkpointFloor = restartCheckpointFloor(k, opts);
   if (!preserve) {
     await k.server.dispose();
   }
 
-  const domain = await adoptRestartDomain(k, opts, existingDb);
+  const domain = resolveRestartDomain(k, opts);
+  await reconcileRestartedSchema(k, existingDb, opts?.localSchema, domain);
 
-  const serverNodes = await openHarnessServerCluster({
-    now: () => k.nowFor(HARNESS_SERVER_NODE_ID),
-    createId: k.nextId,
-    pubsub: k.serverPub,
-    resolveAuth: (clientId) => resolveAuthForDevice(k.authByDevice, clientId),
-    rowImageFanout: k.clientOpts.rowImageFanout !== false,
-    ...domain,
-    faults: k.faults,
-    ...(k.domain.topicMap !== undefined ? { topicMap: k.domain.topicMap } : {}),
-    ...(existingDb !== undefined
-      ? { existingDb, onDisposeDb: () => Promise.resolve() }
-      : {}),
-    ...(checkpointFloor > 0n ? { checkpointFloor } : {}),
-  });
+  const serverNodes = await openHarnessServerCluster(
+    serverClusterArgs(k, domain, existingDb, checkpointFloor)
+  );
+  const primary = serverNodes[0];
+  if (primary === undefined) {
+    throw new Error('restartServerImpl: server cluster opened no nodes');
+  }
   k.serverNodes = serverNodes;
-  k.server = present(serverNodes[0], 'serverNodes[0]').server;
-  k.unbindHttp = bindServerHttp(k, serverNodes);
+  k.server = primary.server;
+  k.unbindHttp = bindRestartedServerHttp(k);
 }

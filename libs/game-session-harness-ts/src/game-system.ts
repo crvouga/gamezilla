@@ -54,14 +54,64 @@ export type GameSystemOptions = {
   readonly product?: Parameters<typeof defineProductSystem>[1];
 };
 
-function gameContentSlices(
+export function gameSystem(
+  name: string,
+  games: readonly HarnessGame[],
+  options: GameSystemOptions = {}
+) {
+  for (const game of games) assertHarnessGame(game);
+  const turnGames = createTurnGames(
+    games.map((game) => game.shared.registration)
+  );
+  const spaces = spacesHarnessSlice({
+    games: games.map((game) => game.shared),
+    clients: games.map((game) => game.client),
+    blocks: FRIENDS_BLOCK_RELATION,
+  });
+  if (spaces.roomNode === undefined)
+    throw new Error('Games need the spaces room node');
+  const composition = composeHarnessSlices(name, [
+    ACCOUNT_PRIVACY_HARNESS_SLICE,
+    PROFILE_HARNESS_SLICE,
+    { ...spaces, roomNode: gameSessionBotRoomNode(spaces.roomNode) },
+    FRIENDS_HARNESS_SLICE,
+    NOTIFICATIONS_HARNESS_SLICE,
+    SEARCH_HARNESS_SLICE,
+    ...gameSlices(games, options),
+    gameSessionSlice(turnGames, games),
+    ...gamePuzzleSlices(turnGames, games, options),
+    catalogueSlice(turnGames, games),
+    BILLING_HARNESS_SLICE,
+    ...(options.beside ?? []),
+  ]);
+  registerHarnessGames(composition, games);
+  registerKnownSetups(
+    composition,
+    (position, side) =>
+      games
+        .filter(isTurnHarnessGame)
+        .find((game) => game.shared.registration.rules.recognizes(position))
+        ?.fixtures.setups?.[side]
+  );
+  registerKnownDeals(
+    composition,
+    (position) =>
+      games
+        .filter(isTurnHarnessGame)
+        .find((game) => game.shared.turnGame.rules.recognizes(position))
+        ?.fixtures.knownDeal?.hidden
+  );
+  return defineProductSystem(composition, options.product);
+}
+
+function gameSlices(
   games: readonly HarnessGame[],
   options: GameSystemOptions
-): readonly HarnessSlice[] {
+): HarnessSlice[] {
   const replaced = new Map(
     (options.slices ?? []).map((slice) => [slice.name, slice])
   );
-  return games.flatMap((game) => {
+  return games.flatMap((game): HarnessSlice[] => {
     if (game.slice === undefined) return [];
     const slice = replaced.get(game.slice.name) ?? game.slice;
     if (options.knownPuzzles !== true) return [slice];
@@ -90,95 +140,43 @@ function gameSessionSlice(
   };
 }
 
-type SeedClient = Parameters<NonNullable<HarnessSlice['seedServer']>>[0];
-
-async function seedGamePuzzles(
-  sqlClient: SeedClient,
-  turnGames: TurnGames,
-  games: readonly HarnessGame[],
-  knownPuzzles: boolean
-): Promise<void> {
-  if (knownPuzzles)
-    await seedKnownPuzzles(
-      sqlClient,
-      turnGames,
-      games.filter(isTurnHarnessGame)
-    );
-  await prepareTurnGames(turnGames);
-  await sqlClient.transaction((tx) =>
-    seedStarterContent(
-      tx,
-      games.map((game) => game.shared),
-      STARTER_SEEDED_AT
-    )
-  );
-}
-
 function gamePuzzleSlices(
   turnGames: TurnGames,
   games: readonly HarnessGame[],
-  knownPuzzles: boolean
-): readonly HarnessSlice[] {
+  options: GameSystemOptions
+): HarnessSlice[] {
   return gamePuzzleSubs(games.map((game) => game.shared)).map(
     (sub): HarnessSlice => ({
       name: 'game-puzzle',
       sub,
       client: createPuzzleLinkClient(turnGames),
       server: () => GAME_PUZZLE_SERVER,
-      seedServer: (sqlClient) =>
-        seedGamePuzzles(sqlClient, turnGames, games, knownPuzzles),
+      seedServer: gamePuzzleSeeder(turnGames, games, options),
     })
   );
 }
 
-export function gameSystem(
-  name: string,
+function gamePuzzleSeeder(
+  turnGames: TurnGames,
   games: readonly HarnessGame[],
-  options: GameSystemOptions = {}
-) {
-  for (const game of games) assertHarnessGame(game);
-  const turnGames = createTurnGames(
-    games.map((game) => game.shared.registration)
-  );
-  const spaces = spacesHarnessSlice({
-    games: games.map((game) => game.shared),
-    clients: games.map((game) => game.client),
-    blocks: FRIENDS_BLOCK_RELATION,
-  });
-  if (spaces.roomNode === undefined)
-    throw new Error('Games need the spaces room node');
-  const composition = composeHarnessSlices(name, [
-    ACCOUNT_PRIVACY_HARNESS_SLICE,
-    PROFILE_HARNESS_SLICE,
-    { ...spaces, roomNode: gameSessionBotRoomNode(spaces.roomNode) },
-    FRIENDS_HARNESS_SLICE,
-    NOTIFICATIONS_HARNESS_SLICE,
-    SEARCH_HARNESS_SLICE,
-    ...gameContentSlices(games, options),
-    gameSessionSlice(turnGames, games),
-    ...gamePuzzleSlices(turnGames, games, options.knownPuzzles === true),
-    catalogueSlice(turnGames, games),
-    BILLING_HARNESS_SLICE,
-    ...(options.beside ?? []),
-  ]);
-  registerHarnessGames(composition, games);
-  registerKnownSetups(
-    composition,
-    (position, side) =>
-      games
-        .filter(isTurnHarnessGame)
-        .find((game) => game.shared.registration.rules.recognizes(position))
-        ?.fixtures.setups?.[side]
-  );
-  registerKnownDeals(
-    composition,
-    (position) =>
-      games
-        .filter(isTurnHarnessGame)
-        .find((game) => game.shared.turnGame.rules.recognizes(position))
-        ?.fixtures.knownDeal?.hidden
-  );
-  return defineProductSystem(composition, options.product);
+  options: GameSystemOptions
+): NonNullable<HarnessSlice['seedServer']> {
+  return async (sqlClient) => {
+    if (options.knownPuzzles === true)
+      await seedKnownPuzzles(
+        sqlClient,
+        turnGames,
+        games.filter(isTurnHarnessGame)
+      );
+    await prepareTurnGames(turnGames);
+    await sqlClient.transaction((tx) =>
+      seedStarterContent(
+        tx,
+        games.map((game) => game.shared),
+        STARTER_SEEDED_AT
+      )
+    );
+  };
 }
 
 function catalogueSlice(
@@ -188,14 +186,15 @@ function catalogueSlice(
   const [server] = catalogueLoadServers(turnGames);
   return {
     name: 'puzzle-catalogue',
-    sub: PUZZLE_CATALOGUE_SUB,
     client: createPuzzleCatalogueClient({
       path: PUZZLE_CATALOGUE_PATH,
       administration: ADMINISTRATION_PATH,
       turnGames,
       clients: games.map((game) => game.client),
     }),
-    ...(server === undefined ? {} : { server: () => server }),
+    ...(server === undefined
+      ? {}
+      : { sub: PUZZLE_CATALOGUE_SUB, server: () => server }),
   };
 }
 

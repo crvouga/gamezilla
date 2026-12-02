@@ -14,21 +14,25 @@ function transient(error: unknown): boolean {
 export function createQueryNetworkRetry(timers: Timers, wake: () => void) {
   let timer: unknown = null;
   let failures = 0;
+  let delay: number | null = null;
   const reset = (): void => {
     if (timer !== null) timers.clearTimeout(timer);
     timer = null;
     failures = 0;
+    delay = null;
   };
   return {
     reset,
-    failed: (error: unknown): void => {
-      if (!transient(error) || timer !== null) return;
-      const delay = Math.min(1000 * 2 ** failures, 30_000);
+    failed: (error: unknown): number | null => {
+      if (!transient(error)) return null;
+      if (timer !== null) return delay;
+      delay = Math.min(1000 * 2 ** failures, 30_000);
       failures = Math.min(failures + 1, 5);
       timer = timers.setTimeout(() => {
         timer = null;
         wake();
       }, delay);
+      return delay;
     },
   };
 }

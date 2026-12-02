@@ -1,4 +1,3 @@
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import fc from 'fast-check';
 import type { FaultProfileName } from './fault-profiles';
@@ -9,6 +8,7 @@ import type { WorkloadStep } from './offline-workload';
 import { performWorkloadStep, WORKLOAD_NOTES } from './offline-workload';
 import { addClient, online } from './regression-actions';
 import { netSet, restart } from './regression-random-faults-actions';
+import { requiredValue } from './required-value';
 import type { SyncHarness } from './scenario-system';
 
 export const MODEL_DEVICES = [
@@ -32,9 +32,9 @@ export type ConvergenceReal = {
 export type Cmd = fc.AsyncCommand<ConvergenceModel, ConvergenceReal>;
 
 export function deviceOf(model: ConvergenceModel, device: number): string {
-  return present(
+  return requiredValue(
     model.devices[device % model.devices.length],
-    'model.devices[device % model.devices.length]'
+    'model device'
   );
 }
 
@@ -200,7 +200,8 @@ export function normalizeNotes(
 ): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const id of Object.keys(notes).sort()) {
-    out[id] = [...(present(notes[id], 'notes[id]').match(PIECE) ?? [])].sort();
+    const note = requiredValue(notes[id], `notes for ${id}`);
+    out[id] = [...(note.match(PIECE) ?? [])].sort();
   }
   return out;
 }
@@ -210,9 +211,7 @@ export function divergentNodes(
   reference: FaultSweepOutcome
 ): string[] {
   const expected = JSON.stringify(
-    normalizeNotes(
-      present(reference.notes['server'], "reference.notes['server']")
-    )
+    normalizeNotes(requiredValue(reference.notes['server'], 'server notes'))
   );
   return Object.entries(actual.notes)
     .filter(([, notes]) => JSON.stringify(normalizeNotes(notes)) !== expected)

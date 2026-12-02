@@ -1,4 +1,3 @@
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import fc from 'fast-check';
 import type { AbstractMemory, AbstractWrite } from './abstract-state';
 import {
@@ -24,6 +23,7 @@ import {
   serverPrune,
   skewClock,
 } from './regression-random-faults-actions';
+import { requiredValue } from './required-value';
 import type { ExampleSchemaVariant } from './schema-variants';
 
 export const DAY_MS = 86_400_000;
@@ -64,9 +64,9 @@ export type LongOfflineCommand = fc.AsyncCommand<
 >;
 
 function deviceAt(model: LongOfflineModel, device: number): string {
-  return present(
+  return requiredValue(
     model.devices[device % model.devices.length],
-    'model.devices[device % model.devices.length]'
+    'model device'
   );
 }
 
@@ -131,24 +131,24 @@ async function reopen(
   if (mode !== undefined) await cutOff(s, id, mode);
 }
 
-function label(name: string, d: number, extra = ''): string {
+function labelOf(name: string, d: number, extra = ''): string {
   return `${name}(${String(d)}${extra})`;
 }
 
-function writeCommands(
-  device: fc.Arbitrary<number>
-): fc.Arbitrary<LongOfflineCommand>[] {
+type DeviceArb = fc.Arbitrary<number>;
+
+function writeCommands(device: DeviceArb): fc.Arbitrary<LongOfflineCommand>[] {
   return [
     fc.record({ device, note: fc.nat(WORKLOAD_NOTES - 1) }).map((w) =>
       command(
-        label('write', w.device, `, note ${String(w.note)}`),
+        labelOf('write', w.device, `, note ${String(w.note)}`),
         (m) => alive(m, deviceAt(m, w.device)),
         (m, r) => write(m, r, { kind: 'append', ...w })
       )
     ),
     device.map((d) =>
       command(
-        label('refusedWrite', d),
+        labelOf('refusedWrite', d),
         (m) => alive(m, deviceAt(m, d)),
         (m, r) => write(m, r, { kind: 'refused', device: d })
       )
@@ -156,172 +156,182 @@ function writeCommands(
   ];
 }
 
-function connectionCommands(
-  device: fc.Arbitrary<number>
-): fc.Arbitrary<LongOfflineCommand>[] {
-  return [
-    fc
-      .tuple(device, fc.constantFrom('signal' as const, 'silent' as const))
-      .map(([d, mode]) =>
-        command(
-          label('goOffline', d, `, ${mode}`),
-          (m) => alive(m, deviceAt(m, d)) && !m.offline.has(deviceAt(m, d)),
-          async (m, r) => {
-            const id = deviceAt(m, d);
-            m.offline.set(id, mode);
-            await cutOff(r.scenario.s, id, mode);
-          }
-        )
-      ),
-    device.map((d) =>
+function goOfflineCommand(device: DeviceArb): fc.Arbitrary<LongOfflineCommand> {
+  return fc
+    .tuple(device, fc.constantFrom('signal' as const, 'silent' as const))
+    .map(([d, mode]) =>
       command(
-        label('goOnline', d),
-        (m) => alive(m, deviceAt(m, d)) && m.offline.has(deviceAt(m, d)),
+        labelOf('goOffline', d, `, ${mode}`),
+        (m) => alive(m, deviceAt(m, d)) && !m.offline.has(deviceAt(m, d)),
         async (m, r) => {
           const id = deviceAt(m, d);
-          m.offline.delete(id);
-          await r.scenario.s.apply(netSet, id, 'all', 'ok');
-          await r.scenario.s.apply(online, id, true);
+          m.offline.set(id, mode);
+          await cutOff(r.scenario.s, id, mode);
         }
       )
-    ),
-    device.map((d) =>
-      command(
-        label('closeApp', d),
-        (m) => alive(m, deviceAt(m, d)),
-        async (m, r) => {
-          const id = deviceAt(m, d);
-          await r.scenario.s.apply(crash, id);
-          m.dead.add(id);
-        }
-      )
-    ),
-  ];
+    );
 }
 
-function appVersionCommands(
-  device: fc.Arbitrary<number>
-): fc.Arbitrary<LongOfflineCommand>[] {
+function goOnlineCommand(device: DeviceArb): fc.Arbitrary<LongOfflineCommand> {
+  return device.map((d) =>
+    command(
+      labelOf('goOnline', d),
+      (m) => alive(m, deviceAt(m, d)) && m.offline.has(deviceAt(m, d)),
+      async (m, r) => {
+        const id = deviceAt(m, d);
+        m.offline.delete(id);
+        await r.scenario.s.apply(netSet, id, 'all', 'ok');
+        await r.scenario.s.apply(online, id, true);
+      }
+    )
+  );
+}
+
+function closeAppCommand(device: DeviceArb): fc.Arbitrary<LongOfflineCommand> {
+  return device.map((d) =>
+    command(
+      labelOf('closeApp', d),
+      (m) => alive(m, deviceAt(m, d)),
+      async (m, r) => {
+        const id = deviceAt(m, d);
+        await r.scenario.s.apply(crash, id);
+        m.dead.add(id);
+      }
+    )
+  );
+}
+
+function reopenCommands(device: DeviceArb): fc.Arbitrary<LongOfflineCommand>[] {
+  const withVariant = fc.tuple(device, fc.constantFrom(...VARIANTS));
   return [
-    fc.tuple(device, fc.constantFrom(...VARIANTS)).map(([d, variant]) =>
+    withVariant.map(([d, variant]) =>
       command(
-        label('openApp', d, `, ${variant}`),
+        labelOf('openApp', d, `, ${variant}`),
         (m) => !alive(m, deviceAt(m, d)),
         (m, r) => reopen(m, r.scenario.s, deviceAt(m, d), variant)
       )
     ),
-    fc.tuple(device, fc.constantFrom(...VARIANTS)).map(([d, variant]) =>
+    withVariant.map(([d, variant]) =>
       command(
-        label('updateApp', d, `, ${variant}`),
+        labelOf('updateApp', d, `, ${variant}`),
         (m) => alive(m, deviceAt(m, d)),
         (m, r) => reopen(m, r.scenario.s, deviceAt(m, d), variant)
       )
     ),
-    fc.constant(
-      command(
-        'deployServer',
-        () => true,
-        async (_m, r) => {
-          await r.scenario.s.apply(restart, 'server', {
-            preserveLocalDb: true,
-          });
-        }
-      )
-    ),
   ];
 }
 
-function awayAndWaitCommands(
-  device: fc.Arbitrary<number>
-): fc.Arbitrary<LongOfflineCommand>[] {
-  return [
-    fc.integer({ min: 1, max: MAX_AWAY_DAYS }).map((days) =>
-      command(
-        `everyoneAway(${String(days)} days)`,
-        () => true,
-        async (m, r) => {
-          for (const id of m.devices) {
-            if (alive(m, id)) await r.scenario.s.apply(crash, id);
-            m.dead.add(id);
-          }
-          await r.scenario.s.advanceTime(days * DAY_MS);
-        }
-      )
-    ),
-    fc
-      .tuple(
-        device,
-        fc.constantFrom(...UNUSABLE_CREDENTIALS),
-        fc.integer({ min: 1_000, max: 120_000 })
-      )
-      .map(([d, status, waitMs]) =>
-        command(
-          label('reconnectWith', d, `, ${status}, ${String(waitMs)} ms`),
-          (m) => alive(m, deviceAt(m, d)),
-          async (m, r) => {
-            const id = deviceAt(m, d);
-            m.offline.delete(id);
-            await r.scenario.s.apply(auth, id, status);
-            await r.scenario.s.apply(netSet, id, 'all', 'ok');
-            await r.scenario.s.apply(online, id, true);
-            await r.scenario.s.advanceTime(waitMs);
-          }
-        )
-      ),
-    fc.integer({ min: 1, max: 30_000 }).map((ms) =>
-      command(
-        `wait(${String(ms)} ms)`,
-        () => true,
-        async (_m, r) => {
-          await r.scenario.s.advanceTime(ms);
-        }
-      )
-    ),
-  ];
+function deployServerCommand(): fc.Arbitrary<LongOfflineCommand> {
+  return fc.constant(
+    command(
+      'deployServer',
+      () => true,
+      async (_m, r) => {
+        await r.scenario.s.apply(restart, 'server', {
+          preserveLocalDb: true,
+        });
+      }
+    )
+  );
 }
 
-function credentialAndClockCommands(
-  device: fc.Arbitrary<number>
-): fc.Arbitrary<LongOfflineCommand>[] {
-  return [
-    fc
-      .tuple(
-        device,
-        fc.constantFrom(
-          'expired' as const,
-          'refreshUnavailable' as const,
-          'upgrade_required' as const,
-          'valid' as const
-        )
-      )
-      .map(([d, status]) =>
-        command(
-          label('auth', d, `, ${status}`),
-          (m) => alive(m, deviceAt(m, d)),
-          async (m, r) => {
-            await r.scenario.s.apply(auth, deviceAt(m, d), status);
-          }
-        )
-      ),
-    fc.tuple(device, fc.constantFrom(...SKEWS_MS)).map(([d, skew]) =>
+function everyoneAwayCommand(): fc.Arbitrary<LongOfflineCommand> {
+  return fc.integer({ min: 1, max: MAX_AWAY_DAYS }).map((days) =>
+    command(
+      `everyoneAway(${String(days)} days)`,
+      () => true,
+      async (m, r) => {
+        for (const id of m.devices) {
+          if (alive(m, id)) await r.scenario.s.apply(crash, id);
+          m.dead.add(id);
+        }
+        await r.scenario.s.advanceTime(days * DAY_MS);
+      }
+    )
+  );
+}
+
+function reconnectCommand(device: DeviceArb): fc.Arbitrary<LongOfflineCommand> {
+  return fc
+    .tuple(
+      device,
+      fc.constantFrom(...UNUSABLE_CREDENTIALS),
+      fc.integer({ min: 1_000, max: 120_000 })
+    )
+    .map(([d, status, waitMs]) =>
       command(
-        label('clockReset', d, `, ${String(skew)} ms`),
+        labelOf('reconnectWith', d, `, ${status}, ${String(waitMs)} ms`),
         (m) => alive(m, deviceAt(m, d)),
         async (m, r) => {
-          await r.scenario.s.apply(skewClock, deviceAt(m, d), skew);
+          const id = deviceAt(m, d);
+          m.offline.delete(id);
+          await r.scenario.s.apply(auth, id, status);
+          await r.scenario.s.apply(netSet, id, 'all', 'ok');
+          await r.scenario.s.apply(online, id, true);
+          await r.scenario.s.advanceTime(waitMs);
         }
       )
-    ),
-    fc.constantFrom(0, DAY_MS, 365 * DAY_MS).map((olderThanMs) =>
+    );
+}
+
+function waitCommand(): fc.Arbitrary<LongOfflineCommand> {
+  return fc.integer({ min: 1, max: 30_000 }).map((ms) =>
+    command(
+      `wait(${String(ms)} ms)`,
+      () => true,
+      async (_m, r) => {
+        await r.scenario.s.advanceTime(ms);
+      }
+    )
+  );
+}
+
+function authCommand(device: DeviceArb): fc.Arbitrary<LongOfflineCommand> {
+  return fc
+    .tuple(
+      device,
+      fc.constantFrom(
+        'expired' as const,
+        'refreshUnavailable' as const,
+        'upgrade_required' as const,
+        'valid' as const
+      )
+    )
+    .map(([d, status]) =>
       command(
-        `pruneServer(${String(olderThanMs)} ms)`,
-        () => true,
-        async (_m, r) => {
-          await r.scenario.s.apply(serverPrune, olderThanMs);
+        labelOf('auth', d, `, ${status}`),
+        (m) => alive(m, deviceAt(m, d)),
+        async (m, r) => {
+          await r.scenario.s.apply(auth, deviceAt(m, d), status);
         }
       )
-    ),
-  ];
+    );
+}
+
+function clockResetCommand(
+  device: DeviceArb
+): fc.Arbitrary<LongOfflineCommand> {
+  return fc.tuple(device, fc.constantFrom(...SKEWS_MS)).map(([d, skew]) =>
+    command(
+      labelOf('clockReset', d, `, ${String(skew)} ms`),
+      (m) => alive(m, deviceAt(m, d)),
+      async (m, r) => {
+        await r.scenario.s.apply(skewClock, deviceAt(m, d), skew);
+      }
+    )
+  );
+}
+
+function pruneServerCommand(): fc.Arbitrary<LongOfflineCommand> {
+  return fc.constantFrom(0, DAY_MS, 365 * DAY_MS).map((olderThanMs) =>
+    command(
+      `pruneServer(${String(olderThanMs)} ms)`,
+      () => true,
+      async (_m, r) => {
+        await r.scenario.s.apply(serverPrune, olderThanMs);
+      }
+    )
+  );
 }
 
 export function longOfflineCommands(
@@ -331,10 +341,17 @@ export function longOfflineCommands(
   return fc.commands(
     [
       ...writeCommands(device),
-      ...connectionCommands(device),
-      ...appVersionCommands(device),
-      ...awayAndWaitCommands(device),
-      ...credentialAndClockCommands(device),
+      goOfflineCommand(device),
+      goOnlineCommand(device),
+      closeAppCommand(device),
+      ...reopenCommands(device),
+      deployServerCommand(),
+      everyoneAwayCommand(),
+      reconnectCommand(device),
+      waitCommand(),
+      authCommand(device),
+      clockResetCommand(device),
+      pruneServerCommand(),
     ],
     { maxCommands: 36 }
   );

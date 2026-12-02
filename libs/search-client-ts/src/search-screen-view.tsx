@@ -7,7 +7,6 @@ import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { SearchIcon, WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
@@ -106,21 +105,17 @@ function SearchNeedsConnection(props: {
         />
       }
     >
-      <ErrorState
-        variant="compact"
-        title={<Trans>Search needs a connection</Trans>}
-        body={
-          <Trans>
-            We couldn't reach the server. Search again once you're back online.
-          </Trans>
-        }
-        dataSet={{ testid: Handles.searchNeedsConnection }}
-      />
+      <Notice tone="error" dataSet={{ testid: Handles.searchNeedsConnection }}>
+        <Trans>
+          Search needs a connection. We couldn't reach the server. Search again
+          once you're back online.
+        </Trans>
+      </Notice>
     </Show>
   );
 }
 
-function SearchResultsFound(props: SearchResultsProps): JSX.Element {
+function SearchResultsBody(props: SearchResultsProps): JSX.Element {
   return (
     <>
       <Show when={props.search.needsConnection}>
@@ -146,7 +141,7 @@ function SearchResultsFound(props: SearchResultsProps): JSX.Element {
   );
 }
 
-function SearchResults(props: SearchResultsProps): JSX.Element {
+function SearchPhaseContent(props: SearchResultsProps): JSX.Element {
   const { t } = useLingui();
   const phase = () =>
     searchResultPhase({
@@ -155,41 +150,49 @@ function SearchResults(props: SearchResultsProps): JSX.Element {
       resultCount: props.search.results.length,
     });
   return (
+    <Switch>
+      <Match when={phase() === 'needs-connection'}>
+        <SearchNeedsConnection failed={props.search.failed} />
+      </Match>
+      <Match when={phase() === 'searching'}>
+        <LoadingState
+          variant="compact"
+          caption={t`Searching…`}
+          dataSet={{ testid: Handles.searchLoading }}
+        />
+      </Match>
+      <Match when={phase() === 'empty'}>
+        <EmptyState
+          variant="compact"
+          icon={SearchArt}
+          title={<Trans>No people found</Trans>}
+          body={<Trans>Check the spelling or try a different username.</Trans>}
+          dataSet={{ testid: Handles.searchEmpty }}
+        />
+      </Match>
+      <Match when={phase() === 'results'}>
+        <SearchResultsBody
+          query={props.query}
+          search={props.search}
+          renderUserRow={props.renderUserRow}
+        />
+      </Match>
+    </Switch>
+  );
+}
+
+function SearchResults(props: SearchResultsProps): JSX.Element {
+  return (
     <>
       <Show when={props.search.rateLimited}>
         <SearchRateLimitNotice />
       </Show>
       <Show when={!props.search.rateLimited || props.search.results.length > 0}>
-        <Switch>
-          <Match when={phase() === 'needs-connection'}>
-            <SearchNeedsConnection failed={props.search.failed} />
-          </Match>
-          <Match when={phase() === 'searching'}>
-            <LoadingState
-              variant="compact"
-              caption={t`Searching…`}
-              dataSet={{ testid: Handles.searchLoading }}
-            />
-          </Match>
-          <Match when={phase() === 'empty'}>
-            <EmptyState
-              variant="compact"
-              icon={SearchArt}
-              title={<Trans>No people found</Trans>}
-              body={
-                <Trans>Check the spelling or try a different username.</Trans>
-              }
-              dataSet={{ testid: Handles.searchEmpty }}
-            />
-          </Match>
-          <Match when={phase() === 'results'}>
-            <SearchResultsFound
-              query={props.query}
-              search={props.search}
-              renderUserRow={props.renderUserRow}
-            />
-          </Match>
-        </Switch>
+        <SearchPhaseContent
+          query={props.query}
+          search={props.search}
+          renderUserRow={props.renderUserRow}
+        />
       </Show>
     </>
   );

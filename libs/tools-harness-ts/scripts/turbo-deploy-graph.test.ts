@@ -2,15 +2,17 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { present } from '@pkgs/assert-root-shared-ts/present';
+import { WALK_LIMIT } from './bounded-walk';
 import {
-  type JsonObject,
-  jsonObjectFromText,
-  optionalNumber,
-  requiredNumber,
-  stringRecord,
-  type TaskTable,
-  taskTable,
-} from './json-shape';
+  arrayOf,
+  isBoolean,
+  isSafeInteger,
+  isString,
+  objectOf,
+  optional,
+  parseChecked,
+  recordOf,
+} from './checked-shape';
 import { SECRETS_RANGE_ENV } from './secrets-scan-range';
 import {
   MAX_SPEC_PARTS,
@@ -25,30 +27,48 @@ import {
 import { readTurboTasks } from './turbo-config';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
-const MAX_TASK_GRAPH_STEPS = 100_000;
 
-type Tasks = TaskTable;
+const TASK_TABLE = recordOf(
+  objectOf({
+    dependsOn: optional(arrayOf(isString)),
+    cache: optional(isBoolean),
+    inputs: optional(arrayOf(isString)),
+    outputs: optional(arrayOf(isString)),
+    env: optional(arrayOf(isString)),
+  })
+);
+const PACKAGE_SCRIPTS = objectOf({ scripts: recordOf(isString) });
+const PACKAGE_TURBO = objectOf({ tasks: TASK_TABLE });
+const SPEC_MANIFEST = objectOf({
+  specParts: isSafeInteger,
+  scripts: optional(recordOf(isString)),
+});
+const SPEC_FINGERPRINT = objectOf({ files: recordOf(isString) });
 
-function readRepoJson(path: string): JsonObject {
-  return jsonObjectFromText(readFileSync(join(REPO_ROOT, path), 'utf8'), path);
+type Tasks = Readonly<
+  Record<
+    string,
+    Readonly<{
+      dependsOn?: readonly string[];
+      cache?: boolean;
+      inputs?: readonly string[];
+      outputs?: readonly string[];
+      env?: readonly string[];
+    }>
+  >
+>;
+
+function readText(path: string): string {
+  return readFileSync(join(REPO_ROOT, path), 'utf8');
 }
 
 function loadTasks(): Tasks {
   return readTurboTasks(REPO_ROOT);
 }
 
-function toolsTasks(): Tasks {
-  return taskTable(
-    readRepoJson('libs/tools-harness-ts/turbo.json')['tasks'],
-    'libs/tools-harness-ts/turbo.json tasks'
-  );
-}
-
 function loadRootScripts(): Readonly<Record<string, string>> {
-  return stringRecord(
-    readRepoJson('package.json')['scripts'],
-    'package.json scripts'
-  );
+  return parseChecked(PACKAGE_SCRIPTS, readText('package.json'), 'package.json')
+    .scripts;
 }
 
 test('spec ownership caches the exact commit range it verifies', () => {
@@ -79,7 +99,7 @@ test('slow spec suites split into independently cached parts that all gate Verif
   // regression: chess-spec-task-budget
   expectSpecParts('libs/chess-root-harness-ts', 10, ['chess']);
   // regression: games-spec-parts-exceed-capacity-pole
-  expectSpecParts('libs/games-harness-ts', 164, ['games']);
+  expectSpecParts('libs/games-harness-ts', 168, ['games']);
 });
 
 // regression: ci-chess-board-omits-inherited-spec-inputs
@@ -88,12 +108,13 @@ test('every spec package retains its inherited runner and exact source inputs', 
     '$TURBO_ROOT$/turbo.json'
   );
   for (const pkg of specPackages()) {
-    const specParts = optionalNumber(
-      readRepoJson(`${pkg.dir}/package.json`)['specParts'],
-      `${pkg.dir} specParts`
+    const manifest = parseChecked(
+      objectOf({ specParts: optional(isSafeInteger) }),
+      readText(`${pkg.dir}/package.json`),
+      `${pkg.dir}/package.json`
     );
-    if (specParts === undefined) continue;
-    expectSpecParts(pkg.dir, specParts, pkg.specDomains);
+    if (manifest.specParts === undefined) continue;
+    expectSpecParts(pkg.dir, manifest.specParts, pkg.specDomains);
   }
 });
 
@@ -102,20 +123,19 @@ function expectSpecParts(
   count: number,
   domains: readonly string[]
 ): void {
-  const manifest = readRepoJson(`${dir}/package.json`);
-  const specParts = requiredNumber(manifest['specParts'], `${dir} specParts`);
-  expect(specParts).toBe(count);
-  expect(
-    specPartProblems(dir, {
-      specParts,
-      scripts: stringRecord(manifest['scripts'], `${dir} scripts`),
-    })
-  ).toEqual([]);
-  const tasks = loadTasks();
-  const packageTasks = taskTable(
-    readRepoJson(`${dir}/turbo.json`)['tasks'],
-    `${dir} turbo tasks`
+  const manifest = parseChecked(
+    SPEC_MANIFEST,
+    readText(`${dir}/package.json`),
+    `${dir}/package.json`
   );
+  expect(manifest.specParts).toBe(count);
+  expect(specPartProblems(dir, manifest)).toEqual([]);
+  const tasks = loadTasks();
+  const packageTasks = parseChecked(
+    PACKAGE_TURBO,
+    readText(`${dir}/turbo.json`),
+    `${dir}/turbo.json`
+  ).tasks;
   const covered = new Set<string>();
   for (let part = 0; part < count; part++) {
     const task = `test:spec:${String(part)}`;
@@ -126,11 +146,12 @@ function expectSpecParts(
     expect(packageTasks[task]?.inputs).toContain('$TURBO_EXTENDS$');
     const input = `.cache/spec-inputs/part-${String(part)}.json`;
     expect(tasks[task]?.inputs).toContain(input);
-    const fingerprint = stringRecord(
-      readRepoJson(`${dir}/${input}`)['files'],
-      `${input} files`
+    const fingerprint = parseChecked(
+      SPEC_FINGERPRINT,
+      readText(`${dir}/${input}`),
+      `${dir}/${input}`
     );
-    for (const path of Object.keys(fingerprint)) covered.add(path);
+    for (const path of Object.keys(fingerprint.files)) covered.add(path);
   }
   for (const domain of domains)
     expect(
@@ -189,41 +210,32 @@ const VERIFY_LEAVES = [
   'verify:board-contract',
 ];
 
-function configFor(tasks: Tasks, task: string): TaskTable[string] | undefined {
+function configFor(tasks: Tasks, task: string): Tasks[string] | undefined {
   const bare = task.startsWith('^') ? task.slice(1) : task;
   if (tasks[bare] !== undefined) return tasks[bare];
   const hash = bare.indexOf('#');
   return hash > 0 ? tasks[bare.slice(hash + 1)] : undefined;
 }
 
-function bareTask(task: string): string {
-  return task.startsWith('^') ? task.slice(1) : task;
-}
-
-function dependenciesOf(tasks: Tasks, bare: string): string[] {
-  const owner = bare.includes('#') ? bare.slice(0, bare.indexOf('#')) : '';
-  return (configFor(tasks, bare)?.dependsOn ?? []).map((dep) =>
-    owner !== '' && !dep.startsWith('^') && !dep.includes('#')
-      ? `${owner}#${dep}`
-      : dep
-  );
-}
-
 function reachableFromVerify(tasks: Tasks): ReadonlySet<string> {
   const seen = new Set<string>();
-  const pending = [...VERIFY_LEAVES];
-  for (
-    let step = 0;
-    step < MAX_TASK_GRAPH_STEPS && pending.length > 0;
-    step++
-  ) {
-    const bare = bareTask(present(pending.pop(), 'pending verify task'));
+  const queue = [...VERIFY_LEAVES];
+  for (let steps = 0; steps < WALK_LIMIT && queue.length > 0; steps++) {
+    const task = queue.pop() ?? '';
+    const bare = task.startsWith('^') ? task.slice(1) : task;
     if (seen.has(bare)) continue;
     seen.add(bare);
-    pending.push(...dependenciesOf(tasks, bare));
+    const owner = bare.includes('#') ? bare.slice(0, bare.indexOf('#')) : '';
+    queue.push(
+      ...(configFor(tasks, bare)?.dependsOn ?? []).map((dep) =>
+        owner !== '' && !dep.startsWith('^') && !dep.includes('#')
+          ? `${owner}#${dep}`
+          : dep
+      )
+    );
   }
-  if (pending.length > 0)
-    throw new Error('verify graph walk exceeded its step bound');
+  if (queue.length > 0)
+    throw new RangeError('Verify reachability did not finish');
   return seen;
 }
 
@@ -232,54 +244,55 @@ const UNCACHED_VERIFY_TASKS: Readonly<Record<string, string>> = {
     'gates with the first Storybook part in its shard; verify-storybook-stage.test.ts',
 };
 
-type RootVisit = {
-  readonly task: string;
-  readonly path: readonly string[];
-  readonly deps: readonly string[];
-  next: number;
-};
+type CycleFrame =
+  | { readonly task: string; readonly path: readonly string[] }
+  | { readonly finish: string };
 
-function walkRootDependencies(
-  root: string,
-  rootDeps: (task: string) => string[],
-  done: Set<string>,
-  cycles: string[][]
-): void {
-  const stack: RootVisit[] = [];
-  const enter = (task: string, path: readonly string[]): void => {
-    const at = path.indexOf(task);
-    if (at >= 0) cycles.push([...path.slice(at), task]);
-    else if (!done.has(task))
-      stack.push({ task, path, deps: rootDeps(task), next: 0 });
-  };
-  enter(root, []);
-  for (let step = 0; step < MAX_TASK_GRAPH_STEPS && stack.length > 0; step++) {
-    const frame = present(stack.at(-1), 'root visit frame');
-    const dep = frame.deps[frame.next];
-    if (dep === undefined) {
-      stack.pop();
-      done.add(frame.task);
-      continue;
-    }
-    frame.next += 1;
-    enter(dep, [...frame.path, frame.task]);
+function rootDependencies(tasks: Tasks, task: string): string[] {
+  return (tasks[task]?.dependsOn ?? []).flatMap((dep) => {
+    if (dep.startsWith('^')) return [];
+    const id = dep.includes('#') ? dep : `//#${dep}`;
+    return tasks[id] !== undefined && id.startsWith('//#') ? [id] : [];
+  });
+}
+
+function enterRootTask(
+  tasks: Tasks,
+  frame: { readonly task: string; readonly path: readonly string[] },
+  cycles: string[][],
+  done: ReadonlySet<string>
+): CycleFrame[] {
+  const at = frame.path.indexOf(frame.task);
+  if (at >= 0) {
+    cycles.push([...frame.path.slice(at), frame.task]);
+    return [];
   }
-  if (stack.length > 0)
-    throw new Error('root task graph walk exceeded its step bound');
+  if (done.has(frame.task)) return [];
+  const path = [...frame.path, frame.task];
+  return [
+    ...rootDependencies(tasks, frame.task).map((task) => ({ task, path })),
+    { finish: frame.task },
+  ];
 }
 
 function rootTaskCycles(tasks: Tasks): string[][] {
   const roots = Object.keys(tasks).filter((task) => task.startsWith('//#'));
-  const rootDeps = (task: string): string[] =>
-    (tasks[task]?.dependsOn ?? []).flatMap((dep) => {
-      if (dep.startsWith('^')) return [];
-      const id = dep.includes('#') ? dep : `//#${dep}`;
-      return tasks[id] !== undefined && id.startsWith('//#') ? [id] : [];
-    });
   const cycles: string[][] = [];
   const done = new Set<string>();
-  for (const root of roots) walkRootDependencies(root, rootDeps, done, cycles);
-  return cycles;
+  const pending: CycleFrame[] = roots
+    .map((task) => ({ task, path: [] }))
+    .reverse();
+  for (let steps = 0; steps < WALK_LIMIT; steps++) {
+    const frame = pending.pop();
+    if (frame === undefined) return cycles;
+    if ('finish' in frame) {
+      done.add(frame.finish);
+      continue;
+    }
+    const entered = enterRootTask(tasks, frame, cycles, done);
+    for (const child of [...entered].reverse()) pending.push(child);
+  }
+  throw new RangeError('root task cycle detection did not finish');
 }
 
 describe('turbo verify/deploy graph invariants', () => {
@@ -317,7 +330,9 @@ describe('turbo verify/deploy graph invariants', () => {
       ]);
     }
   });
+});
 
+describe('turbo verify/deploy graph invariants', () => {
   test('all Verify tasks cache against current inputs, including fresh advisory evidence', () => {
     const tasks = loadTasks();
     const uncached = [...reachableFromVerify(tasks)].filter(
@@ -329,49 +344,55 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(tasks['@libs/tools-harness-ts#ci:audit']?.inputs).toContain(
       '$TURBO_ROOT$/.cache/verify-ci/audit.json'
     );
-    expect(
-      readFileSync(
-        join(REPO_ROOT, 'libs/tools-harness-ts/scripts/verify-plan.ts'),
-        'utf8'
-      )
-    ).toContain('captureAudit(ROOT)');
+    expect(readText('libs/tools-harness-ts/scripts/verify-plan.ts')).toContain(
+      'captureAudit(ROOT)'
+    );
   });
-});
 
-describe('turbo verify/deploy graph invariants', () => {
   // regression: verify-tools-external-cache-inputs
   test('configuration readers invalidate on their literal external inputs', () => {
-    const testInputs = present(
-      toolsTasks()['test'],
-      "tools.tasks['test']"
-    ).inputs;
+    const tools = parseChecked(
+      objectOf({
+        tasks: objectOf({ test: objectOf({ inputs: arrayOf(isString) }) }),
+      }),
+      readText('libs/tools-harness-ts/turbo.json'),
+      'libs/tools-harness-ts/turbo.json'
+    );
     for (const input of [
       '$TURBO_ROOT$/.github/**',
       '$TURBO_ROOT$/specs/**',
       '$TURBO_ROOT$/apps/*/package.json',
       '$TURBO_ROOT$/libs/*/turbo.json',
     ])
-      expect(testInputs).toContain(input);
+      expect(tools.tasks.test.inputs).toContain(input);
     expect(
       loadTasks()['@libs/tools-harness-ts#verify:actionlint']?.inputs
     ).toContain('$TURBO_ROOT$/.github/actionlint.yaml');
   });
+});
 
+describe('turbo verify/deploy graph invariants', () => {
   // regression: verify-duration-metadata-cache-input
   // regression: ci-capacity-cache-ignores-inputs
   test('duration metadata invalidates capacity checks without invalidating product code', () => {
-    const tools = toolsTasks();
+    const tools = parseChecked(
+      objectOf({
+        tasks: recordOf(objectOf({ inputs: optional(arrayOf(isString)) })),
+      }),
+      readText('libs/tools-harness-ts/turbo.json'),
+      'libs/tools-harness-ts/turbo.json'
+    );
     for (const task of ['src', 'tc'])
-      expect(present(tools[task], 'tools.tasks[task]').inputs).toContain(
+      expect(present(tools.tasks[task], task).inputs).toContain(
         '!scripts/verify-task-costs.json'
       );
-    expect(present(tools['lint'], "tools.tasks['lint']").inputs).not.toContain(
+    expect(present(tools.tasks['lint'], 'lint').inputs).not.toContain(
       '!scripts/verify-task-costs.json'
     );
-    expect(present(tools['test'], "tools.tasks['test']").inputs).not.toContain(
+    expect(present(tools.tasks['test'], 'test').inputs).not.toContain(
       '!scripts/verify-task-costs.json'
     );
-    expect(present(tools['test'], "tools.tasks['test']").inputs).toContain(
+    expect(present(tools.tasks['test'], 'test').inputs).toContain(
       '$TURBO_ROOT$/docs/CI_REQUIREMENTS.md'
     );
   });
@@ -418,7 +439,9 @@ describe('turbo verify/deploy graph invariants', () => {
       }
     }
   });
+});
 
+describe('turbo verify/deploy graph invariants', () => {
   test('numbered contract tasks inherit the contract inputs', () => {
     const contract = loadTasks()['test:contract'];
     for (let index = 0; index < 11; index += 1) {
@@ -426,9 +449,7 @@ describe('turbo verify/deploy graph invariants', () => {
       expect(loadTasks()[name], name).toEqual(contract);
     }
   });
-});
 
-describe('turbo verify/deploy graph invariants', () => {
   test('local runners go through turbo-ci-run', () => {
     const scripts = loadRootScripts();
     for (const profile of ['release', 'nightly'])
@@ -448,7 +469,9 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(scripts).not.toHaveProperty('deploy:prd');
     expect(scripts['health:prd']).toContain('health:local');
   });
+});
 
+describe('turbo verify/deploy graph invariants', () => {
   test('verifications run locally while health and release dispatch their workflows', () => {
     const scripts = loadRootScripts();
     const dispatch = 'libs/tools-harness-ts/scripts/workflow-remote.ts';
@@ -492,7 +515,9 @@ describe('turbo verify/deploy graph invariants', () => {
       loadTasks()['@libs/infra-server-ts#apply:foundation']?.dependsOn;
     expect(deps).toContain('@libs/tools-harness-ts#install:cli');
   });
+});
 
+describe('turbo verify/deploy graph invariants', () => {
   // regression: product-deploy-dist-race
   test('one application release goes live after its upload and the schema migration', () => {
     const tasks = loadTasks();
@@ -541,15 +566,16 @@ describe('turbo verify/deploy graph invariants', () => {
 
 // regression: product-code-task-exceeds-leaf-target
 test('all three product code-test shards keep the same complete scope in the gate', () => {
-  const scripts = stringRecord(
-    readRepoJson('apps/product-ts/package.json')['scripts'],
-    'apps/product-ts scripts'
+  const scripts = parseChecked(
+    PACKAGE_SCRIPTS,
+    readText('apps/product-ts/package.json'),
+    'apps/product-ts/package.json'
   );
-  const first = present(scripts['test'], "scripts['test']");
+  const first = present(scripts.scripts['test'], 'product-ts test script');
   expect(first).toContain('--shard=1/3');
   for (const part of [1, 2]) {
     const task = `test:unit:${part}`;
-    const body = present(scripts[task], 'scripts[task]');
+    const body = present(scripts.scripts[task], task);
     expect(body).toContain(`--shard=${part + 1}/3`);
     expect(body.replace(`--shard=${part + 1}/3`, '--shard=1/3')).toBe(first);
     expect(MAIN_VERIFY_TASKS).toContain(task);
@@ -558,11 +584,12 @@ test('all three product code-test shards keep the same complete scope in the gat
 
 // regression: cold-variant-generation-inputs
 test('cold feature variants wait for the generated modules their probes import', () => {
-  const graph = taskTable(
-    readRepoJson('libs/games-harness-ts/turbo.json')['tasks'],
-    'libs/games-harness-ts/turbo.json tasks'
+  const graph = parseChecked(
+    PACKAGE_TURBO,
+    readText('libs/games-harness-ts/turbo.json'),
+    'libs/games-harness-ts/turbo.json'
   );
-  const dependencies = graph['generate:feature-variants']?.dependsOn;
+  const dependencies = graph.tasks['generate:feature-variants']?.dependsOn;
   expect(dependencies).toContain('//#task:sounds:generate');
   expect(dependencies).toContain('//#task:tokens:generate');
   expect(dependencies).toContain('@libs/tools-harness-ts#generate:identity');

@@ -9,6 +9,7 @@ import {
   NumberInputIncrement,
 } from '@ui-sdk/solid/number-input';
 import { createUniqueId, Show } from 'solid-js';
+import { useUiCue } from '../theme-context/index';
 
 export type NumberStepperProps = {
   label: string;
@@ -122,37 +123,6 @@ function onSpinKeyDown(
   move();
 }
 
-function StepperValue(props: {
-  controlId: string;
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  testId: string | undefined;
-  describedBy: string | undefined;
-  disabled: boolean;
-  onKeyDown: (event: KeyboardEvent) => void;
-}): JSX.Element {
-  return (
-    <div
-      class="text textStat min-w-12 text-center"
-      role="spinbutton"
-      id={props.controlId}
-      data-testid={props.testId}
-      tabindex={props.disabled ? -1 : 0}
-      aria-label={props.label}
-      aria-valuenow={props.value}
-      aria-valuemin={props.min}
-      aria-valuemax={props.max}
-      aria-describedby={props.describedBy}
-      aria-disabled={props.disabled ? 'true' : undefined}
-      onKeyDown={(event) => props.onKeyDown(event)}
-    >
-      {String(props.value)}
-    </div>
-  );
-}
-
 function useStepperModel(props: NumberStepperProps) {
   const { t } = useLingui();
   const step = (): number => props.step ?? 1;
@@ -168,67 +138,57 @@ function useStepperModel(props: NumberStepperProps) {
   return { step, off, bound, reason };
 }
 
-type StepperController = ReturnType<typeof createNumberInputController>;
-
-function stepperKeyDown(
-  event: KeyboardEvent,
-  stepper: NumberStepperProps,
-  controller: StepperController,
-  size: number
-): void {
-  onSpinKeyDown(
-    event,
-    (delta) => controller.setValue(stepper.value + delta),
-    (at) => controller.setValue(stepper[at]),
-    size
-  );
-}
-
-type StepperRowProps = {
+function StepperControls(props: {
   stepper: NumberStepperProps;
+  model: ReturnType<typeof useStepperModel>;
+  controller: ReturnType<typeof createNumberInputController>;
   controlId: string;
   reasonId: string;
-  controller: StepperController;
-  off: boolean;
-  bound: 'min' | 'max' | null;
-  step: number;
-};
-
-function StepperRow(props: StepperRowProps): JSX.Element {
+}): JSX.Element {
   const { t } = useLingui();
   const describedBy = (at: 'min' | 'max'): string | undefined =>
-    props.bound === at ? props.reasonId : undefined;
+    props.model.bound() === at ? props.reasonId : undefined;
   const testId = (part: 'decrease' | 'increase' | 'value') =>
     stepperPartTestId(props.stepper.dataSet?.['testid'], part);
   return (
     <div class="box flex-row items-center gap-2">
       <StepperButton
         controlId={props.controlId}
-        disabled={props.off || props.stepper.value <= props.stepper.min}
+        disabled={props.model.off() || props.stepper.value <= props.stepper.min}
         aria-label={t`Decrease ${props.stepper.label}`}
         aria-describedby={describedBy('min')}
         plus={false}
         testId={testId('decrease')}
       />
-      <StepperValue
-        controlId={props.controlId}
-        label={props.stepper.label}
-        value={props.stepper.value}
-        min={props.stepper.min}
-        max={props.stepper.max}
-        testId={testId('value')}
-        describedBy={describedByIds(
-          props.bound === null ? undefined : props.reasonId,
+      <div
+        class="text textStat min-w-12 text-center"
+        role="spinbutton"
+        id={props.controlId}
+        data-testid={testId('value')}
+        tabindex={props.model.off() ? -1 : 0}
+        aria-label={props.stepper.label}
+        aria-valuenow={props.stepper.value}
+        aria-valuemin={props.stepper.min}
+        aria-valuemax={props.stepper.max}
+        aria-describedby={describedByIds(
+          props.model.bound() === null ? undefined : props.reasonId,
           props.stepper['aria-describedby']
         )}
-        disabled={props.off}
+        aria-disabled={props.model.off() ? 'true' : undefined}
         onKeyDown={(event) =>
-          stepperKeyDown(event, props.stepper, props.controller, props.step)
+          onSpinKeyDown(
+            event,
+            (delta) => props.controller.setValue(props.stepper.value + delta),
+            (at) => props.controller.setValue(props.stepper[at]),
+            props.model.step()
+          )
         }
-      />
+      >
+        {String(props.stepper.value)}
+      </div>
       <StepperButton
         controlId={props.controlId}
-        disabled={props.off || props.stepper.value >= props.stepper.max}
+        disabled={props.model.off() || props.stepper.value >= props.stepper.max}
         aria-label={t`Increase ${props.stepper.label}`}
         aria-describedby={describedBy('max')}
         plus
@@ -254,6 +214,7 @@ function StepperRow(props: StepperRowProps): JSX.Element {
  * - `disabled` fades the whole stepper and blocks every input.
  */
 export function NumberStepper(props: NumberStepperProps): JSX.Element {
+  const cue = useUiCue();
   const model = useStepperModel(props);
   const controller = createNumberInputController();
   const controlId = `stepper-value-${createUniqueId()}`;
@@ -269,7 +230,10 @@ export function NumberStepper(props: NumberStepperProps): JSX.Element {
       controller={controller}
       onValueChange={(value, details) => {
         if (model.off()) details.cancel();
-        else if (value !== null) props.onChange(value);
+        else if (value !== null && value !== props.value) {
+          cue(value > props.value ? 'step-up' : 'step-down');
+          props.onChange(value);
+        }
       }}
       class={[
         'box flex-row items-center justify-between gap-3 py-1',
@@ -278,14 +242,12 @@ export function NumberStepper(props: NumberStepperProps): JSX.Element {
       {...dataAttrs({ component: 'NumberStepper', ...props.dataSet })}
     >
       <span class="text textLabel flex-1">{props.label}</span>
-      <StepperRow
+      <StepperControls
         stepper={props}
+        model={model}
+        controller={controller}
         controlId={controlId}
         reasonId={reasonId}
-        controller={controller}
-        off={model.off()}
-        bound={model.bound()}
-        step={model.step()}
       />
       <Show when={model.reason()}>
         {(reason) => (

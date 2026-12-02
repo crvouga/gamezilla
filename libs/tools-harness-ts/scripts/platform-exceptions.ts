@@ -6,6 +6,12 @@ const WALL_ADAPTER =
 
 export const PLATFORM_EXCEPTIONS: readonly PlatformException[] = [
   {
+    rule: 'direct-sound-playback',
+    path: 'libs/spaces-client-ts/src/game-cue-sounds.tsx',
+    reason:
+      'the game sound theme: the one place the game cues of every game become sounds',
+  },
+  {
     rule: 'global-listener',
     path: 'libs/observatory-client-ts/src/live-session-reporter.tsx',
     reason: 'ends the live session when the page is discarded',

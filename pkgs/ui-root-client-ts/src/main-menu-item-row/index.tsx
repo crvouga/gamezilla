@@ -6,6 +6,7 @@ import { Show } from 'solid-js';
 import { Badge } from '../badge/index';
 import { ChevronRightIcon, CircleCheckIcon } from '../icons';
 import { useConfirmNavigation } from '../pending-navigation';
+import { useUiCue } from '../theme-context/index';
 
 export type MainMenuItem = {
   key: string;
@@ -67,14 +68,18 @@ function ItemMeta(props: { item: MainMenuItem }): JSX.Element {
   );
 }
 
-function ItemText(props: {
-  item: MainMenuItem;
-  metaAbove: boolean;
-  captionInTrailing: boolean;
-}): JSX.Element {
+function itemMetaAbove(item: MainMenuItem): boolean {
+  return item.metaPlacement === 'above' && item.meta !== undefined;
+}
+
+function itemCaptionInTrailing(item: MainMenuItem): boolean {
+  return item.disabled === true && item.caption !== undefined;
+}
+
+function ItemTextColumn(props: { item: MainMenuItem }): JSX.Element {
   return (
     <div class="box flex-1 min-w-0 items-start">
-      <Show when={props.metaAbove}>
+      <Show when={itemMetaAbove(props.item)}>
         <div class="box pb-1">
           <ItemMeta item={props.item} />
         </div>
@@ -83,11 +88,17 @@ function ItemText(props: {
         <p class="text textLabel line-clamp-1 min-w-0 max-w-full">
           {props.item.title}
         </p>
-        <Show when={props.item.meta !== undefined && !props.metaAbove}>
+        <Show
+          when={props.item.meta !== undefined && !itemMetaAbove(props.item)}
+        >
           <ItemMeta item={props.item} />
         </Show>
       </div>
-      <Show when={props.item.caption !== undefined && !props.captionInTrailing}>
+      <Show
+        when={
+          props.item.caption !== undefined && !itemCaptionInTrailing(props.item)
+        }
+      >
         <p
           class={[
             'text textCaption max-w-full',
@@ -109,10 +120,6 @@ function ItemBody(props: {
   interactive: boolean;
 }): JSX.Element {
   const disabled = (): boolean => props.item.disabled === true;
-  const metaAbove = (): boolean =>
-    props.item.metaPlacement === 'above' && props.item.meta !== undefined;
-  const captionInTrailing = (): boolean =>
-    disabled() && props.item.caption !== undefined;
   return (
     <div
       class={[
@@ -129,13 +136,9 @@ function ItemBody(props: {
         </div>
       </Show>
       <div class="panelRule box flex-1 min-w-0 flex-row items-center gap-3 py-3 pr-4">
-        <ItemText
-          item={props.item}
-          metaAbove={metaAbove()}
-          captionInTrailing={captionInTrailing()}
-        />
+        <ItemTextColumn item={props.item} />
         <Show
-          when={captionInTrailing()}
+          when={itemCaptionInTrailing(props.item)}
           fallback={
             <ItemTrailing item={props.item} interactive={props.interactive} />
           }
@@ -218,6 +221,7 @@ export function MainMenuItemRow(props: {
   layout?: 'row' | 'tile' | undefined;
 }): JSX.Element {
   const confirmNavigation = useConfirmNavigation();
+  const cue = useUiCue();
   const interactive = (): boolean =>
     props.item.onClick !== undefined && props.item.disabled !== true;
   return (
@@ -241,7 +245,10 @@ export function MainMenuItemRow(props: {
           class="clickable clickableTint items-stretch"
           {...dataAttrs({ component: 'MainMenuItem', ...props.item.dataSet })}
           type="button"
-          onClick={() => confirmNavigation(() => onClick()())}
+          onClick={() => {
+            cue('forward');
+            confirmNavigation(() => onClick()());
+          }}
           disabled={props.item.disabled === true}
           aria-pressed={props.item.selected === true ? 'true' : undefined}
         >

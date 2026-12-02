@@ -34,11 +34,11 @@ const assuranceSchema = z.object({
   invariants: z.array(invariantSchema),
 });
 
-const leanManifestSchema = z.object({
+const leanSchema = z.object({
   theorems: z.array(z.object({ name: z.string() })),
 });
 
-const tlaManifestSchema = z.object({
+const tlaSchema = z.object({
   checks: z.array(
     z.object({
       config: z.string(),
@@ -51,10 +51,7 @@ const tlaManifestSchema = z.object({
 
 type Invariant = z.infer<typeof invariantSchema>;
 
-function readJson<Schema extends z.ZodType>(
-  path: string,
-  schema: Schema
-): z.output<Schema> {
+function readJson<T>(path: string, schema: z.ZodType<T>): T {
   return schema.parse(JSON.parse(readFileSync(path, 'utf8')));
 }
 
@@ -64,11 +61,11 @@ const assurance = readJson(
 );
 const leanManifest = readJson(
   join(PACKAGE_DIR, 'formal/lean/manifest.json'),
-  leanManifestSchema
+  leanSchema
 );
 const tlaManifest = readJson(
   join(PACKAGE_DIR, 'formal/tla/manifest.json'),
-  tlaManifestSchema
+  tlaSchema
 );
 const modelDoc = readFileSync(
   join(PACKAGE_DIR, 'docs/FORMAL_MODEL.md'),

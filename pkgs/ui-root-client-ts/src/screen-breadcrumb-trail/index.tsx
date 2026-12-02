@@ -7,6 +7,7 @@ import { createMemo, For, Show } from 'solid-js';
 import { ChevronRightIcon } from '../icons';
 import { splitBreadcrumbTrail } from '../screen-base-logic';
 import type { ScreenBaseBreadcrumb } from '../screen-base-types';
+import { useUiCue } from '../theme-context/index';
 import { useBreadcrumbClick } from '../use-breadcrumb-click';
 import { BreadcrumbPills } from './pills';
 
@@ -26,6 +27,7 @@ function AncestorCrumb(props: {
   onClick: (() => void) | undefined;
   parent: boolean;
 }): JSX.Element {
+  const cue = useUiCue();
   const text = (): JSX.Element => (
     <span class="text textCaption line-clamp-1">{props.crumb.name}</span>
   );
@@ -38,7 +40,10 @@ function AncestorCrumb(props: {
           data-testid={props.parent ? 'nav-back' : undefined}
           type="button"
           role="link"
-          onClick={() => onClick()()}
+          onClick={() => {
+            cue('back');
+            onClick()();
+          }}
         >
           {text()}
         </SdkButton>

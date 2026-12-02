@@ -1,5 +1,8 @@
 import { PubSubClosedError } from '@pkgs/pubsub-root-shared-ts/pubsub-closed-error';
-import { errorCauseChain } from './storage-full-error';
+import { errorChainMessageMatches } from './error-cause-chain';
+
+const SQLITE_CLOSED_PATTERN =
+  /closed database|database has closed|already closed|database is closed|database is locked/i;
 
 export function isPubSubClosedError(error: unknown): boolean {
   return (
@@ -8,17 +11,8 @@ export function isPubSubClosedError(error: unknown): boolean {
   );
 }
 
-const SQLITE_CLOSED_MESSAGE_RE =
-  /closed database|database has closed|already closed|database is closed|database is locked/i;
-
 export function isSqliteClosedError(error: unknown): boolean {
-  return errorCauseChain(error).some((link) =>
-    SQLITE_CLOSED_MESSAGE_RE.test(errorMessage(link))
-  );
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return errorChainMessageMatches(error, SQLITE_CLOSED_PATTERN);
 }
 
 export function warnPush(message: string, ...details: unknown[]): void {

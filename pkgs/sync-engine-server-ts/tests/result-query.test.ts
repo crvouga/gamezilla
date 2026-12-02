@@ -38,7 +38,23 @@ async function totalApp() {
   return { db, ...harness };
 }
 
-async function emptyResultNamesSourceTables() {
+const daily = defineQuery({
+  name: 'daily',
+  result: z.number(),
+  period: (nowMs) => ({
+    key: new Date(nowMs).toISOString().slice(0, 10),
+    endsAtMs: nowMs + 1,
+  }),
+});
+
+const dailyRunner = implementQuery(daily, {
+  async run({ db }) {
+    await db.query(sql`SELECT COUNT(*) FROM games`);
+    return 4;
+  },
+});
+
+async function emptyResultIsCompleteSnapshot() {
   const { post } = await totalApp();
   const { response } = await post({ name: 'gameTotal', params: {} });
   const ok = okResult(response);
@@ -73,7 +89,7 @@ async function sameValueIsNotModified() {
   expect(ok.hash).not.toBe(first.hash);
 }
 
-async function softDeletedRowLeavesTotal() {
+async function softDeletedSourceRowLeavesTotal() {
   const { db, post } = await totalApp();
   await insertGame(db, 'g1', 'bob');
   await insertGame(db, 'g2', 'bob', { deleted: '2026-01-01T00:00:00.000Z' });
@@ -99,7 +115,7 @@ async function asOfComputedResultReportsCurrency() {
   expect(ok.result.sourceAsOf).toBe('2025-12-31T00:00:00.000Z');
 }
 
-async function unknownOrUnauthorizedIsDenied() {
+async function unknownInvalidOrUnauthorizedIsDenied() {
   const guarded = defineQuery({
     name: 'guarded',
     params: z.object({ id: z.string().min(1) }),
@@ -153,7 +169,7 @@ async function actorComesFromSession() {
   expect(ok.result.value).toBe('session-actor');
 }
 
-async function anonymousSessionDeniedUnlessAllowed() {
+async function anonymousDeniedUnlessAllowed() {
   const open = defineQuery({ name: 'open', result: z.number() });
   const body = async ({
     db,
@@ -184,41 +200,7 @@ async function anonymousSessionDeniedUnlessAllowed() {
   ).toBe('ok');
 }
 
-describe('result query responses', () => {
-  test(
-    'an empty result is a complete snapshot that names its source tables',
-    emptyResultNamesSourceTables
-  );
-
-  test(
-    'the same value is not_modified and any change is a new snapshot',
-    sameValueIsNotModified
-  );
-
-  test('a soft-deleted source row leaves the total', softDeletedRowLeavesTotal);
-
-  test(
-    'an as-of computed result reports how current its inputs are',
-    asOfComputedResultReportsCurrency
-  );
-
-  test(
-    'unknown names, invalid params and failed authorization are denied',
-    unknownOrUnauthorizedIsDenied
-  );
-
-  test(
-    'the actor comes from the session, not from the request',
-    actorComesFromSession
-  );
-
-  test(
-    'an anonymous session is denied unless the runner allows anonymous reads',
-    anonymousSessionDeniedUnlessAllowed
-  );
-});
-
-async function previousVersionIsTold() {
+async function otherResultVersionIsTold() {
   const v2 = defineQuery({
     name: 'versioned',
     version: 2,
@@ -248,21 +230,6 @@ async function previousVersionIsTold() {
     'ok'
   );
 }
-
-const daily = defineQuery({
-  name: 'daily',
-  result: z.number(),
-  period: (nowMs) => ({
-    key: new Date(nowMs).toISOString().slice(0, 10),
-    endsAtMs: nowMs + 1,
-  }),
-});
-const dailyRunner = implementQuery(daily, {
-  async run({ db }) {
-    await db.query(sql`SELECT COUNT(*) FROM games`);
-    return 4;
-  },
-});
 
 async function matchingPeriodIsStamped() {
   const { post } = openResultApp({
@@ -301,10 +268,94 @@ async function otherPeriodIsAskedToRetry() {
   expect(unsupported.status).toBe(500);
 }
 
+async function valueRejectedBySchemaIsServerFault() {
+  const wrong = defineQuery({ name: 'wrong', result: z.number() });
+  const runner = implementQuery(wrong, {
+    async run({ db }) {
+      await db.query(sql`SELECT COUNT(*) FROM games`);
+      // A string where the schema expects a number, as untyped data delivers it.
+      return JSON.parse('"not a number"');
+    },
+  });
+  const { post } = openResultApp({
+    db: await openGamesDb(),
+    contracts: [wrong],
+    runners: [runner],
+  });
+  expect((await post({ name: 'wrong', params: {} })).status).toBe(500);
+}
+
+async function valueOverByteBoundIsServerFault() {
+  const big = defineQuery({ name: 'big', result: z.string(), maxBytes: 8 });
+  const runner = implementQuery(big, {
+    async run({ db }) {
+      await db.query(sql`SELECT COUNT(*) FROM games`);
+      return 'x'.repeat(64);
+    },
+  });
+  const { post } = openResultApp({
+    db: await openGamesDb(),
+    contracts: [big],
+    runners: [runner],
+  });
+  expect((await post({ name: 'big', params: {} })).status).toBe(500);
+}
+
+async function previousProtocolIsToldToUpgrade() {
+  const { app } = await totalApp();
+  const res = await app.request('http://test/query', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-sync-protocol': '3' },
+    body: JSON.stringify({ queries: [{ name: 'gameTotal', params: {} }] }),
+  });
+  expect(res.status).toBe(401);
+  expect(await res.json()).toEqual({
+    error: 'auth',
+    reason: 'upgrade_required',
+  });
+}
+
+describe('result query responses', () => {
+  test(
+    'an empty result is a complete snapshot that names its source tables',
+    emptyResultIsCompleteSnapshot
+  );
+
+  test(
+    'the same value is not_modified and any change is a new snapshot',
+    sameValueIsNotModified
+  );
+
+  test(
+    'a soft-deleted source row leaves the total',
+    softDeletedSourceRowLeavesTotal
+  );
+
+  test(
+    'an as-of computed result reports how current its inputs are',
+    asOfComputedResultReportsCurrency
+  );
+
+  test(
+    'unknown names, invalid params and failed authorization are denied',
+    unknownInvalidOrUnauthorizedIsDenied
+  );
+
+  test(
+    'the actor comes from the session, not from the request',
+    actorComesFromSession
+  );
+
+  test(
+    'an anonymous session is denied unless the runner allows anonymous reads',
+    anonymousDeniedUnlessAllowed
+  );
+});
+
 describe('result versions and periods', () => {
   test(
     'a client on another result version is told which version is served',
-    previousVersionIsTold
+    otherResultVersionIsTold
   );
 
   test('a matching period is stamped on the snapshot', matchingPeriodIsStamped);
@@ -316,51 +367,20 @@ describe('result versions and periods', () => {
 });
 
 describe('result validation and bounds', () => {
-  test('a value its schema rejects is a server fault, never sent', async () => {
-    const wrong = defineQuery({ name: 'wrong', result: z.number() });
-    const runner = implementQuery(wrong, {
-      async run({ db }) {
-        await db.query(sql`SELECT COUNT(*) FROM games`);
-        return Number('not a number');
-      },
-    });
-    const { post } = openResultApp({
-      db: await openGamesDb(),
-      contracts: [wrong],
-      runners: [runner],
-    });
-    expect((await post({ name: 'wrong', params: {} })).status).toBe(500);
-  });
+  test(
+    'a value its schema rejects is a server fault, never sent',
+    valueRejectedBySchemaIsServerFault
+  );
 
-  test('a value over its byte bound is a server fault', async () => {
-    const big = defineQuery({ name: 'big', result: z.string(), maxBytes: 8 });
-    const runner = implementQuery(big, {
-      async run({ db }) {
-        await db.query(sql`SELECT COUNT(*) FROM games`);
-        return 'x'.repeat(64);
-      },
-    });
-    const { post } = openResultApp({
-      db: await openGamesDb(),
-      contracts: [big],
-      runners: [runner],
-    });
-    expect((await post({ name: 'big', params: {} })).status).toBe(500);
-  });
+  test(
+    'a value over its byte bound is a server fault',
+    valueOverByteBoundIsServerFault
+  );
 });
 
 describe('protocol gate', () => {
-  test('a previous protocol version is told to upgrade', async () => {
-    const { app } = await totalApp();
-    const res = await app.request('http://test/query', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-sync-protocol': '3' },
-      body: JSON.stringify({ queries: [{ name: 'gameTotal', params: {} }] }),
-    });
-    expect(res.status).toBe(401);
-    expect(await res.json()).toEqual({
-      error: 'auth',
-      reason: 'upgrade_required',
-    });
-  });
+  test(
+    'a previous protocol version is told to upgrade',
+    previousProtocolIsToldToUpgrade
+  );
 });

@@ -1,11 +1,11 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { applyHardLimit } from '@pkgs/sync-engine-shared-ts/apply-hard-limit';
 import { hashQueryTables } from '@pkgs/sync-engine-shared-ts/canonical';
 import type {
+  QueryCtx,
   QueryDef,
   QueryRegistry,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
@@ -13,12 +13,10 @@ import {
   DEFAULT_QUERY_LIMIT,
   isResultQuery,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
-import {
-  paramsSchemaOf,
-  parseStandardSchema,
-} from '@pkgs/sync-engine-shared-ts/standard-schema';
-import type { QueryResponse, QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
-import { enforceEntitySql } from './enforce-query-sql';
+import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
+import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
+import { enforceEntitySql, toRowQuery } from './enforce-query-sql';
+import type { ComposedQueryEnv } from './run-result-query';
 import { runResultQuery } from './run-result-query';
 
 export type RunQueryInput = {
@@ -44,6 +42,7 @@ export type RunQueryDeps = {
     Partial<Pick<SqlClient, 'transaction' | 'run'>>;
   readonly registry: QueryRegistry;
   readonly runners?: ResultRunnerRegistry;
+  readonly composed?: ComposedQueryEnv;
   readonly auth: RunQueryAuth;
   readonly nextCheckpoint: () => string;
   readonly strictQueryLimits?: boolean;
@@ -69,6 +68,8 @@ export class QueryLimitExceeded extends Error {
   }
 }
 
+type QueryTables = Awaited<ReturnType<QueryDef<unknown>['run']>>;
+
 export async function runQuery(
   deps: RunQueryDeps,
   input: RunQueryInput
@@ -85,69 +86,69 @@ export async function runQuery(
   return runDefinedQuery(deps, def, input);
 }
 
-function queryEnv(deps: RunQueryDeps) {
+function authEnv(auth: RunQueryAuth): QueryCtx['env'] {
   return {
-    actorId: deps.auth.actorId,
-    deviceId: deps.auth.deviceId,
-    accountId: deps.auth.accountId,
-    isAnon: deps.auth.isAnon,
-    now: deps.auth.now,
-    ...(deps.auth.authenticatedAtMs === undefined
+    actorId: auth.actorId,
+    deviceId: auth.deviceId,
+    accountId: auth.accountId,
+    isAnon: auth.isAnon,
+    now: auth.now,
+    ...(auth.authenticatedAtMs === undefined
       ? {}
-      : { authenticatedAtMs: deps.auth.authenticatedAtMs }),
+      : { authenticatedAtMs: auth.authenticatedAtMs }),
   };
 }
 
-async function authorizeDefinedQuery(
+function enforcedCtx(
+  deps: RunQueryDeps,
+  env: QueryCtx['env'],
+  limit: number
+): QueryCtx {
+  return {
+    db: {
+      query: async (query: Sql<unknown>) =>
+        deps.db.query(enforceEntitySql(query, limit)),
+    },
+    env,
+  };
+}
+
+async function isAuthorized(
   deps: RunQueryDeps,
   def: QueryDef<unknown>,
-  params: unknown,
-  env: ReturnType<typeof queryEnv>
+  env: QueryCtx['env'],
+  params: unknown
 ): Promise<boolean> {
-  if (def.authorize === undefined)
+  if (def.authorize === undefined) {
     return def.allowAnon === true || deps.auth.actorId.length > 0;
-  const authCtx = {
+  }
+  const ctx: QueryCtx = {
     db: {
-      query: (query: Sql<unknown>) => deps.db.query(sql<QueryRow>`${query}`),
+      query: (query: Sql<unknown>) => deps.db.query(toRowQuery(query)),
     },
     env,
   };
   try {
-    return await def.authorize(authCtx, params);
+    return await def.authorize(ctx, params);
   } catch {
     return false;
   }
 }
 
-function enforcedRunCtx(
-  deps: RunQueryDeps,
-  limit: number,
-  env: ReturnType<typeof queryEnv>
-) {
-  return {
-    db: {
-      query: async (query: Sql<unknown>) => {
-        const enforced = enforceEntitySql(query, limit);
-        return deps.db.query(enforced);
-      },
-    },
-    env,
-  };
-}
-
-function reportOverflow(
+function enforceQueryLimit(
   deps: RunQueryDeps,
   def: QueryDef<unknown>,
-  tables: Readonly<Record<string, readonly unknown[]>>,
+  tables: QueryTables,
   limit: number
 ): void {
-  const total = Object.values(tables).reduce(
-    (sum, rows) => sum + rows.length,
-    0
-  );
+  let total = 0;
+  for (const rows of Object.values(tables)) {
+    total += rows.length;
+  }
   if (total <= limit) return;
-  if (deps.strictQueryLimits === true && def.limitIsDefault === true)
+  if (deps.strictQueryLimits === true && def.limitIsDefault === true) {
     throw new QueryLimitExceeded(def.name, limit);
+  }
   deps.onTruncated?.({ queryName: def.name, limit });
 }
 
@@ -156,20 +157,22 @@ async function runDefinedQuery(
   def: QueryDef<unknown>,
   input: RunQueryInput
 ): Promise<QueryResponse> {
-  const parsedParams = await parseStandardSchema(
-    paramsSchemaOf(def),
-    input.params
-  );
-  if (!parsedParams.ok) return { status: 'denied' };
+  const paramsSchema = def.params;
+  assert.defined(paramsSchema, `Query ${def.name}: params schema missing`);
+  const parsedParams = await parseStandardSchema(paramsSchema, input.params);
+  if (!parsedParams.ok) {
+    return { status: 'denied' };
+  }
   const params = parsedParams.value;
   const limit = def.limit ?? DEFAULT_QUERY_LIMIT;
-  const env = queryEnv(deps);
-  if (!(await authorizeDefinedQuery(deps, def, params, env)))
+  const env = authEnv(deps.auth);
+  if (!(await isAuthorized(deps, def, env, params))) {
     return { status: 'denied' };
+  }
 
   const checkpoint = deps.nextCheckpoint();
-  const tables = await def.run(enforcedRunCtx(deps, limit, env), params);
-  reportOverflow(deps, def, tables, limit);
+  const tables = await def.run(enforcedCtx(deps, env, limit), params);
+  enforceQueryLimit(deps, def, tables, limit);
   const limited = applyHardLimit(tables, limit);
   const hash = hashQueryTables(limited);
 

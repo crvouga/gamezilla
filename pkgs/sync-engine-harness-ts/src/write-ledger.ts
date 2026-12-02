@@ -53,29 +53,25 @@ async function refusedOnDevice(
   return out;
 }
 
-function copyViolation(
+function appliedViolation(
   label: string,
-  marker: string | undefined,
-  copies: number
+  copies: number,
+  refused: boolean
 ): string | null {
-  if (copies > 1) return `applied ${copies} times: ${label}`;
-  if (marker === 'applied' && copies !== 1) {
-    return `applied but missing on the server: ${label}`;
-  }
-  if (marker !== 'applied' && copies > 0) {
-    return `on the server without being applied: ${label}`;
+  if (copies !== 1) return `applied but missing on the server: ${label}`;
+  if (refused) {
+    return `refused on the device though the server applied it: ${label}`;
   }
   return null;
 }
 
-function refusalViolation(
+function unappliedViolation(
   label: string,
   marker: string | undefined,
+  copies: number,
   refused: boolean
 ): string | null {
-  if (marker === 'applied' && refused) {
-    return `refused on the device though the server applied it: ${label}`;
-  }
+  if (copies > 0) return `on the server without being applied: ${label}`;
   if (marker === 'rejected' && !refused) {
     return `refusal never surfaced on the device: ${label}`;
   }
@@ -92,10 +88,10 @@ function writeViolation(
   refused: boolean
 ): string | null {
   const label = `${w.clientId} ${w.mutationId} (${w.piece})`;
-  return (
-    copyViolation(label, marker, copies) ??
-    refusalViolation(label, marker, refused)
-  );
+  if (copies > 1) return `applied ${copies} times: ${label}`;
+  return marker === 'applied'
+    ? appliedViolation(label, copies, refused)
+    : unappliedViolation(label, marker, copies, refused);
 }
 
 export async function ledgerViolations(

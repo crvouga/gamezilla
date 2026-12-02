@@ -34,28 +34,49 @@ import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-c
 import type {
   MutateResult,
   Mutation,
+  MutationFailure,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
-import { type Accessor, createSignal } from 'solid-js';
-import { refusalDecisionOf } from './refusal-decision';
+import { createSignal } from 'solid-js';
 import { useMatchedGameToday } from './use-matched-game-today';
 import type { MultiplayerData } from './use-multiplayer-data';
 import { type UnfinishedGame, useUnfinishedGame } from './use-unfinished-game';
 
 const REFUSED = 'Multiplayer game could not accept that command.';
 
-class CommandRefusal extends Error {}
+type Send = <A>(mutation: Mutation<A>, args: A) => Promise<void>;
 
-type MutationIds = {
+type GameCommandArgs = {
   readonly spaceId: string;
+  readonly gameId: string;
   readonly requestId: string;
 };
 
-type Run = <A>(
-  mutation: Mutation<A>,
-  build: (ids: MutationIds) => A
-) => Promise<void>;
+type Commands = {
+  readonly send: Send;
+  readonly spaceId: () => string;
+  readonly requestId: () => string;
+};
+
+function isDecision(value: unknown): value is Decision {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'allowed' in value &&
+    typeof value.allowed === 'boolean' &&
+    'policyVersion' in value &&
+    typeof value.policyVersion === 'string'
+  );
+}
+
+function decisionOf(
+  failure: MutationFailure | undefined
+): Decision | undefined {
+  const decision: unknown = failure?.meta?.['decision'];
+  return isDecision(decision) ? decision : undefined;
+}
 
 function useRefusals() {
   const sync = useSyncEngineInstance();
@@ -69,32 +90,33 @@ function useRefusals() {
     }
     const failure = result.failures[0];
     if (failure?.code === 'CHESS_NO_SEARCH') await sync.refreshQueries();
-    const decision = refusalDecisionOf(failure?.meta);
+    const decision = decisionOf(failure);
     if (decision !== undefined) setDenial(decision);
     else setError(failure?.message ?? REFUSED);
-    throw new CommandRefusal(failure?.message ?? REFUSED);
+    throw new Error(failure?.message ?? REFUSED);
   };
-  return { denial, setDenial, error, setError, accept };
+  return { denial, setDenial, error, accept };
 }
 
 type Refusals = ReturnType<typeof useRefusals>;
 
-function useRun(
+function commandsFor(
   data: MultiplayerData,
   client: ReturnType<typeof useMutationClient>,
-  createId: ReturnType<typeof useCreateId>,
+  createId: () => string,
   refusals: Refusals
-): Run {
-  return async (mutation, build) =>
-    refusals.accept(
-      await client.mutate(
-        mutation,
-        build({ spaceId: data.spaceId() ?? '', requestId: createId() })
-      )
-    );
+): Commands {
+  const send = async <A>(mutation: Mutation<A>, args: A): Promise<void> =>
+    refusals.accept(await client.mutate(mutation, args));
+  return {
+    send,
+    spaceId: () => data.spaceId() ?? '',
+    requestId: createId,
+  };
 }
 
-function useMoves(data: MultiplayerData, run: Run, refusals: Refusals) {
+function useMoves(data: MultiplayerData, commands: Commands) {
+  const cues = useGameCuePort();
   const [boardSync, setBoardSync] = createSignal(0);
   const [moving, setMoving] = createSignal(false);
   const play = async (uci: string) => {
@@ -102,14 +124,15 @@ function useMoves(data: MultiplayerData, run: Run, refusals: Refusals) {
     if (game === null || moving()) return;
     setMoving(true);
     try {
-      await run(playMultiplayerMoveMutation, (ids) => ({
-        ...ids,
+      await commands.send(playMultiplayerMoveMutation, {
+        spaceId: commands.spaceId(),
         gameId: game.id,
         revision: game.revision,
         uci,
-      }));
-    } catch (failure) {
-      if (!(failure instanceof CommandRefusal)) refusals.setError(REFUSED);
+        requestId: commands.requestId(),
+      });
+    } catch {
+      cues.play('refused');
     } finally {
       setMoving(false);
       setBoardSync((n) => n + 1);
@@ -142,20 +165,21 @@ function useUnfinishedGamesGate(data: MultiplayerData) {
   };
 }
 
-type UnfinishedGate = ReturnType<typeof useUnfinishedGamesGate>;
-type MatchedAllowance = ReturnType<typeof useMatchedGameToday>;
+type SearchGate = {
+  readonly unfinished: ReturnType<typeof useUnfinishedGamesGate>;
+  readonly allowance: ReturnType<typeof useMatchedGameToday>;
+};
 
-function useBeginMatch(args: {
-  readonly data: MultiplayerData;
-  readonly run: Run;
-  readonly refusals: Refusals;
-  readonly beginDecision: Accessor<Decision>;
-  readonly unfinished: UnfinishedGate;
-  readonly allowance: MatchedAllowance;
-}): (timeControl?: string) => Promise<void> {
+function useSearchCommands(
+  data: MultiplayerData,
+  commands: Commands,
+  refusals: Refusals,
+  gate: SearchGate
+) {
   const rules = useTurnGames();
-  const { data, run, refusals, beginDecision, unfinished, allowance } = args;
-  return async (timeControl) => {
+  const beginDecision = useDecision(PERMISSION.matchmakingUse);
+  const begin = async (timeControl?: string) => {
+    const { unfinished, allowance } = gate;
     if (unfinished.isLoading() || allowance.isLoading()) return;
     const decision = [
       beginDecision(),
@@ -169,77 +193,44 @@ function useBeginMatch(args: {
     const matchmaking = rules.capability(data.gameId(), 'matchmaking');
     if (matchmaking === undefined)
       throw new Error('The selected game does not support matchmaking');
-    await run(findOpponentMutation, (ids) => ({
-      ...ids,
+    await commands.send(findOpponentMutation, {
+      spaceId: commands.spaceId(),
       timeControl:
         timeControl === undefined
           ? defaultMatchChoice(matchmaking)
           : matchmaking.namespace + timeControl,
-    }));
-  };
-}
-
-function gameCommand(
-  data: MultiplayerData,
-  run: Run,
-  mutation: Mutation<{ gameId: string; requestId: string }>
-): () => Promise<void> {
-  return () =>
-    run(mutation, (ids) => ({
-      ...ids,
-      gameId: data.game()?.id ?? 'no-game',
-    }));
-}
-
-function settleGame(
-  data: MultiplayerData,
-  client: ReturnType<typeof useMutationClient>,
-  createId: ReturnType<typeof useCreateId>
-): (gameId: string) => Promise<void> {
-  return async (gameId) => {
-    if (!data.participant()) return;
-    await client.mutate(settleMultiplayerClockMutation, {
-      spaceId: data.spaceId() ?? '',
-      gameId,
-      requestId: createId(),
+      requestId: commands.requestId(),
     });
   };
+  const stop = () => {
+    // The stop mutation's own schema has no spaceId; the space is still sent
+    // with every command, so it travels with the search too.
+    const args = {
+      spaceId: commands.spaceId(),
+      searchId: data.search()?.search_id ?? 'no-search',
+      requestId: commands.requestId(),
+    };
+    return commands.send(stopFindingOpponentMutation, args);
+  };
+  return { begin, stop };
 }
 
-export function useMultiplayerControls(data: MultiplayerData) {
-  const client = useMutationClient();
-  const createId = useCreateId();
-  const beginDecision = useDecision(PERMISSION.matchmakingUse);
-  const unfinished = useUnfinishedGamesGate(data);
-  const allowance = useMatchedGameToday();
-  const refusals = useRefusals();
-  const run = useRun(data, client, createId, refusals);
-  const onGame = (mutation: Mutation<{ gameId: string; requestId: string }>) =>
-    gameCommand(data, run, mutation);
+function gameCommandsFor(data: MultiplayerData, commands: Commands) {
+  const currentGameId = () => data.game()?.id ?? 'no-game';
+  const onGame = (mutation: Mutation<GameCommandArgs>) => () =>
+    commands.send(mutation, {
+      spaceId: commands.spaceId(),
+      gameId: currentGameId(),
+      requestId: commands.requestId(),
+    });
   return {
-    ...useMoves(data, run, refusals),
-    returnInstead: unfinished.returnInstead,
-    matchedGamesLeft: allowance.left,
-    loading: () => unfinished.isLoading() || allowance.isLoading(),
-    begin: useBeginMatch({
-      data,
-      run,
-      refusals,
-      beginDecision,
-      unfinished,
-      allowance,
-    }),
-    stop: () =>
-      run(stopFindingOpponentMutation, (ids) => ({
-        ...ids,
-        searchId: data.search()?.search_id ?? 'no-search',
-      })),
     chooseSetup: (setup: string) =>
-      run(chooseMultiplayerSetupMutation, (ids) => ({
-        ...ids,
-        gameId: data.game()?.id ?? 'no-game',
+      commands.send(chooseMultiplayerSetupMutation, {
+        spaceId: commands.spaceId(),
+        gameId: currentGameId(),
+        requestId: commands.requestId(),
         setup,
-      })),
+      }),
     newOpponent: onGame(findNewOpponentMutation),
     resign: onGame(resignMultiplayerMutation),
     abort: onGame(abortMultiplayerMutation),
@@ -249,7 +240,31 @@ export function useMultiplayerControls(data: MultiplayerData) {
     offerRematch: onGame(offerMultiplayerRematchMutation),
     acceptRematch: onGame(acceptMultiplayerRematchMutation),
     declineRematch: onGame(declineMultiplayerRematchMutation),
-    settle: settleGame(data, client, createId),
+  };
+}
+
+export function useMultiplayerControls(data: MultiplayerData) {
+  const client = useMutationClient();
+  const createId = useCreateId();
+  const unfinished = useUnfinishedGamesGate(data);
+  const allowance = useMatchedGameToday();
+  const refusals = useRefusals();
+  const commands = commandsFor(data, client, createId, refusals);
+  return {
+    ...useMoves(data, commands),
+    ...useSearchCommands(data, commands, refusals, { unfinished, allowance }),
+    ...gameCommandsFor(data, commands),
+    returnInstead: unfinished.returnInstead,
+    matchedGamesLeft: allowance.left,
+    loading: () => unfinished.isLoading() || allowance.isLoading(),
+    settle: async (gameId: string) => {
+      if (!data.participant()) return;
+      await client.mutate(settleMultiplayerClockMutation, {
+        spaceId: commands.spaceId(),
+        gameId,
+        requestId: createId(),
+      });
+    },
     denial: refusals.denial,
     error: refusals.error,
   };

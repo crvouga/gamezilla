@@ -11,7 +11,7 @@ import {
   applyRowImages,
   type MergeApplierDeps,
 } from '@pkgs/sync-engine-client-ts/merge';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
 import { setNote } from '@pkgs/sync-engine-harness-ts/mutations';
 import { exampleAppSchema } from '@pkgs/sync-engine-harness-ts/schema';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
@@ -116,12 +116,44 @@ async function openDevice(db: SqlClient) {
   return { deps, client };
 }
 
-async function expectSurvivingWrites(db: SqlClient): Promise<void> {
+async function refusedRebaseIsolates(
+  db: SqlClient,
+  deliver: (deps: MergeApplierDeps, rows: Rows) => Promise<unknown>
+): Promise<void> {
+  const { deps, client } = await openDevice(db);
+  await applyFullMerge(deps, {
+    scopeHash: 'alice',
+    checkpoint: '00000000000000000001',
+    hash: 'first',
+    tables: {
+      folders: [folder(null)],
+      notes: [note('earlier', ''), note('list', 'eggs'), note('later', '')],
+    },
+  });
+  expect(
+    await client.mutate(setNote, { id: 'earlier', body: 'jam' })
+  ).toMatchObject({ ok: true });
+  expect(
+    await client.mutate(editFiledNote, { id: 'list', body: 'milk' })
+  ).toMatchObject({ ok: true });
+  expect(
+    await client.mutate(setNote, { id: 'later', body: 'bread' })
+  ).toMatchObject({ ok: true });
+
+  await deliver(deps, {
+    folders: [folder(LATER)],
+    notes: [
+      note('earlier', ''),
+      note('list', 'eggs, butter', LATER),
+      note('later', ''),
+    ],
+  });
+
   expect(
     await db.query(
       sql<{ id: string; body: string }>`
-        SELECT id, body FROM notes WHERE deleted_at IS NULL ORDER BY id
-      `
+          SELECT id, body FROM notes WHERE deleted_at IS NULL ORDER BY id
+        `
     )
   ).toEqual([
     { id: 'earlier', body: 'jam' },
@@ -131,9 +163,9 @@ async function expectSurvivingWrites(db: SqlClient): Promise<void> {
   expect(
     await db.query(
       sql<{ name: string }>`
-        SELECT name FROM sync_engine_mutations
-        WHERE deleted_at IS NULL ORDER BY seq
-      `
+          SELECT name FROM sync_engine_mutations
+          WHERE deleted_at IS NULL ORDER BY seq
+        `
     )
   ).toEqual([
     { name: 'setNote' },
@@ -148,40 +180,7 @@ for (const adapter of adapters) {
       // regression: rebase-refused-write-commits-partial-effect
       const db = adapter.open();
       try {
-        const { deps, client } = await openDevice(db);
-        await applyFullMerge(deps, {
-          scopeHash: 'alice',
-          checkpoint: '00000000000000000001',
-          hash: 'first',
-          tables: {
-            folders: [folder(null)],
-            notes: [
-              note('earlier', ''),
-              note('list', 'eggs'),
-              note('later', ''),
-            ],
-          },
-        });
-        expect(
-          await client.mutate(setNote, { id: 'earlier', body: 'jam' })
-        ).toMatchObject({ ok: true });
-        expect(
-          await client.mutate(editFiledNote, { id: 'list', body: 'milk' })
-        ).toMatchObject({ ok: true });
-        expect(
-          await client.mutate(setNote, { id: 'later', body: 'bread' })
-        ).toMatchObject({ ok: true });
-
-        await deliver(deps, {
-          folders: [folder(LATER)],
-          notes: [
-            note('earlier', ''),
-            note('list', 'eggs, butter', LATER),
-            note('later', ''),
-          ],
-        });
-
-        await expectSurvivingWrites(db);
+        await refusedRebaseIsolates(db, deliver);
       } finally {
         await db.disconnect();
       }

@@ -11,6 +11,7 @@ import type {
   TrailRiderIndex,
   TrailSlot,
 } from '@pkgs/game-ui-client-ts/trail-arena-types';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { definePrimitive } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/solid/primitive';
 import { createEffect, For, onCleanup, Show } from 'solid-js';
@@ -61,16 +62,22 @@ function swipeHeading(dx: number, dy: number): TrailHeading | undefined {
 
 type Swipe = { slot: TrailSlot; x: number; y: number };
 
-type ArenaPointer = PointerEvent & { currentTarget: HTMLDivElement };
+function sessionKey(enabled: boolean, riders: TrailControls['riders']): string {
+  const controlled = riders
+    .filter((rider) => rider.controlSlot !== null)
+    .map((rider) => `${rider.index}:${rider.controlSlot}`)
+    .join(',');
+  return `${enabled}:${controlled}`;
+}
 
-function trackSessionSwipes(props: TrailControls, swipes: Map<number, Swipe>) {
+/** Forgets every pointer swipe when the riders or their control change. */
+function clearSwipesOnNewSession(
+  props: TrailControls,
+  swipes: Map<number, Swipe>
+): void {
   let previousSession = '';
   createEffect(
-    () =>
-      `${props.enabled}:${props.riders
-        .filter((rider) => rider.controlSlot !== null)
-        .map((rider) => `${rider.index}:${rider.controlSlot}`)
-        .join(',')}`,
+    () => sessionKey(props.enabled, props.riders),
     (session) => {
       if (session !== previousSession) swipes.clear();
       previousSession = session;
@@ -78,7 +85,7 @@ function trackSessionSwipes(props: TrailControls, swipes: Map<number, Swipe>) {
   );
 }
 
-function keyboardSteer(props: TrailControls, event: KeyboardEvent): void {
+function steerFromKey(props: TrailControls, event: KeyboardEvent): void {
   const slots = controlledSlots(props);
   if (
     !props.enabled ||
@@ -98,7 +105,7 @@ function keyboardSteer(props: TrailControls, event: KeyboardEvent): void {
 function startSwipe(
   props: TrailControls,
   swipes: Map<number, Swipe>,
-  event: ArenaPointer
+  event: PointerEvent & { currentTarget: HTMLDivElement }
 ): void {
   if (
     event.target instanceof Element &&
@@ -124,7 +131,7 @@ function startSwipe(
   element.focus();
 }
 
-function advanceSwipe(
+function moveSwipe(
   props: TrailControls,
   swipes: Map<number, Swipe>,
   event: PointerEvent
@@ -143,11 +150,12 @@ function advanceSwipe(
 
 export function trailArenaInput(props: TrailControls) {
   const swipes = new Map<number, Swipe>();
-  trackSessionSwipes(props, swipes);
+  clearSwipesOnNewSession(props, swipes);
   return {
-    keyDown: (event: KeyboardEvent) => keyboardSteer(props, event),
-    pointerDown: (event: ArenaPointer) => startSwipe(props, swipes, event),
-    pointerMove: (event: PointerEvent) => advanceSwipe(props, swipes, event),
+    keyDown: (event: KeyboardEvent) => steerFromKey(props, event),
+    pointerDown: (event: PointerEvent & { currentTarget: HTMLDivElement }) =>
+      startSwipe(props, swipes, event),
+    pointerMove: (event: PointerEvent) => moveSwipe(props, swipes, event),
     pointerUp: (event: PointerEvent) => {
       swipes.delete(event.pointerId);
     },
@@ -229,7 +237,8 @@ function inspectionKey(
   action();
 }
 
-function wheelInspection(props: InspectionProps, event: WheelEvent): void {
+/** Ctrl and pinch zoom about the pointer; other wheel motion pans. */
+function zoomOrPanOnWheel(props: InspectionProps, event: WheelEvent): void {
   if (!event.ctrlKey && props.camera.zoom === 1) return;
   event.preventDefault();
   const rect = props.drawing().getBoundingClientRect();
@@ -249,10 +258,9 @@ function wheelInspection(props: InspectionProps, event: WheelEvent): void {
     );
 }
 
-function startInspectionDrag(
-  props: InspectionProps,
-  event: ArenaPointer
-): void {
+type InspectionPointer = PointerEvent & { currentTarget: HTMLDivElement };
+
+function pressInspection(props: InspectionProps, event: InspectionPointer) {
   if (event.button !== 0) return;
   event.currentTarget.focus({ preventScroll: true });
   event.currentTarget.setPointerCapture(event.pointerId);
@@ -262,7 +270,7 @@ function startInspectionDrag(
   );
 }
 
-function dragInspection(props: InspectionProps, event: ArenaPointer): void {
+function dragInspection(props: InspectionProps, event: InspectionPointer) {
   if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
   const rect = props.drawing().getBoundingClientRect();
   props.controller.drag(
@@ -276,7 +284,7 @@ function dragInspection(props: InspectionProps, event: ArenaPointer): void {
 export function ArenaInspection(props: InspectionProps) {
   const camera = () => props.controller;
   let surface: HTMLElement | undefined;
-  const wheel = (event: WheelEvent) => wheelInspection(props, event);
+  const wheel = (event: WheelEvent) => zoomOrPanOnWheel(props, event);
   onCleanup(() => {
     surface?.removeEventListener('wheel', wheel);
     window.removeEventListener('blur', camera().clear);
@@ -298,7 +306,7 @@ export function ArenaInspection(props: InspectionProps) {
         }}
         onKeyDown={(event) => inspectionKey(camera(), event)}
         onBlur={() => camera().clear()}
-        onPointerDown={(event) => startInspectionDrag(props, event)}
+        onPointerDown={(event) => pressInspection(props, event)}
         onPointerMove={(event) => dragInspection(props, event)}
         onPointerUp={(event) => camera().end(event.pointerId)}
         onLostPointerCapture={(event) => camera().end(event.pointerId)}
@@ -315,6 +323,7 @@ export function RiderCameraPicker(props: {
   inspectable: boolean;
   choose: (target: TrailRiderIndex | 'arena' | 'free') => void;
 }) {
+  const cue = useUiCue();
   return (
     <select
       class={styles['cameraPicker']}
@@ -322,6 +331,7 @@ export function RiderCameraPicker(props: {
       aria-label={t`Arena camera`}
       value={props.selected}
       onChange={(event) => {
+        cue('choose');
         const value = event.currentTarget.value;
         const rider = props.riders.find((r) => String(r.index) === value);
         props.choose(rider?.index ?? (value === 'free' ? 'free' : 'arena'));

@@ -20,12 +20,6 @@ test('each notification the API receives names its reconcile entry point and an 
   ).toEqual([
     {
       method: 'POST',
-      path: '/api/billing/checkout/return',
-      kind: 'notification',
-      source: 'authoritative',
-    },
-    {
-      method: 'POST',
       path: '/api/billing/callback/:provider',
       kind: 'notification',
       source: 'authoritative',

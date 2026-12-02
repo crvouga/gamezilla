@@ -1,5 +1,4 @@
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import type { GetFreshAuthToken } from '@pkgs/sync-engine-client-ts/sync-http-client';
 import { createSyncHttpClient } from '@pkgs/sync-engine-client-ts/sync-http-client';
 import { SYNC_PROTOCOL_HEADER } from '@pkgs/sync-engine-shared-ts/v2';
 
@@ -71,7 +70,7 @@ function wireData(input: HttpContractCase) {
       };
 }
 
-type WireRequest = {
+type HttpRequestRecord = {
   body: BodyInit | null | undefined;
   method: string | undefined;
   path: string;
@@ -79,15 +78,13 @@ type WireRequest = {
   device: string | null;
 };
 
-type Refresh = { afterRequests: number; skipCache: boolean };
-
-function fakeFetch(
+function replyingFetch(
   data: ReturnType<typeof wireData>,
   replies: readonly HttpReply[],
-  requests: WireRequest[],
+  requests: HttpRequestRecord[],
   accepted: unknown[]
-): (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> {
-  return async (url, init) => {
+) {
+  return async (url: RequestInfo | URL, init?: RequestInit) => {
     const reply = replies[requests.length];
     const headers = new Headers(init?.headers);
     requests.push({
@@ -105,28 +102,6 @@ function fakeFetch(
   };
 }
 
-function fakeAuth(input: HttpContractCase) {
-  return {
-    getAccountId: () => 'account-1',
-    getDeviceId: () => 'device-1',
-    getSessionToken: () => cachedToken(input.cached),
-  };
-}
-
-function recordingRefresh(
-  input: HttpContractCase,
-  requests: WireRequest[],
-  refreshes: Refresh[]
-): GetFreshAuthToken {
-  return async (options) => {
-    refreshes.push({
-      afterRequests: requests.length,
-      skipCache: options?.skipCache === true,
-    });
-    return freshToken(input);
-  };
-}
-
 export function httpContract(
   input: HttpContractCase,
   replies: readonly HttpReply[]
@@ -134,14 +109,24 @@ export function httpContract(
   const { clock, timers } = createHarnessClock({ startMs: NOW });
   const data = wireData(input);
   const expectedBody = JSON.stringify(data.body);
-  const requests: WireRequest[] = [];
-  const refreshes: Refresh[] = [];
+  const requests: HttpRequestRecord[] = [];
+  const refreshes: { afterRequests: number; skipCache: boolean }[] = [];
   const accepted: unknown[] = [];
   const client = createSyncHttpClient({
     getBaseUrl: () => 'http://api.test',
-    fetchFn: fakeFetch(data, replies, requests, accepted),
-    auth: fakeAuth(input),
-    getFreshAuthToken: recordingRefresh(input, requests, refreshes),
+    fetchFn: replyingFetch(data, replies, requests, accepted),
+    auth: {
+      getAccountId: () => 'account-1',
+      getDeviceId: () => 'device-1',
+      getSessionToken: () => cachedToken(input.cached),
+    },
+    getFreshAuthToken: async (options) => {
+      refreshes.push({
+        afterRequests: requests.length,
+        skipCache: options?.skipCache === true,
+      });
+      return freshToken(input);
+    },
     timers,
     now: clock.now,
   });

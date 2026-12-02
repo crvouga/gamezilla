@@ -17,7 +17,6 @@ import {
   InvalidQueryParams,
   parseParamsSync,
 } from '@pkgs/sync-engine-shared-ts/standard-schema';
-import { DeadlineTimer } from './deadline-timer';
 import type { QueryDescription } from './describe-query';
 import { describeQuery, scopeOfDescription } from './describe-query';
 import type { SnapshotRow } from './query-snapshots';
@@ -26,7 +25,12 @@ import {
   SNAPSHOT_COLUMNS,
   touchSnapshotRead,
 } from './query-snapshots';
-import type { QueryState, QueryWatch, StoredSnapshot } from './query-state';
+import type {
+  QueryState,
+  QueryWatch,
+  StateInputs,
+  StoredSnapshot,
+} from './query-state';
 import { deriveQueryState } from './query-state';
 import type { ScopeActivityStore } from './scope-activity';
 
@@ -73,9 +77,6 @@ type ObservedSpec<D> = {
   readonly params: ObservedParams;
   readonly release: () => void;
 };
-type ValueResult<D> =
-  | { readonly ok: true; readonly value: QueryValue<D> }
-  | { readonly ok: false };
 type Attached = {
   readonly scope: string;
   readonly period: ResultPeriod | null;
@@ -158,7 +159,7 @@ class ObservedQuery<D extends AnyDef> {
   private pendingWrites: ObservedWatch<
     readonly { c: number | string }[]
   > | null = null;
-  private readonly deadline: DeadlineTimer;
+  private timer: unknown = null;
   private current: QueryState<QueryValue<D>> = { availability: 'reading' };
   private parsed: {
     readonly raw: string;
@@ -166,6 +167,11 @@ class ObservedQuery<D extends AnyDef> {
   } | null = null;
   private refs = 0;
   private stopStatus: (() => void) | null = null;
+  // Deadlines fire through this table: a timer re-arms the observer, not a
+  // static call chain, so the re-arm cycle is driven by the clock.
+  private readonly timerActions = {
+    deadline: (): void => this.onDeadline(),
+  };
 
   readonly definition: D;
   private readonly description: QueryDescription;
@@ -180,7 +186,6 @@ class ObservedQuery<D extends AnyDef> {
     this.description = spec.description;
     this.params = spec.params;
     this.release = spec.release;
-    this.deadline = new DeadlineTimer(deps.timers, () => this.onDeadline());
   }
 
   getSnapshot = (): QueryState<QueryValue<D>> => this.current;
@@ -214,7 +219,8 @@ class ObservedQuery<D extends AnyDef> {
     this.stopStatus?.();
     this.stopStatus = null;
     this.pendingWrites = null;
-    this.deadline.cancel();
+    if (this.timer !== null) this.deps.timers.clearTimeout(this.timer);
+    this.timer = null;
     this.release();
   }
 
@@ -263,7 +269,7 @@ class ObservedQuery<D extends AnyDef> {
   private valueOf(
     row: SnapshotRow | undefined,
     attached: Attached
-  ): ValueResult<D> {
+  ): StateInputs<QueryValue<D>>['value'] {
     if (row === undefined) return { ok: false };
     if (attached.rows !== null) {
       const rows = attached.rows.getSnapshot();
@@ -308,7 +314,8 @@ class ObservedQuery<D extends AnyDef> {
   }
 
   private schedule(): void {
-    this.deadline.cancel();
+    if (this.timer !== null) this.deps.timers.clearTimeout(this.timer);
+    this.timer = null;
     const attached = this.attached;
     if (attached === null) return;
     const nowMs = this.deps.now();
@@ -319,11 +326,14 @@ class ObservedQuery<D extends AnyDef> {
         ? state.freshness.validatedAtMs + staleAfterMs + 1
         : nowMs + staleAfterMs;
     const deadline = Math.min(attached.period?.endsAtMs ?? Infinity, staleAt);
-    this.deadline.arm(Math.max(1, deadline - nowMs));
+    this.timer = this.deps.timers.setTimeout(
+      this.timerActions.deadline,
+      Math.max(1, deadline - nowMs)
+    );
   }
 
   private onDeadline(): void {
-    this.deadline.spent();
+    this.timer = null;
     const attached = this.attached;
     if (attached === null) return;
     const nowMs = this.deps.now();
@@ -348,7 +358,10 @@ export type QueryObservers = {
 export function createQueryObservers(deps: ObserverDeps): QueryObservers {
   const open = new Map<string, unknown>();
   return {
-    open<D extends AnyDef>(def: D, params: QueryParams<D>) {
+    open<D extends AnyDef>(
+      def: D,
+      params: QueryParams<D>
+    ): QueryWatch<QueryValue<D>> {
       const parsed = parseParamsSync(def, params);
       if (!isRecord(parsed))
         throw new InvalidQueryParams(def.name, 'expected an object of params');

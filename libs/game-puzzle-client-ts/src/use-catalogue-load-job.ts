@@ -26,8 +26,8 @@ export function useCatalogueLoadJob(offer: CatalogueSourceOffer) {
   const mutations = useMutationClient();
   const createId = useCreateId();
   const allowed = () => decision().allowed && connection.status().online;
-  const source = useSavedCatalogueSource(offer.source, allowed);
-  const sourceUpload = useCatalogueSourceUpload(offer.source, source.setSource);
+  const source = useSavedCatalogueSource(offer.source);
+  const sourceUpload = useCatalogueSourceUpload(offer.source);
   createEffect(source.source, (saved) => {
     if (saved !== null) sourceUpload.setFile(null);
   });

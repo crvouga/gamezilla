@@ -4,6 +4,7 @@ import { Field, FieldError } from '@ui-sdk/solid/field';
 import { createContext, createUniqueId, Show, useContext } from 'solid-js';
 import { FieldLabel } from '../field-label/index';
 import { spaced } from '../layout-classes';
+import { useValidationCue } from '../theme-context/index';
 
 export type FormFieldControl = {
   readonly id: string;
@@ -97,6 +98,7 @@ function createControl(props: FormFieldProps): FormFieldControl {
  */
 export function FormField(props: FormFieldProps): JSX.Element {
   const control = createControl(props);
+  useValidationCue(() => control.invalid);
   return (
     <Field
       invalid={control.invalid}

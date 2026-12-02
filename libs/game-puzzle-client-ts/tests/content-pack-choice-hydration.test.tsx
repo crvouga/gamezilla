@@ -59,6 +59,9 @@ function cacheOnlyEngine(db: Database, listeners: Set<() => void>): SyncEngine {
     wakeUploads: unused,
     notifyLocalMutation: unused,
     ensurePush: unused,
+    openOperation: unused,
+    blobs: { put: unused },
+    cancelUnacceptedMutation: unused,
     registerMutationDrain: unused,
   };
 }

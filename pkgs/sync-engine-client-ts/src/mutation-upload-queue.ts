@@ -1,4 +1,4 @@
-import { type Span, SpanStatusCode } from '@opentelemetry/api';
+import { SpanStatusCode } from '@opentelemetry/api';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { boundedAttemptsAsync } from '@pkgs/async-root-shared-ts/bounded-iteration';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
@@ -18,15 +18,18 @@ import type {
   MutationRequestItem,
   MutationVerdict,
 } from '@pkgs/sync-engine-shared-ts/v2';
-import { chunkItems } from './merge-upsert';
+import { raceUntilAborted } from '@pkgs/sync-engine-snapshots-client-ts/race-until-aborted';
+import {
+  readPending,
+  type StoredMutation,
+  toWireRow,
+} from '@pkgs/sync-engine-snapshots-client-ts/stored-mutation-rows';
 import { fitUploadBatch, oversizedVerdict } from './mutation-upload-batch';
-import { isMutationUploadResult } from './mutation-upload-result';
 import { clearOptimisticRowsForMutation } from './optimistic-own-rows';
-import { raceUntilAborted } from './race-until-aborted';
 import { SyncHttpPayloadTooLargeError } from './sync-http-payload-too-large-error';
 import { parseRateLimitRetryMs } from './sync-http-rate-limit-error';
 import { createPendingChangeTiming } from './sync-reachability';
-import type { TableChangeBus } from './table-change-sql-client';
+import type { TableChangeBus } from './table-change-bus';
 import { validMutationResponse } from './valid-mutation-response';
 
 const BATCH_LIMIT = Math.min(4, MAX_MUTATIONS_BATCH);
@@ -34,25 +37,14 @@ const MAX_SQLITE_VARS = 999;
 const IDLE_DELAY_MS = 100;
 const ERROR_DELAY_MS = 2_000;
 const MAX_ERROR_DELAY_MS = 60_000;
-const MAX_LOOP_TURNS = Number.MAX_SAFE_INTEGER;
+/** The upload loop is a daemon: it runs until stopped, so its turn bound is the largest safe integer. */
+const QUEUE_LOOP_TURNS = Number.MAX_SAFE_INTEGER;
 
 export type MutationUploadRow = MutationRequestItem;
 
 export type MutationUploadVerdict = MutationVerdict;
 
 export type MutationUploadResult = MutationBatchResponse;
-
-type StoredMutation = {
-  readonly id: string;
-  readonly name: string;
-  readonly args: string;
-  readonly client_id: string;
-  readonly seq: number;
-  readonly created_at: string;
-  readonly origin_traceparent: string | null;
-  readonly origin_session_id: string | null;
-  readonly origin_build_sha: string | null;
-};
 
 export type MutationUploadQueueOptions = {
   readonly db: SqlClient;
@@ -71,69 +63,11 @@ export type MutationUploadQueueOptions = {
   readonly timers: Timers;
   readonly lifecycle?: AppLifecycle | undefined;
   readonly now: () => number;
-  readonly random?: () => number;
-  readonly waitUntilAvailable?: (signal?: AbortSignal | null) => Promise<void>;
+  readonly random?: (() => number) | undefined;
+  readonly waitUntilAvailable?:
+    | ((signal?: AbortSignal | null) => Promise<void>)
+    | undefined;
 };
-
-async function runUntilDone(turn: () => Promise<boolean>): Promise<void> {
-  const finished = await boundedAttemptsAsync(MAX_LOOP_TURNS, async () =>
-    (await turn()) ? true : undefined
-  );
-  assert.ok(finished === true, 'upload queue loop exceeded its turn bound');
-}
-
-function batchOriginLinks(pending: readonly StoredMutation[]) {
-  return pending.flatMap((row) => {
-    if (row.origin_traceparent === null) return [];
-    const link = mutationOriginLink(
-      row.origin_traceparent,
-      row.created_at,
-      row.id
-    );
-    return link === undefined ? [] : [link];
-  });
-}
-
-function toWireRow(row: StoredMutation): MutationUploadRow {
-  return {
-    id: row.id,
-    name: row.name,
-    args: row.args,
-    clientId: row.client_id,
-    seq: row.seq,
-    createdAt: row.created_at,
-    originTraceparent: row.origin_traceparent,
-    ...(row.origin_session_id === null || row.origin_build_sha === null
-      ? {}
-      : {
-          correlation: {
-            sessionId: row.origin_session_id,
-            buildSha: row.origin_build_sha,
-          },
-        }),
-  };
-}
-
-async function readPending(
-  db: SqlClient,
-  clientId: string,
-  limit: number
-): Promise<readonly StoredMutation[]> {
-  const rows = await db.query(sql<StoredMutation>`
-    SELECT id, name, args, client_id, seq, created_at, origin_traceparent,
-      origin_session_id, origin_build_sha
-    FROM sync_engine_mutations
-    WHERE client_id = ${clientId}
-      AND deleted_at IS NULL
-    ORDER BY seq ASC
-    LIMIT ${limit}
-  `);
-  for (const row of rows) {
-    assert.ok(row.id.length > 0, 'sync_engine_mutations id must be non-empty');
-    assert.ok(row.seq > 0, 'sync_engine_mutations seq must be positive');
-  }
-  return rows;
-}
 
 export async function storeRejection(
   tx: SqlClient,
@@ -168,40 +102,15 @@ export async function storeRejection(
   `);
 }
 
-function verifiedUploadResult(
-  raw: unknown,
-  pending: readonly StoredMutation[]
-): MutationUploadResult {
-  if (
-    !isMutationUploadResult(raw) ||
-    !validMutationResponse(raw, pending.map(toWireRow))
-  ) {
-    throw new Error('Invalid mutation upload acknowledgement');
-  }
-  return raw;
-}
-
-async function storeVerdicts(
-  tx: SqlClient,
-  clientId: string,
-  verdicts: MutationUploadVerdict[],
-  nowIso: string
-): Promise<void> {
-  for (const verdict of verdicts) {
-    if (verdict.status === 'rejected') {
-      await storeRejection(tx, clientId, verdict, nowIso);
-    } else {
-      await clearOptimisticRowsForMutation(tx, verdict.mutationId, nowIso);
-    }
-  }
-}
-
 async function markMutationsDeleted(
   tx: SqlClient,
-  mutationIds: readonly string[],
+  ids: readonly string[],
   nowIso: string
 ): Promise<void> {
-  for (const chunk of chunkItems(mutationIds, Math.max(1, MAX_SQLITE_VARS))) {
+  const maxIds = Math.max(1, MAX_SQLITE_VARS);
+  const chunkCount = Math.ceil(ids.length / maxIds);
+  for (let index = 0; index < chunkCount; index++) {
+    const chunk = ids.slice(index * maxIds, (index + 1) * maxIds);
     await tx.run(sql`
       UPDATE sync_engine_mutations
       SET deleted_at = ${nowIso}, updated_at = ${nowIso}
@@ -211,45 +120,65 @@ async function markMutationsDeleted(
   }
 }
 
-async function recordTopicPushSeqs(
-  options: MutationUploadQueueOptions,
-  topicPushSeqs: MutationUploadResult['topicPushSeqs']
+async function storeVerdicts(
+  db: SqlClient,
+  clientId: string,
+  result: MutationUploadResult,
+  nowIso: string
 ): Promise<void> {
-  if (topicPushSeqs === undefined) return;
-  for (const [topic, pushSeq] of Object.entries(topicPushSeqs)) {
+  await db.transaction(async (tx) => {
+    for (const verdict of result.verdicts) {
+      if (verdict.status === 'rejected') {
+        await storeRejection(tx, clientId, verdict, nowIso);
+      } else {
+        await clearOptimisticRowsForMutation(tx, verdict.mutationId, nowIso);
+      }
+    }
+    await markMutationsDeleted(
+      tx,
+      result.verdicts.map((v) => v.mutationId),
+      nowIso
+    );
+  });
+}
+
+async function recordTopicPushes(
+  options: MutationUploadQueueOptions,
+  result: MutationUploadResult
+): Promise<void> {
+  if (result.topicPushSeqs === undefined) return;
+  for (const [topic, pushSeq] of Object.entries(result.topicPushSeqs)) {
     await recordPushApplied(options.db, topic, pushSeq, {
       now: options.now,
     });
   }
 }
 
-function scheduleRejectedHook(options: MutationUploadQueueOptions): void {
+function scheduleRejectedHook(
+  options: MutationUploadQueueOptions,
+  result: MutationUploadResult
+): void {
+  if (!result.verdicts.some((verdict) => verdict.status === 'rejected')) return;
   void Promise.resolve()
     .then(() => options.onRejected?.())
     .catch(options.onError);
 }
 
-function originLinkFor(
-  pending: readonly StoredMutation[],
-  verdict: MutationUploadVerdict
-) {
-  const origin = pending.find((row) => row.id === verdict.mutationId);
-  return origin === undefined
-    ? undefined
-    : mutationOriginLink(
-        origin.origin_traceparent,
-        origin.created_at,
-        verdict.mutationId
-      );
-}
-
 async function recordRejectionSpans(
   pending: readonly StoredMutation[],
-  verdicts: MutationUploadVerdict[]
+  result: MutationUploadResult
 ): Promise<void> {
-  for (const verdict of verdicts) {
+  for (const verdict of result.verdicts) {
     if (verdict.status !== 'rejected') continue;
-    const link = originLinkFor(pending, verdict);
+    const origin = pending.find((row) => row.id === verdict.mutationId);
+    const link =
+      origin === undefined
+        ? undefined
+        : mutationOriginLink(
+            origin.origin_traceparent,
+            origin.created_at,
+            verdict.mutationId
+          );
     await withSpan(
       'mutation.rejected',
       (span) => {
@@ -265,34 +194,27 @@ async function recordRejectionSpans(
 async function applyUploadResult(
   options: MutationUploadQueueOptions,
   pending: readonly StoredMutation[],
-  raw: unknown,
+  result: unknown,
   now: () => number
 ): Promise<MutationUploadResult> {
-  const result = verifiedUploadResult(raw, pending);
+  if (!validMutationResponse(result, pending.map(toWireRow))) {
+    throw new Error('Invalid mutation upload acknowledgement');
+  }
+
   const clientId = options.clientId();
   const nowIso = new Date(now()).toISOString();
   if (result.verdicts.some((v) => v.status !== 'rejected')) {
     options.onAckFence?.();
   }
-  await options.db.transaction(async (tx) => {
-    await storeVerdicts(tx, clientId, result.verdicts, nowIso);
-    await markMutationsDeleted(
-      tx,
-      result.verdicts.map((v) => v.mutationId),
-      nowIso
-    );
-  });
-  await recordTopicPushSeqs(options, result.topicPushSeqs);
-  const rejected = result.verdicts.some(
-    (verdict) => verdict.status === 'rejected'
-  );
+  await storeVerdicts(options.db, clientId, result, nowIso);
+  await recordTopicPushes(options, result);
   options.onCommitted?.(
     result.verdicts.map((verdict) => verdict.mutationId),
-    rejected
+    result.verdicts.some((verdict) => verdict.status === 'rejected')
   );
   options.bus.emit(['sync_engine_mutations', 'sync_engine_write_rejections']);
-  if (rejected) scheduleRejectedHook(options);
-  await recordRejectionSpans(pending, result.verdicts);
+  scheduleRejectedHook(options, result);
+  await recordRejectionSpans(pending, result);
   return result;
 }
 
@@ -306,6 +228,8 @@ export class MutationUploadQueue {
   private online = true;
   private disposeLifecycle: (() => void) | null = null;
   private batchLimit = BATCH_LIMIT;
+  private readonly sending = new Set<string>();
+  private readonly heldBack = new Set<string>();
   private readonly timers: Timers;
   private readonly now: () => number;
   private readonly random: () => number;
@@ -348,6 +272,29 @@ export class MutationUploadQueue {
     this.wakeWaiter?.();
   }
 
+  async rejectLocally(
+    mutationIds: readonly string[],
+    refusal: { readonly code: string; readonly message: string }
+  ): Promise<void> {
+    if (mutationIds.length === 0) return;
+    const rows = await this.options.db.query(sql<StoredMutation>`
+      SELECT id, name, args, client_id, seq, created_at, origin_traceparent,
+        origin_session_id, origin_build_sha
+      FROM sync_engine_mutations
+      WHERE id IN (${join(mutationIds.map((id) => sql`${id}`))})
+        AND deleted_at IS NULL
+      ORDER BY seq ASC
+    `);
+    if (rows.length === 0) return;
+    const verdicts = rows.map((row) => ({
+      mutationId: row.id,
+      status: 'rejected' as const,
+      ...refusal,
+    }));
+    const ack = { ok: true as const, serverTimeMs: this.now(), ackSeq: 0 };
+    await applyUploadResult(this.options, rows, { ...ack, verdicts }, this.now);
+  }
+
   private setOnline(value: boolean): void {
     if (this.online === value) return;
     this.online = value;
@@ -362,15 +309,12 @@ export class MutationUploadQueue {
   }
 
   private async waitForOnline(): Promise<void> {
-    await runUntilDone(async () => {
-      if (!this.running || this.online) return true;
-      await new Promise<void>((resolve) => {
-        this.wakeWaiter = () => {
-          this.wakeWaiter = null;
-          resolve();
-        };
-      });
-      return false;
+    if (!this.running || this.online) return;
+    await new Promise<void>((resolve) => {
+      this.wakeWaiter = () => {
+        this.wakeWaiter = null;
+        resolve();
+      };
     });
   }
 
@@ -426,8 +370,21 @@ export class MutationUploadQueue {
     return true;
   }
 
-  private async drainOnce(): Promise<boolean> {
-    const signal = this.availabilityAbort?.signal ?? null;
+  holdBack(mutationId: string): (() => void) | null {
+    if (this.sending.has(mutationId)) return null;
+    this.heldBack.add(mutationId);
+    return () => {
+      this.heldBack.delete(mutationId);
+    };
+  }
+
+  private beginSending(pending: readonly StoredMutation[]): boolean {
+    if (pending.some((row) => this.heldBack.has(row.id))) return false;
+    for (const row of pending) this.sending.add(row.id);
+    return true;
+  }
+
+  private async readQueued(): Promise<readonly StoredMutation[]> {
     const queued = await readPending(
       this.options.db,
       this.options.clientId(),
@@ -438,75 +395,102 @@ export class MutationUploadQueue {
       'pending mutation batch read bound'
     );
     if (queued.length === 0) this.waited.drained();
+    return queued;
+  }
+
+  private mayStartSending(signal: AbortSignal | null): boolean {
+    return this.running && this.online && signal?.aborted !== true;
+  }
+
+  private async drainOnce(): Promise<boolean> {
+    const signal = this.availabilityAbort?.signal ?? null;
+    const queued = await this.readQueued();
     if (!this.running || queued.length === 0) return false;
     const wire = fitUploadBatch(queued.map(toWireRow));
     if (wire.length === 0) return this.refuseTooLarge(queued.slice(0, 1));
     const pending = queued.slice(0, wire.length);
     await this.options.waitUntilAvailable?.(signal);
-    if (!this.running || !this.online || signal?.aborted === true) return false;
+    if (!this.mayStartSending(signal)) return false;
+    if (!this.beginSending(pending)) return false;
+    try {
+      return await this.flush(pending, wire, signal);
+    } finally {
+      for (const row of pending) this.sending.delete(row.id);
+    }
+  }
+
+  private async flush(
+    pending: readonly StoredMutation[],
+    wire: readonly MutationUploadRow[],
+    signal: AbortSignal | null
+  ): Promise<boolean> {
     this.waited.sending(pending);
-    const links = batchOriginLinks(pending);
+    const links = pending.flatMap((row) => {
+      if (row.origin_traceparent === null) return [];
+      const link = mutationOriginLink(
+        row.origin_traceparent,
+        row.created_at,
+        row.id
+      );
+      return link === undefined ? [] : [link];
+    });
     return withSpan(
       'sync.batch.flush',
-      (span) => this.postWireBatch(wire, pending, signal, span),
+      async (span) => {
+        for (const row of pending) events.mutationSent(span, row.id);
+        const result = await raceUntilAborted(
+          this.options.postBatch(wire),
+          signal
+        ).catch((error: unknown) => {
+          if (error instanceof SyncHttpPayloadTooLargeError)
+            return 'too_large' as const;
+          throw error;
+        });
+        if (result === 'too_large') return this.refuseTooLarge(pending);
+        if (result === null || !this.running) return false;
+        const applied = await applyUploadResult(
+          this.options,
+          pending,
+          result,
+          this.now
+        );
+        this.waited.acknowledged(applied.verdicts.map((v) => v.mutationId));
+        events.syncClockSkewObserved(span, applied.serverTimeMs - this.now());
+        for (const verdict of applied.verdicts) {
+          events.mutationAcked(span, verdict.mutationId);
+        }
+        events.syncBatchFlushed(span, pending.length);
+        this.errorAttempts = 0;
+        this.batchLimit = BATCH_LIMIT;
+        return true;
+      },
       { [ATTR.APP_SYNC_BATCH_SIZE]: pending.length },
       links.length === 0 ? undefined : { links }
     );
   }
 
-  private async postWireBatch(
-    wire: readonly MutationUploadRow[],
-    pending: readonly StoredMutation[],
-    signal: AbortSignal | null,
-    span: Span
-  ): Promise<boolean> {
-    for (const row of pending) events.mutationSent(span, row.id);
-    const result = await raceUntilAborted(
-      this.options.postBatch(wire),
-      signal
-    ).catch((error: unknown) => {
-      if (error instanceof SyncHttpPayloadTooLargeError)
-        return 'too_large' as const;
-      throw error;
-    });
-    if (result === 'too_large') return this.refuseTooLarge(pending);
-    if (result === null || !this.running) return false;
-    const verified = await applyUploadResult(
-      this.options,
-      pending,
-      result,
-      this.now
-    );
-    this.waited.acknowledged(verified.verdicts.map((v) => v.mutationId));
-    events.syncClockSkewObserved(span, verified.serverTimeMs - this.now());
-    for (const verdict of verified.verdicts) {
-      events.mutationAcked(span, verdict.mutationId);
-    }
-    events.syncBatchFlushed(span, pending.length);
-    this.errorAttempts = 0;
-    this.batchLimit = BATCH_LIMIT;
-    return true;
-  }
-
   private async runLoop(): Promise<void> {
-    await runUntilDone(() => this.loopTurn());
+    await boundedAttemptsAsync(QUEUE_LOOP_TURNS, async () =>
+      (await this.runTurn()) ? undefined : true
+    );
   }
 
-  private async loopTurn(): Promise<boolean> {
-    if (!this.running) return true;
+  /** One pass of the upload loop; resolves to whether the loop keeps running. */
+  private async runTurn(): Promise<boolean> {
+    if (!this.running) return false;
     assert.ok(this.running, 'upload queue event loop');
     if (!this.online) {
       await this.waitForOnline();
-      return false;
+      return this.running;
     }
     try {
       this.consumePendingWake();
       const uploaded = await this.drainOnce();
       if (!uploaded) await this.wait(IDLE_DELAY_MS);
-      return false;
     } catch (error) {
-      return !(await this.recoverUploadError(error));
+      await this.recoverUploadError(error);
     }
+    return this.running;
   }
 
   private async waitForOriginRecovery(): Promise<boolean> {

@@ -9,7 +9,7 @@ test('push publication retains request ownership until the publisher completes',
     accept = resolve;
   });
   const pubsub: PubSub = {
-    publish: () => accepted,
+    publish: async () => accepted,
     subscribe: () => () => undefined,
     status: () => 'connected',
     onStatus: () => () => undefined,

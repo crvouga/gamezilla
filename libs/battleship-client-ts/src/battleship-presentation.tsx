@@ -1,3 +1,4 @@
+import { battleshipCues } from '@libs/battleship-shared-ts/battleship-cues';
 import { BATTLESHIP_REASON } from '@libs/battleship-shared-ts/battleship-position';
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
 import { t } from '@lingui/core/macro';
@@ -16,6 +17,7 @@ const BattleshipSetupBoard = deferredComponent(
 
 export const battleshipPresentation: GameClientPresentation = {
   canFlip: false,
+  cues: battleshipCues,
   name: () => t`Battleship`,
   goal: () => t`Hide your fleet, then sink every ship of theirs first.`,
   Board: BattleshipBoard,

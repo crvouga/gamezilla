@@ -1,3 +1,4 @@
+import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { BreakpointName } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { getBreakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
@@ -12,10 +13,103 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  type ParentProps,
   untrack,
   useContext,
 } from 'solid-js';
 import { observeElementResize } from '../observe-element-resize';
+
+export const UI_CUES = [
+  'press',
+  'press-primary',
+  'press-secondary',
+  'press-destructive',
+  'tab',
+  'forward',
+  'back',
+  'page-forward',
+  'page-back',
+  'modal-open',
+  'modal-close',
+  'menu-open',
+  'expand',
+  'collapse',
+  'pick',
+  'choose',
+  'toggle-on',
+  'toggle-off',
+  'check-on',
+  'check-off',
+  'tick',
+  'commit',
+  'step-up',
+  'step-down',
+  'picker-open',
+  'picker-select',
+  'validation-error',
+  'validation-success',
+  'success',
+  'error',
+  'warning',
+  'info',
+  'confirm',
+  'cancel',
+  'retry',
+  'toast',
+  'copy',
+  'delete',
+  'drop-accepted',
+  'drop-rejected',
+  'archive',
+  'space-joined',
+  'space-left',
+  'friend-request-sent',
+  'friend-request-accepted',
+  'friend-request-declined',
+  'notification',
+  'connection-lost',
+  'connection-restored',
+  'space-person-joined',
+  'space-person-left',
+  'friend-online',
+  'friend-offline',
+] as const;
+
+export type UiCue = (typeof UI_CUES)[number];
+
+export type UiCuePort = (cue: UiCue) => void;
+
+const UI_CUE_SET: ReadonlySet<string> = new Set(UI_CUES);
+
+export function isUiCue(value: unknown): value is UiCue {
+  return typeof value === 'string' && UI_CUE_SET.has(value);
+}
+
+const UiCueContext = defineContext<UiCuePort>('UiCue');
+
+export const UiCueProvider: (
+  props: ParentProps<{ readonly value: UiCuePort }>
+) => JSX.Element = UiCueContext.Provider;
+
+export type UiCueChoice = UiCue | 'none';
+
+export function emitCue(port: UiCuePort, choice: UiCueChoice): void {
+  if (choice !== 'none') port(choice);
+}
+
+const silentCue: UiCuePort = () => undefined;
+
+export function useUiCue(): UiCuePort {
+  return UiCueContext.useOptional() ?? silentCue;
+}
+
+export function useValidationCue(invalid: Accessor<boolean>): void {
+  const cue = useUiCue();
+  createEffect(invalid, (now, was) => {
+    if (was === undefined || now === was) return;
+    cue(now ? 'validation-error' : 'validation-success');
+  });
+}
 
 export type ThemeLayout = {
   width: number;

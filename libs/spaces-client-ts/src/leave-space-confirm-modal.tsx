@@ -1,11 +1,9 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';
-import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';
-import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
+import type { MutationModalProps } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal, Show, untrack } from 'solid-js';
+import { createEffect, createSignal, Show } from 'solid-js';
 
 export type LeaveSpaceConfirmModalProps = {
   visible: boolean;
@@ -19,6 +17,17 @@ export type LeaveSpaceConfirmModalProps = {
   /** The space's name, so the question says which space it is about. */
   spaceName?: string | undefined;
 };
+
+type LeaveSpaceCopy = Pick<
+  MutationModalProps,
+  | 'message'
+  | 'submitLabel'
+  | 'variant'
+  | 'loadingLabel'
+  | 'successTitle'
+  | 'successBody'
+  | 'errorTitle'
+>;
 
 function LeaveSpaceTitle(props: {
   readonly asHost: boolean;
@@ -43,52 +52,46 @@ function LeaveSpaceTitle(props: {
   );
 }
 
-type LeaveCopy = {
-  readonly variant: 'destructive' | 'default';
-  readonly message: () => JSX.Element;
-  readonly submitLabel: () => JSX.Element;
-  readonly loadingLabel: () => JSX.Element;
-  readonly successTitle: () => JSX.Element;
-  readonly successBody: () => JSX.Element;
-  readonly errorTitle: () => JSX.Element;
-};
+function memberLeaveCopy(): LeaveSpaceCopy {
+  return {
+    message: (
+      <Trans>
+        You'll leave on all your devices. You can join again while the space is
+        live.
+      </Trans>
+    ),
+    submitLabel: <Trans>Leave space</Trans>,
+    variant: 'default',
+    loadingLabel: <Trans>Leaving…</Trans>,
+    successTitle: <Trans>You left the space</Trans>,
+    successBody: (
+      <Trans>You can join again from Spaces or the link while it's live.</Trans>
+    ),
+    errorTitle: <Trans>Couldn't leave space</Trans>,
+  };
+}
 
-const HOST_LEAVE_COPY: LeaveCopy = {
-  variant: 'destructive',
-  message: () => (
-    <Trans>
-      Everyone in it leaves and the space closes for good. This can't be undone.
-    </Trans>
-  ),
-  submitLabel: () => <Trans>End space</Trans>,
-  loadingLabel: () => <Trans>Ending space…</Trans>,
-  successTitle: () => <Trans>Space ended</Trans>,
-  successBody: () => <Trans>Everyone in it is back in Spaces.</Trans>,
-  errorTitle: () => <Trans>Couldn't end space</Trans>,
-};
-
-const MEMBER_LEAVE_COPY: LeaveCopy = {
-  variant: 'default',
-  message: () => (
-    <Trans>
-      You'll leave on all your devices. You can join again while the space is
-      live.
-    </Trans>
-  ),
-  submitLabel: () => <Trans>Leave space</Trans>,
-  loadingLabel: () => <Trans>Leaving…</Trans>,
-  successTitle: () => <Trans>You left the space</Trans>,
-  successBody: () => (
-    <Trans>You can join again from Spaces or the link while it's live.</Trans>
-  ),
-  errorTitle: () => <Trans>Couldn't leave space</Trans>,
-};
+function hostEndCopy(): LeaveSpaceCopy {
+  return {
+    message: (
+      <Trans>
+        Everyone in it leaves and the space closes for good. This can't be
+        undone.
+      </Trans>
+    ),
+    submitLabel: <Trans>End space</Trans>,
+    variant: 'destructive',
+    loadingLabel: <Trans>Ending space…</Trans>,
+    successTitle: <Trans>Space ended</Trans>,
+    successBody: <Trans>Everyone in it is back in Spaces.</Trans>,
+    errorTitle: <Trans>Couldn't end space</Trans>,
+  };
+}
 
 /** Confirm-leave shell (space-agnostic; action wiring lives at the call site). */
 export function LeaveSpaceConfirmModal(
   props: LeaveSpaceConfirmModalProps
 ): JSX.Element {
-  const engine = useOptionalSoundEngine();
   const [confirmedAsHost, setConfirmedAsHost] = createSignal<boolean>();
   createEffect(
     () => props.visible,
@@ -100,36 +103,27 @@ export function LeaveSpaceConfirmModal(
     setConfirmedAsHost(props.asHost ?? false);
     return props.operation();
   };
-  const onPhaseChange = (transition: MutationStateTransition): void => {
-    const current = untrack(() => engine?.());
-    if (current === undefined) return;
-    if (transition.to === 'success') {
-      current.play(Sounds.social.roomLeft);
-    } else if (transition.to === 'error') {
-      current.play(Sounds.feedback.error);
-    }
-  };
   const onSuccess = (): void => {
     props.onSuccess?.();
   };
   const asHost = () => confirmedAsHost() ?? props.asHost ?? false;
-  const copy = (): LeaveCopy =>
-    asHost() ? HOST_LEAVE_COPY : MEMBER_LEAVE_COPY;
+  const copy = (): LeaveSpaceCopy =>
+    asHost() ? hostEndCopy() : memberLeaveCopy();
   return (
     <MutationModal
       visible={props.visible}
       onClose={props.onClose}
       title={<LeaveSpaceTitle asHost={asHost()} spaceName={props.spaceName} />}
-      message={copy().message()}
-      submitLabel={copy().submitLabel()}
+      message={copy().message}
+      submitLabel={copy().submitLabel}
       variant={copy().variant}
       operation={operation}
       onSuccess={onSuccess}
-      onPhaseChange={onPhaseChange}
-      loadingLabel={copy().loadingLabel()}
-      successTitle={copy().successTitle()}
-      successBody={copy().successBody()}
-      errorTitle={copy().errorTitle()}
+      successCue="space-left"
+      loadingLabel={copy().loadingLabel}
+      successTitle={copy().successTitle}
+      successBody={copy().successBody}
+      errorTitle={copy().errorTitle}
       stackId="leave-space-confirm"
       submitDataSet={{ testid: Handles.spaceLeaveConfirm }}
       dismissDataSet={{ testid: Handles.spaceMutationDismiss }}

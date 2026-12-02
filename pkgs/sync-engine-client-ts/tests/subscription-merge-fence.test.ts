@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import {
@@ -12,24 +11,13 @@ import {
   type SubscriptionSweepContext,
   type SweepEntry,
 } from '@pkgs/sync-engine-client-ts/subscription-runtime-sweep';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
 import { syncEngineLocalSchema } from '@pkgs/sync-engine-shared-ts/tables';
+import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 import { DEFAULT_RETENTION_LIMITS } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
 import { createScopeActivity } from '@pkgs/sync-engine-snapshots-client-ts/scope-activity';
 
-async function seedPosition(db: SqlClient): Promise<void> {
-  await reconcileSqliteSchema(db, syncEngineLocalSchema);
-  await db.run(
-    raw(
-      'CREATE TABLE example_position (id TEXT PRIMARY KEY, n INTEGER NOT NULL, created_at TEXT, updated_at TEXT, deleted_at TEXT)'
-    )
-  );
-  await db.run(
-    sql`INSERT INTO example_position (id, n) VALUES (${'position'}, ${31})`
-  );
-}
-
-function fenceDeps(db: SqlClient): MergeApplierDeps {
+function mergeDepsOver(db: SqlClientImplMockingbirdSqlite): MergeApplierDeps {
   return {
     db,
     registry: {},
@@ -46,25 +34,23 @@ function fenceDeps(db: SqlClient): MergeApplierDeps {
   };
 }
 
-function fenceContext(
-  db: SqlClient,
-  deps: MergeApplierDeps,
-  queued: PromiseWithResolvers<void>,
-  onConfirmed: () => void
+function sweepContextOver(
+  db: SqlClientImplMockingbirdSqlite,
+  confirmed: { count: number },
+  onMergeDeps: () => MergeApplierDeps
 ): SubscriptionSweepContext {
   return {
     db,
     postQueries: async () => {
       throw new Error('No second request belongs to this example');
     },
-    getMergeDeps: () => {
-      queued.resolve();
-      return deps;
-    },
+    getMergeDeps: onMergeDeps,
     onError: (error) => {
       throw error;
     },
-    onSynced: onConfirmed,
+    onSynced: () => {
+      confirmed.count += 1;
+    },
     ensureBusWatch: () => {},
     cleanScopes: new Set(),
     isRunning: () => true,
@@ -75,7 +61,7 @@ function fenceContext(
   };
 }
 
-function fenceEntry(): SweepEntry {
+function exampleSweepEntry(): SweepEntry {
   return {
     spec: { name: 'example', params: {} },
     scope: 'example',
@@ -88,33 +74,35 @@ function fenceEntry(): SweepEntry {
   };
 }
 
-function applyEarlierResponse(
-  ctx: SubscriptionSweepContext,
-  entry: SweepEntry
-): Promise<void> {
-  return applySweepResponses({
-    ctx,
-    active: [entry],
-    gens: new Map([[entry.scope, 0]]),
-    responses: [
-      {
-        status: 'ok',
-        checkpoint: '1',
-        hash: 'earlier',
-        tables: {
-          example_position: [
-            {
-              id: 'position',
-              n: 4,
-              created_at: '1970-01-01T00:00:00.000Z',
-              updated_at: '1970-01-01T00:00:00.000Z',
-              deleted_at: null,
-            },
-          ],
+async function seedExamplePosition(db: SqlClientImplMockingbirdSqlite) {
+  await reconcileSqliteSchema(db, syncEngineLocalSchema);
+  await db.run(
+    raw(
+      'CREATE TABLE example_position (id TEXT PRIMARY KEY, n INTEGER NOT NULL, created_at TEXT, updated_at TEXT, deleted_at TEXT)'
+    )
+  );
+  await db.run(
+    sql`INSERT INTO example_position (id, n) VALUES (${'position'}, ${31})`
+  );
+}
+
+function fourthPositionResponse(): QueryResponse {
+  return {
+    status: 'ok',
+    checkpoint: '1',
+    hash: 'earlier',
+    tables: {
+      example_position: [
+        {
+          id: 'position',
+          n: 4,
+          created_at: '1970-01-01T00:00:00.000Z',
+          updated_at: '1970-01-01T00:00:00.000Z',
+          deleted_at: null,
         },
-      },
-    ],
-  });
+      ],
+    },
+  };
 }
 
 // regression: sync-ack-fence-lost-while-merge-queued
@@ -125,15 +113,17 @@ test.each(['merge', 'database'] as const)(
     const release = Promise.withResolvers<void>();
     const held = Promise.withResolvers<void>();
     const queued = Promise.withResolvers<void>();
+    const confirmed = { count: 0 };
     let blocker: Promise<void> | undefined;
     let response: Promise<void> | undefined;
     try {
-      await seedPosition(db);
-      let confirmed = 0;
-      const ctx = fenceContext(db, fenceDeps(db), queued, () => {
-        confirmed += 1;
+      await seedExamplePosition(db);
+      const deps = mergeDepsOver(db);
+      const ctx = sweepContextOver(db, confirmed, () => {
+        queued.resolve();
+        return deps;
       });
-      const entry = fenceEntry();
+      const entry = exampleSweepEntry();
       const hold = async () => {
         held.resolve();
         await release.promise;
@@ -143,7 +133,12 @@ test.each(['merge', 'database'] as const)(
           ? withMergeSingleFlight(db, hold)
           : db.transaction(hold);
       await held.promise;
-      response = applyEarlierResponse(ctx, entry);
+      response = applySweepResponses({
+        ctx,
+        active: [entry],
+        gens: new Map([[entry.scope, 0]]),
+        responses: [fourthPositionResponse()],
+      });
       await queued.promise;
       entry.generation += 1;
       release.resolve();
@@ -155,7 +150,7 @@ test.each(['merge', 'database'] as const)(
           }>`SELECT n FROM example_position WHERE id = ${'position'}`
         )
       ).toEqual([{ n: 31 }]);
-      expect(confirmed).toBe(0);
+      expect(confirmed.count).toBe(0);
       expect(entry.firstDone).toBe(false);
       expect(ctx.cleanScopes.size).toBe(0);
     } finally {

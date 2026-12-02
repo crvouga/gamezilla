@@ -51,7 +51,7 @@ function withManagedDefaults(
   localCols: readonly string[],
   env: MutationEnv
 ): QueryRow {
-  const filled: Record<string, unknown> = { ...row };
+  const filled: QueryRow = { ...row };
   const nowIso = env.now().toISOString();
   if (localCols.includes('id') && filled['id'] == null) {
     filled['id'] = env.createId();
@@ -78,6 +78,13 @@ function columnSignature(cols: readonly string[]): string {
   return cols.join('\0');
 }
 
+function chunksOf<T>(items: readonly T[], size: number): T[][] {
+  const count = Math.ceil(items.length / size);
+  return Array.from({ length: count }, (_, index) =>
+    items.slice(index * size, (index + 1) * size)
+  );
+}
+
 async function upsertRowsSameCols(args: {
   readonly tx: SqlClient;
   readonly table: string;
@@ -94,7 +101,7 @@ async function upsertRowsSameCols(args: {
     .map((c) => sql`${ident(c)} = excluded.${ident(c)}`);
 
   const maxRows = Math.max(1, Math.floor(MAX_SQLITE_VARS / cols.length));
-  for (const chunk of chunkItems(filledRows, maxRows)) {
+  for (const chunk of chunksOf(filledRows, maxRows)) {
     const data = chunk.map((row) => cols.map((c) => sqliteWireValue(row[c])));
 
     if (assignments.length === 0) {
@@ -163,13 +170,13 @@ export async function upsertRowsIntersect(args: {
 
 const FILLED_COLUMNS = new Set(['id', 'created_at', 'updated_at']);
 
-export class IncompleteRowImageError extends Error {
-  override readonly name = 'IncompleteRowImageError';
-}
-
-function validRowIdsOf(row: QueryRow): string[] {
+function validRowIdOf(row: QueryRow): string[] {
   const id = row['id'];
   return isValidRowId(id) ? [id] : [];
+}
+
+export class IncompleteRowImageError extends Error {
+  override readonly name = 'IncompleteRowImageError';
 }
 
 export async function assertCompleteNewRowImages(
@@ -187,10 +194,10 @@ export async function assertCompleteNewRowImages(
         (column) => !Object.prototype.hasOwnProperty.call(row, column)
       )
   );
-  const ids = [...new Set(partial.flatMap(validRowIdsOf))];
+  const ids = [...new Set(partial.flatMap(validRowIdOf))];
   if (ids.length === 0) return;
   const held = new Set<string>();
-  for (const chunk of chunkItems(ids, MAX_SQLITE_VARS)) {
+  for (const chunk of chunksOf(ids, MAX_SQLITE_VARS)) {
     const found = await tx.query(sql<{ id: string }>`
       SELECT id FROM ${ident(table)}
       WHERE id IN (${join(chunk.map((id) => sql`${id}`))})
@@ -228,13 +235,4 @@ export async function mergeTable(args: {
     env: args.env,
     ...(args.skipInvalidIds === true ? { skipInvalidIds: true } : {}),
   });
-}
-
-export function chunkItems<Item>(
-  items: readonly Item[],
-  size: number
-): Item[][] {
-  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
-    items.slice(index * size, (index + 1) * size)
-  );
 }

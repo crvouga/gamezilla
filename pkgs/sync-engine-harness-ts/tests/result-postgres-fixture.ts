@@ -1,4 +1,3 @@
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { SqlClientImplMockingbirdPostgres } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -6,6 +5,7 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { exampleLocalSchema } from '@pkgs/sync-engine-harness-ts/local-schema';
 import { openHarnessSqliteServer } from '@pkgs/sync-engine-harness-ts/open-harness-sqlite';
 import { exampleQueryRegistry } from '@pkgs/sync-engine-harness-ts/registries';
+import { requiredValue } from '@pkgs/sync-engine-harness-ts/required-value';
 import { exampleResultRunners } from '@pkgs/sync-engine-harness-ts/result-runners';
 import { exampleAppSchema } from '@pkgs/sync-engine-harness-ts/schema';
 import { createSyncApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
@@ -17,13 +17,26 @@ import {
 } from '@pkgs/sync-engine-shared-ts/v2';
 import { z } from 'zod';
 
-const queryBatchBodySchema = z.object({
-  responses: z.array(
-    z.custom<QueryResponse>(
-      (value) =>
-        typeof value === 'object' && value !== null && 'status' in value
-    )
-  ),
+const QUERY_RESPONSE_STATUSES: readonly string[] = [
+  'ok',
+  'unsupported',
+  'retry_later',
+  'not_modified',
+  'denied',
+];
+
+function isQueryResponseWire(value: unknown): value is QueryResponse {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'status' in value &&
+    typeof value.status === 'string' &&
+    QUERY_RESPONSE_STATUSES.includes(value.status)
+  );
+}
+
+const QueryBatchWire = z.object({
+  responses: z.array(z.custom<QueryResponse>(isQueryResponseWire)),
 });
 
 export async function openPostgresWorld(): Promise<SqlClient> {
@@ -90,8 +103,8 @@ export function resultApp(db: SqlClient, actorId: string, nowMs: number) {
       },
       body: JSON.stringify({ queries: [{ name, params }] }),
     });
-    const body = queryBatchBodySchema.parse(await res.json());
-    return present(body.responses[0], 'body.responses[0]');
+    const body = QueryBatchWire.parse(await res.json());
+    return requiredValue(body.responses[0], 'query batch response');
   };
 }
 

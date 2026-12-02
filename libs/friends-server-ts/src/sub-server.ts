@@ -1,10 +1,6 @@
-import { notifyUserChannels } from '@libs/app-root-server-ts/notify-user-channels';
-import { drainAndNotifyOutbox } from '@libs/app-root-server-ts/outbox-drain';
-import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
-import { notificationsActorStorage } from '@libs/notifications-server-ts/notifications-route';
-import { registerNotificationActionHandler } from '@libs/notifications-shared-ts/action-registry';
+import { registerNotificationActionHandler } from '@libs/notifications-server-ts/action-registry';
+import { NotificationsError } from '@libs/notifications-shared-ts/notifications-errors';
 import { defineSubServer } from '@libs/sub-shared-ts/server';
-import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
 import {
   friendRequestAcceptedNotifyConsumer,
@@ -15,35 +11,22 @@ import { HandleFriendsNotificationsActionUseCase } from './handle-friends-notifi
 
 function registerFriendsInboxActions(): void {
   registerNotificationActionHandler('friends', async (ctx) => {
-    const payload = ctx.interaction.payload;
-    const requestId =
-      typeof payload['requestId'] === 'string' ? payload['requestId'] : null;
-    if (requestId === null) {
-      throw new Error('Missing requestId in notification payload');
-    }
-    const actor = notificationsActorStorage.getStore();
-    assert.defined(actor, 'friends notifications: actor missing');
-    const store = apiRequestAsyncLocalStorage.getStore();
-    assert.defined(store, 'friends notifications: request store missing');
-    const result = await new HandleFriendsNotificationsActionUseCase(
-      store.sqlClient,
-      { clock: store.clock, createId: store.createId }
-    ).execute({
+    const requestId = ctx.interaction.payload['requestId'];
+    if (typeof requestId !== 'string')
+      throw new NotificationsError(
+        'NOTIFICATIONS_INVALID_PAYLOAD',
+        'Missing requestId in notification payload'
+      );
+    const result = await new HandleFriendsNotificationsActionUseCase(ctx.db, {
+      clock: ctx.clock,
+      createId: ctx.createId,
+    }).execute({
       actorId: ctx.actorId,
-      deviceId: actor.deviceId,
+      deviceId: ctx.deviceId,
       actionId: ctx.actionId,
       requestId,
     });
-    await drainAndNotifyOutbox({
-      objectStore: store.objectStore,
-      db: store.sqlClient,
-      clock: store.clock,
-      createId: store.createId,
-    });
-    await notifyUserChannels(
-      result.userIds,
-      `friends-notifications:${ctx.actionId}`
-    );
+    return { notifyUserIds: result.userIds };
   });
 }
 

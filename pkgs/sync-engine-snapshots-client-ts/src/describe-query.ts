@@ -28,14 +28,16 @@ export function describeQuery(def: ObservableQuery): QueryDescription {
       read: null,
     };
   }
-  const read = def.read;
+  const optionalRead: {
+    readonly read?: (params: unknown) => Sql<Record<string, unknown>>;
+  } = def;
   return {
     name: def.name,
     storage: 'entities',
     version: null,
     staleAfterMs: DEFAULT_RESULT_STALE_AFTER_MS,
     periodAt: () => null,
-    read: read ?? null,
+    read: optionalRead.read ?? null,
   };
 }
 

@@ -1,13 +1,15 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
+import type {
+  SyntheticPopulationDirectoryPage,
+  SyntheticPopulationOverview,
+} from '@libs/synthetic-population-shared-ts/population-views';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import {
   DataTable,
   type DataTableAction,
   type DataTableFact,
-  type DataTableFailure,
   type DataTablePaging,
-  type DataTableSearch,
 } from '@pkgs/ui-root-client-ts/data-table';
 import { PauseIcon, PlayIcon } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
@@ -16,10 +18,6 @@ import {
   type EveryCommand,
   EverySyntheticUserDialogs,
 } from './every-synthetic-user-controls';
-import type {
-  SyntheticPopulationDirectoryPage,
-  SyntheticPopulationOverview,
-} from './synthetic-population-api';
 import { SyntheticPopulationDenial } from './synthetic-population-denial';
 import { panelCrumbs, useRefreshAction } from './synthetic-population-frame';
 import { useSyntheticUserColumns } from './synthetic-user-columns';
@@ -92,7 +90,11 @@ function usePaging(
   };
 }
 
-function useUserActions(
+type SyntheticUsersDataTableProps = SyntheticUsersScreenViewProps & {
+  readonly onAsk: (command: EveryCommand) => void;
+};
+
+function useEveryUserActions(
   onAsk: (command: EveryCommand) => void
 ): readonly DataTableAction[] {
   const { t } = useLingui();
@@ -112,65 +114,72 @@ function useUserActions(
   ];
 }
 
-function useUserRefresh(props: SyntheticUsersScreenViewProps) {
-  return useRefreshAction({
-    get loading() {
-      return props.loading;
-    },
-    onRefresh: () => props.onRetry(),
-  });
-}
-
-function useUserCount(
-  props: SyntheticUsersScreenViewProps
-): () => string | undefined {
-  const { t } = useLingui();
-  return () => {
-    const shown = String(props.page?.users.length ?? 0);
-    return props.page === undefined ? undefined : t`${shown} on this page`;
-  };
-}
-
-function useUserSearch(
-  props: SyntheticUsersScreenViewProps
-): () => DataTableSearch {
-  const { t } = useLingui();
-  return () => ({
-    value: props.search,
-    onChange: (value) => props.onSearch(value),
-    label: t`Find Synthetic Users`,
-    placeholder: t`Name, activity, region or worker`,
-    testId: 'synthetic-population-search',
-  });
-}
-
-function useUserFailure(
-  props: SyntheticUsersScreenViewProps
-): () => DataTableFailure | undefined {
-  const { t } = useLingui();
-  return () =>
-    props.failed
-      ? {
-          title: t`Synthetic Users could not be loaded.`,
-          body: t`Check your connection and try again.`,
-          onRetry: () => props.onRetry(),
-        }
-      : undefined;
-}
-
-function SyntheticUsersTable(
-  props: SyntheticUsersScreenViewProps
+function SyntheticUsersDataTable(
+  props: SyntheticUsersDataTableProps
 ): JSX.Element {
   const { t } = useLingui();
   const columns = useSyntheticUserColumns();
   const facts = useFacts(props);
   const paging = usePaging(props);
-  const search = useUserSearch(props);
-  const failure = useUserFailure(props);
-  const refresh = useUserRefresh(props);
+  const actions = useEveryUserActions(props.onAsk);
+  const count = () => {
+    const shown = String(props.page?.users.length ?? 0);
+    return props.page === undefined ? undefined : t`${shown} on this page`;
+  };
+  return (
+    <DataTable
+      caption={t`Synthetic Users`}
+      count={count()}
+      columns={columns()}
+      rows={props.page?.users}
+      rowKey={(user) => user.id}
+      onRowPress={
+        props.canInspect ? (user) => props.onOpenUser(user.id) : undefined
+      }
+      rowLabel={(user) => {
+        const name = user.username;
+        return t`Open ${name}'s control panel`;
+      }}
+      search={{
+        value: props.search,
+        onChange: (value) => props.onSearch(value),
+        label: t`Find Synthetic Users`,
+        placeholder: t`Name, activity, region or worker`,
+        testId: 'synthetic-population-search',
+      }}
+      actions={actions}
+      facts={facts()}
+      loading={props.loading}
+      loadingLabel={t`Reading Synthetic Users…`}
+      failure={
+        props.failed
+          ? {
+              title: t`Synthetic Users could not be loaded.`,
+              body: t`Check your connection and try again.`,
+              onRetry: () => props.onRetry(),
+            }
+          : undefined
+      }
+      empty={{
+        title: t`No Synthetic Users found`,
+        body: t`Change the search or increase the desired synthetic population.`,
+      }}
+      paging={paging()}
+      testId="synthetic-population-user"
+    />
+  );
+}
+
+function SyntheticUsersTable(
+  props: SyntheticUsersScreenViewProps
+): JSX.Element {
+  const refresh = useRefreshAction({
+    get loading() {
+      return props.loading;
+    },
+    onRefresh: () => props.onRetry(),
+  });
   const [asking, setAsking] = createSignal<EveryCommand | null>(null);
-  const actions = useUserActions((command) => setAsking(command));
-  const count = useUserCount(props);
   return (
     <ContentScreen
       screenId="synthetic-users"
@@ -178,31 +187,9 @@ function SyntheticUsersTable(
       actions={refresh()}
       width="list"
     >
-      <DataTable
-        caption={t`Synthetic Users`}
-        count={count()}
-        columns={columns()}
-        rows={props.page?.users}
-        rowKey={(user) => user.id}
-        onRowPress={
-          props.canInspect ? (user) => props.onOpenUser(user.id) : undefined
-        }
-        rowLabel={(user) => {
-          const name = user.username;
-          return t`Open ${name}'s control panel`;
-        }}
-        search={search()}
-        actions={actions}
-        facts={facts()}
-        loading={props.loading}
-        loadingLabel={t`Reading Synthetic Users…`}
-        failure={failure()}
-        empty={{
-          title: t`No Synthetic Users found`,
-          body: t`Change the search or increase the desired synthetic population.`,
-        }}
-        paging={paging()}
-        testId="synthetic-population-user"
+      <SyntheticUsersDataTable
+        {...props}
+        onAsk={(command) => setAsking(command)}
       />
       <EverySyntheticUserDialogs
         asking={asking()}

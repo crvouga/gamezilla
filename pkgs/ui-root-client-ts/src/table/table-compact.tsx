@@ -7,6 +7,7 @@ import { ChipGroup } from '../chip-group/index';
 import { IconButton } from '../icon-button/index';
 import { ChevronDownIcon, ChevronUpIcon } from '../icons';
 import { spaced } from '../layout-classes';
+import { useUiCue } from '../theme-context/index';
 import {
   nextSort,
   PRESSABLE_ROW,
@@ -51,7 +52,11 @@ function CompactRow<R>(props: {
   table: TableBodyProps<R>;
   row: R;
 }): JSX.Element {
-  const press = (): void => props.table.onRowPress?.(props.row);
+  const cue = useUiCue();
+  const press = (): void => {
+    cue('press');
+    props.table.onRowPress?.(props.row);
+  };
   const pressable = (): boolean => props.table.onRowPress !== undefined;
   return (
     <li

@@ -18,7 +18,6 @@ import {
   ProfileFriendsStats,
 } from './profile-friends-stats-view';
 import { SearchFriendResultRow } from './search-friend-result-row';
-import { useFriendsClientDeps } from './use-friends-client-deps';
 
 const PROFILE_SLOTS = {
   stats: () => <ProfileFriendsStats />,
@@ -38,10 +37,9 @@ const SEARCH_SLOTS = {
 export default function FriendsSession(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
-  const deps = useFriendsClientDeps();
   const canReceive = useCan(PERMISSION.notificationsReceive);
   const sources = createMemo(() =>
-    canReceive() ? [createFriendsNotificationProvider(deps)] : []
+    canReceive() ? [createFriendsNotificationProvider()] : []
   );
   return (
     <NotificationSourceProvider sources={sources}>

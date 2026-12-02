@@ -1,44 +1,42 @@
-import type { MutationUploadRow } from './mutation-upload-queue';
-import { isRecord } from './query-wire-validation';
+import type {
+  MutationUploadResult,
+  MutationUploadRow,
+} from './mutation-upload-queue';
 
-function validAckSeq(value: unknown): boolean {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }
 
-function isKnownVerdict(verdict: unknown, pending: Set<string>): boolean {
+function isAcceptedVerdict(verdict: unknown, pending: Set<string>): boolean {
   if (!isRecord(verdict)) return false;
-  const mutationId: unknown = verdict['mutationId'];
+  const { mutationId, status, code, message } = verdict;
   if (typeof mutationId !== 'string' || !pending.delete(mutationId))
     return false;
   return (
-    verdict['status'] === 'applied' ||
-    (verdict['status'] === 'rejected' &&
-      typeof verdict['code'] === 'string' &&
-      typeof verdict['message'] === 'string')
+    status === 'applied' ||
+    (status === 'rejected' &&
+      typeof code === 'string' &&
+      typeof message === 'string')
   );
-}
-
-function verdictsMatch(
-  verdicts: readonly unknown[],
-  mutations: readonly MutationUploadRow[]
-): boolean {
-  const pending = new Set(mutations.map((row) => row.id));
-  return verdicts.every((verdict) => isKnownVerdict(verdict, pending));
 }
 
 export function validMutationResponse(
   value: unknown,
   mutations: readonly MutationUploadRow[]
-): boolean {
+): value is MutationUploadResult {
   if (!isRecord(value)) return false;
-  const verdicts: unknown = value['verdicts'];
+  const { ok, serverTimeMs, ackSeq, verdicts } = value;
   if (
-    value['ok'] !== true ||
-    !Number.isFinite(value['serverTimeMs']) ||
-    !validAckSeq(value['ackSeq']) ||
+    ok !== true ||
+    !Number.isFinite(serverTimeMs) ||
+    typeof ackSeq !== 'number' ||
+    !Number.isSafeInteger(ackSeq) ||
+    ackSeq < 0 ||
     !Array.isArray(verdicts) ||
     verdicts.length !== mutations.length
   )
     return false;
-  return verdictsMatch(verdicts, mutations);
+  const pending = new Set(mutations.map((row) => row.id));
+  const list: readonly unknown[] = verdicts;
+  return list.every((verdict) => isAcceptedVerdict(verdict, pending));
 }

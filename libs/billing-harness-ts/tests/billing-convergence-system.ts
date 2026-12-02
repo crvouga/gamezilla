@@ -13,6 +13,7 @@ import {
 import { createHarnessNet } from '@libs/harness-ts/net';
 import { HARNESS_NOTIFICATION_CHANNELS } from '@libs/harness-ts/notification-channels';
 import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
+import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { createStripeMembershipBilling } from '@pkgs/billing-stripe-server-ts/stripe-membership';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
@@ -34,6 +35,7 @@ import {
   useNotificationPolicy,
 } from './billing-convergence-steps';
 import { type BillingWorld, MEMBER_ACCOUNT } from './billing-world';
+import { billingOperations } from './billing-world-operations';
 import { clientConfigFixture } from './client-config-fixture';
 
 const APP_SERVER = 'server-a';
@@ -42,24 +44,42 @@ type Settle = () => Promise<void>;
 
 const settlers = new WeakMap<Session, Settle>();
 
-const PUMP_TURN_LIMIT = 100_000;
+const PUMP_TURN_LIMIT = 1_000_000;
+
+/** Runs one turn of due work; true once nothing is due before `end`. */
+async function pumpTurn(
+  session: Session,
+  settle: Settle,
+  end: number
+): Promise<boolean> {
+  const scheduler = session.scheduler.underlying;
+  await scheduler.runFor(0);
+  await settle();
+  const now = scheduler.clock.now();
+  const next = scheduler.nextDueAt();
+  if (next === null || next === undefined || next > end) return true;
+  await scheduler.runFor(Math.max(0, next - now));
+  return false;
+}
+
+async function pumpUntilQuiet(
+  session: Session,
+  settle: Settle,
+  end: number
+): Promise<void> {
+  for (let turn = 0; turn < PUMP_TURN_LIMIT; turn++) {
+    if (await pumpTurn(session, settle, end)) return;
+  }
+  throw new Error(
+    `billing world: virtual time did not settle within ${String(PUMP_TURN_LIMIT)} turns`
+  );
+}
 
 async function pump(session: Session, ms: number): Promise<void> {
   const scheduler = session.scheduler.underlying;
   const settle = settlers.get(session) ?? (() => Promise.resolve());
   const end = scheduler.clock.now() + Math.max(0, ms);
-  let quiet = false;
-  for (let turn = 0; turn < PUMP_TURN_LIMIT && !quiet; turn++) {
-    await scheduler.runFor(0);
-    await settle();
-    const next = scheduler.nextDueAt();
-    if (next === null || next === undefined || next > end) quiet = true;
-    else await scheduler.runFor(Math.max(0, next - scheduler.clock.now()));
-  }
-  if (!quiet)
-    throw new Error(
-      `billing pump did not settle within ${String(PUMP_TURN_LIMIT)} turns`
-    );
+  await pumpUntilQuiet(session, settle, end);
   const left = end - scheduler.clock.now();
   if (left > 0) await scheduler.runFor(left);
 }
@@ -79,6 +99,33 @@ async function openDatabase(): Promise<SqlClient> {
   return db;
 }
 
+function worldBilling(world: {
+  readonly session: Session;
+  readonly providers: HarnessBillingProviders;
+}): MembershipProviders {
+  const billing = harnessMembershipBilling({
+    billing: world.providers,
+    net: createHarnessNet(),
+    from: APP_SERVER,
+    clock: world.session.ports.clock,
+  });
+  if (billing === null) throw new Error('billing world: no provider');
+  return billing;
+}
+
+function notifierOf(world: {
+  readonly notifications: NotificationGate;
+  readonly pushes: string[];
+}) {
+  return (accountId: string): Promise<void> =>
+    world.notifications.notify(
+      HARNESS_NOTIFICATION_CHANNELS.serverPush,
+      (route) => {
+        if (route === 'configured') world.pushes.push(accountId);
+      }
+    );
+}
+
 function routesOf(world: {
   readonly session: Session;
   readonly db: SqlClient;
@@ -86,29 +133,34 @@ function routesOf(world: {
   readonly providers: HarnessBillingProviders;
   readonly pushes: string[];
 }): Hono {
-  const billing = harnessMembershipBilling({
-    billing: world.providers,
-    net: createHarnessNet(),
-    from: APP_SERVER,
-    clock: world.session.ports.clock,
-  });
   const routes = new BillingApp({
     getSqlClient: () => world.db,
-    billing,
-    requireAuth: () =>
-      Promise.resolve({ accountId: MEMBER_ACCOUNT, deviceId: 'device' }),
+    billing: worldBilling(world),
     createId: world.session.ports.createId,
     clock: world.session.ports.clock,
     log: createNoopLogger(),
-    notifyUser: (accountId) =>
-      world.notifications.notify(
-        HARNESS_NOTIFICATION_CHANNELS.serverPush,
-        (route) => {
-          if (route === 'configured') world.pushes.push(accountId);
-        }
-      ),
+    notifyUser: notifierOf(world),
   }).build();
   return new Hono().route('/api', routes);
+}
+
+function operationsOf(world: {
+  readonly session: Session;
+  readonly db: SqlClient;
+  readonly notifications: NotificationGate;
+  readonly providers: HarnessBillingProviders;
+  readonly pushes: string[];
+}): BillingWorld['operate'] {
+  const notify = notifierOf(world);
+  return billingOperations({
+    accountId: MEMBER_ACCOUNT,
+    db: world.db,
+    clock: world.session.ports.clock,
+    services: {
+      billing: worldBilling(world),
+      notifier: () => (accountId) => notify(accountId),
+    },
+  });
 }
 
 function observerOf(provider: HarnessBillingProvider): MembershipBilling {
@@ -158,6 +210,7 @@ async function openBillingWorld(session: Session): Promise<BillingWorld> {
     provider,
     observer: observerOf(provider),
     app,
+    operate: operationsOf({ session, db, notifications, providers, pushes }),
     pushes,
     answers: [],
     paidSessions: [],

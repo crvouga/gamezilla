@@ -6,6 +6,7 @@ import {
 import { t } from '@lingui/core/macro';
 import type { GameFrameAction } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import {
   type Accessor,
   createEffect,
@@ -111,38 +112,16 @@ function createWallProposal(props: BoardViewProps) {
   };
 }
 
-function createPreviewCells(
-  props: BoardViewProps,
-  previewAction: Accessor<string | null>
-) {
-  const targets = createMemo(() =>
-    quoridorBoardCells(
-      props.state.game(),
-      props.state.tool(),
-      props.interactive
-    )
-  );
-  return createMemo(() => {
-    const action = previewAction();
-    const refused =
-      action !== null && wallRefusal(props.state.game(), action) !== null;
-    return withWallPreview(targets(), action, refused);
-  });
-}
+type WallProposal = ReturnType<typeof createWallProposal>;
 
-export function createBoardSelection(props: BoardViewProps) {
+function createSelectionCommands(
+  props: BoardViewProps,
+  proposal: WallProposal
+) {
+  const cue = useUiCue();
   const game = () => props.state.game();
   const tool = () => props.state.tool();
-  const {
-    previewAction,
-    selected,
-    setPreview,
-    setDirectPreview,
-    setChosen,
-    cancel,
-  } = createWallProposal(props);
-  const cells = createPreviewCells(props, previewAction);
-  const message = () => boardMessage(props, previewAction);
+  const { selected, setChosen, cancel } = proposal;
   const activate = (cell: string): void => {
     const action = tool() === 'move' ? cell : `${cell}${tool()}`;
     if (tool() !== 'move') {
@@ -164,11 +143,37 @@ export function createBoardSelection(props: BoardViewProps) {
   const chooseWall = (wall: string) => {
     if (selected() === wall) commit();
     else {
+      cue('choose');
       props.state.setRefusal('');
       setChosen({ wall, position: props.position });
     }
   };
+  return { activate, commit, chooseWall };
+}
+
+export function createBoardSelection(props: BoardViewProps) {
+  const game = () => props.state.game();
+  const tool = () => props.state.tool();
+  const proposal = createWallProposal(props);
+  const { previewAction, selected, setPreview, setDirectPreview, cancel } =
+    proposal;
+  const targets = createMemo(() =>
+    quoridorBoardCells(game(), tool(), props.interactive)
+  );
+  const cells = createMemo(() => {
+    const action = previewAction();
+    return withWallPreview(
+      targets(),
+      action,
+      action !== null && wallRefusal(game(), action) !== null
+    );
+  });
+  const message = () => boardMessage(props, previewAction);
   const refusal = () => refusalReason(props, selected());
+  const { activate, commit, chooseWall } = createSelectionCommands(
+    props,
+    proposal
+  );
   return {
     cells,
     selected,

@@ -71,6 +71,7 @@ function BoardPanel(props: {
           columnLabels={COLUMN_LABELS}
           rowLabels={ROW_LABELS}
           cells={props.cells}
+          cue="none"
           onActivate={props.onFire}
         />
       </BattleshipWholeBoard>
@@ -167,17 +168,21 @@ function markAim(
   );
 }
 
-function createPlayState(props: GameBoardProps) {
-  const battle = createMemo(
-    () =>
-      readBattleshipPosition(props.position) ??
-      decodeBattleshipPosition(BATTLESHIP_PREFIX)
+function playBattle(position: GameBoardProps['position']) {
+  return (
+    readBattleshipPosition(position) ??
+    decodeBattleshipPosition(BATTLESHIP_PREFIX)
   );
-  const fleet = createMemo(() =>
-    props.setup === null ? null : parseFleet(props.setup)
-  );
-  const viewer = () => (props.setup === null ? null : props.orientation);
-  const interactive = () => props.interactive && battle().winner === null;
+}
+
+type PlayBattle = ReturnType<typeof playBattle>;
+
+/** The viewer's aim and which board they are looking at, kept in step with the position. */
+function createPlayTargeting(
+  props: GameBoardProps,
+  battle: () => PlayBattle,
+  interactive: () => boolean
+) {
   const aim = createAim(props);
   const position = createMemo(() => props.position);
   const syncKey = createMemo(() => props.syncKey);
@@ -193,30 +198,30 @@ function createPlayState(props: GameBoardProps) {
       if (targeting) setView('target');
     }
   );
-  const labels = createMemo(() => panelLabels(viewer(), props.orientation));
-  return {
-    battle,
-    fleet,
-    viewer,
-    interactive,
-    aim,
-    selected,
-    setSelected,
-    view,
-    setView,
-    labels,
-  };
+  const confirming = () =>
+    (interactive() || aim.aiming() !== null) && view() === 'target';
+  return { aim, selected, setSelected, view, setView, confirming };
 }
 
-type PlayState = ReturnType<typeof createPlayState>;
+type PlayTargeting = ReturnType<typeof createPlayTargeting>;
 
-function createPlayCells(props: GameBoardProps, state: PlayState) {
+function createPlayGrids(
+  props: GameBoardProps,
+  battle: () => PlayBattle,
+  interactive: () => boolean,
+  targeting: PlayTargeting
+) {
+  const fleet = createMemo(() =>
+    props.setup === null ? null : parseFleet(props.setup)
+  );
+  const viewer = () => (props.setup === null ? null : props.orientation);
   const rival = () => otherSide(requireTwoPlayerSide(props.orientation));
-  const incoming = () => state.battle().shots[rival()];
+  const incoming = () => battle().shots[rival()];
   const outgoing = () =>
-    state.battle().shots[requireTwoPlayerSide(props.orientation)];
-  const ownCells = createShotGrid(() => {
-    const mine = state.fleet();
+    battle().shots[requireTwoPlayerSide(props.orientation)];
+  const labels = createMemo(() => panelLabels(viewer(), props.orientation));
+  const own = createShotGrid(() => {
+    const mine = fleet();
     return mine === null
       ? shotGridCells({ shots: incoming(), interactive: false, aiming: null })
       : fleetGridCells(mine, incoming());
@@ -224,63 +229,70 @@ function createPlayCells(props: GameBoardProps, state: PlayState) {
   const targetCells = createShotGrid(() =>
     shotGridCells({
       shots: outgoing(),
-      interactive: state.interactive() && state.aim.aiming() === null,
-      aiming: state.aim.aiming(),
+      interactive: interactive() && targeting.aim.aiming() === null,
+      aiming: targeting.aim.aiming(),
     })
   );
   const aimCells = createMemo(() =>
     markAim(
       targetCells(),
-      state.aim.aiming() === null ? state.selected() : null
+      targeting.aim.aiming() === null ? targeting.selected() : null
     )
   );
-  const confirming = () =>
-    (state.interactive() || state.aim.aiming() !== null) &&
-    state.view() === 'target';
-  return { ownCells, aimCells, confirming };
-}
-
-function playConfirmation(
-  props: GameBoardProps,
-  state: PlayState,
-  confirming: () => boolean
-) {
-  return (region: () => string): JSX.Element => (
-    <Show when={confirming()}>
-      <ShotConfirmation
-        region={region()}
-        selected={state.selected()}
-        pending={state.aim.aiming() !== null}
-        testId={props.testId}
-        onCancel={() => state.setSelected(null)}
-        onFire={(cell) => {
-          if (state.interactive() && state.aim.aiming() === null)
-            state.aim.fire(cell);
-        }}
-      />
-    </Show>
-  );
+  return { labels, own, aimCells };
 }
 
 function BattleshipPlayBoard(props: GameBoardProps): JSX.Element {
-  const state = createPlayState(props);
-  const cells = createPlayCells(props, state);
+  const battle = createMemo(() => playBattle(props.position));
+  const interactive = () => props.interactive && battle().winner === null;
+  const targeting = createPlayTargeting(props, battle, interactive);
+  const grids = createPlayGrids(props, battle, interactive, targeting);
   return (
     <StackVertical gap="xs" testId={props.testId}>
       <BattlePanels
         testId={props.testId}
-        labels={state.labels()}
-        view={state.view()}
-        onView={state.setView}
-        own={cells.ownCells()}
-        target={cells.aimCells()}
-        onAim={state.setSelected}
-        ships={state.viewer() !== null}
-        inspect={!state.interactive() && state.aim.aiming() === null}
-        finished={state.battle().winner !== null}
-        confirmation={playConfirmation(props, state, cells.confirming)}
+        labels={grids.labels()}
+        view={targeting.view()}
+        onView={targeting.setView}
+        own={grids.own()}
+        target={grids.aimCells()}
+        onAim={targeting.setSelected}
+        ships={props.setup !== null}
+        inspect={!interactive() && targeting.aim.aiming() === null}
+        finished={battle().winner !== null}
+        confirmation={(region) => (
+          <PlayConfirmation
+            region={region}
+            testId={props.testId}
+            targeting={targeting}
+            interactive={interactive}
+          />
+        )}
       />
     </StackVertical>
+  );
+}
+
+function PlayConfirmation(props: {
+  region: () => string;
+  testId: string;
+  targeting: PlayTargeting;
+  interactive: () => boolean;
+}): JSX.Element {
+  return (
+    <Show when={props.targeting.confirming()}>
+      <ShotConfirmation
+        region={props.region()}
+        selected={props.targeting.selected()}
+        pending={props.targeting.aim.aiming() !== null}
+        testId={props.testId}
+        onCancel={() => props.targeting.setSelected(null)}
+        onFire={(cell) => {
+          if (props.interactive() && props.targeting.aim.aiming() === null)
+            props.targeting.aim.fire(cell);
+        }}
+      />
+    </Show>
   );
 }
 
@@ -329,27 +341,19 @@ function ShotConfirmation(props: {
   );
 }
 
-type BattlePanelProps = {
+function OwnBoardPanel(props: {
+  label: string;
   testId: string;
-  labels: Record<BoardView, string>;
-  view: BoardView;
-  onView: (view: BoardView) => void;
-  own: readonly CellGridCell[];
-  target: readonly CellGridCell[];
-  onAim: (cell: string) => void;
+  cells: readonly CellGridCell[];
   ships: boolean;
-  inspect: boolean;
   finished: boolean;
-  confirmation: (region: () => string) => JSX.Element;
-};
-
-function OwnPanel(props: BattlePanelProps): JSX.Element {
+}): JSX.Element {
   return (
     <BoardPanel
-      label={props.labels.own}
+      label={props.label}
       testId={props.testId}
       view="own"
-      cells={props.own}
+      cells={props.cells}
       heading={props.ships ? null : t`Shots so far`}
       finished={props.finished}
       legend={
@@ -363,28 +367,19 @@ function OwnPanel(props: BattlePanelProps): JSX.Element {
   );
 }
 
-function TargetPanel(props: BattlePanelProps): JSX.Element {
-  return (
-    <BattleshipTargetGrid
-      label={props.labels.target}
-      testId={props.testId}
-      cells={props.target}
-      onAim={props.onAim}
-      inspect={props.inspect}
-      finished={props.finished}
-      legend={
-        <CellGridLegend
-          label={t`Key`}
-          items={marks(false)}
-          testId={`${props.testId}-target-key`}
-        />
-      }
-      confirmation={props.confirmation}
-    />
-  );
-}
-
-function BattlePanels(props: BattlePanelProps): JSX.Element {
+function BattlePanels(props: {
+  testId: string;
+  labels: Record<BoardView, string>;
+  view: BoardView;
+  onView: (view: BoardView) => void;
+  own: readonly CellGridCell[];
+  target: readonly CellGridCell[];
+  onAim: (cell: string) => void;
+  ships: boolean;
+  inspect: boolean;
+  finished: boolean;
+  confirmation: (region: () => string) => JSX.Element;
+}): JSX.Element {
   return (
     <PairedPanels
       label={t`Boards`}
@@ -395,8 +390,33 @@ function BattlePanels(props: BattlePanelProps): JSX.Element {
       onSelect={props.onView}
       titled
       switchPlacement="below"
-      first={<OwnPanel {...props} />}
-      second={<TargetPanel {...props} />}
+      first={
+        <OwnBoardPanel
+          label={props.labels.own}
+          testId={props.testId}
+          cells={props.own}
+          ships={props.ships}
+          finished={props.finished}
+        />
+      }
+      second={
+        <BattleshipTargetGrid
+          label={props.labels.target}
+          testId={props.testId}
+          cells={props.target}
+          onAim={props.onAim}
+          inspect={props.inspect}
+          finished={props.finished}
+          legend={
+            <CellGridLegend
+              label={t`Key`}
+              items={marks(false)}
+              testId={`${props.testId}-target-key`}
+            />
+          }
+          confirmation={props.confirmation}
+        />
+      }
     />
   );
 }

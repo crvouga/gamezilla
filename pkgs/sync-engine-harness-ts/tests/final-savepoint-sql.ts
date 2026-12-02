@@ -2,94 +2,86 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 
 type FaultStage = 'none' | 'observability' | 'fanout';
 
-type SavepointTracker = {
-  readonly statements: string[];
-  depth: number;
-  maxDepth: number;
-  fault: FaultStage;
-  faultAt: number;
-  calls: number;
+type StatementHooks = {
+  readonly before: (text: string) => void;
+  readonly after: (text: string) => void;
 };
 
-function faultMatches(tracker: SavepointTracker, text: string): boolean {
-  if (tracker.fault === 'observability')
+function faultMatches(stage: FaultStage, text: string): boolean {
+  if (stage === 'observability') {
     return text.includes('INSERT INTO sync_engine_observability_events');
+  }
   return (
-    tracker.fault === 'fanout' &&
-    text.includes('INSERT INTO sync_engine_topic_seq')
+    stage === 'fanout' && text.includes('INSERT INTO sync_engine_topic_seq')
   );
 }
 
-function beforeStatement(tracker: SavepointTracker, text: string): void {
-  tracker.statements.push(text);
-  if (faultMatches(tracker, text) && ++tracker.calls === tracker.faultAt)
-    throw new Error('Literal late transaction failure');
-}
-
-function afterStatement(tracker: SavepointTracker, text: string): void {
-  if (text === 'SAVEPOINT sync_engine_mutation')
-    tracker.maxDepth = Math.max(tracker.maxDepth, ++tracker.depth);
-  if (text === 'RELEASE SAVEPOINT sync_engine_mutation') tracker.depth--;
-}
-
-function wrapStatements(
-  tracker: SavepointTracker,
-  db: SqlClient
-): Omit<SqlClient, 'transaction'> {
+// Statements are observed on the root client and on the transaction it opens.
+// A transaction opened inside an observed transaction is delegated unobserved.
+function observeStatements(
+  db: SqlClient,
+  hooks: StatementHooks,
+  transaction: SqlClient['transaction']
+): SqlClient {
   return {
     connect: () => db.connect(),
     disconnect: () => db.disconnect(),
     prepare: (q) => db.prepare(q),
     query: async (q) => {
-      beforeStatement(tracker, q.sql);
+      hooks.before(q.sql);
       const rows = await db.query(q);
-      afterStatement(tracker, q.sql);
+      hooks.after(q.sql);
       return rows;
     },
     run: async (q) => {
-      beforeStatement(tracker, q.sql);
+      hooks.before(q.sql);
       const result = await db.run(q);
-      afterStatement(tracker, q.sql);
+      hooks.after(q.sql);
       return result;
     },
-  };
-}
-
-function wrapClient(tracker: SavepointTracker, db: SqlClient): SqlClient {
-  return {
-    ...wrapStatements(tracker, db),
-    transaction: async (body) => {
-      try {
-        return await db.transaction((tx) =>
-          body({
-            ...wrapStatements(tracker, tx),
-            transaction: (nested) => tx.transaction(nested),
-          })
-        );
-      } finally {
-        tracker.depth = 0;
-      }
-    },
+    transaction,
   };
 }
 
 export function observeFinalSavepointSql(inner: SqlClient) {
-  const tracker: SavepointTracker = {
-    statements: [],
-    depth: 0,
-    maxDepth: 0,
-    fault: 'none',
-    faultAt: 1,
-    calls: 0,
+  const statements: string[] = [];
+  let depth = 0;
+  let maxDepth = 0;
+  let fault: FaultStage = 'none';
+  let faultAt = 1;
+  let calls = 0;
+  const hooks: StatementHooks = {
+    before: (text) => {
+      statements.push(text);
+      if (faultMatches(fault, text) && ++calls === faultAt) {
+        throw new Error('Literal late transaction failure');
+      }
+    },
+    after: (text) => {
+      if (text === 'SAVEPOINT sync_engine_mutation') {
+        maxDepth = Math.max(maxDepth, ++depth);
+      }
+      if (text === 'RELEASE SAVEPOINT sync_engine_mutation') depth--;
+    },
   };
+  const wrap = (db: SqlClient): SqlClient =>
+    observeStatements(db, hooks, async (body) => {
+      try {
+        return await db.transaction((tx) =>
+          body(observeStatements(tx, hooks, (nested) => tx.transaction(nested)))
+        );
+      } finally {
+        depth = 0;
+      }
+    });
   return {
-    db: wrapClient(tracker, inner),
-    statements: tracker.statements,
-    maxDepth: () => tracker.maxDepth,
+    db: wrap(inner),
+    statements,
+    maxDepth: () => maxDepth,
     arm: (stage: FaultStage, at = 1) => {
-      tracker.fault = stage;
-      tracker.faultAt = at;
-      tracker.calls = 0;
+      fault = stage;
+      faultAt = at;
+      calls = 0;
     },
   };
 }

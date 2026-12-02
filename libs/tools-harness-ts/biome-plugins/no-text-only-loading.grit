@@ -5,5 +5,5 @@ or {
   `<Text $props>$children</Text>`
 } as $el where {
   $children <: r"(?s)^\s*\{?\s*(?:t\s*)?[`']?\s*(?:Loading|Saving|Sending|Creating)\b[^<]*….*",
-  register_diagnostic(span=$el, message="A wait is not a line of caption text: show LoadingState (a screen or section), Skeleton (a placeholder), or Button `loading` / useMutationButton (a mutation) so every wait looks the same.", severity="error")
+  register_diagnostic(span=$el, message="A wait is not a line of caption text: show LoadingState (a screen or section), Spinner (a value or avatar), or Button `loading` / useMutationButton (a mutation) so every wait looks the same.", severity="error")
 }

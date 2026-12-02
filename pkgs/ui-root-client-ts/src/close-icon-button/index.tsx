@@ -42,6 +42,7 @@ export function CloseIconButton(props: CloseIconButtonProps): JSX.Element {
       size={iconButtonPixels(size())}
       background={props.background}
       onClick={() => props.onClick()}
+      cue="none"
       label={label()}
       aria-label={label()}
       tooltip="none"

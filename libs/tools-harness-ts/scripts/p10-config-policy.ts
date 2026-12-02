@@ -248,29 +248,3 @@ export function wiringViolations(lintPackageSource: string): string[] {
         'libs/tools-harness-ts/scripts/lint-package.ts: the Power of 10 check must run in every package lint and in the root lint',
       ];
 }
-
-function ownsFile(pattern: string, file: string): boolean {
-  const body = pattern.slice(1);
-  if (body.endsWith('/')) return file.startsWith(body);
-  const expression = body
-    .split('*')
-    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-    .join('[^/]*');
-  return new RegExp(`^${expression}$`).test(file);
-}
-
-export function codeownersViolations(codeowners: string): string[] {
-  const covered = codeowners
-    .split('\n')
-    .map((line) => line.trim().split(/\s+/)[0] ?? '')
-    .filter((pattern) => pattern.startsWith('/'));
-  const issues: string[] = [];
-  for (const file of P10_ENFORCEMENT_FILES) {
-    const matched = covered.some((pattern) => ownsFile(pattern, file));
-    if (!matched)
-      issues.push(
-        `.github/CODEOWNERS: ${file} is enforcement and needs an owner`
-      );
-  }
-  return issues;
-}

@@ -1,4 +1,5 @@
 import { t } from '@lingui/core/macro';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -6,16 +7,12 @@ import { For } from 'solid-js';
 import type { WordTileBoardCell, WordTileBoardProps } from './index';
 import styles from './word-tile-overview.module.css';
 
-type RegionSpan = { start: string; end: string; id: string | undefined };
-
-const REGION_INDEXES = Array.from({ length: 9 }, (_, index) => index);
-const DIRECTIONS = ['↖', '↑', '↗', '←', '•', '→', '↙', '↓', '↘'];
-
-function regionOf(
+/** The corner squares of one of the nine regions, and the square at its centre. */
+function regionAt(
   board: WordTileBoardProps,
   cells: readonly WordTileBoardCell[],
   index: number
-): RegionSpan {
+) {
   const columns = board.columnLabels.length;
   const rows = board.rowLabels.length;
   const x = Math.floor(((index % 3) * columns) / 3);
@@ -29,38 +26,15 @@ function regionOf(
   return { start, end, id: cells[center]?.id };
 }
 
-function RegionButton(props: {
-  board: WordTileBoardProps;
-  cells: readonly WordTileBoardCell[];
-  index: number;
-  onLocate: (id: string) => void;
-}): JSX.Element {
-  const span = () => regionOf(props.board, props.cells, props.index);
-  return (
-    <SdkButton
-      type="button"
-      class={styles['region']}
-      aria-label={t`View ${span().start} to ${span().end}`}
-      onClick={() => {
-        const id = span().id;
-        if (id) props.onLocate(id);
-      }}
-    >
-      <span class={styles['direction']} aria-hidden="true">
-        {DIRECTIONS[props.index]}
-      </span>
-    </SdkButton>
-  );
-}
+type RegionSpan = ReturnType<typeof regionAt>;
 
 function OverviewMap(props: {
+  board: WordTileBoardProps;
   cells: readonly WordTileBoardCell[];
   box: { x: number; y: number; width: number; height: number };
-  columns: number;
-  rows: number;
 }): JSX.Element {
-  const columns = () => props.columns;
-  const rows = () => props.rows;
+  const columns = () => props.board.columnLabels.length;
+  const rows = () => props.board.rowLabels.length;
   return (
     <svg
       class={styles['overview']}
@@ -94,6 +68,40 @@ function OverviewMap(props: {
   );
 }
 
+function RegionButtons(props: {
+  region: (index: number) => RegionSpan;
+  onLocate: (id: string) => void;
+}): JSX.Element {
+  const cue = useUiCue();
+  return (
+    <div
+      class={styles['region-buttons']}
+      role="group"
+      aria-label={t`View a board region`}
+    >
+      <For each={Array.from({ length: 9 }, (_, index) => index)}>
+        {(index) => (
+          <SdkButton
+            type="button"
+            class={styles['region']}
+            aria-label={t`View ${props.region(index).start} to ${props.region(index).end}`}
+            onClick={() => {
+              const id = props.region(index).id;
+              if (!id) return;
+              cue('choose');
+              props.onLocate(id);
+            }}
+          >
+            <span class={styles['direction']} aria-hidden="true">
+              {['↖', '↑', '↗', '←', '•', '→', '↙', '↓', '↘'][index]}
+            </span>
+          </SdkButton>
+        )}
+      </For>
+    </div>
+  );
+}
+
 /** Nine comfortable region targets preserve board context without placing a tile. */
 export function WordTileRegions(props: {
   board: WordTileBoardProps;
@@ -101,36 +109,15 @@ export function WordTileRegions(props: {
   box: { x: number; y: number; width: number; height: number };
   onLocate: (id: string) => void;
 }): JSX.Element {
-  const columns = () => props.board.columnLabels.length;
-  const rows = () => props.board.rowLabels.length;
+  const region = (index: number) => regionAt(props.board, props.cells, index);
   return (
     <div>
       <div
         class={styles['regions']}
         data-testid={`${props.board.testId}-overview`}
       >
-        <OverviewMap
-          cells={props.cells}
-          box={props.box}
-          columns={columns()}
-          rows={rows()}
-        />
-        <div
-          class={styles['region-buttons']}
-          role="group"
-          aria-label={t`View a board region`}
-        >
-          <For each={REGION_INDEXES}>
-            {(index) => (
-              <RegionButton
-                board={props.board}
-                cells={props.cells}
-                index={index}
-                onLocate={props.onLocate}
-              />
-            )}
-          </For>
-        </div>
+        <OverviewMap board={props.board} cells={props.cells} box={props.box} />
+        <RegionButtons region={region} onLocate={props.onLocate} />
       </div>
     </div>
   );

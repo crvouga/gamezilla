@@ -39,11 +39,13 @@ import { openCheckout } from './open-checkout';
 import { usePlusWelcome } from './plus-welcome';
 import { PlusWelcomeModal } from './plus-welcome-modal';
 import { plusWelcomeDue } from './plus-welcome-state';
-import { useConfirmCheckout } from './use-confirm-checkout';
-import { useManageSubscription } from './use-manage-subscription';
-import { useMyMembershipRow } from './use-my-membership-row';
+import {
+  useConfirmCheckout,
+  useManageSubscription,
+  useSubscribe,
+} from './use-billing-operations';
+import { useMyMembershipRow } from './use-billing-summary';
 import { useProviderMembershipCheck } from './use-provider-membership-check';
-import { useSubscribe } from './use-subscribe';
 
 function useBillingView(
   subscribe: Accessor<Decision>,
@@ -106,9 +108,10 @@ function useCheckoutReturnTracking(): CheckoutReturn {
   return checkoutReturn;
 }
 
-function useAwaitingPlusTracking(
+/** Clears the hosting invite and the awaiting flag once the membership turns paid. */
+function useAwaitingPlusClear(
   view: Accessor<BillingView>,
-  invite: { readonly clear: () => void }
+  invite: ReturnType<typeof useHostingInvite>
 ): Setter<boolean> {
   const [awaitingPlus, setAwaitingPlus] = createSignal(false);
   createEffect(
@@ -122,7 +125,8 @@ function useAwaitingPlusTracking(
   return setAwaitingPlus;
 }
 
-function useCheckoutReturnClearing(
+/** Clears the checkout-return marker once the membership is shown in a settled state. */
+function useClearShownCheckoutReturn(
   view: Accessor<BillingView>,
   checkoutReturn: CheckoutReturn
 ): void {
@@ -138,15 +142,32 @@ function useCheckoutReturnClearing(
   );
 }
 
-function useStartCheckout(
-  setAwaiting: Setter<boolean>,
-  refresh: () => void
-): (allowDeparture: () => void) => Promise<void> {
+function dateFormatterFor(readLocale: () => string): (ms: number) => string {
+  return (ms) =>
+    new Intl.DateTimeFormat(readLocale(), {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }).format(new Date(ms));
+}
+
+type CheckoutActions = {
+  readonly startCheckout: (allowDeparture: () => void) => Promise<void>;
+  readonly checkAgain: () => void;
+};
+
+function useCheckoutActions(
+  setAwaitingPlus: Setter<boolean>,
+  checkoutReturn: CheckoutReturn,
+  checkWithProvider: ReturnType<typeof useProviderMembershipCheck>
+): CheckoutActions {
   const subscribe = useSubscribe();
   const openExternalUrl = useOpenExternalUrl();
-  return (allowDeparture) =>
+  const engine = useSyncEngine();
+  const clock = useClock();
+  const startCheckout = (allowDeparture: () => void): Promise<void> =>
     openCheckout({
-      setAwaiting,
+      setAwaiting: setAwaitingPlus,
       start: () =>
         subscribe({
           returnUrl: `${window.location.origin}${PLUS_MEMBERSHIP_OFFER.portal.defaultReturnUrlPath}`,
@@ -155,16 +176,14 @@ function useStartCheckout(
         allowDeparture();
         return openExternalUrl(url);
       },
-      refresh,
+      refresh: () => void engine.refreshQueries(),
     });
-}
-
-function formatBillingDate(locale: string, ms: number): string {
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(new Date(ms));
+  const checkAgain = (): void => {
+    checkoutReturn.mark(clock.now());
+    void engine.refreshQueries();
+    void checkWithProvider();
+  };
+  return { startCheckout, checkAgain };
 }
 
 /** `/more/billing`: wires `BillingScreenView` to membership, permissions and checkout. */
@@ -177,21 +196,14 @@ export function BillingScreen(): JSX.Element {
   const manage = useManageSubscription();
   const unlock = useUnlock();
   const invite = useHostingInvite();
-  const engine = useSyncEngine();
-  const clock = useClock();
   const welcome = usePlusWelcome();
-  const setAwaitingPlus = useAwaitingPlusTracking(view, invite);
-  useCheckoutReturnClearing(view, checkoutReturn);
-  const startCheckout = useStartCheckout(
+  const setAwaitingPlus = useAwaitingPlusClear(view, invite);
+  const { startCheckout, checkAgain } = useCheckoutActions(
     setAwaitingPlus,
-    () => void engine.refreshQueries()
+    checkoutReturn,
+    checkWithProvider
   );
-
-  const checkAgain = (): void => {
-    checkoutReturn.mark(clock.now());
-    void engine.refreshQueries();
-    void checkWithProvider();
-  };
+  useClearShownCheckoutReturn(view, checkoutReturn);
 
   return (
     <BillingScreenView
@@ -199,7 +211,7 @@ export function BillingScreen(): JSX.Element {
       view={view()}
       offer={PLUS_MEMBERSHIP_OFFER}
       locale={i18n().locale}
-      formatDate={(ms) => formatBillingDate(i18n().locale, ms)}
+      formatDate={dateFormatterFor(() => i18n().locale)}
       actions={{
         subscribe: startCheckout,
         manage,

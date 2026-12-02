@@ -13,7 +13,6 @@ import {
   SYNC_PROTOCOL_HEADER,
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
-import { readQueryBatchResponse } from './wire-responses';
 
 export async function openGamesDb(): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
@@ -87,13 +86,45 @@ export function openResultApp(args: {
       if (res.status !== 200) {
         return { status: res.status, response: { status: 'denied' } };
       }
-      const body = await readQueryBatchResponse(res);
+      const responses = await readQueryResponses(res);
       return {
         status: res.status,
-        response: present(body.responses[0], 'body.responses[0]'),
+        response: present(responses[0], 'the query response'),
       };
     },
   };
+}
+
+const QUERY_RESPONSE_STATUSES: ReadonlySet<unknown> = new Set([
+  'ok',
+  'unsupported',
+  'retry_later',
+  'not_modified',
+  'denied',
+]);
+
+function isQueryResponse(value: unknown): value is QueryResponse {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'status' in value &&
+    QUERY_RESPONSE_STATUSES.has(value.status)
+  );
+}
+
+/** Reads a query batch body, failing when an entry has no known status. */
+export async function readQueryResponses(
+  res: Response
+): Promise<readonly QueryResponse[]> {
+  const body: unknown = await res.json();
+  if (typeof body !== 'object' || body === null || !('responses' in body)) {
+    throw new Error('query response body has no responses');
+  }
+  const responses: unknown = body.responses;
+  if (!Array.isArray(responses) || !responses.every(isQueryResponse)) {
+    throw new Error('query response body has an entry with no known status');
+  }
+  return responses;
 }
 
 export function okResult(response: QueryResponse) {

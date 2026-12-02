@@ -2,6 +2,7 @@ import { bindIdentity } from '@pkgs/observability-root-shared-ts/identity-scope'
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import type {
   ContentRules,
   MutationAuthorize,
@@ -68,6 +69,7 @@ async function prepareMutationNotifyIn(
     ...(deps.contentRulesAt !== undefined
       ? { contentRulesAt: deps.contentRulesAt }
       : {}),
+    ...(deps.executors === undefined ? {} : { executors: deps.executors }),
   });
   const push =
     deps.pubsub === undefined || result.applied.length === 0
@@ -81,33 +83,6 @@ async function prepareMutationNotifyIn(
           now: deps.now,
         });
   return { result, push };
-}
-
-type MutationNotify = Awaited<ReturnType<typeof prepareMutationNotify>>;
-
-async function notifyCommittedMutations(
-  deps: MountMutationsRouteDeps,
-  auth: SyncAppAuth,
-  db: SqlClient,
-  { result, push }: MutationNotify
-): Promise<void> {
-  if (deps.pubsub !== undefined && push !== undefined) {
-    await publishPushMessages({
-      ...push,
-      pubsub: deps.pubsub,
-      checkpoint: deps.nextCheckpoint(),
-      label: result.applied.map((applied) => applied.name).join(','),
-    });
-  }
-  if (result.applied.length > 0)
-    await deps.onCommitted?.(result.applied.map((item) => item.capture));
-  await deps.onCommittedMutations?.({
-    db,
-    auth,
-    mutationIds: result.verdicts
-      .filter((verdict) => verdict.status === 'applied')
-      .map((verdict) => verdict.mutationId),
-  });
 }
 
 export type MountMutationsRouteDeps = MutationLifecycle & {
@@ -126,10 +101,44 @@ export type MountMutationsRouteDeps = MutationLifecycle & {
   readonly turnGames?: TurnGames;
   readonly rooms?: RoomServicePort;
   readonly contentRulesAt?: (atMs: number) => ContentRules;
+  readonly executors?: MutationExecutorRegistry;
+  readonly onOperationsAccepted?: () => Promise<void> | void;
   readonly onCommitted?: (
     captures: readonly WriteCaptureSnapshot[]
   ) => Promise<void>;
 };
+
+type MutationNotification = Awaited<ReturnType<typeof prepareMutationNotify>>;
+
+async function notifyAfterCommit(
+  deps: MountMutationsRouteDeps,
+  committed: {
+    readonly db: SqlClient;
+    readonly auth: SyncAppAuth;
+    readonly notified: MutationNotification;
+  }
+): Promise<void> {
+  const { db, auth, notified } = committed;
+  const { result, push } = notified;
+  if (deps.pubsub !== undefined && push !== undefined) {
+    await publishPushMessages({
+      ...push,
+      pubsub: deps.pubsub,
+      checkpoint: deps.nextCheckpoint(),
+      label: result.applied.map((applied) => applied.name).join(','),
+    });
+  }
+  if (result.accepted > 0) await deps.onOperationsAccepted?.();
+  if (result.applied.length > 0)
+    await deps.onCommitted?.(result.applied.map((item) => item.capture));
+  await deps.onCommittedMutations?.({
+    db,
+    auth,
+    mutationIds: result.verdicts
+      .filter((verdict) => verdict.status === 'applied')
+      .map((verdict) => verdict.mutationId),
+  });
+}
 
 export function mountMutationsRoute(
   app: Hono<{ Variables: SyncSqlVariables }>,
@@ -154,13 +163,14 @@ export function mountMutationsRoute(
     if (parsed.mutations.length > MAX_MUTATIONS_BATCH) {
       return c.json({ error: 'batch_too_large' }, 413);
     }
-    const { result, push } = await prepareMutationNotify(
+    const notified = await prepareMutationNotify(
       deps,
       auth,
       parsed.mutations,
       db
     );
-    await notifyCommittedMutations(deps, auth, db, { result, push });
+    const { result, push } = notified;
+    await notifyAfterCommit(deps, { db, auth, notified });
     return c.json(
       {
         ok: result.ok,

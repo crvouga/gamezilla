@@ -40,7 +40,7 @@ const ACCENTS: readonly BarAccent[] = [
   'sky',
 ];
 
-function MaterialSurfaces(): JSX.Element {
+function SurfaceSections(): JSX.Element {
   return (
     <>
       <ExampleSection title="BarSurface: a bar and a sheet in the table's plastic">
@@ -70,52 +70,59 @@ function MaterialSurfaces(): JSX.Element {
   );
 }
 
-function MaterialKeys(): JSX.Element {
+function BarKeysSection(): JSX.Element {
+  return (
+    <ExampleSection title="Keys on a bar: secondary plastic, and coral outline to end">
+      <BarSurface shape="bar">
+        <StackHorizontal gap="sm" align="center" wrap grow>
+          <Button
+            title="People"
+            icon={UsersIcon}
+            intent="neutral"
+            variant="solid"
+          />
+          <Button
+            title="Minimize"
+            icon={Minimize2Icon}
+            intent="neutral"
+            variant="solid"
+          />
+          <Button
+            title="End"
+            icon={CircleStopIcon}
+            intent="danger"
+            variant="outline"
+          />
+          <Button
+            title="People"
+            icon={UsersIcon}
+            intent="neutral"
+            variant="solid"
+            disabled
+          />
+          <Button
+            title="End"
+            icon={CircleStopIcon}
+            intent="danger"
+            variant="outline"
+            disabled
+          />
+        </StackHorizontal>
+      </BarSurface>
+    </ExampleSection>
+  );
+}
+
+function MaterialSections(): JSX.Element {
   return (
     <>
-      <ExampleSection title="Keys on a bar: secondary plastic, and coral outline to end">
-        <BarSurface shape="bar">
-          <StackHorizontal gap="sm" align="center" wrap>
-            <Button
-              title="People"
-              icon={UsersIcon}
-              intent="neutral"
-              variant="solid"
-            />
-            <Button
-              title="Minimize"
-              icon={Minimize2Icon}
-              intent="neutral"
-              variant="solid"
-            />
-            <Button
-              title="End"
-              icon={CircleStopIcon}
-              intent="danger"
-              variant="outline"
-            />
-            <Button
-              title="People"
-              icon={UsersIcon}
-              intent="neutral"
-              variant="solid"
-              disabled
-            />
-            <Button
-              title="End"
-              icon={CircleStopIcon}
-              intent="danger"
-              variant="outline"
-              disabled
-            />
-          </StackHorizontal>
-        </BarSurface>
-      </ExampleSection>
+      <SurfaceSections />
+      <BarKeysSection />
     </>
   );
 }
 
-function ShellBars(): JSX.Element {
+function AppBarStateSections(): JSX.Element {
   return (
     <>
       <ExampleSection title="State A: the app bar">
@@ -149,53 +156,66 @@ function ShellBars(): JSX.Element {
   );
 }
 
-function ShellPills(): JSX.Element {
+function LivePillSection(): JSX.Element {
+  return (
+    <ExampleSection title="The live pill: live and reconnecting">
+      <StackHorizontal gap="md" align="center" wrap>
+        <LiveSpacePill
+          title="Chess"
+          detail="your turn"
+          label="Return to Chess, your turn"
+          onOpen={noop}
+        />
+        <LiveSpacePill
+          title="Battleship"
+          detail="reconnecting"
+          status="reconnecting"
+          label="Return to Battleship, reconnecting"
+          onOpen={noop}
+        />
+        <LiveSpacePill
+          title="2 live spaces"
+          label="Show your 2 live spaces"
+          onOpen={noop}
+        />
+      </StackHorizontal>
+    </ExampleSection>
+  );
+}
+
+function PhoneTabBarSection(): JSX.Element {
+  return (
+    <ExampleSection title="Phone: the tab bar, the pill floating above it">
+      <BottomTabBar
+        aria-label="Navigation"
+        dock={
+          <LiveSpacePill
+            title="crvouga’s space with a long name"
+            detail="1 here"
+            label="Return to crvouga’s space with a long name, 1 here"
+            placement="dock"
+            onOpen={noop}
+          />
+        }
+        items={NAV.map((item) => ({
+          id: item.id,
+          label: item.label,
+          icon: item.icon,
+          current: item.active,
+          onPress: noop,
+          badge: item.id === 'inbox' ? '3' : undefined,
+        }))}
+      />
+    </ExampleSection>
+  );
+}
+
+function ShellSections(): JSX.Element {
   return (
     <>
-      <ExampleSection title="The live pill: live and reconnecting">
-        <StackHorizontal gap="md" align="center" wrap>
-          <LiveSpacePill
-            title="Chess"
-            detail="your turn"
-            label="Return to Chess, your turn"
-            onOpen={noop}
-          />
-          <LiveSpacePill
-            title="Battleship"
-            detail="reconnecting"
-            status="reconnecting"
-            label="Return to Battleship, reconnecting"
-            onOpen={noop}
-          />
-          <LiveSpacePill
-            title="2 live spaces"
-            label="Show your 2 live spaces"
-            onOpen={noop}
-          />
-        </StackHorizontal>
-      </ExampleSection>
-      <ExampleSection title="Phone: the tab bar, the pill floating above it">
-        <BottomTabBar
-          aria-label="Navigation"
-          dock={
-            <LiveSpacePill
-              title="crvouga’s space with a long name"
-              detail="1 here"
-              label="Return to crvouga’s space with a long name, 1 here"
-              placement="dock"
-              onOpen={noop}
-            />
-          }
-          items={NAV.map((item) => ({
-            id: item.id,
-            label: item.label,
-            icon: item.icon,
-            current: item.active,
-            onPress: noop,
-            badge: item.id === 'inbox' ? '3' : undefined,
-          }))}
-        />
-      </ExampleSection>
+      <AppBarStateSections />
+      <LivePillSection />
+      <PhoneTabBarSection />
     </>
   );
 }
@@ -203,10 +223,8 @@ function ShellPills(): JSX.Element {
 export default function BarSurfaceExample(): JSX.Element {
   return (
     <ExampleRoot gap="xl">
-      <MaterialSurfaces />
-      <MaterialKeys />
-      <ShellBars />
-      <ShellPills />
+      <MaterialSections />
+      <ShellSections />
     </ExampleRoot>
   );
 }

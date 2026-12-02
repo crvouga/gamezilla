@@ -23,7 +23,7 @@ async function recover(fault: Fault, size: number, index: number) {
       const verdicts: unknown[] = [...good.verdicts];
       if (fault === 'status')
         verdicts[index] = {
-          mutationId: present(rows[index], 'rows[index]').id,
+          mutationId: present(rows[index], 'the faulted row').id,
           status: 'pending',
         };
       if (fault === 'duplicate')
@@ -33,10 +33,10 @@ async function recover(fault: Fault, size: number, index: number) {
         verdicts[index] = { mutationId: 'foreign', status: 'applied' };
       if (fault === 'refusal')
         verdicts[index] = {
-          mutationId: present(rows[index], 'rows[index]').id,
+          mutationId: present(rows[index], 'the refused row').id,
           status: 'rejected',
         };
-      return { ...good, verdicts };
+      return Object.assign({}, good, { verdicts });
     });
     expect(calls).toBe(2);
     expect(result.errors).toHaveLength(1);

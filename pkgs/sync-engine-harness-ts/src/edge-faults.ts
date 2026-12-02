@@ -167,12 +167,12 @@ function createHttpFaultArms(): HttpFaultArms {
   };
 }
 
-type PublishFaultArms = Pick<
+type PublishArms = Pick<
   EdgeFaultController,
   'armPublishFault' | 'clearPublishFault' | 'takePublishFault'
 >;
 
-function createPublishFaultArms(): PublishFaultArms {
+function createPublishArms(): PublishArms {
   let publishRemaining = 0;
   return {
     armPublishFault(count) {
@@ -194,7 +194,7 @@ export function createBoundaryFaultController(): EdgeFaultController {
   return {
     ...createCrashArms(),
     ...createHttpFaultArms(),
-    ...createPublishFaultArms(),
+    ...createPublishArms(),
     armPubsubFault(fault) {
       pubsub.arm(fault);
     },

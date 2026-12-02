@@ -6,6 +6,7 @@ import { Icon } from '../icon/index';
 import { ArrowUpRightIcon } from '../icons';
 import { spaced } from '../layout-classes';
 import { LinkHost } from '../link-host';
+import { useUiCue } from '../theme-context/index';
 import { VisuallyHidden } from '../visually-hidden/index';
 
 export type TextLinkVariant = 'inline' | 'standalone';
@@ -89,6 +90,7 @@ function isModifiedClick(event: MouseEvent): boolean {
  * ```
  */
 export function TextLink(props: TextLinkProps): JSX.Element {
+  const cue = useUiCue();
   const external = (): boolean => props.external === true;
   return (
     <LinkHost
@@ -102,7 +104,9 @@ export function TextLink(props: TextLinkProps): JSX.Element {
       data-variant={props.variant ?? 'inline'}
       aria-label={props['aria-label']}
       onClick={(event) => {
-        if (props.onPress === undefined || isModifiedClick(event)) return;
+        if (isModifiedClick(event)) return;
+        cue('forward');
+        if (props.onPress === undefined) return;
         event.preventDefault();
         props.onPress();
       }}

@@ -5,36 +5,25 @@ export type HarnessPollablePromise<T> = Promise<T> & {
   readonly __harnessPoll: () => Promise<boolean>;
 };
 
-type OutcomeStatus = 'confirmed' | 'rejected';
-
-function hasPoll<T>(promise: Promise<T>): promise is HarnessPollablePromise<T> {
-  return (
-    '__harnessPoll' in promise && typeof promise.__harnessPoll === 'function'
-  );
-}
+type Outcome = 'confirmed' | 'rejected';
 
 function attachPoll<T>(
   promise: Promise<T>,
   poll: () => Promise<boolean>
 ): HarnessPollablePromise<T> {
-  Object.defineProperty(promise, '__harnessPoll', {
-    value: poll,
-    enumerable: false,
-  });
-  if (!hasPoll(promise)) {
-    throw new Error('harness: outcome promise did not accept its poll');
-  }
-  return promise;
+  const pollable = Object.assign(promise, { __harnessPoll: poll });
+  Object.defineProperty(pollable, '__harnessPoll', { enumerable: false });
+  return pollable;
 }
 
 function createOutcomePromise(
   engine: HarnessClient['engine'],
   mutationId: string
-): HarnessPollablePromise<OutcomeStatus> {
+): HarnessPollablePromise<Outcome> {
   let settled = false;
-  const { promise, resolve } = Promise.withResolvers<OutcomeStatus>();
+  const { promise, resolve } = Promise.withResolvers<Outcome>();
 
-  const settle = (status: OutcomeStatus) => {
+  const settle = (status: Outcome) => {
     if (settled) return;
     settled = true;
     resolve(status);
@@ -48,13 +37,11 @@ function createOutcomePromise(
     return true;
   };
 
-  const pollable = attachPoll(promise, poll);
-
   void engine.mutationOutcome(mutationId).then((status) => {
     if (status !== 'pending') settle(status);
   });
 
-  return pollable;
+  return attachPoll(promise, poll);
 }
 
 type ClientCore = Omit<

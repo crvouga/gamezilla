@@ -48,7 +48,6 @@ function CrashDetails(props: { readonly message: string }): JSX.Element {
             maxHeight="sm"
             flushEdge={false}
             role="region"
-            tabIndex={0}
             aria-label={t`Error message`}
           >
             <CodeBlock wrap framed={false}>
@@ -61,17 +60,23 @@ function CrashDetails(props: { readonly message: string }): JSX.Element {
   );
 }
 
-function CrashReferenceAndActions(
-  props: Pick<
-    CrashScreenViewProps,
-    | 'recovery'
-    | 'reference'
-    | 'copyPhase'
-    | 'onReload'
-    | 'onCopy'
-    | 'onReportBug'
-  > & { readonly message: string }
-): JSX.Element {
+export function useCrashTitle(): () => string {
+  const { t } = useLingui();
+  return () => t`Something went wrong`;
+}
+
+type CrashScreenDetailsProps = Pick<
+  CrashScreenViewProps,
+  | 'recovery'
+  | 'message'
+  | 'reference'
+  | 'copyPhase'
+  | 'onReload'
+  | 'onCopy'
+  | 'onReportBug'
+>;
+
+function CrashScreenDetails(props: CrashScreenDetailsProps): JSX.Element {
   const { t } = useLingui();
   return (
     <>
@@ -104,11 +109,6 @@ function CrashReferenceAndActions(
       <CrashDetails message={props.message} />
     </>
   );
-}
-
-export function useCrashTitle(): () => string {
-  const { t } = useLingui();
-  return () => t`Something went wrong`;
 }
 
 /**
@@ -145,17 +145,7 @@ export function CrashScreenView(props: CrashScreenViewProps): JSX.Element {
             label: t`Go to Spaces`,
             onClick: () => props.onGoToSpaces(),
           }}
-          details={
-            <CrashReferenceAndActions
-              recovery={props.recovery}
-              reference={props.reference}
-              copyPhase={props.copyPhase}
-              onReload={props.onReload}
-              onCopy={props.onCopy}
-              onReportBug={props.onReportBug}
-              message={props.message}
-            />
-          }
+          details={<CrashScreenDetails {...props} />}
         />
       </ScrollView>
     </Main>

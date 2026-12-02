@@ -13,6 +13,7 @@ import type { SoundIndicatorState } from '../sound-indicator/index';
 import { SoundIndicator } from '../sound-indicator/index';
 import { SpeechBubble } from '../speech-bubble/index';
 import { Text } from '../text/index';
+import { useUiCue } from '../theme-context/index';
 
 const MUTED_ROW_KEY = asKeyword('ui/speaking-avatar-muted');
 const MUTED_VALUE_ATTR = asKeyword('ui/value');
@@ -89,11 +90,15 @@ function AvatarHead(props: {
   testId: string | undefined;
 }): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   return (
     <SdkButton
       class="clickable clickableTint relative self-center rounded-full"
       type="button"
-      onClick={() => props.onToggle()}
+      onClick={() => {
+        cue(props.muted ? 'toggle-on' : 'toggle-off');
+        props.onToggle();
+      }}
       aria-pressed={props.muted ? 'true' : 'false'}
       aria-label={props.muted ? t`Unmute coach` : t`Mute coach`}
       data-testid={props.testId}
@@ -112,13 +117,30 @@ function AvatarHead(props: {
   );
 }
 
-function muteTestId(dataSet: ComponentDataSet | undefined): string | undefined {
-  const testid = dataSet?.['testid'];
-  return testid === undefined ? undefined : `${testid}-mute`;
+function speakingAvatarRest(props: SpeakingAvatarProps) {
+  return omit(
+    props,
+    'message',
+    'contextKey',
+    'header',
+    'bubbleResolving',
+    'speaker',
+    'avatarSize',
+    'speak',
+    'numberOfLines',
+    'fixedHeight',
+    'dataSet'
+  );
 }
 
-function AvatarColumn(props: {
-  audible: boolean;
+function muteTestId(dataSet: ComponentDataSet | undefined): string | undefined {
+  return dataSet?.['testid'] === undefined
+    ? undefined
+    : `${dataSet['testid']}-mute`;
+}
+
+function SpeakingAvatarColumn(props: {
+  hasSpeech: boolean;
   size: number;
   muted: boolean;
   indicator: SoundIndicatorState;
@@ -128,7 +150,7 @@ function AvatarColumn(props: {
   return (
     <div class="box items-center shrink-0">
       <Show
-        when={props.audible}
+        when={props.hasSpeech}
         fallback={
           <div class="box self-center">
             <AutomationArt size={iconPixels(props.size)} />
@@ -175,19 +197,7 @@ function AvatarColumn(props: {
  * ```
  */
 export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
-  const rest = omit(
-    props,
-    'message',
-    'contextKey',
-    'header',
-    'bubbleResolving',
-    'speaker',
-    'avatarSize',
-    'speak',
-    'numberOfLines',
-    'fixedHeight',
-    'dataSet'
-  );
+  const rest = speakingAvatarRest(props);
   const createSpeech = untrack(() =>
     props.speak === false ? undefined : props.speaker
   );
@@ -217,8 +227,8 @@ export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
       data-loading={String(speech.isLoading())}
       {...dataAttrs({ component: 'SpeakingAvatar', ...props.dataSet })}
     >
-      <AvatarColumn
-        audible={createSpeech !== undefined}
+      <SpeakingAvatarColumn
+        hasSpeech={createSpeech !== undefined}
         size={size()}
         muted={muted()}
         indicator={indicator()}

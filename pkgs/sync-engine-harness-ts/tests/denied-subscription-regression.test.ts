@@ -6,7 +6,8 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createLocalSyncEngine } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import { exampleLocalSchema } from '@pkgs/sync-engine-harness-ts/local-schema';
 
-function recoveredNotesResponse() {
+function answerQuery(allowed: boolean) {
+  if (!allowed) return { status: 'denied' as const };
   return {
     status: 'ok' as const,
     checkpoint: '2',
@@ -29,16 +30,13 @@ function recoveredNotesResponse() {
   };
 }
 
-function queryResponse(allowed: boolean) {
-  return allowed ? recoveredNotesResponse() : { status: 'denied' as const };
-}
-
-test('a held lookup denied before sign-in reauthorizes on reconnect without polling', async () => {
-  const raw = new Database(':memory:');
-  const db = new SqlClientImplBunSqlite(raw);
-  const time = createHarnessClock();
-  let allowed = false;
-  const engine = await createLocalSyncEngine({
+function openEngine(args: {
+  readonly db: SqlClientImplBunSqlite;
+  readonly time: ReturnType<typeof createHarnessClock>;
+  readonly isAllowed: () => boolean;
+}) {
+  const { db, time } = args;
+  return createLocalSyncEngine({
     db,
     localSchema: exampleLocalSchema,
     mutationRegistry: {},
@@ -52,7 +50,8 @@ test('a held lookup denied before sign-in reauthorizes on reconnect without poll
     }),
     getClientId: () => 'phone',
     sessionQueries: [{ name: 'notes', params: {} }],
-    postQueries: async (requests) => requests.map(() => queryResponse(allowed)),
+    postQueries: async (requests) =>
+      requests.map(() => answerQuery(args.isAllowed())),
     postMutations: async () => ({
       ok: true,
       serverTimeMs: 0,
@@ -66,6 +65,18 @@ test('a held lookup denied before sign-in reauthorizes on reconnect without poll
     createId: () => 'id',
     reconcileIntervalMs: 0,
     enableMutationUpload: false,
+  });
+}
+
+test('a held lookup denied before sign-in reauthorizes on reconnect without polling', async () => {
+  const raw = new Database(':memory:');
+  const db = new SqlClientImplBunSqlite(raw);
+  const time = createHarnessClock();
+  let allowed = false;
+  const engine = await openEngine({
+    db,
+    time,
+    isAllowed: () => allowed,
   });
   try {
     await engine.connect();

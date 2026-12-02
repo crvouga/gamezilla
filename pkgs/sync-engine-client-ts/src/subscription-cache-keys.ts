@@ -2,7 +2,7 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 import type {
-  QueryDef,
+  QueryContract,
   QueryRegistry,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { isResultQuery } from '@pkgs/sync-engine-shared-ts/queries-types';
@@ -63,12 +63,10 @@ export async function resultRequestBasis(
   };
 }
 
-type CacheKeys = { readonly lastHash?: string; readonly checkpoint?: string };
-
 async function resultCacheKeys(
   db: SqlClient,
   scope: string
-): Promise<CacheKeys> {
+): Promise<{ readonly lastHash?: string; readonly checkpoint?: string }> {
   const result = await resultRequestBasis(db, scope);
   return {
     ...(result.lastHash === undefined ? {} : { lastHash: result.lastHash }),
@@ -78,24 +76,24 @@ async function resultCacheKeys(
   };
 }
 
-async function dirtyScopeCacheKeys(
-  args: {
-    readonly db: SqlClient;
-    readonly entry: ScopeCacheEntry;
-    readonly getMergeDeps: () => MergeApplierDeps;
-  },
-  query: QueryDef<unknown>,
-  lastHash: string,
-  checkpoint: CacheKeys
-): Promise<CacheKeys> {
+async function scopeHashStillHolds(args: {
+  readonly db: SqlClient;
+  readonly entry: ScopeCacheEntry;
+  readonly declared: QueryContract | undefined;
+  readonly getMergeDeps: () => MergeApplierDeps;
+  readonly scopeClean: boolean;
+  readonly lastHash: string;
+}): Promise<boolean> {
+  if (args.scopeClean) return true;
+  const query = args.declared;
+  if (query === undefined || isResultQuery(query)) return true;
   const localHash = await computeLocalScopeHash({
     db: args.db,
     query,
     params: args.entry.spec.params,
     env: args.getMergeDeps().env,
   });
-  if (localHash !== lastHash) return checkpoint;
-  return { lastHash, ...checkpoint };
+  return localHash === args.lastHash;
 }
 
 export async function requestCacheKeys(args: {
@@ -104,16 +102,22 @@ export async function requestCacheKeys(args: {
   readonly queryRegistry: QueryRegistry | undefined;
   readonly getMergeDeps: () => MergeApplierDeps;
   readonly scopeClean: boolean;
-}): Promise<CacheKeys> {
+}): Promise<{ readonly lastHash?: string; readonly checkpoint?: string }> {
   const declared = args.queryRegistry?.[args.entry.spec.name];
-  if (declared !== undefined && isResultQuery(declared))
+  if (declared !== undefined && isResultQuery(declared)) {
     return resultCacheKeys(args.db, args.entry.scope);
+  }
   const basis = await loadScopeBasis(args.db, args.entry.scope);
   const checkpoint =
     basis.last_checkpoint !== null ? { checkpoint: basis.last_checkpoint } : {};
   if (basis.last_hash === null) return checkpoint;
-  if (args.scopeClean) return { lastHash: basis.last_hash, ...checkpoint };
-  if (declared === undefined || isResultQuery(declared))
-    return { lastHash: basis.last_hash, ...checkpoint };
-  return dirtyScopeCacheKeys(args, declared, basis.last_hash, checkpoint);
+  const holds = await scopeHashStillHolds({
+    db: args.db,
+    entry: args.entry,
+    declared,
+    getMergeDeps: args.getMergeDeps,
+    scopeClean: args.scopeClean,
+    lastHash: basis.last_hash,
+  });
+  return holds ? { lastHash: basis.last_hash, ...checkpoint } : checkpoint;
 }

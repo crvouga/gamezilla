@@ -1,43 +1,35 @@
 import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { isRowRecords } from '@pkgs/sync-engine-client-ts/checked-rows';
 import {
   createSqlWatch,
   WATCH_RETRY_FIRST_MS,
   WATCH_RETRY_MAX_MS,
 } from '@pkgs/sync-engine-client-ts/sql-watch';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
 
 type Row = { id: string; value: number };
 
-async function peopleDb(people: readonly Row[]): Promise<SqlClient> {
-  const db = SqlClientImplMockingbirdSqlite.open();
-  await db.connect();
-  await db.run(
-    sql`CREATE TABLE people (id TEXT PRIMARY KEY, value INTEGER NOT NULL)`
-  );
-  await replacePeople(db, people);
-  return db;
-}
-
-async function replacePeople(
-  db: Pick<SqlClient, 'run'>,
-  people: readonly Row[]
-): Promise<void> {
-  await db.run(sql`DELETE FROM people`);
-  for (const person of people) {
-    await db.run(
-      sql`INSERT INTO people (id, value) VALUES (${person.id}, ${person.value})`
-    );
-  }
+function answered<T extends Record<string, unknown>>(
+  rows: readonly Record<string, unknown>[]
+): T[] {
+  const copy = [...rows];
+  if (!isRowRecords<T>(copy)) throw new TypeError('query answered a non-row');
+  return copy;
 }
 
 // regression: sql-watch-unchanged-rows-repaint
 test('a table change with the same Alice row keeps its snapshot and notification count', async () => {
   const bus = createTableChangeBus();
-  const db = await peopleDb([{ id: 'alice', value: 7 }]);
+  let rows: Row[] = [{ id: 'alice', value: 7 }];
+  const db: Pick<SqlClient, 'query'> = {
+    query: async <T extends Record<string, unknown>>() => {
+      const result: Record<string, unknown>[] = structuredClone(rows);
+      return answered<T>(result);
+    },
+  };
   const watch = createSqlWatch({
     db,
     bus,
@@ -47,46 +39,37 @@ test('a table change with the same Alice row keeps its snapshot and notification
   let notifications = 0;
   watch.subscribe(() => notifications++);
   try {
-    await settle();
+    await Promise.resolve();
     const first = watch.getSnapshot();
     expect(first).toEqual([{ id: 'alice', value: 7 }]);
     expect(watch.getHydrated()).toBe(true);
     expect(notifications).toBe(1);
     bus.emit(['people']);
-    await settle();
+    await Promise.resolve();
     expect(watch.getSnapshot()).toBe(first);
     expect(notifications).toBe(1);
-    await replacePeople(db, [
+    rows = [
       { id: 'alice', value: 8 },
       { id: 'bob', value: 9 },
-    ]);
+    ];
     bus.emit(['people']);
-    await settle();
-    expect(watch.getSnapshot()).toEqual([
-      { id: 'alice', value: 8 },
-      { id: 'bob', value: 9 },
-    ]);
+    await Promise.resolve();
+    expect(watch.getSnapshot()).toEqual(rows);
     expect(notifications).toBe(2);
     // regression: sql-watch-unchanged-neighbor-repaints
     const bob = watch.getSnapshot()[1];
-    await replacePeople(db, [
+    rows = [
       { id: 'alice', value: 10 },
       { id: 'bob', value: 9 },
-    ]);
+    ];
     bus.emit(['people']);
-    await settle();
+    await Promise.resolve();
     expect(watch.getSnapshot()[1]).toBe(bob);
     expect(notifications).toBe(3);
-    await replacePeople(db, [
-      { id: 'bob', value: 9 },
-      { id: 'alice', value: 10 },
-    ]);
+    rows.reverse();
     bus.emit(['people']);
-    await settle();
-    expect(watch.getSnapshot()).toEqual([
-      { id: 'bob', value: 9 },
-      { id: 'alice', value: 10 },
-    ]);
+    await Promise.resolve();
+    expect(watch.getSnapshot()).toEqual(rows);
     expect(notifications).toBe(4);
   } finally {
     watch.close();
@@ -122,14 +105,14 @@ async function settle(): Promise<void> {
   for (let turn = 0; turn < 5; turn++) await Promise.resolve();
 }
 
-async function failingDatabase(failures: number) {
-  const real = await peopleDb([{ id: 'alice', value: 7 }]);
+function failingDatabase(failures: number) {
   let reads = 0;
   const db: Pick<SqlClient, 'query'> = {
-    query: async (statement) => {
+    query: async <T extends Record<string, unknown>>() => {
       reads += 1;
       if (reads <= failures) throw new Error('database is locked');
-      return real.query(statement);
+      const result: Record<string, unknown>[] = [{ id: 'alice', value: 7 }];
+      return answered<T>(result);
     },
   };
   return { db, reads: () => reads };
@@ -140,7 +123,7 @@ test('a first read that fails is retried until it answers, so the reader stops l
   const warn = console.warn;
   console.warn = () => undefined;
   const { clock, timers } = createHarnessClock();
-  const { db, reads } = await failingDatabase(2);
+  const { db, reads } = failingDatabase(2);
   const watch = createSqlWatch({
     db,
     bus: createTableChangeBus(),
@@ -173,7 +156,7 @@ test('a closed watch stops retrying', async () => {
   const warn = console.warn;
   console.warn = () => undefined;
   const { clock, timers } = createHarnessClock();
-  const { db, reads } = await failingDatabase(Number.POSITIVE_INFINITY);
+  const { db, reads } = failingDatabase(Number.POSITIVE_INFINITY);
   const watch = createSqlWatch({
     db,
     bus: createTableChangeBus(),
@@ -196,7 +179,7 @@ test('retries back off to a ceiling while the database keeps failing', async () 
   const warn = console.warn;
   console.warn = () => undefined;
   const { clock, timers } = createHarnessClock();
-  const { db, reads } = await failingDatabase(Number.POSITIVE_INFINITY);
+  const { db, reads } = failingDatabase(Number.POSITIVE_INFINITY);
   const watch = createSqlWatch({
     db,
     bus: createTableChangeBus(),

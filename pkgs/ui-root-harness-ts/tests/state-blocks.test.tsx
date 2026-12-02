@@ -2,10 +2,6 @@ import { describe, expect, mock, test } from 'bun:test';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { FormActionsFooter } from '@pkgs/ui-root-client-ts/form-actions-footer';
-import {
-  SkeletonContent,
-  type SkeletonContentVariant,
-} from '@pkgs/ui-root-client-ts/skeleton';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import { mustQuery, renderUi } from './render';
 
@@ -78,54 +74,12 @@ describe('ErrorState', () => {
           variant={variant}
           title="Friend request not sent"
           body="Try again later."
+          secondary={{ label: 'Back', onClick: () => {} }}
         />
       ));
       expect(screen.getByRole('alert')).toHaveTextContent('Try again later.');
       view.unmount();
     }
-  });
-});
-
-describe('SkeletonContent', () => {
-  const variants: readonly SkeletonContentVariant[] = [
-    'rows',
-    'avatarText',
-    'tiles',
-    'board',
-  ];
-
-  test('each shape is one polite loading status with hidden placeholders', () => {
-    for (const variant of variants) {
-      const view = renderUi(() => <SkeletonContent variant={variant} />);
-      const status = screen.getByRole('status', { name: 'Loading' });
-      expect(status).toHaveAttribute('data-variant', variant);
-      expect(status).toHaveAttribute('aria-busy', 'true');
-      expect(
-        status.querySelector('[aria-hidden="true"] .skeleton')
-      ).not.toBeNull();
-      view.unmount();
-    }
-  });
-
-  test('rows, people and tiles draw `count` items; people lead with an avatar', () => {
-    const view = renderUi(() => (
-      <SkeletonContent variant="avatarText" count={5} label="Loading friends" />
-    ));
-    const status = screen.getByRole('status', { name: 'Loading friends' });
-    expect(status.querySelectorAll('.panelItem')).toHaveLength(5);
-    expect(
-      status.querySelectorAll('[data-shape="circle"]').length
-    ).toBeGreaterThanOrEqual(5);
-    view.unmount();
-    renderUi(() => <SkeletonContent variant="tiles" count={6} />);
-    expect(mustQuery('[data-slot="tiles"]').children).toHaveLength(6);
-  });
-
-  test('the board is a square between two player bars', () => {
-    renderUi(() => <SkeletonContent variant="board" />);
-    const board = mustQuery('[data-slot="board"]');
-    expect(board.querySelector('.aspect-square')).not.toBeNull();
-    expect(board.querySelectorAll('[data-shape="circle"]')).toHaveLength(2);
   });
 });
 

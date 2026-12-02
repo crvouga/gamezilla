@@ -12,9 +12,9 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ComboboxList, comboboxOptionId } from '../combobox-list/index';
 import { ComboboxSearch } from '../combobox-search/index';
-import { ErrorState } from '../error-state/index';
 import { LoadingState } from '../loading-state/index';
 import { ModalButton, ModalFooter } from '../modal-parts/index';
+import { Notice } from '../notice/index';
 
 export type ComboboxBodyProps<T extends ComboboxValue> = {
   query: string;
@@ -67,11 +67,9 @@ function ComboboxOptions<T extends ComboboxValue>(
     >
       <div class="box gap-2 flex-1 min-h-0 shrink">
         <Show when={hasError()}>
-          <ErrorState
-            variant="compact"
-            title={t`Failed to load`}
-            body={props.error}
-          />
+          <Notice tone="error">
+            {t`Failed to load`}. {props.error}
+          </Notice>
         </Show>
         <Show
           when={props.options.length > 0}

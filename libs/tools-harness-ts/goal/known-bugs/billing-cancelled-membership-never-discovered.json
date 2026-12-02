@@ -1,4 +1,4 @@
 {
   "summary": "A membership the provider cancelled before the app ever heard of it was never recorded, so the person got none of the grace period paid access keeps after a membership ends. Discovery listed only live memberships and the app-asks refresh read only the customer's live membership and the ones already stored; with every notification lost the cancelled membership stayed invisible. Fixed by listing ended memberships still inside their grace window (provider-side status filter, `MembershipListRequest.endedSinceMs`, optionally narrowed to one customer) in both the recurring discovery scan and the per-account refresh, skipping closed accounts' memberships that the closed-customer settlement owns.",
-  "regressionTest": "libs/billing-harness-ts/tests/billing-convergence.property.test.ts"
+  "regressionTest": "libs/billing-harness-ts/tests/billing-cancelled-membership-discovery.test.ts"
 }

@@ -4,6 +4,7 @@ import {
   OBSERVATORY_PATH,
   ONLINE_NOW_PATH,
 } from '@libs/observatory-shared-ts/observatory-routes';
+import type { OnlineNowEntry } from '@libs/observatory-shared-ts/online-now-query';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
@@ -26,7 +27,6 @@ import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { useLiveLabels } from './live-labels';
-import type { OnlineNowEntryView } from './observatory-api';
 import { ObservatoryDenial } from './observatory-denial';
 
 export type LiveWatchState =
@@ -34,7 +34,7 @@ export type LiveWatchState =
   | { readonly kind: 'failed' }
   | {
       readonly kind: 'watching';
-      readonly entry: OnlineNowEntryView;
+      readonly entry: OnlineNowEntry;
       readonly frame: LiveFrame | null;
     }
   | { readonly kind: 'offline'; readonly username: string | null };
@@ -52,73 +52,95 @@ export type LiveWatchScreenViewProps = {
   readonly onBack: () => void;
 };
 
-function WatchedHeader(props: {
-  entry: OnlineNowEntryView;
+function WatchedIdentity(props: { entry: OnlineNowEntry }): JSX.Element {
+  const { t } = useLingui();
+  const labels = useLiveLabels();
+  return (
+    <StackHorizontal gap="md" align="center">
+      <DeviceAvatar
+        avatarConfig={parseAvatarConfig(props.entry.avatarConfig)}
+        seedFallback={props.entry.accountId}
+        name={props.entry.username}
+        size="lg"
+      />
+      <StackVertical gap="xs" grow shrink>
+        <H2 size="subtitle">
+          <Text variant="inherit" wrap="break" testId="live-watch-name">
+            {props.entry.username || t`Unnamed`}
+          </Text>
+        </H2>
+        <P variant="caption" testId="live-watch-activity">
+          {labels.activity(props.entry)}
+        </P>
+      </StackVertical>
+    </StackHorizontal>
+  );
+}
+
+function WatchedBadges(props: { entry: OnlineNowEntry }): JSX.Element {
+  const { t } = useLingui();
+  const labels = useLiveLabels();
+  return (
+    <StackHorizontal gap="xs" wrap>
+      <Badge
+        label={labels.kind(props.entry.kind)}
+        intent="neutral"
+        size="sm"
+        dataSet={{ testid: 'live-watch-kind' }}
+      />
+      <Show when={props.entry.paused}>
+        <Badge label={t`Paused`} intent="warning" size="sm" />
+      </Show>
+      <Badge
+        label={labels.place(props.entry.place)}
+        intent="neutral"
+        size="sm"
+        dataSet={{ testid: 'live-watch-place' }}
+      />
+    </StackHorizontal>
+  );
+}
+
+function WatchedControls(props: {
+  entry: OnlineNowEntry;
   canControl: boolean;
   onControlPanel: (syntheticUserId: string) => void;
 }): JSX.Element {
   const { t } = useLingui();
-  const labels = useLiveLabels();
   return (
-    <Surface kind="panel" padding="lg" gap="md">
-      <StackHorizontal gap="md" align="center">
-        <DeviceAvatar
-          avatarConfig={parseAvatarConfig(props.entry.avatarConfig)}
-          seedFallback={props.entry.accountId}
-          name={props.entry.username}
-          size="lg"
-        />
-        <StackVertical gap="xs" grow shrink>
-          <H2 size="subtitle">
-            <Text variant="inherit" wrap="break" testId="live-watch-name">
-              {props.entry.username || t`Unnamed`}
-            </Text>
-          </H2>
-          <P variant="caption" testId="live-watch-activity">
-            {labels.activity(props.entry)}
-          </P>
-        </StackVertical>
-      </StackHorizontal>
-      <StackHorizontal gap="xs" wrap>
-        <Badge
-          label={labels.kind(props.entry.kind)}
-          intent="neutral"
-          size="sm"
-          dataSet={{ testid: 'live-watch-kind' }}
-        />
-        <Show when={props.entry.paused}>
-          <Badge label={t`Paused`} intent="warning" size="sm" />
-        </Show>
-        <Badge
-          label={labels.place(props.entry.place)}
-          intent="neutral"
-          size="sm"
-          dataSet={{ testid: 'live-watch-place' }}
-        />
-      </StackHorizontal>
-      <Show when={props.canControl ? props.entry.syntheticUserId : null}>
-        {(id) => (
-          <ControlPanelButton onPress={() => props.onControlPanel(id())} />
-        )}
-      </Show>
-    </Surface>
+    <Show when={props.canControl ? props.entry.syntheticUserId : null}>
+      {(id) => (
+        <StackHorizontal>
+          <Button
+            title={t`Control panel`}
+            intent="neutral"
+            variant="outline"
+            size="sm"
+            icon={SlidersHorizontalIcon}
+            onClick={() => props.onControlPanel(id())}
+            dataSet={{ testid: 'live-watch-control-panel' }}
+          />
+        </StackHorizontal>
+      )}
+    </Show>
   );
 }
 
-function ControlPanelButton(props: { onPress: () => void }): JSX.Element {
-  const { t } = useLingui();
+function WatchedHeader(props: {
+  entry: OnlineNowEntry;
+  canControl: boolean;
+  onControlPanel: (syntheticUserId: string) => void;
+}): JSX.Element {
   return (
-    <StackHorizontal>
-      <Button
-        title={t`Control panel`}
-        intent="neutral"
-        variant="outline"
-        size="sm"
-        icon={SlidersHorizontalIcon}
-        onClick={() => props.onPress()}
-        dataSet={{ testid: 'live-watch-control-panel' }}
+    <Surface kind="panel" padding="lg" gap="md">
+      <WatchedIdentity entry={props.entry} />
+      <WatchedBadges entry={props.entry} />
+      <WatchedControls
+        entry={props.entry}
+        canControl={props.canControl}
+        onControlPanel={props.onControlPanel}
       />
-    </StackHorizontal>
+    </Surface>
   );
 }
 
@@ -140,7 +162,7 @@ function LiveIndicator(props: { frame: LiveFrame }): JSX.Element {
 }
 
 function WatchedScreen(props: {
-  entry: OnlineNowEntryView;
+  entry: OnlineNowEntry;
   frame: LiveFrame | null;
 }): JSX.Element {
   const { t } = useLingui();
@@ -170,7 +192,7 @@ function WatchedScreen(props: {
 
 function Watching(
   props: LiveWatchScreenViewProps & {
-    entry: OnlineNowEntryView;
+    entry: OnlineNowEntry;
     frame: LiveFrame | null;
   }
 ): JSX.Element {

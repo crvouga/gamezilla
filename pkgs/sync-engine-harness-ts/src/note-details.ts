@@ -5,6 +5,8 @@ import { requireClient } from './regression-support';
 import type { SyncHarness } from './scenario-system';
 import { rows } from './sync-observations';
 
+const tagRows = z.array(z.object({ label: z.string() }));
+
 function dbOf(s: SyncHarness, nodeId: string) {
   return nodeId === 'server' ? s.server.db : requireClient(s, nodeId).db;
 }
@@ -39,14 +41,12 @@ export const tagNote = defineAction({
   },
 });
 
-const tagLabelRowsSchema = z.array(z.object({ label: z.string() }));
-
 export async function noteTags(
   s: SyncHarness,
   nodeId: string,
   noteId: string
 ): Promise<string[]> {
-  const found = tagLabelRowsSchema.parse(
+  const found = tagRows.parse(
     await rows(
       s,
       `noteTags:${noteId}`,

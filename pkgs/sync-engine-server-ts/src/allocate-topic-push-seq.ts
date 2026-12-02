@@ -2,6 +2,7 @@ import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+
 import { managedUpdatedAtIso } from '@pkgs/sync-engine-shared-ts/managed-columns';
 import { topicRowId } from '@pkgs/sync-engine-shared-ts/tables';
 
@@ -56,7 +57,7 @@ export async function allocateTopicPushSeqs(
   const out = new Map<Topic, string>();
   if (unique.length === 0) return out;
   if (unique.length === 1) {
-    const topic = present(unique[0], 'unique[0]');
+    const topic = present(unique[0], 'the only topic');
     out.set(topic, await allocateTopicPushSeq(db, topic, now));
     return out;
   }

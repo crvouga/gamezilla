@@ -18,19 +18,7 @@ export const SYNTHETIC_POPULATION_HARNESS_SLICE: HarnessSlice = {
   }),
   server: () => ({
     ...SYNTHETIC_POPULATION_SERVER,
-    subs: [
-      {
-        ...SYNTHETIC_POPULATION_ADMIN_SERVER,
-        routes: (ctx) =>
-          present(
-            SYNTHETIC_POPULATION_ADMIN_SERVER.routes,
-            'SYNTHETIC_POPULATION_ADMIN_SERVER.routes'
-          )({
-            ...ctx,
-            clock: { now: () => workerNow(ctx.clock) },
-          }),
-      },
-    ],
+    subs: [SYNTHETIC_POPULATION_ADMIN_SERVER],
     routes: (ctx) =>
       present(
         SYNTHETIC_POPULATION_SERVER.routes,

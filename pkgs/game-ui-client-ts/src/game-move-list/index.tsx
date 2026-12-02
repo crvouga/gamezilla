@@ -1,4 +1,5 @@
 import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -112,6 +113,7 @@ function MoveButton(props: {
   readonly current: boolean;
   readonly onSelect: (ply: number) => void;
 }): JSX.Element {
+  const cue = useUiCue();
   const column = (): number =>
     ((props.move.ply - 1) % Math.max(1, props.perTurn)) + 2;
   return (
@@ -127,7 +129,10 @@ function MoveButton(props: {
         aria-label={props.move.accessibleName}
         title={props.move.accessibleName}
         data-testid={props.move.testId}
-        onClick={() => props.onSelect(props.move.ply)}
+        onClick={() => {
+          cue('pick');
+          props.onSelect(props.move.ply);
+        }}
       >
         {props.move.label}
       </SdkButton>
@@ -323,18 +328,18 @@ function TableHeading(props: GameMoveListProps): JSX.Element {
   );
 }
 
-function TurnItem(props: { turn: Turn; list: GameMoveListProps }): JSX.Element {
+function TurnItem(props: GameMoveListProps & { turn: Turn }): JSX.Element {
   return (
     <li class={styles['turn']}>
       <span class={`${styles['number']} text textCaption`} aria-hidden="true">
         <Show
-          when={props.list.layout === 'turn' && props.list.turnLabel}
+          when={props.layout === 'turn' && props.turnLabel}
           fallback={props.turn.number}
         >
           {(label) => <>{label()(props.turn.number)}</>}
         </Show>
       </span>
-      <Show when={props.list.layout === 'turn' && props.list.heading}>
+      <Show when={props.layout === 'turn' && props.heading}>
         {(heading) => (
           <span
             class={`${styles['heading']} text textCaption`}
@@ -348,24 +353,22 @@ function TurnItem(props: { turn: Turn; list: GameMoveListProps }): JSX.Element {
         {(move) => (
           <MoveButton
             move={move()}
-            layout={props.list.layout}
-            perTurn={props.list.perTurn}
-            current={props.list.current === move().ply}
-            onSelect={(ply) => props.list.onSelect(ply)}
+            layout={props.layout}
+            perTurn={props.perTurn}
+            current={props.current === move().ply}
+            onSelect={(ply) => props.onSelect(ply)}
           />
         )}
       </For>
       <Show
         when={
-          props.list.layout === 'turn' &&
-          props.list.wrap === true &&
-          props.list.ended !== true
+          props.layout === 'turn' && props.wrap === true && props.ended !== true
         }
       >
         <TurnReserve
           moves={props.turn.moves}
-          perTurn={props.list.perTurn}
-          layout={props.list.layout}
+          perTurn={props.perTurn}
+          layout={props.layout}
         />
       </Show>
     </li>
@@ -418,7 +421,7 @@ function TurnList(props: GameMoveListProps): JSX.Element {
       <TableHeading {...props} />
       <ol class={styles['turns']} aria-label={props['aria-label']}>
         <For keyed={false} each={turns()}>
-          {(turn) => <TurnItem turn={turn()} list={props} />}
+          {(turn) => <TurnItem {...props} turn={turn()} />}
         </For>
       </ol>
     </div>

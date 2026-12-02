@@ -1,0 +1,4 @@
+{
+  "summary": "A device whose local sync-engine cache tables (scope metadata, applied push sequences, optimistic peer rows) had been created without their unique indexes could not open its local database after schema reconciliation started rejecting a missing unique index: the app showed the recovery screen on every launch (iOS Chrome bug report #1606). Opening the local database now drops such a cache table and rebuilds it with its unique index, and pending writes replay.",
+  "regressionTest": "pkgs/sync-engine-harness-ts/tests/unindexed-cache-tables.test.ts"
+}

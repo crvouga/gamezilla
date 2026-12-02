@@ -1,10 +1,20 @@
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 
-// Each entry must be an object; the status union is checked by its consumers.
-function isQueryResponseList(
-  responses: readonly unknown[]
-): responses is readonly QueryResponse[] {
-  return responses.every((response) => isRecord(response));
+const QUERY_RESPONSE_STATUSES: ReadonlySet<unknown> = new Set([
+  'ok',
+  'unsupported',
+  'retry_later',
+  'not_modified',
+  'denied',
+]);
+
+function isQueryResponse(value: unknown): value is QueryResponse {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'status' in value &&
+    QUERY_RESPONSE_STATUSES.has(value.status)
+  );
 }
 
 export function validateWireQueryBatch(
@@ -21,14 +31,8 @@ export function validateWireQueryBatch(
       `query batch response length mismatch: ${responses.length} responses for ${expectedLength} requests`
     );
   }
-  if (!isQueryResponseList(responses)) {
-    throw new Error('query batch response holds a non-object entry');
+  if (!responses.every(isQueryResponse)) {
+    throw new Error('query batch response has an entry with no known status');
   }
   return responses;
-}
-
-export function isRecord(
-  value: unknown
-): value is Readonly<Record<string, unknown>> {
-  return typeof value === 'object' && value !== null;
 }

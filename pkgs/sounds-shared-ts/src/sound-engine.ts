@@ -4,13 +4,12 @@ import { recordAudioFailure } from './audio-failure';
 import type { AudioPlaybackPort } from './ports';
 import { playAudioOrIgnoreAutoplayBlock } from './safe-audio-play';
 import type { SoundId } from './sound-id';
-import type { SoundAssetUrlId } from './sound-urls';
 import { soundAssetUrls } from './sound-urls';
 import { getManifestVolume } from './sound-volumes';
 
 export type SoundEngineOptions = {
-  readonly muted?: boolean;
-  readonly masterVolume?: number;
+  readonly muted?: () => boolean;
+  readonly masterVolume?: () => number;
   readonly respectReducedMotion?: boolean;
   readonly audio: AudioPlaybackPort;
 };
@@ -23,9 +22,6 @@ const WARM_SOUND_IDS: readonly SoundId[] = [
   'navigation.click',
   'feedback.success',
   'feedback.error',
-  'feedback.failure',
-  'social.roomJoined',
-  'social.roomLeft',
 ];
 
 type AudioPlayerLike = {
@@ -41,29 +37,25 @@ async function warmPlayer(player: AudioPlayerLike): Promise<void> {
     await player.seekTo(0);
     player.pause?.();
   } catch (error) {
-    recordAudioFailure('warm sound', error);
+    recordAudioFailure('warm', error);
   }
 }
 
-async function seekSoundToStart(player: AudioPlayerLike): Promise<void> {
+async function seekToStartForEngine(player: AudioPlayerLike): Promise<void> {
   try {
     await player.seekTo(0);
   } catch (error) {
-    recordAudioFailure('seek sound to start', error);
+    recordAudioFailure('seek to start', error);
   }
 }
 
 async function playFromStart(player: AudioPlayerLike): Promise<void> {
-  await seekSoundToStart(player);
   try {
+    await seekToStartForEngine(player);
     playAudioOrIgnoreAutoplayBlock(() => player.play());
   } catch (error) {
-    recordAudioFailure('play sound', error);
+    recordAudioFailure('play from start', error);
   }
-}
-
-function isSoundAssetUrlId(id: string): id is SoundAssetUrlId {
-  return Object.hasOwn(soundAssetUrls, id);
 }
 
 function isReducedMotionEnabled(): boolean {
@@ -96,15 +88,15 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
     return createNoopSoundEngine();
   }
 
-  const muted = options.muted ?? false;
-  const masterVolume = options.masterVolume ?? 1;
+  const isMuted = options.muted ?? (() => false);
+  const masterVolume = options.masterVolume ?? (() => 1);
   const respectReducedMotion = options.respectReducedMotion ?? true;
   const players = new Map<SoundId, AudioPlayerLike>();
 
   function getPlayer(id: SoundId): AudioPlayerLike {
     const existing = players.get(id);
     if (existing) return existing;
-    const source = isSoundAssetUrlId(id) ? soundAssetUrls[id] : undefined;
+    const source = soundAssetUrls[id];
     const player = audio.createPlayer(source);
     players.set(id, player);
     return player;
@@ -119,11 +111,11 @@ export function createSoundEngine(options: SoundEngineOptions): SoundEngine {
   }
 
   function play(id: SoundId, playOptions?: PlaySoundOptions): void {
-    if (muted) return;
+    if (isMuted()) return;
     if (respectReducedMotion && isReducedMotionEnabled()) return;
 
     const manifestVolume = getManifestVolume(id);
-    const volume = (playOptions?.volume ?? manifestVolume) * masterVolume;
+    const volume = (playOptions?.volume ?? manifestVolume) * masterVolume();
     if (volume <= 0) return;
 
     const player = getPlayer(id);

@@ -5,6 +5,7 @@ import { type Accessor, createEffect, createSignal, Show } from 'solid-js';
 import { ChevronDownIcon, ChevronUpIcon } from '../icons';
 import { ELEMENT_LAYOUT_EVENT } from '../measure';
 import { observeElementResize } from '../observe-element-resize';
+import { useUiCue } from '../theme-context/index';
 import { TypingDots } from '../typing-dots/index';
 
 const BUBBLE_LINE_HEIGHT = 24;
@@ -65,6 +66,7 @@ function WholeMessageToggle(props: {
   readonly onToggle: () => void;
 }): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   return (
     <>
       <div class="box size-6 items-center justify-center" aria-hidden="true">
@@ -85,7 +87,10 @@ function WholeMessageToggle(props: {
               : 'clickable absolute -inset-x-4 top-0 -bottom-3 rounded-b-card'
           }
           type="button"
-          onClick={() => props.onToggle()}
+          onClick={() => {
+            cue(props.open ? 'collapse' : 'expand');
+            props.onToggle();
+          }}
           aria-expanded={props.open ? 'true' : 'false'}
           aria-label={
             props.open ? t`Show less of the message` : t`Show the whole message`
@@ -96,55 +101,62 @@ function WholeMessageToggle(props: {
   );
 }
 
-function clampStyle(lines: number): Readonly<Record<string, string>> {
-  return {
-    display: '-webkit-box',
-    '-webkit-box-orient': 'vertical',
-    '-webkit-line-clamp': String(lines),
-    overflow: 'hidden',
-  };
-}
+type SpeechBubbleCut = Parameters<typeof WholeMessageToggle>[0]['cut'];
 
-function BubbleMessage(props: {
+function SpeechBubbleText(props: {
   text: string;
-  open: boolean;
-  clamped: boolean;
+  loading: boolean;
   lines: number;
-  cut: boolean;
   fixed: boolean;
+  open: boolean;
+  cut: SpeechBubbleCut;
   setWords: (element: HTMLElement) => void;
   onToggle: () => void;
 }): JSX.Element {
   return (
-    <div
-      class={
-        props.open
-          ? 'box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card bg-surface-muted px-4 pb-3'
-          : 'box flex-row items-center gap-2'
+    <Show
+      when={props.loading && props.text.trim().length === 0}
+      fallback={
+        <div
+          class={
+            props.open
+              ? 'box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card bg-surface-muted px-4 pb-3'
+              : 'box flex-row items-center gap-2'
+          }
+        >
+          <p
+            ref={props.setWords}
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            class="text text-text min-w-0 flex-1"
+            style={{
+              'line-height': `${BUBBLE_LINE_HEIGHT}px`,
+              'overflow-wrap': 'anywhere',
+              ...(props.fixed && !props.open
+                ? {
+                    display: '-webkit-box',
+                    '-webkit-box-orient': 'vertical',
+                    '-webkit-line-clamp': String(props.lines),
+                    overflow: 'hidden',
+                  }
+                : {}),
+            }}
+          >
+            {props.text}
+          </p>
+          <Show when={props.fixed}>
+            <WholeMessageToggle
+              cut={props.cut}
+              open={props.open}
+              onToggle={props.onToggle}
+            />
+          </Show>
+        </div>
       }
     >
-      <p
-        ref={props.setWords}
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        class="text text-text min-w-0 flex-1"
-        style={{
-          'line-height': `${BUBBLE_LINE_HEIGHT}px`,
-          'overflow-wrap': 'anywhere',
-          ...(props.clamped ? clampStyle(props.lines) : {}),
-        }}
-      >
-        {props.text}
-      </p>
-      <Show when={props.fixed}>
-        <WholeMessageToggle
-          cut={props.cut}
-          open={props.open}
-          onToggle={props.onToggle}
-        />
-      </Show>
-    </div>
+      <TypingDots color="textSecondary" height={BUBBLE_LINE_HEIGHT} />
+    </Show>
   );
 }
 
@@ -181,23 +193,16 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
           class="box shrink-0 justify-center"
           style={{ 'min-height': `${room()}px` }}
         >
-          <Show
-            when={props.loading === true && props.text.trim().length === 0}
-            fallback={
-              <BubbleMessage
-                text={props.text}
-                open={open()}
-                clamped={fixed() && !open()}
-                lines={lines()}
-                cut={cut()}
-                fixed={fixed()}
-                setWords={setWords}
-                onToggle={() => setOpened((now) => !now)}
-              />
-            }
-          >
-            <TypingDots color="textSecondary" height={BUBBLE_LINE_HEIGHT} />
-          </Show>
+          <SpeechBubbleText
+            text={props.text}
+            loading={props.loading === true}
+            lines={lines()}
+            fixed={fixed()}
+            open={open()}
+            cut={cut()}
+            setWords={(element) => setWords(element)}
+            onToggle={() => setOpened((now) => !now)}
+          />
         </div>
       </div>
     </div>

@@ -9,24 +9,23 @@ import {
   useSyncEngine,
 } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { WatchSubscription } from '@pkgs/sync-engine-client-ts/sync-engine-port';
-import type { SyncStatusListener } from '@pkgs/sync-engine-client-ts/sync-status';
+import type {
+  SyncEngineStatus,
+  SyncStatusListener,
+} from '@pkgs/sync-engine-client-ts/sync-status';
 import { render, screen } from '@solidjs/testing-library';
 import { createSignal, For, flush } from 'solid-js';
-import { fakeSyncEngine } from './fake-sync-engine';
+import { unusedSyncEngine } from './unused-sync-engine';
 
 type Row = { id: string };
-type RowRecord = Readonly<Record<string, unknown>>;
 
-type FakeWatch = {
-  getSnapshot: () => readonly RowRecord[];
-  getHydrated: () => boolean;
-  subscribe: (listener: () => void) => () => void;
+type FakeWatch = WatchSubscription<readonly Row[]> & {
   emit: (rows: readonly Row[]) => void;
   listenerCount: () => number;
 };
 
 function createFakeWatch(): FakeWatch {
-  let snapshot: readonly RowRecord[] = [];
+  let snapshot: readonly Row[] = [];
   let hydrated = false;
   const listeners = new Set<() => void>();
   return {
@@ -45,36 +44,11 @@ function createFakeWatch(): FakeWatch {
   };
 }
 
-// The test only emits `Row` objects, so every stored row is an object; this
-// guard checks that before the rows are handed out as the query's own type.
-function isRowsOf<T extends Record<string, unknown>>(
-  rows: readonly RowRecord[],
-  _query: Sql<T>
-): rows is readonly T[] {
-  return rows.every((row) => typeof row === 'object');
-}
-
-function typedRowsWatch<T extends Record<string, unknown>>(
-  watch: FakeWatch,
-  query: Sql<T>
-): WatchSubscription<readonly T[]> {
-  return {
-    getSnapshot: () => {
-      const rows = watch.getSnapshot();
-      if (!isRowsOf(rows, query))
-        throw new TypeError('fake watch rows must be objects');
-      return rows;
-    },
-    getHydrated: () => watch.getHydrated(),
-    subscribe: (listener) => watch.subscribe(listener),
-  };
-}
-
 function createFakeEngine() {
   const watches = new Map<string, FakeWatch>();
   let online = true;
   const statusListeners = new Set<SyncStatusListener>();
-  const status = () => ({
+  const status = (): SyncEngineStatus => ({
     connection: 'connected' as const,
     online,
     hasSynced: true,
@@ -83,24 +57,29 @@ function createFakeEngine() {
     lastError: null,
     upgradeRequired: false,
   });
-  const engine = fakeSyncEngine({
-    watch: <T extends Record<string, unknown>>(query: Sql<T>) => {
-      const key = `${query.sql}|${JSON.stringify(query.values)}`;
-      let watch = watches.get(key);
-      if (watch === undefined) {
-        watch = createFakeWatch();
-        watches.set(key, watch);
-      }
-      return typedRowsWatch(watch, query);
-    },
-    status: {
-      getSnapshot: status,
-      subscribe: (listener: SyncStatusListener) => {
-        statusListeners.add(listener);
-        return () => statusListeners.delete(listener);
+  const watch = (query: Sql<Row>): WatchSubscription<readonly Row[]> => {
+    const key = `${query.sql}|${JSON.stringify(query.values)}`;
+    let subscription = watches.get(key);
+    if (subscription === undefined) {
+      subscription = createFakeWatch();
+      watches.set(key, subscription);
+    }
+    return subscription;
+  };
+  const engine = Object.assign(
+    unusedSyncEngine({
+      status: {
+        getSnapshot: status,
+        subscribe: (listener: SyncStatusListener) => {
+          statusListeners.add(listener);
+          return () => {
+            statusListeners.delete(listener);
+          };
+        },
       },
-    },
-  });
+    }),
+    { watch }
+  );
   return {
     engine,
     watches,

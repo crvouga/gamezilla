@@ -5,6 +5,7 @@ import '@libs/runtime-harness-ts/pong-journey.steps';
 import '@libs/account-privacy-harness-ts/privacy.steps';
 
 import '@libs/harness-ts/platform';
+import '@libs/friends-harness-ts/friends.steps';
 import '@libs/profile-harness-ts/profile.steps';
 import '@libs/runtime-harness-ts/journeys.steps';
 

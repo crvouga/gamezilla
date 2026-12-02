@@ -1,17 +1,14 @@
+import type { Timers } from '@pkgs/clock-shared-ts/types';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import { isRecord } from './query-wire-validation';
+import { isRowRecords } from './checked-rows';
+import type { ScheduleNotify } from './sql-watch';
+import { createSqlWatch } from './sql-watch';
 import type { WatchSubscription } from './sync-engine-port';
+import type { TableChangeBus } from './table-change-bus';
 
 function watchQueryKey(sql: string, paramsKey: string): string {
   return `${sql}\0${paramsKey}`;
-}
-
-// The registry is shared by query text and params, so its rows are erased to
-// records; this boundary checks each row is an object before handing it out.
-function isRowsOf<T extends Record<string, unknown>>(
-  rows: readonly Record<string, unknown>[]
-): rows is readonly T[] {
-  return rows.every((row) => isRecord(row));
 }
 
 export type WatchSqlHandle<
@@ -70,10 +67,11 @@ function createWatchSubscription<T extends Record<string, unknown>>(
   const syncCacheFromEntry = (): void => {
     const entry = entries.get(key);
     if (entry === undefined) return;
-    const rows = entry.handle.getSnapshot();
-    if (!isRowsOf<T>(rows))
-      throw new TypeError('[sync] watch snapshot holds a non-object row');
-    cachedSnapshot = rows;
+    const snapshot = entry.handle.getSnapshot();
+    if (!isRowRecords<T>(snapshot)) {
+      throw new TypeError(`watch snapshot for ${key} holds a non-row value`);
+    }
+    cachedSnapshot = snapshot;
     cachedHydrated = entry.handle.getHydrated();
   };
 
@@ -121,4 +119,23 @@ export function createSharedWatchRegistry(open: OpenWatchSql): {
       return createWatchSubscription(entries, open, query);
     },
   };
+}
+
+export function createSqlWatchRegistry(args: {
+  readonly db: SqlClient;
+  readonly bus: TableChangeBus;
+  readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
+  readonly scheduleNotify: ScheduleNotify | undefined;
+}) {
+  return createSharedWatchRegistry((query) =>
+    createSqlWatch({
+      db: args.db,
+      bus: args.bus,
+      query,
+      timers: args.timers,
+      ...(args.scheduleNotify === undefined
+        ? {}
+        : { scheduleNotify: args.scheduleNotify }),
+    })
+  );
 }

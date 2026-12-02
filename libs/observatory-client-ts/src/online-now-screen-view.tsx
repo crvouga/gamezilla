@@ -4,6 +4,7 @@ import {
   ADMINISTRATION_PATH,
   OBSERVATORY_PATH,
 } from '@libs/observatory-shared-ts/observatory-routes';
+import type { OnlineNowEntry } from '@libs/observatory-shared-ts/online-now-query';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { AccountAutomationBadge } from '@libs/profile-client-ts/account-automation-badge';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
@@ -13,8 +14,8 @@ import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import {
   DataTable,
-  type DataTableEmpty,
-  type DataTableFilterOption,
+  type DataTableFilter,
+  type DataTableSearch,
 } from '@pkgs/ui-root-client-ts/data-table';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { TableColumn } from '@pkgs/ui-root-client-ts/table';
@@ -22,7 +23,6 @@ import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo, Show } from 'solid-js';
 import { useLiveLabels } from './live-labels';
-import type { OnlineNowEntryView } from './observatory-api';
 import { ObservatoryDenial } from './observatory-denial';
 
 export type OnlineNowScreenViewProps = {
@@ -36,7 +36,7 @@ export type OnlineNowScreenViewProps = {
    * The latest list read; kept on screen while the next one loads and when
    * a later read fails, so what was known stays in view.
    */
-  readonly entries: readonly OnlineNowEntryView[] | undefined;
+  readonly entries: readonly OnlineNowEntry[] | undefined;
   /** A read is under way: the loading state without a list, else refreshing. */
   readonly loading: boolean;
   /** The last read failed; offers a retry, above the last list if there is one. */
@@ -49,15 +49,15 @@ export type OnlineNowScreenViewProps = {
   readonly onRetry: () => void;
 };
 
-function matches(entry: OnlineNowEntryView, search: string): boolean {
+function matches(entry: OnlineNowEntry, search: string): boolean {
   return entry.username.toLowerCase().includes(search.trim().toLowerCase());
 }
 
-function rowKey(entry: OnlineNowEntryView): string {
+function rowKey(entry: OnlineNowEntry): string {
   return entry.username || entry.sessionId;
 }
 
-function NameCell(props: { entry: OnlineNowEntryView }): JSX.Element {
+function NameCell(props: { entry: OnlineNowEntry }): JSX.Element {
   const { t } = useLingui();
   return (
     <StackHorizontal gap="sm" align="center">
@@ -76,7 +76,7 @@ function NameCell(props: { entry: OnlineNowEntryView }): JSX.Element {
   );
 }
 
-function KindCell(props: { entry: OnlineNowEntryView }): JSX.Element {
+function KindCell(props: { entry: OnlineNowEntry }): JSX.Element {
   const { t } = useLingui();
   const labels = useLiveLabels();
   return (
@@ -93,7 +93,7 @@ function KindCell(props: { entry: OnlineNowEntryView }): JSX.Element {
   );
 }
 
-function useColumns(): Accessor<readonly TableColumn<OnlineNowEntryView>[]> {
+function useColumns(): Accessor<readonly TableColumn<OnlineNowEntry>[]> {
   const { t, i18n } = useLingui();
   const labels = useLiveLabels();
   const time = (atMs: number) =>
@@ -137,46 +137,53 @@ function useColumns(): Accessor<readonly TableColumn<OnlineNowEntryView>[]> {
   ]);
 }
 
-function useFilterOptions(): readonly DataTableFilterOption<OnlineNowFilter>[] {
+function useSearchField(
+  props: OnlineNowScreenViewProps
+): Accessor<DataTableSearch> {
   const { t } = useLingui();
-  return [
-    {
-      key: 'everyone',
-      label: t`Everyone`,
-      testId: 'online-now-filter-everyone',
-    },
-    {
-      key: 'people',
-      label: t`People`,
-      testId: 'online-now-filter-people',
-    },
-    {
-      key: 'synthetic',
-      label: t`Synthetic Users`,
-      testId: 'online-now-filter-synthetic',
-    },
-  ];
+  return createMemo<DataTableSearch>(() => ({
+    value: props.search,
+    onChange: (value) => props.onSearchChange(value),
+    label: t`Find someone online now`,
+    placeholder: t`Name`,
+    testId: 'online-now-search',
+  }));
 }
 
-function useEmptyCopy(): (search: string) => DataTableEmpty {
+function useFilterField(
+  props: OnlineNowScreenViewProps
+): Accessor<DataTableFilter<OnlineNowFilter>> {
   const { t } = useLingui();
-  return (search) =>
-    search.trim() === ''
-      ? {
-          title: t`Nobody is online now`,
-          body: t`People and Synthetic Users appear here as soon as they open the app.`,
-        }
-      : {
-          title: t`Nobody online now has that name`,
-          body: t`Check the name or clear the search.`,
-        };
+  return createMemo<DataTableFilter<OnlineNowFilter>>(() => ({
+    label: t`Show who is online now`,
+    options: [
+      {
+        key: 'everyone',
+        label: t`Everyone`,
+        testId: 'online-now-filter-everyone',
+      },
+      {
+        key: 'people',
+        label: t`People`,
+        testId: 'online-now-filter-people',
+      },
+      {
+        key: 'synthetic',
+        label: t`Synthetic Users`,
+        testId: 'online-now-filter-synthetic',
+      },
+    ],
+    selected: props.filter,
+    onSelect: (key) => props.onFilterChange(key),
+    testId: 'online-now-filter',
+  }));
 }
 
 function OnlineNowTable(props: OnlineNowScreenViewProps): JSX.Element {
   const { t } = useLingui();
   const columns = useColumns();
-  const filterOptions = useFilterOptions();
-  const emptyCopy = useEmptyCopy();
+  const search = useSearchField(props);
+  const filter = useFilterField(props);
   const rows = () =>
     props.entries?.filter((entry) => matches(entry, props.search));
   const count = () => {
@@ -184,7 +191,7 @@ function OnlineNowTable(props: OnlineNowScreenViewProps): JSX.Element {
     return shown === undefined ? undefined : t`${shown} online now`;
   };
   return (
-    <DataTable<OnlineNowEntryView, OnlineNowFilter>
+    <DataTable<OnlineNowEntry, OnlineNowFilter>
       caption={t`Online now`}
       count={count()}
       columns={columns()}
@@ -195,20 +202,8 @@ function OnlineNowTable(props: OnlineNowScreenViewProps): JSX.Element {
         props.canWatch ? (entry) => props.onWatch(entry.sessionId) : undefined
       }
       rowLabel={(entry) => t`Watch ${entry.username} live`}
-      search={{
-        value: props.search,
-        onChange: (value) => props.onSearchChange(value),
-        label: t`Find someone online now`,
-        placeholder: t`Name`,
-        testId: 'online-now-search',
-      }}
-      filter={{
-        label: t`Show who is online now`,
-        options: filterOptions,
-        selected: props.filter,
-        onSelect: (key) => props.onFilterChange(key),
-        testId: 'online-now-filter',
-      }}
+      search={search()}
+      filter={filter()}
       loading={props.loading}
       loadingLabel={t`Reading who is online now…`}
       failure={
@@ -220,7 +215,17 @@ function OnlineNowTable(props: OnlineNowScreenViewProps): JSX.Element {
             }
           : undefined
       }
-      empty={emptyCopy(props.search)}
+      empty={
+        props.search.trim() === ''
+          ? {
+              title: t`Nobody is online now`,
+              body: t`People and Synthetic Users appear here as soon as they open the app.`,
+            }
+          : {
+              title: t`Nobody online now has that name`,
+              body: t`Check the name or clear the search.`,
+            }
+      }
       testId="online-now-row"
     />
   );

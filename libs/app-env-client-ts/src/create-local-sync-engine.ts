@@ -34,7 +34,11 @@ import {
 import { initializeWithOwnerHandoff } from './initialize-with-owner-handoff';
 import { openMainSqlClient } from './open-main-sql-client';
 import type { SyncApiFetch } from './sync-api';
-import { postAppQueries, postMutationBatch } from './sync-api';
+import {
+  appBlobTransport,
+  postAppQueries,
+  postMutationBatch,
+} from './sync-api';
 
 export type CreateAppLocalSyncEngineArgs = {
   readonly loadApp: () => Promise<ComposedSubs>;
@@ -166,12 +170,26 @@ async function openAppLocalDb(
   });
 }
 
+type ResettableSqlClient = SqlClient & Pick<WebSqlClient, 'resetDatabase'>;
+
+type ChangeNotifyingSqlClient = SqlClient & Pick<WebSqlClient, 'onChanged'>;
+
+function isResettableSqlClient(db: SqlClient): db is ResettableSqlClient {
+  return 'resetDatabase' in db && typeof db.resetDatabase === 'function';
+}
+
+function isChangeNotifyingSqlClient(
+  db: SqlClient
+): db is ChangeNotifyingSqlClient {
+  return 'onChanged' in db && typeof db.onChanged === 'function';
+}
+
 async function deleteEngineDatabase(
   args: CreateAppLocalSyncEngineArgs,
-  webDb: Partial<WebSqlClient>
+  db: SqlClient
 ): Promise<void> {
-  if (typeof webDb.resetDatabase === 'function') {
-    await webDb.resetDatabase();
+  if (isResettableSqlClient(db)) {
+    await db.resetDatabase();
     return;
   }
   throw new Error(
@@ -179,9 +197,9 @@ async function deleteEngineDatabase(
   );
 }
 
-function webChangeBridge(webDb: Partial<WebSqlClient>) {
-  const onChanged = webDb.onChanged;
-  if (typeof onChanged !== 'function') return {};
+function webChangeBridge(db: SqlClient) {
+  if (!isChangeNotifyingSqlClient(db)) return {};
+  const onChanged = db.onChanged;
   return {
     subscribeExternalDbChanged: (listener: () => void) =>
       onChanged(() => {
@@ -201,7 +219,6 @@ function buildEngine(
     userId: args.userId,
   });
   const pubsubUrlHolder = pubsubUrlHolderFor(args.databaseName);
-  const webDb = db;
   return createLocalSyncEngine({
     db,
     localSchema: {
@@ -215,9 +232,10 @@ function buildEngine(
     sessionQueries: sessionQuerySpecs(args, app),
     postQueries: (requests) => postAppQueries({ ...args, requests }),
     postMutations: (mutations) => postMutationBatch({ ...args, mutations }),
+    blobs: appBlobTransport(args),
     isAuthRevoked: (error) =>
       error instanceof SyncApiAuthError && error.reason === 'revoked',
-    deleteDatabase: () => deleteEngineDatabase(args, webDb),
+    deleteDatabase: () => deleteEngineDatabase(args, db),
     lifecycle: createAppSyncLifecycle(args.network),
     now: args.clock.now,
     timers: args.timers,
@@ -226,7 +244,7 @@ function buildEngine(
     ...(args.waitUntilAvailable !== undefined
       ? { waitUntilAvailable: args.waitUntilAvailable }
       : {}),
-    ...webChangeBridge(webDb),
+    ...webChangeBridge(db),
     ...(isOwner ? pushOptions(args, app, pushCtx, pubsubUrlHolder) : {}),
   });
 }

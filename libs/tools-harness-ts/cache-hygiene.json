@@ -57,7 +57,7 @@
     "@pkgs/bun-test-solid-client-ts": 106,
     "@pkgs/clock-client-ts": 88,
     "@pkgs/clock-shared-ts": 248,
-    "@pkgs/colors-shared-ts": 90,
+    "@pkgs/colors-shared-ts": 89,
     "@pkgs/db-indexes-root-shared-ts": 139,
     "@pkgs/db-schema-postgres-shared-ts": 169,
     "@pkgs/db-schema-root-shared-ts": 209,

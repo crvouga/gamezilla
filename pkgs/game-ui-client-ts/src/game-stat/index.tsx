@@ -6,12 +6,32 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import styles from '../game-ui.module.css';
 
+function StatValue(props: {
+  value: JSX.Element;
+  compact: boolean;
+}): JSX.Element {
+  return (
+    <strong
+      class={[
+        'text',
+        {
+          textStat: !props.compact,
+          textLabel: props.compact,
+          'tabular-nums lining-nums': props.compact,
+        },
+      ]}
+    >
+      {props.value}
+    </strong>
+  );
+}
+
 /**
  * One number a person tracks: what it is, the number in the `stat` role
  * (with an optional tag beside it that qualifies it), and an optional
  * footnote.
  */
-export type GameStatProps = {
+export function GameStat(props: {
   label: JSX.Element;
   value: JSX.Element;
   /** Beside the number: one `Badge` that qualifies it ("Provisional"). */
@@ -31,9 +51,7 @@ export type GameStatProps = {
    */
   size?: 'regular' | 'compact' | undefined;
   dataSet?: ComponentDataSet;
-};
-
-export function GameStat(props: GameStatProps): JSX.Element {
+}): JSX.Element {
   const tag = createScreenSlot(() => props.tag);
   return (
     <div
@@ -46,25 +64,14 @@ export function GameStat(props: GameStatProps): JSX.Element {
     >
       <span class={`${styles['meta']} text textCaption`}>{props.label}</span>
       <span class="box flex-row flex-wrap items-center gap-2 min-w-0">
-        <strong
-          class={[
-            'text',
-            {
-              textStat: props.size !== 'compact',
-              textLabel: props.size === 'compact',
-              'tabular-nums lining-nums': props.size === 'compact',
-            },
-          ]}
-        >
-          {props.value}
-        </strong>
+        <StatValue value={props.value} compact={props.size === 'compact'} />
         <Show when={tag.present()}>{tag.content()}</Show>
       </span>
       <Show when={props.progress !== undefined}>
         <div class="w-full py-1">
           <ProgressBar
             size="sm"
-            progress={props.progress}
+            progress={props.progress ?? 0}
             accessibleLabel={props.progressLabel}
           />
         </div>

@@ -273,7 +273,9 @@ describe('billing screen: the last day of paid access', () => {
 
   test('a refunded membership with no period end says only that it ended', () => {
     const view = buildBillingView(
-      account({ row: { ...row('ended'), current_period_end: null } })
+      account({
+        row: { ...row('ended', false), current_period_end: null },
+      })
     );
     renderView(view);
     expect(statusText()).toBe('Membership ended');
@@ -301,6 +303,17 @@ describe('billing screen: why opening checkout failed', () => {
     expect(failure.getAttribute('data-failure')).toBe('provider_unavailable');
     expect(failure.textContent).toContain("can't be reached right now");
     expect(failure.textContent).toContain('Nothing was charged');
+    cleanup();
+  });
+
+  test('an expired payment page offers a fresh one instead of a stale link', async () => {
+    const failure = await failedWith(
+      new BillingRequestError('expired', 'billing startCheckout expired')
+    );
+    expect(failure.getAttribute('data-failure')).toBe('expired');
+    expect(failure.textContent).toContain('timed out before it opened');
+    expect(failure.textContent).toContain('Nothing was charged');
+    expect(failure.textContent).toContain('Try again');
     cleanup();
   });
 

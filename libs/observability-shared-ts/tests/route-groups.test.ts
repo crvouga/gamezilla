@@ -6,16 +6,19 @@ import {
   PEOPLE_ROUTE_GROUPS,
   ROUTE_GROUPS,
   ROUTE_RULES,
-  type RouteGroup,
   routeGroupOf,
 } from '@libs/observability-shared-ts/route-groups';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
+const peopleGroups: readonly string[] = PEOPLE_ROUTE_GROUPS;
+const interactiveGroups: readonly string[] = INTERACTIVE_ROUTE_GROUPS;
+
 describe('the group a route belongs to', () => {
   test.each([
     ['/api/query', 'sync'],
     ['/api/mutations', 'sync'],
+    ['/api/blobs/:id/chunks/:index', 'sync'],
     ['/api/auth/*', 'session'],
     ['/api/auth/synthetic-monitor/code', 'session'],
     ['/api/identity/anon/ensure', 'session'],
@@ -24,10 +27,8 @@ describe('the group a route belongs to', () => {
     ['/api/billing/callback/:provider', 'billing'],
     ['/api/tts/audio/:hashWithExt', 'media'],
     ['/api/llm/structured', 'media'],
-    ['/api/notifications/notifications/:id/read', 'app'],
     ['/api/observability/v1/:signal', 'telemetry'],
     ['/api/observatory-live/heartbeat', 'telemetry'],
-    ['/api/admin/observatory/watch', 'app'],
     ['/api/health', 'machine'],
     ['/api/health/ready', 'machine'],
     ['/api/synthetic-population-worker/claim', 'machine'],
@@ -40,10 +41,8 @@ describe('the group a route belongs to', () => {
     expect(explicitRouteGroup('/api/something-new/:id')).toBeNull();
     expect(routeGroupOf('/api/something-new/:id')).toBe(DEFAULT_ROUTE_GROUP);
     expect(routeGroupOf('/api/*')).toBe('app');
-    const people: readonly RouteGroup[] = PEOPLE_ROUTE_GROUPS;
-    const interactive: readonly RouteGroup[] = INTERACTIVE_ROUTE_GROUPS;
-    expect(people).toContain(DEFAULT_ROUTE_GROUP);
-    expect(interactive).toContain(DEFAULT_ROUTE_GROUP);
+    expect(peopleGroups).toContain(DEFAULT_ROUTE_GROUP);
+    expect(interactiveGroups).toContain(DEFAULT_ROUTE_GROUP);
   });
 
   test('matches whole path segments only', () => {
@@ -53,7 +52,7 @@ describe('the group a route belongs to', () => {
   });
 });
 
-describe('the routing rules are total and ordered', () => {
+describe('the group a route belongs to for any pattern', () => {
   test('is always one of the closed list, whatever the pattern', () => {
     assertProperty(
       'route group is in the vocabulary',
@@ -87,14 +86,14 @@ describe('the routing rules are total and ordered', () => {
 describe('the vocabulary', () => {
   test('keeps machines and uploads out of what people experience', () => {
     for (const machine of ['machine', 'telemetry'] as const) {
-      expect(PEOPLE_ROUTE_GROUPS).not.toContain(machine);
+      expect(peopleGroups).not.toContain(machine);
     }
   });
 
   test('judges speed only for requests people wait on at once', () => {
-    expect(INTERACTIVE_ROUTE_GROUPS).not.toContain('media');
+    expect(interactiveGroups).not.toContain('media');
     for (const group of INTERACTIVE_ROUTE_GROUPS) {
-      expect(PEOPLE_ROUTE_GROUPS).toContain(group);
+      expect(peopleGroups).toContain(group);
     }
   });
 

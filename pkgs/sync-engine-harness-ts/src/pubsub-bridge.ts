@@ -24,9 +24,8 @@ type DeliverWire = {
 };
 
 function isPubWire(value: unknown): value is PubWire {
+  if (value === null || typeof value !== 'object') return false;
   return (
-    typeof value === 'object' &&
-    value !== null &&
     'kind' in value &&
     value.kind === 'pubsub' &&
     'topic' in value &&

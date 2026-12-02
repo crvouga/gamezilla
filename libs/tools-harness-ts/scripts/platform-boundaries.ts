@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { boundedTreeWalk, unwindBounded, walkSyntax } from './bounded-walk';
 import { DESIGN_SYSTEM_PACKAGES } from './design-vocabulary';
 import { isProductionSource } from './production-source';
 
@@ -24,21 +25,28 @@ const GLOBAL_RECEIVERS = new Set([
   'screen.orientation',
 ]);
 
-function lineOf(source: ts.SourceFile, node: ts.Node): number {
+export function lineOf(source: ts.SourceFile, node: ts.Node): number {
   return source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 }
 
-function accessChain(node: ts.Node): string | undefined {
+type AccessPath = {
+  readonly root: ts.Node;
+  readonly names: readonly string[];
+};
+
+function accessPath(node: ts.Node): AccessPath {
   const names: string[] = [];
-  const pending: ts.Node[] = [node];
-  for (const current of pending) {
-    if (ts.isIdentifier(current))
-      return [current.text, ...names.reverse()].join('.');
+  const root = unwindBounded(node, (current) => {
     if (!ts.isPropertyAccessExpression(current)) return undefined;
-    names.push(current.name.text);
-    pending.push(current.expression);
-  }
-  return undefined;
+    names.unshift(current.name.text);
+    return current.expression;
+  });
+  return { root, names };
+}
+
+function accessChain(node: ts.Node): string | undefined {
+  const { root, names } = accessPath(node);
+  return ts.isIdentifier(root) ? [root.text, ...names].join('.') : undefined;
 }
 
 function globalChain(node: ts.Node): string | undefined {
@@ -50,17 +58,11 @@ function globalChain(node: ts.Node): string | undefined {
     : chain;
 }
 
-/** Visits every node in source order (parents before their children), without recursion. */
-function walk(source: ts.SourceFile, visit: (node: ts.Node) => void): void {
-  const nodes: ts.Node[] = [source];
-  for (const node of nodes)
-    ts.forEachChild(node, (child) => {
-      nodes.push(child);
-    });
-  const ordered = nodes
-    .map((node) => ({ node, start: node.getStart(source) }))
-    .sort((a, b) => a.start - b.start);
-  for (const { node } of ordered) visit(node);
+export function walk(
+  source: ts.SourceFile,
+  visit: (node: ts.Node) => void
+): void {
+  walkSyntax(source, visit);
 }
 
 function collect(
@@ -74,17 +76,18 @@ function collect(
   return out;
 }
 
+function bindingChildren(name: ts.BindingName): readonly ts.BindingName[] {
+  if (ts.isIdentifier(name)) return [];
+  const elements: readonly ts.ArrayBindingElement[] = name.elements;
+  return elements.flatMap((element) =>
+    ts.isBindingElement(element) ? [element.name] : []
+  );
+}
+
 function bindingNames(name: ts.BindingName, into: Set<string>): void {
-  const pending: ts.BindingName[] = [name];
-  for (const current of pending) {
-    if (ts.isIdentifier(current)) {
-      into.add(current.text);
-      continue;
-    }
-    for (const element of current.elements) {
-      if (ts.isBindingElement(element)) pending.push(element.name);
-    }
-  }
+  boundedTreeWalk([name], bindingChildren, (node) => {
+    if (ts.isIdentifier(node)) into.add(node.text);
+  });
 }
 
 function declaredNames(source: ts.SourceFile): ReadonlySet<string> {
@@ -107,16 +110,11 @@ function declaredNames(source: ts.SourceFile): ReadonlySet<string> {
 }
 
 function rootOf(node: ts.Node): ts.Identifier | undefined {
-  const pending: ts.Node[] = [node];
-  for (const current of pending) {
-    if (ts.isIdentifier(current)) return current;
-    if (ts.isPropertyAccessExpression(current))
-      pending.push(current.expression);
-  }
-  return undefined;
+  const { root } = accessPath(node);
+  return ts.isIdentifier(root) ? root : undefined;
 }
 
-function isBareGlobalCall(
+function isMatchingBareCall(
   node: ts.Identifier,
   matches: (chain: string) => boolean
 ): boolean {
@@ -125,19 +123,28 @@ function isBareGlobalCall(
   return isBareCall && !GLOBAL_ROOTS.has(node.text) && matches(node.text);
 }
 
-function chainMatch(
+function isMatchingMember(
+  node: ts.PropertyAccessExpression,
+  matches: (chain: string) => boolean
+): boolean {
+  if (ts.isPropertyAccessExpression(node.parent)) return false;
+  const chain = globalChain(node);
+  return chain !== undefined && matches(chain);
+}
+
+function isMatchingChain(
   node: ts.Node,
   declared: ReadonlySet<string>,
   matches: (chain: string) => boolean
 ): boolean {
-  if (!ts.isPropertyAccessExpression(node) && !ts.isIdentifier(node))
+  if (!ts.isPropertyAccessExpression(node) && !ts.isIdentifier(node)) {
     return false;
+  }
   const root = rootOf(node);
   if (root === undefined || declared.has(root.text)) return false;
-  if (ts.isIdentifier(node)) return isBareGlobalCall(node, matches);
-  if (ts.isPropertyAccessExpression(node.parent)) return false;
-  const chain = globalChain(node);
-  return chain !== undefined && matches(chain);
+  return ts.isIdentifier(node)
+    ? isMatchingBareCall(node, matches)
+    : isMatchingMember(node, matches);
 }
 
 function chainMatches(
@@ -145,7 +152,7 @@ function chainMatches(
   matches: (chain: string) => boolean
 ): readonly ts.Node[] {
   const declared = declaredNames(source);
-  return collect(source, (node) => chainMatch(node, declared, matches));
+  return collect(source, (node) => isMatchingChain(node, declared, matches));
 }
 
 function moduleSpecifiers(source: ts.SourceFile): readonly ts.StringLiteral[] {
@@ -175,10 +182,64 @@ function importsMatching(pattern: RegExp) {
     );
 }
 
+const SOUND_PACKAGE = /^@pkgs\/sounds-(client|shared)-ts\//;
+const SOUND_PLAYBACK_MODULE =
+  /^@pkgs\/sounds-shared-ts\/(sound-id|sound-urls|sound-volumes|sound-engine|chess-sound-urls|web-audio-[a-z-]+|[a-z-]*audio-playback-port|play-from-start|safe-audio-play)$/;
+const SOUND_PLAYBACK_NAMES: ReadonlySet<string> = new Set([
+  'useSoundEngine',
+  'useOptionalSoundEngine',
+  'useSound',
+  'createAudioPlayer',
+  'createAudioPlayerStatus',
+  'createPlayFromStartHandles',
+  'useAudioPlaybackPort',
+  'warmAudioPlayers',
+  'SoundEngineProvider',
+  'AudioPlaybackProvider',
+]);
+
+function importsSoundPlayback(declaration: ts.ImportDeclaration): boolean {
+  const from = ts.isStringLiteral(declaration.moduleSpecifier)
+    ? declaration.moduleSpecifier.text
+    : '';
+  const clause = declaration.importClause;
+  if (!SOUND_PACKAGE.test(from) || clause === undefined || clause.isTypeOnly)
+    return false;
+  if (SOUND_PLAYBACK_MODULE.test(from)) return true;
+  const named = clause.namedBindings;
+  if (named === undefined || !ts.isNamedImports(named)) return false;
+  return named.elements.some(
+    (element) =>
+      !element.isTypeOnly &&
+      SOUND_PLAYBACK_NAMES.has((element.propertyName ?? element.name).text)
+  );
+}
+
+function soundPlaybackImports(source: ts.SourceFile): readonly ts.Node[] {
+  return collect(
+    source,
+    (node) => ts.isImportDeclaration(node) && importsSoundPlayback(node)
+  );
+}
+
 const GESTURE_EVENT =
   /^(pointer(down|move|up|cancel)|touch(start|move|end|cancel)|mouse(down|move|up)|drag(start|end)|wheel|gesture(start|change|end))$/;
 const GESTURE_PROP =
   /^on(Pointer(Down|Move|Up|Cancel)|Touch(Start|Move|End|Cancel)|Mouse(Down|Move|Up)|DragStart|Wheel)(Capture)?$/;
+
+function addEventListenerCall(
+  node: ts.Node
+):
+  | { readonly call: ts.CallExpression; readonly receiver: ts.Expression }
+  | undefined {
+  if (
+    !ts.isCallExpression(node) ||
+    !ts.isPropertyAccessExpression(node.expression)
+  )
+    return undefined;
+  if (node.expression.name.text !== 'addEventListener') return undefined;
+  return { call: node, receiver: node.expression.expression };
+}
 
 function isGlobalReceiver(
   receiver: ts.Expression,
@@ -190,18 +251,18 @@ function isGlobalReceiver(
   return chain !== undefined && GLOBAL_RECEIVERS.has(chain);
 }
 
-function listenerCall(
+function isMatchingListener(
   node: ts.Node,
   declared: ReadonlySet<string>,
   matchesEvent: (event: string) => boolean,
   anyReceiver: boolean
 ): boolean {
-  if (!ts.isCallExpression(node)) return false;
-  if (!ts.isPropertyAccessExpression(node.expression)) return false;
-  if (node.expression.name.text !== 'addEventListener') return false;
-  if (!anyReceiver && !isGlobalReceiver(node.expression.expression, declared))
+  const listener = addEventListenerCall(node);
+  if (listener === undefined) return false;
+  if (!anyReceiver && !isGlobalReceiver(listener.receiver, declared)) {
     return false;
-  const [event] = node.arguments;
+  }
+  const [event] = listener.call.arguments;
   return (
     event !== undefined &&
     ts.isStringLiteralLike(event) &&
@@ -216,7 +277,7 @@ function listenerCalls(
 ): readonly ts.Node[] {
   const declared = declaredNames(source);
   return collect(source, (node) =>
-    listenerCall(node, declared, matchesEvent, anyReceiver)
+    isMatchingListener(node, declared, matchesEvent, anyReceiver)
   );
 }
 
@@ -236,6 +297,15 @@ function gestureRecognizers(source: ts.SourceFile): readonly ts.Node[] {
 
 const UNBOUNDED_COLLECTIONS = new Set(['Map', 'Set']);
 
+function isEmptyCollection(init: ts.Expression): boolean {
+  return (
+    ts.isNewExpression(init) &&
+    (init.arguments?.length ?? 0) === 0 &&
+    ts.isIdentifier(init.expression) &&
+    UNBOUNDED_COLLECTIONS.has(init.expression.text)
+  );
+}
+
 function isUnboundedCollection(
   declaration: ts.VariableDeclaration,
   source: ts.SourceFile
@@ -245,10 +315,7 @@ function isUnboundedCollection(
   return (
     init !== undefined &&
     !annotation.startsWith('Readonly') &&
-    ts.isNewExpression(init) &&
-    (init.arguments?.length ?? 0) === 0 &&
-    ts.isIdentifier(init.expression) &&
-    UNBOUNDED_COLLECTIONS.has(init.expression.text)
+    isEmptyCollection(init)
   );
 }
 
@@ -321,6 +388,12 @@ const GESTURE_PACKAGES = [
 ];
 const DESIGN_SYSTEM = [...DESIGN_SYSTEM_PACKAGES];
 const MEASUREMENT = ['pkgs/observability-root-client-ts'];
+const SOUND_OWNERS = [
+  'pkgs/sounds-client-ts',
+  'libs/app-root-client-ts',
+  'pkgs/chess-board-root-client-ts',
+  'pkgs/tts-root-client-ts',
+];
 
 const RULES: readonly Rule[] = [
   {
@@ -366,6 +439,14 @@ const RULES: readonly Rule[] = [
     owners: PLATFORM,
     find: (source) =>
       chainMatches(source, (chain) => chain === 'navigator.vibrate'),
+  },
+  {
+    id: 'direct-sound-playback',
+    message: 'plays or names a sound itself',
+    instead:
+      'a cue: a design-system component or `useUiCue` for what a person did, the game `cues` declaration for what a board made happen; the theme in the composition root decides the sound, and `useSoundsPreference` is the only sound import a screen needs',
+    owners: SOUND_OWNERS,
+    find: soundPlaybackImports,
   },
   {
     id: 'history-manipulation',
@@ -437,7 +518,15 @@ export type PlatformException = {
   readonly reason: string;
 };
 
-function isOwned(rule: Rule, pkgDir: string, path: string): boolean {
+type RuleCheck = {
+  readonly pkgDir: string;
+  readonly path: string;
+  readonly source: ts.SourceFile;
+  readonly exceptions: readonly PlatformException[];
+  readonly used: Set<PlatformException>;
+};
+
+function isOwnedByRule(rule: Rule, pkgDir: string, path: string): boolean {
   const inOwner = rule.owners.some(
     (owner) => pkgDir === owner || path.startsWith(`${owner}/`)
   );
@@ -446,59 +535,37 @@ function isOwned(rule: Rule, pkgDir: string, path: string): boolean {
   );
 }
 
-function ruleViolations(
-  rule: Rule,
-  site: { readonly source: ts.SourceFile; readonly path: string },
-  args: {
-    readonly exceptions: readonly PlatformException[];
-    readonly used: Set<PlatformException>;
-  }
-): string[] {
-  const { source, path } = site;
-  const { used } = args;
-  const found = rule.find(source);
+function ruleViolations(rule: Rule, check: RuleCheck): readonly string[] {
+  if (isOwnedByRule(rule, check.pkgDir, check.path)) return [];
+  const found = rule.find(check.source);
   if (found.length === 0) return [];
-  const exception = args.exceptions.find(
-    (candidate) => candidate.rule === rule.id && candidate.path === path
+  const exception = check.exceptions.find(
+    (candidate) => candidate.rule === rule.id && candidate.path === check.path
   );
   if (exception !== undefined) {
-    used.add(exception);
+    check.used.add(exception);
     return [];
   }
   return found.map(
     (node) =>
-      `${path}:${lineOf(source, node)}: [${rule.id}] ${rule.message} — use ${rule.instead}`
+      `${check.path}:${lineOf(check.source, node)}: [${rule.id}] ${rule.message} — use ${rule.instead}`
   );
 }
 
-function fileViolations(
-  file: PlatformSource,
-  args: {
-    readonly pkgDir: string;
-    readonly exceptions: readonly PlatformException[];
-  },
-  used: Set<PlatformException>
-): string[] {
-  const path = `${args.pkgDir}/${file.path}`;
-  const source = ts.createSourceFile(
-    file.path,
-    file.text,
-    ts.ScriptTarget.Latest,
-    true,
-    /\.tsx$/.test(file.path) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  );
-  const out: string[] = [];
-  for (const rule of RULES) {
-    if (isOwned(rule, args.pkgDir, path)) continue;
-    out.push(
-      ...ruleViolations(
-        rule,
-        { source, path },
-        { exceptions: args.exceptions, used }
-      )
+function staleExceptions(
+  pkgDir: string,
+  exceptions: readonly PlatformException[],
+  used: ReadonlySet<PlatformException>
+): readonly string[] {
+  return exceptions
+    .filter(
+      (exception) =>
+        exception.path.startsWith(`${pkgDir}/`) && !used.has(exception)
+    )
+    .map(
+      (exception) =>
+        `${exception.path}: [${exception.rule}] stale exception — the violation is gone, delete the entry from libs/tools-harness-ts/scripts/platform-exceptions.ts`
     );
-  }
-  return out;
 }
 
 export function platformBoundaryViolations(args: {
@@ -506,16 +573,27 @@ export function platformBoundaryViolations(args: {
   readonly files: readonly PlatformSource[];
   readonly exceptions: readonly PlatformException[];
 }): readonly string[] {
-  const used = new Set<PlatformException>();
   const out: string[] = [];
-  for (const file of args.files) out.push(...fileViolations(file, args, used));
-  for (const exception of args.exceptions) {
-    if (!exception.path.startsWith(`${args.pkgDir}/`)) continue;
-    if (used.has(exception)) continue;
-    out.push(
-      `${exception.path}: [${exception.rule}] stale exception — the violation is gone, delete the entry from libs/tools-harness-ts/scripts/platform-exceptions.ts`
+  const used = new Set<PlatformException>();
+  for (const file of args.files) {
+    const path = `${args.pkgDir}/${file.path}`;
+    const source = ts.createSourceFile(
+      file.path,
+      file.text,
+      ts.ScriptTarget.Latest,
+      true,
+      /\.tsx$/.test(file.path) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
     );
+    const check: RuleCheck = {
+      pkgDir: args.pkgDir,
+      path,
+      source,
+      exceptions: args.exceptions,
+      used,
+    };
+    for (const rule of RULES) out.push(...ruleViolations(rule, check));
   }
+  out.push(...staleExceptions(args.pkgDir, args.exceptions, used));
   return out;
 }
 

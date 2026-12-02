@@ -53,30 +53,15 @@ function colorClass(color: SpinnerColor): string {
   return color === 'current' ? '' : toneClass(color);
 }
 
-type SpinnerAria = {
-  readonly role?: 'status' | undefined;
-  readonly 'aria-label'?: string | undefined;
-  readonly 'aria-live'?: 'polite' | undefined;
-  readonly 'aria-hidden'?: 'true' | undefined;
-};
-
-function spinnerAria(decorative: boolean, name: string): SpinnerAria {
-  if (decorative) return { 'aria-hidden': 'true' };
-  return { role: 'status', 'aria-label': name, 'aria-live': 'polite' };
-}
-
-function SpinnerPetals(props: { delay: string | undefined }): JSX.Element {
+function SpinnerPetals(): JSX.Element {
+  const delay = useSharedSpinnerDelay();
   return (
     <svg
       class={`${styles['petals']} size-full`}
       viewBox={ACTIVITY_VIEWBOX}
       fill="currentColor"
       aria-hidden="true"
-      style={
-        props.delay === undefined
-          ? undefined
-          : { 'animation-delay': props.delay }
-      }
+      style={delay === undefined ? undefined : { 'animation-delay': delay }}
     >
       <For each={ACTIVITY_PETAL_SHAPES}>
         {(petal) => (
@@ -95,6 +80,28 @@ function SpinnerPetals(props: { delay: string | undefined }): JSX.Element {
   );
 }
 
+function spinnerClass(
+  decorative: boolean,
+  size: SpinnerSize,
+  color: SpinnerColor
+): string {
+  return spaced([
+    'box items-center justify-center rounded-full',
+    decorative ? '' : 'loadingReveal',
+    styles['socket'] ?? '',
+    SIZE[size],
+    colorClass(color),
+  ]);
+}
+
+function spinnerAccessibility(
+  decorative: boolean,
+  label: string
+): JSX.HTMLAttributes<HTMLSpanElement> {
+  if (decorative) return { 'aria-hidden': 'true' };
+  return { role: 'status', 'aria-label': label, 'aria-live': 'polite' };
+}
+
 /**
  * `Spinner` -- the one activity indicator: a recessed activity dial with eight short ticks
  * that advance in discrete steps once per second. Every loading
@@ -108,6 +115,9 @@ function SpinnerPetals(props: { delay: string | undefined }): JSX.Element {
  * - `label`: the accessible name ("Loading…" when unset). `decorative`
  *   hides it from assistive tech where the host already says it is busy.
  *
+ * A standalone spinner stays invisible until it has outlasted the reveal
+ * delay (`loadingReveal`), so a wait the device answers at once never
+ * flashes; a `decorative` one sits in a control that owns its own timing.
  * Under `prefers-reduced-motion` the ring holds still. Mount under a
  * {@link SpinnerProvider} to keep the phase continuous when sibling loading
  * states swap.
@@ -122,36 +132,33 @@ function SpinnerPetals(props: { delay: string | undefined }): JSX.Element {
 export function Spinner(props: SpinnerProps): JSX.Element {
   const { t } = useLingui();
   const quiet = quietActivityAtMount();
-  const delay = useSharedSpinnerDelay();
-  const decorative = (): boolean => props.decorative === true;
-  const name = (): string => props.label ?? t`Loading…`;
+  const label = (): string => props.label ?? t`Loading…`;
   return (
     <Show
       when={!quiet}
       fallback={
-        <Show when={!decorative()}>
+        <Show when={props.decorative !== true}>
           <span role="status" class="text textCaption">
-            {name()}
+            {label()}
           </span>
         </Show>
       }
     >
       <span
-        class={spaced([
-          'box items-center justify-center rounded-full',
-          styles['socket'] ?? '',
-          SIZE[props.size ?? 'md'],
-          colorClass(props.color ?? 'tint'),
-        ])}
+        class={spinnerClass(
+          props.decorative === true,
+          props.size ?? 'md',
+          props.color ?? 'tint'
+        )}
         {...dataAttrs({
           component: 'Spinner',
           size: props.size ?? 'md',
           ...props.dataSet,
         })}
         data-activity-indicator=""
-        {...spinnerAria(decorative(), name())}
+        {...spinnerAccessibility(props.decorative === true, label())}
       >
-        <SpinnerPetals delay={delay} />
+        <SpinnerPetals />
       </span>
     </Show>
   );

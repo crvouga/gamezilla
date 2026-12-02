@@ -1,8 +1,8 @@
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import fc from 'fast-check';
 import { mutate } from './regression-actions';
+import { requiredValue } from './required-value';
 import type { SyncHarness } from './scenario-system';
 import { lastMutationId, lastMutationOk } from './sync-observations';
 import type { LedgerWrite } from './write-ledger';
@@ -50,9 +50,9 @@ export async function performWorkloadStep(
     await s.advanceTime(step.ms);
     return;
   }
-  const clientId = present(
+  const clientId = requiredValue(
     devices[step.device % devices.length],
-    'devices[step.device % devices.length]'
+    'workload device'
   );
   const piece = `<${clientId}#${out.n}>`;
   const refusable = step.kind === 'refused';
@@ -77,8 +77,8 @@ export function seededWorkload(
 ): WorkloadStep[] {
   const rng = createSeededRng(seed).fork('workload');
   const steps: WorkloadStep[] = [];
-  const stepCount = 1 + rng.int(maxSteps);
-  for (let i = 0; i < stepCount; i += 1) {
+  const count = 1 + rng.int(maxSteps);
+  for (let i = 0; i < count; i += 1) {
     const roll = rng.int(9);
     if (roll < 6) {
       steps.push({

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
-import type { SyntheticUserDetail } from '@libs/synthetic-population-client-ts/synthetic-population-api';
 import { SyntheticUserScreenView } from '@libs/synthetic-population-client-ts/synthetic-user-screen-view';
+import type { SyntheticUserDetail } from '@libs/synthetic-population-shared-ts/population-views';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';

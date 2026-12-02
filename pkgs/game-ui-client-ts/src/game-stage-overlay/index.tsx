@@ -1,6 +1,7 @@
 import { ChevronDownIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { VictoryArt } from '@pkgs/ui-root-client-ts/illustration';
 import { createScreenSlot } from '@pkgs/ui-root-client-ts/screen-slot';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -50,6 +51,7 @@ function ResultDetails(props: {
   label: string | undefined;
   children: JSX.Element;
 }): JSX.Element {
+  const cue = useUiCue();
   const [open, setOpen] = createSignal(false);
   let body: HTMLDivElement | undefined;
   const reveal = (): void => {
@@ -72,6 +74,7 @@ function ResultDetails(props: {
             aria-expanded={open() ? 'true' : 'false'}
             onClick={() => {
               const next = !open();
+              cue(next ? 'expand' : 'collapse');
               setOpen(next);
               if (next) queueMicrotask(reveal);
             }}
@@ -156,30 +159,38 @@ export function Confetti(props: ConfettiProps): JSX.Element {
   );
 }
 
-function ResultTitle(
-  props: Pick<
-    GameResultCardProps,
-    'live' | 'eyebrow' | 'title' | 'caption' | 'titleDataSet'
-  >
+function ResultCardHead(
+  props: GameResultCardProps & { dismiss?: JSX.Element | undefined }
 ): JSX.Element {
   return (
-    <div
-      class={styles['cardTitle']}
-      role={props.live === true ? 'status' : undefined}
-      aria-live={props.live === true ? 'polite' : undefined}
-      aria-atomic={props.live === true ? 'true' : undefined}
-    >
-      <Show when={props.eyebrow}>
-        <span class={`text textCaption ${styles['eyebrow']}`}>
-          {props.eyebrow}
+    <div class={styles['cardHead']}>
+      <Show when={props.tone === 'won'}>
+        <span class={styles['trophy']}>
+          <VictoryArt />
+          <span class={styles['burst']} aria-hidden="true">
+            <For each={SPARKS}>{() => <span class={styles['spark']} />}</For>
+          </span>
         </span>
       </Show>
-      <h2 class="text textTitle" {...dataAttrs({ ...props.titleDataSet })}>
-        {props.title}
-      </h2>
-      <Show when={props.caption}>
-        <p class="text textBody text-text-secondary">{props.caption}</p>
-      </Show>
+      <div
+        class={styles['cardTitle']}
+        role={props.live === true ? 'status' : undefined}
+        aria-live={props.live === true ? 'polite' : undefined}
+        aria-atomic={props.live === true ? 'true' : undefined}
+      >
+        <Show when={props.eyebrow}>
+          <span class={`text textCaption ${styles['eyebrow']}`}>
+            {props.eyebrow}
+          </span>
+        </Show>
+        <h2 class="text textTitle" {...dataAttrs({ ...props.titleDataSet })}>
+          {props.title}
+        </h2>
+        <Show when={props.caption}>
+          <p class="text textBody text-text-secondary">{props.caption}</p>
+        </Show>
+      </div>
+      {props.dismiss}
     </div>
   );
 }
@@ -206,24 +217,7 @@ function ResultCard(
       <Show when={props.tone === 'won' && props.docked}>
         <Confetti behind />
       </Show>
-      <div class={styles['cardHead']}>
-        <Show when={props.tone === 'won'}>
-          <span class={styles['trophy']}>
-            <VictoryArt />
-            <span class={styles['burst']} aria-hidden="true">
-              <For each={SPARKS}>{() => <span class={styles['spark']} />}</For>
-            </span>
-          </span>
-        </Show>
-        <ResultTitle
-          live={props.live}
-          eyebrow={props.eyebrow}
-          title={props.title}
-          caption={props.caption}
-          titleDataSet={props.titleDataSet}
-        />
-        {props.dismiss}
-      </div>
+      <ResultCardHead {...props} />
       <Show when={details.present()}>
         <ResultDetails label={props.detailsLabel}>
           {details.content()}
@@ -276,6 +270,11 @@ export function GameResultCard(props: GameResultCardProps): JSX.Element {
  * ```
  */
 export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
+  const cue = useUiCue();
+  const dismiss = (): void => {
+    cue('press-secondary');
+    props.onDismiss();
+  };
   return (
     <div
       class={styles['result']}
@@ -286,7 +285,7 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
         class={styles['scrim']}
         tabindex={-1}
         aria-hidden="true"
-        onClick={() => props.onDismiss()}
+        onClick={dismiss}
       />
       <Show when={props.tone === 'won'}>
         <Confetti />
@@ -298,7 +297,7 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
           <SdkButton
             type="button"
             class={`text textCaption ${styles['dismiss']}`}
-            onClick={() => props.onDismiss()}
+            onClick={dismiss}
             data-testid="game-result-overlay-dismiss"
           >
             <span class={styles['dismissWords']}>{props.dismissLabel}</span>

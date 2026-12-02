@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { LightCyclesBoard } from '@libs/light-cycles-client-ts/light-cycles-board';
+import { LightCyclesBoardView } from '@libs/light-cycles-client-ts/light-cycles-board-view';
 import { lightCyclesFrame } from '@libs/light-cycles-client-ts/light-cycles-frame';
 import { lightCyclesConfig } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import {
@@ -31,7 +31,7 @@ function board(sides: readonly GameSide[], initial: LightCyclesState) {
   const inputs: unknown[] = [];
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-      <LightCyclesBoard
+      <LightCyclesBoardView
         position={position()}
         orientation="white"
         interactive={true}
@@ -91,7 +91,7 @@ test('a steered rider hears its free cells ahead and to each side before a wall 
   const state = lightCyclesStart(3, 3);
   const comet = present(
     state.riders.find((rider) => rider.seat === 'white'),
-    "state.riders.find((rider) => rider.seat === 'white')"
+    'the white rider'
   );
   const view = board(['white'], state);
   const text = view.getByTestId('arena-description').textContent ?? '';
@@ -126,8 +126,7 @@ function until(
   done: (state: LightCyclesState) => boolean
 ): LightCyclesState {
   let current = state;
-  for (let tick = 1; tick <= 2000; tick++) {
-    if (done(current)) return current;
+  for (let tick = 1; tick <= 2000 && !done(current); tick++) {
     current = step(current, [], {
       tick,
       deltaMs: 1000 / 30,
@@ -135,22 +134,24 @@ function until(
       random: () => 0,
     });
   }
-  if (done(current)) return current;
-  throw new Error('the scripted round never got there');
+  if (!done(current)) throw new Error('the scripted round never got there');
+  return current;
 }
 
 test('a crashed rider, a round result and a lost connection each refuse steering with a reason', () => {
   const start = lightCyclesStart(3, 3);
   const crashed = until(start, (state) => state.crashes.length > 0);
-  const seat = present(crashed.crashes[0], 'crashed.crashes[0]').seat;
+  const seat = present(crashed.crashes[0], 'the first crash').seat;
   const view = board([seat], crashed);
   expect(view.getByTestId('arena-status').dataset['steering']).toBe('crashed');
   // regression: light-cycles-crash-pad-and-obscured-result
   const pad = view.getByTestId(`arena-${seat}-pad`);
   expect(pad.dataset['concealed']).toBe('true');
   expect(pad.getAttribute('aria-hidden')).toBe('true');
-  const up = view.getByTestId(`arena-${seat}-pad-up`);
-  expect(up instanceof HTMLButtonElement && up.disabled).toBe(true);
+  expect(view.getByTestId(`arena-${seat}-pad-up`)).toHaveProperty(
+    'disabled',
+    true
+  );
   fireEvent.click(view.getByTestId(`arena-${seat}-pad-up`));
   expect(view.inputs).toEqual([]);
   fireEvent.keyDown(view.getByTestId('arena-arena'), { key: 'ArrowUp' });
@@ -215,7 +216,7 @@ test('a finished game tells its riders it is finished, not that they watch', () 
   );
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-      <LightCyclesBoard
+      <LightCyclesBoardView
         position={trio.encode(finished)}
         orientation="white"
         interactive={false}
@@ -233,13 +234,13 @@ test('a finished game tells its riders it is finished, not that they watch', () 
   expect(view.getByTestId('arena-status').dataset['steering']).toBe('finished');
 });
 
-function otherDeviceSimulation(claim: () => void): GameSimulationControls {
+function otherDeviceSimulation(onClaim: () => void): GameSimulationControls {
   return {
     paused: false,
     stale: false,
     sides: [],
-    elsewhere: ['white'],
-    claim,
+    elsewhere: ['white' as const],
+    claim: onClaim,
     onInput: () => {
       throw new Error('a device that does not steer sends no turn');
     },
@@ -247,13 +248,13 @@ function otherDeviceSimulation(claim: () => void): GameSimulationControls {
   };
 }
 
-function renderOtherDeviceBoard(
+function renderOtherDeviceArena(
   position: string,
   simulation: GameSimulationControls
 ) {
   return renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
-      <LightCyclesBoard
+      <LightCyclesBoardView
         position={position}
         orientation="white"
         interactive={true}
@@ -274,9 +275,8 @@ function renderOtherDeviceBoard(
 function rideFromThisDevice(
   position: string,
   simulation: GameSimulationControls
-): string | null | undefined {
-  let line: string | null | undefined;
-  createRoot((dispose) => {
+) {
+  return createRoot((dispose) => {
     const session = lightCyclesFrame(3).createBoard({
       position,
       orientation: 'white',
@@ -294,14 +294,11 @@ function rideFromThisDevice(
       seats: [],
     });
     const [ride] = session.actions();
-    expect(ride?.id).toBe('ride-here');
-    expect(ride?.placement).toBe('session');
-    expect(ride?.label).toBe('Ride from this device');
     ride?.run();
-    line = session.line?.();
+    const line = session.line?.();
     dispose();
+    return { ride, line };
   });
-  return line;
 }
 
 test("a person's other device says it does not steer their rider and offers to ride from it", () => {
@@ -310,15 +307,17 @@ test("a person's other device says it does not steer their rider and offers to r
     claims += 1;
   });
   const position = trio.encode(running(lightCyclesStart(3, 3)));
-  const view = renderOtherDeviceBoard(position, simulation);
+  const view = renderOtherDeviceArena(position, simulation);
   expect(view.getByTestId('arena-status').dataset['steering']).toBe(
     'elsewhere'
   );
   expect(view.queryByTestId('arena-white-pad-up')).toBeNull();
-  expect(rideFromThisDevice(position, simulation)).toBe(
-    'Round 1 · You ride Comet on another device.'
-  );
+  const { ride, line } = rideFromThisDevice(position, simulation);
+  expect(ride?.id).toBe('ride-here');
+  expect(ride?.placement).toBe('session');
+  expect(ride?.label).toBe('Ride from this device');
   expect(claims).toBe(1);
+  expect(line).toBe('Round 1 · You ride Comet on another device.');
 });
 
 // regression: light-cycles-shared-device-guidance

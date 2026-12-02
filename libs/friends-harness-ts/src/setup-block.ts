@@ -13,8 +13,8 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import { runScopedCreateId } from '@libs/harness-ts/run-scope';
 import type { DeviceMutations } from '@libs/harness-ts/webview-mutations';
-import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/await-mutation-verdict';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
+import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/mutation-status';
 import type { MutateResult } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
 const VERDICT_MS = 5_000;

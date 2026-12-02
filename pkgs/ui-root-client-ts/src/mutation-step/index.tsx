@@ -16,6 +16,7 @@ import {
   MutationLoading,
   MutationSuccess,
 } from '../mutation-modal-parts/index';
+import type { UiCue } from '../theme-context/index';
 import { useSlowLoading } from '../use-slow-loading';
 import { MutationPhaseFrame } from './phase-frame';
 
@@ -56,6 +57,10 @@ export type MutationStepProps = {
   onPhaseChange?: ((transition: MutationStateTransition) => void) | undefined;
   /** Optional hook after the user dismisses the success state. Prefer staying on screen. */
   onSuccess?: (() => void) | undefined;
+  /** The sound cue a finished operation plays instead of the generic success. */
+  successCue?: UiCue | undefined;
+  /** The sound cue a failed operation plays instead of the generic error. */
+  errorCue?: UiCue | undefined;
   /** `data-*` identifiers for the confirm/submit button, including retry after failure. */
   submitDataSet?: ComponentDataSet | undefined;
   /** `data-*` identifiers for the idle-phase cancel button. */
@@ -142,15 +147,15 @@ type SettledFace = {
   readonly error: Error | null;
 };
 
-function MutationFaces(props: {
+function MutationStepFace(props: {
   step: MutationStepProps;
   labels: MutationModalLabels;
   ids: MutationModalIds;
-  face: MutationPhase;
-  error: Error | null;
+  phase: MutationPhase;
+  settledError: Error | null;
+  close: () => void;
   run: () => void;
   dismissSuccess: () => void;
-  close: () => void;
 }): JSX.Element {
   return (
     <Switch
@@ -169,21 +174,21 @@ function MutationFaces(props: {
         </MutationIdle>
       }
     >
-      <Match when={props.face === 'loading'}>
+      <Match when={props.phase === 'loading'}>
         <MutationLoading labels={props.labels} onClose={props.close} />
       </Match>
-      <Match when={props.face === 'success'}>
+      <Match when={props.phase === 'success'}>
         <MutationSuccess
           labels={props.labels}
           ids={props.ids}
           onDismiss={props.dismissSuccess}
         />
       </Match>
-      <Match when={props.face === 'error'}>
+      <Match when={props.phase === 'error'}>
         <MutationError
           ids={props.ids}
           labels={props.labels}
-          error={props.error}
+          error={props.settledError}
           form={props.step.children}
           onRetry={props.run}
           onClose={props.close}
@@ -219,15 +224,15 @@ function MutationStepBody(props: {
       data-phase={props.phase}
     >
       <MutationPhaseFrame face={face()}>
-        <MutationFaces
+        <MutationStepFace
           step={props.step}
           labels={props.labels}
           ids={props.ids}
-          face={face()}
-          error={settled().error}
+          phase={face()}
+          settledError={settled().error}
+          close={close}
           run={props.run}
           dismissSuccess={props.dismissSuccess}
-          close={close}
         />
       </MutationPhaseFrame>
     </div>
@@ -239,6 +244,12 @@ export function useMutationStep(props: MutationStepProps): MutationStep {
     operation: () => props.operation(),
     onError: (error) => props.onError?.(error),
     onPhaseChange: (transition) => props.onPhaseChange?.(transition),
+    get successCue() {
+      return props.successCue;
+    },
+    get errorCue() {
+      return props.errorCue;
+    },
   });
   const dismissSuccess = (): void => {
     props.onClose();

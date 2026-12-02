@@ -9,7 +9,6 @@ export const NAMING_EXEMPT = {
     'Makefile',
     'LICENSE',
     'LICENSE.txt',
-    'CODEOWNERS',
     'copilot-instructions.md',
     'mcpServers',
     'components.json',

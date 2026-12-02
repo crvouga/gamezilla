@@ -4,6 +4,7 @@ import type { JSX } from '@solidjs/web';
 import { Radio, RadioGroup } from '@ui-sdk/solid/radio';
 import { createUniqueId, For, Show } from 'solid-js';
 import { CHIP_CLASS, Chip, ChipFace } from '../chip/index';
+import { useUiCue } from '../theme-context/index';
 
 export type ChipGroupOption<K extends string = string> = {
   key: K;
@@ -68,6 +69,7 @@ function SingleChips<K extends string>(props: {
   group: ChipGroupSingleProps<K>;
   labelledBy: string | undefined;
 }): JSX.Element {
+  const cue = useUiCue();
   return (
     <RadioGroup
       class="box flex-row flex-wrap gap-2"
@@ -82,8 +84,10 @@ function SingleChips<K extends string>(props: {
           !item.disabled &&
           !props.group.disabled &&
           item.key !== props.group.selected
-        )
+        ) {
+          cue('choose');
           props.group.onSelect(item.key);
+        }
       }}
     >
       <For each={props.group.options}>
@@ -173,10 +177,6 @@ export function ChipGroup<K extends string = string>(
     props.label !== undefined && props['aria-label'] === undefined
       ? labelId
       : undefined;
-  const multipleGroup = (): ChipGroupMultipleProps<K> | undefined =>
-    isMultiple(props) ? props : undefined;
-  const singleGroup = (): ChipGroupSingleProps<K> | undefined =>
-    isMultiple(props) ? undefined : props;
   return (
     <div
       class="box gap-2 py-1"
@@ -191,7 +191,7 @@ export function ChipGroup<K extends string = string>(
           {props.label}
         </span>
       </Show>
-      <Show when={multipleGroup()}>
+      <Show when={isMultiple(props) ? props : undefined}>
         {(group) => (
           <div
             class="box flex-row flex-wrap gap-2"
@@ -204,7 +204,7 @@ export function ChipGroup<K extends string = string>(
           </div>
         )}
       </Show>
-      <Show when={singleGroup()}>
+      <Show when={!isMultiple(props) ? props : undefined}>
         {(group) => <SingleChips group={group()} labelledBy={labelledBy()} />}
       </Show>
     </div>

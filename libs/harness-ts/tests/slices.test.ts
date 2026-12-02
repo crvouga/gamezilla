@@ -54,7 +54,7 @@ describe('composeHarnessSlices', () => {
     ]);
     expect(
       composition.servers({ billing: null, rooms }).map((s) => s.name)
-    ).toEqual(['friends', 'notifications']);
+    ).toEqual(['friends', 'notifications', 'population-administration']);
   });
 
   test('always includes the platform subs', () => {

@@ -13,7 +13,7 @@ import {
   DEFAULT_RESULT_STALE_AFTER_MS,
   resultLimitsAreValid,
 } from './result-query';
-import { paramsSchemaOf, parseStandardSchema } from './standard-schema';
+import { emptyObjectSchema, parseStandardSchema } from './standard-schema';
 
 export function defineQuery<
   const N extends string,
@@ -38,16 +38,10 @@ export function defineQuery(
   return defineEntityQuery(q);
 }
 
-function optionalResultFields<N extends string, P, R>(
-  q: ResultQueryInput<N, P, R>
-): Partial<
-  Pick<
-    ResultQueryDef<N, P, R>,
-    'params' | 'sampleParams' | 'period' | 'prewarm' | 'entryChannel'
-  >
-> {
+function resultQueryOptionalFields(
+  q: ResultQueryInput<string, unknown, unknown>
+) {
   return {
-    ...(q.params === undefined ? {} : { params: q.params }),
     ...(q.sampleParams === undefined ? {} : { sampleParams: q.sampleParams }),
     ...(q.period === undefined ? {} : { period: q.period }),
     ...(q.prewarm === undefined ? {} : { prewarm: q.prewarm }),
@@ -55,27 +49,28 @@ function optionalResultFields<N extends string, P, R>(
   };
 }
 
-function defineResultQuery<N extends string, P, R>(
-  q: ResultQueryInput<N, P, R>
-): ResultQueryDef<N, P, R> {
-  const def: ResultQueryDef<N, P, R> = {
+function defineResultQuery(
+  q: ResultQueryInput<string, unknown, unknown>
+): ResultQueryDef<string, unknown, unknown> {
+  const def: ResultQueryDef<string, unknown, unknown> = {
     storage: 'result',
     authority: 'server',
     name: q.name,
     version: q.version ?? 1,
+    params: q.params ?? emptyObjectSchema,
     result: q.result,
     retention: q.retention ?? 'opportunistic',
     staleAfterMs: q.staleAfterMs ?? DEFAULT_RESULT_STALE_AFTER_MS,
     maxBytes: q.maxBytes ?? DEFAULT_RESULT_BYTES,
     sources: [...(q.sources ?? [])].sort(),
-    ...optionalResultFields(q),
+    ...resultQueryOptionalFields(q),
   };
   const invalid = resultLimitsAreValid(def);
   assert.ok(invalid === null, invalid ?? '');
   return def;
 }
 
-function defineEntityQuery<P>(q: QueryDefInput<P>): QueryDef<P> {
+function defineEntityQuery(q: QueryDefInput<unknown>): QueryDef<unknown> {
   const limitIsDefault = q.limit === undefined;
   const limit = q.limit ?? DEFAULT_QUERY_LIMIT;
   assert.ok(
@@ -84,12 +79,15 @@ function defineEntityQuery<P>(q: QueryDefInput<P>): QueryDef<P> {
   );
   let resolvedHydrates: string[] | null = null;
 
-  const def: QueryDef<P> = {
+  const baseParams = q.params ?? emptyObjectSchema;
+
+  const def: QueryDef<unknown> = {
     ...q,
     storage: 'entities',
     authority: 'server',
     limit,
     limitIsDefault,
+    params: baseParams,
     get hydrates() {
       return resolvedHydrates ?? [];
     },
@@ -129,7 +127,7 @@ const resolveStubCtx: QueryCtx = {
 export async function resolveQueryStubParams(
   query: QueryContract
 ): Promise<unknown> {
-  const paramsSchema = paramsSchemaOf(query);
+  const paramsSchema = query.params ?? emptyObjectSchema;
   const empty = await parseStandardSchema(paramsSchema, {});
   if (empty.ok) return empty.value;
   if (query.sampleParams !== undefined) {

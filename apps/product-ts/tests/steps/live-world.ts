@@ -28,6 +28,7 @@ import {
   createJourneyStepRecorder,
   type JourneyStepRecorder,
 } from '@apps/product-ts/live-journey-step-evidence';
+import { liveScreenPaths } from '@apps/product-ts/live-screen-paths';
 import { markLiveDeviceSynthetic } from '@apps/product-ts/live-synthetic-device';
 import { measureAppOpening } from '@apps/product-ts/measure-app-opening';
 import { measureScreenOpenings } from '@apps/product-ts/measure-screen-openings';
@@ -176,28 +177,10 @@ async function timedAct(
   }
 }
 
-function liveScreenOpenings(
-  target: LiveTarget,
-  devices: LiveDevices
-): Pick<JourneyHost, 'reopenEachScreen'> {
-  return {
-    reopenEachScreen: async () => {
-      const { appScreenPaths } = await import(
-        '@libs/runtime-harness-ts/app-screen-paths'
-      );
-      return measureScreenOpenings(
-        await ensureHost(target, devices),
-        target.webOrigin,
-        appScreenPaths()
-      );
-    },
-  };
-}
-
-function liveActs(
+function journeyActions(
   target: LiveTarget,
   devices: LiveDevices,
-  captureBoard: ReturnType<typeof createJourneyBoardCapture> | undefined
+  captureBoard?: ReturnType<typeof createJourneyBoardCapture>
 ): Pick<JourneyHost, 'act' | 'actAsGuest'> {
   return {
     act: async (name, gestures) => {
@@ -213,13 +196,10 @@ function liveActs(
   };
 }
 
-function liveDeviceControls(
+function journeyNavigation(
   target: LiveTarget,
   devices: LiveDevices
-): Pick<
-  JourneyHost,
-  'spaceLink' | 'openLink' | 'openGuest' | 'offline' | 'online' | 'reopen'
-> {
+): Pick<JourneyHost, 'spaceLink' | 'openLink' | 'openGuest' | 'reopen'> {
   return {
     spaceLink: async () =>
       spaceLinkFromLocation(
@@ -232,6 +212,15 @@ function liveDeviceControls(
         new URL(link, target.webOrigin).href
       ),
     openGuest: (link) => openGuestDevice(target, devices, link),
+    reopen: () =>
+      navigateLiveDevice(devices, requireDevice(devices.host, 'device')),
+  };
+}
+
+function journeyNetwork(
+  devices: LiveDevices
+): Pick<JourneyHost, 'offline' | 'online'> {
+  return {
     offline: async () => {
       await emulateOffline(requireDevice(devices.host, 'device').view);
     },
@@ -246,8 +235,6 @@ function liveDeviceControls(
         }
       );
     },
-    reopen: () =>
-      navigateLiveDevice(devices, requireDevice(devices.host, 'device')),
   };
 }
 
@@ -279,11 +266,17 @@ function liveJourneyHost(
     showsPuzzleAnswers: false,
     open: (access) => openLiveDevice(target, devices, access),
     openAndChooseSettings: () => measureAppOpening(target, devices),
-    ...liveScreenOpenings(target, devices),
+    reopenEachScreen: async () =>
+      measureScreenOpenings(
+        await ensureHost(target, devices),
+        target.webOrigin,
+        await liveScreenPaths()
+      ),
     peerDevice: peer,
     openPeer: peer.open,
-    ...liveActs(target, devices, captureBoard),
-    ...liveDeviceControls(target, devices),
+    ...journeyActions(target, devices, captureBoard),
+    ...journeyNavigation(target, devices),
+    ...journeyNetwork(devices),
     defer: (key, cleanup) => {
       cleanups.set(key, cleanup);
     },
@@ -438,48 +431,14 @@ async function disposeScenario(w: LiveScenario): Promise<void> {
   if (failure !== null) throw failure;
 }
 
-function refuseBrowserJourney(member: string): never {
-  throw new Error(
-    `this feature opens a browser (journey.${member}): take it off BROWSER_FREE_FEATURES in apps/product-ts/scripts/health.ts`
-  );
-}
-
-function refusedJourneyHost(): JourneyHost {
-  return {
-    get runId() {
-      return refuseBrowserJourney('runId');
-    },
-    now: () => refuseBrowserJourney('now'),
-    elapse: () => refuseBrowserJourney('elapse'),
-    get browser() {
-      return refuseBrowserJourney('browser');
-    },
-    get showsPuzzleAnswers() {
-      return refuseBrowserJourney('showsPuzzleAnswers');
-    },
-    open: () => refuseBrowserJourney('open'),
-    openAndChooseSettings: () => refuseBrowserJourney('openAndChooseSettings'),
-    reopenEachScreen: () => refuseBrowserJourney('reopenEachScreen'),
-    get peerDevice() {
-      return refuseBrowserJourney('peerDevice');
-    },
-    openPeer: () => refuseBrowserJourney('openPeer'),
-    act: () => refuseBrowserJourney('act'),
-    actAsGuest: () => refuseBrowserJourney('actAsGuest'),
-    spaceLink: () => refuseBrowserJourney('spaceLink'),
-    openLink: () => refuseBrowserJourney('openLink'),
-    openGuest: () => refuseBrowserJourney('openGuest'),
-    offline: () => refuseBrowserJourney('offline'),
-    online: () => refuseBrowserJourney('online'),
-    reopen: () => refuseBrowserJourney('reopen'),
-    defer: () => refuseBrowserJourney('defer'),
-    settle: () => refuseBrowserJourney('settle'),
-  };
-}
-
 export function browserFreeJourney(): JourneyHost {
-  return new Proxy(refusedJourneyHost(), {
-    get: (_target, key) => refuseBrowserJourney(String(key)),
+  const refused: JourneyHost = Object.create(null);
+  return new Proxy(refused, {
+    get: (_target, key) => {
+      throw new Error(
+        `this feature opens a browser (journey.${String(key)}): take it off BROWSER_FREE_FEATURES in apps/product-ts/scripts/health.ts`
+      );
+    },
   });
 }
 

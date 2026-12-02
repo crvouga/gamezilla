@@ -13,6 +13,7 @@ export const SYNTHETIC_CHECKS = [
   'journeys.chess-puzzle-history',
   'journeys.connect-four-game',
   'journeys.critical-journeys',
+  'journeys.every-screen-opening',
   'journeys.first-opening',
   'journeys.game-session',
   'journeys.hearts-first-trick',
@@ -63,11 +64,19 @@ export const SYNTHETIC_CHECK_METRIC: MetricContract = {
   environmentScoped: true,
 };
 
+const SYNTHETIC_CHECK_NAMES: ReadonlySet<string> = new Set<string>(
+  SYNTHETIC_CHECKS
+);
+
+function isSyntheticCheck(name: string): name is SyntheticCheck {
+  return SYNTHETIC_CHECK_NAMES.has(name);
+}
+
 export function checkOfFeature(featureUri: string): SyntheticCheck | null {
   const match = /^specs\/([a-z0-9-]+)\/([a-z0-9-]+)\.feature$/.exec(featureUri);
   if (match === null) return null;
   const name = `${match[1] ?? ''}.${match[2] ?? ''}`;
-  return SYNTHETIC_CHECKS.find((check) => check === name) ?? null;
+  return isSyntheticCheck(name) ? name : null;
 }
 
 export type FeatureVerdict = {

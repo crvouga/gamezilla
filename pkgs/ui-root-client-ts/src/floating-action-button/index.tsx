@@ -3,11 +3,16 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo, Match, Show, Switch } from 'solid-js';
-import type { ButtonFeedback, ButtonIntent } from '../button-face';
+import type {
+  ButtonFeedback,
+  ButtonIntent,
+  ButtonRenderInput,
+} from '../button-face';
 import { buttonInteraction, MUTATION_FEEDBACK_ICONS } from '../button-face';
 import type { IconComponent } from '../create-icon/index';
 import { PlusIcon } from '../icons';
 import { Spinner } from '../spinner/index';
+import { emitCue, useUiCue } from '../theme-context/index';
 
 const FAB_ICON_SIZE = 'lg';
 
@@ -107,18 +112,18 @@ const FAB_CLASS = 'items-center justify-center flex-row overflow-hidden';
 export function FloatingActionButton(
   props: FloatingActionButtonProps
 ): JSX.Element {
+  const cue = useUiCue();
   const extended = (): boolean => props.label !== undefined;
-  const state = createMemo(() =>
-    buttonInteraction({
-      intent: props.intent ?? 'primary',
-      variant: 'solid',
-      disabled: props.disabled,
-      loading: props.loading,
-      feedback: props.feedback,
-      onClick: props.onClick,
-      onRetry: props.onRetry,
-    })
-  );
+  const input = (): ButtonRenderInput => ({
+    intent: props.intent ?? 'primary',
+    variant: 'solid',
+    disabled: props.disabled,
+    loading: props.loading,
+    feedback: props.feedback,
+    onClick: props.onClick,
+    onRetry: props.onRetry,
+  });
+  const state = createMemo(() => buttonInteraction(input()));
   return (
     <SdkButton
       class={`clickable clickableTint fab ${FAB_CLASS}`}
@@ -131,7 +136,10 @@ export function FloatingActionButton(
         ...props.dataSet,
       })}
       type="button"
-      onClick={() => state().handleClick?.()}
+      onClick={() => {
+        emitCue(cue, state().pressCue);
+        state().handleClick?.();
+      }}
       disabled={state().nonInteractive}
       aria-busy={state().phase === 'loading' ? 'true' : undefined}
       aria-label={props['aria-label']}

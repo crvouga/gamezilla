@@ -10,6 +10,7 @@ import {
   createMemo,
   createSignal,
   onSettled,
+  type Setter,
   Show,
   untrack,
 } from 'solid-js';
@@ -97,6 +98,8 @@ export type WordTileBoardProps = {
   /** Short printed names of the squares (`2L`, `3W`, `★`). */
   readonly squareText: (square: WordTileSquare) => string;
   readonly onActivate?: ((id: string) => void) | undefined;
+  /** Whether pressing a square changes anything; a press that does nothing makes no sound. */
+  readonly canActivate?: ((id: string) => boolean) | undefined;
   readonly describedBy?: string | undefined;
 };
 
@@ -206,7 +209,7 @@ function BoardOverview(props: {
         ) : undefined
       }
       locator={(onChoose) => (
-        <LocatorBoard
+        <WordTileLocator
           {...props.board}
           purpose="locator"
           testId={`${props.board.testId}-map`}
@@ -254,50 +257,57 @@ function BoardViewMenu(props: {
   );
 }
 
+function createFocusState(props: WordTileBoardProps) {
+  const [selectedIndex, setFocusIndex] = createSignal<number>();
+  const focusIndex = () => selectedIndex() ?? centreIndex(props);
+  return { focusIndex, setFocusIndex };
+}
+
+function createSizeState(props: WordTileBoardProps) {
+  const compact = createMediaQuery('(max-width: 639px)');
+  const [choice, setEnlarged] = createSignal<boolean>();
+  const enlarged = () => props.purpose !== 'locator' && (choice() ?? compact());
+  return { compact, enlarged, setEnlarged };
+}
+
 function createBoardNavigation(
   props: WordTileBoardProps,
   viewport: () => HTMLDivElement | undefined,
   root: () => HTMLDivElement | undefined,
-  changed: (custom: boolean) => void
-): { reset: () => void } {
+  setCustomZoom: Setter<boolean>
+): { readonly reset: () => void } {
   let navigation: ReturnType<typeof bindWordNavigation> | undefined;
   createEffect(viewport, (clip) => {
     const element = root();
     if (!clip || !element || props.purpose === 'locator') return undefined;
-    const bound = bindWordNavigation(clip, element, changed);
+    const bound = bindWordNavigation(clip, element, setCustomZoom);
     navigation = bound;
     return () => bound.dispose();
   });
   return { reset: () => navigation?.reset() };
 }
 
-type Showing = {
-  viewing: () => boolean;
-  setViewing: (viewing: boolean) => void;
-  show: (index: number) => void;
-};
-
-function locateCell(
+function createLocate(
   cells: () => readonly WordTileBoardCell[],
-  id: string,
-  showing: Showing
-): void {
-  const index = cells().findIndex((cell) => cell.id === id);
-  if (index < 0) return;
-  if (!showing.viewing()) {
-    showing.show(index);
-    return;
-  }
-  showing.setViewing(false);
-  onSettled(() => showing.show(index));
+  viewing: () => boolean,
+  setViewing: Setter<boolean>,
+  show: (index: number) => void
+): (id: string) => void {
+  return (id) => {
+    const index = cells().findIndex((cell) => cell.id === id);
+    if (index < 0) return;
+    if (!viewing()) {
+      show(index);
+      return;
+    }
+    setViewing(false);
+    onSettled(() => show(index));
+  };
 }
 
 function createBoardView(props: WordTileBoardProps) {
-  const [selectedIndex, setFocusIndex] = createSignal<number>();
-  const focusIndex = () => selectedIndex() ?? centreIndex(props);
-  const compact = createMediaQuery('(max-width: 639px)');
-  const [choice, setEnlarged] = createSignal<boolean>();
-  const enlarged = () => props.purpose !== 'locator' && (choice() ?? compact());
+  const { focusIndex, setFocusIndex } = createFocusState(props);
+  const { compact, enlarged, setEnlarged } = createSizeState(props);
   const [viewing, setViewing] = createSignal(false);
   const cells = createStableCells(() => props.cells);
   let element: HTMLDivElement | undefined;
@@ -333,11 +343,11 @@ function createBoardView(props: WordTileBoardProps) {
       setEnlarged(value);
       focusCellWhenSettled(root, focusIndex());
     },
-    locate: (id) => locateCell(cells, id, { viewing, setViewing, show }),
+    locate: createLocate(cells, viewing, setViewing, show),
   };
   const onKey = boardKeyboard(props, (next) => {
     setFocusIndex(next);
-    focusCell(root(), next);
+    focusCell(element, next);
   });
   return {
     view,
@@ -353,19 +363,21 @@ function createBoardView(props: WordTileBoardProps) {
 
 type BoardState = ReturnType<typeof createBoardView>;
 
+/** The scrolling grid of cells, shared by the board itself and its locator. */
 function BoardViewport(props: {
   board: WordTileBoardProps;
   state: BoardState;
   placement: boolean;
+  measure: 'full' | 'compact';
 }): JSX.Element {
-  const measure = () => props.board.measure ?? 'full';
+  const view = (): BoardView => props.state.view;
   return (
     <div
       data-navigable={String(props.placement)}
       ref={props.state.setViewport}
       class={styles['viewport']}
-      data-enlarged={String(props.state.view.enlarged())}
-      data-measure={measure()}
+      data-enlarged={String(view().enlarged())}
+      data-measure={props.measure}
       role="region"
       aria-label={t`Scrollable word board`}
     >
@@ -373,8 +385,8 @@ function BoardViewport(props: {
         data-drop-board={props.placement ? props.board.dropBoardId : undefined}
         ref={props.state.setRoot}
         class={styles['board']}
-        data-measure={measure()}
-        data-enlarged={String(props.state.view.enlarged())}
+        data-measure={props.measure}
+        data-enlarged={String(view().enlarged())}
         role="group"
         aria-label={props.board.label}
         aria-describedby={props.board.describedBy}
@@ -384,8 +396,8 @@ function BoardViewport(props: {
       >
         <BoardRows
           board={props.board}
-          enlarged={props.state.view.enlarged()}
-          cells={props.state.view.cells}
+          enlarged={view().enlarged()}
+          cells={view().cells}
           focusIndex={props.state.focusIndex}
           onFocusIndex={props.state.setFocusIndex}
           onKey={props.state.onKey}
@@ -395,13 +407,19 @@ function BoardViewport(props: {
   );
 }
 
-function LocatorBoard(props: WordTileBoardProps): JSX.Element {
+/** The whole-board map shown while a board is located: it only chooses, never moves. */
+function WordTileLocator(props: WordTileBoardProps): JSX.Element {
   const state = createBoardView(props);
   return (
     <StackVertical gap="none">
       <P role="status">{state.view.label()}</P>
       <div class={styles['precision']} data-view-menu="false">
-        <BoardViewport board={props} state={state} placement={false} />
+        <BoardViewport
+          board={props}
+          state={state}
+          placement={false}
+          measure={props.measure ?? 'full'}
+        />
       </div>
     </StackVertical>
   );
@@ -422,6 +440,7 @@ export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
   const state = createBoardView(props);
   const { view } = state;
   const placement = () => props.purpose !== 'locator';
+  const measure = () => props.measure ?? 'full';
   return (
     <StackVertical gap="none">
       <Show when={placement() && !view.compact()}>
@@ -434,7 +453,12 @@ export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
         class={styles['precision']}
         data-view-menu={String(placement() && view.compact())}
       >
-        <BoardViewport board={props} state={state} placement={placement()} />
+        <BoardViewport
+          board={props}
+          state={state}
+          placement={placement()}
+          measure={measure()}
+        />
         <Show when={view.enlarged() && !view.compact()}>
           <BoardOverview board={props} view={view} details />
         </Show>

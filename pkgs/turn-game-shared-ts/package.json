@@ -27,6 +27,7 @@
   "category": "isomorphic",
   "gameApi": [
     "game-automation",
+    "game-cue",
     "game-frame",
     "game-presentation",
     "game-puzzles",

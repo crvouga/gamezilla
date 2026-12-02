@@ -1,5 +1,12 @@
 import ts from 'typescript';
-import { walkAst } from './p10-walk';
+import {
+  boundedTreeWalk,
+  type Expansion,
+  firstResult,
+  syntaxChildren,
+  unwindBounded,
+  walkSyntax,
+} from './bounded-walk';
 
 export type StabilitySource = {
   readonly path: string;
@@ -21,37 +28,20 @@ const SWAPPING_FONT_DISPLAY =
   /font-display\s*:\s*(?:swap|auto|fallback|block)/i;
 
 const HOLD_THE_PLACE =
-  'draw a placeholder the size of what arrives (a Skeleton, or the same component with skeleton content) so the page does not move when it settles, or say why nothing can move with <AbsentWhilePending reason="…" />';
+  'show LoadingState (or a Spinner where a value or avatar belongs) so the wait is visible and the page does not move when it settles, or say why nothing can move with <AbsentWhilePending reason="…" />';
 
-const STEP_LIMIT = 100_000;
-
-type Signal = 'pending' | 'settled' | null;
+type Decided = 'pending' | 'settled';
+type Signal = Decided | null;
 type Aliases = ReadonlyMap<string, ts.Expression>;
 
-function stepLimitError(what: string): Error {
-  return new Error(`layout-stability: ${what} exceeded ${STEP_LIMIT} steps`);
-}
-
-function isTransparent(
-  expression: ts.Expression
-): expression is
-  | ts.ParenthesizedExpression
-  | ts.NonNullExpression
-  | ts.AsExpression {
-  return (
-    ts.isParenthesizedExpression(expression) ||
-    ts.isNonNullExpression(expression) ||
-    ts.isAsExpression(expression)
-  );
-}
-
 function unwrap(expression: ts.Expression): ts.Expression {
-  let current = expression;
-  for (let depth = 0; depth < STEP_LIMIT; depth++) {
-    if (!isTransparent(current)) return current;
-    current = current.expression;
-  }
-  throw stepLimitError('unwrap');
+  return unwindBounded(expression, (current) =>
+    ts.isParenthesizedExpression(current) ||
+    ts.isNonNullExpression(current) ||
+    ts.isAsExpression(current)
+      ? current.expression
+      : undefined
+  );
 }
 
 function calleeName(expression: ts.Expression): string | null {
@@ -63,10 +53,11 @@ function calleeName(expression: ts.Expression): string | null {
   return null;
 }
 
-function returnedExpression(
-  statements: readonly ts.Statement[]
+function functionBody(
+  fn: ts.ArrowFunction | ts.FunctionExpression
 ): ts.Expression | null {
-  const last = statements.at(-1);
+  if (!ts.isBlock(fn.body)) return fn.body;
+  const last = fn.body.statements.at(-1);
   return last !== undefined &&
     ts.isReturnStatement(last) &&
     last.expression !== undefined
@@ -74,144 +65,150 @@ function returnedExpression(
     : null;
 }
 
-function functionBody(value: ts.Expression): ts.Expression | null {
-  if (!ts.isArrowFunction(value) && !ts.isFunctionExpression(value))
-    return null;
-  if (!ts.isBlock(value.body)) return value.body;
-  return returnedExpression(value.body.statements);
-}
-
-function wrappedArgument(value: ts.Expression): ts.Expression | undefined {
-  return ts.isCallExpression(value) ? value.arguments[0] : undefined;
-}
-
 function bodyOf(initializer: ts.Expression): ts.Expression | null {
-  let value = unwrap(initializer);
-  for (let depth = 0; depth < STEP_LIMIT; depth++) {
-    const wrapped = wrappedArgument(value);
-    if (wrapped === undefined) return functionBody(value);
-    value = unwrap(wrapped);
-  }
-  throw stepLimitError('bodyOf');
+  const value = unwindBounded(unwrap(initializer), (current) => {
+    if (ts.isArrowFunction(current) || ts.isFunctionExpression(current)) {
+      return undefined;
+    }
+    const first = ts.isCallExpression(current)
+      ? current.arguments[0]
+      : undefined;
+    return first === undefined ? undefined : unwrap(first);
+  });
+  if (ts.isArrowFunction(value) || ts.isFunctionExpression(value))
+    return functionBody(value);
+  return null;
 }
 
-function recordAlias(node: ts.Node, aliases: Map<string, ts.Expression>): void {
+function registerVariableAlias(
+  aliases: Map<string, ts.Expression>,
+  node: ts.Node
+): void {
   if (
-    ts.isVariableDeclaration(node) &&
-    ts.isIdentifier(node.name) &&
-    node.initializer !== undefined
-  ) {
-    const body = bodyOf(node.initializer);
-    if (body !== null) aliases.set(node.name.text, body);
+    !ts.isVariableDeclaration(node) ||
+    !ts.isIdentifier(node.name) ||
+    node.initializer === undefined
+  )
     return;
-  }
+  const body = bodyOf(node.initializer);
+  if (body !== null) aliases.set(node.name.text, body);
+}
+
+function registerFunctionAlias(
+  aliases: Map<string, ts.Expression>,
+  node: ts.Node
+): void {
   if (
-    ts.isFunctionDeclaration(node) &&
-    node.name !== undefined &&
-    node.body !== undefined
-  ) {
-    const returned = returnedExpression(node.body.statements);
-    if (returned !== null) aliases.set(node.name.text, returned);
-  }
+    !ts.isFunctionDeclaration(node) ||
+    node.name === undefined ||
+    node.body === undefined
+  )
+    return;
+  const last = node.body.statements.at(-1);
+  if (
+    last !== undefined &&
+    ts.isReturnStatement(last) &&
+    last.expression !== undefined
+  )
+    aliases.set(node.name.text, last.expression);
 }
 
 function collectAliases(source: ts.SourceFile): Aliases {
   const aliases = new Map<string, ts.Expression>();
-  walkAst(source, {
-    enter: (node) => recordAlias(node, aliases),
-    exit: () => undefined,
+  walkSyntax(source, (node) => {
+    registerVariableAlias(aliases, node);
+    registerFunctionAlias(aliases, node);
   });
   return aliases;
 }
 
-function flip(signal: Signal): Signal {
-  if (signal === 'pending') return 'settled';
-  if (signal === 'settled') return 'pending';
-  return null;
+function flipWhen(signal: Decided, flipped: boolean): Decided {
+  if (!flipped) return signal;
+  return signal === 'pending' ? 'settled' : 'pending';
 }
 
-type Frame = {
+type SignalFrame = {
   readonly expression: ts.Expression;
-  readonly negated: boolean;
+  readonly flipped: boolean;
   readonly seen: ReadonlySet<string>;
 };
 
-type Expansion = {
-  readonly signal: Signal;
-  readonly next: readonly Frame[];
-};
-
-const NOTHING_HERE: Expansion = { signal: null, next: [] };
-
-function orient(signal: Signal, negated: boolean): Signal {
-  return negated ? flip(signal) : signal;
+function isLogicalOperator(kind: ts.SyntaxKind): boolean {
+  return (
+    kind === ts.SyntaxKind.AmpersandAmpersandToken ||
+    kind === ts.SyntaxKind.BarBarToken
+  );
 }
 
-function expandName(
-  frame: Frame,
+function signalOfName(
+  frame: SignalFrame,
   inner: ts.Expression,
   aliases: Aliases
-): Expansion {
+): Expansion<SignalFrame, Decided> {
   const name = calleeName(inner);
-  if (name === null) return NOTHING_HERE;
+  if (name === null) return { result: null };
   if (PENDING_NAME.test(name))
-    return { signal: orient('pending', frame.negated), next: [] };
+    return { result: flipWhen('pending', frame.flipped) };
   if (SETTLED_NAME.test(name))
-    return { signal: orient('settled', frame.negated), next: [] };
+    return { result: flipWhen('settled', frame.flipped) };
   const aliased = aliases.get(name);
-  if (aliased === undefined || frame.seen.has(name)) return NOTHING_HERE;
+  if (aliased === undefined || frame.seen.has(name)) return { result: null };
   return {
-    signal: null,
-    next: [
+    result: null,
+    children: [
       {
         expression: aliased,
-        negated: frame.negated,
+        flipped: frame.flipped,
         seen: new Set([...frame.seen, name]),
       },
     ],
   };
 }
 
-function expandFrame(frame: Frame, aliases: Aliases): Expansion {
+function expandSignal(
+  frame: SignalFrame,
+  aliases: Aliases
+): Expansion<SignalFrame, Decided> {
   const inner = unwrap(frame.expression);
   if (
     ts.isPrefixUnaryExpression(inner) &&
     inner.operator === ts.SyntaxKind.ExclamationToken
   )
     return {
-      signal: null,
-      next: [{ ...frame, expression: inner.operand, negated: !frame.negated }],
+      result: null,
+      children: [
+        { ...frame, expression: inner.operand, flipped: !frame.flipped },
+      ],
     };
-  if (ts.isBinaryExpression(inner)) {
-    const operator = inner.operatorToken.kind;
-    if (
-      operator === ts.SyntaxKind.AmpersandAmpersandToken ||
-      operator === ts.SyntaxKind.BarBarToken
-    )
-      return {
-        signal: null,
-        next: [inner.left, inner.right].map((expression) => ({
-          ...frame,
-          expression,
-        })),
-      };
-    return NOTHING_HERE;
-  }
-  return expandName(frame, inner, aliases);
+  if (
+    ts.isBinaryExpression(inner) &&
+    isLogicalOperator(inner.operatorToken.kind)
+  )
+    return {
+      result: null,
+      children: [inner.left, inner.right].map((expression) => ({
+        ...frame,
+        expression,
+      })),
+    };
+  return signalOfName(frame, inner, aliases);
 }
 
 function signalOf(expression: ts.Expression, aliases: Aliases): Signal {
-  const pending: Frame[] = [
-    { expression, negated: false, seen: new Set<string>() },
-  ];
-  for (let steps = 0; steps < STEP_LIMIT; steps++) {
-    const frame = pending.pop();
-    if (frame === undefined) return null;
-    const { signal, next } = expandFrame(frame, aliases);
-    if (signal !== null) return signal;
-    pending.push(...[...next].reverse());
-  }
-  throw stepLimitError('signalOf');
+  return firstResult<SignalFrame, Decided>(
+    [{ expression, flipped: false, seen: new Set() }],
+    (frame) => expandSignal(frame, aliases)
+  );
+}
+
+function operands(
+  expression: ts.Expression,
+  operator: ts.SyntaxKind
+): readonly ts.Expression[] {
+  const inner = unwrap(expression);
+  return ts.isBinaryExpression(inner) && inner.operatorToken.kind === operator
+    ? [inner.left, inner.right]
+    : [];
 }
 
 function terms(
@@ -219,16 +216,14 @@ function terms(
   operator: ts.SyntaxKind
 ): readonly ts.Expression[] {
   const out: ts.Expression[] = [];
-  const pending: ts.Expression[] = [expression];
-  for (let steps = 0; steps < STEP_LIMIT; steps++) {
-    const next = pending.pop();
-    if (next === undefined) return out;
-    const inner = unwrap(next);
-    if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === operator)
-      pending.push(inner.right, inner.left);
-    else out.push(inner);
-  }
-  throw stepLimitError('terms');
+  boundedTreeWalk(
+    [expression],
+    (item) => operands(item, operator),
+    (item) => {
+      if (operands(item, operator).length === 0) out.push(unwrap(item));
+    }
+  );
+  return out;
 }
 
 function gatesOnSettled(condition: ts.Expression, aliases: Aliases): boolean {
@@ -355,29 +350,27 @@ function isFunctionLike(node: ts.Node): boolean {
   );
 }
 
-function enclosingFunction(node: ts.Node): ts.Node | null {
-  let at: ts.Node | undefined = node.parent;
-  for (let depth = 0; depth < STEP_LIMIT; depth++) {
-    if (at === undefined) return null;
-    if (isFunctionLike(at)) return at;
-    at = at.parent;
-  }
-  throw stepLimitError('enclosingFunction');
-}
-
 function returnsMarkup(owner: ts.Node): boolean {
   let found = false;
-  walkAst(owner, {
-    enter: (node) => {
-      if (
-        (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) &&
-        enclosingFunction(node) === owner
-      )
+  boundedTreeWalk(
+    [owner],
+    (child) =>
+      child !== owner && isFunctionLike(child) ? [] : syntaxChildren(child),
+    (child) => {
+      if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child))
         found = true;
-    },
-    exit: () => undefined,
-  });
+    }
+  );
   return found;
+}
+
+function enclosingFunction(node: ts.Node): ts.Node | null {
+  const owner = unwindBounded<ts.Node | undefined>(node.parent, (ancestor) =>
+    ancestor === undefined || isFunctionLike(ancestor)
+      ? undefined
+      : ancestor.parent
+  );
+  return owner !== undefined && isFunctionLike(owner) ? owner : null;
 }
 
 function soleStatement(statement: ts.Statement): ts.Statement | undefined {
@@ -464,11 +457,8 @@ function sourceViolations(file: StabilitySource): readonly string[] {
     aliases: collectAliases(source),
   };
   const out: string[] = [];
-  walkAst(source, {
-    enter: (node) => {
-      out.push(...nodeViolations(context, node));
-    },
-    exit: () => undefined,
+  walkSyntax(source, (node) => {
+    out.push(...nodeViolations(context, node));
   });
   return out;
 }

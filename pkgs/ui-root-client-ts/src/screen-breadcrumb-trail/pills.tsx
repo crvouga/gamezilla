@@ -4,6 +4,7 @@ import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { For, Show } from 'solid-js';
 import { ChevronRightIcon } from '../icons';
 import type { ScreenBaseBreadcrumb } from '../screen-base-types';
+import { useUiCue } from '../theme-context/index';
 import { useBreadcrumbClick } from '../use-breadcrumb-click';
 
 function StaticCrumb(props: {
@@ -37,6 +38,7 @@ export function BreadcrumbPills(props: {
   titleId?: string | undefined;
 }): JSX.Element {
   const { t } = useLingui();
+  const cue = useUiCue();
   const resolveClick = useBreadcrumbClick('ancestor');
   return (
     <nav
@@ -73,7 +75,10 @@ export function BreadcrumbPills(props: {
                         : undefined
                     }
                     class="clickable clickableTint text textBody px-3 h-9 inline-flex flex-row items-center justify-center rounded-full border border-transparent"
-                    onClick={() => click()()}
+                    onClick={() => {
+                      cue('back');
+                      click()();
+                    }}
                   >
                     {crumb.name}
                   </SdkButton>

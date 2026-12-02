@@ -1,4 +1,5 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
+import type { SyntheticPopulationOverview } from '@libs/synthetic-population-shared-ts/population-views';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
@@ -8,7 +9,6 @@ import type { TableColumn } from '@pkgs/ui-root-client-ts/table';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import type { SyntheticPopulationOverview } from './synthetic-population-api';
 import { SyntheticPopulationDenial } from './synthetic-population-denial';
 import { panelCrumbs, useRefreshAction } from './synthetic-population-frame';
 import { useMomentLabel } from './synthetic-user-labels';
@@ -88,11 +88,10 @@ function HealthBadge(props: { health: WorkerHealth }): JSX.Element {
   );
 }
 
-type WorkerColumn = TableColumn<WorkerRow>;
-function useIdentityColumns(): () => readonly WorkerColumn[] {
+function useIdentityWorkerColumns(): readonly TableColumn<WorkerRow>[] {
   const { t } = useLingui();
   const moment = useMomentLabel();
-  return () => [
+  return [
     {
       key: 'id',
       header: t`Worker`,
@@ -122,9 +121,9 @@ function useIdentityColumns(): () => readonly WorkerColumn[] {
   ];
 }
 
-function useLoadColumns(): () => readonly WorkerColumn[] {
+function useLoadWorkerColumns(): readonly TableColumn<WorkerRow>[] {
   const { t } = useLingui();
-  return () => [
+  return [
     {
       key: 'active',
       header: t`Active Synthetic Users`,
@@ -142,10 +141,10 @@ function useLoadColumns(): () => readonly WorkerColumn[] {
   ];
 }
 
-function useResourceColumns(): () => readonly WorkerColumn[] {
+function useResourceWorkerColumns(): readonly TableColumn<WorkerRow>[] {
   const { t } = useLingui();
   const unavailable = () => t`Unavailable`;
-  return () => [
+  return [
     {
       key: 'memory',
       header: t`Resident memory`,
@@ -176,11 +175,11 @@ function useResourceColumns(): () => readonly WorkerColumn[] {
   ];
 }
 
-function useWorkerColumns(): () => readonly WorkerColumn[] {
-  const identity = useIdentityColumns();
-  const load = useLoadColumns();
-  const resources = useResourceColumns();
-  return () => [...identity(), ...load(), ...resources()];
+function useWorkerColumns(): () => readonly TableColumn<WorkerRow>[] {
+  const identity = useIdentityWorkerColumns();
+  const load = useLoadWorkerColumns();
+  const resources = useResourceWorkerColumns();
+  return () => [...identity, ...load, ...resources];
 }
 
 function WorkersTable(

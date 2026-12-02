@@ -8,8 +8,10 @@ import type {
   DurableBoundary,
   DurableCrash,
 } from './durable-crash-points';
-import { HarnessProcessDied } from './durable-crash-points';
+import { HarnessProcessDied } from './harness-process-died';
 import type { SyncHarness } from './scenario-system';
+
+const appendNoteArgs = z.object({ token: z.string() });
 
 export type DurableWriteOutcome =
   | 'acknowledged'
@@ -18,8 +20,6 @@ export type DurableWriteOutcome =
   | 'notMade';
 
 const outcomesByRun = new WeakMap<object, Map<string, DurableWriteOutcome>>();
-
-const queuedAppendArgsSchema = z.object({ token: z.string() });
 
 function outcomes(s: SyncHarness): Map<string, DurableWriteOutcome> {
   let found = outcomesByRun.get(s);
@@ -133,7 +133,7 @@ export async function storedWork(
     : [];
   const queued = pending
     .filter((row) => row.name === appendNoteToken.name)
-    .map((row) => queuedAppendArgsSchema.parse(JSON.parse(row.args)).token);
+    .map((row) => appendNoteArgs.parse(JSON.parse(row.args)).token);
   return {
     present: notes[0] !== undefined,
     shown: appendedTokens(notes[0]?.body ?? ''),

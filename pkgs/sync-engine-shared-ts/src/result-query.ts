@@ -47,7 +47,7 @@ export type ResultQueryDef<
   readonly authority: 'server';
   readonly name: N;
   readonly version: number;
-  readonly params?: StandardSchemaV1<unknown, P>;
+  readonly params: StandardSchemaV1<unknown, P>;
   readonly result: StandardSchemaV1<unknown, R>;
   readonly sampleParams?: P;
   readonly retention: ResultRetention;

@@ -38,11 +38,6 @@ function useCatalogueLoad(offer: CatalogueSourceOffer): CatalogueLoad {
     const row = state.job();
     return row === undefined ? null : loadJob(row);
   });
-  const upload = createMemo(() =>
-    state.uploading()
-      ? { progress: state.uploadProgress(), puzzles: state.uploadedRows() }
-      : null
-  );
   const source = createMemo(() => ({
     known: state.source.known(),
     checking: state.source.loading(),
@@ -58,7 +53,7 @@ function useCatalogueLoad(offer: CatalogueSourceOffer): CatalogueLoad {
     job,
     source,
     chosenFile: state.file,
-    upload,
+    upload: state.upload,
     selectFile: state.setFile,
     save: state.save,
     recheck: state.source.reload,

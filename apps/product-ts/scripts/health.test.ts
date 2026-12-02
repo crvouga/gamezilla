@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
+import { liveScreenPaths } from '@apps/product-ts/live-screen-paths';
 import {
   writeFeatureStubs,
   writeSloStubs,
@@ -48,6 +49,39 @@ import { RELEASE_ENVIRONMENT, releaseSpecs } from './release-selection';
 
 const REPO_ROOT = resolve(import.meta.dir, '../../..');
 
+type StringRecord = Readonly<Record<string, string>>;
+
+type PackageJson = {
+  readonly scripts: StringRecord;
+  readonly devDependencies: StringRecord;
+};
+
+function isStringRecord(value: unknown): value is StringRecord {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).every((item) => typeof item === 'string')
+  );
+}
+
+function isPackageJson(value: unknown): value is PackageJson {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'scripts' in value &&
+    isStringRecord(value.scripts) &&
+    'devDependencies' in value &&
+    isStringRecord(value.devDependencies)
+  );
+}
+
+function readPackageJson(path: string): PackageJson {
+  const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  if (!isPackageJson(parsed))
+    throw new TypeError(`${path} has no scripts or devDependencies records`);
+  return parsed;
+}
+
 const PRODUCTION: Environment = {
   production: true,
   observability: true,
@@ -59,43 +93,15 @@ const STANDARD: Environment = {
   deployment: true,
 };
 
-function stringRecord(
-  value: unknown,
-  what: string
-): Readonly<Record<string, string>> {
-  if (typeof value !== 'object' || value === null)
-    throw new Error(`${what} is not an object`);
-  const record: Record<string, string> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    if (typeof entry !== 'string')
-      throw new Error(`${what}.${key} is not a string`);
-    record[key] = entry;
-  }
-  return record;
-}
-
-function readPackageField(
-  path: string,
-  field: 'scripts' | 'devDependencies'
-): Readonly<Record<string, string>> {
-  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'));
-  const section: unknown =
-    typeof manifest === 'object' && manifest !== null
-      ? Reflect.get(manifest, field)
-      : undefined;
-  return stringRecord(section, `${path} ${field}`);
-}
-
 // regression: release-smoke-requires-production
 test('the configured pre-deploy smoke selects features the isolated stack can run', () => {
-  const scripts = readPackageField(
-    join(REPO_ROOT, 'apps/product-ts/package.json'),
-    'scripts'
+  const manifest = readPackageJson(
+    join(REPO_ROOT, 'apps/product-ts/package.json')
   );
   const cli = parseCli(
     present(
-      scripts['test:release-journeys:critical'],
-      'the release journeys script'
+      manifest.scripts['test:release-journeys:critical'],
+      'the release-journeys critical script'
     ).split(' ')
   );
   expect(cli.specPaths.length).toBeGreaterThan(0);
@@ -280,10 +286,7 @@ test('health generates feature and objective stubs with resolvable declared brid
         'utf8'
       )
     ).toContain('environment: "prd"');
-    const devDependencies = readPackageField(
-      join(import.meta.dir, '../package.json'),
-      'devDependencies'
-    );
+    const manifest = readPackageJson(join(import.meta.dir, '../package.json'));
     for (const [stubs, packageName] of [
       [featureStubs, '@pkgs/gherkin-server-ts'],
       [objectiveStubs, '@pkgs/openslo-server-ts'],
@@ -298,7 +301,7 @@ test('health generates feature and objective stubs with resolvable declared brid
           Bun.resolveSync(`${packageName}/bun-test`, import.meta.dir)
         )
       );
-      expect(devDependencies[packageName]).toBe('workspace:*');
+      expect(manifest.devDependencies[packageName]).toBe('workspace:*');
     }
   } finally {
     removeTree(stubDir, { whenLocked: 'leave' });
@@ -360,6 +363,13 @@ test('live health runs server adapters without the local DOM harness conditions'
   const health = readFileSync(join(import.meta.dir, 'health.ts'), 'utf8');
   expect(health).toContain("'tests/steps/live-index.ts'");
 });
+
+// regression: health-reopen-screens-unexpanded-lingui-macro
+test('the live reopening journey lists the app screens without the local DOM harness', async () => {
+  const paths = await liveScreenPaths();
+  expect(paths).toContain('/');
+  expect(paths.filter((path) => path.includes(':'))).toEqual([]);
+}, 120_000);
 
 // regression: health-journeys-share-monitor-account
 test('live feature files use one runner for the shared monitor', () => {
@@ -523,10 +533,9 @@ describe('health host limits', () => {
 });
 
 describe('health runs features, health --objectives runs objectives', () => {
-  const specFile = (path: string) => join(REPO_ROOT, path);
-  const feature = specFile('specs/runtime/serving-people.feature');
-  const objective = specFile('specs/runtime/availability.openslo.yaml');
-  const journeys = specFile('specs/journeys/critical-journeys.feature');
+  const feature = join(REPO_ROOT, 'specs/runtime/serving-people.feature');
+  const objective = join(REPO_ROOT, 'specs/runtime/availability.openslo.yaml');
+  const journeys = join(REPO_ROOT, 'specs/journeys/critical-journeys.feature');
   const all = [feature, objective, journeys];
   const select = (argv: readonly string[]) =>
     selectSpecs({ all, cli: parseCli(argv) });

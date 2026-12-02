@@ -9,11 +9,11 @@ import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { ChevronRightIcon } from '@pkgs/ui-root-client-ts/icons';
 import { HistoryArt } from '@pkgs/ui-root-client-ts/illustration';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MainMenuItemRow } from '@pkgs/ui-root-client-ts/main-menu-item-row';
 import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
 import { useRelativeTimeLabel } from '@pkgs/ui-root-client-ts/relative-time';
 import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -271,40 +271,6 @@ function ResultFilter(props: {
   );
 }
 
-function LoadingRecords(): JSX.Element {
-  return (
-    <StackVertical gap="sm" testId="game-history-loading">
-      <P variant="caption" tone="secondary" role="status">
-        <Trans>Loading games…</Trans>
-      </P>
-      <Skeleton shape="rect" width="100%" height="row" />
-      <Skeleton shape="rect" width="100%" height="row" />
-      <Skeleton shape="rect" width="100%" height="row" />
-    </StackVertical>
-  );
-}
-
-function NoRecordsYet(props: Pick<GameHistoryScreenViewProps, 'onPlay'>) {
-  return (
-    <EmptyState
-      variant="compact"
-      icon={HistoryArt}
-      title={<Trans>No finished games yet</Trans>}
-      body={
-        <Trans>
-          Every game you finish here is kept, with each move to replay.
-        </Trans>
-      }
-      action={
-        props.onPlay === undefined
-          ? undefined
-          : { label: <Trans>Play a game</Trans>, onClick: props.onPlay }
-      }
-      dataSet={{ testid: 'game-history-empty' }}
-    />
-  );
-}
-
 function HistoryRecords(
   props: GameHistoryScreenViewProps & { readonly filter: Filter }
 ): JSX.Element {
@@ -330,10 +296,28 @@ function HistoryRecords(
       }
     >
       <Match when={props.records.length === 0 && props.loading}>
-        <LoadingRecords />
+        <LoadingState
+          variant="compact"
+          dataSet={{ testid: 'game-history-loading' }}
+        />
       </Match>
       <Match when={props.records.length === 0}>
-        <NoRecordsYet onPlay={props.onPlay} />
+        <EmptyState
+          variant="compact"
+          icon={HistoryArt}
+          title={<Trans>No finished games yet</Trans>}
+          body={
+            <Trans>
+              Every game you finish here is kept, with each move to replay.
+            </Trans>
+          }
+          action={
+            props.onPlay === undefined
+              ? undefined
+              : { label: <Trans>Play a game</Trans>, onClick: props.onPlay }
+          }
+          dataSet={{ testid: 'game-history-empty' }}
+        />
       </Match>
       <Match when={shown().length === 0}>
         <EmptyState

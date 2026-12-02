@@ -17,6 +17,7 @@ import type { IconComponent } from '../create-icon/index';
 import { iconPixels } from '../create-icon/index';
 import { Maximize2Icon } from '../icons';
 import { BreadcrumbPills } from '../screen-breadcrumb-trail/pills';
+import { useUiCue } from '../theme-context/index';
 import styles from './bar-surface.module.css';
 
 export type BarAccent = 'primary' | 'amber' | 'coral' | 'mint' | 'sky';
@@ -96,6 +97,7 @@ export type AppBarProps = {
 const ART_SIZE = 24;
 
 function NavItem(props: { item: AppNavItem }): JSX.Element {
+  const cue = useUiCue();
   const Art = dynamic(() => props.item.icon);
   return (
     <SdkButton
@@ -103,7 +105,10 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
       class={styles['appBarItem']}
       aria-label={props.item.label}
       aria-current={props.item.active ? 'page' : undefined}
-      onClick={() => props.item.onClick()}
+      onClick={() => {
+        if (!props.item.active) cue('tab');
+        props.item.onClick();
+      }}
       {...dataAttrs({ component: 'AppBarItem', ...props.item.dataSet })}
     >
       <span class={styles['appBarArt']}>
@@ -235,6 +240,7 @@ function DockedPillPresence(): JSX.Element {
 }
 
 function LiveSpacePillButton(props: LiveSpacePillProps): JSX.Element {
+  const cue = useUiCue();
   return (
     <button
       type="button"
@@ -244,7 +250,10 @@ function LiveSpacePillButton(props: LiveSpacePillProps): JSX.Element {
       data-testid={props.testId}
       aria-label={props.label}
       title={props.label}
-      onClick={() => props.onOpen()}
+      onClick={() => {
+        cue('forward');
+        props.onOpen();
+      }}
       {...dataAttrs({ component: 'LiveSpacePill', ...props.dataSet })}
     >
       <span class={styles['pillLight']} aria-hidden="true" />

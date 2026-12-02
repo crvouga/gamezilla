@@ -1,5 +1,5 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import type { QuerySubscription } from '@pkgs/sync-engine-client-ts/subscription-runtime-types';
+import type { QuerySubscription } from '@pkgs/sync-engine-client-ts/subscription-runtime';
 import type {
   SyncEngine,
   WatchSubscription,
@@ -47,6 +47,9 @@ export function syncEngineDouble(
     wakeUploads: () => undefined,
     notifyLocalMutation: () => undefined,
     ensurePush: () => undefined,
+    openOperation: unused('openOperation'),
+    blobs: { put: unused('blobs.put') },
+    cancelUnacceptedMutation: unused('cancelUnacceptedMutation'),
     registerMutationDrain: () => () => undefined,
     ...overrides,
   };

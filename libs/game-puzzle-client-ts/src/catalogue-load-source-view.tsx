@@ -39,6 +39,7 @@ function SourceUpload(props: {
 }): JSX.Element {
   const { t } = useLingui();
   const format = useCatalogueFormat();
+  const percent = () => Math.floor(props.upload.progress * 100);
   return (
     <>
       <StackVertical role="status" testId="puzzle-source-saving">
@@ -48,28 +49,30 @@ function SourceUpload(props: {
           dataSet={{ testid: 'puzzle-source-progress' }}
           description={
             <Trans>
-              {format.count(props.upload.puzzles)} puzzles uploaded so far. Keep
-              this screen open until the upload finishes.
+              {format.count(percent())}% of the {props.sourceName} is uploaded
+              so far. Keep this screen open until the upload finishes.
             </Trans>
           }
         />
       </StackVertical>
-      <StackHorizontal wrap gap="md">
-        <Button
-          title={t`Stop uploading`}
-          intent="danger"
-          variant="outline"
-          onClick={() => props.onAskStop()}
-          dataSet={{ testid: 'puzzle-load-stop' }}
-        />
-      </StackHorizontal>
+      <Show when={props.upload.stoppable}>
+        <StackHorizontal wrap gap="md">
+          <Button
+            title={t`Stop uploading`}
+            intent="danger"
+            variant="outline"
+            onClick={() => props.onAskStop()}
+            dataSet={{ testid: 'puzzle-load-stop' }}
+          />
+        </StackHorizontal>
+      </Show>
     </>
   );
 }
 
 function useSourceSave(props: CatalogueLoadSourceViewProps) {
   const { t } = useLingui();
-  const save = useMutationButton({
+  return useMutationButton({
     operation: () => props.onSave(),
     get disabled() {
       return props.source.status !== 'chosen' || props.link === 'offline';
@@ -89,31 +92,26 @@ function useSourceSave(props: CatalogueLoadSourceViewProps) {
       },
     },
   });
-  createEffect(
-    () => props.source.chosen,
-    () => {
-      save.reset();
-    },
-    { defer: true }
-  );
-  return save;
 }
 
-function MissingSourceNotice(props: CatalogueLoadSourceViewProps): JSX.Element {
+function SourceMissingNotice(props: {
+  source: CatalogueSourceView;
+  sourceName: string;
+}): JSX.Element {
   return (
     <Notice dataSet={{ testid: 'puzzle-source-missing' }}>
       <Show
         when={props.source.chosen === null}
         fallback={
           <Trans>
-            No {props.copy.sourceName} is saved yet. Upload the chosen file to
-            save it, then start loading its puzzles.
+            No {props.sourceName} is saved yet. Upload the chosen file to save
+            it, then start loading its puzzles.
           </Trans>
         }
       >
         <Trans>
-          No {props.copy.sourceName} is saved yet. Choose one and upload it,
-          then start loading its puzzles.
+          No {props.sourceName} is saved yet. Choose one and upload it, then
+          start loading its puzzles.
         </Trans>
       </Show>
     </Notice>
@@ -125,10 +123,20 @@ function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
   const FileLabel = dynamic(() => props.copy.fileLabel);
   const FileHint = dynamic(() => props.copy.fileHint);
   const save = useSourceSave(props);
+  createEffect(
+    () => props.source.chosen,
+    () => {
+      save.reset();
+    },
+    { defer: true }
+  );
   return (
     <>
       <Show when={save.feedback() !== 'success'}>
-        <MissingSourceNotice {...props} />
+        <SourceMissingNotice
+          source={props.source}
+          sourceName={props.copy.sourceName}
+        />
       </Show>
       <FilePicker
         label={<FileLabel />}
@@ -233,7 +241,7 @@ function SourceCheck(props: CatalogueLoadSourceViewProps): JSX.Element {
   );
 }
 
-function SavedReady(props: CatalogueLoadSourceViewProps): JSX.Element {
+function SourceReady(props: CatalogueLoadSourceViewProps): JSX.Element {
   const { t } = useLingui();
   return (
     <>
@@ -269,7 +277,7 @@ function SavedReady(props: CatalogueLoadSourceViewProps): JSX.Element {
   );
 }
 
-function RecheckButton(props: CatalogueLoadSourceViewProps): JSX.Element {
+function SourceRecheck(props: CatalogueLoadSourceViewProps): JSX.Element {
   const { t } = useLingui();
   return (
     <StackHorizontal wrap gap="md">
@@ -302,7 +310,7 @@ export function CatalogueLoadSourceView(
       <SourceCheck {...props} />
       <SourceFiles source={props.source} sourceName={props.copy.sourceName} />
       <Show when={status() === 'saved'}>
-        <SavedReady {...props} />
+        <SourceReady {...props} />
       </Show>
       <Show when={props.source.saveError} keyed>
         {(error) => (
@@ -324,7 +332,7 @@ export function CatalogueLoadSourceView(
         )}
       </Show>
       <Show when={recheckOffered()}>
-        <RecheckButton {...props} />
+        <SourceRecheck {...props} />
       </Show>
     </StackVertical>
   );

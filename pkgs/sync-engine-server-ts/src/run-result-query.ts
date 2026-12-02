@@ -1,28 +1,27 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
-import type { ResultQueryRunner } from '@pkgs/sync-engine-results-shared-ts/result-runner';
+import { raw } from '@pkgs/sql-root-shared-ts/sql';
+import type {
+  ComposedRunner,
+  ExternalReads,
+  ResultQueryRunner,
+  SnapshotRunner,
+} from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import {
   canonicalJson,
   hashResultSnapshot,
 } from '@pkgs/sync-engine-shared-ts/canonical';
 import { RetryableQueryError } from '@pkgs/sync-engine-shared-ts/define-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
-import {
-  isComputedResult,
-  type ResultPeriod,
-} from '@pkgs/sync-engine-shared-ts/result-query';
-import {
-  paramsSchemaOf,
-  parseStandardSchema,
-} from '@pkgs/sync-engine-shared-ts/standard-schema';
+import { isComputedResult } from '@pkgs/sync-engine-shared-ts/result-query';
+import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
 import type {
   QueryResponse,
-  QueryRow,
   ResultSnapshotWire,
 } from '@pkgs/sync-engine-shared-ts/v2';
-import { enforceResultSql } from './enforce-query-sql';
+import { enforceResultSql, toRowQuery } from './enforce-query-sql';
 
 export class ResultQueryContractViolation extends Error {
   constructor(
@@ -36,7 +35,16 @@ export class ResultQueryContractViolation extends Error {
 
 const PERIOD_RETRY_MS = 1000;
 
+export const DEFAULT_COMPOSE_TIMEOUT_MS = 8_000;
+
+export type ComposedQueryEnv = {
+  readonly external: ExternalReads;
+  readonly timers: Timers;
+  readonly timeoutMs?: number;
+};
+
 export type ResultQueryDeps = {
+  readonly composed?: ComposedQueryEnv;
   readonly db: Pick<SqlClient, 'query'> &
     Partial<Pick<SqlClient, 'transaction' | 'run'>>;
   readonly auth: {
@@ -103,7 +111,7 @@ async function authorized(
     return runner.allowAnon === true || deps.auth.actorId.length > 0;
   const ctx: QueryCtx = {
     db: {
-      query: (query: Sql<unknown>) => deps.db.query(sql<QueryRow>`${query}`),
+      query: (query: Sql<unknown>) => deps.db.query(toRowQuery(query)),
     },
     env: runtimeEnv(deps),
   };
@@ -114,29 +122,109 @@ async function authorized(
   }
 }
 
+function snapshotCtx(
+  deps: ResultQueryDeps,
+  def: ResultQueryRunner<unknown, unknown>['contract'],
+  sources: Set<string>,
+  query: SnapshotDb['query']
+): QueryCtx {
+  return {
+    db: {
+      query: async (statement: Sql<unknown>) => {
+        const enforced = enforceResultSql(statement, def.name, def.sources);
+        for (const table of enforced.sources) sources.add(table);
+        return query(enforced.query);
+      },
+    },
+    env: runtimeEnv(deps),
+  };
+}
+
 async function readSnapshot(
   deps: ResultQueryDeps,
-  runner: ResultQueryRunner<unknown, unknown>,
+  runner: SnapshotRunner<unknown, unknown>,
   params: unknown
 ) {
   const def = runner.contract;
   const sources = new Set<string>(def.sources);
   const output = await inSnapshot(deps.db, (tx) =>
     runner.run(
+      snapshotCtx(deps, def, sources, (statement) => tx.query(statement)),
+      params
+    )
+  );
+  return { output, sources: [...sources].sort(), externalAsOfMs: null };
+}
+
+function withDeadline<T>(
+  composed: ComposedQueryEnv,
+  queryName: string,
+  work: Promise<T>
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = composed.timers.setTimeout(
+      () =>
+        reject(
+          new RetryableQueryError(
+            'source_slow',
+            1_000,
+            `Query ${queryName} did not finish within its deadline`
+          )
+        ),
+      composed.timeoutMs ?? DEFAULT_COMPOSE_TIMEOUT_MS
+    );
+    work.then(
+      (value) => {
+        composed.timers.clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        composed.timers.clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
+async function readComposed(
+  deps: ResultQueryDeps,
+  runner: ComposedRunner<unknown, unknown>,
+  params: unknown
+) {
+  const def = runner.contract;
+  const composed = deps.composed;
+  assert.defined(
+    composed,
+    `Result query ${def.name}: a composed runner needs external reads`
+  );
+  const sources = new Set<string>(def.sources);
+  const asOfs: number[] = [];
+  const external: ExternalReads = {
+    invalidate: (key) => composed.external.invalidate(key),
+    read: async (options, load) => {
+      const read = await composed.external.read(options, load);
+      asOfs.push(read.asOfMs);
+      return read;
+    },
+  };
+  const output = await withDeadline(
+    composed,
+    def.name,
+    runner.compose(
       {
-        db: {
-          query: async (query: Sql<unknown>) => {
-            const enforced = enforceResultSql(query, def.name, def.sources);
-            for (const table of enforced.sources) sources.add(table);
-            return tx.query(enforced.query);
-          },
-        },
-        env: runtimeEnv(deps),
+        ...snapshotCtx(deps, def, sources, (statement) =>
+          deps.db.query(statement)
+        ),
+        external,
       },
       params
     )
   );
-  return { output, sources: [...sources].sort() };
+  return {
+    output,
+    sources: [...sources].sort(),
+    externalAsOfMs: asOfs.length === 0 ? null : Math.min(...asOfs),
+  };
 }
 
 async function boundedValue(
@@ -160,50 +248,72 @@ async function boundedValue(
   return JSON.parse(canonical) as unknown;
 }
 
-function assertClientPeriod(
-  def: ResultQueryRunner<unknown, unknown>['contract'],
-  period: ResultPeriod | null,
-  clientPeriod: string | undefined
-): void {
-  if (period === null || clientPeriod === undefined) return;
-  if (clientPeriod === period.key) return;
-  throw new RetryableQueryError(
-    'period_mismatch',
-    PERIOD_RETRY_MS,
-    `Query ${def.name}: client period ${clientPeriod} is not ${period.key}`
+function sourceAsOfIso(
+  computedAsOfMs: number | null,
+  externalAsOfMs: number | null
+): string | null {
+  const known = [computedAsOfMs, externalAsOfMs].filter(
+    (value): value is number => value !== null
   );
+  return known.length === 0 ? null : new Date(Math.min(...known)).toISOString();
 }
 
-function resultSnapshotResponse(args: {
-  readonly checkpoint: string;
-  readonly lastHash: string | undefined;
-  readonly result: ResultSnapshotWire;
-}): QueryResponse {
-  const hash = hashResultSnapshot(args.result);
-  if (args.lastHash !== undefined && args.lastHash === hash)
-    return { status: 'not_modified' };
-  return {
-    status: 'ok',
-    checkpoint: args.checkpoint,
-    hash,
-    result: args.result,
-  };
+function periodKeyFor(
+  deps: ResultQueryDeps,
+  def: ResultQueryRunner<unknown, unknown>['contract'],
+  input: ResultQueryInput
+): string | null {
+  const period = def.period?.(deps.auth.now().getTime()) ?? null;
+  if (
+    period !== null &&
+    input.period !== undefined &&
+    input.period !== period.key
+  )
+    throw new RetryableQueryError(
+      'period_mismatch',
+      PERIOD_RETRY_MS,
+      `Query ${def.name}: client period ${input.period} is not ${period.key}`
+    );
+  return period?.key ?? null;
 }
 
-function resultWire(args: {
-  readonly value: unknown;
+async function readOutput(
+  deps: ResultQueryDeps,
+  runner: ResultQueryRunner<unknown, unknown>,
+  params: unknown
+) {
+  return runner.compose === undefined
+    ? readSnapshot(deps, runner, params)
+    : readComposed(deps, runner, params);
+}
+
+type ReadOutput = {
+  readonly output: unknown;
   readonly sources: readonly string[];
-  readonly sourceAsOfMs: number | null;
-  readonly period: ResultPeriod | null;
-}): ResultSnapshotWire {
+  readonly externalAsOfMs: number | null;
+};
+
+async function wireSnapshot(
+  runner: ResultQueryRunner<unknown, unknown>,
+  read: ReadOutput,
+  periodKey: string | null
+): Promise<ResultSnapshotWire> {
+  const def = runner.contract;
+  const { output, sources, externalAsOfMs } = read;
+  const computed = isComputedResult(output);
+  const value = await boundedValue(runner, computed ? output.value : output);
+  assert.ok(
+    sources.length > 0,
+    `Result query ${def.name} read no source tables`
+  );
   return {
-    value: args.value,
-    sources: args.sources,
-    sourceAsOf:
-      args.sourceAsOfMs === null
-        ? null
-        : new Date(args.sourceAsOfMs).toISOString(),
-    period: args.period?.key ?? null,
+    value,
+    sources: [...sources],
+    sourceAsOf: sourceAsOfIso(
+      computed ? output.sourceAsOfMs : null,
+      externalAsOfMs
+    ),
+    period: periodKey,
   };
 }
 
@@ -213,37 +323,18 @@ export async function runResultQuery(
   input: ResultQueryInput
 ): Promise<QueryResponse> {
   const def = runner.contract;
-  const parsedParams = await parseStandardSchema(
-    paramsSchemaOf(def),
-    input.params
-  );
+  const parsedParams = await parseStandardSchema(def.params, input.params);
   if (!parsedParams.ok) return { status: 'denied' };
   if (input.version !== undefined && input.version !== def.version)
     return { status: 'unsupported', supportedVersion: def.version };
-  const period = def.period?.(deps.auth.now().getTime()) ?? null;
-  assertClientPeriod(def, period, input.period);
+  const periodKey = periodKeyFor(deps, def, input);
   if (!(await authorized(deps, runner, parsedParams.value)))
     return { status: 'denied' };
   const checkpoint = deps.nextCheckpoint();
-  const { output, sources } = await readSnapshot(
-    deps,
-    runner,
-    parsedParams.value
-  );
-  const computed = isComputedResult(output);
-  const value = await boundedValue(runner, computed ? output.value : output);
-  assert.ok(
-    sources.length > 0,
-    `Result query ${def.name} read no source tables`
-  );
-  return resultSnapshotResponse({
-    checkpoint,
-    lastHash: input.lastHash,
-    result: resultWire({
-      value,
-      sources,
-      sourceAsOfMs: computed ? output.sourceAsOfMs : null,
-      period,
-    }),
-  });
+  const read = await readOutput(deps, runner, parsedParams.value);
+  const result = await wireSnapshot(runner, read, periodKey);
+  const hash = hashResultSnapshot(result);
+  if (input.lastHash !== undefined && input.lastHash === hash)
+    return { status: 'not_modified' };
+  return { status: 'ok', checkpoint, hash, result };
 }

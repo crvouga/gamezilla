@@ -3,7 +3,6 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { setNote } from '@pkgs/sync-engine-harness-ts/mutations';
-import { wrapNestedTransactions } from '@pkgs/sync-engine-harness-ts/nested-transaction-wrap';
 import {
   authorLeaderboard,
   guardedTotal,
@@ -13,15 +12,18 @@ import type { ResultWorld } from '@pkgs/sync-engine-harness-ts/result-world';
 import { openResultWorld } from '@pkgs/sync-engine-harness-ts/result-world';
 import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 
-const openWorlds: ResultWorld[] = [];
+const openWorlds = new Set<ResultWorld>();
 
 afterEach(async () => {
-  for (const opened of openWorlds.splice(0)) await opened.dispose();
+  for (const opened of [...openWorlds]) {
+    openWorlds.delete(opened);
+    await opened.dispose();
+  }
 });
 
 async function open() {
   const opened = await openResultWorld();
-  openWorlds.push(opened);
+  openWorlds.add(opened);
   return opened;
 }
 
@@ -301,8 +303,12 @@ class FailingReplacement {
   armed = true;
 }
 
-function failingDb(base: SqlClient, trip: FailingReplacement): SqlClient {
-  return wrapNestedTransactions((target, nested) => ({
+function failingClient(
+  target: SqlClient,
+  trip: FailingReplacement,
+  transaction: SqlClient['transaction']
+): SqlClient {
+  return {
     connect: () => target.connect(),
     disconnect: () => target.disconnect(),
     query: (query) => target.query(query),
@@ -317,8 +323,18 @@ function failingDb(base: SqlClient, trip: FailingReplacement): SqlClient {
       }
       return target.run(query);
     },
-    transaction: (fn) => target.transaction((tx) => fn(nested(tx))),
-  }))(base);
+    transaction,
+  };
+}
+
+function failingTx(tx: SqlClient, trip: FailingReplacement): SqlClient {
+  return failingClient(tx, trip, (fn) => tx.transaction(fn));
+}
+
+function failingDb(base: SqlClient, trip: FailingReplacement): SqlClient {
+  return failingClient(base, trip, (fn) =>
+    base.transaction((tx) => fn(failingTx(tx, trip)))
+  );
 }
 
 test('a storage failure while replacing a snapshot leaves the previous complete snapshot readable', async () => {

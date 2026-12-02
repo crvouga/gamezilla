@@ -1,4 +1,5 @@
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
+import { heartsCues } from '@libs/hearts-shared-ts/hearts-cues';
 import { decodeHearts } from '@libs/hearts-shared-ts/hearts-position';
 import { HEARTS_REASON } from '@libs/hearts-shared-ts/hearts-rules';
 import { t } from '@lingui/core/macro';
@@ -19,6 +20,7 @@ function everyScoreLevel(position: string): boolean {
 
 export const heartsPresentation: GameClientPresentation = {
   canFlip: false,
+  cues: heartsCues,
   name: () => t`Hearts`,
   goal: () =>
     t`Avoid the hearts and the queen of spades. The lowest score wins.`,

@@ -3,7 +3,6 @@ import { GameFact, GameFacts } from '@pkgs/game-ui-client-ts/game-facts';
 import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { GameWatchingFooter } from '@pkgs/game-ui-client-ts/game-watching';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
@@ -175,64 +174,6 @@ export function FrameConnectionView(props: {
   );
 }
 
-function AfterGameConnectionNotice(): JSX.Element {
-  return (
-    <P
-      variant="caption"
-      tone="warning"
-      role="status"
-      lines={2}
-      testId="game-session-connection-needed"
-    >
-      <Trans>Offline. Rematch or New game is sent when you're back.</Trans>
-    </P>
-  );
-}
-
-function OfflineConnectionNotice(props: {
-  readonly connection: FrameConnection;
-  readonly beforeGame: boolean | undefined;
-  readonly afterGame: boolean | undefined;
-}): JSX.Element {
-  return (
-    <Notice
-      tone="warning"
-      icon={WifiOffIcon}
-      dataSet={{ testid: 'game-session-connection-needed' }}
-    >
-      <Text variant="inherit" role="status">
-        <Switch
-          fallback={
-            <Trans>
-              You're offline. Moves wait for the connection; anything else you
-              choose now is sent when it returns.
-            </Trans>
-          }
-        >
-          <Match when={props.afterGame === true}>
-            <Trans>
-              You're offline. Rematch or New game is sent when the connection
-              returns.
-            </Trans>
-          </Match>
-          <Match when={props.beforeGame === true}>
-            <Trans>
-              You're offline. A game you start now begins when the connection
-              returns.
-            </Trans>
-          </Match>
-          <Match when={props.connection === 'waiting'}>
-            <Trans>Your move will be played when the connection returns.</Trans>
-          </Match>
-          <Match when={props.connection === 'offline-local'}>
-            <Trans>You're offline. Your local game can continue.</Trans>
-          </Match>
-        </Switch>
-      </Text>
-    </Notice>
-  );
-}
-
 /**
  * The offline notice itself, for a surface that places its own alerts (the
  * Game over dialog says it above Rematch, never under a floating card).
@@ -247,15 +188,71 @@ export function FrameConnectionNotice(props: {
     <Show when={props.connection !== 'online'}>
       <Show
         when={props.afterGame !== true}
-        fallback={<AfterGameConnectionNotice />}
+        fallback={
+          <P
+            variant="caption"
+            tone="warning"
+            role="status"
+            lines={2}
+            testId="game-session-connection-needed"
+          >
+            <Trans>
+              Offline. Rematch or New game is sent when you're back.
+            </Trans>
+          </P>
+        }
       >
-        <OfflineConnectionNotice
-          connection={props.connection}
-          beforeGame={props.beforeGame}
-          afterGame={props.afterGame}
-        />
+        <Notice
+          tone="warning"
+          icon={WifiOffIcon}
+          dataSet={{ testid: 'game-session-connection-needed' }}
+        >
+          <Text variant="inherit" role="status">
+            <FrameConnectionWords
+              connection={props.connection}
+              beforeGame={props.beforeGame}
+              afterGame={props.afterGame}
+            />
+          </Text>
+        </Notice>
       </Show>
     </Show>
+  );
+}
+
+function FrameConnectionWords(props: {
+  readonly connection: FrameConnection;
+  readonly beforeGame?: boolean | undefined;
+  readonly afterGame?: boolean | undefined;
+}): JSX.Element {
+  return (
+    <Switch
+      fallback={
+        <Trans>
+          You're offline. Moves wait for the connection; anything else you
+          choose now is sent when it returns.
+        </Trans>
+      }
+    >
+      <Match when={props.afterGame === true}>
+        <Trans>
+          You're offline. Rematch or New game is sent when the connection
+          returns.
+        </Trans>
+      </Match>
+      <Match when={props.beforeGame === true}>
+        <Trans>
+          You're offline. A game you start now begins when the connection
+          returns.
+        </Trans>
+      </Match>
+      <Match when={props.connection === 'waiting'}>
+        <Trans>Your move will be played when the connection returns.</Trans>
+      </Match>
+      <Match when={props.connection === 'offline-local'}>
+        <Trans>You're offline. Your local game can continue.</Trans>
+      </Match>
+    </Switch>
   );
 }
 
@@ -286,12 +283,9 @@ export function FrameErrorView(props: {
           </P>
         }
       >
-        <ErrorState
-          variant="compact"
-          title={props.title ?? t`That didn't go through`}
-          body={props.text}
-          dataSet={{ testid: 'game-session-error' }}
-        />
+        <Notice tone="error" dataSet={{ testid: 'game-session-error' }}>
+          {props.title ?? t`That didn't go through`}. {props.text}
+        </Notice>
       </Show>
     </Show>
   );
@@ -346,21 +340,49 @@ function FrameDrawOfferWords(props: {
   );
 }
 
-function StoppedConditionLine(): JSX.Element {
+/**
+ * What holds a game up, said on the command bar's status line, where it
+ * stays in view until it ends and never covers the board or a seat: the
+ * engine stopped, no connection, an opponent away. Nothing while none does.
+ */
+export function FrameStageConditionLine(props: {
+  readonly stopped: boolean;
+  readonly connection: FrameConnection;
+  readonly play: FramePlay;
+  readonly people?: FramePeople | undefined;
+}): JSX.Element {
   return (
-    <P
-      variant="caption"
-      tone="destructive"
-      align="center"
-      role="status"
-      lines={2}
-    >
-      <Trans>Game stopped. Reopen it to play on from here.</Trans>
-    </P>
+    <Switch>
+      <Match when={props.stopped}>
+        <P
+          variant="caption"
+          tone="destructive"
+          align="center"
+          role="status"
+          lines={2}
+        >
+          <Trans>Game stopped. Reopen it to play on from here.</Trans>
+        </P>
+      </Match>
+      <Match
+        when={props.connection === 'waiting' || props.connection === 'needed'}
+      >
+        <FrameConnectionHoldLine connection={props.connection} />
+      </Match>
+      <Match when={props.play.away}>
+        {(away) => (
+          <FrameAwayLine
+            away={away()}
+            canClaimWin={props.play.canClaimWin}
+            people={props.people}
+          />
+        )}
+      </Match>
+    </Switch>
   );
 }
 
-function ConnectionConditionLine(props: {
+function FrameConnectionHoldLine(props: {
   readonly connection: FrameConnection;
 }): JSX.Element {
   return (
@@ -383,10 +405,10 @@ function ConnectionConditionLine(props: {
   );
 }
 
-function AwayConditionLine(props: {
+function FrameAwayLine(props: {
   readonly away: NonNullable<FramePlay['away']>;
   readonly canClaimWin: boolean;
-  readonly people: FramePeople | undefined;
+  readonly people?: FramePeople | undefined;
 }): JSX.Element {
   return (
     <P
@@ -412,40 +434,6 @@ function AwayConditionLine(props: {
         </Match>
       </Switch>
     </P>
-  );
-}
-
-/**
- * What holds a game up, said on the command bar's status line, where it
- * stays in view until it ends and never covers the board or a seat: the
- * engine stopped, no connection, an opponent away. Nothing while none does.
- */
-export function FrameStageConditionLine(props: {
-  readonly stopped: boolean;
-  readonly connection: FrameConnection;
-  readonly play: FramePlay;
-  readonly people?: FramePeople | undefined;
-}): JSX.Element {
-  return (
-    <Switch>
-      <Match when={props.stopped}>
-        <StoppedConditionLine />
-      </Match>
-      <Match
-        when={props.connection === 'waiting' || props.connection === 'needed'}
-      >
-        <ConnectionConditionLine connection={props.connection} />
-      </Match>
-      <Match when={props.play.away}>
-        {(away) => (
-          <AwayConditionLine
-            away={away()}
-            canClaimWin={props.play.canClaimWin}
-            people={props.people}
-          />
-        )}
-      </Match>
-    </Switch>
   );
 }
 

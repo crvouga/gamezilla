@@ -1,14 +1,15 @@
-import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
+import type { MutationExecutorRegistry } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import { MAX_MUTATIONS_BATCH } from '@pkgs/sync-engine-shared-ts/bounds';
 import type {
   ContentRules,
   MutationAuthorize,
   MutationRegistry,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import { isServerMutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
@@ -37,6 +38,7 @@ export type ProcessMutationsBatchResult = {
   readonly verdicts: readonly MutationVerdict[];
   readonly applied: readonly AppliedMutationRef[];
   readonly ackSeq: number;
+  readonly accepted: number;
 };
 
 export type ProcessMutationsBatchDeps = {
@@ -51,6 +53,7 @@ export type ProcessMutationsBatchDeps = {
   readonly turnGames?: TurnGames;
   readonly rooms?: RoomServicePort;
   readonly contentRulesAt?: (atMs: number) => ContentRules;
+  readonly executors?: MutationExecutorRegistry;
   readonly onAfterMutation?: (index: number) => void;
 };
 
@@ -65,9 +68,9 @@ export async function processMutationsBatch(
   const verdicts: MutationVerdict[] = [];
   const applied: AppliedMutationRef[] = [];
   let ackSeq = 0;
+  let accepted = 0;
 
-  for (let index = 0; index < sorted.length; index += 1) {
-    const row = present(sorted[index], 'sorted[index]');
+  for (const [index, row] of sorted.entries()) {
     const outcome: ReplayOutcome = await replayMutation(
       {
         serverDb: replaySavepoint(
@@ -87,35 +90,58 @@ export async function processMutationsBatch(
         ...(deps.contentRulesAt !== undefined
           ? { contentRulesAt: deps.contentRulesAt }
           : {}),
+        ...(deps.executors === undefined ? {} : { executors: deps.executors }),
       },
       row
     );
-    if (outcome.status === 'rejected') {
-      verdicts.push({
-        mutationId: row.id,
-        status: 'rejected',
-        code: outcome.code,
-        message: outcome.message,
-        ...(outcome.meta === undefined ? {} : { meta: outcome.meta }),
-      });
-    } else {
-      verdicts.push({ mutationId: row.id, status: 'applied' });
-      if (outcome.status === 'applied') {
-        applied.push({
-          mutationId: row.id,
-          name: row.name,
-          argsJson: row.args,
-          capture: outcome.capture,
-        });
-      }
-    }
+    const entry = verdictOf(deps.registry, row, outcome);
+    verdicts.push(entry.verdict);
+    if (entry.applied !== null) applied.push(entry.applied);
+    if (entry.accepted) accepted += 1;
     ackSeq = Math.max(ackSeq, row.seq);
     deps.onAfterMutation?.(index);
   }
 
   assert.equals(verdicts.length, sorted.length, 'mutation verdict count');
 
-  return { ok: true, verdicts, applied, ackSeq };
+  return { ok: true, verdicts, applied, ackSeq, accepted };
+}
+
+function verdictOf(
+  registry: MutationRegistry,
+  row: MutationRow,
+  outcome: ReplayOutcome
+): {
+  readonly verdict: MutationVerdict;
+  readonly applied: AppliedMutationRef | null;
+  readonly accepted: boolean;
+} {
+  if (outcome.status === 'rejected')
+    return {
+      verdict: {
+        mutationId: row.id,
+        status: 'rejected',
+        code: outcome.code,
+        message: outcome.message,
+        ...(outcome.meta === undefined ? {} : { meta: outcome.meta }),
+      },
+      applied: null,
+      accepted: false,
+    };
+  const verdict: MutationVerdict = { mutationId: row.id, status: 'applied' };
+  if (outcome.status !== 'applied')
+    return { verdict, applied: null, accepted: false };
+  const contract = registry[row.name];
+  return {
+    verdict,
+    applied: {
+      mutationId: row.id,
+      name: row.name,
+      argsJson: row.args,
+      capture: outcome.capture,
+    },
+    accepted: contract !== undefined && isServerMutation(contract),
+  };
 }
 
 function replaySavepoint(tx: SqlClient, finalRecord: boolean): SqlClient {

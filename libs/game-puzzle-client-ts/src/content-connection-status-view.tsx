@@ -1,15 +1,12 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import { Button } from '@pkgs/ui-root-client-ts/button';
+import { ActionNotice } from '@pkgs/ui-root-client-ts/action-notice';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import { Notice } from '@pkgs/ui-root-client-ts/notice';
+import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
 export type ContentConnectionStatusViewProps = {
   readonly children: JSX.Element;
-  /** Requested puzzles are still arriving. */
-  readonly loading: boolean;
   readonly online: boolean;
   /** Why the last sync failed while online; null when it did not. */
   readonly lastError: string | null;
@@ -17,8 +14,11 @@ export type ContentConnectionStatusViewProps = {
 };
 
 /**
- * Keep the screen controls ahead of notices that appear and disappear as
- * the connection changes, so reconnecting does not move a tap target.
+ * The connection's notices float over the screen, outside its flow: the
+ * board and its commands never move or resize when the connection comes or
+ * goes, and a notice never runs edge to edge. Puzzles still arriving are
+ * never announced here: each screen waits only for the rows it lacks, in
+ * place of the content it is waiting for.
  */
 export function ContentConnectionStatusView(
   props: ContentConnectionStatusViewProps
@@ -27,33 +27,26 @@ export function ContentConnectionStatusView(
   return (
     <>
       {props.children}
-      <Show when={props.loading}>
-        <LoadingState
-          variant="compact"
-          caption={t`Loading requested puzzles…`}
-        />
-      </Show>
-      <Show when={props.online && props.lastError}>
-        {(error) => (
-          <ErrorState
-            variant="compact"
-            title={t`Changes have not reached your other devices`}
-            body={error()}
-            retry={{ label: t`Reconnect`, onClick: props.onReconnect }}
+      <ToastStack placement="above-commands" persistent>
+        <Show when={props.online && props.lastError}>
+          {(error) => (
+            <ErrorState
+              variant="compact"
+              title={t`Changes have not reached your other devices`}
+              body={error()}
+              retry={{ label: t`Reconnect`, onClick: props.onReconnect }}
+            />
+          )}
+        </Show>
+        <Show when={!props.online}>
+          <ActionNotice
+            title={t`You are offline`}
+            body={t`Available puzzles and your saved work stay on this device. Changes share when connected.`}
+            action={{ label: t`Reconnect`, onClick: props.onReconnect }}
+            dataSet={{ testid: 'content-offline' }}
           />
-        )}
-      </Show>
-      <Show when={!props.online}>
-        <Notice
-          dataSet={{ testid: 'content-offline' }}
-        >{t`You are offline. Available puzzles and your saved work stay on this device. Changes share when connected.`}</Notice>
-        <Button
-          title={t`Reconnect`}
-          intent="neutral"
-          variant="outline"
-          onClick={props.onReconnect}
-        />
-      </Show>
+        </Show>
+      </ToastStack>
     </>
   );
 }

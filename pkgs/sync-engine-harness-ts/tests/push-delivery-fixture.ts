@@ -10,11 +10,7 @@ import { NOTES_ALL_TOPIC } from '@pkgs/sync-engine-harness-ts/topics';
 import { recordPushApplied } from '@pkgs/sync-engine-shared-ts/push-applied';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 
-type PushFixtureClock = ReturnType<typeof createHarnessClock>;
-
-function recordingPubSub(
-  listeners: Map<Topic, (data: unknown) => void>
-): PubSub {
+function pushPubSub(listeners: Map<Topic, (data: unknown) => void>): PubSub {
   return {
     publish: async () => undefined,
     subscribe: (topic, listener) => {
@@ -27,13 +23,13 @@ function recordingPubSub(
   };
 }
 
-function openPushEngine(args: {
+type PostQueries = Parameters<typeof createLocalSyncEngine>[0]['postQueries'];
+
+async function createPushEngine(args: {
   readonly db: SqlClientImplBunSqlite;
-  readonly time: PushFixtureClock;
+  readonly time: ReturnType<typeof createHarnessClock>;
   readonly pubsub: PubSub;
-  readonly postQueries: Parameters<
-    typeof createLocalSyncEngine
-  >[0]['postQueries'];
+  readonly postQueries: PostQueries;
 }) {
   const { db, time, pubsub } = args;
   return createLocalSyncEngine({
@@ -78,6 +74,7 @@ export async function pushHost() {
   const db = new SqlClientImplBunSqlite(raw);
   const time = createHarnessClock();
   const listeners = new Map<Topic, (data: unknown) => void>();
+  const pubsub = pushPubSub(listeners);
   let snapshots = 0;
   let snapshot: QueryResponse = {
     status: 'ok',
@@ -85,10 +82,10 @@ export async function pushHost() {
     hash: 'initial',
     tables: { notes: [], folders: [] },
   };
-  const engine = await openPushEngine({
+  const engine = await createPushEngine({
     db,
     time,
-    pubsub: recordingPubSub(listeners),
+    pubsub,
     postQueries: async (requests) => {
       snapshots += 1;
       return requests.map(() => snapshot);

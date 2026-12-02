@@ -1,7 +1,6 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
@@ -10,31 +9,24 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
 function RefusalNotice(props: {
-  readonly searching: boolean;
   readonly error: string;
+  readonly searching: boolean | undefined;
 }): JSX.Element {
   return (
     <Show
-      when={props.searching}
+      when={props.searching === true}
       fallback={
-        <ErrorState
-          variant="compact"
-          title={<Trans>That didn't go through</Trans>}
-          body={props.error}
-          dataSet={{ testid: 'multiplayer-error' }}
-        />
+        <Notice tone="error" dataSet={{ testid: 'multiplayer-error' }}>
+          <Trans>That didn't go through.</Trans> {props.error}
+        </Notice>
       }
     >
-      <ErrorState
-        variant="compact"
-        title={<Trans>Couldn't stop the search</Trans>}
-        body={
-          <Trans>
-            You're still looking for an opponent. Press Stop to try again.
-          </Trans>
-        }
-        dataSet={{ testid: 'multiplayer-error' }}
-      />
+      <Notice tone="error" dataSet={{ testid: 'multiplayer-error' }}>
+        <Trans>
+          Couldn't stop the search. You're still looking for an opponent. Press
+          Stop to try again.
+        </Trans>
+      </Notice>
     </Show>
   );
 }
@@ -85,10 +77,7 @@ export function MultiplayerNotices(props: {
       <ToastStack>
         <Show when={props.error}>
           {(error) => (
-            <RefusalNotice
-              searching={props.searching === true}
-              error={error()}
-            />
+            <RefusalNotice error={error()} searching={props.searching} />
           )}
         </Show>
         <Show

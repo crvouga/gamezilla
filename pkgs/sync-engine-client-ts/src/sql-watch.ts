@@ -3,7 +3,7 @@ import { isEqual } from '@pkgs/equal-shared-ts/is-equal';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
-import type { TableChangeBus } from './table-change-sql-client';
+import type { TableChangeBus } from './table-change-bus';
 
 export type ScheduleNotify = (notify: () => void) => void;
 
@@ -45,11 +45,21 @@ function logWatchError(error: unknown): void {
   console.warn(`SQL watch refresh failed: ${message}`);
 }
 
-type WatchDriver = {
-  readonly run: () => void;
+export type SqlWatchArgs<T extends Record<string, unknown>> = {
+  readonly db: Pick<SqlClient, 'query'>;
+  readonly bus: TableChangeBus;
+  readonly query: Sql<T>;
+  readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
+  readonly scheduleNotify?: ScheduleNotify;
 };
 
-type WatchStore<T> = {
+type WatchState<T extends Record<string, unknown>> = {
+  readonly args: SqlWatchArgs<T>;
+  readonly scheduleNotify: ScheduleNotify;
+  readonly listeners: Set<() => void>;
+  readonly dependencies: ReadonlySet<string>;
+  /** Re-runs a refresh; a retry or a pending re-read reaches the refresh through this stored callback. */
+  readonly rerun: () => void;
   snapshot: readonly T[];
   hydrated: boolean;
   closed: boolean;
@@ -59,140 +69,123 @@ type WatchStore<T> = {
   failures: number;
 };
 
-type WatchEnv<T extends Record<string, unknown>> = {
-  readonly db: Pick<SqlClient, 'query'>;
-  readonly query: Sql<T>;
-  readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
-  readonly scheduleNotify: ScheduleNotify;
-  readonly listeners: Set<() => void>;
-  readonly store: WatchStore<T>;
-  readonly driver: WatchDriver;
-};
-
 function notifyListeners<T extends Record<string, unknown>>(
-  env: WatchEnv<T>
+  watch: WatchState<T>
 ): void {
-  env.scheduleNotify(() => {
-    for (const listener of env.listeners) listener();
+  watch.scheduleNotify(() => {
+    for (const listener of watch.listeners) listener();
   });
 }
 
-function clearRetryTimer<T extends Record<string, unknown>>(
-  env: WatchEnv<T>
-): void {
-  if (env.store.retryTimer !== null) {
-    env.timers.clearTimeout(env.store.retryTimer);
-  }
-  env.store.retryTimer = null;
-}
-
 function scheduleRetry<T extends Record<string, unknown>>(
-  env: WatchEnv<T>
+  watch: WatchState<T>
 ): void {
-  const { store } = env;
-  if (store.closed || store.retryTimer !== null) return;
+  if (watch.closed || watch.retryTimer !== null) return;
   const delay = Math.min(
-    WATCH_RETRY_FIRST_MS * 2 ** store.failures,
+    WATCH_RETRY_FIRST_MS * 2 ** watch.failures,
     WATCH_RETRY_MAX_MS
   );
-  store.failures += 1;
-  store.retryTimer = env.timers.setTimeout(() => {
-    store.retryTimer = null;
-    env.driver.run();
+  watch.failures += 1;
+  watch.retryTimer = watch.args.timers.setTimeout(() => {
+    watch.retryTimer = null;
+    watch.rerun();
   }, delay);
 }
 
-/** Replaces the snapshot with `next`, reusing unchanged rows; true when anything changed. */
-function applyRows<T extends Record<string, unknown>>(
-  store: WatchStore<T>,
+function publishRows<T extends Record<string, unknown>>(
+  watch: WatchState<T>,
   next: readonly T[]
-): boolean {
-  let changed = !store.hydrated || store.snapshot.length !== next.length;
+): void {
+  let changed = !watch.hydrated || watch.snapshot.length !== next.length;
   const shared = next.map((row, index) => {
-    const previous = store.snapshot[index];
+    const previous = watch.snapshot[index];
     if (previous !== undefined && isEqual(previous, row)) return previous;
     changed = true;
     return row;
   });
-  if (!changed) return false;
-  store.snapshot = shared;
-  store.hydrated = true;
-  return true;
+  if (!changed) return;
+  watch.snapshot = shared;
+  watch.hydrated = true;
+  notifyListeners(watch);
 }
 
-async function refresh<T extends Record<string, unknown>>(
-  env: WatchEnv<T>
+function applyRead<T extends Record<string, unknown>>(
+  watch: WatchState<T>,
+  next: readonly T[]
+): void {
+  watch.failures = 0;
+  if (watch.retryTimer !== null)
+    watch.args.timers.clearTimeout(watch.retryTimer);
+  watch.retryTimer = null;
+  publishRows(watch, next);
+}
+
+async function refreshWatch<T extends Record<string, unknown>>(
+  watch: WatchState<T>
 ): Promise<void> {
-  const { store } = env;
-  if (store.closed) return;
-  if (store.reading) {
-    store.pending = true;
+  if (watch.closed) return;
+  if (watch.reading) {
+    watch.pending = true;
     return;
   }
-  store.reading = true;
+  watch.reading = true;
   try {
-    const next = await env.db.query(env.query);
-    store.failures = 0;
-    clearRetryTimer(env);
-    if (applyRows(store, next)) notifyListeners(env);
+    applyRead(watch, await watch.args.db.query(watch.args.query));
   } catch (error) {
-    scheduleRetry(env);
+    scheduleRetry(watch);
     throw error;
   } finally {
-    store.reading = false;
-    if (store.pending) {
-      store.pending = false;
-      env.driver.run();
+    watch.reading = false;
+    if (watch.pending) {
+      watch.pending = false;
+      watch.rerun();
     }
   }
 }
 
-export function createSqlWatch<T extends Record<string, unknown>>(args: {
-  readonly db: Pick<SqlClient, 'query'>;
-  readonly bus: TableChangeBus;
-  readonly query: Sql<T>;
-  readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
-  readonly scheduleNotify?: ScheduleNotify;
-}): SqlWatchHandle<T> {
-  const dependencies = queryTableNames(args.query.sql);
-  const env: WatchEnv<T> = {
-    db: args.db,
-    query: args.query,
-    timers: args.timers,
+function closeWatch<T extends Record<string, unknown>>(
+  watch: WatchState<T>,
+  disposeBus: () => void
+): void {
+  watch.closed = true;
+  if (watch.retryTimer !== null)
+    watch.args.timers.clearTimeout(watch.retryTimer);
+  watch.retryTimer = null;
+  disposeBus();
+  watch.listeners.clear();
+}
+
+export function createSqlWatch<T extends Record<string, unknown>>(
+  args: SqlWatchArgs<T>
+): SqlWatchHandle<T> {
+  const watch: WatchState<T> = {
+    args,
     scheduleNotify: args.scheduleNotify ?? notifySynchronously,
     listeners: new Set<() => void>(),
-    store: {
-      snapshot: [],
-      hydrated: false,
-      closed: false,
-      reading: false,
-      pending: false,
-      retryTimer: null,
-      failures: 0,
+    dependencies: queryTableNames(args.query.sql),
+    rerun: () => {
+      void refreshWatch(watch).catch(logWatchError);
     },
-    driver: {
-      run: () => {
-        void refresh(env).catch(logWatchError);
-      },
-    },
+    snapshot: [],
+    hydrated: false,
+    closed: false,
+    reading: false,
+    pending: false,
+    retryTimer: null,
+    failures: 0,
   };
   const disposeBus = args.bus.subscribe((changed) => {
-    if (intersects(dependencies, changed)) env.driver.run();
+    if (intersects(watch.dependencies, changed)) watch.rerun();
   });
-  env.driver.run();
+  watch.rerun();
 
   return {
-    getSnapshot: () => env.store.snapshot,
-    getHydrated: () => env.store.hydrated,
+    getSnapshot: () => watch.snapshot,
+    getHydrated: () => watch.hydrated,
     subscribe: (listener) => {
-      env.listeners.add(listener);
-      return () => env.listeners.delete(listener);
+      watch.listeners.add(listener);
+      return () => watch.listeners.delete(listener);
     },
-    close: () => {
-      env.store.closed = true;
-      clearRetryTimer(env);
-      disposeBus();
-      env.listeners.clear();
-    },
+    close: () => closeWatch(watch, disposeBus),
   };
 }

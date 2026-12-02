@@ -27,20 +27,30 @@ export type ErrorStateSecondary = {
 
 export type ErrorStateCopy = (text: string) => Promise<void>;
 
-export type ErrorStateProps = {
+export type ErrorStateRecovery =
+  | {
+      /** The retry action: the primary recovery. Label defaults to "Retry". */
+      retry: ErrorStateRetry;
+      /** Optional second recovery. Outline, never a second primary. */
+      secondary?: ErrorStateSecondary | undefined;
+    }
+  | {
+      retry?: undefined;
+      /** The only recovery when retrying cannot help (a missing item, a denial). */
+      secondary: ErrorStateSecondary;
+    };
+
+export type ErrorStateProps = ErrorStateRecovery & {
   /** Defaults to the X mark from the design-system icon set. */
   icon?: IconComponent | undefined;
   /** What broke, in sentence case and without an exclamation mark. */
   title: JSX.Element;
   /**
    * What to do next (and, where it helps, the detail of what failed).
-   * Required: a failure always comes with a way forward.
+   * A failure always comes with a way forward: `retry` or `secondary` is
+   * required by the type.
    */
   body: JSX.Element;
-  /** The retry action: the primary recovery. Label defaults to "Retry". */
-  retry?: ErrorStateRetry | undefined;
-  /** Optional second recovery. Outline, never a second primary. */
-  secondary?: ErrorStateSecondary | undefined;
   /** Extra detail under the actions (a disclosure, a trace). */
   details?: JSX.Element | undefined;
   /** Clipboard sink; when provided (and body is text) a "Copy error" button shows. */
@@ -98,6 +108,7 @@ function ErrorCopyButton(props: {
   return (
     <Button
       title={copied() ? t`Copied` : t`Copy error`}
+      cue="copy"
       intent="neutral"
       variant="outline"
       size="sm"
@@ -153,6 +164,7 @@ function PrimaryRecovery(props: {
       dataSet={props.dataSet}
       agentConfirm={props.agentConfirm}
       title={props.label}
+      cue="retry"
       intent="primary"
       size={props.size}
       onClick={() => props.onClick()}

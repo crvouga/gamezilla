@@ -1,8 +1,11 @@
 import '@libs/harness-ts/preload';
 
 import { expect, test } from 'bun:test';
-import { openAddress } from '@libs/runtime-harness-ts/app-lifecycle';
-import { turnSoundsOff } from '@libs/runtime-harness-ts/app-settings';
+import { readSoundsOn } from '@libs/harness-ts/sounds-preference';
+import {
+  openAbout,
+  turnSoundsOff,
+} from '@libs/runtime-harness-ts/app-settings';
 import {
   changeAvailableSpace,
   layoutControlsReachable,
@@ -29,7 +32,7 @@ test('tablet settings keep preferences without a compact back button', async () 
 test('the settings harness can leave tablet About through the global menu', async () => {
   await using s = await openHarness();
   await s.apply(changeAvailableSpace, 'alice', 1180, 820);
-  await s.apply(openAddress, 'alice', '/more/about');
+  await s.apply(openAbout, 'alice');
   await s.apply(turnSoundsOff, 'alice');
-  expect((await s.read(layoutPlaceAndPreferences, 'alice')).sounds).toBe(false);
+  expect(await s.read(readSoundsOn, 'alice')).toBe(false);
 }, 240_000);

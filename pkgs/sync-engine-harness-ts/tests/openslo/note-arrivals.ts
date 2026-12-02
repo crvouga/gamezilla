@@ -33,6 +33,8 @@ const SPACE = 'trip';
 const NOTE_COUNT = 100;
 const POLL_MS = 5;
 const GIVE_UP_MS = 2_000;
+// Enough polls to reach the give-up time even when every poll lands exactly.
+const GIVE_UP_POLLS = GIVE_UP_MS / POLL_MS;
 const SETTLE_MS = 15_000;
 
 export type Arrival = {
@@ -74,8 +76,7 @@ async function arrivalTimes(
   others: readonly string[]
 ): Promise<readonly number[]> {
   const took = new Map<string, number>();
-  const maxPolls = GIVE_UP_MS / POLL_MS + 1;
-  for (let poll = 0; poll < maxPolls; poll += 1) {
+  for (let poll = 0; poll <= GIVE_UP_POLLS; poll += 1) {
     const elapsed = (await s.read(clock)) - note.writtenAtMs;
     for (const other of others) {
       if (took.has(other)) continue;

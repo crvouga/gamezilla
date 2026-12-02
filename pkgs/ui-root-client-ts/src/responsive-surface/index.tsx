@@ -17,6 +17,7 @@ import {
   PendingOperationScopeContext,
   useConfirmNavigation,
 } from '../pending-navigation';
+import type { PresenceCues } from '../presence';
 import { ResponsiveSurfaceHeader } from '../responsive-surface-header/index';
 import { ScrollView } from '../scroll-view/index';
 import { useLayoutMode } from '../use-layout-mode';
@@ -26,6 +27,8 @@ type ResponsiveSurfacePresentation = 'responsive' | 'modal';
 export type ResponsiveSurfaceProps = {
   visible: boolean;
   onClose: () => void;
+  /** The sound cues for opening and closing; a modal's by default. */
+  cues?: PresenceCues | undefined;
   /**
    * When `true` (default), show the close icon and dismiss on backdrop /
    * Escape. When `false`, the surface stays until the app closes it.
@@ -113,10 +116,11 @@ function surfaceScrolls(surface: ResponsiveSurfaceProps): boolean {
   return surface.bodyHeight === undefined && (surface.scroll ?? true);
 }
 
-function SurfaceHeader(props: {
+function SurfaceContent(props: {
   surface: ResponsiveSurfaceProps;
+  scroll: boolean;
 }): JSX.Element {
-  return (
+  const header = (): JSX.Element => (
     <ResponsiveSurfaceHeader
       title={props.surface.title}
       onClose={props.surface.onClose}
@@ -124,32 +128,26 @@ function SurfaceHeader(props: {
       closeDataSet={props.surface.closeDataSet}
     />
   );
-}
-
-function UnscrolledBody(props: {
-  surface: ResponsiveSurfaceProps;
-}): JSX.Element {
   return (
-    <>
-      <SurfaceHeader surface={props.surface} />
-      <SurfaceBody
-        bodyHeight={props.surface.bodyHeight}
-        fill={
-          props.surface.bodyHeight !== undefined ||
-          props.surface.scroll === false
-        }
-      >
-        {props.surface.children}
-      </SurfaceBody>
-    </>
-  );
-}
-
-function ScrolledBody(props: { surface: ResponsiveSurfaceProps }): JSX.Element {
-  return (
-    <>
+    <Show
+      when={props.scroll}
+      fallback={
+        <>
+          {header()}
+          <SurfaceBody
+            bodyHeight={props.surface.bodyHeight}
+            fill={
+              props.surface.bodyHeight !== undefined ||
+              props.surface.scroll === false
+            }
+          >
+            {props.surface.children}
+          </SurfaceBody>
+        </>
+      }
+    >
       <div class="box px-4 pt-4" data-component="ResponsiveSurfaceHeaderPad">
-        <SurfaceHeader surface={props.surface} />
+        {header()}
       </div>
       <ScrollView
         flushEdge={false}
@@ -159,7 +157,7 @@ function ScrolledBody(props: { surface: ResponsiveSurfaceProps }): JSX.Element {
       >
         {props.surface.children}
       </ScrollView>
-    </>
+    </Show>
   );
 }
 
@@ -189,12 +187,7 @@ function SurfaceChrome(props: {
           data-component="ResponsiveSurfaceChrome"
           style={shellStyle()}
         >
-          <Show
-            when={scroll()}
-            fallback={<UnscrolledBody surface={props.surface} />}
-          >
-            <ScrolledBody surface={props.surface} />
-          </Show>
+          <SurfaceContent surface={props.surface} scroll={scroll()} />
         </div>
       </OnColorReset>
     </ContentEdgePaddingProvider>
@@ -213,6 +206,7 @@ function CenteredModal(props: ResponsiveSurfaceProps): JSX.Element {
       onRequestClose={requestClose}
       stackId={props.stackId}
       label={props.label}
+      cues={props.cues}
     >
       <ModalBackdrop
         onClick={requestClose}

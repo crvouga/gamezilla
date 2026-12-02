@@ -2,7 +2,7 @@ import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-dep
 import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
 import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
 import { isMembershipLive } from '@pkgs/billing-root-shared-ts/precedence';
-import type { Reconcile } from '@pkgs/notification-adapter-shared-ts/notification-route';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import {
   applyCurrentMembership,
   transactWith,
@@ -18,19 +18,15 @@ type PaidCheckout = NonNullable<
   Awaited<ReturnType<MembershipBilling['readPaidCheckout']>>
 >;
 
-type PaidCheckoutRead =
-  | { readonly kind: 'unavailable' }
-  | { readonly kind: 'read'; readonly paid: PaidCheckout | null };
+type PaidRead =
+  | { readonly kind: 'read'; readonly paid: PaidCheckout | null }
+  | { readonly kind: 'unavailable' };
 
-type CustomerLinkState = 'taken' | 'held' | 'unheld';
-
-type SqlClient = ReturnType<BillingRouteDeps['getSqlClient']>;
-
-async function readPaidCheckout(
+async function readPaid(
   deps: BillingRouteDeps,
   provider: MembershipBilling,
   sessionId: string
-): Promise<PaidCheckoutRead> {
+): Promise<PaidRead> {
   try {
     return { kind: 'read', paid: await provider.readPaidCheckout(sessionId) };
   } catch (error) {
@@ -42,9 +38,9 @@ async function readPaidCheckout(
   }
 }
 
-function rejectUnsettledCheckout(
-  paid: PaidCheckout,
-  accountId: string
+function screenPaid(
+  accountId: string,
+  paid: PaidCheckout
 ): ConfirmPaidCheckoutResult | null {
   if (paid.accountId !== null && paid.accountId !== accountId) {
     return { kind: 'taken' };
@@ -55,31 +51,28 @@ function rejectUnsettledCheckout(
   return null;
 }
 
-async function customerLinkState(
+async function ownedByAnother(
   links: CustomerLinks,
-  provider: MembershipBilling,
+  provider: MembershipBilling['provider'],
   accountId: string,
   customerId: string
-): Promise<CustomerLinkState> {
-  const held = await links.customerOf(accountId, provider.provider);
-  if (held !== null && held !== customerId) return 'taken';
-  const owner = await links.accountOf(provider.provider, customerId);
-  if (owner !== null && owner !== accountId) return 'taken';
-  return held === null ? 'unheld' : 'held';
+): Promise<boolean> {
+  const owner = await links.accountOf(provider, customerId);
+  return owner !== null && owner !== accountId;
 }
 
-async function linkUnheldCustomer(args: {
-  readonly deps: BillingRouteDeps;
+async function linkNewCustomer(args: {
   readonly sql: SqlClient;
-  readonly provider: MembershipBilling;
+  readonly deps: BillingRouteDeps;
+  readonly provider: MembershipBilling['provider'];
   readonly accountId: string;
   readonly customerId: string;
 }): Promise<boolean> {
-  const { deps, sql, provider, accountId, customerId } = args;
+  const { sql, deps, provider, accountId, customerId } = args;
   const outcome = await sql.transaction((tx) =>
     new CustomerLinks(tx).link({
       accountId,
-      provider: provider.provider,
+      provider,
       customerId,
       now: () => deps.clock.now(),
       createId: deps.createId,
@@ -89,50 +82,28 @@ async function linkUnheldCustomer(args: {
   return outcome.kind === 'already' && outcome.customerId !== customerId;
 }
 
-async function settlePaidCheckout(args: {
+async function applyAndNotify(args: {
   readonly deps: BillingRouteDeps;
+  readonly sql: SqlClient;
   readonly provider: MembershipBilling;
   readonly accountId: string;
   readonly paid: PaidCheckout;
   readonly readAtMs: number;
-}): Promise<ConfirmPaidCheckoutResult> {
-  const { deps, provider, accountId, paid, readAtMs } = args;
-  const { customerId, subscriptionId } = paid.change;
-  const sql = deps.getSqlClient();
-  const state = await customerLinkState(
-    new CustomerLinks(sql),
-    provider,
-    accountId,
-    customerId
-  );
-  if (state === 'taken') return { kind: 'taken' };
-  if (state === 'unheld') {
-    const taken = await linkUnheldCustomer({
-      deps,
-      sql,
-      provider,
-      accountId,
-      customerId,
-    });
-    if (taken) return { kind: 'taken' };
-    await deps.notifyUser(accountId, 'billing:customer', [
-      'auth_external_accounts',
-    ]);
-  }
+}): Promise<void> {
+  const { deps, sql, provider, accountId, paid, readAtMs } = args;
   const applied = await applyCurrentMembership({
     transact: transactWith(sql),
     clock: deps.clock,
     accountId,
     change: paid.change,
     readAtMs,
-    read: () => provider.readMembership(subscriptionId),
+    read: () => provider.readMembership(paid.change.subscriptionId),
   });
   if (applied) {
     await deps.notifyUser(accountId, 'billing:membership', [
       'billing_subscriptions',
     ]);
   }
-  return { kind: 'confirmed' };
 }
 
 export async function confirmPaidCheckout(args: {
@@ -143,41 +114,41 @@ export async function confirmPaidCheckout(args: {
 }): Promise<ConfirmPaidCheckoutResult> {
   const { deps, provider, accountId, sessionId } = args;
   const readAtMs = deps.clock.now();
-  const read = await readPaidCheckout(deps, provider, sessionId);
+  const read = await readPaid(deps, provider, sessionId);
   if (read.kind === 'unavailable') return { kind: 'unavailable' };
-  if (read.paid === null) return { kind: 'unknown' };
-  const rejection = rejectUnsettledCheckout(read.paid, accountId);
-  if (rejection !== null) return rejection;
-  return await settlePaidCheckout({
-    deps,
-    provider,
-    accountId,
-    paid: read.paid,
-    readAtMs,
-  });
-}
-
-export type CheckoutReturnHint = {
-  readonly request: Request;
-  readonly provider: MembershipBilling;
-  readonly sessionId: string;
-};
-
-export type ReconcileCheckoutReturn = Reconcile<
-  CheckoutReturnHint,
-  ConfirmPaidCheckoutResult
->;
-
-export function reconcileCheckoutReturn(
-  deps: BillingRouteDeps
-): ReconcileCheckoutReturn {
-  return async ({ request, provider, sessionId }) => {
-    const auth = await deps.requireAuth(deps.getSqlClient(), request);
-    return await confirmPaidCheckout({
+  const paid = read.paid;
+  if (paid === null) return { kind: 'unknown' };
+  const screened = screenPaid(accountId, paid);
+  if (screened !== null) return screened;
+  const sql = deps.getSqlClient();
+  const links = new CustomerLinks(sql);
+  const held = await links.customerOf(accountId, provider.provider);
+  if (held !== null && held !== paid.change.customerId) {
+    return { kind: 'taken' };
+  }
+  if (
+    await ownedByAnother(
+      links,
+      provider.provider,
+      accountId,
+      paid.change.customerId
+    )
+  ) {
+    return { kind: 'taken' };
+  }
+  if (held === null) {
+    const taken = await linkNewCustomer({
+      sql,
       deps,
-      provider,
-      accountId: auth.accountId,
-      sessionId,
+      provider: provider.provider,
+      accountId,
+      customerId: paid.change.customerId,
     });
-  };
+    if (taken) return { kind: 'taken' };
+    await deps.notifyUser(accountId, 'billing:customer', [
+      'auth_external_accounts',
+    ]);
+  }
+  await applyAndNotify({ deps, sql, provider, accountId, paid, readAtMs });
+  return { kind: 'confirmed' };
 }

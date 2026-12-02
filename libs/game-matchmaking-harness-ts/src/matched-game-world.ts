@@ -4,7 +4,6 @@ import { MultiplayerGameRepository } from '@libs/game-matchmaking-shared-ts/game
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { playerIdOf } from '@libs/harness-ts/identity';
-import type { OpenHarness } from '@libs/harness-ts/open-harness';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { readCurrent } from '@pkgs/matchmaking-sql-shared-ts/search-read';
 import {
@@ -87,7 +86,7 @@ export async function pairMatchedGame(w: HarnessWorld, pairing: Pairing) {
   await sameBoards(w, first, second);
   const game = present(
     (await w.s.read(multiplayerView, first)).game,
-    '(await w.s.read(multiplayerView, first)).game'
+    `${first}'s matched game`
   );
   expect(game.white_id).toBe(await ownerOf(w, first));
   w.memo.set('multiplayer:game', game);
@@ -109,12 +108,8 @@ export async function groupMatchedGame(
     await w.s.advanceTime(1);
   }
   await w.s.apply(awaitGameGroup, input.participants);
-  await w.s.until((s) =>
-    multiplayerGameCaughtUp(
-      s,
-      present(input.participants[0], 'input.participants[0]')
-    )
-  );
+  const lead = present(input.participants[0], 'the first participant');
+  await w.s.until((s) => multiplayerGameCaughtUp(s, lead));
   const game = await groupBoards(w, input.participants);
   w.memo.set('multiplayer:game', game);
   w.memo.set('multiplayer:pair', input.participants.slice(0, 2));
@@ -143,39 +138,39 @@ export async function groupBoards(
   return matchedGameOf(w, participants[0]);
 }
 
+const GAME_TEXT_FIELDS = [
+  'id',
+  'white_id',
+  'black_id',
+  'fen',
+  'outcome',
+] as const;
+
 function isMultiplayerGame(value: unknown): value is MultiplayerGame {
+  if (typeof value !== 'object' || value === null) return false;
   return (
-    typeof value === 'object' &&
-    value !== null &&
-    'id' in value &&
-    typeof value.id === 'string' &&
-    'white_id' in value &&
-    typeof value.white_id === 'string' &&
-    'black_id' in value &&
-    typeof value.black_id === 'string' &&
-    'fen' in value &&
-    typeof value.fen === 'string'
+    GAME_TEXT_FIELDS.every(
+      (field) => typeof Reflect.get(value, field) === 'string'
+    ) && typeof Reflect.get(value, 'revision') === 'number'
   );
 }
 
-function memoGame(
-  w: Pick<HarnessWorld, 'memo'>,
-  key: string
-): MultiplayerGame | undefined {
-  const value: unknown = w.memo.get(key);
-  return isMultiplayerGame(value) ? value : undefined;
+function isPersonPair(value: unknown): value is [string, string] {
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    value.every((person) => typeof person === 'string')
+  );
 }
 
-function pairFrom(value: unknown): readonly [string, string] | undefined {
-  const people: unknown[] = Array.isArray(value) ? value : [];
-  const [first, second] = people;
-  return typeof first === 'string' && typeof second === 'string'
-    ? [first, second]
-    : undefined;
+function recalledGame(w: HarnessWorld, key: string): MultiplayerGame | null {
+  const game = w.memo.get(key);
+  return isMultiplayerGame(game) ? game : null;
 }
 
 export function pairOf(w: HarnessWorld): readonly [string, string] {
-  return pairFrom(w.memo.get('multiplayer:pair')) ?? ['alice', 'bob'];
+  const pair = w.memo.get('multiplayer:pair');
+  return isPersonPair(pair) ? pair : ['alice', 'bob'];
 }
 
 export function opponentOf(w: HarnessWorld, actor: string): string {
@@ -193,20 +188,13 @@ export async function matchedGameOf(w: HarnessWorld, actor = 'alice') {
   return game;
 }
 
-export function viewerOf(
-  w: Pick<HarnessWorld, 'memo'>,
-  person: string
-): string {
-  const viewer: unknown = w.memo.get(`multiplayer:viewer:${person}`);
+export function viewerOf(w: HarnessWorld, person: string): string {
+  const viewer = w.memo.get(`multiplayer:viewer:${person}`);
   return typeof viewer === 'string' ? viewer : person;
 }
 
-export type BoardsWorld = Pick<HarnessWorld, 'memo'> & {
-  readonly s: Pick<OpenHarness, 'read' | 'until'>;
-};
-
 export async function sameBoards(
-  w: BoardsWorld,
+  w: HarnessWorld,
   person = 'alice',
   otherPerson = 'bob',
   predicate: (game: MultiplayerGame) => boolean = () => true
@@ -233,7 +221,7 @@ export async function sameBoards(
     .catch(async (cause: unknown) => {
       if (last === undefined || !(cause instanceof Error)) throw cause;
       const id =
-        memoGame(w, 'multiplayer:game')?.id ?? last[0]?.id ?? last[1]?.id;
+        recalledGame(w, 'multiplayer:game')?.id ?? last[0]?.id ?? last[1]?.id;
       const pair = last;
       const details = await w.s.read((s) =>
         describeBoardAgreement(s, [first, second], pair, id)
@@ -241,7 +229,7 @@ export async function sameBoards(
       throw new Error(`${cause.message}\n${details}`, { cause });
     });
   expect(boards[1]).toEqual(boards[0]);
-  return present(boards[0], 'boards[0]');
+  return present(boards[0], 'the agreed board');
 }
 
 export function bothBoards(
@@ -269,7 +257,7 @@ export async function command(
   });
   return present(
     await w.s.read(multiplayerCommandReply, actor),
-    '(await w.s.read(multiplayerCommandReply, actor))'
+    `${actor}'s command reply`
   );
 }
 
@@ -307,18 +295,16 @@ export function rememberBoardBeforeMove(
 }
 
 export function boardBeforeMove(w: HarnessWorld): MultiplayerGame | null {
-  return memoGame(w, 'multiplayer:board-before-move') ?? null;
+  return recalledGame(w, 'multiplayer:board-before-move');
 }
+
+const BETWEEN_MOVES_MS = 100;
 
 export async function acceptedMoves(w: HarnessWorld, moves: readonly string[]) {
   const [first, second] = pairOf(w);
   const start = (await matchedGameOf(w, first)).revision;
-  for (let n = 0; n < moves.length; n++) {
-    const reply = await move(
-      w,
-      (start + n) % 2 === 0 ? first : second,
-      present(moves[n], 'moves[n]')
-    );
+  for (const [n, uci] of moves.entries()) {
+    const reply = await move(w, (start + n) % 2 === 0 ? first : second, uci);
     expect(reply.result.ok).toBe(true);
     await sameBoards(
       w,
@@ -326,6 +312,7 @@ export async function acceptedMoves(w: HarnessWorld, moves: readonly string[]) {
       second,
       (game) => game.revision === start + n + 1
     );
+    await w.s.advanceTime(BETWEEN_MOVES_MS);
   }
 }
 
@@ -365,7 +352,7 @@ export async function drawnByAgreement(w: HarnessWorld) {
 export async function refusal(w: HarnessWorld, actor: string, code: string) {
   const reply = present(
     await w.s.read(multiplayerCommandReply, actor),
-    '(await w.s.read(multiplayerCommandReply, actor))'
+    `${actor}'s command reply`
   );
   expect(reply.result.ok).toBe(false);
   if (!reply.result.ok)

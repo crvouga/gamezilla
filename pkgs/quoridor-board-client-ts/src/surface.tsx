@@ -15,6 +15,7 @@ type SurfaceProps = BoardInput & {
   readonly revision: string;
   readonly transition: BoardMove | null;
   readonly syncKey: number;
+  readonly onMagnify: () => void;
 };
 
 function bindContacts(
@@ -61,69 +62,63 @@ function bindContacts(
   );
 }
 
-type ContactOptions = AddEventListenerOptions;
-
-function wheelUnit(board: HTMLElement, e: WheelEvent): number {
+function wheelUnit(e: WheelEvent, board: HTMLElement): number {
   if (e.deltaMode === 1) return 16;
-  return e.deltaMode === 2 ? board.offsetHeight : 1;
+  if (e.deltaMode === 2) return board.offsetHeight;
+  return 1;
 }
 
-function panOrZoomWheel(
-  board: HTMLElement,
-  camera: BoardCamera,
-  e: WheelEvent
-): void {
-  const at = { x: e.clientX, y: e.clientY };
-  const unit = wheelUnit(board, e);
-  if (e.ctrlKey || e.metaKey)
-    camera.move(at, at, Math.exp((-e.deltaY * unit) / 240));
-  else
-    camera.move(
-      at,
-      { x: at.x - e.deltaX * unit, y: at.y - e.deltaY * unit },
-      1
-    );
-}
+/** The camera and pointer contacts that the surface's listeners drive. */
+type BoardSession = {
+  readonly camera: BoardCamera;
+  readonly contacts: BoardContacts;
+};
 
 function bindWheel(
   board: HTMLElement,
-  camera: BoardCamera,
-  contacts: BoardContacts,
-  options: ContactOptions
+  session: BoardSession,
+  options: AddEventListenerOptions
 ) {
+  const { camera, contacts } = session;
   board.addEventListener(
     'wheel',
     (e) => {
       if (!e.ctrlKey && !e.metaKey && camera.scale === 1) return;
       e.preventDefault();
       contacts.cancel();
-      panOrZoomWheel(board, camera, e);
+      const at = { x: e.clientX, y: e.clientY };
+      const unit = wheelUnit(e, board);
+      if (e.ctrlKey || e.metaKey)
+        camera.move(at, at, Math.exp((-e.deltaY * unit) / 240));
+      else
+        camera.move(
+          at,
+          { x: at.x - e.deltaX * unit, y: at.y - e.deltaY * unit },
+          1
+        );
     },
     { ...options, passive: false }
   );
 }
 
-function isFitKey(key: string): boolean {
-  return (
-    key === 'Escape' ||
-    key.startsWith('Arrow') ||
-    key === 'Home' ||
-    key === 'End'
-  );
-}
-
-function bindKeys(
+function bindFitKeys(
   host: HTMLElement,
-  camera: BoardCamera,
-  contacts: BoardContacts,
-  options: ContactOptions
+  session: BoardSession,
+  options: AddEventListenerOptions
 ) {
+  const { camera, contacts } = session;
   host.addEventListener(
     'keydown',
     (e) => {
-      if (!isFitKey(e.key)) return;
-      contacts.cancel();
-      camera.fit();
+      if (
+        e.key === 'Escape' ||
+        e.key.startsWith('Arrow') ||
+        e.key === 'Home' ||
+        e.key === 'End'
+      ) {
+        contacts.cancel();
+        camera.fit();
+      }
     },
     options
   );
@@ -131,14 +126,16 @@ function bindKeys(
 
 function bindZoomControl(
   host: HTMLElement,
-  camera: BoardCamera,
-  contacts: BoardContacts,
-  options: ContactOptions
+  session: BoardSession,
+  onMagnify: () => void,
+  options: AddEventListenerOptions
 ) {
+  const { camera, contacts } = session;
   const zoom = host.querySelector<HTMLButtonElement>('[data-zoom-control]');
   zoom?.addEventListener(
     'click',
     () => {
+      onMagnify();
       contacts.cancel();
       if (camera.scale > 1) camera.fit();
       else camera.move(camera.center(), camera.center(), 2);
@@ -147,17 +144,19 @@ function bindZoomControl(
   );
 }
 
-function observeResize(
+function observeBoard(
   board: HTMLElement,
-  camera: BoardCamera,
-  contacts: BoardContacts
+  session: BoardSession
 ): ResizeObserver | null {
-  if (typeof ResizeObserver === 'undefined') return null;
-  const observer = new ResizeObserver(() => {
-    contacts.cancel();
-    camera.resize();
-  });
-  observer.observe(board);
+  const { camera, contacts } = session;
+  const observer =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(() => {
+          contacts.cancel();
+          camera.resize();
+        });
+  observer?.observe(board);
   return observer;
 }
 
@@ -169,14 +168,15 @@ function connect(
 ) {
   const camera = new BoardCamera(host, board, onZoom);
   const contacts = new BoardContacts(camera, props);
+  const session: BoardSession = { camera, contacts };
   const scope = new AbortController();
   const options = { signal: scope.signal, capture: true };
   bindContacts(board, contacts, options);
-  bindWheel(board, camera, contacts, options);
-  bindKeys(host, camera, contacts, options);
-  bindZoomControl(host, camera, contacts, options);
+  bindWheel(board, session, options);
+  bindFitKeys(host, session, options);
+  bindZoomControl(host, session, props.onMagnify, options);
   camera.resize();
-  const observer = observeResize(board, camera, contacts);
+  const observer = observeBoard(board, session);
   return {
     cancel: () => contacts.cancel(),
     dispose() {

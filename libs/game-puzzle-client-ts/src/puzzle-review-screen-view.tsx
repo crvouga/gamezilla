@@ -3,7 +3,7 @@ import { GameReviewScreen } from '@pkgs/game-ui-client-ts/game-review-screen';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
-import { SkeletonContent } from '@pkgs/ui-root-client-ts/skeleton';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 
@@ -89,10 +89,7 @@ export function PuzzleReviewScreenView(
           ) : undefined
         }
       >
-        <Show
-          when={props.status !== 'loading'}
-          fallback={<SkeletonContent variant="board" />}
-        >
+        <Show when={props.status !== 'loading'} fallback={<LoadingState />}>
           <Show
             when={props.status === 'ready'}
             fallback={

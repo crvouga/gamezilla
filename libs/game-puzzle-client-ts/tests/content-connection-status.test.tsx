@@ -1,7 +1,9 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { ContentConnectionStatus } from '@libs/game-puzzle-client-ts/content-connection-status';
 import { ContentConnectionStatusView } from '@libs/game-puzzle-client-ts/content-connection-status-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import { ClockProvider } from '@pkgs/clock-client-ts/solid';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import {
@@ -10,114 +12,208 @@ import {
 } from '@pkgs/sync-engine-client-ts/sync-status';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
-import { fireEvent } from '@solidjs/testing-library';
+import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
+import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
-import { syncEngineDouble } from './sync-engine-double';
 
-test('a late failed request does not insert another panel above offline authoring', () => {
-  // regression: offline-authoring-late-error-layout-shift
-  let status = { ...INITIAL_SYNC_STATUS, online: false };
+afterEach(cleanup);
+
+const PRESENCE_SETTLE_MS = 1000;
+
+function createDevice() {
+  const harness = createHarnessClock();
+  return {
+    settle: (): void => {
+      flush();
+      harness.clock.advance(PRESENCE_SETTLE_MS);
+      flush();
+    },
+    Phone: (props: { readonly children: JSX.Element }): JSX.Element => (
+      <ClockProvider clock={harness.clock} timers={harness.timers}>
+        <ThemeProvider fixedLayout={{ width: 390, height: 757 }}>
+          {props.children}
+        </ThemeProvider>
+      </ClockProvider>
+    ),
+  };
+}
+
+/** A sync engine member this test never reads; reaching it fails loudly. */
+function unusedMember(): never {
+  throw new Error('This notice does not use this sync engine member');
+}
+
+function createEngineStub(initial: typeof INITIAL_SYNC_STATUS) {
+  let status = initial;
   const listeners = new Set<SyncStatusListener>();
-  let reconnects = 0;
+  const reconnects = { count: 0 };
   const engine: SyncEngine = {
-    ...syncEngineDouble(),
+    db: {
+      connect: unusedMember,
+      disconnect: unusedMember,
+      query: unusedMember,
+      run: unusedMember,
+      transaction: unusedMember,
+      prepare: unusedMember,
+    },
     watch: () => {
       throw new Error('This notice reads no rows');
     },
+    openQuery: unusedMember,
     connect: async () => {
-      reconnects += 1;
+      reconnects.count += 1;
     },
+    disconnect: unusedMember,
+    clearLocalData: unusedMember,
+    waitForFirstSync: unusedMember,
+    refreshQueries: unusedMember,
+    subscribeQuery: unusedMember,
+    subscribeQueries: unusedMember,
     status: {
       getSnapshot: () => status,
       subscribe: (listener: SyncStatusListener) => {
         listeners.add(listener);
-        return () => {
-          listeners.delete(listener);
-        };
+        return () => listeners.delete(listener);
       },
     },
+    mutationOutcome: unusedMember,
+    mutationFeedback: unusedMember,
+    listRejections: unusedMember,
+    unheardRefusals: unusedMember,
+    pendingMutationCount: unusedMember,
+    wakeUploads: unusedMember,
+    notifyLocalMutation: unusedMember,
+    ensurePush: unusedMember,
+    openOperation: unusedMember,
+    blobs: { put: unusedMember },
+    cancelUnacceptedMutation: unusedMember,
+    registerMutationDrain: unusedMember,
   };
-  const view = renderWithI18n(() => (
-    <ThemeProvider>
-      <SyncEngineProvider value={engine}>
-        <ContentConnectionStatus loading={false}>
-          {null}
-        </ContentConnectionStatus>
+  return {
+    engine,
+    reconnects,
+    change: (next: Partial<typeof INITIAL_SYNC_STATUS>): void => {
+      status = { ...status, ...next };
+      for (const listener of listeners) listener(status);
+      flush();
+    },
+  };
+}
+
+test('a late failed request does not insert another panel above offline authoring', () => {
+  // regression: offline-authoring-late-error-layout-shift
+  const device = createDevice();
+  const stub = createEngineStub({ ...INITIAL_SYNC_STATUS, online: false });
+  renderWithI18n(() => (
+    <device.Phone>
+      <SyncEngineProvider value={stub.engine}>
+        <ContentConnectionStatus>{null}</ContentConnectionStatus>
       </SyncEngineProvider>
-    </ThemeProvider>
+    </device.Phone>
   ));
-  const offline = view.getByTestId('content-offline');
+  device.settle();
+  const offline = screen.getByTestId('content-offline');
   const parent = offline.parentElement;
   const panelsBefore = parent?.childElementCount;
-  status = { ...status, lastError: 'Failed to fetch' };
-  for (const listener of listeners) listener(status);
-  flush();
+  stub.change({ lastError: 'Failed to fetch' });
+  device.settle();
   expect(parent?.childElementCount).toBe(panelsBefore);
   expect(
-    view.queryByText('Changes have not reached your other devices')
+    screen.queryByText('Changes have not reached your other devices')
   ).toBeNull();
-  expect(view.getByTestId('content-offline')).toBe(offline);
-  fireEvent.click(view.getByRole('button', { name: 'Reconnect' }));
-  expect(reconnects).toBe(1);
-  status = { ...status, online: true };
-  for (const listener of listeners) listener(status);
-  flush();
+  expect(screen.getByTestId('content-offline')).toBe(offline);
+  fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
+  expect(stub.reconnects.count).toBe(1);
+  stub.change({ online: true });
+  device.settle();
   expect(
-    view.getByText('Changes have not reached your other devices')
+    screen.getByText('Changes have not reached your other devices')
   ).toBeInTheDocument();
-  expect(view.getByText('Failed to fetch')).toBeInTheDocument();
+  expect(screen.getByText('Failed to fetch')).toBeInTheDocument();
+});
+
+// regression: connection-notices-push-and-span-the-screen
+test('connection notices float over the screen instead of pushing its board and commands', () => {
+  const device = createDevice();
+  const [online, setOnline] = createSignal(true);
+  const [lastError, setLastError] = createSignal<string | null>(null);
+  renderWithI18n(() => (
+    <device.Phone>
+      <div data-testid="screen">
+        <ContentConnectionStatusView
+          online={online()}
+          lastError={lastError()}
+          onReconnect={() => {}}
+        >
+          <Button title="Undo" dataSet={{ testid: 'content-undo' }} />
+        </ContentConnectionStatusView>
+      </div>
+    </device.Phone>
+  ));
+  const page = screen.getByTestId('screen');
+  const flowBefore = page.innerHTML;
+  setLastError('The connection is currently unavailable.');
+  device.settle();
+  const alerts = screen.getByRole('region', { name: 'Alerts' });
+  expect(alerts.textContent).toContain(
+    'Changes have not reached your other devices'
+  );
+  expect(page.contains(alerts)).toBe(false);
+  expect(page.innerHTML).toBe(flowBefore);
+  setLastError(null);
+  setOnline(false);
+  device.settle();
+  const offline = screen.getByTestId('content-offline');
+  expect(page.contains(offline)).toBe(false);
+  expect(page.innerHTML).toBe(flowBefore);
+  expect(offline.textContent).toContain('You are offline');
+  expect(offline.textContent).toContain('Reconnect');
 });
 
 // regression: sokoban-reconnect-shifts-pack-overview
 test('reconnecting after the first Sokoban puzzle keeps Pack overview ahead of changing notices', () => {
+  const device = createDevice();
   const [online, setOnline] = createSignal(false);
-  const [loading, setLoading] = createSignal(false);
-  const view = renderWithI18n(() => (
-    <ThemeProvider fixedLayout={{ width: 390, height: 757 }}>
+  renderWithI18n(() => (
+    <device.Phone>
       <ContentConnectionStatusView
-        loading={loading()}
         online={online()}
         lastError={null}
-        onReconnect={() => {
-          setOnline(true);
-          setLoading(true);
-        }}
+        onReconnect={() => setOnline(true)}
       >
         <Button
           title="Pack overview"
           dataSet={{ testid: 'content-return-pack' }}
         />
       </ContentConnectionStatusView>
-    </ThemeProvider>
+    </device.Phone>
   ));
-  const overview = view.getByTestId('content-return-pack');
+  device.settle();
+  const overview = screen.getByTestId('content-return-pack');
   const followsOverview = (notice: HTMLElement) =>
     overview.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING;
-  expect(followsOverview(view.getByTestId('content-offline'))).toBeTruthy();
-  fireEvent.click(view.getByRole('button', { name: 'Reconnect' }));
-  flush();
-  expect(
-    followsOverview(view.getByText('Loading requested puzzles…'))
-  ).toBeTruthy();
-  setLoading(false);
-  flush();
-  expect(view.queryByText('Loading requested puzzles…')).toBeNull();
-  expect(view.getByTestId('content-return-pack')).toBe(overview);
+  expect(followsOverview(screen.getByTestId('content-offline'))).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
+  device.settle();
+  expect(screen.queryByTestId('content-offline')).toBeNull();
+  expect(screen.getByTestId('content-return-pack')).toBe(overview);
 });
 
-test('requested puzzles still arriving are the shared loading state, not caption text', () => {
-  const view = renderWithI18n(() => (
-    <ThemeProvider fixedLayout={{ width: 390, height: 757 }}>
+test('puzzles still arriving add no wait beside the screen, however long the connection takes', () => {
+  // regression: pack-screen-wait-beside-local-puzzles
+  const device = createDevice();
+  renderWithI18n(() => (
+    <device.Phone>
       <ContentConnectionStatusView
-        loading
         online
         lastError={null}
         onReconnect={() => {}}
       >
         {null}
       </ContentConnectionStatusView>
-    </ThemeProvider>
+    </device.Phone>
   ));
-  const caption = view.getByText('Loading requested puzzles…');
-  expect(caption.closest('[data-component="LoadingState"]')).not.toBeNull();
+  device.settle();
+  expect(document.querySelector('[data-component="LoadingState"]')).toBeNull();
+  expect(screen.queryByRole('status')).toBeNull();
 });

@@ -173,7 +173,11 @@ export async function rows(
 ): Promise<JsonValue[]> {
   const db = dbFor(s, nodeId);
   if (db === null) return [];
-  return (await db.query(statement)).map((row) => assertJsonValue(row));
+  const found = assertJsonValue(await db.query(statement), `rows(${nodeId})`);
+  if (!Array.isArray(found)) {
+    throw new Error(`rows: query on ${nodeId} did not return a list`);
+  }
+  return found;
 }
 
 export async function queuedEdits(
@@ -199,8 +203,16 @@ export function actorId(s: SyncHarness, clientId: string): string | null {
 }
 
 export function postOutcome(s: SyncHarness, clientId: string): JsonValue {
-  const last = s.runtime.lastPost.get(clientId);
-  return last === undefined ? null : assertJsonValue(last);
+  const post = s.runtime.lastPost.get(clientId);
+  if (post === undefined) return null;
+  return {
+    ok: post.ok,
+    verdicts: post.verdicts.map((v) => ({
+      mutationId: v.mutationId,
+      status: v.status,
+    })),
+    ...(post.error !== undefined ? { error: post.error } : {}),
+  };
 }
 
 export function lastMutationId(

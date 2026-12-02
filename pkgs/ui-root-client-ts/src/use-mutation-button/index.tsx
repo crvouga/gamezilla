@@ -11,6 +11,7 @@ import type {
 import { useMutationLifecycle } from '../mutation-lifecycle';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
 import { useMutationSuccessHoldMs } from '../mutation-success-hold/index';
+import type { UiCue } from '../theme-context/index';
 import { LOADING_FACE_DELAY_MS, useSlowLoading } from '../use-slow-loading';
 
 export { LOADING_FACE_DELAY_MS };
@@ -30,6 +31,8 @@ export type UseMutationButtonParams = {
   onPhaseChange?: ((transition: MutationStateTransition) => void) | undefined;
   successHoldMs?: number | undefined;
   disabled?: boolean | undefined;
+  successCue?: UiCue | undefined;
+  errorCue?: UiCue | undefined;
 };
 
 export type MutationButtonProps = Pick<
@@ -130,18 +133,16 @@ function useButtonFace(args: {
   return face;
 }
 
-type ButtonView = {
-  readonly face: Accessor<ButtonFeedback>;
-  readonly errorLabel: () => JSX.Element;
-  readonly click: () => void;
-  readonly disabled: () => boolean;
+type MutationBindings = {
+  params: UseMutationButtonParams;
+  face: Accessor<ButtonFeedback>;
+  errorLabel: () => JSX.Element;
+  click: () => void;
+  disabled: () => boolean;
 };
 
-function buttonPropsFor(
-  params: UseMutationButtonParams,
-  view: ButtonView
-): MutationButtonProps {
-  const { face, errorLabel, click, disabled } = view;
+function mutationButtonProps(bindings: MutationBindings): MutationButtonProps {
+  const { params, face, errorLabel, click, disabled } = bindings;
   return {
     get title() {
       return params.labels.idle;
@@ -166,11 +167,8 @@ function buttonPropsFor(
   };
 }
 
-function fabPropsFor(
-  params: UseMutationButtonParams,
-  view: ButtonView
-): MutationFabProps {
-  const { face, errorLabel, click, disabled } = view;
+function mutationFabProps(bindings: MutationBindings): MutationFabProps {
+  const { params, face, errorLabel, click, disabled } = bindings;
   return {
     get feedback() {
       return face();
@@ -212,6 +210,12 @@ export function useMutationButton(
     operation: (allowDeparture) => params.operation(allowDeparture),
     onError: (error) => params.onError?.(error),
     onPhaseChange: (transition) => params.onPhaseChange?.(transition),
+    get successCue() {
+      return params.successCue;
+    },
+    get errorCue() {
+      return params.errorCue;
+    },
   });
   const errorLabel = (): JSX.Element =>
     lifecycle.error() instanceof MutationOutcomeUnknownError
@@ -222,23 +226,23 @@ export function useMutationButton(
     holdMs,
     onSuccess: () => params.onSuccess?.(),
   });
-
   const click = (): void => {
     void lifecycle.run();
   };
-  const disabled = (): boolean => params.disabled ?? false;
-
-  const view = { face, errorLabel, click, disabled };
-  const buttonProps = buttonPropsFor(params, view);
-  const fabProps = fabPropsFor(params, view);
-
+  const bindings: MutationBindings = {
+    params,
+    face,
+    errorLabel,
+    click,
+    disabled: () => params.disabled ?? false,
+  };
   return {
     feedback: lifecycle.phase,
     face,
     error: lifecycle.error,
     run: lifecycle.run,
     reset: lifecycle.reset,
-    buttonProps,
-    fabProps,
+    buttonProps: mutationButtonProps(bindings),
+    fabProps: mutationFabProps(bindings),
   };
 }

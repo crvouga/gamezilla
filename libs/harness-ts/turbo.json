@@ -23,6 +23,7 @@
         "@libs/room-app-shared-ts#src",
         "@libs/sub-client-ts#src",
         "@libs/sub-shared-ts#src",
+        "@libs/synthetic-population-server-ts#src",
         "@libs/synthetic-population-shared-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@pkgs/a11y-shared-ts#src",

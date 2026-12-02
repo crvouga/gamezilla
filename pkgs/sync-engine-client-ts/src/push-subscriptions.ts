@@ -12,23 +12,11 @@ import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { subscribeTables } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type { PushMessage, QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import type { MergeApplierDeps } from './merge';
-import { isRecord } from './query-wire-validation';
 import type { SubscriptionRuntime } from './subscription-runtime';
-
-export type PushRuntime = Pick<
-  SubscriptionRuntime,
-  | 'listActive'
-  | 'onSubscriptionsChange'
-  | 'setAfterSweep'
-  | 'sourcesOf'
-  | 'wakeAll'
-  | 'wakeScope'
-  | 'wakeScopes'
->;
 
 export type AttachPushOptions = {
   readonly pubsub: PubSub;
-  readonly runtime: PushRuntime;
+  readonly runtime: SubscriptionRuntime;
   readonly queryRegistry: QueryRegistry;
   readonly getChannelsCtx: () => QueryChannelsCtx;
   readonly remakePubSub: () => PubSub;
@@ -106,24 +94,29 @@ function parsePushTables(value: unknown): readonly string[] | undefined {
   return tables.length > 0 ? tables : undefined;
 }
 
-function isPlainRow(row: unknown): row is QueryRow {
-  return isRecord(row) && !Array.isArray(row);
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parsePushRowList(rows: unknown): QueryRow[] {
-  return Array.isArray(rows) ? rows.filter(isPlainRow) : [];
+function parseTableRows(rows: unknown): QueryRow[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((row): row is QueryRow => isRecord(row));
 }
 
 function parsePushRows(
   value: unknown
 ): Readonly<Record<string, readonly QueryRow[]>> | undefined {
-  if (!isRecord(value) || Array.isArray(value)) return undefined;
+  if (!isRecord(value)) return undefined;
   const out: Record<string, QueryRow[]> = {};
   for (const [table, rows] of Object.entries(value)) {
-    const parsed = parsePushRowList(rows);
+    const parsed = parseTableRows(rows);
     if (parsed.length > 0) out[table] = parsed;
   }
   return Object.keys(out).length > 0 ? out : undefined;
+}
+
+function parseOptimistic(value: unknown): true | undefined {
+  return value === true ? true : undefined;
 }
 
 function parseCheckpoint(value: unknown): string | undefined {
@@ -136,10 +129,11 @@ export function parsePush(data: unknown): PushMessage | null {
   if (typeof pushSeq !== 'string' || pushSeq.length === 0) return null;
   const tables = parsePushTables(data['tables']);
   const rows = parsePushRows(data['rows']);
+  const optimistic = parseOptimistic(data['optimistic']);
   const checkpoint = parseCheckpoint(data['checkpoint']);
   return {
     pushSeq,
-    ...(data['optimistic'] === true ? { optimistic: true as const } : {}),
+    ...(optimistic !== undefined ? { optimistic } : {}),
     ...(tables !== undefined ? { tables } : {}),
     ...(rows !== undefined ? { rows } : {}),
     ...(checkpoint !== undefined ? { checkpoint } : {}),

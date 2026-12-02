@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
-import type { MutationFeedback } from '@pkgs/sync-engine-client-ts/mutation-status';
+import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
+import type { HarnessClient } from '@pkgs/sync-engine-harness-ts/client';
 import { exampleSystem } from '@pkgs/sync-engine-harness-ts/example-app-system';
 import { pendingNote } from '@pkgs/sync-engine-harness-ts/mutations';
 import { liveNote } from '@pkgs/sync-engine-harness-ts/reads';
@@ -13,37 +14,28 @@ import {
   netSet,
   restart,
 } from '@pkgs/sync-engine-harness-ts/regression-random-faults-actions';
+import type { SyncHarness } from '@pkgs/sync-engine-harness-ts/scenario-system';
 import { lastMutationOk } from '@pkgs/sync-engine-harness-ts/sync-observations';
 
 const localNote = { ...pendingNote, pendingUx: 'local' as const };
 const NOTE = { id: 'Groceries', title: 'Groceries' };
 
-type FixtureSession = Awaited<ReturnType<typeof exampleSystem.run>>;
+type Feedback = ReturnType<HarnessClient['engine']['mutationFeedback']>;
+type Refusal = ReturnType<Feedback['getSnapshot']>[number];
 
-async function refuseOfflineChoice(
-  s: FixtureSession
-): Promise<MutationFeedback | undefined> {
-  await s.apply(addClient, {
-    id: 'alice',
-    mutationRegistry: {
-      ...exampleMutationRegistry,
-      [localNote.name]: localNote,
-    },
-  });
-  await s.apply(addClient, 'bob');
-  await s.apply(mutate, 'alice', localNote, { ...NOTE, body: 'milk' });
-  await s.until((h) => liveNote(h, 'bob', NOTE.id), {
-    pred: (row) => row?.body === 'milk',
-  });
-  const alice = await s.read((h) => h.clients.get('alice'));
-  if (alice === undefined) throw new Error('No Alice');
-  const feedback = alice.engine.mutationFeedback(localNote.name, {
-    id: NOTE.id,
-  });
-  const stop = feedback.subscribe(() => undefined);
-  await s.until(() => feedback.getSnapshot()[0]?.status, {
-    pred: (status) => status === 'confirmed',
-  });
+async function feedbackFor(
+  s: Run<SyncHarness>,
+  label: string
+): Promise<Feedback> {
+  const client = await s.read((h) => h.clients.get('alice'));
+  if (client === undefined) throw new Error(`No ${label}`);
+  return client.engine.mutationFeedback(localNote.name, { id: NOTE.id });
+}
+
+async function refuseLocally(
+  s: Run<SyncHarness>,
+  feedback: Feedback
+): Promise<Refusal | undefined> {
   await s.apply(netSet, 'alice', 'sync', 'hold');
   await s.apply(mutate, 'alice', localNote, {
     ...NOTE,
@@ -58,29 +50,14 @@ async function refuseOfflineChoice(
   });
   const refusal = feedback.getSnapshot()[0];
   expect(refusal).toMatchObject({ status: 'rejected', code: 'LOCAL_REFUSAL' });
-  stop();
   return refusal;
 }
 
-async function reopenAndRecover(
-  s: FixtureSession,
-  refusal: MutationFeedback | undefined
+async function saveAfterRecovery(
+  s: Run<SyncHarness>,
+  feedback: Feedback,
+  refusal: Refusal | undefined
 ): Promise<void> {
-  await s.apply(crash, 'alice');
-  await s.apply(restart, 'alice', { preserveLocalDb: true });
-  const reopened = await s.read((h) => h.clients.get('alice'));
-  if (reopened === undefined) throw new Error('No reopened Alice');
-  const feedback = reopened.engine.mutationFeedback(localNote.name, {
-    id: NOTE.id,
-  });
-  const stop = feedback.subscribe(() => undefined);
-  await s.until(() => feedback.getHydrated());
-  expect(feedback.getSnapshot()[0]).toEqual(refusal);
-  await s.apply(netSet, 'alice', 'sync', 'ok');
-  await s.advanceTime(1_000);
-  expect(await s.read(liveNote, 'bob', NOTE.id)).toMatchObject({
-    body: 'milk',
-  });
   await s.apply(mutate, 'alice', localNote, { ...NOTE, body: 'bread' });
   expect(await s.read(lastMutationOk, 'alice')).toBe(true);
   await s.until(() => feedback.getSnapshot()[0]?.status, {
@@ -90,7 +67,6 @@ async function reopenAndRecover(
   await s.until((h) => liveNote(h, 'bob', NOTE.id), {
     pred: (row) => row?.body === 'bread',
   });
-  stop();
 }
 
 test('a local refusal rolls back the choice and remains visible after reopening', async () => {
@@ -99,6 +75,36 @@ test('a local refusal rolls back the choice and remains visible after reopening'
     seed: 1,
     args: { clientCount: 0 },
   });
-  const refusal = await refuseOfflineChoice(s);
-  await reopenAndRecover(s, refusal);
+  await s.apply(addClient, {
+    id: 'alice',
+    mutationRegistry: {
+      ...exampleMutationRegistry,
+      [localNote.name]: localNote,
+    },
+  });
+  await s.apply(addClient, 'bob');
+  await s.apply(mutate, 'alice', localNote, { ...NOTE, body: 'milk' });
+  await s.until((h) => liveNote(h, 'bob', NOTE.id), {
+    pred: (row) => row?.body === 'milk',
+  });
+  let feedback = await feedbackFor(s, 'Alice');
+  let stop = feedback.subscribe(() => undefined);
+  await s.until(() => feedback.getSnapshot()[0]?.status, {
+    pred: (status) => status === 'confirmed',
+  });
+  const refusal = await refuseLocally(s, feedback);
+  stop();
+  await s.apply(crash, 'alice');
+  await s.apply(restart, 'alice', { preserveLocalDb: true });
+  feedback = await feedbackFor(s, 'reopened Alice');
+  stop = feedback.subscribe(() => undefined);
+  await s.until(() => feedback.getHydrated());
+  expect(feedback.getSnapshot()[0]).toEqual(refusal);
+  await s.apply(netSet, 'alice', 'sync', 'ok');
+  await s.advanceTime(1_000);
+  expect(await s.read(liveNote, 'bob', NOTE.id)).toMatchObject({
+    body: 'milk',
+  });
+  await saveAfterRecovery(s, feedback, refusal);
+  stop();
 });

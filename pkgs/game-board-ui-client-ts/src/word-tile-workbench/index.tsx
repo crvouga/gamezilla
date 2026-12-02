@@ -3,6 +3,7 @@ import {
   type GameActionItem,
 } from '@pkgs/game-ui-client-ts/game-action-bar';
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { useUiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { pushEscapeDismissHandler } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
 import type { JSX } from '@solidjs/web';
@@ -21,6 +22,11 @@ export function WordTileWorkbench(props: {
       {props.children}
     </div>
   );
+}
+
+/** Actions that stay exposed beside the word; the rest sit under the disclosure. */
+function isPrimaryAction(item: GameActionItem): boolean {
+  return item.emphasis === 'primary' || item.id === 'exchange-cancel';
 }
 
 function SecondaryActions(props: {
@@ -52,14 +58,8 @@ export function WordTileActions(props: {
 }): JSX.Element {
   const [open, setOpen] = createSignal(false);
   let root: HTMLDivElement | undefined;
-  const primary = () =>
-    props.items.filter(
-      (item) => item.emphasis === 'primary' || item.id === 'exchange-cancel'
-    );
-  const secondary = () =>
-    props.items.filter(
-      (item) => item.emphasis !== 'primary' && item.id !== 'exchange-cancel'
-    );
+  const primary = () => props.items.filter(isPrimaryAction);
+  const secondary = () => props.items.filter((item) => !isPrimaryAction(item));
   const close = (): void => {
     setOpen(false);
     root
@@ -102,6 +102,7 @@ export function WordTileLetterChoices(props: {
   onLetter?: (letter: string) => void;
   children: JSX.Element;
 }): JSX.Element {
+  const cue = useUiCue();
   let root: HTMLDivElement | undefined;
   const chooseKey = (event: KeyboardEvent): void => {
     if (
@@ -112,6 +113,7 @@ export function WordTileLetterChoices(props: {
     )
       return;
     event.preventDefault();
+    cue('choose');
     props.onLetter?.(event.key.toUpperCase());
   };
   onSettled(() => {

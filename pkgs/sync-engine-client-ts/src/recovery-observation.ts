@@ -17,165 +17,170 @@ type Recovery = {
   finish: ((success: boolean) => void) | null;
 };
 
+type BacklogRow = { readonly id: string; readonly bytes: number };
+
+type ReadBacklog = (clientId: string) => Promise<readonly BacklogRow[]>;
+
+type RecoveryObservation = {
+  current: Recovery | null;
+  qualificationTimer: unknown;
+  readonly readBacklog: ReadBacklog;
+  readonly clientId: () => string;
+  readonly timers: Timers;
+  readonly uploadsLocally: boolean;
+};
+
 const QUALIFICATION_DEADLINE_MS = Math.max(
   ...SYNC_PERFORMANCE_TARGETS.filter(
     (target) => target.stage === 'reconnect'
   ).map((target) => target.ms)
 );
 
-export type ReadBacklog = (clientId: string) => Promise<readonly BacklogRow[]>;
+const MAX_ACKNOWLEDGED_BEFORE_CANCEL = 100;
 
-export type RecoveryObservationOptions = {
-  readonly timers: Timers;
-  readonly uploadsLocally: boolean;
-  readonly readBacklog?: ReadBacklog;
-};
-
-function backlogReader(
-  db: SqlClient,
-  options: RecoveryObservationOptions
-): ReadBacklog {
-  return options.readBacklog ?? ((id) => readBacklog(db, id));
+function clearQualification(state: RecoveryObservation): void {
+  if (state.qualificationTimer !== undefined)
+    state.timers.clearTimeout(state.qualificationTimer);
+  state.qualificationTimer = undefined;
 }
 
-type RecoveryContext = {
-  current: Recovery | null;
-  qualificationTimer: unknown;
-  readonly timers: Timers;
-  readonly clientId: () => string;
-  readonly readRows: ReadBacklog;
-};
-
-function clearQualification(ctx: RecoveryContext): void {
-  if (ctx.qualificationTimer !== undefined)
-    ctx.timers.clearTimeout(ctx.qualificationTimer);
-  ctx.qualificationTimer = undefined;
+function cancelRecovery(state: RecoveryObservation): void {
+  clearQualification(state);
+  if (state.current?.finish === null) recordUnknownSyncMeasurement('reconnect');
+  state.current?.finish?.(false);
+  state.current = null;
 }
 
-function cancelRecovery(ctx: RecoveryContext): void {
-  clearQualification(ctx);
-  if (ctx.current?.finish === null) recordUnknownSyncMeasurement('reconnect');
-  ctx.current?.finish?.(false);
-  ctx.current = null;
-}
-
-function completeRecovery(ctx: RecoveryContext): void {
-  const run = ctx.current;
+function completeRecovery(state: RecoveryObservation): void {
+  const run = state.current;
   if (run === null || run.finish === null) return;
   if (run.pending.size > 0 || run.scopes.size > 0) return;
   run.finish(true);
-  ctx.current = null;
-}
-
-function rejectUnqualified(ctx: RecoveryContext, run: Recovery): void {
-  if (ctx.current !== run) return;
-  clearQualification(ctx);
-  recordUnknownSyncMeasurement('reconnect');
-  ctx.current = null;
+  state.current = null;
 }
 
 async function qualifyRecovery(
-  ctx: RecoveryContext,
+  state: RecoveryObservation,
   run: Recovery,
   begin: ReturnType<typeof captureSyncMeasurement>
 ): Promise<void> {
   try {
-    const rows = await ctx.readRows(ctx.clientId());
-    if (ctx.current !== run) return;
+    const rows = await state.readBacklog(state.clientId());
+    if (state.current !== run) return;
+    clearQualification(state);
     if (!isQualifiedBacklog(rows, run.acknowledged)) {
-      rejectUnqualified(ctx, run);
+      recordUnknownSyncMeasurement('reconnect');
+      state.current = null;
       return;
     }
-    clearQualification(ctx);
     run.pending = new Set(
       rows.map((row) => row.id).filter((id) => !run.acknowledged.has(id))
     );
     run.finish = begin('reconnect');
-    completeRecovery(ctx);
+    completeRecovery(state);
   } catch {
-    if (ctx.current !== run) return;
-    cancelRecovery(ctx);
+    if (state.current !== run) return;
+    cancelRecovery(state);
   }
 }
 
 function startRecovery(
-  ctx: RecoveryContext,
-  uploadsLocally: boolean,
+  state: RecoveryObservation,
   scopes: readonly string[]
 ): void {
-  cancelRecovery(ctx);
+  cancelRecovery(state);
   if (!syncPerformanceEnabled()) return;
-  if (!uploadsLocally) {
+  if (!state.uploadsLocally) {
     recordUnknownSyncMeasurement('reconnect');
     return;
   }
   const run = recoveryState(scopes);
-  ctx.current = run;
-  ctx.qualificationTimer = ctx.timers.setTimeout(() => {
-    if (ctx.current === run && run.finish === null) cancelRecovery(ctx);
+  state.current = run;
+  state.qualificationTimer = state.timers.setTimeout(() => {
+    if (state.current === run && run.finish === null) cancelRecovery(state);
   }, QUALIFICATION_DEADLINE_MS);
-  void qualifyRecovery(ctx, run, captureSyncMeasurement());
+  void qualifyRecovery(state, run, captureSyncMeasurement());
 }
 
 function markScopesStarted(
-  ctx: RecoveryContext,
+  state: RecoveryObservation,
   scopes: readonly string[]
 ): void {
-  for (const scope of scopes)
-    if (ctx.current?.scopes.has(scope)) ctx.current.startedScopes.add(scope);
+  const run = state.current;
+  if (run === null) return;
+  for (const scope of scopes) {
+    if (run.scopes.has(scope)) run.startedScopes.add(scope);
+  }
 }
 
-function requeueOriginalScopes(run: Recovery | null): void {
-  if (run === null) return;
+function settleScope(state: RecoveryObservation, scope: string): void {
+  const run = state.current;
+  if (run?.startedScopes.has(scope)) run.scopes.delete(scope);
+  completeRecovery(state);
+}
+
+function repairOriginalScopes(run: Recovery): void {
   for (const scope of run.originalScopes) run.scopes.add(scope);
   run.startedScopes.clear();
 }
 
-// Returns true when the acknowledgements overflowed and cancelled the run.
-function acknowledgeIds(ctx: RecoveryContext, ids: readonly string[]): boolean {
-  for (const id of ids) {
-    if (ctx.current?.finish === null) ctx.current.acknowledged.add(id);
-    if (ctx.current !== null && ctx.current.acknowledged.size > 100) {
-      cancelRecovery(ctx);
-      return true;
-    }
-    ctx.current?.pending.delete(id);
+function acknowledgeOne(state: RecoveryObservation, id: string): boolean {
+  if (state.current?.finish === null) state.current.acknowledged.add(id);
+  if (
+    state.current !== null &&
+    state.current.acknowledged.size > MAX_ACKNOWLEDGED_BEFORE_CANCEL
+  ) {
+    cancelRecovery(state);
+    return false;
   }
-  return false;
+  state.current?.pending.delete(id);
+  return true;
+}
+
+function acknowledgeRecovery(
+  state: RecoveryObservation,
+  ids: readonly string[],
+  requiresRepair: boolean
+): void {
+  const run = state.current;
+  if (requiresRepair && run !== null) repairOriginalScopes(run);
+  for (const id of ids) {
+    if (!acknowledgeOne(state, id)) return;
+  }
+  completeRecovery(state);
+}
+
+function retainRecoveryScopesOf(
+  state: RecoveryObservation,
+  scopes: readonly string[]
+): void {
+  retainRecoveryScopes(state.current, scopes);
+  completeRecovery(state);
 }
 
 export function createRecoveryObservation(
   db: SqlClient,
   clientId: () => string,
-  options: RecoveryObservationOptions
+  options: { readonly timers: Timers; readonly uploadsLocally: boolean }
 ) {
-  const ctx: RecoveryContext = {
+  const state: RecoveryObservation = {
     current: null,
     qualificationTimer: undefined,
-    timers: options.timers,
+    readBacklog: (id) => readBacklogRows(db, id),
     clientId,
-    readRows: backlogReader(db, options),
+    timers: options.timers,
+    uploadsLocally: options.uploadsLocally,
   };
   return {
-    start: (scopes: readonly string[]) =>
-      startRecovery(ctx, options.uploadsLocally, scopes),
+    start: (scopes: readonly string[]) => startRecovery(state, scopes),
     scopesStarted: (scopes: readonly string[]) =>
-      markScopesStarted(ctx, scopes),
-    scopeSettled(scope: string) {
-      if (ctx.current?.startedScopes.has(scope))
-        ctx.current.scopes.delete(scope);
-      completeRecovery(ctx);
-    },
-    acknowledged(ids: readonly string[], requiresRepair = false) {
-      if (requiresRepair) requeueOriginalScopes(ctx.current);
-      if (acknowledgeIds(ctx, ids)) return;
-      completeRecovery(ctx);
-    },
-    retainScopes(scopes: readonly string[]) {
-      retainRecoveryScopes(ctx.current, scopes);
-      completeRecovery(ctx);
-    },
-    cancel: () => cancelRecovery(ctx),
+      markScopesStarted(state, scopes),
+    scopeSettled: (scope: string) => settleScope(state, scope),
+    acknowledged: (ids: readonly string[], requiresRepair = false) =>
+      acknowledgeRecovery(state, ids, requiresRepair),
+    retainScopes: (scopes: readonly string[]) =>
+      retainRecoveryScopesOf(state, scopes),
+    cancel: () => cancelRecovery(state),
   };
 }
 
@@ -190,9 +195,7 @@ function recoveryState(scopes: readonly string[]): Recovery {
   };
 }
 
-export type BacklogRow = { readonly id: string; readonly bytes: number };
-
-function readBacklog(db: SqlClient, clientId: string) {
+function readBacklogRows(db: SqlClient, clientId: string) {
   return db.query(sql<{ id: string; bytes: number }>`
     SELECT id, 6 * (LENGTH(CAST(args AS BLOB)) + LENGTH(CAST(name AS BLOB))
       + LENGTH(CAST(id AS BLOB)) + LENGTH(CAST(client_id AS BLOB)))
@@ -204,7 +207,7 @@ function readBacklog(db: SqlClient, clientId: string) {
 }
 
 function isQualifiedBacklog(
-  rows: readonly { id: string; bytes: number }[],
+  rows: readonly BacklogRow[],
   acknowledged: ReadonlySet<string>
 ): boolean {
   return (

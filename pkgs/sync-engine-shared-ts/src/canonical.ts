@@ -8,28 +8,94 @@ import {
 import { sqliteWireValue } from './sqlite-wire-value';
 
 export function canonicalJson(value: unknown): string {
-  if (value === undefined) return 'null';
-  return JSON.stringify(value, sortedKeysReplacer);
+  return JSON.stringify(sortValue(value));
 }
 
-function sortedKeysReplacer(_key: string, value: unknown): unknown {
-  if (value === undefined) return undefined;
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return value;
+function hasToJson(value: object): value is { toJSON(): unknown } {
+  return 'toJSON' in value && typeof value.toJSON === 'function';
+}
+
+type SortTask = {
+  readonly input: unknown;
+  readonly place: (sorted: unknown) => void;
+};
+
+const CANONICAL_STEP_LIMIT = 10_000_000;
+
+function sortValue(root: unknown): unknown {
+  let sorted: unknown = null;
+  const pending: SortTask[] = [
+    {
+      input: root,
+      place: (value) => {
+        sorted = value;
+      },
+    },
+  ];
+  for (let step = 0; step < CANONICAL_STEP_LIMIT; step++) {
+    const task = pending.pop();
+    if (task === undefined) return sorted;
+    sortStep(task, pending);
   }
-  return sortedRecord(value);
+  throw new RangeError('canonicalJson: value exceeds the traversal step limit');
 }
 
-function codeUnitOrder(left: string, right: string): number {
-  if (left < right) return -1;
-  return left > right ? 1 : 0;
+function sortStep(task: SortTask, pending: SortTask[]): void {
+  const { input, place } = task;
+  if (input === undefined) {
+    place(null);
+    return;
+  }
+  if (input === null || typeof input !== 'object') {
+    place(input);
+    return;
+  }
+  if (hasToJson(input)) {
+    pending.push({ input: input.toJSON(), place });
+    return;
+  }
+  if (Array.isArray(input)) {
+    placeArray(input, place, pending);
+    return;
+  }
+  placeObject(input, place, pending);
 }
 
-function sortedRecord(value: object): Record<string, unknown> {
-  const entries = Object.entries(value).sort(([left], [right]) =>
-    codeUnitOrder(left, right)
-  );
-  return Object.fromEntries(entries);
+function placeArray(
+  items: readonly unknown[],
+  place: (sorted: unknown) => void,
+  pending: SortTask[]
+): void {
+  const sortedItems: unknown[] = new Array<unknown>(items.length);
+  for (const [index, item] of items.entries()) {
+    pending.push({
+      input: item,
+      place: (sorted) => {
+        sortedItems[index] = sorted;
+      },
+    });
+  }
+  place(sortedItems);
+}
+
+function placeObject(
+  record: object,
+  place: (sorted: unknown) => void,
+  pending: SortTask[]
+): void {
+  const sortedRecord: Record<string, unknown> = Object.create(null);
+  for (const key of Object.keys(record).sort()) {
+    const value: unknown = Reflect.get(record, key);
+    if (value === undefined) continue;
+    sortedRecord[key] = null;
+    pending.push({
+      input: value,
+      place: (sorted) => {
+        sortedRecord[key] = sorted;
+      },
+    });
+  }
+  place(sortedRecord);
 }
 
 export function sha256Hex(text: string): string {
@@ -72,15 +138,14 @@ export function hashResultSnapshot(snapshot: {
 }
 
 function storedRow(row: Readonly<Record<string, unknown>>): string {
-  const stored = Object.keys(row)
-    .sort()
-    .flatMap((key) => {
-      const value = row[key];
-      if (value === undefined) return [];
-      const wire = sqliteWireValue(value);
-      return [[key, wire === null ? null : String(wire)] as const];
-    });
-  return JSON.stringify(Object.fromEntries(stored));
+  const out: Record<string, string | null> = Object.create(null);
+  for (const key of Object.keys(row).sort()) {
+    const v = row[key];
+    if (v === undefined) continue;
+    const stored = sqliteWireValue(v);
+    out[key] = stored === null ? null : String(stored);
+  }
+  return JSON.stringify(out);
 }
 
 function hashTables(

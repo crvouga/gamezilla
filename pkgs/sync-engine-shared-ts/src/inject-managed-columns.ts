@@ -18,23 +18,16 @@ function asNode(v: unknown): AstNode | undefined {
   return isAstNode(v) ? v : undefined;
 }
 
-function stringField(node: AstNode, key: string): string | undefined {
-  const value = node[key];
-  return typeof value === 'string' ? value : undefined;
-}
-
 function columnNameOf(col: unknown): string | undefined {
-  if (col === '*') return '*';
   if (typeof col === 'string') return col;
   const c = asNode(col);
   if (c === undefined) return undefined;
-  const valueName = stringField(c, 'value');
-  if (valueName !== undefined) return valueName;
+  if (typeof c['value'] === 'string') return c['value'];
   const expr = asNode(c['expr']);
   if (expr?.['type'] === 'column_ref' && typeof expr['column'] === 'string') {
     return expr['column'];
   }
-  return stringField(c, 'column');
+  return typeof c['column'] === 'string' ? c['column'] : undefined;
 }
 
 function columnNames(columns: unknown): string[] {
@@ -51,7 +44,9 @@ function setColumnNameOf(item: unknown): string | undefined {
   const col = node['column'];
   if (typeof col === 'string') return col;
   const colNode = asNode(col);
-  return colNode === undefined ? undefined : stringField(colNode, 'column');
+  return typeof colNode?.['column'] === 'string'
+    ? colNode['column']
+    : undefined;
 }
 
 function setColumnNames(set: unknown): string[] {
@@ -61,7 +56,10 @@ function setColumnNames(set: unknown): string[] {
     .filter((name): name is string => name !== undefined);
 }
 
-function sqlWithValues<T>(text: string, values: readonly RawValue[]): Sql<T> {
+function sqlWithValues<T = void>(
+  text: string,
+  values: readonly RawValue[]
+): Sql<T> {
   const parts = text.split('?');
   if (parts.length !== values.length + 1) {
     throw new Error(
@@ -71,70 +69,42 @@ function sqlWithValues<T>(text: string, values: readonly RawValue[]): Sql<T> {
   return new Sql<T>(parts, [...values]);
 }
 
-type ManagedInsertExtras = {
-  readonly cols: readonly string[];
-  readonly values: readonly RawValue[];
+type ValuesTupleBounds = {
+  readonly open: number;
+  readonly close: number;
 };
 
-function managedInsertExtras(
-  missing: readonly string[],
-  env: MutationEnv
-): ManagedInsertExtras {
-  const nowIso = env.now().toISOString();
-  return {
-    cols: missing,
-    values: missing.map((col) => (col === 'id' ? env.createId() : nowIso)),
-  };
+function parenDelta(ch: string | undefined): number {
+  if (ch === '(') return 1;
+  if (ch === ')') return -1;
+  return 0;
 }
 
-type ValuesListLocation = {
-  readonly listClose: number;
-  readonly parenOpen: number;
-};
-
-function locateValuesList(text: string): ValuesListLocation | undefined {
-  const listClose = text.search(VALUES_OPEN_RE);
-  if (listClose < 0) return undefined;
-  const match = text.slice(listClose).match(VALUES_OPEN_RE);
-  if (match === null || match.index === undefined) return undefined;
-  return {
-    listClose,
-    parenOpen: listClose + match.index + match[0].length - 1,
-  };
-}
-
-function closingParenIndex(text: string, openIndex: number): number {
+function closingParenIndex(text: string, open: number): number {
   let depth = 0;
-  for (let i = openIndex; i < text.length; i++) {
-    const ch = text[i];
-    if (ch === '(') depth++;
-    else if (ch === ')') {
-      depth--;
-      if (depth === 0) return i;
-    }
+  for (let i = open; i < text.length; i++) {
+    depth += parenDelta(text[i]);
+    if (depth === 0 && text[i] === ')') return i;
   }
   return -1;
 }
 
-function withExtraInsertColumns<T>(
-  query: Sql<T>,
-  listClose: number,
-  valuesClose: number,
-  extras: ManagedInsertExtras
-): Sql<T> {
-  const text = query.sql;
-  const head = text.slice(0, listClose);
-  const mid = text.slice(listClose, valuesClose);
-  const tail = text.slice(valuesClose);
-  const colSuffix = `, ${extras.cols.join(', ')}`;
-  const valSuffix = `, ${extras.cols.map(() => '?').join(', ')}`;
-  const nextText = `${head}${colSuffix}${mid}${valSuffix}${tail}`;
-  const insertionIndex = text.slice(0, valuesClose).split('?').length - 1;
-  return sqlWithValues<T>(nextText, [
-    ...query.values.slice(0, insertionIndex),
-    ...extras.values,
-    ...query.values.slice(insertionIndex),
-  ]);
+function valuesTupleBounds(text: string): ValuesTupleBounds | null {
+  const valuesOpen = text.search(VALUES_OPEN_RE);
+  if (valuesOpen < 0) return null;
+  const match = VALUES_OPEN_RE.exec(text.slice(valuesOpen));
+  if (match === null) return null;
+  const parenOpen = valuesOpen + match.index + match[0].length - 1;
+  const close = closingParenIndex(text, parenOpen);
+  return close < 0 ? null : { open: valuesOpen, close };
+}
+
+function managedInsertValues(
+  missing: readonly string[],
+  env: MutationEnv
+): RawValue[] {
+  const nowIso = env.now().toISOString();
+  return missing.map((col) => (col === 'id' ? env.createId() : nowIso));
 }
 
 function injectInsert<T>(
@@ -145,12 +115,23 @@ function injectInsert<T>(
   const missing = MANAGED_INSERT.filter((c) => !cols.includes(c));
   if (missing.length === 0) return query;
 
-  const extras = managedInsertExtras(missing, env);
-  const location = locateValuesList(query.sql);
-  if (location === undefined) return query;
-  const valuesClose = closingParenIndex(query.sql, location.parenOpen);
-  if (valuesClose < 0) return query;
-  return withExtraInsertColumns(query, location.listClose, valuesClose, extras);
+  const extraValues = managedInsertValues(missing, env);
+  const text = query.sql;
+  const bounds = valuesTupleBounds(text);
+  if (bounds === null) return query;
+
+  const head = text.slice(0, bounds.open);
+  const mid = text.slice(bounds.open, bounds.close);
+  const tail = text.slice(bounds.close);
+  const colSuffix = `, ${missing.join(', ')}`;
+  const valSuffix = `, ${missing.map(() => '?').join(', ')}`;
+  const nextText = `${head}${colSuffix}${mid}${valSuffix}${tail}`;
+  const insertionIndex = text.slice(0, bounds.close).split('?').length - 1;
+  return sqlWithValues<T>(nextText, [
+    ...query.values.slice(0, insertionIndex),
+    ...extraValues,
+    ...query.values.slice(insertionIndex),
+  ]);
 }
 
 function injectUpdate<T>(

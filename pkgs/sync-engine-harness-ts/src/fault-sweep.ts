@@ -12,7 +12,7 @@ import { ledgerViolations, statusViolations } from './write-ledger';
 
 export const HEAL_BUDGET_MS = 10 * 60_000;
 const HEAL_STEP_MS = 1_000;
-const HEAL_CHECKS = HEAL_BUDGET_MS / HEAL_STEP_MS + 1;
+const HEAL_STEPS = HEAL_BUDGET_MS / HEAL_STEP_MS;
 
 export type FaultScenario = {
   readonly s: Run<SyncHarness>;
@@ -43,32 +43,55 @@ async function notesByNode(
   return out;
 }
 
-type SettleOutcome = { violations: string[]; after: number | null };
+type SettledCheck = {
+  readonly agreed: boolean;
+  readonly ledger: readonly string[];
+};
+
+type SettledOutcome = {
+  readonly violations: string[];
+  readonly after: number | null;
+};
+
+async function checkSettled(scenario: FaultScenario): Promise<SettledCheck> {
+  const agreed = await scenario.s.read(inSync);
+  const ledger = await ledgerViolations(scenario.s, scenario.ledger);
+  return { agreed, ledger };
+}
+
+function settledAfter(
+  check: SettledCheck,
+  waited: number
+): SettledOutcome | null {
+  if (!check.agreed || check.ledger.length > 0) return null;
+  return { violations: [], after: waited };
+}
+
+function unsettled(check: SettledCheck): SettledOutcome {
+  return {
+    violations: [
+      ...(check.agreed
+        ? []
+        : ['devices never agreed after the network healed']),
+      ...check.ledger,
+    ],
+    after: null,
+  };
+}
 
 async function settledViolations(
   scenario: FaultScenario
-): Promise<SettleOutcome> {
-  const { s } = scenario;
-  for (let check = 0; check < HEAL_CHECKS; check += 1) {
-    const waited = check * HEAL_STEP_MS;
-    const agreed = await s.read(inSync);
-    const ledger = await ledgerViolations(s, scenario.ledger);
-    if (agreed && ledger.length === 0) return { violations: [], after: waited };
-    if (waited >= HEAL_BUDGET_MS) {
-      return {
-        violations: [
-          ...(agreed ? [] : ['devices never agreed after the network healed']),
-          ...ledger,
-        ],
-        after: null,
-      };
-    }
-    await s.advanceTime(HEAL_STEP_MS);
+): Promise<SettledOutcome> {
+  for (let step = 0; step < HEAL_STEPS; step += 1) {
+    const settled = settledAfter(
+      await checkSettled(scenario),
+      step * HEAL_STEP_MS
+    );
+    if (settled !== null) return settled;
+    await scenario.s.advanceTime(HEAL_STEP_MS);
   }
-  return {
-    violations: ['devices never agreed after the network healed'],
-    after: null,
-  };
+  const last = await checkSettled(scenario);
+  return settledAfter(last, HEAL_STEPS * HEAL_STEP_MS) ?? unsettled(last);
 }
 
 export async function runUnderFaultProfile(args: {
