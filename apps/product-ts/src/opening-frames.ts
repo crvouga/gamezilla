@@ -39,9 +39,36 @@ function findExposed(selector: string, interactive = true) {
   return null;
 }
 
+type ShiftEntry = PerformanceEntry & {
+  readonly value: number;
+  readonly hadRecentInput: boolean;
+  readonly sources: readonly {
+    readonly node: Element | null;
+    readonly previousRect: DOMRectReadOnly;
+    readonly currentRect: DOMRectReadOnly;
+  }[];
+};
+
+function describeShift(shift: ShiftEntry): unknown {
+  const box = (rect: DOMRectReadOnly) =>
+    [rect.x, rect.y, rect.width, rect.height].map(Math.round);
+  return {
+    value: shift.value,
+    atMs: Math.round(shift.startTime),
+    sources: shift.sources.map((source) => ({
+      node: source.node
+        ? `${source.node.tagName.toLowerCase()}#${source.node.getAttribute('data-testid') ?? source.node.getAttribute('data-component') ?? source.node.className}`
+        : null,
+      from: box(source.previousRect),
+      to: box(source.currentRect),
+    })),
+  };
+}
+
 function observeOpening(
   controls: OpeningControls,
-  exposed: typeof findExposed
+  exposed: typeof findExposed,
+  describe: typeof describeShift
 ): void {
   if (window.top !== window) return;
   const selector = (id: string) => `[data-testid="${id}"]`;
@@ -71,13 +98,14 @@ function observeOpening(
     runtimeSettingsVisible: false,
     layoutShift: 0,
   };
+  const shifts: unknown[] = [];
+  Reflect.set(window, '__openingShifts', shifts);
   new PerformanceObserver((entries) => {
     for (const entry of entries.getEntries()) {
-      const shift = entry as PerformanceEntry & {
-        readonly value: number;
-        readonly hadRecentInput: boolean;
-      };
-      if (!shift.hadRecentInput) result.layoutShift += shift.value;
+      const shift = entry as ShiftEntry;
+      if (shift.hadRecentInput) continue;
+      result.layoutShift += shift.value;
+      shifts.push(describe(shift));
     }
   }).observe({ type: 'layout-shift', buffered: true });
   let settingsOnPreviousFrame = false;
@@ -120,5 +148,5 @@ function observeOpening(
 }
 
 export function openingObserverScript(controls: OpeningControls): string {
-  return `(${observeOpening.toString()})(${JSON.stringify(controls)}, ${findExposed.toString()})`;
+  return `(${observeOpening.toString()})(${JSON.stringify(controls)}, ${findExposed.toString()}, ${describeShift.toString()})`;
 }
