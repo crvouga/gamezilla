@@ -56,6 +56,7 @@ export const partition = defineAction({
     }
     s.session.network.partition(HARNESS_PRIMARY_SERVER_ID, id);
     s.harness.partition(HARNESS_PRIMARY_SERVER_ID, id);
+    s.harness.loadBalancer.requests.dropHeld(id);
   },
 });
 

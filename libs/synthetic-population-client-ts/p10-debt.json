@@ -4,7 +4,6 @@
   },
   "P10-4-FUNCTION-LINES": {
     "libs/synthetic-population-client-ts/src/sub-client.ts": 1,
-    "libs/synthetic-population-client-ts/src/synthetic-population-api.ts": 1,
     "libs/synthetic-population-client-ts/src/synthetic-population-workers-screen-view.tsx": 2,
     "libs/synthetic-population-client-ts/src/synthetic-user-dom.tsx": 1,
     "libs/synthetic-population-client-ts/src/synthetic-user-replay-screen-view.tsx": 1,

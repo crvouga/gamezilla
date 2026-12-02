@@ -34,7 +34,6 @@
     "libs/billing-harness-ts/src/billing-provider-driver.ts": 1,
     "libs/billing-harness-ts/src/tla-trace.ts": 1,
     "libs/billing-harness-ts/tests/checkout-navigation.test.ts": 1,
-    "libs/billing-harness-ts/tests/dmn/billing-routes.ts": 2,
     "libs/billing-harness-ts/tests/multi-provider.test.ts": 1,
     "libs/billing-harness-ts/tests/reconciliation-conformance.test.ts": 2,
     "libs/billing-harness-ts/tests/reconciliation-runs.ts": 1,

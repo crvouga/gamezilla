@@ -1,11 +1,22 @@
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join, type Sql } from '@pkgs/sql-root-shared-ts/sql';
+import { operationOutcomeQuery } from '@pkgs/sync-engine-results-shared-ts/operation-query';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
+import {
+  mutationUploadQuery,
+  uploadFromRow,
+} from '@pkgs/sync-engine-snapshots-client-ts/blob-progress';
+import type { OperationObserverDeps } from '@pkgs/sync-engine-snapshots-client-ts/operation-observer';
+import { createOperationObserver } from '@pkgs/sync-engine-snapshots-client-ts/operation-observer';
+import type { QueryObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
 import { watchMutationFeedback } from './mutation-feedback';
 import {
   listUnackedWriteRejections,
+  mutationSettlementQuery,
   mutationStatus,
   pendingMutationCount,
+  settlementFromRow,
 } from './mutation-status';
 import type { SyncEngine, WatchSubscription } from './sync-engine-port';
 
@@ -76,4 +87,87 @@ export function writeOutcomeReads(args: {
       watchUnheardRefusals(args.watch, args.clientId(), args.registry),
     pendingMutationCount: () => pendingMutationCount(args.db, args.clientId()),
   };
+}
+
+type Source<T> = {
+  readonly getSnapshot: () => T;
+  readonly getHydrated: () => boolean;
+  readonly subscribe: (listener: () => void) => () => void;
+};
+
+function mapped<S, T>(source: Source<S>, map: (value: S) => T): Source<T> {
+  return {
+    getSnapshot: () => map(source.getSnapshot()),
+    getHydrated: () => source.getHydrated(),
+    subscribe: (listener) => source.subscribe(listener),
+  };
+}
+
+function paired<A, B, T>(
+  first: Source<A>,
+  second: Source<B>,
+  map: (a: A, b: B) => T
+): Source<T> {
+  return {
+    getSnapshot: () => map(first.getSnapshot(), second.getSnapshot()),
+    getHydrated: () => first.getHydrated() && second.getHydrated(),
+    subscribe: (listener) => {
+      const stopFirst = first.subscribe(listener);
+      const stopSecond = second.subscribe(listener);
+      return () => {
+        stopFirst();
+        stopSecond();
+      };
+    },
+  };
+}
+
+export function operationSources(args: {
+  readonly watch: Watch;
+  readonly mutationFeedback: SyncEngine['mutationFeedback'];
+  readonly outcomeScope: OperationObserverDeps['outcomeScope'];
+}): Pick<
+  OperationObserverDeps,
+  'settlement' | 'latestMutationId' | 'outcomeScope'
+> {
+  return {
+    settlement: (mutationId) =>
+      paired(
+        args.watch(mutationSettlementQuery(mutationId)),
+        args.watch(mutationUploadQuery(mutationId)),
+        (settlementRows, uploadRows) => {
+          const verdict = settlementFromRow(settlementRows[0]).verdict;
+          if (verdict.status !== 'pending') return verdict;
+          const upload = uploadFromRow(uploadRows[0]);
+          return upload === undefined
+            ? verdict
+            : { status: 'pending' as const, upload };
+        }
+      ),
+    latestMutationId: (name, scope) =>
+      mapped(
+        args.mutationFeedback(name, scope),
+        (rows) => rows[0]?.mutationId ?? null
+      ),
+    outcomeScope: args.outcomeScope,
+  };
+}
+
+export function openOperationsOf(args: {
+  readonly watch: Watch;
+  readonly mutationFeedback: SyncEngine['mutationFeedback'];
+  readonly observers: QueryObservers;
+  readonly now: () => number;
+  readonly timers: Timers;
+}): SyncEngine['openOperation'] {
+  return createOperationObserver({
+    ...operationSources({
+      watch: args.watch,
+      mutationFeedback: args.mutationFeedback,
+      outcomeScope: (mutationId) =>
+        args.observers.open(operationOutcomeQuery, { mutationId }),
+    }),
+    now: args.now,
+    timers: args.timers,
+  }).open;
 }

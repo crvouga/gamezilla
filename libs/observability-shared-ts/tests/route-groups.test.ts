@@ -15,6 +15,7 @@ describe('the group a route belongs to', () => {
   test.each([
     ['/api/query', 'sync'],
     ['/api/mutations', 'sync'],
+    ['/api/blobs/:id/chunks/:index', 'sync'],
     ['/api/auth/*', 'session'],
     ['/api/auth/synthetic-monitor/code', 'session'],
     ['/api/identity/anon/ensure', 'session'],
@@ -23,10 +24,8 @@ describe('the group a route belongs to', () => {
     ['/api/billing/callback/:provider', 'billing'],
     ['/api/tts/audio/:hashWithExt', 'media'],
     ['/api/llm/structured', 'media'],
-    ['/api/notifications/notifications/:id/read', 'app'],
     ['/api/observability/v1/:signal', 'telemetry'],
     ['/api/observatory-live/heartbeat', 'telemetry'],
-    ['/api/admin/observatory/watch', 'app'],
     ['/api/health', 'machine'],
     ['/api/health/ready', 'machine'],
     ['/api/synthetic-population-worker/claim', 'machine'],

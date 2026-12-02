@@ -39,6 +39,7 @@ function SourceUpload(props: {
 }): JSX.Element {
   const { t } = useLingui();
   const format = useCatalogueFormat();
+  const percent = () => Math.floor(props.upload.progress * 100);
   return (
     <>
       <StackVertical role="status" testId="puzzle-source-saving">
@@ -48,21 +49,23 @@ function SourceUpload(props: {
           dataSet={{ testid: 'puzzle-source-progress' }}
           description={
             <Trans>
-              {format.count(props.upload.puzzles)} puzzles uploaded so far. Keep
-              this screen open until the upload finishes.
+              {format.count(percent())}% of the {props.sourceName} is uploaded
+              so far. Keep this screen open until the upload finishes.
             </Trans>
           }
         />
       </StackVertical>
-      <StackHorizontal wrap gap="md">
-        <Button
-          title={t`Stop uploading`}
-          intent="danger"
-          variant="outline"
-          onClick={() => props.onAskStop()}
-          dataSet={{ testid: 'puzzle-load-stop' }}
-        />
-      </StackHorizontal>
+      <Show when={props.upload.stoppable}>
+        <StackHorizontal wrap gap="md">
+          <Button
+            title={t`Stop uploading`}
+            intent="danger"
+            variant="outline"
+            onClick={() => props.onAskStop()}
+            dataSet={{ testid: 'puzzle-load-stop' }}
+          />
+        </StackHorizontal>
+      </Show>
     </>
   );
 }

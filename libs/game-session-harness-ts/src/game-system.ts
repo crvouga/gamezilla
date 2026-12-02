@@ -156,14 +156,15 @@ function catalogueSlice(
   const [server] = catalogueLoadServers(turnGames);
   return {
     name: 'puzzle-catalogue',
-    sub: PUZZLE_CATALOGUE_SUB,
     client: createPuzzleCatalogueClient({
       path: PUZZLE_CATALOGUE_PATH,
       administration: ADMINISTRATION_PATH,
       turnGames,
       clients: games.map((game) => game.client),
     }),
-    ...(server === undefined ? {} : { server: () => server }),
+    ...(server === undefined
+      ? {}
+      : { sub: PUZZLE_CATALOGUE_SUB, server: () => server }),
   };
 }
 

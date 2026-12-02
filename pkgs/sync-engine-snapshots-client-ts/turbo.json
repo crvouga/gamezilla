@@ -4,11 +4,14 @@
   "tasks": {
     "src": {
       "dependsOn": [
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/equal-shared-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
         "@pkgs/sql-root-shared-ts#src",
-        "@pkgs/sync-engine-shared-ts#src"
+        "@pkgs/sync-engine-results-shared-ts#src",
+        "@pkgs/sync-engine-shared-ts#src",
+        "@pkgs/uuid-shared-ts#src"
       ]
     }
   }

@@ -9,5 +9,6 @@ SyncEnginePaintGateProvider
 SyncEngineProvider
 SyncState
 useMutationClient
+useMutationOutcome
 useSyncEngine
 useSyncEngineInstance

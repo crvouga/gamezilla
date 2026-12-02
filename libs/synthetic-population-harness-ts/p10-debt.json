@@ -18,7 +18,7 @@
     "libs/synthetic-population-harness-ts/src/play-current-game.ts": 2,
     "libs/synthetic-population-harness-ts/src/synthetic-pair-fixtures.ts": 5,
     "libs/synthetic-population-harness-ts/src/synthetic-population-control-actions.ts": 2,
-    "libs/synthetic-population-harness-ts/src/synthetic-population-harness-slice.ts": 2,
+    "libs/synthetic-population-harness-ts/src/synthetic-population-harness-slice.ts": 1,
     "libs/synthetic-population-harness-ts/src/synthetic-user-fixtures.ts": 2,
     "libs/synthetic-population-harness-ts/tests/shared-database-isolation.test.ts": 2,
     "libs/synthetic-population-harness-ts/tests/worker-observation-window.test.ts": 2

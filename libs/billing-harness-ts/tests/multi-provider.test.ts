@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { ExternalAccountRepository } from '@libs/auth-shared-ts/external-account-repository';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
 import { BillingApp } from '@libs/billing-server-ts/billing-app';
+import { checkoutExecutor } from '@libs/billing-server-ts/checkout-executor';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { FakePaddle } from '@pkgs/billing-paddle-harness-ts/fake-paddle';
@@ -17,6 +18,8 @@ import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { OperationFault } from '@pkgs/sync-engine-server-ts/operation-errors';
+import { syncEngineExternalEvents } from '@pkgs/sync-engine-shared-ts/tables';
 import { Hono } from 'hono';
 import { clientConfigFixture } from './client-config-fixture';
 
@@ -63,11 +66,6 @@ class TwoProviders {
         all: configured.map((id) => this.adapters[id]),
         checkout: this.checkoutAt,
       }),
-      requireAuth: (_sql, request) =>
-        Promise.resolve({
-          accountId: request.headers.get('x-account') ?? '',
-          deviceId: 'device',
-        }),
       createId: () => {
         this.seq += 1;
         return `id-${String(this.seq)}`;
@@ -91,18 +89,45 @@ class TwoProviders {
   }
 
   async checkout(accountId: string): Promise<number> {
-    const res = await this.app(['stripe', 'paddle']).request(
-      '/billing/checkout',
-      {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-account': accountId,
+    const executor = checkoutExecutor({
+      billing: createMembershipProviders({
+        all: [this.adapters.stripe, this.adapters.paddle],
+        checkout: this.checkoutAt,
+      }),
+      notifier: () => () => Promise.resolve(),
+    });
+    try {
+      await executor.execute(
+        {
+          db: this.db,
+          sql: this.db,
+          blobs: {
+            open: () => Promise.reject(new Error('no blobs')),
+            bytes: () => Promise.reject(new Error('no blobs')),
+          },
+          env: {
+            actorId: accountId,
+            deviceId: 'device',
+            accountId,
+            isAnon: false,
+            now: () => new Date(NOW),
+          },
+          operation: {
+            id: `checkout-${accountId}`,
+            attempt: 1,
+            idempotencyKey: `checkout-${accountId}`,
+            step: (key, effect) => effect.run(`checkout-${accountId}:${key}`),
+          },
         },
-        body: JSON.stringify({ returnUrl: RETURN }),
-      }
-    );
-    return res.status;
+        { returnUrl: RETURN }
+      );
+      return 200;
+    } catch (error) {
+      if (!(error instanceof OperationFault)) throw error;
+      const { failure } = error;
+      if (failure.kind !== 'rejected') throw error;
+      return failure.code === 'provider_unavailable' ? 503 : 409;
+    }
   }
 
   async deliver(
@@ -228,6 +253,7 @@ async function openTwoProviders(): Promise<TwoProviders> {
       ...AUTH_TABLES,
       ...BILLING_TABLES,
       ...OUTBOX_TABLES,
+      syncEngineExternalEvents,
       clientConfigFixture,
     ])
   );

@@ -43,4 +43,28 @@ describe('bannedWordViolations', () => {
       expect.stringContaining('a.md:2:'),
     ] as unknown as string[]);
   });
+
+  test('debt markers, ledgers and baselines are banned', () => {
+    expect(hits('// TODO: later')).toBe(1);
+    expect(hits('/* FIXME */')).toBe(1);
+    expect(hits('# HACK around it')).toBe(1);
+    expect(hits('known technical debt')).toBe(1);
+    expect(hits("category: 'FEATURE_DEBT'")).toBe(1);
+    expect(hits('a hub grandfathered at 76 files')).toBe(1);
+    expect(hits('the ledger has a pinned count')).toBe(1);
+  });
+
+  test('a todo list feature or a sentinel value is not a debt marker', () => {
+    expect(hits("const title = 'todo/title';")).toBe(0);
+    expect(hits("process.env.X = 'TODO';")).toBe(0);
+    expect(hits('a customer in debt')).toBe(0);
+  });
+
+  test('the policy files may name the rule they enforce', () => {
+    const out = bannedWordViolations({
+      paths: [],
+      files: [{ path: 'AGENTS.md', text: 'No technical debt.' }],
+    });
+    expect(out).toEqual([]);
+  });
 });

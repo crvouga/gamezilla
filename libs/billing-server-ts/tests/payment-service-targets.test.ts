@@ -27,6 +27,7 @@ import { syncOutboxSubscriptions } from '@pkgs/outbox-shared-ts/subscriptions';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { syncEngineExternalEvents } from '@pkgs/sync-engine-shared-ts/tables';
 
 const PAID = Date.parse('2026-10-01T00:00:00.000Z');
 
@@ -67,7 +68,11 @@ async function openBilling() {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, ...BILLING_TABLES])
+    registerTables([
+      ...AUTH_TABLES,
+      ...BILLING_TABLES,
+      syncEngineExternalEvents,
+    ])
   );
   await reconcileOutbox(db);
   let ids = 0;
@@ -92,7 +97,6 @@ function appFor(
     getSqlClient: () => db,
     clock: { now: () => nowMs },
     createId,
-    requireAuth: async () => ({ accountId: 'alice', deviceId: 'unused' }),
     log: createNoopLogger(),
     billing: createMembershipProviders({ all: [provider], checkout: 'stub' }),
     notifyUser: async () => {},

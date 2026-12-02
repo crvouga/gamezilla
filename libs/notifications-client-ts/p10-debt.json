@@ -12,6 +12,6 @@
     "libs/notifications-client-ts/tests/notifications-desktop-feed.test.tsx": 2,
     "libs/notifications-client-ts/tests/notifications-list-groups.test.ts": 1,
     "libs/notifications-client-ts/tests/notifications-needs-you-first.test.tsx": 1,
-    "libs/notifications-client-ts/tests/unread-count-waits-for-local-data.test.tsx": 2
+    "libs/notifications-client-ts/tests/unread-count-waits-for-local-data.test.tsx": 1
   }
 }

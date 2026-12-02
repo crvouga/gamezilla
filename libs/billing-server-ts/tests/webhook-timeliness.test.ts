@@ -21,6 +21,7 @@ import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
+import { syncEngineServerSchema } from '@pkgs/sync-engine-shared-ts/tables';
 
 const NOW = Date.parse('2026-10-01T00:00:00.000Z');
 
@@ -100,6 +101,7 @@ test('a webhook that changes the membership is first; repeating it after the cha
       db,
       registerTables([...AUTH_TABLES, ...BILLING_TABLES])
     );
+    await reconcileSqliteSchema(db, syncEngineServerSchema);
     await reconcileOutbox(db);
     let ids = 0;
     const createId = () => `id-${++ids}`;
@@ -114,7 +116,6 @@ test('a webhook that changes the membership is first; repeating it after the cha
       getSqlClient: () => db,
       clock: { now: () => NOW },
       createId,
-      requireAuth: async () => ({ accountId: 'alice', deviceId: 'unused' }),
       log: createNoopLogger(),
       billing: createMembershipProviders({
         all: [stubProvider()],
@@ -122,12 +123,12 @@ test('a webhook that changes the membership is first; repeating it after the cha
       }),
       notifyUser: async () => {},
     }).build();
-    for (const _ of [1, 2])
+    for (const delivery of [1, 2])
       expect(
         (
           await app.request('/billing/callback/stub', {
             method: 'POST',
-            body: '{}',
+            body: JSON.stringify({ delivery }),
           })
         ).status
       ).toBe(200);

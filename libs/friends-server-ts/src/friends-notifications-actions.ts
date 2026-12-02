@@ -1,5 +1,6 @@
 import { accountSyncActor } from '@libs/auth-shared-ts/auth-context';
 import type { FriendRequest } from '@libs/friends-shared-ts/friends-types';
+import { NotificationsError } from '@libs/notifications-shared-ts/notifications-errors';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -83,6 +84,9 @@ export class FriendsNotificationsActionHandler {
       const request = await this.getRequest(args.requestId);
       return { userIds: [request.fromUserId, request.toUserId] };
     }
-    throw new Error(`Unknown friends notification action: ${args.actionId}`);
+    throw new NotificationsError(
+      'NOTIFICATIONS_UNKNOWN_ACTION',
+      `Unknown friends notification action: ${args.actionId}`
+    );
   }
 }

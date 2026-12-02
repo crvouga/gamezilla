@@ -1,5 +1,6 @@
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
 import {
   forgetSavedCatalogueFile,
   seedSavedCatalogueFile,
@@ -23,8 +24,15 @@ export function onlyUseSavedPuzzleSource(s: ProductHarness) {
 export async function readPuzzleSource(s: ProductHarness, actor = 'alice') {
   const ui = await actorUi(s, actor);
   const shown = (name: string) => ui.get(name).isVisible();
-  const enabled = async (name: string) =>
-    (await shown(name)) && (await ui.get(name).attribute('disabled')) === null;
+  const enabled = async (name: string) => {
+    if (!(await shown(name))) return false;
+    try {
+      return (await ui.get(name).attribute('disabled')) === null;
+    } catch (error) {
+      if (error instanceof ElementNotFoundError) return false;
+      throw error;
+    }
+  };
   const saved = await shown('puzzle-source-saved');
   return {
     saved,

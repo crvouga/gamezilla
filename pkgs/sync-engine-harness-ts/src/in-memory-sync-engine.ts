@@ -1,5 +1,4 @@
 import { Database } from 'bun:sqlite';
-
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
@@ -20,6 +19,7 @@ import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import type { WriteRefusal } from '@pkgs/sync-engine-client-ts/write-outcome-reads';
 import { describeQuery } from '@pkgs/sync-engine-snapshots-client-ts/describe-query';
 import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
+import { createMemoryBlobs } from './memory-blobs';
 
 function createStatusStore(): {
   readonly status: SyncStatusSubscription;
@@ -197,6 +197,11 @@ export async function createInMemorySyncEngine(
         subscribe: rows.subscribe,
       } as never;
     },
+    blobs: createMemoryBlobs(),
+    openOperation: () => ({
+      getSnapshot: () => null,
+      subscribe: () => () => undefined,
+    }),
     connect: async () => {
       await db.connect();
       setStatus({
@@ -257,6 +262,7 @@ export async function createInMemorySyncEngine(
         sql<WriteRefusal>`SELECT NULL AS "mutationId" WHERE false`
       ),
     pendingMutationCount: async () => 0,
+    cancelUnacceptedMutation: async () => 'not_cancellable',
     wakeUploads: () => undefined,
     notifyLocalMutation: () => undefined,
     registerMutationDrain: () => () => undefined,

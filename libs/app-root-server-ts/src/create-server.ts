@@ -36,6 +36,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { mountBrowserTelemetryIngress } from './browser-telemetry-ingress';
 import { changedAuthUserOutbox } from './changed-auth-user-outbox';
+import { createExternalEventHost } from './external-event-host';
 import { createHealthApp } from './health-route';
 import { notifyUserChannels } from './notify-user-channels';
 import { setOutboxConsumerRegistry } from './outbox-drain';
@@ -46,6 +47,8 @@ import {
   takeRequestTraceId,
 } from './request-telemetry';
 import { createRoomApp } from './room-route';
+import type { ServerHosts } from './server-hosts';
+import { createServerHosts } from './server-hosts';
 import { createSyncApp } from './sync-app';
 import { registerTelemetryConsumers } from './telemetry-consumers';
 
@@ -205,13 +208,17 @@ function buildDesiredClientConfig(args: {
 function createSyncAppMount(
   env: ServerEnv,
   app: ComposedSubs,
-  args: CreateServerArgs
+  args: CreateServerArgs,
+  hosts: ServerHosts
 ) {
   return createSyncApp({
     app,
     outboxConsumers: args.servers.outboxConsumers,
     authorizeServerMutation: args.servers.authorizeMutation,
     queryRunners: args.servers.queryRunners,
+    executors: args.servers.mutationExecutors,
+    timers: env.timers,
+    hosts,
     ...(args.rooms === undefined ? {} : { rooms: args.rooms }),
     now: () => env.clock.now(),
     createId: env.createId,
@@ -227,6 +234,28 @@ function mountAuthHandler(
   const handler = auth.handler;
   if (handler === undefined) return;
   shell.all(`${handler.pathPrefix}/*`, (c) => handler.fetch(c.req.raw));
+}
+
+function mountSubRouters(
+  shell: Hono<ApiHonoEnv<AuthContext>>,
+  args: {
+    readonly env: ServerEnv;
+    readonly auth: AuthProvider;
+    readonly servers: ComposedSubServers;
+  }
+): void {
+  const { env, auth, servers } = args;
+  const subRouters = servers.routers({
+    authServer: auth.server,
+    getSqlClient: () => {
+      const store = apiRequestAsyncLocalStorage.getStore();
+      assert.defined(store, 'sub routes: request store missing');
+      return store.sqlClient;
+    },
+    clock: env.clock,
+    createId: env.createId,
+  });
+  for (const router of subRouters) shell.route('/', router);
 }
 
 function createServerRouter(args: {
@@ -279,26 +308,26 @@ function createServerRouter(args: {
     .route('/', llm.app)
     .route('/', createRoomApp(servers.roomGrants));
 
-  const subRouters = servers.routers({
-    authServer: auth.server,
-    getSqlClient: () => {
-      const store = apiRequestAsyncLocalStorage.getStore();
-      assert.defined(store, 'sub routes: request store missing');
-      return store.sqlClient;
-    },
-    clock: env.clock,
-    createId: env.createId,
-  });
-  for (const router of subRouters) shell.route('/', router);
+  mountSubRouters(shell, { env, auth, servers });
   return shell.onError(createApiErrorHandler(log, protection !== 'production'));
 }
 
 export type CreateServerArgs = {
+  readonly hosts?: ServerHosts;
   readonly clientConfigOwner?: 'this-server' | 'external';
   readonly rooms?: import('@pkgs/room-root-shared-ts/room-service').RoomServicePort;
   readonly app: ComposedSubs;
   readonly servers: ComposedSubServers;
 };
+
+function registerAuthConsumers(
+  servers: ComposedSubServers,
+  auth: AuthProvider
+): void {
+  registerAccountDeletionConsumers(servers.outboxConsumers, auth.server);
+  registerChangedAuthUserConsumer(servers.outboxConsumers, auth.server);
+  registerProviderTokenRevocationConsumer(servers.outboxConsumers, auth);
+}
 
 export async function createServer(env: ServerEnv, args: CreateServerArgs) {
   const log = createAppLogger(env);
@@ -306,6 +335,14 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
   setOutboxConsumerRegistry(args.servers.outboxConsumers, args.app.topicMap);
 
   setServerPubSub(env.events ?? undefined);
+  const hosts = args.hosts ?? createServerHosts();
+  hosts.externalEvents.install(
+    createExternalEventHost({
+      declarations: args.servers.externalEventHandlers,
+      now: () => env.clock.now(),
+      createId: env.createId,
+    })
+  );
 
   const billing = env.billing;
   const [auth, tts, llm, sync] = await Promise.all([
@@ -329,13 +366,11 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
     }),
     createTtsAppForServer(env),
     createLlmAppForServer(env),
-    createSyncAppMount(env, args.app, args),
+    createSyncAppMount(env, args.app, args, hosts),
     prepareTurnGames(args.app.turnGames),
   ]);
 
-  registerAccountDeletionConsumers(args.servers.outboxConsumers, auth.server);
-  registerChangedAuthUserConsumer(args.servers.outboxConsumers, auth.server);
-  registerProviderTokenRevocationConsumer(args.servers.outboxConsumers, auth);
+  registerAuthConsumers(args.servers, auth);
   const desiredClientConfig =
     args.clientConfigOwner === 'external'
       ? null

@@ -3,6 +3,7 @@ import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { NotificationPolicy } from '@pkgs/harness-root-shared-ts/notification-policy';
 import type Stripe from 'stripe';
 import { type BillingWorld, customerOf } from './billing-world';
+import type { BillingOperationName } from './billing-world-operations';
 
 const RETURN_URL = 'https://app.test/more/billing';
 
@@ -30,17 +31,12 @@ export type BillingStep =
 
 async function ask(
   world: BillingWorld,
-  path: string,
-  body: unknown = {}
+  name: BillingOperationName,
+  args: unknown = {}
 ): Promise<number> {
-  const response = await world.app.request(`/api/billing/${path}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  await response.body?.cancel();
-  world.answers.push(response.status);
-  return response.status;
+  const status = await world.operate(name, args);
+  world.answers.push(status);
+  return status;
 }
 
 export async function providerSubscriptionsOf(

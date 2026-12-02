@@ -1,6 +1,7 @@
 // @io-wall-ok random
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { SyntheticPopulationAdministration } from '@libs/synthetic-population-server-ts/synthetic-population-administration';
+import { SyntheticPopulationRepository } from '@libs/synthetic-population-server-ts/synthetic-population-repository';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createPgPool } from '@pkgs/sql-client-postgres-server-ts/connect';
 import { localPopulationConfig } from './local-population-config';
@@ -15,12 +16,19 @@ export async function configureLocalPopulation(
     max: 1,
   });
   try {
-    const administration = new SyntheticPopulationAdministration(sqlClient, {
+    const ports = {
       clock: wallClock,
       createId: () => crypto.randomUUID(),
       notify: () => Promise.resolve(),
-    });
-    const { config } = await administration.overview();
+    };
+    const administration = new SyntheticPopulationAdministration(
+      sqlClient,
+      ports
+    );
+    const config = await new SyntheticPopulationRepository(
+      sqlClient,
+      ports
+    ).config();
     const configured = await administration.configure(
       localPopulationConfig(config, workers),
       'localhost-stack'

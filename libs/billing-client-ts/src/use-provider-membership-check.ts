@@ -2,7 +2,7 @@ import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createEffect } from 'solid-js';
 import type { BillingView } from './billing-view-model';
 import { refreshMembership } from './refresh-membership';
-import { useRefreshMembership } from './use-refresh-membership';
+import { useRefreshMembership } from './use-billing-operations';
 
 export function useProviderMembershipCheck(
   view: Accessor<BillingView>

@@ -1,5 +1,3 @@
-import { notifyUserChannels } from '@libs/app-root-server-ts/notify-user-channels';
-import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
 import { dismissMultiplayerResultNotice } from '@libs/game-matchmaking-shared-ts/dismiss-result-notice-mutation';
 import { MultiplayerGameRepository } from '@libs/game-matchmaking-shared-ts/game-repository';
 import {
@@ -12,11 +10,10 @@ import {
   multiplayerTurnNoticeSource,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-notices';
 import { multiplayerPeople } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
+import { registerNotificationActionHandler } from '@libs/notifications-server-ts/action-registry';
 import { Notifications } from '@libs/notifications-server-ts/notifications-service';
-import { registerNotificationActionHandler } from '@libs/notifications-shared-ts/action-registry';
 import { NotificationsError } from '@libs/notifications-shared-ts/notifications-errors';
 import { ProfileReadRepository } from '@libs/profile-shared-ts/read-profile';
-import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { defineOutboxConsumer } from '@pkgs/outbox-shared-ts/define-consumer';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
@@ -120,16 +117,14 @@ export function registerMultiplayerNoticeActions(): void {
           'NOTIFICATIONS_UNKNOWN_ACTION',
           `Unknown multiplayer notice action: ${ctx.actionId}`
         );
-      const store = apiRequestAsyncLocalStorage.getStore();
-      assert.defined(store, 'multiplayer notices: request store missing');
-      await dismissMultiplayerResultNotice(
-        ctx.sql,
-        { gameId, userId: ctx.actorId },
-        store.clock.now()
+      await ctx.db.transaction((tx) =>
+        dismissMultiplayerResultNotice(
+          tx,
+          { gameId, userId: ctx.actorId },
+          ctx.clock.now()
+        )
       );
-      await notifyUserChannels([ctx.actorId], 'chess-multiplayer-notices', {
-        tables: ['notifications'],
-      });
+      return { notifyUserIds: [ctx.actorId], tables: ['notifications'] };
     }
   );
 }

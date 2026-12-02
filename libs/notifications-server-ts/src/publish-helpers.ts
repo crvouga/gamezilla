@@ -14,7 +14,7 @@ type SourceLookup = NotificationSource & {
 };
 
 async function findById(
-  db: SqlTx,
+  db: Pick<SqlTx, 'query'>,
   id: string
 ): Promise<StoredNotificationRow | null> {
   const rows = await db.query(

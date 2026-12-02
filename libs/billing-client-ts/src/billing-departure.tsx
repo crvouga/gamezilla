@@ -10,17 +10,16 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { billingFailureIn } from './billing-request-error';
 
-/** Keep checkout and portal handoffs isolated from other app actions. */
-export function BillingDeparture(props: {
+type DepartureProps = {
   button: UseMutationButtonResult;
   opening: 'checkout' | 'portal';
-}): JSX.Element {
+};
+
+function DepartureFailure(
+  props: DepartureProps & { close: () => void }
+): JSX.Element {
   const { t } = useLingui();
-  const failed = (): boolean => props.button.feedback() === 'error';
   const failure = () => billingFailureIn(props.button.error());
-  const close = (): void => {
-    if (failed()) props.button.reset();
-  };
   const title = (): string =>
     props.opening === 'checkout'
       ? t`Couldn't open checkout`
@@ -28,44 +27,68 @@ export function BillingDeparture(props: {
   const explanation = (): string => {
     if (failure() === 'has_membership')
       return t`This account already has a membership. Looking for it now. Go back to billing to check its status.`;
+    if (failure() === 'expired')
+      return t`The payment page timed out before it opened. Nothing was charged. Try again to get a fresh one.`;
     if (failure() === 'provider_unavailable')
       return t`The payment provider can't be reached right now. Nothing was charged by this request. Try again in a moment.`;
     return t`We couldn't open the payment provider's page. Check your connection and try again. If this keeps happening, report a bug so we can investigate.`;
   };
   return (
+    <ErrorState
+      title={title()}
+      body={explanation()}
+      dataSet={{
+        testid: Handles.billingActionFailure,
+        failure: failure() ?? 'failed',
+      }}
+      retry={{
+        label: t`Try again`,
+        onClick: () => {
+          void props.button.run();
+        },
+      }}
+      secondary={{ label: t`Back to billing`, onClick: props.close }}
+      details={
+        <Button
+          title={t`Report a bug`}
+          variant="outline"
+          onClick={() => {
+            props.close();
+            requestBugReport();
+          }}
+        />
+      }
+    />
+  );
+}
+
+/** Keep checkout and portal handoffs isolated from other app actions. */
+export function BillingDeparture(props: DepartureProps): JSX.Element {
+  const { t } = useLingui();
+  const failed = (): boolean => props.button.feedback() === 'error';
+  const close = (): void => {
+    if (failed()) props.button.reset();
+  };
+  return (
     <BlockingSurface
       visible={props.button.feedback() !== 'idle'}
-      label={failed() ? title() : t`Opening payment provider`}
+      label={
+        failed()
+          ? props.opening === 'checkout'
+            ? t`Couldn't open checkout`
+            : t`Couldn't open billing`
+          : t`Opening payment provider`
+      }
       onRequestClose={close}
     >
       <Show
         when={failed()}
         fallback={<LoadingState caption={t`Opening payment provider…`} />}
       >
-        <ErrorState
-          title={title()}
-          body={explanation()}
-          dataSet={{
-            testid: Handles.billingActionFailure,
-            failure: failure() ?? 'failed',
-          }}
-          retry={{
-            label: t`Try again`,
-            onClick: () => {
-              void props.button.run();
-            },
-          }}
-          secondary={{ label: t`Back to billing`, onClick: close }}
-          details={
-            <Button
-              title={t`Report a bug`}
-              variant="outline"
-              onClick={() => {
-                close();
-                requestBugReport();
-              }}
-            />
-          }
+        <DepartureFailure
+          button={props.button}
+          opening={props.opening}
+          close={close}
         />
       </Show>
     </BlockingSurface>

@@ -1,6 +1,9 @@
+import { BILLING_OPERATION_REJECTIONS } from '@libs/billing-shared-ts/billing-operations';
+
 export type BillingRequestFailure =
   | 'has_membership'
   | 'provider_unavailable'
+  | 'expired'
   | 'failed';
 
 export class BillingRequestError extends Error {
@@ -13,29 +16,18 @@ export class BillingRequestError extends Error {
   }
 }
 
-export function billingFailureOf(status: number): BillingRequestFailure {
-  if (status === 409) return 'has_membership';
-  if (status >= 500 && status <= 599) return 'provider_unavailable';
+export function billingFailureOfRejection(code: string): BillingRequestFailure {
+  if (code === BILLING_OPERATION_REJECTIONS.hasMembership)
+    return 'has_membership';
+  if (
+    code === BILLING_OPERATION_REJECTIONS.membershipPending ||
+    code === BILLING_OPERATION_REJECTIONS.providerUnavailable ||
+    code === BILLING_OPERATION_REJECTIONS.providerNoUrl
+  )
+    return 'provider_unavailable';
   return 'failed';
 }
 
 export function billingFailureIn(error: unknown): BillingRequestFailure | null {
   return error instanceof BillingRequestError ? error.failure : null;
-}
-
-export async function providerUrlFrom(
-  res: Response,
-  what: 'checkout' | 'portal'
-): Promise<string> {
-  if (!res.ok) {
-    throw new BillingRequestError(
-      billingFailureOf(res.status),
-      `billing ${what} failed (${String(res.status)})`
-    );
-  }
-  const body = (await res.json()) as { url?: unknown };
-  if (typeof body.url !== 'string' || body.url.length === 0) {
-    throw new BillingRequestError('failed', `billing ${what} returned no url`);
-  }
-  return body.url;
 }

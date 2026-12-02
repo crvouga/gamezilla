@@ -209,7 +209,6 @@ async function openWorld(world: ProviderWorld, time: { now: number }) {
     deps: {
       getSqlClient: () => db,
       billing,
-      requireAuth: () => Promise.reject(new Error('not modelled')),
       createId: () => 'unused',
       clock,
       log: createNoopLogger(),

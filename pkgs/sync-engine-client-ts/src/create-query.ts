@@ -1,10 +1,16 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import type { OperationOutcome } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
 import { canonicalJson } from '@pkgs/sync-engine-shared-ts/canonical';
+import type {
+  AnyServerMutation,
+  MutationResult,
+} from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type {
   ObservableQuery,
   QueryParams,
   QueryValue,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
+import type { OperationSelection } from '@pkgs/sync-engine-snapshots-client-ts/operation-observer';
 import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 import {
   type Accessor,
@@ -92,4 +98,23 @@ export function createQuery(
     first as ObservableQuery,
     params as Accessor<never>
   );
+}
+
+export function useMutationOutcome<D extends AnyServerMutation>(
+  def: D,
+  selection?: Accessor<OperationSelection>
+): Accessor<OperationOutcome<MutationResult<D>> | null | undefined> {
+  const engine = useSyncEngineInstance();
+  const watch = createMemo(() => {
+    const chosen = selection?.() ?? {};
+    const sub = untrack(() => engine.openOperation(def, chosen));
+    const [changes, setChanges] = createSignal(0);
+    onCleanup(sub.subscribe(() => setChanges((count) => count + 1)));
+    return { sub, changes };
+  });
+  return createMemo(() => {
+    const current = watch();
+    current.changes();
+    return current.sub.getSnapshot();
+  });
 }

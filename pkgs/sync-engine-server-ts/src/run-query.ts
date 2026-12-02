@@ -15,6 +15,7 @@ import {
 import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 import { enforceEntitySql } from './enforce-query-sql';
+import type { ComposedQueryEnv } from './run-result-query';
 import { runResultQuery } from './run-result-query';
 
 export type RunQueryInput = {
@@ -40,6 +41,7 @@ export type RunQueryDeps = {
     Partial<Pick<SqlClient, 'transaction' | 'run'>>;
   readonly registry: QueryRegistry;
   readonly runners?: ResultRunnerRegistry;
+  readonly composed?: ComposedQueryEnv;
   readonly auth: RunQueryAuth;
   readonly nextCheckpoint: () => string;
   readonly strictQueryLimits?: boolean;

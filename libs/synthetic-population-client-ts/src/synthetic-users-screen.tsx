@@ -3,32 +3,32 @@ import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useDenialView } from '@libs/permissions-client-ts/denial-surface';
 import { useCan, useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { createLiveRead } from '@pkgs/async-root-client-ts/live-read';
+import { syntheticPopulationDirectory } from '@libs/synthetic-population-shared-ts/population-queries';
+import type { SyntheticPopulationDirectoryPage } from '@libs/synthetic-population-shared-ts/population-views';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import type { JSX } from '@solidjs/web';
-import { createSignal } from 'solid-js';
+import { createMemo, createSignal } from 'solid-js';
 import type { EveryCommand } from './every-synthetic-user-controls';
-import { useSyntheticPopulationApi } from './synthetic-population-api';
 import { SyntheticUsersScreenView } from './synthetic-users-screen-view';
+import { usePopulationOperations } from './use-population-operations';
+import { usePopulationRead } from './use-population-read';
 import { useSyntheticPopulationOverview } from './use-synthetic-population-overview';
 
-function useDirectoryPages(revision: () => number) {
-  const api = useSyntheticPopulationApi();
+function useDirectoryPages() {
   const [search, setSearch] = createSignal('');
   const [cursors, setCursors] = createSignal<readonly (string | null)[]>([
     null,
   ]);
-  const page = createLiveRead(
-    () => ({
-      q: search(),
-      cursor: cursors().at(-1) ?? null,
-      revision: revision(),
-    }),
-    (input) => api.directory(input.q, input.cursor)
+  const read = usePopulationRead(syntheticPopulationDirectory, () => ({
+    q: search(),
+    cursor: cursors().at(-1) ?? null,
+  }));
+  const shown = createMemo<SyntheticPopulationDirectoryPage | undefined>(
+    (previous) => read.shown() ?? previous,
+    undefined
   );
   return {
-    page,
+    page: { ...read, shown },
     search,
     cursors,
     find(value: string) {
@@ -41,9 +41,8 @@ function useDirectoryPages(revision: () => number) {
 }
 
 function SyntheticUsersContent(): JSX.Element {
-  const api = useSyntheticPopulationApi();
+  const operations = usePopulationOperations();
   const router = useRouter();
-  const createId = useCreateId();
   const inspect = useCan(PERMISSION.syntheticPopulationInspect);
   const control = useDecision(PERMISSION.syntheticPopulationControl);
   const controlDenial = useDenialView({
@@ -53,7 +52,7 @@ function SyntheticUsersContent(): JSX.Element {
     testId: 'synthetic-population-control-denied',
   });
   const population = useSyntheticPopulationOverview();
-  const pages = useDirectoryPages(() => population.shown()?.observedAtMs ?? 0);
+  const pages = useDirectoryPages();
   return (
     <SyntheticUsersScreenView
       search={pages.search()}
@@ -76,10 +75,7 @@ function SyntheticUsersContent(): JSX.Element {
       onOpenUser={(id) => router.push(syntheticUserPath(id))}
       canControl={control().allowed}
       controlDenial={control().allowed ? undefined : controlDenial()}
-      onCommandAll={async (command: EveryCommand) => {
-        await api.commandAll({ command, operationId: createId() });
-        await population.reread();
-      }}
+      onCommandAll={(command: EveryCommand) => operations.commandEvery(command)}
     />
   );
 }

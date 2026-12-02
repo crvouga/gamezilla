@@ -15,6 +15,7 @@ import type {
   QueryRequestItem,
   QueryResponse,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import { raceUntilAborted } from '@pkgs/sync-engine-snapshots-client-ts/race-until-aborted';
 import type { RetentionLimits } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
 import { DEFAULT_RETENTION_LIMITS } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
 import type { ScopeActivityStore } from '@pkgs/sync-engine-snapshots-client-ts/scope-activity';
@@ -23,7 +24,6 @@ import type { MergeApplierDeps } from './merge';
 import { detachScope } from './merge';
 import { createQueryNetworkRetry } from './query-network-retry';
 import { createQueryRetryOutcomes } from './query-retry-outcomes';
-import { raceUntilAborted } from './race-until-aborted';
 import {
   QUERY_COALESCE_MS,
   QUERY_RECONCILE_INTERVAL_MS,
@@ -67,16 +67,16 @@ export type SubscriptionRuntimeOptions = {
     requests: readonly QueryRequest[]
   ) => Promise<readonly QueryResponse[]>;
   readonly getMergeDeps: () => MergeApplierDeps;
-  readonly queryRegistry?: QueryRegistry;
+  readonly queryRegistry?: QueryRegistry | undefined;
   readonly onError: (error: unknown) => void;
   readonly onSynced: () => void;
   readonly onSweepStarted?: (scopes: readonly string[]) => void;
   readonly onScopeSettled?: (scope: string) => void;
-  readonly lifecycle?: AppLifecycle;
+  readonly lifecycle?: AppLifecycle | undefined;
   readonly timers: Timers;
   readonly coalesceMs?: number;
-  readonly reconcileIntervalMs?: number;
-  readonly retention?: RetentionLimits;
+  readonly reconcileIntervalMs?: number | undefined;
+  readonly retention?: RetentionLimits | undefined;
   readonly actorId: () => string;
 };
 
@@ -493,7 +493,7 @@ export class SubscriptionRuntime {
       }
     } catch (error) {
       if (error !== STOPPED_QUERY) {
-        if (ctx.isRunning()) this.queryRetry.failed(error);
+        if (ctx.isRunning()) this.markRetrying(this.queryRetry.failed(error));
         this.options.onError(error);
       }
     } finally {
@@ -505,6 +505,12 @@ export class SubscriptionRuntime {
       resolveFlushWaiters(this.flushWaiters, this.sweepsDone);
       if (this.pending !== null) this.scheduleFlush();
     }
+  }
+
+  private markRetrying(retryAfterMs: number | null): void {
+    if (retryAfterMs === null) return;
+    for (const scope of this.inFlightScopes)
+      this.activity.retry(scope, retryAfterMs);
   }
 
   private listSweepEntries(): Entry[] {

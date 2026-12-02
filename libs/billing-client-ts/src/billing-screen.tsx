@@ -38,11 +38,13 @@ import { openCheckout } from './open-checkout';
 import { usePlusWelcome } from './plus-welcome';
 import { PlusWelcomeModal } from './plus-welcome-modal';
 import { plusWelcomeDue } from './plus-welcome-state';
-import { useConfirmCheckout } from './use-confirm-checkout';
-import { useManageSubscription } from './use-manage-subscription';
-import { useMyMembershipRow } from './use-my-membership-row';
+import {
+  useConfirmCheckout,
+  useManageSubscription,
+  useSubscribe,
+} from './use-billing-operations';
+import { useMyMembershipRow } from './use-billing-summary';
 import { useProviderMembershipCheck } from './use-provider-membership-check';
-import { useSubscribe } from './use-subscribe';
 
 function useBillingView(
   subscribe: Accessor<Decision>,

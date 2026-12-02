@@ -1,48 +1,29 @@
 import { expect, test } from 'bun:test';
 import { readCatalogueFile } from '@libs/game-puzzle-client-ts/catalogue-file-reading';
-import { uploadCatalogueSource } from '@libs/game-puzzle-client-ts/upload-catalogue-source';
 
 const HEADER = 'Id,Position,Line';
 const CSV = `${HEADER}\na,b,c\n`;
-const SOURCE = {
-  name: 'pile file',
-  acceptsHeader: (columns: readonly string[]) => columns.join(',') === HEADER,
-};
+const SOURCE = { name: 'pile file' };
 
 // regression: lichess-file-native-stream
 test.each(['csv', 'csv.zst'])(
   'reads a disk-backed .%s selection when its native stream fails before upload',
   async (extension) => {
     const bytes = new TextEncoder().encode(CSV);
-    const file = new File(
-      [
-        extension === 'csv.zst'
-          ? new Uint8Array(Bun.zstdCompressSync(bytes))
-          : bytes,
-      ],
-      `pile_puzzles.${extension}`
-    );
+    const content =
+      extension === 'csv.zst'
+        ? new Uint8Array(Bun.zstdCompressSync(bytes))
+        : bytes;
+    const file = new File([content], `pile_puzzles.${extension}`);
     Object.defineProperty(file, 'stream', {
       value: () => {
         throw new TypeError('network error');
       },
     });
-    const parts: string[] = [];
-    expect(
-      await uploadCatalogueSource(
-        file,
-        SOURCE,
-        {
-          uploadId: 'disk-backed-file',
-          signal: new AbortController().signal,
-          onProgress: () => undefined,
-        },
-        async (_id, _part, csv) => {
-          parts.push(csv);
-        }
-      )
-    ).toBe(1);
-    expect(parts).toEqual([CSV]);
+    const read: number[] = [];
+    for await (const chunk of readCatalogueFile(file, SOURCE.name))
+      read.push(...chunk);
+    expect(read).toEqual([...content]);
   }
 );
 

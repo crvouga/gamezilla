@@ -304,6 +304,17 @@ describe('billing screen: why opening checkout failed', () => {
     cleanup();
   });
 
+  test('an expired payment page offers a fresh one instead of a stale link', async () => {
+    const failure = await failedWith(
+      new BillingRequestError('expired', 'billing startCheckout expired')
+    );
+    expect(failure.getAttribute('data-failure')).toBe('expired');
+    expect(failure.textContent).toContain('timed out before it opened');
+    expect(failure.textContent).toContain('Nothing was charged');
+    expect(failure.textContent).toContain('Try again');
+    cleanup();
+  });
+
   test('an account that already has a membership is told so', async () => {
     const failure = await failedWith(
       new BillingRequestError('has_membership', 'billing checkout failed (409)')

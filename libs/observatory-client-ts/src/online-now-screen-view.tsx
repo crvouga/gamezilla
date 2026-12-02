@@ -4,6 +4,7 @@ import {
   ADMINISTRATION_PATH,
   OBSERVATORY_PATH,
 } from '@libs/observatory-shared-ts/observatory-routes';
+import type { OnlineNowEntry } from '@libs/observatory-shared-ts/online-now-query';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { AccountAutomationBadge } from '@libs/profile-client-ts/account-automation-badge';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
@@ -18,7 +19,6 @@ import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createMemo, Show } from 'solid-js';
 import { useLiveLabels } from './live-labels';
-import type { OnlineNowEntryView } from './observatory-api';
 import { ObservatoryDenial } from './observatory-denial';
 
 export type OnlineNowScreenViewProps = {
@@ -32,7 +32,7 @@ export type OnlineNowScreenViewProps = {
    * The latest list read; kept on screen while the next one loads and when
    * a later read fails, so what was known stays in view.
    */
-  readonly entries: readonly OnlineNowEntryView[] | undefined;
+  readonly entries: readonly OnlineNowEntry[] | undefined;
   /** A read is under way: the loading state without a list, else refreshing. */
   readonly loading: boolean;
   /** The last read failed; offers a retry, above the last list if there is one. */
@@ -45,15 +45,15 @@ export type OnlineNowScreenViewProps = {
   readonly onRetry: () => void;
 };
 
-function matches(entry: OnlineNowEntryView, search: string): boolean {
+function matches(entry: OnlineNowEntry, search: string): boolean {
   return entry.username.toLowerCase().includes(search.trim().toLowerCase());
 }
 
-function rowKey(entry: OnlineNowEntryView): string {
+function rowKey(entry: OnlineNowEntry): string {
   return entry.username || entry.sessionId;
 }
 
-function NameCell(props: { entry: OnlineNowEntryView }): JSX.Element {
+function NameCell(props: { entry: OnlineNowEntry }): JSX.Element {
   const { t } = useLingui();
   return (
     <StackHorizontal gap="sm" align="center">
@@ -72,7 +72,7 @@ function NameCell(props: { entry: OnlineNowEntryView }): JSX.Element {
   );
 }
 
-function KindCell(props: { entry: OnlineNowEntryView }): JSX.Element {
+function KindCell(props: { entry: OnlineNowEntry }): JSX.Element {
   const { t } = useLingui();
   const labels = useLiveLabels();
   return (
@@ -89,7 +89,7 @@ function KindCell(props: { entry: OnlineNowEntryView }): JSX.Element {
   );
 }
 
-function useColumns(): Accessor<readonly TableColumn<OnlineNowEntryView>[]> {
+function useColumns(): Accessor<readonly TableColumn<OnlineNowEntry>[]> {
   const { t, i18n } = useLingui();
   const labels = useLiveLabels();
   const time = (atMs: number) =>
@@ -143,7 +143,7 @@ function OnlineNowTable(props: OnlineNowScreenViewProps): JSX.Element {
     return shown === undefined ? undefined : t`${shown} online now`;
   };
   return (
-    <DataTable<OnlineNowEntryView, OnlineNowFilter>
+    <DataTable<OnlineNowEntry, OnlineNowFilter>
       caption={t`Online now`}
       count={count()}
       columns={columns()}
