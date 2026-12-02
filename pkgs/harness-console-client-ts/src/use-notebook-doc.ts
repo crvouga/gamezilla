@@ -26,6 +26,7 @@ export function useNotebookDoc(args: {
   readonly state: Accessor<NotebookDocState>;
   readonly setDoc: NotebookDocSetter;
   readonly resetDoc: () => void;
+  readonly reload: () => void;
 } {
   const { nodeId, dialect, active } = args;
   const store = useNotebookStore();
@@ -34,10 +35,14 @@ export function useNotebookDoc(args: {
   const [state, setState] = createSignal<NotebookDocState>({
     status: 'loading',
   });
+  const [attempt, setAttempt] = createSignal(0);
   const saveHandle: { current: unknown } = { current: null };
 
   createEffect(
-    () => (active() ? { id: nodeId(), dialectValue: dialect() } : null),
+    () =>
+      active()
+        ? { id: nodeId(), dialectValue: dialect(), attempt: attempt() }
+        : null,
     (wanted) => {
       if (wanted === null) return;
       const { id, dialectValue } = wanted;
@@ -90,7 +95,11 @@ export function useNotebookDoc(args: {
     setDoc(doc);
   };
 
-  return { state, setDoc, resetDoc };
+  const reload = (): void => {
+    setAttempt((count) => count + 1);
+  };
+
+  return { state, setDoc, resetDoc, reload };
 }
 
 function scheduleSave(

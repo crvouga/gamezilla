@@ -7,7 +7,6 @@ import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { SearchIcon, WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SearchArt } from '@pkgs/ui-root-client-ts/illustration';
@@ -96,17 +95,15 @@ function SearchResults(props: {
       <Show when={!props.search.rateLimited || props.search.results.length > 0}>
         <Switch>
           <Match when={phase() === 'needs-connection' && props.search.failed}>
-            <ErrorState
-              variant="compact"
-              title={<Trans>Search needs a connection</Trans>}
-              body={
-                <Trans>
-                  We couldn't reach the server. Search again once you're back
-                  online.
-                </Trans>
-              }
+            <Notice
+              tone="error"
               dataSet={{ testid: Handles.searchNeedsConnection }}
-            />
+            >
+              <Trans>
+                Search needs a connection. We couldn't reach the server. Search
+                again once you're back online.
+              </Trans>
+            </Notice>
           </Match>
           <Match when={phase() === 'needs-connection'}>
             <EmptyState

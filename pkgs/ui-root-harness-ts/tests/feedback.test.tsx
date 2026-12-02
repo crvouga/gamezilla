@@ -359,6 +359,7 @@ describe('State blocks', () => {
         <ErrorState
           title="Could not load spaces"
           body="Check your connection and try again."
+          retry={{ onClick: () => {} }}
         />
         <SuccessState title="Space saved" />
       </>

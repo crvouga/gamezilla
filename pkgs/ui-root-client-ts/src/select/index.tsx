@@ -15,7 +15,7 @@ import {
   onSettled,
   Show,
 } from 'solid-js';
-import { ErrorState } from '../error-state/index';
+import { Notice } from '../notice/index';
 import { SearchIcon } from '../icons';
 import { LoadingState } from '../loading-state/index';
 import { pickerItems, SelectParts } from '../picker-parts';
@@ -103,11 +103,9 @@ function SelectSurfaceBody<T extends SelectValue>(
           />
         </Show>
         <Show when={hasError()}>
-          <ErrorState
-            variant="compact"
-            title={t`Failed to load`}
-            body={props.error}
-          />
+          <Notice tone="error">
+            {t`Failed to load`}. {props.error}
+          </Notice>
         </Show>
         <SelectOptions
           id={props.listboxId}

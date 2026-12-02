@@ -74,6 +74,7 @@ describe('ErrorState', () => {
           variant={variant}
           title="Friend request not sent"
           body="Try again later."
+          secondary={{ label: 'Back', onClick: () => {} }}
         />
       ));
       expect(screen.getByRole('alert')).toHaveTextContent('Try again later.');
