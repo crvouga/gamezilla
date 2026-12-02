@@ -197,6 +197,7 @@ describe('this repository', () => {
       'pkgs/sounds-shared-ts/src/sound-id.ts',
       'pkgs/sounds-shared-ts/src/sound-urls.ts',
       'pkgs/sounds-shared-ts/src/sound-volumes.ts',
+      'pkgs/sounds-shared-ts/src/sound-layers.ts',
     ];
     expect(
       execFileSync('git', ['ls-files', '--', ...outputs], {

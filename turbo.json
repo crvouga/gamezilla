@@ -1993,7 +1993,8 @@
       "outputs": [
         "pkgs/sounds-shared-ts/src/sound-id.ts",
         "pkgs/sounds-shared-ts/src/sound-urls.ts",
-        "pkgs/sounds-shared-ts/src/sound-volumes.ts"
+        "pkgs/sounds-shared-ts/src/sound-volumes.ts",
+        "pkgs/sounds-shared-ts/src/sound-layers.ts"
       ],
       "dependsOn": ["@libs/tools-harness-ts#generate:identity"]
     },

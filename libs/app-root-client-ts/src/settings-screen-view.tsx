@@ -1,4 +1,5 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   ActivityIcon,
@@ -15,14 +16,18 @@ import {
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { RangeControl } from '@pkgs/ui-root-client-ts/range-control';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { Loading, Show } from 'solid-js';
 
 import { useConnectivityStatusLabel } from './connection-copy';
+
+const RangeControl = deferredComponent(
+  () => import('@pkgs/ui-root-client-ts/range-control'),
+  'RangeControl'
+);
 
 export type SettingsScreenViewProps = {
   /** Whether in-app sound effects are muted. */
@@ -98,16 +103,18 @@ function VolumeRow(props: SettingsScreenViewProps): JSX.Element {
       value={percent()}
       leading={<Volume2Icon />}
       caption={
-        <RangeControl
-          label={t`Volume`}
-          min={0}
-          max={100}
-          step={VOLUME_STEP}
-          value={props.volume}
-          valueText={percent()}
-          onInput={props.onVolumeChange}
-          dataSet={{ testid: Handles.settingsVolumeControl }}
-        />
+        <Loading fallback={null}>
+          <RangeControl
+            label={t`Volume`}
+            min={0}
+            max={100}
+            step={VOLUME_STEP}
+            value={props.volume}
+            valueText={percent()}
+            onInput={props.onVolumeChange}
+            dataSet={{ testid: Handles.settingsVolumeControl }}
+          />
+        </Loading>
       }
       dataSet={{ testid: Handles.settingsVolume }}
     />
