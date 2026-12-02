@@ -54,6 +54,37 @@ describe('a report of content that cannot be reached', () => {
   });
 });
 
+describe('text a box shortens with a sign', () => {
+  const frame = clipper(0, rect(16, 100, 120, 24), { textClip: 'ellipsis' });
+  const inner = node(1, {
+    kind: 'text',
+    parent: 0,
+    block: 0,
+    rect: rect(16, 100, 320, 24),
+  });
+
+  // regression: geometry-ellipsis-parent-reported-inner-text-cut-off
+  test('an inner span under an ellipsis or a line clamp is not cut off', () => {
+    expect(rules([frame, inner])).toEqual([]);
+    const clamp = clipper(0, rect(16, 100, 120, 24), { textClip: 'clamp' });
+    expect(rules([clamp, inner])).toEqual([]);
+  });
+
+  test('the same span under a box that shows no sign is cut off', () => {
+    const plain = clipper(0, rect(16, 100, 120, 24));
+    expect(rules([plain, inner])).toEqual(['content-unreachable']);
+  });
+
+  test('a control under an ellipsis is still cut off', () => {
+    const control = node(1, {
+      parent: 0,
+      block: 0,
+      rect: rect(16, 100, 320, 24),
+    });
+    expect(rules([frame, control])).toEqual(['control-unreachable']);
+  });
+});
+
 describe('content that cannot be reached', () => {
   test('a label wider than the button that hides it is cut off', () => {
     const button = clipper(0, rect(16, 700, 70, 44), { kind: 'control' });
