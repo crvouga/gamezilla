@@ -58,6 +58,8 @@ describe('the moments around the person', () => {
     'connection-restored',
     'space-person-joined',
     'space-person-left',
+    'friend-online',
+    'friend-offline',
   ] as const satisfies readonly UiCue[];
 
   test('each has a sound of its own, told apart from the person own outcomes', () => {

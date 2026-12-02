@@ -268,9 +268,13 @@ What every component plays:
   `connection-lost` and `connection-restored` (a connection that stayed
   missing past the settle time and its return, never the person's own choice
   to work offline), `space-person-joined` and `space-person-left` (another
-  person coming into or going out of a space the device has open). Each plays
-  on a transition, never for the state a screen first reads, and never for
-  the person's own part in it.
+  person coming into or going out of a space the device has open),
+  `friend-online` and `friend-offline` (a friend newly in a live room, or
+  leaving every live room, while the person has the friends list open; one
+  cue for each batch of changes, none for a friend moving between rooms).
+  Each plays on a transition, never for the state a screen first reads, a
+  reload or the catch-up after a reconnect, and never for the person's own
+  part in it.
 
 Silent by policy: hover, focus and typing never make a sound; closing a menu
 or a popover is silent, a close button leaves the sound to the surface it

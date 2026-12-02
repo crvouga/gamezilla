@@ -21,6 +21,7 @@ import {
   usePlayingRooms,
 } from './friends-playing-now';
 import { FriendsRefusedChangeNotice } from './friends-refused-change-notice';
+import { useFriendsListPresenceCues } from './use-friend-presence-cues';
 import { useFriendRequests } from './use-friend-requests';
 import { useFriends } from './use-friends';
 
@@ -46,6 +47,11 @@ function FriendsListContainer(): JSX.Element {
   const friendsState = useFriends();
   const navigation = useFriendsListNavigation();
   const live = useLiveSpacesByPerson();
+  useFriendsListPresenceCues({
+    friends: friendsState.friends,
+    live: live.byPerson,
+    isLoading: () => friendsState.isLoading() || live.isLoading(),
+  });
   const ordered = createMemo(() =>
     liveFriendsFirst(friendsState.friends(), live.byPerson())
   );

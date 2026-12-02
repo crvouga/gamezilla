@@ -55,6 +55,8 @@ export const UI_SOUND_THEME: Readonly<Record<UiCue, SoundId>> = {
   'connection-restored': Sounds.multiplayer.connectionRestored,
   'space-person-joined': Sounds.social.playerJoined,
   'space-person-left': Sounds.social.playerLeft,
+  'friend-online': Sounds.social.friendOnline,
+  'friend-offline': Sounds.social.friendOffline,
 };
 
 export const HOT_CUES: readonly UiCue[] = [
@@ -92,6 +94,8 @@ const OUTCOME_CUES: ReadonlySet<UiCue> = new Set<UiCue>([
   'connection-restored',
   'space-person-joined',
   'space-person-left',
+  'friend-online',
+  'friend-offline',
 ]);
 
 export function quietMsAfter(cue: UiCue): number {

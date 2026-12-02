@@ -71,6 +71,8 @@ export const UI_CUES = [
   'connection-restored',
   'space-person-joined',
   'space-person-left',
+  'friend-online',
+  'friend-offline',
 ] as const;
 
 export type UiCue = (typeof UI_CUES)[number];
