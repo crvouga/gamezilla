@@ -1,4 +1,4 @@
-import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { BugReportFormView } from './bug-report-form';
 import {
@@ -210,7 +210,13 @@ export const DraggingFilesOver: Story = {
     const form = await canvas.findByTestId('bug-report-form');
     const dataTransfer = new DataTransfer();
     dataTransfer.items.add(new File([''], 'dragged', { type: 'video/mp4' }));
-    await fireEvent.dragEnter(form, { dataTransfer });
+    form.dispatchEvent(
+      new DragEvent('dragenter', {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer,
+      })
+    );
     await expect(await canvas.findByText(DROP.over)).toBeVisible();
   },
 };

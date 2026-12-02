@@ -1,4 +1,4 @@
-import { expect, fireEvent, within } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import Example, { DropZoneExample } from './file-drop-zone.example';
 import { FileDropZone } from './index';
@@ -16,10 +16,16 @@ export const States: StoryObj = {
   render: () => <Example />,
 };
 
-function draggedFiles(type: string) {
+function dragFilesOver(target: Element, type: string): void {
   const dataTransfer = new DataTransfer();
   dataTransfer.items.add(new File([''], 'dragged', { type }));
-  return { dataTransfer };
+  target.dispatchEvent(
+    new DragEvent('dragenter', {
+      bubbles: true,
+      cancelable: true,
+      dataTransfer,
+    })
+  );
 }
 
 /** Files are dragged over: the zone is outlined and says where to drop them. */
@@ -28,7 +34,7 @@ export const DraggingOver: StoryObj = {
   render: () => <DropZoneExample />,
   play: async ({ canvasElement }) => {
     const zone = within(canvasElement).getByTestId('drop-example');
-    await fireEvent.dragEnter(zone, draggedFiles('video/mp4'));
+    dragFilesOver(zone, 'video/mp4');
     await expect(
       await within(canvasElement).findByText('Drop to add your files')
     ).toBeVisible();
@@ -41,7 +47,7 @@ export const DraggingFilesItWillNotTake: StoryObj = {
   render: () => <DropZoneExample accept={['image/*']} />,
   play: async ({ canvasElement }) => {
     const zone = within(canvasElement).getByTestId('drop-example');
-    await fireEvent.dragEnter(zone, draggedFiles('video/mp4'));
+    dragFilesOver(zone, 'video/mp4');
     await expect(
       await within(canvasElement).findByText('These files cannot be added')
     ).toBeVisible();
