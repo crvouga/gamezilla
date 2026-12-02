@@ -16,6 +16,7 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
+import { clientConfigFixture } from './client-config-fixture';
 
 const ACCOUNT = '11111111-1111-4111-8111-111111111110';
 
@@ -46,7 +47,7 @@ function provider(reading: Reading, asked: string[]): MembershipBilling {
     refundPayment: async () => {},
     readCallback: async () => ({ kind: 'ignored' }),
     readMembership: async () => (reading === 'down' ? null : reading),
-    listLiveMemberships: async () => ({ memberships: [], cursor: null }),
+    listMemberships: async () => ({ memberships: [], cursor: null }),
     readPaidCheckout: async () => null,
     closeCheckouts: async () => null,
     readPayments: async () => [],
@@ -63,7 +64,12 @@ async function open(args: { reading: Reading; linked: boolean }) {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
+    registerTables([
+      ...AUTH_TABLES,
+      ...BILLING_TABLES,
+      ...OUTBOX_TABLES,
+      clientConfigFixture,
+    ])
   );
   const ports = createHarnessAdapters({ seed: 10 });
   const asked: string[] = [];

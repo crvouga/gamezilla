@@ -5,11 +5,11 @@ import {
   useAppFrameGlobalStatus,
   useAppFrameNotifications,
 } from '@pkgs/ui-root-client-ts/app-frame-chrome';
-import { BackIconButton } from '@pkgs/ui-root-client-ts/back-icon-button';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
+  ChevronLeftIcon,
   CircleStopIcon,
   LogOutIcon,
   Minimize2Icon,
@@ -25,7 +25,6 @@ import { Show } from 'solid-js';
 import { spaceDataSet } from '../space-data-set';
 import type { SpacePersonCapability } from '../space-person-actions';
 import type { SpaceRole } from '../space-types';
-import barStyles from './space-shell.module.css';
 import styles from './space-shell.module.css';
 
 export type SpaceShellTestIds = {
@@ -187,7 +186,7 @@ function BarButton(props: BarButtonProps): JSX.Element {
 function SpaceTools(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <div class={barStyles['spaceBarTools']} data-space-row="tools">
+    <div class={styles['spaceBarTools']} data-space-row="tools">
       <BarButton
         action="people"
         label={t`People in this space`}
@@ -243,7 +242,7 @@ function Where(props: SpaceBarProps): JSX.Element {
     </span>
   );
   return (
-    <div class={barStyles['spaceBarWhere']}>
+    <div class={styles['spaceBarWhere']}>
       <Show
         when={props.nameAs === 'context'}
         fallback={
@@ -270,9 +269,10 @@ function Where(props: SpaceBarProps): JSX.Element {
 
 /**
  * `SpaceBar` -- an open space's bar. It replaces the `AppBar` while the
- * space is open (the two never stack, so the board keeps its height): back,
- * the app's status and its notifications bell (an invitation is never invisible mid-game), then
- * People, Settings, Minimize and End (or Leave). It is the app bar's
+ * space is open (the two never stack, so the board keeps its height): back
+ * and its notifications bell (an invitation is never invisible mid-game),
+ * the app's status after them so its reserved slot never opens a gap between
+ * the two, then People, Settings, Minimize and End (or Leave). It is the app bar's
  * plastic, but the lighter raised plate washed with the space's accent, so
  * a person always knows they are inside a space. Minimize shrinks the
  * space into its `LiveSpacePill` (`runShellTransition`). It draws no
@@ -284,23 +284,25 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
   const globalStatus = useAppFrameGlobalStatus();
   const notifications = useAppFrameNotifications();
   return (
-    <div class={barStyles['spaceBarFrame']}>
+    <div class={styles['spaceBarFrame']}>
       <BarSurface
         shape="bar"
         as="header"
         accent={props.accent ?? 'primary'}
         dataSet={{ component: 'SpaceBar', 'space-row': 'actions' }}
       >
-        <div class={barStyles['spaceBarContext']}>
-          <BackIconButton
+        <div class={styles['spaceBarContext']}>
+          <BarButton
+            action="back"
             label={props.backLabel ?? t`Back to spaces`}
-            size={44}
-            onClick={() => props.onBack()}
-            dataSet={spaceDataSet({ action: 'back' }, props.testIds?.back)}
+            shortLabel={t`Back`}
+            icon={ChevronLeftIcon}
+            onPress={() => props.onBack()}
+            testId={props.testIds?.back}
           />
           <Where {...props} />
-          {globalStatus()}
           {notifications()}
+          {globalStatus()}
         </div>
         <SpaceTools {...props} />
       </BarSurface>

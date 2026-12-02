@@ -11,15 +11,25 @@ type Launch = {
 };
 
 export type LaunchTracker = {
-  readonly usable: () => void;
+  readonly usable: (at?: number) => void;
   readonly restored: (atMs: number) => void;
   readonly ended: () => void;
 };
 
 let current: LaunchTracker | undefined;
+let usableClock: (() => number) | undefined;
+let usableBeforeTracker: number | undefined;
+
+export function rememberAppUsable(now: () => number): void {
+  usableClock = now;
+}
 
 export function markAppUsable(): void {
-  current?.usable();
+  if (current === undefined) {
+    usableBeforeTracker ??= usableClock?.();
+    return;
+  }
+  current.usable();
 }
 
 function readOpenedBefore(window: BrowserWindow): boolean {
@@ -83,25 +93,29 @@ export function installLaunchExperience(args: {
           loaded: true,
         };
   let frame: number | null = null;
-  const settle = (): void => {
+  const settle = (usableAt?: number): void => {
     frame = null;
     const launch = pending;
     pending = null;
     if (launch === null) return;
-    const at = args.now();
+    const at = usableAt ?? args.now();
     recordExperience(launch.stage, Math.max(0, at - launch.startMs));
     if (launch.loaded) recordLoad(window, at);
   };
   const tracker: LaunchTracker = {
-    usable: () => {
+    usable: (at) => {
       rememberOpened(window);
       if (pending === null || frame !== null) return;
-      frame = window.requestAnimationFrame(settle);
+      if (at !== undefined) {
+        settle(at);
+        return;
+      }
+      frame = window.requestAnimationFrame(() => settle());
     },
     restored: (atMs) => {
       if (pending !== null) return;
       pending = { stage: 'relaunch', startMs: atMs, loaded: false };
-      frame = window.requestAnimationFrame(settle);
+      frame = window.requestAnimationFrame(() => settle());
     },
     ended: () => {
       if (frame !== null) {
@@ -115,6 +129,9 @@ export function installLaunchExperience(args: {
     },
   };
   current = tracker;
+  const earlierUsable = usableBeforeTracker;
+  usableBeforeTracker = undefined;
+  if (earlierUsable !== undefined) tracker.usable(earlierUsable);
   return {
     ...tracker,
     release: () => {

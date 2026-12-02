@@ -18,7 +18,7 @@ import {
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
-import { pongStatus } from './pong-board-view';
+import { pongStatus } from './pong-status';
 
 const PongBoard = deferredComponent(() => import('./pong-board'), 'PongBoard');
 

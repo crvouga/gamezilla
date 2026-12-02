@@ -97,3 +97,20 @@ test('reconnecting after the first Sokoban puzzle keeps Pack overview ahead of c
   expect(view.queryByText('Loading requested puzzles…')).toBeNull();
   expect(view.getByTestId('content-return-pack')).toBe(overview);
 });
+
+test('requested puzzles still arriving are the shared loading state, not caption text', () => {
+  const view = renderWithI18n(() => (
+    <ThemeProvider fixedLayout={{ width: 390, height: 757 }}>
+      <ContentConnectionStatusView
+        loading
+        online
+        lastError={null}
+        onReconnect={() => {}}
+      >
+        {null}
+      </ContentConnectionStatusView>
+    </ThemeProvider>
+  ));
+  const caption = view.getByText('Loading requested puzzles…');
+  expect(caption.closest('[data-component="LoadingState"]')).not.toBeNull();
+});

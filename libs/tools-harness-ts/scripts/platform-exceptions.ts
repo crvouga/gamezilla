@@ -33,7 +33,7 @@ export const PLATFORM_EXCEPTIONS: readonly PlatformException[] = [
   },
   {
     rule: 'global-listener',
-    path: 'libs/app-root-client-ts/src/boot-browser-observability.ts',
+    path: 'libs/app-root-client-ts/src/start-browser-observability.ts',
     reason: COMPOSITION_ENTRY,
   },
   {

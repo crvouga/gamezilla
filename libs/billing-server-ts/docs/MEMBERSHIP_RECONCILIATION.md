@@ -36,8 +36,8 @@ still installs anything newer.
 round inserts one event per five-minute slot with a deterministic id, so
 overlapping rounds and retries never multiply it. A run claims each provider's
 row in `billing_reconciliation_progress` by bumping its `generation`; a run
-that loses the claim does nothing. It then lists live memberships from the
-saved cursor (`MembershipBilling.listLiveMemberships`), skips each one the app
+that loses the claim does nothing. It then lists live memberships, and ended ones still inside the configured
+grace period, from the saved cursor (`MembershipBilling.listMemberships`), skips each one the app
 already holds identically (or holds for a deleted account), reads the rest
 with `readMembership` and reconciles them. Projections, the cursor and the
 claim commit in the delivery's transaction, so a crash rolls all of it back

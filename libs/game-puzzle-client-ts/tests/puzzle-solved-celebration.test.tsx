@@ -76,3 +76,42 @@ test('a saved change that failed is raised as an alert, not placed in the stage'
       .closest('[data-component="GameSessionNotices"]')
   ).toBe(null);
 });
+
+// regression: puzzle-retry-alert-outside-story-canvas
+test('the retry for a change that was not saved is in the alerts, outside the stage, and asks to save again', () => {
+  let retried = 0;
+  const view = renderWithI18n(() => (
+    <StageProviders width={390}>
+      <PuzzlePackStageScreenView
+        status="ready"
+        place={{ screen: 'attempt' }}
+        onOpen={() => undefined}
+        attempt={{
+          id: 'attempt-1',
+          sourceId: 'revision-1',
+          packRevisionId: null,
+          title: 'Two crates',
+          difficulty: 'Easy',
+          description: 'Push each crate onto a goal.',
+        }}
+        playtest={false}
+        saving={false}
+        changeError="The change was not saved."
+        complete={false}
+        rulesChanged={false}
+        unopenable={false}
+        player={<span data-testid="player">board</span>}
+        controls={<span data-testid="controls">Undo Redo Restart</span>}
+        onRetryChange={() => {
+          retried += 1;
+        }}
+        onReturnToLibrary={() => undefined}
+      />
+    </StageProviders>
+  ));
+  const retry = screen.getByTestId('content-retry-position');
+  expect(view.container.contains(retry)).toBe(false);
+  expect(retry.closest('[data-component="GameSessionNotices"]')).not.toBe(null);
+  fireEvent.click(retry);
+  expect(retried).toBe(1);
+});

@@ -278,6 +278,20 @@ Make every mutation's outcome obvious; pick the surface by weight:
 - **Card-level inline async** → `useAsync` + compact `SuccessState` /
   `ErrorState`.
 
+### Wait, success and error UI
+
+One block per state, used everywhere; a package never invents another.
+
+- **Waiting** → `LoadingState` (a screen or section, `compact` inside a card)
+  or `Skeleton` / `SkeletonContent` (a placeholder in the shape of what
+  arrives); a mutation waits on its `Button` (`loading`, `useMutationButton`).
+  Never a line of caption text (lint: `no-text-only-loading.grit`).
+- **Success** → `SuccessState` (`fill` in a dialog or screen, `compact` inline);
+  a lightweight action shows the `useMutationButton` check. `Notice` has no
+  success tone.
+- **Failure** → `ErrorState` (`compact` inline) with a retry; `Notice
+  tone="error"` only beside the form field or content it is about.
+
 Centered modals take `size="small" | "medium" | "large" | "fullWidth"`
 (default `medium`; confirms stay `medium`), never an ad-hoc width.
 

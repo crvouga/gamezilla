@@ -8,6 +8,7 @@ import {
   membershipDiscoveryDue,
 } from '@libs/billing-shared-ts/membership-discovery';
 import type { MembershipRow } from '@libs/billing-shared-ts/membership-row';
+import { readBillingGracePeriodMs } from '@libs/permissions-shared-ts/read-access';
 import type {
   Membership,
   MembershipBilling,
@@ -97,10 +98,25 @@ async function settledLocally(
      WHERE id = ${`${provider.provider}:${listing.subscriptionId}`}
   `);
   const row = rows[0];
-  return (
+  if (
     row !== undefined &&
     (row.deleted_at !== null || sameMembership(row, listing.membership))
-  );
+  )
+    return true;
+  return await closedWithAccount(ctx, provider, listing);
+}
+
+async function closedWithAccount(
+  ctx: OutboxConsumerCtx,
+  provider: MembershipBilling,
+  listing: MembershipListing
+): Promise<boolean> {
+  const closures = await ctx.tx.query(sql<{ id: string }>`
+    SELECT id FROM billing_account_closures
+     WHERE provider = ${provider.provider}
+       AND subscription_id = ${listing.subscriptionId}
+  `);
+  return closures.length > 0;
 }
 
 async function reconcileListing(
@@ -130,12 +146,15 @@ async function discoverPage(
   scan: {
     readonly cursor: string | null;
     readonly limit: number;
+    readonly endedSinceMs: number;
     readonly tally: DiscoveryTally;
   }
 ): Promise<string | null> {
-  const page = await provider.listLiveMemberships({
+  const page = await provider.listMemberships({
     cursor: scan.cursor,
     limit: scan.limit,
+    endedSinceMs: scan.endedSinceMs,
+    customerId: null,
   });
   for (const listing of page.memberships) {
     const reconciled = await reconcileListing(ctx, provider, listing);
@@ -170,12 +189,14 @@ async function scanPages(
       claimed.cursor === null ? nowMs : (claimed.scanStartedAtMs ?? nowMs),
   };
   const tally: DiscoveryTally = { accountIds: [], missed: 0 };
+  const endedSinceMs = nowMs - (await readBillingGracePeriodMs(ctx.tx));
   for (let page = 0; page < limits.pagesPerRun; page += 1) {
     let cursor: string | null;
     try {
       cursor = await discoverPage(ctx, provider, {
         cursor: progress.cursor,
         limit: limits.pageSize,
+        endedSinceMs,
         tally,
       });
     } catch (error) {
