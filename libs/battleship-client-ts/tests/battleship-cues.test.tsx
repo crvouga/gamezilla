@@ -1,5 +1,6 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { BattleshipSetupBoard } from '@libs/battleship-client-ts/battleship-setup-board';
+import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
 import {
   type UiCue,
   UiCueProvider,
@@ -37,18 +38,28 @@ function setupBoard(options: { listen: boolean; locked?: boolean }) {
 
 const cell = (id: string) => byTestId(`setup-cell-${id}`);
 
+function windowPointer(type: string, x: number): void {
+  const event = new (eventConstructor(window))(type);
+  Object.defineProperties(event, {
+    pointerId: { value: 1 },
+    clientX: { value: x },
+    clientY: { value: 0 },
+    buttons: { value: 1 },
+  });
+  window.dispatchEvent(event);
+}
+
 function dragShip(from: string, over: string): void {
   spyOn(document, 'elementFromPoint').mockImplementation(() => cell(over));
-  const at = (x: number) => ({
+  fireEvent.pointerDown(cell(from), {
     pointerId: 1,
     isPrimary: true,
     button: 0,
-    clientX: x,
+    clientX: 0,
     clientY: 0,
   });
-  fireEvent.pointerDown(cell(from), at(0));
-  fireEvent.pointerMove(window, at(40));
-  fireEvent.pointerUp(window, at(40));
+  windowPointer('pointermove', 40);
+  windowPointer('pointerup', 40);
   flush();
 }
 
