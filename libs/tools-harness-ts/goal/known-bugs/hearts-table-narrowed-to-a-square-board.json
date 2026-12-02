@@ -1,0 +1,4 @@
+{
+  "summary": "On a phone, a fixed game stage narrowed the Hearts table to the 200px floor it applies to square boards. The seats' size containment then collapsed the side seats to their padding (13px wide), so their facts overflowed the plates in the compact-phone Storybook checks. Hearts now declares its table a workspace that lays itself out, which the stage never narrows.",
+  "regressionTest": "libs/hearts-client-ts/tests/hearts-frame-workspace.test.ts"
+}

@@ -111,7 +111,13 @@ export function checkHeartsSeatRows(canvas: HTMLElement) {
   );
   const context = board?.querySelector<HTMLElement>('[role="group"]');
   if (!board || !context) throw new Error('Missing Hearts table');
-  assertHeartsContextBounds(context.getBoundingClientRect());
+  const seatBoxes = [...board.querySelectorAll('section[data-position]')]
+    .map(
+      (seat) =>
+        `${seat.getAttribute('data-position') ?? ''} ${describe(seat.getBoundingClientRect())}`
+    )
+    .join(', ');
+  assertHeartsContextBounds(context.getBoundingClientRect(), seatBoxes);
   checkHeartsSeats(canvas);
   for (const seat of board.querySelectorAll('section[data-position]')) {
     const slot = board.querySelector(
@@ -205,9 +211,9 @@ export function checkHeartsSeats(canvas: HTMLElement) {
   );
 }
 
-export function assertHeartsContextBounds(context: Bounds) {
+export function assertHeartsContextBounds(context: Bounds, seats = '') {
   if (context.width < 416 && context.height > 256)
     throw new Error(
-      `Hearts phone context crowds the hand: ${describe(context)}`
+      `Hearts phone context crowds the hand: ${describe(context)}; seats ${seats}`
     );
 }
