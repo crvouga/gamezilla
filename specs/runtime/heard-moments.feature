@@ -6,18 +6,21 @@ Feature: The app lets a person hear what happens around them
   Rule: A new notification is heard while the app is open
 
     Scenario: A new friend request is heard
-      Given Alice has turned sounds on
+      Given Alice and Bob are signed in
+      And Alice has turned sounds on
       When Bob sends Alice a friend request from Alice's profile
       Then Alice hears a new notification arrive
 
     Scenario: A friend request that was waiting before the app opened is not heard
-      Given Bob has sent Alice a friend request from Alice's profile
+      Given Alice and Bob are signed in
+      And Bob has sent Alice a friend request from Alice's profile
       And Alice has turned sounds on
       When Alice closes and reopens the app
       Then Alice does not hear a new notification arrive
 
     Scenario: A friend request Alice sends herself is not heard as a new notification for her
-      Given Alice has turned sounds on
+      Given Alice and Bob are signed in
+      And Alice has turned sounds on
       When Alice sends Bob a friend request from Bob's profile
       Then Alice does not hear a new notification arrive
 
@@ -54,7 +57,8 @@ Feature: The app lets a person hear what happens around them
       Then Alice hears someone join the space
 
     Scenario: Someone leaving the space is heard
-      Given Alice is hosting a space that Bob joined from the link
+      Given Alice is hosting a space
+      And Bob has joined the space from the link
       And Alice has turned sounds on
       When Bob leaves the space
       Then Alice hears someone leave the space
@@ -68,7 +72,8 @@ Feature: The app lets a person hear what happens around them
   Rule: Nothing around Alice is heard while sounds are off
 
     Scenario: A new friend request is silent with sounds off
-      Given Alice has turned sounds off
+      Given Alice and Bob are signed in
+      And Alice has turned sounds off
       When Bob sends Alice a friend request from Alice's profile
       Then Alice's app stays silent
 
