@@ -1,0 +1,52 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/app-root-server-ts/src/browser-telemetry-ingress.ts": 1,
+    "libs/app-root-server-ts/src/create-server.ts": 1,
+    "libs/app-root-server-ts/src/outbox-drain.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "libs/app-root-server-ts/tests/foreground-outbox-sql.ts": 1,
+    "libs/app-root-server-ts/tests/outbox-event-scope.test.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/app-root-server-ts/src/browser-telemetry-ingress.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/app-root-server-ts/src/create-server.ts": 1,
+    "libs/app-root-server-ts/src/outbox-drain.ts": 1,
+    "libs/app-root-server-ts/src/request-db-middleware.ts": 1,
+    "libs/app-root-server-ts/tests/browser-telemetry-ingress.test.ts": 1,
+    "libs/app-root-server-ts/tests/cors.test.ts": 1,
+    "libs/app-root-server-ts/tests/foreground-outbox-fixture.ts": 1,
+    "libs/app-root-server-ts/tests/outbox-due-work-postgres.test.ts": 1,
+    "libs/app-root-server-ts/tests/outbox-event-scope.test.ts": 1,
+    "libs/app-root-server-ts/tests/outbox-pass-notification.test.ts": 1,
+    "libs/app-root-server-ts/tests/outbox-row-images.test.ts": 1,
+    "libs/app-root-server-ts/tests/room-gateway-grants.test.ts": 1,
+    "libs/app-root-server-ts/tests/scheduled-outbox-round-postgres.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "libs/app-root-server-ts/src/outbox-drain.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/app-root-server-ts/src/object-store.ts": 5,
+    "libs/app-root-server-ts/src/shared-data-store.ts": 1,
+    "libs/app-root-server-ts/src/shared-object-store.ts": 1,
+    "libs/app-root-server-ts/tests/browser-telemetry-ingress.test.ts": 6,
+    "libs/app-root-server-ts/tests/room-gateway-grants.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/app-root-server-ts/src/browser-telemetry-ingress.ts": 1,
+    "libs/app-root-server-ts/src/install-native-als.ts": 1,
+    "libs/app-root-server-ts/src/pubsub-route.ts": 1,
+    "libs/app-root-server-ts/src/room-route.ts": 1,
+    "libs/app-root-server-ts/tests/browser-telemetry-ingress.test.ts": 1,
+    "libs/app-root-server-ts/tests/foreground-outbox-fixture.ts": 1,
+    "libs/app-root-server-ts/tests/foreground-outbox.test.ts": 2,
+    "libs/app-root-server-ts/tests/outbox-delivery-clock.test.ts": 2,
+    "libs/app-root-server-ts/tests/outbox-row-images.test.ts": 1,
+    "libs/app-root-server-ts/tests/readiness.property.test.ts": 2,
+    "libs/app-root-server-ts/tests/room-gateway-grants.test.ts": 4,
+    "libs/app-root-server-ts/tests/scheduled-outbox-round-postgres.test.ts": 1
+  }
+}

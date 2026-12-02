@@ -1,0 +1,25 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/openslo-shared-ts/src/failure.ts": 1,
+    "pkgs/openslo-shared-ts/src/parse-alert.ts": 2,
+    "pkgs/openslo-shared-ts/src/parse-slo.ts": 2,
+    "pkgs/openslo-shared-ts/src/parse.ts": 1
+  },
+  "P10-1-NESTING": {
+    "pkgs/openslo-shared-ts/src/parse-alert-refs.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/openslo-shared-ts/src/check-alerts.ts": 2,
+    "pkgs/openslo-shared-ts/tests/alert-policy.test.ts": 1,
+    "pkgs/openslo-shared-ts/tests/check-alerts.test.ts": 1,
+    "pkgs/openslo-shared-ts/tests/evaluate.property.test.ts": 1,
+    "pkgs/openslo-shared-ts/tests/evaluate.test.ts": 2,
+    "pkgs/openslo-shared-ts/tests/totals.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/openslo-shared-ts/src/failure.ts": 2,
+    "pkgs/openslo-shared-ts/src/parse-fields.ts": 2,
+    "pkgs/openslo-shared-ts/src/registry.ts": 1,
+    "pkgs/openslo-shared-ts/src/window.ts": 2
+  }
+}

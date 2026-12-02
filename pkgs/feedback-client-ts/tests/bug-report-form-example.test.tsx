@@ -49,7 +49,8 @@ test('the feedback example retains each keystroke through submission', async () 
 
 // regression: feedback-drop-files-onto-bug-report
 test('files dropped anywhere on the draft reach the bug report together, whatever their type', async () => {
-  const added = mock();
+  const added =
+    mock<(files: readonly { name: string; contentType: string }[]) => void>();
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
       <EditableBugReport
@@ -93,9 +94,7 @@ test('files dropped anywhere on the draft reach the bug report together, whateve
   view.getByRole('textbox', { name: 'What happened?' }).dispatchEvent(drop);
   await Promise.resolve();
   expect(added).toHaveBeenCalledTimes(1);
-  const [files] = added.mock.calls[0] as [
-    readonly { name: string; contentType: string; size: number }[],
-  ];
+  const [files = []] = added.mock.calls[0] ?? [];
   expect(files.map(({ name, contentType }) => [name, contentType])).toEqual([
     ['froze.mp4', 'video/mp4'],
     ['console.log', ''],

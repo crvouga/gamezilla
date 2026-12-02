@@ -1,0 +1,11 @@
+{
+  "P10-1-RECURSION": {
+    "pkgs/object-store-opfs-shared-ts/src/opfs-helpers.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/object-store-opfs-shared-ts/tests/impl-opfs.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/object-store-opfs-shared-ts/src/opfs-helpers.ts": 1
+  }
+}

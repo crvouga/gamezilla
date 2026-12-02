@@ -1,0 +1,25 @@
+{
+  "P10-1-RECURSION": {
+    "pkgs/http-client-shared-ts/src/abortable-response.ts": 2,
+    "pkgs/http-client-shared-ts/src/deadline-fetch.ts": 1,
+    "pkgs/http-client-shared-ts/src/origin-availability.ts": 5,
+    "pkgs/http-client-shared-ts/src/response-scope.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/http-client-shared-ts/src/run-http-invocation.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/http-client-shared-ts/src/abortable-response.ts": 1,
+    "pkgs/http-client-shared-ts/src/response-scope.ts": 1,
+    "pkgs/http-client-shared-ts/tests/origin-availability.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/http-client-shared-ts/tests/request-deadline-regression.test.ts": 1,
+    "pkgs/http-client-shared-ts/tests/response-scope.property.test.ts": 1,
+    "pkgs/http-client-shared-ts/tests/response-scope.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/http-client-shared-ts/src/origin-health-probe.ts": 1,
+    "pkgs/http-client-shared-ts/tests/request-deadline-regression.test.ts": 1
+  }
+}

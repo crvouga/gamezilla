@@ -1,0 +1,24 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/permissions-shared-ts/src/parse-extras.ts": 1,
+    "pkgs/permissions-shared-ts/src/policy.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/permissions-shared-ts/src/parse.ts": 1,
+    "pkgs/permissions-shared-ts/src/resolve.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/permissions-shared-ts/tests/decision.test.ts": 1,
+    "pkgs/permissions-shared-ts/tests/evaluate.test.ts": 1,
+    "pkgs/permissions-shared-ts/tests/parse.test.ts": 1,
+    "pkgs/permissions-shared-ts/tests/quota-window.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/permissions-shared-ts/src/decision.ts": 1,
+    "pkgs/permissions-shared-ts/src/parse-extras.ts": 8,
+    "pkgs/permissions-shared-ts/src/parse.ts": 1,
+    "pkgs/permissions-shared-ts/src/resolve.ts": 1,
+    "pkgs/permissions-shared-ts/tests/quota-window.test.ts": 1,
+    "pkgs/permissions-shared-ts/tests/resolve.test.ts": 1
+  }
+}

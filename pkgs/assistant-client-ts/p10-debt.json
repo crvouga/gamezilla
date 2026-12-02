@@ -1,0 +1,15 @@
+{
+  "P10-1-RECURSION": {
+    "pkgs/assistant-client-ts/src/create-dialogue-tree-renderer.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/assistant-client-ts/tests/dialogue-tree-renderer.test.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/assistant-client-ts/tests/dialogue-tree-renderer.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/assistant-client-ts/src/assistant-speaking-bridge.ts": 2,
+    "pkgs/assistant-client-ts/tests/dialogue-tree-renderer.test.ts": 4
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/ndjson-server-ts/src/stream-parallel.ts": 1
+  }
+}

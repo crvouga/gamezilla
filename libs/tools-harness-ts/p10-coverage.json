@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 1,
+  "standard": "docs/POWER_OF_10.md",
+  "rules": {
+    "1": {
+      "title": "Simple control flow",
+      "mechanisms": [
+        { "analyzer": "P10-1-RECURSION" },
+        { "analyzer": "P10-1-COMPLEXITY" },
+        { "analyzer": "P10-1-NESTING" },
+        { "analyzer": "P10-1-DYNAMIC-CODE" },
+        { "analyzer": "P10-1-LABEL" },
+        {
+          "existing": "biome.json",
+          "check": "nursery/useExhaustiveSwitchCases and suspicious/noImportCycles at error"
+        }
+      ],
+      "gaps": [
+        {
+          "id": "GAP-1-UNION-EXHAUSTIVENESS",
+          "description": "Exhaustive handling of discriminated unions is required only for `switch`; an `if` chain over a union, or a `switch` with a catching `default`, is not rejected.",
+          "next": "A type-aware rule over the TypeScript checker that requires `never` in the final branch of any branch over a union."
+        },
+        {
+          "id": "GAP-1-STATE-MACHINES",
+          "description": "That a state transition is explicit and legal is a design property; only the unions that encode it are checked.",
+          "next": "Model each transition table as data and verify it with the existing Quint models."
+        },
+        {
+          "id": "GAP-1-RECURSION-THROUGH-VALUES",
+          "description": "Recursion through function values stored in objects, passed as parameters or held in dispatch tables is not resolved, and cross-module recursion is excluded only because import cycles are rejected.",
+          "next": "Whole-program call graph over the TypeScript checker, run as a nightly supplement."
+        }
+      ]
+    },
+    "2": {
+      "title": "Bounded computation",
+      "mechanisms": [
+        { "analyzer": "P10-2-UNBOUNDED-LOOP" },
+        {
+          "existing": "pkgs/async-root-shared-ts/src/bounded-iteration.ts",
+          "check": "boundedWalk, boundedAttempts and boundedAttemptsAsync are the shared bounded primitives"
+        },
+        {
+          "existing": "pkgs/async-root-shared-ts/src/fetch-with-retry.ts",
+          "check": "network retries are bounded"
+        }
+      ],
+      "gaps": [
+        {
+          "id": "GAP-2-COLLECTION-METHODS",
+          "description": "Replacing a loop with an array method, a generator or `Array.from({ length })` is not yet measured against a bound; only statement loops are.",
+          "next": "Type-aware analysis that treats every iteration over an externally sized collection as needing a stated capacity."
+        },
+        {
+          "id": "GAP-2-RETRIES-POLLING-PAGINATION",
+          "description": "Retries, polling, pagination, batching, concurrency and queue limits are bounded by the shared primitives and by the sync and room kernels, but nothing rejects a hand-written unbounded version in a callback or timer.",
+          "next": "Reject timer-driven re-arming and unbounded `Promise.all` fan-out outside the shared primitives."
+        }
+      ]
+    },
+    "3": {
+      "title": "Bounded resource consumption",
+      "mechanisms": [
+        {
+          "existing": "libs/tools-harness-ts/scripts/determinism-policy.ts",
+          "check": "timers and I/O are reached only through declared capabilities"
+        },
+        {
+          "existing": "pkgs/room-formal-harness-ts/README.md",
+          "check": "room storage reads and frames are bounded with proofs and mutants"
+        },
+        {
+          "existing": "pkgs/db-schema-root-harness-ts/README.md",
+          "check": "reconciliation is bounded with an assurance case"
+        }
+      ],
+      "gaps": [
+        {
+          "id": "GAP-3-COLLECTION-CAPACITY",
+          "description": "Unbounded caches, queues, buffers and histories are not detected: a `Map` or array that only grows is indistinguishable from one that is drained.",
+          "next": "A bounded-collection primitive with a required capacity and eviction policy, then reject the unbounded constructors."
+        },
+        {
+          "id": "GAP-3-LISTENER-LEAKS",
+          "description": "Leaked subscriptions, timers, listeners and connections are covered by platform and determinism lint for the capabilities they name, not by an ownership analysis.",
+          "next": "Resource-ownership analysis that requires every acquisition to be paired with a release in the same scope or a lifecycle abstraction."
+        },
+        {
+          "id": "GAP-3-RUNTIME-BUDGETS",
+          "description": "No shared per-operation resource budget assertion exists beyond the room and database assurance suites.",
+          "next": "Shared budget assertions run in the nightly profile."
+        }
+      ]
+    },
+    "4": {
+      "title": "Small functions",
+      "mechanisms": [
+        { "analyzer": "P10-4-FUNCTION-LINES" },
+        {
+          "existing": "biome.json",
+          "check": "noExcessiveLinesPerFunction, useMaxParams and noExcessiveNestedCallbacks"
+        }
+      ],
+      "gaps": [
+        {
+          "id": "GAP-4-FRAGMENTATION",
+          "description": "Splitting a function into meaningless fragments to satisfy the size limit is bounded only by complexity, nesting, the 500-line file cap and the parameter cap.",
+          "next": "Cohesion metrics over the extracted helpers, reviewed in the nightly profile."
+        }
+      ]
+    },
+    "5": {
+      "title": "Explicit invariants",
+      "mechanisms": [
+        { "analyzer": "P10-7-NON-NULL" },
+        { "analyzer": "P10-7-TYPE-ASSERTION" },
+        {
+          "existing": "tsconfig.base.json",
+          "check": "noUncheckedIndexedAccess and exactOptionalPropertyTypes"
+        },
+        {
+          "existing": "pkgs/invariants-shared-ts/src/assertions.ts",
+          "check": "always, sometimes, reachable and unreachable invariants with a recording sink"
+        },
+        {
+          "existing": "pkgs/assert-root-shared-ts/src/hot-asserts.ts",
+          "check": "production-retained assertions"
+        }
+      ],
+      "gaps": [
+        {
+          "id": "GAP-5-MEANINGFUL-INVARIANTS",
+          "description": "Whether an invariant is meaningful, side-effect free and handled safely cannot be established statically; no assertion-density quota is imposed by design.",
+          "next": "Mutation testing of invariant predicates in the nightly profile."
+        },
+        {
+          "id": "GAP-5-ILLEGAL-STATES",
+          "description": "Making illegal states unrepresentable is a type-design property; only the escape hatches (`as`, `!`, `any`) are rejected.",
+          "next": "Branded constructors required for boundary types."
+        }
+      ]
+    },
+    "6": {
+      "title": "Minimum scope and mutability",
+      "mechanisms": [
+        { "analyzer": "P10-6-MODULE-MUTABLE" },
+        {
+          "existing": "biome.json",
+          "check": "style/useConst and suspicious/noVar"
+        },
+        {
+          "existing": "libs/tools-harness-ts/scripts/package-boundaries.ts",
+          "check": "package and layer import boundaries"
+        },
+        {
+          "existing": "knip.json",
+          "check": "unused exports are reported by deps:unused"
+        }
+      ],
+      "gaps": [
+        {
+          "id": "GAP-6-IMMUTABLE-DATA",
+          "description": "Readonly-by-default data, mutation of caller-owned arguments and shared mutable references reachable through a module-level `const` container are not detected.",
+          "next": "Type-aware rule requiring `readonly` parameters and rejecting mutation of parameters."
+        },
+        {
+          "id": "GAP-6-EXPORT-SURFACE",
+          "description": "Exports are restricted by package `exports` maps and knip, but unused-export detection is reported rather than gating.",
+          "next": "Gate on the knip report in the nightly profile."
+        }
+      ]
+    },
+    "7": {
+      "title": "Complete input validation and failure handling",
+      "mechanisms": [
+        { "analyzer": "P10-7-EMPTY-CATCH" },
+        { "analyzer": "P10-7-TYPE-ASSERTION" },
+        { "analyzer": "P10-7-NON-NULL" },
+        { "analyzer": "P10-7-ANY" },
+        {
+          "existing": "biome.json",
+          "check": "nursery/noFloatingPromises and nursery/noMisusedPromises at error"
+        }
+      ],
+      "gaps": [
+        {
+          "id": "GAP-7-TYPE-AWARE-LINT-SCOPE",
+          "description": "The type-aware oxlint rules (no-unsafe-*, no-unnecessary-condition, only-throw-error and others) run only over the Solid scope, not over every first-party package.",
+          "next": "Extend the oxlint scope package by package as each reaches zero violations."
+        },
+        {
+          "id": "GAP-7-USER-PREDICATES",
+          "description": "User-defined type predicates are unchecked assertions in disguise and are not rejected.",
+          "next": "Require predicates to be generated from schemas."
+        },
+        {
+          "id": "GAP-7-TYPED-ERRORS",
+          "description": "Exhaustive handling of typed errors, validation of every untrusted boundary and discarded error results are enforced by sync-engine and auth boundary tests, not by a general analysis.",
+          "next": "Result-type rule requiring every fallible port to return a discriminated result."
+        }
+      ]
+    },
+    "8": {
+      "title": "Restrict metaprogramming and hidden behavior",
+      "mechanisms": [
+        { "analyzer": "P10-1-DYNAMIC-CODE" },
+        { "analyzer": "P10-8-PROTOTYPE-MUTATION" },
+        {
+          "existing": "libs/tools-harness-ts/scripts/determinism-uses.ts",
+          "check": "computed module specifiers and computed global access need a declared dynamic capability"
+        },
+        {
+          "existing": "libs/tools-harness-ts/scripts/generated-conflicts.ts",
+          "check": "generated files are derived by scripts and rebuilt rather than merged by hand"
+        }
+      ],
+      "gaps": [
+        {
+          "id": "GAP-8-BUILD-TRANSFORMS",
+          "description": "Build-time transforms (Babel Solid and Lingui macros, Vite plugins) change application semantics and are confined by the toolchain policy, not analyzed.",
+          "next": "Snapshot the transformed output of a kitchen-sink app in the nightly profile."
+        },
+        {
+          "id": "GAP-8-REFLECTION",
+          "description": "`Proxy`, `Reflect` and property-descriptor APIs on non-prototype objects are not rejected; test doubles use them.",
+          "next": "Confine them to a test-support package."
+        }
+      ]
+    },
+    "9": {
+      "title": "Explicit references, ownership and dependencies",
+      "mechanisms": [
+        {
+          "existing": "libs/tools-harness-ts/scripts/package-boundaries.ts",
+          "check": "unauthorized cross-layer imports"
+        },
+        {
+          "existing": "biome.json",
+          "check": "suspicious/noImportCycles and correctness/noUndeclaredDependencies at error"
+        },
+        {
+          "existing": "libs/tools-harness-ts/scripts/determinism-policy.ts",
+          "check": "side effects pass through declared ports and entry points"
+        },
+        {
+          "existing": "libs/tools-harness-ts/scripts/platform-boundaries.ts",
+          "check": "platform capabilities live behind the design system and device port"
+        }
+      ],
+      "gaps": [
+        {
+          "id": "GAP-9-SHARED-MUTABLE-REFERENCES",
+          "description": "Shared mutable references and mutation of caller-owned data are not detected.",
+          "next": "Same type-aware parameter-mutation rule as GAP-6-IMMUTABLE-DATA."
+        },
+        {
+          "id": "GAP-9-SERVICE-LOCATORS",
+          "description": "Hidden dependencies and service locators are rejected by named grit rules for known patterns (no-di-container), not in general.",
+          "next": "Reject module-level registries by their shape."
+        }
+      ]
+    },
+    "10": {
+      "title": "Maximum static guarantees and zero warnings",
+      "mechanisms": [
+        {
+          "existing": "tsconfig.base.json",
+          "check": "p10-config-policy.ts requires every strict option and rejects any tsconfig that weakens it"
+        },
+        {
+          "existing": "biome.json",
+          "check": "p10-config-policy.ts pins guarded rules at error and caps at or below the standard"
+        },
+        {
+          "existing": "oxlint.config.mts",
+          "check": "p10-config-policy.ts requires denyWarnings and rejects warning-level rules"
+        },
+        {
+          "existing": "libs/tools-harness-ts/scripts/source-comments.ts",
+          "check": "suppression comments are accepted only from the central register in p10-policy.ts"
+        },
+        {
+          "existing": ".github/CODEOWNERS",
+          "check": "enforcement files have an owner"
+        },
+        {
+          "existing": ".github/workflows/verify-pr.yml",
+          "check": "no step can pass while failing"
+        }
+      ],
+      "gaps": [
+        {
+          "id": "GAP-10-DEBT-GROWTH",
+          "description": "Each p10-debt.json is exact, so debt cannot hide room for new violations, and `p10-debt-cli.ts --against <ref>` fails when any count is higher than at a base ref, but no required pull-request check runs it yet.",
+          "next": "Run it from a pull-request check that compares against the base branch, as the CI budget guard does, and require that check."
+        },
+        {
+          "id": "GAP-10-CODE-OWNER-REVIEW",
+          "description": "CODEOWNERS names the enforcement files, but the repository ruleset does not require code owner review, so the ownership is advisory.",
+          "next": "Require code owner review for those paths in the repository ruleset."
+        },
+        {
+          "id": "GAP-10-BURN-DOWN",
+          "description": "Rules in burn-down status have recorded per-file debt rather than zero violations; see the measured counts printed by the coverage command.",
+          "next": "Burn each rule down to zero, then remove it from the burn-down list."
+        },
+        {
+          "id": "GAP-10-BIOME-OVERRIDES",
+          "description": "biome.json overrides still switch off the size and complexity caps for tests, scripts and a few named files; the Power of 10 analyzer enforces its own stricter limits there, so the standard is not weakened, but the overrides remain.",
+          "next": "Remove the overrides once the burn-down for those paths reaches zero."
+        }
+      ]
+    }
+  }
+}

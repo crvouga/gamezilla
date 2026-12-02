@@ -1,0 +1,19 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/feedback-harness-ts/src/example-team.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/feedback-harness-ts/src/example-app.tsx": 1,
+    "pkgs/feedback-harness-ts/src/example-person.ts": 1,
+    "pkgs/feedback-harness-ts/src/example-phone.ts": 1,
+    "pkgs/feedback-harness-ts/src/example-team.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/feedback-harness-ts/src/example-app.tsx": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/feedback-harness-ts/src/example-person.ts": 3,
+    "pkgs/feedback-harness-ts/src/example-team.ts": 1,
+    "pkgs/feedback-harness-ts/src/feedback.ts": 1
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/matchmaking-root-harness-ts/src/lobby.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/matchmaking-root-harness-ts/src/facade.ts": 1,
+    "pkgs/matchmaking-root-harness-ts/tests/concurrent-boundary.test.ts": 1,
+    "pkgs/matchmaking-root-harness-ts/tests/schema-drift.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/matchmaking-root-harness-ts/src/actions.ts": 1,
+    "pkgs/matchmaking-root-harness-ts/src/facade.ts": 1,
+    "pkgs/matchmaking-root-harness-ts/src/observations.ts": 1,
+    "pkgs/matchmaking-root-harness-ts/tests/concurrent-boundary.test.ts": 17,
+    "pkgs/matchmaking-root-harness-ts/tests/device-response-regression.test.ts": 3,
+    "pkgs/matchmaking-root-harness-ts/tests/incomplete-details-regression.test.ts": 2,
+    "pkgs/matchmaking-root-harness-ts/tests/schema-drift.test.ts": 1,
+    "pkgs/matchmaking-root-harness-ts/tests/steps/groups.steps.ts": 2,
+    "pkgs/matchmaking-root-harness-ts/tests/steps/ranges.steps.ts": 1,
+    "pkgs/matchmaking-root-harness-ts/tests/steps/recovery.steps.ts": 3
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/matchmaking-root-harness-ts/src/node-kinds.ts": 1,
+    "pkgs/matchmaking-root-harness-ts/src/observations.ts": 3,
+    "pkgs/matchmaking-root-harness-ts/src/system.ts": 1,
+    "pkgs/matchmaking-root-harness-ts/tests/complete-group-regression.test.ts": 6,
+    "pkgs/matchmaking-root-harness-ts/tests/incomplete-details-regression.test.ts": 2,
+    "pkgs/matchmaking-root-harness-ts/tests/owned-search-regressions.test.ts": 2,
+    "pkgs/matchmaking-root-harness-ts/tests/pool-signature-regression.test.ts": 2,
+    "pkgs/matchmaking-root-harness-ts/tests/replicas.test.ts": 3,
+    "pkgs/matchmaking-root-harness-ts/tests/steps/matchmaking.steps.ts": 4,
+    "pkgs/matchmaking-root-harness-ts/tests/steps/ranges.steps.ts": 1,
+    "pkgs/matchmaking-root-harness-ts/tests/steps/recovery.steps.ts": 3,
+    "pkgs/matchmaking-root-harness-ts/tests/unknown-wait.test.ts": 2,
+    "pkgs/matchmaking-root-harness-ts/tests/wire-radius-regression.test.ts": 2
+  }
+}

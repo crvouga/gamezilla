@@ -1,0 +1,27 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/game-menu-client-ts/src/game-client.tsx": 1,
+    "libs/game-menu-client-ts/src/game-frame-contract.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "libs/game-menu-client-ts/src/game-settings.ts": 2,
+    "libs/game-menu-client-ts/tests/game-settings.property.test.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/game-menu-client-ts/src/game-settings.ts": 1,
+    "libs/game-menu-client-ts/tests/game-settings.property.test.ts": 2
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/game-menu-client-ts/src/game-menu-choices.tsx": 2,
+    "libs/game-menu-client-ts/tests/game-settings.property.test.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "libs/game-menu-client-ts/tests/game-home-screen-view.test.tsx": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/game-menu-client-ts/src/game-client.tsx": 2,
+    "libs/game-menu-client-ts/src/game-frame-contract.ts": 5,
+    "libs/game-menu-client-ts/tests/game-client-contract.test.ts": 3,
+    "libs/game-menu-client-ts/tests/game-settings.property.test.ts": 1
+  }
+}

@@ -26,6 +26,7 @@ type ProviderReadings = {
 };
 
 const MEMBERSHIPS_PER_CUSTOMER_PAGE = 100;
+const MAX_MEMBERSHIP_PAGES = 10_000;
 
 class ProviderUnavailable extends Error {}
 
@@ -104,7 +105,7 @@ async function readEndedMemberships(args: {
     deps.clock.now() - (await readBillingGracePeriodMs(deps.getSqlClient()));
   const readings: Reading[] = [];
   let cursor: string | null = null;
-  do {
+  for (let pages = 0; pages < MAX_MEMBERSHIP_PAGES; pages++) {
     const page: MembershipListPage = await fromProvider(deps, provider, () =>
       provider.listMemberships({
         cursor,
@@ -123,8 +124,9 @@ async function readEndedMemberships(args: {
         readings.push({ change, readAtMs });
     }
     cursor = page.cursor;
-  } while (cursor !== null);
-  return readings;
+    if (cursor === null) return readings;
+  }
+  throw new Error('the provider never finished listing memberships');
 }
 
 async function project(args: {

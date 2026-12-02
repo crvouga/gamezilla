@@ -1,0 +1,26 @@
+{
+  "P10-1-RECURSION": {
+    "pkgs/sql-client-postgres-server-ts/src/impl-bun-postgres.ts": 1,
+    "pkgs/sql-client-postgres-server-ts/src/impl-mockingbird-postgres.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/sql-client-postgres-server-ts/src/connect.ts": 1,
+    "pkgs/sql-client-postgres-server-ts/src/impl-mockingbird-postgres.ts": 1,
+    "pkgs/sql-client-postgres-server-ts/tests/postgres-sqlite-compat-json.test.ts": 1,
+    "pkgs/sql-client-postgres-server-ts/tests/postgres.contract.test.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/sql-client-postgres-server-ts/src/connect.ts": 1,
+    "pkgs/sql-client-postgres-server-ts/src/impl-mockingbird-postgres.ts": 2,
+    "pkgs/sql-client-postgres-server-ts/src/ping.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/sql-client-postgres-server-ts/src/impl-mockingbird-postgres.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/sql-client-postgres-server-ts/src/connect.ts": 8,
+    "pkgs/sql-client-postgres-server-ts/src/impl-bun-postgres.ts": 3,
+    "pkgs/sql-client-postgres-server-ts/src/impl-mockingbird-postgres.ts": 10,
+    "pkgs/sql-client-postgres-server-ts/src/ping.ts": 1
+  }
+}

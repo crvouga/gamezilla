@@ -1,0 +1,13 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/sync-engine-results-shared-ts/tests/result-pages.property.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/sync-engine-results-shared-ts/tests/result-ranking.property.test.ts": 9
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/sync-engine-results-shared-ts/src/session-queries.ts": 1,
+    "pkgs/sync-engine-results-shared-ts/tests/result-contract.test.ts": 1,
+    "pkgs/sync-engine-results-shared-ts/tests/schema-fixture.ts": 1
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "P10-1-COMPLEXITY": {
+    "apps/product-client-ts/scripts/client-critical-path-imports.ts": 3
+  },
+  "P10-1-NESTING": {
+    "apps/product-client-ts/scripts/client-critical-path-imports.ts": 2,
+    "apps/product-client-ts/scripts/verify-production-compression.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "apps/product-client-ts/scripts/client-critical-path-imports.ts": 3,
+    "apps/product-client-ts/scripts/verify-index-html-scripts.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "apps/product-client-ts/scripts/client-critical-path-imports.test.ts": 1,
+    "apps/product-client-ts/scripts/perf-gates.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "apps/product-client-ts/tests/framework-build.test.ts": 3
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "apps/product-client-ts/scripts/client-critical-path-imports.ts": 1,
+    "apps/product-client-ts/tests/framework-build.test.ts": 2,
+    "apps/product-client-ts/vite.config.mts": 1
+  }
+}

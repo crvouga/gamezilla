@@ -1,0 +1,42 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/sql-client-sqlite-web-shared-ts/src/owner-handlers.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/sql-client-sqlite-web-shared-ts/src/oo1-sql-client.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/sql-client-sqlite-web-shared-ts/src/harness-opfs-sql-owner.ts": 1,
+    "pkgs/sql-client-sqlite-web-shared-ts/src/owner-handlers.ts": 1,
+    "pkgs/sql-client-sqlite-web-shared-ts/tests/broker-core.test.ts": 1,
+    "pkgs/sql-client-sqlite-web-shared-ts/tests/open-retry.test.ts": 1,
+    "pkgs/sql-client-sqlite-web-shared-ts/tests/owner-handlers.test.ts": 1,
+    "pkgs/sql-client-sqlite-web-shared-ts/tests/rpc.test.ts": 1,
+    "pkgs/sql-client-sqlite-web-shared-ts/tests/worker-transaction-isolation.test.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/sql-client-sqlite-web-shared-ts/src/harness-opfs-sql-owner.ts": 3,
+    "pkgs/sql-client-sqlite-web-shared-ts/src/memory-sql-owner.ts": 3,
+    "pkgs/sql-client-sqlite-web-shared-ts/src/sqlite-worker-client.ts": 1,
+    "pkgs/sql-client-sqlite-web-shared-ts/src/sqlite-worker-sql-owner.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/sql-client-sqlite-web-shared-ts/src/owner-handlers.ts": 2,
+    "pkgs/sql-client-sqlite-web-shared-ts/tests/sqlite-worker-startup.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/sql-client-sqlite-web-shared-ts/src/broker-core.ts": 6,
+    "pkgs/sql-client-sqlite-web-shared-ts/src/oo1-sql-client.ts": 2,
+    "pkgs/sql-client-sqlite-web-shared-ts/src/owner-handlers.ts": 12,
+    "pkgs/sql-client-sqlite-web-shared-ts/src/protocol.ts": 2,
+    "pkgs/sql-client-sqlite-web-shared-ts/src/rpc.ts": 7,
+    "pkgs/sql-client-sqlite-web-shared-ts/src/sql-wire.ts": 1,
+    "pkgs/sql-client-sqlite-web-shared-ts/src/sqlite-worker-client.ts": 3,
+    "pkgs/sql-client-sqlite-web-shared-ts/src/sqlite-worker-host.ts": 2,
+    "pkgs/sql-client-sqlite-web-shared-ts/tests/broker-core.test.ts": 11,
+    "pkgs/sql-client-sqlite-web-shared-ts/tests/owner-handlers.test.ts": 6,
+    "pkgs/sql-client-sqlite-web-shared-ts/tests/rpc.test.ts": 2,
+    "pkgs/sql-client-sqlite-web-shared-ts/tests/sqlite-worker-startup.test.ts": 2,
+    "pkgs/sql-client-sqlite-web-shared-ts/tests/worker-transaction-isolation.test.ts": 2
+  }
+}

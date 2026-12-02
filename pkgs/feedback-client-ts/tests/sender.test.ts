@@ -74,9 +74,10 @@ describe('sending a bug report', () => {
     expect(JSON.parse(form.get('report') as string)).toEqual(SUBMISSION);
     expect(form.getAll('screenshot')).toHaveLength(1);
     const [attachment] = form.getAll('attachment');
-    expect(attachment).toBeInstanceOf(File);
-    expect((attachment as File).name).toBe('froze.mp4');
-    expect((attachment as File).type).toBe('video/mp4');
+    if (!(attachment instanceof File))
+      throw new Error('the attachment was not sent as a file');
+    expect(attachment.name).toBe('froze.mp4');
+    expect(attachment.type).toBe('video/mp4');
   });
 
   test.each([

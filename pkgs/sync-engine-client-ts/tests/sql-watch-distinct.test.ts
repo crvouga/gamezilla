@@ -11,6 +11,12 @@ import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-b
 
 type Row = { id: string; value: number };
 
+function answered<T extends Record<string, unknown>>(
+  rows: readonly Record<string, unknown>[]
+): T[] {
+  return [...rows] as T[];
+}
+
 // regression: sql-watch-unchanged-rows-repaint
 test('a table change with the same Alice row keeps its snapshot and notification count', async () => {
   const bus = createTableChangeBus();
@@ -18,7 +24,7 @@ test('a table change with the same Alice row keeps its snapshot and notification
   const db: Pick<SqlClient, 'query'> = {
     query: async <T extends Record<string, unknown>>() => {
       const result: Record<string, unknown>[] = structuredClone(rows);
-      return result as T[];
+      return answered<T>(result);
     },
   };
   const watch = createSqlWatch({
@@ -103,7 +109,7 @@ function failingDatabase(failures: number) {
       reads += 1;
       if (reads <= failures) throw new Error('database is locked');
       const result: Record<string, unknown>[] = [{ id: 'alice', value: 7 }];
-      return result as T[];
+      return answered<T>(result);
     },
   };
   return { db, reads: () => reads };

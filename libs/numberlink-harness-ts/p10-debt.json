@@ -1,0 +1,16 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "libs/numberlink-harness-ts/src/numberlink-fixtures.ts": 1,
+    "libs/numberlink-harness-ts/tests/numberlink-client-fixture.tsx": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/numberlink-harness-ts/src/numberlink-fixtures.ts": 1,
+    "libs/numberlink-harness-ts/src/numberlink-system.ts": 1,
+    "libs/numberlink-harness-ts/tests/numberlink-catalog-pack.test.tsx": 4
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/numberlink-harness-ts/tests/numberlink-catalog-pack.test.tsx": 1,
+    "libs/numberlink-harness-ts/tests/numberlink-dense-drawing-work.test.tsx": 1,
+    "libs/numberlink-harness-ts/tests/numberlink-pointer-boundary.test.tsx": 2
+  }
+}

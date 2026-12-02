@@ -1,0 +1,8 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/kv-postgres-shared-ts/tests/postgres-storage-knobs.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/kv-postgres-shared-ts/tests/postgres-storage-knobs.test.ts": 1
+  }
+}

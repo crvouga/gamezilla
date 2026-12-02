@@ -1,0 +1,78 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/harness-root-shared-ts/src/explore.ts": 3,
+    "pkgs/harness-root-shared-ts/src/scheduler-core.ts": 2
+  },
+  "P10-1-RECURSION": {
+    "pkgs/harness-root-shared-ts/src/json.ts": 2,
+    "pkgs/harness-root-shared-ts/src/rng.ts": 2,
+    "pkgs/harness-root-shared-ts/src/timers.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/harness-root-shared-ts/src/explore.ts": 1,
+    "pkgs/harness-root-shared-ts/src/random-actions.ts": 1,
+    "pkgs/harness-root-shared-ts/src/run.ts": 2,
+    "pkgs/harness-root-shared-ts/src/scheduler-core.ts": 6
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/harness-root-shared-ts/src/explore.ts": 1,
+    "pkgs/harness-root-shared-ts/src/network.ts": 1,
+    "pkgs/harness-root-shared-ts/src/random-actions.ts": 1,
+    "pkgs/harness-root-shared-ts/src/real-time-runtime.ts": 2,
+    "pkgs/harness-root-shared-ts/src/real-time-scheduler.ts": 1,
+    "pkgs/harness-root-shared-ts/src/run.ts": 1,
+    "pkgs/harness-root-shared-ts/src/scheduler.ts": 1,
+    "pkgs/harness-root-shared-ts/src/virtual-time-runtime.ts": 2,
+    "pkgs/harness-root-shared-ts/tests/network.contract.test.ts": 1,
+    "pkgs/harness-root-shared-ts/tests/scheduler.contract.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/harness-root-shared-ts/src/memo.ts": 1,
+    "pkgs/harness-root-shared-ts/tests/property-lifecycle.test.ts": 4
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/harness-root-shared-ts/src/explore.ts": 3
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/harness-root-shared-ts/src/explore.ts": 1,
+    "pkgs/harness-root-shared-ts/src/json.ts": 1,
+    "pkgs/harness-root-shared-ts/src/probe.ts": 1,
+    "pkgs/harness-root-shared-ts/src/random-actions.ts": 3,
+    "pkgs/harness-root-shared-ts/src/rng.ts": 1,
+    "pkgs/harness-root-shared-ts/src/run.ts": 3,
+    "pkgs/harness-root-shared-ts/src/scheduler-core.ts": 8,
+    "pkgs/harness-root-shared-ts/src/scheduler-limits.ts": 2,
+    "pkgs/harness-root-shared-ts/src/scheduler.ts": 1,
+    "pkgs/harness-root-shared-ts/src/step.ts": 2,
+    "pkgs/harness-root-shared-ts/src/trace.ts": 1,
+    "pkgs/harness-root-shared-ts/tests/scheduler.contract.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/harness-root-shared-ts/src/ambient-guard.ts": 3,
+    "pkgs/harness-root-shared-ts/src/build-registry.ts": 2,
+    "pkgs/harness-root-shared-ts/src/checkpoint.ts": 3,
+    "pkgs/harness-root-shared-ts/src/create-runtime.ts": 5,
+    "pkgs/harness-root-shared-ts/src/define-action.ts": 1,
+    "pkgs/harness-root-shared-ts/src/define-runtime.ts": 1,
+    "pkgs/harness-root-shared-ts/src/define-system.ts": 3,
+    "pkgs/harness-root-shared-ts/src/effect.ts": 2,
+    "pkgs/harness-root-shared-ts/src/explore.ts": 31,
+    "pkgs/harness-root-shared-ts/src/fast-check.ts": 1,
+    "pkgs/harness-root-shared-ts/src/idle.ts": 1,
+    "pkgs/harness-root-shared-ts/src/memo.ts": 7,
+    "pkgs/harness-root-shared-ts/src/notification-policy.ts": 2,
+    "pkgs/harness-root-shared-ts/src/probe.ts": 3,
+    "pkgs/harness-root-shared-ts/src/random-actions.ts": 8,
+    "pkgs/harness-root-shared-ts/src/real-time-runtime.ts": 2,
+    "pkgs/harness-root-shared-ts/src/real-time-scheduler.ts": 2,
+    "pkgs/harness-root-shared-ts/src/recording.ts": 3,
+    "pkgs/harness-root-shared-ts/src/registry.ts": 4,
+    "pkgs/harness-root-shared-ts/src/run-types.ts": 4,
+    "pkgs/harness-root-shared-ts/src/run.ts": 18,
+    "pkgs/harness-root-shared-ts/src/timers.ts": 2,
+    "pkgs/harness-root-shared-ts/src/trace.ts": 1,
+    "pkgs/harness-root-shared-ts/src/virtual-time-runtime.ts": 2,
+    "pkgs/harness-root-shared-ts/tests/network.contract.test.ts": 1,
+    "pkgs/harness-root-shared-ts/tests/notification-policy.test.ts": 1
+  }
+}

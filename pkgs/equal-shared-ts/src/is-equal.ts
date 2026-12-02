@@ -120,17 +120,23 @@ function compareMaps(
 function compareSets(x: Set<unknown>, y: Set<unknown>): boolean {
   if (x.size !== y.size) return false;
   const matched = new Set<unknown>();
-  outer: for (const vx of x) {
-    for (const vy of y) {
-      if (matched.has(vy)) continue;
-      if (isEqual(vx, vy)) {
-        matched.add(vy);
-        continue outer;
-      }
-    }
-    return false;
+  for (const vx of x) {
+    if (!claimEqualMember(vx, y, matched)) return false;
   }
   return true;
+}
+
+function claimEqualMember(
+  vx: unknown,
+  y: Set<unknown>,
+  matched: Set<unknown>
+): boolean {
+  for (const vy of y) {
+    if (matched.has(vy) || !isEqual(vx, vy)) continue;
+    matched.add(vy);
+    return true;
+  }
+  return false;
 }
 
 function comparePlainObjects(

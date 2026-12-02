@@ -45,7 +45,7 @@ export function createBugReportSender(options: {
       for (const picture of files.pictures)
         form.append(
           'screenshot',
-          new Blob([picture.bytes as Uint8Array<ArrayBuffer>], {
+          new Blob([picture.bytes.slice()], {
             type: picture.contentType,
           }),
           'screenshot'
@@ -53,7 +53,7 @@ export function createBugReportSender(options: {
       for (const attachment of files.attachments)
         form.append(
           'attachment',
-          new Blob([attachment.bytes as Uint8Array<ArrayBuffer>], {
+          new Blob([attachment.bytes.slice()], {
             type: attachment.contentType,
           }),
           attachment.name

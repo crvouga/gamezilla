@@ -1,0 +1,38 @@
+{
+  "P10-1-NESTING": {
+    "libs/battleship-shared-ts/src/battleship-bot-density.ts": 1,
+    "libs/battleship-shared-ts/tests/placement.test.ts": 2
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/battleship-shared-ts/src/battleship-bot.ts": 1,
+    "libs/battleship-shared-ts/tests/placement.test.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/battleship-shared-ts/tests/bots.test.ts": 1,
+    "libs/battleship-shared-ts/tests/combat.test.ts": 1,
+    "libs/battleship-shared-ts/tests/placement.test.ts": 1,
+    "libs/battleship-shared-ts/tests/properties.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/battleship-shared-ts/src/battleship-board.ts": 2,
+    "libs/battleship-shared-ts/src/battleship-bot-density.ts": 1,
+    "libs/battleship-shared-ts/src/battleship-bot.ts": 2,
+    "libs/battleship-shared-ts/src/battleship-fleet.ts": 4,
+    "libs/battleship-shared-ts/src/battleship-position.ts": 1,
+    "libs/battleship-shared-ts/src/battleship-record.ts": 1,
+    "libs/battleship-shared-ts/src/battleship-rules.ts": 1,
+    "libs/battleship-shared-ts/tests/battleship-oracle.ts": 6,
+    "libs/battleship-shared-ts/tests/bots.test.ts": 4,
+    "libs/battleship-shared-ts/tests/combat.test.ts": 7,
+    "libs/battleship-shared-ts/tests/placement.test.ts": 4,
+    "libs/battleship-shared-ts/tests/properties.test.ts": 4
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/battleship-shared-ts/src/battleship-board.ts": 1,
+    "libs/battleship-shared-ts/src/battleship-fleet.ts": 1,
+    "libs/battleship-shared-ts/tests/battleship-oracle.ts": 1,
+    "libs/battleship-shared-ts/tests/bots.test.ts": 1,
+    "libs/battleship-shared-ts/tests/game.test.ts": 2,
+    "libs/battleship-shared-ts/tests/properties.test.ts": 2
+  }
+}

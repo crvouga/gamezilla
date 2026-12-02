@@ -1,0 +1,17 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/notifications-client-ts/src/notification-display.ts": 1,
+    "libs/notifications-client-ts/tests/notifications-needs-you-first.test.tsx": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/notifications-client-ts/src/notification-card-default.tsx": 1,
+    "libs/notifications-client-ts/src/notifications-list.tsx": 1,
+    "libs/notifications-client-ts/tests/notifications-sections.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/notifications-client-ts/tests/notifications-desktop-feed.test.tsx": 2,
+    "libs/notifications-client-ts/tests/notifications-list-groups.test.ts": 1,
+    "libs/notifications-client-ts/tests/notifications-needs-you-first.test.tsx": 1,
+    "libs/notifications-client-ts/tests/unread-count-waits-for-local-data.test.tsx": 2
+  }
+}

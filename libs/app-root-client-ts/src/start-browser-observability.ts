@@ -23,14 +23,14 @@ import type { BrowserObservabilityArgs } from './browser-observability-args';
 import { createOfflineHttp } from './offline-network-http';
 import { installBrowserPerformanceTelemetry } from './wall';
 
-let started = false;
+const startedOn = new WeakSet<Window>();
 
 export function startBrowserObservability(
   args: BrowserObservabilityArgs,
   buildSha: string
 ): void {
-  if (started) return;
-  started = true;
+  if (startedOn.has(window)) return;
+  startedOn.add(window);
   const outbox = new TelemetryOutbox({
     store: args.env.objectStore.withPrefix('observability/outbox/'),
     http: { fetch: createOfflineHttp(args.offline, args.env.server) },

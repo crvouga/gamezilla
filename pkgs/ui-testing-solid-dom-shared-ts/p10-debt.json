@@ -1,0 +1,6 @@
+{
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/ui-testing-solid-dom-shared-ts/src/dom-keys.ts": 1,
+    "pkgs/ui-testing-solid-dom-shared-ts/tests/dom-keys.test.ts": 1
+  }
+}

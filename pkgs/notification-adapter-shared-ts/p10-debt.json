@@ -1,0 +1,11 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/notification-adapter-shared-ts/src/notification-route.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/notification-adapter-shared-ts/tests/notification-route.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/notification-adapter-shared-ts/src/notification-route.ts": 2
+  }
+}

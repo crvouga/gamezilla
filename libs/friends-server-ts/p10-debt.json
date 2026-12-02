@@ -1,0 +1,8 @@
+{
+  "P10-6-MODULE-MUTABLE": {
+    "libs/friends-server-ts/tests/friendship-harness.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/friends-server-ts/tests/friendship-harness.ts": 1
+  }
+}

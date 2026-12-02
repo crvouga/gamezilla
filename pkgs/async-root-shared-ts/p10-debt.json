@@ -1,0 +1,16 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/async-root-shared-ts/tests/fetch-with-retry.property.test.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/async-root-shared-ts/tests/async-runner.test.ts": 1,
+    "pkgs/async-root-shared-ts/tests/fetch-with-retry.property.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/async-root-shared-ts/tests/async-runner.property.test.ts": 3,
+    "pkgs/async-root-shared-ts/tests/fetch-with-retry.property.test.ts": 4
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/async-root-shared-ts/tests/fetch-with-retry.property.test.ts": 2
+  }
+}

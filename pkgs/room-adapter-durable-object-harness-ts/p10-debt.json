@@ -1,0 +1,21 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/room-adapter-durable-object-harness-ts/tests/live-checkpoint.test.ts": 1,
+    "pkgs/room-adapter-durable-object-harness-ts/tests/match-recovery.test.ts": 1,
+    "pkgs/room-adapter-durable-object-harness-ts/tests/observability.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/room-adapter-durable-object-harness-ts/tests/observability.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/room-adapter-durable-object-harness-ts/tests/live-checkpoint.test.ts": 2,
+    "pkgs/room-adapter-durable-object-harness-ts/tests/observability.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/room-adapter-durable-object-harness-ts/tests/grants.test.ts": 2,
+    "pkgs/room-adapter-durable-object-harness-ts/tests/hostile-input.test.ts": 1,
+    "pkgs/room-adapter-durable-object-harness-ts/tests/live-checkpoint.test.ts": 1,
+    "pkgs/room-adapter-durable-object-harness-ts/tests/memory-kv.ts": 2,
+    "pkgs/room-adapter-durable-object-harness-ts/tests/observability.test.ts": 1
+  }
+}

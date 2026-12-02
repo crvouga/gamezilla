@@ -1,0 +1,61 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/quint-server-ts/src/cache-record-fields.ts": 1,
+    "pkgs/quint-server-ts/src/cache-value-parameters.ts": 1,
+    "pkgs/quint-server-ts/src/draw-cache.ts": 1,
+    "pkgs/quint-server-ts/src/frame-expression.ts": 1,
+    "pkgs/quint-server-ts/src/induction-frame.ts": 1,
+    "pkgs/quint-server-ts/src/induction-guards.ts": 1,
+    "pkgs/quint-server-ts/src/induction-steps.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/quint-server-ts/src/cache-record-fields.ts": 1,
+    "pkgs/quint-server-ts/src/cache-value-parameters.ts": 2,
+    "pkgs/quint-server-ts/src/copy-model-input.ts": 1,
+    "pkgs/quint-server-ts/src/frame-expression.ts": 4,
+    "pkgs/quint-server-ts/src/induction-frame.ts": 4,
+    "pkgs/quint-server-ts/src/induction-guards.ts": 4,
+    "pkgs/quint-server-ts/src/induction-targets.ts": 1,
+    "pkgs/quint-server-ts/src/run-quint.ts": 5,
+    "pkgs/quint-server-ts/src/temporal-step.ts": 1,
+    "pkgs/quint-server-ts/src/trace-runs.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/quint-server-ts/src/cache-value-parameters.ts": 3,
+    "pkgs/quint-server-ts/src/frame-expression.ts": 1,
+    "pkgs/quint-server-ts/src/induction-steps.ts": 1,
+    "pkgs/quint-server-ts/src/temporal-step.ts": 1,
+    "pkgs/quint-server-ts/src/verify-phase-pool.ts": 1,
+    "pkgs/quint-server-ts/src/verify-phases.ts": 2
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/quint-server-ts/src/run-quint.ts": 1,
+    "pkgs/quint-server-ts/src/temporal-checker.ts": 1,
+    "pkgs/quint-server-ts/src/verify-phases.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/quint-server-ts/src/model-parameters.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/quint-server-ts/src/run-quint.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/quint-server-ts/src/bun-test.ts": 2,
+    "pkgs/quint-server-ts/src/cache-record-fields.ts": 5,
+    "pkgs/quint-server-ts/src/frame-expression.ts": 1,
+    "pkgs/quint-server-ts/src/induction-frame.ts": 1,
+    "pkgs/quint-server-ts/src/model-source.ts": 4,
+    "pkgs/quint-server-ts/src/trace-runs.ts": 1,
+    "pkgs/quint-server-ts/tests/draw-cache.test.ts": 4,
+    "pkgs/quint-server-ts/tests/model-source.test.ts": 4,
+    "pkgs/quint-server-ts/tests/regression-parameters.test.ts": 3,
+    "pkgs/quint-server-ts/tests/temporal-step.test.ts": 4
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/quint-server-ts/src/draw-cache.ts": 1,
+    "pkgs/quint-server-ts/src/model-source.ts": 1,
+    "pkgs/quint-server-ts/src/simulate.ts": 1,
+    "pkgs/quint-server-ts/tests/regression-parameters.test.ts": 1,
+    "pkgs/quint-server-ts/tests/verify-phases.test.ts": 3
+  }
+}

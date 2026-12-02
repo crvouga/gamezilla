@@ -374,7 +374,7 @@ function failingAuditLine([id, audit]: readonly [
 
 function isSlowAudit([id, audit]: readonly [string, LighthouseAudit]): boolean {
   return (
-    !METRIC_AUDITS.includes(id as (typeof METRIC_AUDITS)[number]) &&
+    !METRIC_AUDITS.some((metric) => metric === id) &&
     typeof audit.score === 'number' &&
     audit.score < 0.9 &&
     audit.displayValue !== undefined

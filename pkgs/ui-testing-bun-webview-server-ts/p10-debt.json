@@ -1,0 +1,32 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/ui-testing-bun-webview-server-ts/src/browser-process-server.ts": 2
+  },
+  "P10-1-RECURSION": {
+    "pkgs/ui-testing-bun-webview-server-ts/src/remote-browser-driver.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/ui-testing-bun-webview-server-ts/src/browser-call-diagnostics.ts": 1,
+    "pkgs/ui-testing-bun-webview-server-ts/src/browser-process-channel.ts": 1,
+    "pkgs/ui-testing-bun-webview-server-ts/src/chrome-screencast.ts": 1,
+    "pkgs/ui-testing-bun-webview-server-ts/src/wall-io.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/ui-testing-bun-webview-server-ts/src/browser-process-server.ts": 1,
+    "pkgs/ui-testing-bun-webview-server-ts/tests/browser-process-server.test.ts": 2,
+    "pkgs/ui-testing-bun-webview-server-ts/tests/test-browser.test.ts": 3
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/ui-testing-bun-webview-server-ts/src/browser-process-channel.ts": 3,
+    "pkgs/ui-testing-bun-webview-server-ts/src/browser-process-server.ts": 7,
+    "pkgs/ui-testing-bun-webview-server-ts/src/chrome-screencast.ts": 1,
+    "pkgs/ui-testing-bun-webview-server-ts/tests/browser-process-server.test.ts": 3,
+    "pkgs/ui-testing-bun-webview-server-ts/tests/browser-timeout.test.ts": 6,
+    "pkgs/ui-testing-bun-webview-server-ts/tests/chrome-renderer-crash.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-server-ts/tests/chrome-screencast.test.ts": 2,
+    "pkgs/ui-testing-bun-webview-server-ts/tests/document-region.test.ts": 4,
+    "pkgs/ui-testing-bun-webview-server-ts/tests/document-visibility-stall.test.ts": 1,
+    "pkgs/ui-testing-bun-webview-server-ts/tests/isolated-browser.test.ts": 6,
+    "pkgs/ui-testing-bun-webview-server-ts/tests/provider-document-load.test.ts": 2
+  }
+}

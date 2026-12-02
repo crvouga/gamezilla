@@ -1,0 +1,21 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/tts-root-client-ts/tests/speak-context.test.tsx": 1,
+    "pkgs/tts-root-client-ts/tests/tts-client.test.ts": 1,
+    "pkgs/tts-root-client-ts/tests/tts-player-controller.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/tts-root-client-ts/tests/tts-client.test.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/tts-root-client-ts/src/tts-player-controller.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/tts-root-client-ts/tests/speak-context.test.tsx": 3,
+    "pkgs/tts-root-client-ts/tests/tts-player-controller.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/tts-root-client-ts/src/tts-client.ts": 1,
+    "pkgs/tts-root-client-ts/tests/tts-client.test.ts": 7
+  }
+}

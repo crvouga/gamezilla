@@ -1,0 +1,20 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/turn-game-shared-ts/src/game-rules.ts": 1,
+    "pkgs/turn-game-shared-ts/tests/warehouse-puzzle.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/turn-game-shared-ts/src/game-simulation.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/turn-game-shared-ts/src/game-rules.ts": 2,
+    "pkgs/turn-game-shared-ts/src/game-simulation.ts": 9,
+    "pkgs/turn-game-shared-ts/tests/catalog.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/turn-game-shared-ts/src/game-rules.ts": 1,
+    "pkgs/turn-game-shared-ts/src/game-simulation.ts": 22,
+    "pkgs/turn-game-shared-ts/tests/catalog.test.ts": 1,
+    "pkgs/turn-game-shared-ts/tests/game-sides.test.ts": 1
+  }
+}

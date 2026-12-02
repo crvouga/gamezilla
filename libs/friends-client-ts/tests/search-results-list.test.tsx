@@ -39,9 +39,9 @@ test('the people found by a search are listed once the list has been prefetched'
                 needsConnection: false,
                 failed: false,
                 results: [
-                  { userId: 'u1', username: 'jordan' },
-                  { userId: 'u2', username: 'jordyn' },
-                ] as never,
+                  { userId: 'u1', username: 'jordan', avatarConfig: null },
+                  { userId: 'u2', username: 'jordyn', avatarConfig: null },
+                ],
               }}
               renderUserRow={(user) => <span>{user.username}</span>}
               onQueryChange={() => undefined}

@@ -1,0 +1,14 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "libs/billing-shared-ts/tests/sync-billing-offer.test.ts": 1,
+    "libs/billing-shared-ts/tests/validate-offer.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/billing-shared-ts/tests/validate-offer.test.ts": 5
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/billing-shared-ts/src/topic-map.ts": 1,
+    "libs/billing-shared-ts/tests/cancellation-feedback-boundaries.test.ts": 1,
+    "libs/billing-shared-ts/tests/validate-offer.test.ts": 2
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/quoridor-board-client-ts/src/contacts.ts": 1,
+    "pkgs/quoridor-board-client-ts/src/wall-at-point.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/quoridor-board-client-ts/src/board-move.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/quoridor-board-client-ts/src/surface.tsx": 1
+  }
+}

@@ -14,8 +14,7 @@ type MissingClass = {
 
 function sourceFiles(pkg: string): string[] {
   const root = join(PACKAGES_ROOT, pkg, 'src');
-  return (readdirSync(root, { recursive: true }) as string[])
-    .map(String)
+  return readdirSync(root, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.tsx') || file.endsWith('.ts'))
     .map((file) => join(root, file));
 }

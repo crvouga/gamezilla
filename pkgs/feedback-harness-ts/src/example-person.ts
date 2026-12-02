@@ -196,10 +196,12 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
   }
   async function tabTo(control: HTMLElement): Promise<void> {
     const lap = document.querySelectorAll('*').length;
-    for (let press = 0; keyboardOn() !== control; press++) {
-      if (press > lap) throw new Error('The keyboard never reached it');
+    for (let press = 0; press <= lap; press++) {
+      if (keyboardOn() === control) return;
       await pressTab();
     }
+    if (keyboardOn() !== control)
+      throw new Error('The keyboard never reached it');
   }
   async function choose(control: HTMLElement): Promise<void> {
     if (keyboardAlone) {
@@ -455,12 +457,12 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     },
     async haveScreenshots(count: number): Promise<void> {
       if (screen.openBugReports() === 0) await chooseToReport();
-      while (screen.screenshots() < count)
+      for (let step = 0; step < count && screen.screenshots() < count; step++)
         await addFiles([{ contentType: 'image/png' }]);
     },
     async haveAttachments(count: number): Promise<void> {
       if (screen.openBugReports() === 0) await chooseToReport();
-      while (screen.attachments() < count)
+      for (let step = 0; step < count && screen.attachments() < count; step++)
         await addFiles([{ contentType: 'video/mp4' }]);
     },
     async wait(ms: number): Promise<void> {

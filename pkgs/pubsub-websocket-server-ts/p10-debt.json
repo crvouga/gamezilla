@@ -1,0 +1,14 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/pubsub-websocket-server-ts/src/durable-object-hub.ts": 1,
+    "pkgs/pubsub-websocket-server-ts/src/hub-host.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/pubsub-websocket-server-ts/src/hub-http.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/pubsub-websocket-server-ts/src/durable-object-hub.ts": 6,
+    "pkgs/pubsub-websocket-server-ts/src/hub-http.ts": 1,
+    "pkgs/pubsub-websocket-server-ts/src/hub.ts": 1
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/sql-client-contract-harness-ts/tests/canonical-dump.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/failover-sql-client.property.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/run-program.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/values.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/wire-safety.ts": 1
+  },
+  "P10-1-NESTING": {
+    "pkgs/sql-client-contract-harness-ts/tests/run-program.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "pkgs/sql-client-contract-harness-ts/tests/canonical-dump.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/wire-safety.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/sql-client-contract-harness-ts/tests/failover-sql-client.property.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/failover-sql-client.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/mockingbird-postgres-client.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/mockingbird-sqlite-client.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/repair-pgmm-bigint-slots.test.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/sql-client-contract-harness-ts/tests/failover-sql-client.test.ts": 2,
+    "pkgs/sql-client-contract-harness-ts/tests/interface.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/mockingbird-postgres-client.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/mockingbird-sqlite-client.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/repair-pgmm-bigint-slots.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/run-program.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/sql-data-snapshot-contract.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/sqlite-contract-ddl.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/sqlite-contract-query.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/sqlite-contract-returning.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/sqlite-contract-txn.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/sqlite-contract-upsert.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/sql-client-contract-harness-ts/tests/registry.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/schema.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/sql-client-contract-harness-ts/tests/drop-tables.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/interface.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/portable-contract.ts": 2,
+    "pkgs/sql-client-contract-harness-ts/tests/registry.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/sql-data-snapshot-contract.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/sqlite-contract.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/sql-client-contract-harness-ts/tests/agreement-portable.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/bug-bigint-int8.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/mockingbird-sqlite-client.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/portable-contract.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/postgres-sqlite-compat-corpus.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/roundtrip.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/sqlite-contract-ddl.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/txn.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/wire-safety.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/sql-client-contract-harness-ts/tests/canonical-dump.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/failover-sql-client.property.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/failover-sql-client.test.ts": 2,
+    "pkgs/sql-client-contract-harness-ts/tests/interface.test.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/portable-contract.ts": 2,
+    "pkgs/sql-client-contract-harness-ts/tests/postgres-sqlite-compat-corpus.test.ts": 2,
+    "pkgs/sql-client-contract-harness-ts/tests/program.ts": 1,
+    "pkgs/sql-client-contract-harness-ts/tests/wire-safety.ts": 2
+  }
+}
