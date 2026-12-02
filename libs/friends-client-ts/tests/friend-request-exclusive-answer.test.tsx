@@ -103,7 +103,7 @@ for (const kind of ['pills', 'modal'] as const) {
       fireEvent.click(other);
       expect(calls).toEqual([first.toLowerCase()]);
       pending.reject(new Error('Connection unavailable'));
-      await waitFor(() => expect(other).not.toBeDisabled());
+      await waitFor(() => expect(other.hasAttribute('disabled')).toBe(false));
       fireEvent.click(other);
       expect(calls).toEqual([first.toLowerCase(), opposite.toLowerCase()]);
     });
@@ -124,7 +124,9 @@ for (const answer of ['Accept', 'Decline']) {
     expect(probe.closes()).toBe(0);
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
     pending.reject(new Error('Connection unavailable'));
-    await waitFor(() => expect(viewProfile).not.toBeDisabled());
+    await waitFor(() =>
+      expect(viewProfile.hasAttribute('disabled')).toBe(false)
+    );
     fireEvent.click(viewProfile);
     expect(probe.navigations()).toBe(1);
     expect(probe.closes()).toBe(1);
