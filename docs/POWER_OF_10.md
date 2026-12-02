@@ -1,6 +1,6 @@
 # Power of 10
 
-Gamezilla's code is written by AI agents, so its correctness cannot rest on
+This repository's code is written by AI agents, so its correctness cannot rest on
 anyone remembering a convention. This standard adapts NASA/JPL's [Power of
 10](https://en.wikipedia.org/wiki/The_Power_of_10:_Rules_for_Developing_Safety-Critical_Code)
 to TypeScript on Bun, and `lint` enforces it. No instruction file is part of
