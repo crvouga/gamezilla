@@ -4,6 +4,7 @@ import { Textarea as SdkTextarea } from '@ui-sdk/solid/textarea';
 import { createEffect, createUniqueId, Show } from 'solid-js';
 import { useFormField } from '../form-field/index';
 import { spaced } from '../layout-classes';
+import { useValidationCue } from '../theme-context/index';
 
 export type TextareaProps = {
   value: string;
@@ -88,6 +89,7 @@ export function Textarea(props: TextareaProps): JSX.Element {
     props.showCount === true && props.maxLength !== undefined;
   const invalid = (): boolean =>
     props.invalid === true || field?.invalid === true;
+  useValidationCue(() => field === null && props.invalid === true);
   const describedBy = (): string | undefined => {
     const ids = spaced([
       props['aria-describedby'] ?? field?.describedBy,

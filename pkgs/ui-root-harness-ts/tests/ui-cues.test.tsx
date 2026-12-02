@@ -387,6 +387,24 @@ const SCENARIOS: readonly Scenario[] = [
     cues: ['menu-open', 'pick'],
   },
   {
+    name: 'a menu action that names its own moment',
+    ui: () => (
+      <SurfaceStackProvider>
+        <OverflowMenuButton
+          aria-label="More"
+          actions={[
+            { id: 'a', label: 'Archive', onClick: noop, cue: 'archive' },
+          ]}
+        />
+      </SurfaceStackProvider>
+    ),
+    act: () => {
+      press('More')();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+    },
+    cues: ['menu-open', 'archive'],
+  },
+  {
     name: 'a confirmation opening, confirming and cancelling',
     ui: () => (
       <SurfaceStackProvider>

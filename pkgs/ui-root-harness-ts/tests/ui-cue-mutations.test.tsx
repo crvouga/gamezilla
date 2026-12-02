@@ -73,13 +73,13 @@ describe('a mutation names its outcome, never a sound', () => {
     expect(cues).toEqual(['press-primary', 'error']);
   });
 
-  test('a named failure replaces the generic error', async () => {
+  test('a named moment replaces the generic error', async () => {
     const cues = mountJoin(() => Promise.reject(new Error('no')), {
-      errorCue: 'failure',
+      errorCue: 'warning',
     });
     fireEvent.click(screen.getByRole('button', { name: 'Join' }));
     await settle();
-    expect(cues).toEqual(['press-primary', 'failure']);
+    expect(cues).toEqual(['press-primary', 'warning']);
   });
 
   test('a mutation modal opens, runs and finishes with cues from its lifecycle', async () => {

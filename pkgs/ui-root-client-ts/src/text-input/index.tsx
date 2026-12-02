@@ -9,7 +9,9 @@ import { Input } from '@ui-sdk/solid/input';
 import { createUniqueId, omit, Show } from 'solid-js';
 import { bindElementTargets } from '../element-targets';
 import type { FocusTarget } from '../focus';
+import { useFormField } from '../form-field/index';
 import { spaced } from '../layout-classes';
+import { useValidationCue } from '../theme-context/index';
 
 export type TextInputVariant = 'default' | 'embedded';
 
@@ -183,6 +185,11 @@ export function TextInput(props: TextInputProps): JSX.Element {
   const targets = bindElementTargets(props);
   const hasAdornment = () =>
     props.startAdornment !== undefined && props.startAdornment !== null;
+  const field = useFormField();
+  useValidationCue(
+    () =>
+      field === null && (props.error !== undefined || props.invalid === true)
+  );
   return (
     <div
       class={spaced([

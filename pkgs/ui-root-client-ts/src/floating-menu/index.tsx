@@ -196,7 +196,10 @@ function FloatingMenuPanel(props: {
                   rows={props.content.rows}
                   onSelect={(row) => {
                     cue(
-                      row.tone === 'destructive' ? 'press-destructive' : 'pick'
+                      row.cue ??
+                        (row.tone === 'destructive'
+                          ? 'press-destructive'
+                          : 'pick')
                     );
                     row.onClick?.();
                     props.onClose();

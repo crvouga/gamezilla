@@ -51,6 +51,29 @@ describe('the sound theme', () => {
   });
 });
 
+describe('the moments around the person', () => {
+  const MOMENTS = [
+    'notification',
+    'connection-lost',
+    'connection-restored',
+    'space-person-joined',
+    'space-person-left',
+  ] as const satisfies readonly UiCue[];
+
+  test('each has a sound of its own, told apart from the person own outcomes', () => {
+    const sounds = new Set(MOMENTS.map((cue) => UI_SOUND_THEME[cue]));
+    expect(sounds.size).toBe(MOMENTS.length);
+    for (const own of ['space-joined', 'space-left', 'success'] as const)
+      expect(sounds.has(UI_SOUND_THEME[own])).toBe(false);
+  });
+
+  test('plays once per outcome window like every other outcome', () => {
+    for (const cue of MOMENTS) expect(quietMsAfter(cue)).toBe(OUTCOME_QUIET_MS);
+    expect(quietMsAfter('validation-error')).toBe(OUTCOME_QUIET_MS);
+    expect(quietMsAfter('validation-success')).toBe(OUTCOME_QUIET_MS);
+  });
+});
+
 describe('the cue policy on a virtual clock', () => {
   test('plays the sound the theme gives the cue', () => {
     const { heard, cue } = playedThrough();

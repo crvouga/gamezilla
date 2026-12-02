@@ -49,34 +49,28 @@ export const UI_CUES = [
   'validation-error',
   'validation-success',
   'success',
-  'success-subtle',
   'error',
-  'failure',
   'warning',
   'info',
   'confirm',
   'cancel',
-  'undo',
   'retry',
   'toast',
   'copy',
   'delete',
-  'refresh',
   'drop-accepted',
   'drop-rejected',
-  'send',
-  'receive',
-  'search',
-  'favorite',
-  'unfavorite',
-  'pin',
   'archive',
-  'share',
   'space-joined',
   'space-left',
   'friend-request-sent',
   'friend-request-accepted',
   'friend-request-declined',
+  'notification',
+  'connection-lost',
+  'connection-restored',
+  'space-person-joined',
+  'space-person-left',
 ] as const;
 
 /**
@@ -115,6 +109,14 @@ const silentCue: UiCuePort = () => undefined;
  */
 export function useUiCue(): UiCuePort {
   return UiCueContext.useOptional() ?? silentCue;
+}
+
+export function useValidationCue(invalid: Accessor<boolean>): void {
+  const cue = useUiCue();
+  createEffect(invalid, (now, was) => {
+    if (was === undefined || now === was) return;
+    cue(now ? 'validation-error' : 'validation-success');
+  });
 }
 
 export type ThemeLayout = {
