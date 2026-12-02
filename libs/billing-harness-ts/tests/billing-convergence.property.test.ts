@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import type { NotificationPolicy } from '@pkgs/harness-root-shared-ts/notification-policy';
 import {
   DELIVER_EVERY_NOTIFICATION,
   SUPPRESS_EVERY_NOTIFICATION,
 } from '@pkgs/harness-root-shared-ts/notification-policy';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
+import { settledOutcome } from './billing-convergence-outcome';
 import {
   billingEffects,
-  divergences,
   entitled,
   localMemberships,
 } from './billing-convergence-reads';
@@ -29,26 +28,6 @@ import {
 import { billingConvergenceSystem } from './billing-convergence-system';
 
 const TIMEOUT_MS = 60_000;
-
-async function settledOutcome(
-  seed: number,
-  policy: NotificationPolicy,
-  schedule: readonly BillingStep[]
-) {
-  await using run = await billingConvergenceSystem.run({ seed });
-  await run.apply(useNotificationPolicy, policy);
-  for (const step of schedule) await run.apply(billingStep, step);
-  await run.apply(providerRecovers);
-  await run.apply(appReconciles);
-  return {
-    divergences: await run.read(divergences),
-    effects: await run.read(billingEffects),
-    entitled: await run.read(entitled),
-    answers: await run.read((world) => [...world.answers]),
-    pushes: await run.read((world) => world.pushes.length),
-    notifications: await run.read((world) => world.notifications.tally()),
-  };
-}
 
 describe('billing converges without any notification', () => {
   test('a membership the provider ended is ended locally once the app asks, with every notification suppressed', async () => {
@@ -74,31 +53,6 @@ describe('billing converges without any notification', () => {
       'trialing',
     ]);
     expect(outcome.entitled).toBe(true);
-  });
-
-  test('a membership cancelled before the app ever heard of it still earns its grace', async () => {
-    // regression: billing-cancelled-membership-never-discovered
-    const schedule: readonly BillingStep[] = [
-      { kind: 'start-checkout' },
-      { kind: 'pay-at-provider' },
-      { kind: 'cancel-now' },
-    ];
-    const delivered = await settledOutcome(
-      0,
-      DELIVER_EVERY_NOTIFICATION,
-      schedule
-    );
-    const silent = await settledOutcome(
-      0,
-      SUPPRESS_EVERY_NOTIFICATION,
-      schedule
-    );
-    expect(silent.divergences).toEqual([]);
-    expect(silent.effects).toEqual(delivered.effects);
-    expect(silent.effects.memberships.map((row) => row.status)).toEqual([
-      'ended',
-    ]);
-    expect(silent.entitled).toBe(delivered.entitled);
   });
 
   test(
