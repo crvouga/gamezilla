@@ -1,0 +1,4 @@
+{
+  "summary": "A text field holding a value longer than its box (the profile avatar seed) was reported as text silently clipped, although a field scrolls its own text as a person types. The collector marks input and textarea elements as fields, which the clipping rule leaves alone.",
+  "regressionTest": "pkgs/a11y-harness-ts/tests/geometry-script.test.ts"
+}
