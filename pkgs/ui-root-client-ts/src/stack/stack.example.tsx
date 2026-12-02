@@ -10,6 +10,7 @@ import {
   StackVertical,
 } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import { SPACE_TOKENS } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
@@ -187,11 +188,9 @@ function Sizing(): JSX.Element {
       <ExampleSection title="shrink: the first box gives up room, the second keeps its size">
         <StackHorizontal gap="sm" width="full" maxWidth="form">
           <StackHorizontal shrink overflow="hidden">
-            <ExampleTile
-              label="shrink shrink shrink shrink shrink shrink shrink"
-              lines={1}
-              shrink
-            />
+            <Text variant="footnote" tone="tint" lines={1}>
+              {'shrink shrink shrink shrink shrink shrink shrink'}
+            </Text>
           </StackHorizontal>
           <ExampleTile label="Keeps its size" />
         </StackHorizontal>
