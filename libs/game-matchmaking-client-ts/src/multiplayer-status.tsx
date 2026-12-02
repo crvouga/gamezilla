@@ -21,6 +21,8 @@ import type {
 } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { GameTurnPill } from '@pkgs/game-ui-client-ts/game-turn-pill';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { countdownCue } from '@pkgs/turn-game-client-ts/game-cue-moments';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useGameSideLabel } from '@pkgs/turn-game-client-ts/use-game-side-label';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
@@ -481,10 +483,16 @@ function emphasis(props: StatusProps): GameTurnPillEmphasis {
 
 function FirstMoveCountdown(props: StatusProps): JSX.Element {
   const offlineSince = useOfflineSince();
+  const cues = useGameCuePort();
+  const own = () => props.game.turn === props.viewer.myId;
   return (
     <GameCountdown
       deadline={multiplayerDeadlineMs(props.game)}
       pausedAt={offlineSince()}
+      onSecond={(left) => {
+        const cue = countdownCue(left);
+        if (own() && cue !== null) cues.play(cue);
+      }}
       label={
         <Show
           when={props.game.turn === props.viewer.myId}

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
+  countdownCue,
   type GameCueMoment,
   IDLE_MOMENT,
   lifecycleCues,
@@ -84,14 +85,23 @@ test('a position change in another game is not a move', () => {
   ).toBeNull();
 });
 
-test('searching, finding and starting are heard once each, in order', () => {
-  const searching = { ...IDLE_MOMENT, phase: 'searching' as const };
+test('a game starts when the table has been set, once', () => {
   const preparing = { ...playing, phase: 'preparing' as const };
-  expect(lifecycleCues(IDLE_MOMENT, searching)).toEqual(['searching']);
-  expect(lifecycleCues(searching, searching)).toEqual([]);
-  expect(lifecycleCues(searching, preparing)).toEqual(['match-found']);
-  expect(lifecycleCues(searching, playing)).toEqual(['match-found']);
+  expect(lifecycleCues(preparing, preparing)).toEqual([]);
   expect(lifecycleCues(preparing, playing)).toEqual(['game-start']);
+  expect(lifecycleCues(playing, playing)).toEqual([]);
+});
+
+test('the last seconds of a countdown tick, the final one sounds apart, the rest are silent', () => {
+  expect([6, 5, 4, 3, 2, 1, 0].map(countdownCue)).toEqual([
+    null,
+    'countdown-tick',
+    'countdown-tick',
+    'countdown-tick',
+    'countdown-tick',
+    'countdown-final',
+    null,
+  ]);
 });
 
 test('a rematch is a new game that starts after the old one ended', () => {

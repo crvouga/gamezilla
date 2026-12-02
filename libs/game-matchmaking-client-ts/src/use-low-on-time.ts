@@ -11,7 +11,7 @@ import {
 import { multiplayerOwner } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
 import { isDailyTimeControl } from '@libs/game-matchmaking-shared-ts/time-control';
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
-import { useSoundEngine } from '@pkgs/sounds-client-ts/solid';
+import { useGameCuePort } from '@pkgs/turn-game-client-ts/game-cue-port';
 import { type Accessor, createEffect, createMemo, untrack } from 'solid-js';
 import { useGameMark, WARNED_GAME } from './use-game-mark';
 import { useOfflineSince } from './use-offline-since';
@@ -55,7 +55,7 @@ export function useLowOnTimeWarning(args: {
   readonly myId: Accessor<string>;
   readonly low: Accessor<LowOnTime | null>;
 }): void {
-  const sounds = useSoundEngine();
+  const cues = useGameCuePort();
   const warned = useGameMark(WARNED_GAME);
   const due = createMemo((): string | null => {
     const low = args.low();
@@ -68,6 +68,6 @@ export function useLowOnTimeWarning(args: {
   createEffect(due, (gameId) => {
     if (gameId === null) return;
     warned.mark(gameId, true);
-    untrack(() => sounds.play(sounds.Sounds.gameplay.timerWarning));
+    untrack(() => cues.play('low-on-time'));
   });
 }

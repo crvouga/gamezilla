@@ -353,6 +353,7 @@ export default function MultiplayerScreen(props: {
     return {
       seeking: data.myId() !== '' && data.myId() === data.hostId(),
       waiting: data.search()?.standing === 'waiting',
+      settled: !data.scopeLoading() && !data.loading(),
       gameId,
       playable: gameId !== null && data.game()?.id === gameId,
     };

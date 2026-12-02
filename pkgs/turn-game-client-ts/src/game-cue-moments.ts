@@ -6,12 +6,7 @@ import type {
   LifecycleCue,
 } from '@pkgs/turn-game-shared-ts/game-cue';
 
-export type GameCuePhase =
-  | 'idle'
-  | 'searching'
-  | 'preparing'
-  | 'playing'
-  | 'over';
+export type GameCuePhase = 'idle' | 'preparing' | 'playing' | 'over';
 
 export type GameCueEnding = Extract<
   LifecycleCue,
@@ -45,6 +40,8 @@ export const IDLE_MOMENT: GameCueMoment = {
   opponentAway: false,
   watchers: 0,
 };
+
+const COUNTDOWN_TICKS = 5;
 
 const sameGame = (before: GameCueMoment, after: GameCueMoment): boolean =>
   before.gameId === after.gameId;
@@ -105,23 +102,10 @@ function endsGame(before: GameCueMoment, after: GameCueMoment): boolean {
   );
 }
 
-function searchCues(
-  before: GameCueMoment,
-  after: GameCueMoment
-): readonly LifecycleCue[] | null {
-  if (after.phase === 'searching')
-    return before.phase === 'searching' ? [] : ['searching'];
-  return before.phase === 'searching' && underWay(after)
-    ? ['match-found']
-    : null;
-}
-
 function phaseCues(
   before: GameCueMoment,
   after: GameCueMoment
 ): readonly LifecycleCue[] {
-  const search = searchCues(before, after);
-  if (search !== null) return search;
   if (startsGame(before, after)) return ['game-start'];
   if (endsGame(before, after))
     return after.ending === null ? [] : [after.ending];
@@ -175,4 +159,11 @@ export function momentCues(
       : []),
     ...lifecycleCues(before, after),
   ];
+}
+
+export function countdownCue(secondsLeft: number): GameCue | null {
+  if (secondsLeft === 1) return 'countdown-final';
+  return secondsLeft > 1 && secondsLeft <= COUNTDOWN_TICKS
+    ? 'countdown-tick'
+    : null;
 }
