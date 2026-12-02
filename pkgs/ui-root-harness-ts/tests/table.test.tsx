@@ -202,6 +202,20 @@ describe('Table', () => {
     );
   });
 
+  // regression: table-sort-header-under-touch-minimum
+  test('wide: a sortable column heading is a target of at least 24px', () => {
+    renderUi(() => (
+      <Table
+        caption="Recent games"
+        columns={[{ ...nth(COLUMNS, 0), sortValue: (g: Game) => g.opponent }]}
+        rows={GAMES}
+        rowKey={(g) => g.id}
+      />
+    ));
+    const heading = screen.getByRole('button', { name: 'Opponent' });
+    expect(heading.className).toMatch(/\bmin-h-(6|7|8|9|10|11)\b/);
+  });
+
   test('the empty slot replaces the rows', () => {
     renderUi(() => (
       <Table
