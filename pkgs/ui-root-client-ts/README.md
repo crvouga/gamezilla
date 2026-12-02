@@ -210,6 +210,66 @@ Functional controls use the [Fluent UI System Icons Regular collection](src/icon
 Its default glyph is 20 px. Give an icon-only button an accessible name and
 preserve its interactive target when changing the size of its glyph.
 
+### The sound of the game table
+
+Sound is a theme, decided like `--ui-finish-*`: the design system says *what
+just happened* and the app's sound theme says what that sounds like. The
+vocabulary is `UiCue` (`UI_CUES` in `src/theme-context/index.tsx`): a closed
+list of moments in the table's own words (`press-primary`, `tab`, `toggle-on`,
+`tick`, `picker-select`, `success`, `error`, `space-joined`, ...), never a
+sound id. A component calls `useUiCue()` and names the moment; with no theme
+mounted (stories, tests, previews) the port is silent, so nothing depends on
+sound.
+
+Who maps it: the one binder, `UiCueSoundProvider` in `@libs/app-root-client-ts`,
+holds the theme table (`UI_SOUND_THEME`: every cue to one sound, exhaustively
+checked) and a policy of quiet times (a repeat of one cue inside 30 ms is
+dropped, slider ticks space out to 45 ms, an outcome plays once per 250 ms).
+The sound engine it plays through already honours mute, master volume and
+reduced motion. Nothing outside the binder imports a sound or a sound id.
+
+What every component plays:
+
+- **Presses**: `Button`, `FloatingActionButton`, `IconButton`, `Pressable`,
+  `MenuRow` and the rest play `press-primary`, `press-secondary`,
+  `press-destructive` or the quiet `press` by intent; a locked button plays
+  `warning`, a retry `retry`. `cue` on a button, icon button or pressable
+  names another moment (`cancel`, `back`) or `none` when what the press
+  opens already plays its own.
+- **Choices**: `Switch` (`toggle-on` / `toggle-off`), `Checkbox`
+  (`check-on` / `check-off`), `RadioGroup` and single `ChipGroup` (`choose`),
+  `SegmentedControl`, `Chip` and menus (`pick`), `Tabs` and the tab bar
+  (`tab`), `NumberStepper` (`step-up` / `step-down`), `RangeControl`
+  (`tick` while it moves, `commit` on release), `Select` and `Combobox`
+  (`picker-open`, `picker-select`), `PaginationControls`
+  (`page-forward` / `page-back`), `Collapsible` and `DisclosureCard`
+  (`expand` / `collapse`).
+- **Surfaces**: a modal (`modal-open` / `modal-close`), a menu or popover
+  (`menu-open`), a `Notice` inside a `ToastStack` (`toast`, `info`, `warning`
+  or `error` by tone), a file taken or refused (`drop-accepted` /
+  `drop-rejected`), a copy (`copy`).
+- **Outcomes**: `useMutationLifecycle`, under every `useMutationButton`,
+  `MutationStep` and `MutationModal`, plays `success` when the work finishes
+  and `error` when it fails. A screen never plays those; it may only name a
+  better moment: `successCue` / `errorCue` on `useMutationButton` and
+  `MutationModal` (`space-joined`, `friend-request-accepted`) replace the
+  generic one, never add to it.
+
+Silent by policy: hover, focus and typing never make a sound; closing a menu
+or a popover is silent, a close button leaves the sound to the surface it
+closes, and a link that only navigates plays `forward` when pressed and
+nothing as it loads. `cue-coverage.test.ts` in `@pkgs/ui-root-harness-ts`
+parses the design system, `@pkgs/game-ui-client-ts` and `@pkgs/space-ui-client-ts`
+with the TypeScript compiler and fails when a file attaches an interaction
+handler to a native or SDK element without calling `useUiCue`, unless the file
+is in its `SILENT` table with the reason. `ui-cues.test.tsx` and
+`ui-cue-mutations.test.tsx` record the cues each component plays and prove it
+plays none without a theme.
+
+A new component names its moments with `useUiCue()`; a moment the vocabulary
+lacks is a new `UiCue` plus its line in `UI_SOUND_THEME`, never a sound id in a
+screen.
+
 ## Rules
 
 1. **Reserve the brand color for interaction.** Use `tint-active` for the
