@@ -59,7 +59,6 @@
 [data-quoridor-surface] {
   flex-shrink: 0;
   position: relative;
-  padding-block-start: var(--ui-space-6);
   overflow: clip;
   clip-path: inset(0 var(--board-right, 0px) 0 var(--board-left, 0px));
 }
@@ -163,12 +162,7 @@
       );
       width: min(
         calc(100% + 2 * var(--game-board-workspace-inset, 0px)),
-        calc(
-          100cqb -
-          var(--controls-height) -
-          var(--ui-space-6) +
-          var(--ui-space-2)
-        )
+        calc(100cqb - var(--controls-height) + var(--ui-space-2))
       );
     }
 

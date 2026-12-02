@@ -112,11 +112,7 @@
 }
 @container game-column (min-width: 880px) {
   [data-quoridor-mode]:has(> [data-quoridor-surface]:first-child) {
-    --quoridor-tool-room: calc(
-      var(--ui-control-size-md) +
-      var(--ui-space-4) +
-      var(--ui-space-6)
-    );
+    --quoridor-tool-room: calc(var(--ui-control-size-md) + var(--ui-space-4));
     display: grid;
     grid-template-columns: max-content repeat(2, minmax(0, 1fr));
     align-items: start;
@@ -174,11 +170,7 @@
   [data-game-fixed="true"]
     [data-board-workspace="true"]
     [data-quoridor-surface] {
-    --under: calc(
-      (var(--ui-control-size-md) + var(--ui-space-1)) *
-      2 +
-      var(--ui-space-6)
-    );
+    --under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * 2);
     width: min(
       calc(100% + 2 * var(--game-board-workspace-inset, 0px)),
       max(
@@ -191,10 +183,6 @@
   [data-game-fixed="true"]
     [data-board-workspace="true"]
     [data-quoridor-surface]:has(~ * [aria-pressed]) {
-    --under: calc(
-      (var(--ui-control-size-md) + var(--ui-space-1)) *
-      4 +
-      var(--ui-space-6)
-    );
+    --under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * 4);
   }
 }

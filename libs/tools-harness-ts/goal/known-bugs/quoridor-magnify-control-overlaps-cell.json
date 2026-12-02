@@ -1,4 +1,0 @@
-{
-  "summary": "The Magnify board control sat over the corner cell of the Quoridor board, so a press near that corner zoomed instead of acting on the cell. The surface now reserves a band above the board for the control and counts that band in the room it leaves.",
-  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/stories.checks.ts"
-}
