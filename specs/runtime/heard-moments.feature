@@ -11,12 +11,12 @@ Feature: The app lets a person hear what happens around them
       When Bob sends Alice a friend request from Alice's profile
       Then Alice hears a new notification arrive
 
-    Scenario: A friend request that was waiting before the app opened is not heard
+    Scenario: A friend request already heard is not heard again when the app reopens
       Given Alice and Bob are signed in
-      And Bob has sent Alice a friend request from Alice's profile
       And Alice has turned sounds on
+      And Bob has sent Alice a friend request from Alice's profile
       When Alice closes and reopens the app
-      Then Alice does not hear a new notification arrive
+      Then Alice has heard a new notification arrive once
 
     Scenario: A friend request Alice sends herself is not heard as a new notification for her
       Given Alice and Bob are signed in
