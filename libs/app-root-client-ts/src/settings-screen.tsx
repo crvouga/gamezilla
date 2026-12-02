@@ -14,6 +14,8 @@ import { SettingsScreenView } from './settings-screen-view';
 
 import { createConnectivity } from './use-connectivity';
 
+const PERCENT = 100;
+
 type Source<T> = { state(): T; subscribe(listener: () => void): () => void };
 
 function useBugReporting<T>(
@@ -34,7 +36,8 @@ export function SettingsScreen(): JSX.Element {
   const router = useRouter();
   const connectivity = createConnectivity();
   const canViewBilling = useCan(PERMISSION.billingView);
-  const { muted, setMuted } = useSoundsPreference();
+  const { muted, setMuted, masterVolume, setMasterVolume } =
+    useSoundsPreference();
   const { offline, setOffline } = useOfflinePreference();
   const bugReports = bugReportsOf();
   const bugReport = useBugReporting(bugReports?.controller, null);
@@ -43,6 +46,8 @@ export function SettingsScreen(): JSX.Element {
     <SettingsScreenView
       muted={muted()}
       onMutedChange={setMuted}
+      volume={Math.round(masterVolume() * PERCENT)}
+      onVolumeChange={(percent) => setMasterVolume(percent / PERCENT)}
       offline={offline()}
       connectivity={connectivity.status()}
       canViewBilling={canViewBilling()}

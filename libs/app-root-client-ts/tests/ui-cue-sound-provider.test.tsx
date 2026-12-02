@@ -28,6 +28,12 @@ function Controls(): JSX.Element {
       <button type="button" onClick={() => preference.setMuted(true)}>
         mute
       </button>
+      <button type="button" onClick={() => preference.setMasterVolume(0)}>
+        silence
+      </button>
+      <button type="button" onClick={() => preference.setMasterVolume(0.4)}>
+        quieter
+      </button>
     </>
   );
 }
@@ -57,6 +63,16 @@ async function settle(): Promise<void> {
   flush();
 }
 
+function playerOf(
+  audio: ReturnType<typeof recordAudioPlayback>,
+  source: string
+) {
+  return audio
+    .players()
+    .filter((player) => audio.getSource(player) === source)
+    .at(-1);
+}
+
 const PRIMARY = soundAssetUrls[UI_SOUND_THEME['press-primary']];
 
 describe('UiCueSoundProvider', () => {
@@ -76,6 +92,30 @@ describe('UiCueSoundProvider', () => {
     await settle();
     expect(audio.playedSources()).toHaveLength(before);
     expect(audio.playedSources()).not.toContain(PRIMARY);
+  });
+
+  test('a volume of zero plays nothing', async () => {
+    const { audio } = mountTheme();
+    fireEvent.click(screen.getByRole('button', { name: 'silence' }));
+    flush();
+    fireEvent.click(screen.getByRole('button', { name: 'press' }));
+    await settle();
+    expect(audio.playedSources()).not.toContain(PRIMARY);
+  });
+
+  test('a chosen volume sets how loud the sound plays', async () => {
+    const { audio, clock } = mountTheme();
+    fireEvent.click(screen.getByRole('button', { name: 'press' }));
+    await settle();
+    const loudest = playerOf(audio, PRIMARY)?.volume ?? 0;
+    fireEvent.click(screen.getByRole('button', { name: 'quieter' }));
+    flush();
+    clock.advance(1000);
+    fireEvent.click(screen.getByRole('button', { name: 'press' }));
+    await settle();
+    const quieter = playerOf(audio, PRIMARY)?.volume ?? 0;
+    expect(loudest).toBeGreaterThan(0);
+    expect(quieter).toBeCloseTo(loudest * 0.4, 5);
   });
 
   test('a quick second press of the same cue is dropped', async () => {
