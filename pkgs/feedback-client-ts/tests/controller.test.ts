@@ -421,7 +421,9 @@ describe('attachments on a bug report', () => {
       device.controller.state().attachments.map((file) => file.name)
     ).toEqual(['small.mp4']);
   });
+});
 
+describe('attachments kept on a bug report', () => {
   test('a file that cannot be read says the bug report could not take it', async () => {
     const device = createDevice();
     await device.controller.open();

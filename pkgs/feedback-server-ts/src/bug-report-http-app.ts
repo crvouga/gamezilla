@@ -7,7 +7,7 @@ import {
   MAX_SCREENSHOTS,
   UNKNOWN_ATTACHMENT_TYPE,
 } from '@pkgs/feedback-shared-ts/bug-report';
-import type { BugReport, BugReportStore } from '@pkgs/feedback-shared-ts/types';
+import type { BugReportStore } from '@pkgs/feedback-shared-ts/types';
 import { readBoundedBody } from './bounded-body';
 import { createBugReportIntake } from './bug-report-intake';
 
@@ -37,7 +37,7 @@ async function readForm(request: Request): Promise<FormData | null> {
   if (!contentType.startsWith('multipart/form-data')) return null;
   try {
     const bytes = await readBoundedBody(request, MAX_REQUEST_BYTES);
-    return await new Response(new Blob([bytes as Uint8Array<ArrayBuffer>]), {
+    return await new Response(new Blob([bytes.slice()]), {
       headers: { 'Content-Type': contentType },
     }).formData();
   } catch {
@@ -54,9 +54,13 @@ async function downloadName(
 ): Promise<string> {
   const report = await store.attachments.get(id, 'report.json');
   if (!report) return 'file';
-  const kept = JSON.parse(await new Response(report.body).text()) as BugReport;
-  const name = kept.attachments[Number(index) - 1]?.name ?? 'file';
-  return encodeURIComponent(name);
+  const kept: unknown = JSON.parse(await new Response(report.body).text());
+  const attachments: unknown = Reflect.get(Object(kept), 'attachments');
+  const entry: unknown = Array.isArray(attachments)
+    ? attachments[Number(index) - 1]
+    : undefined;
+  const name: unknown = Reflect.get(Object(entry), 'name');
+  return encodeURIComponent(typeof name === 'string' ? name : 'file');
 }
 
 async function readArchive(

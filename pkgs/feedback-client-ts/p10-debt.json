@@ -33,7 +33,6 @@
     "pkgs/feedback-client-ts/src/debug-recording.ts": 8,
     "pkgs/feedback-client-ts/src/mount-bug-reports.ts": 1,
     "pkgs/feedback-client-ts/src/request-bug-report.ts": 2,
-    "pkgs/feedback-client-ts/src/sender.ts": 1,
     "pkgs/feedback-client-ts/src/storage.ts": 1,
     "pkgs/feedback-client-ts/src/three-finger-press.ts": 2,
     "pkgs/feedback-client-ts/src/wall-browser.ts": 4,

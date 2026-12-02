@@ -8,7 +8,6 @@
   },
   "P10-7-TYPE-ASSERTION": {
     "pkgs/feedback-server-ts/scripts/reports.ts": 1,
-    "pkgs/feedback-server-ts/src/bug-report-http-app.ts": 1,
     "pkgs/feedback-server-ts/src/bug-report-intake.ts": 1,
     "pkgs/feedback-server-ts/src/github-bug-report-records.ts": 2,
     "pkgs/feedback-server-ts/src/issue-body.ts": 1,

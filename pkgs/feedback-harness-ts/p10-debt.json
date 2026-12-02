@@ -1,6 +1,5 @@
 {
   "P10-2-UNBOUNDED-LOOP": {
-    "pkgs/feedback-harness-ts/src/example-person.ts": 2,
     "pkgs/feedback-harness-ts/src/example-team.ts": 1
   },
   "P10-4-FUNCTION-LINES": {
