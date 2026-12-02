@@ -75,6 +75,10 @@ export function MultiplayerLinkScreenView(
               The link may be out of date. Pick a game from your list.
             </Trans>
           }
+          secondary={{
+            label: <Trans>Go to Spaces</Trans>,
+            onClick: () => props.onGoToSpaces(),
+          }}
         />
       </ContentScreen>
     </Show>

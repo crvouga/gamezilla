@@ -3,7 +3,7 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import type { JSX } from '@solidjs/web';
-import { Match, Switch } from 'solid-js';
+import { Match, Show, Switch } from 'solid-js';
 import { usernameErrorLabel } from './username-error-label';
 
 export type UsernameChange =
@@ -41,28 +41,45 @@ export function UsernameChangeFeedbackView(props: {
         when={props.change?.status === 'rejected' ? props.change : undefined}
       >
         {(rejected) => (
-          <ErrorState
-            variant="compact"
-            title={usernameErrorLabel({ code: rejected().code })}
-            body={
-              <Trans>
-                This username change could not be shared. Choose another
-                username.
-              </Trans>
+          <Show
+            when={props.onChoose}
+            fallback={
+              <Notice
+                tone="error"
+                dataSet={{
+                  testid: Handles.profileUsernameRefusal,
+                  code: rejected().code,
+                }}
+              >
+                {usernameErrorLabel({ code: rejected().code })}.{' '}
+                <Trans>
+                  This username change could not be shared. Choose another
+                  username.
+                </Trans>
+              </Notice>
             }
-            retry={
-              props.onChoose === undefined
-                ? undefined
-                : {
-                    label: <Trans>Choose a username</Trans>,
-                    onClick: props.onChoose,
-                  }
-            }
-            dataSet={{
-              testid: Handles.profileUsernameRefusal,
-              code: rejected().code,
-            }}
-          />
+          >
+            {(choose) => (
+              <ErrorState
+                variant="compact"
+                title={usernameErrorLabel({ code: rejected().code })}
+                body={
+                  <Trans>
+                    This username change could not be shared. Choose another
+                    username.
+                  </Trans>
+                }
+                retry={{
+                  label: <Trans>Choose a username</Trans>,
+                  onClick: choose(),
+                }}
+                dataSet={{
+                  testid: Handles.profileUsernameRefusal,
+                  code: rejected().code,
+                }}
+              />
+            )}
+          </Show>
         )}
       </Match>
     </Switch>

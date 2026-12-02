@@ -82,7 +82,11 @@ export function SqlNotebookPane(props: {
         </Match>
         <Match when={errorMessage() != null}>
           <NotebookStatus>
-            <ErrorState title="Notebook error" body={errorMessage() ?? ''} />
+            <ErrorState
+              title="Notebook error"
+              body={errorMessage() ?? ''}
+              retry={{ label: 'Reload notebook', onClick: nb.reload }}
+            />
           </NotebookStatus>
         </Match>
       </Switch>

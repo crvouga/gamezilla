@@ -4,6 +4,7 @@ import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ErrorState } from '../error-state/index';
+import { Notice } from '../notice/index';
 import { LoadingState } from '../loading-state/index';
 import { ModalBody, ModalButton, ModalFooter } from '../modal-parts/index';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
@@ -119,12 +120,10 @@ function MutationFormError(props: {
     <>
       <div class="box gap-3 mb-4">
         {props.form}
-        <ErrorState
-          variant="compact"
-          dataSet={props.ids.errorDataSet}
-          title={props.labels.errorTitle ?? t`Something went wrong`}
-          body={props.error?.message}
-        />
+        <Notice tone="error" dataSet={props.ids.errorDataSet}>
+          {props.labels.errorTitle ?? t`Something went wrong`}.{' '}
+          {props.error?.message}
+        </Notice>
       </div>
       <ModalFooter>
         <ModalButton
