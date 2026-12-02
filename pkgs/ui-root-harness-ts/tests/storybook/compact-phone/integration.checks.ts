@@ -19,6 +19,25 @@ async function open(page: Page, story: string) {
   expect(violations).toEqual([]);
 }
 
+async function describeTable(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const table = document.querySelector<HTMLElement>(
+      '[data-component="CardTable"] [role="group"]'
+    );
+    if (!table) return 'no table';
+    const style = getComputedStyle(table);
+    const rect = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return `${Math.round(box.left)},${Math.round(box.top)} ${Math.round(box.width)}x${Math.round(box.height)}`;
+    };
+    const kids = [...table.children].map((child) => {
+      const css = getComputedStyle(child);
+      return `${child.localName}[${child.getAttribute('data-position') ?? child.getAttribute('data-component') ?? child.className.slice(0, 30)}] ${rect(child)} w=${css.width} cols=${css.gridColumnStart}/${css.gridColumnEnd} area=${css.gridArea} player=${child.getAttribute('data-player')}`;
+    });
+    return `table ${rect(table)} columns=${style.gridTemplateColumns} rows=${style.gridTemplateRows} areas=${style.gridTemplateAreas} | ${kids.join(' | ')}`;
+  });
+}
+
 for (const viewport of [
   { width: 320, height: 640 },
   { width: 430, height: 740 },
@@ -57,11 +76,11 @@ for (const viewport of [
             })
             .map((fact) => {
               const box = fact.getBoundingClientRect();
-              return `${fact.textContent ?? ''}: ${Math.round(box.left)}..${Math.round(box.right)} bottom ${Math.round(box.bottom)} in plate ${Math.round(plate.left)}..${Math.round(plate.right)} bottom ${Math.round(plate.bottom)}`;
+              return `${fact.textContent}: ${Math.round(box.left)}..${Math.round(box.right)} bottom ${Math.round(box.bottom)} in plate ${Math.round(plate.left)}..${Math.round(plate.right)} bottom ${Math.round(plate.bottom)}`;
             });
         })
       );
-      expect(overflow).toEqual([]);
+      expect(overflow, await describeTable(page)).toEqual([]);
       await info.attach('compact-phone', {
         body: await page.screenshot(),
         contentType: 'image/png',
