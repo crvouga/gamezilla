@@ -8,6 +8,10 @@ export type InboxUnreadCountRow = {
   readonly count: number | string;
 };
 
+export type InboxNewestUnreadRow = {
+  readonly newest: string | null;
+};
+
 export function inboxListSql(
   userId: string,
   filter: NotificationFilter
@@ -35,6 +39,19 @@ export function inboxListSql(
 export function inboxUnreadCountSql(userId: string): Sql<InboxUnreadCountRow> {
   return sql<InboxUnreadCountRow>`
     SELECT COUNT(*) AS count
+      FROM notifications
+     WHERE user_id = ${userId}
+       AND active IS TRUE
+       AND read_at IS NULL
+       AND archived_at IS NULL
+       AND dismissed_at IS NULL`;
+}
+
+export function inboxNewestUnreadSql(
+  userId: string
+): Sql<InboxNewestUnreadRow> {
+  return sql<InboxNewestUnreadRow>`
+    SELECT MAX(created_at) AS newest
       FROM notifications
      WHERE user_id = ${userId}
        AND active IS TRUE

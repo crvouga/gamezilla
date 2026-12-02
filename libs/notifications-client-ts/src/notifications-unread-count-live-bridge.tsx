@@ -5,6 +5,10 @@ import {
   BOOT_NOTIFICATIONS_UNREAD_COUNT,
   useNotificationsUnreadCountPublisher,
 } from './notifications-unread-count-chrome';
+import {
+  useNewestUnreadAt,
+  useNotificationArrivalCue,
+} from './use-notification-arrival-cue';
 import { useNotificationsUnreadCount } from './use-notifications-unread-count';
 
 export function NotificationsUnreadCountLiveBridge(props: {
@@ -12,6 +16,7 @@ export function NotificationsUnreadCountLiveBridge(props: {
 }): JSX.Element {
   const publish = useNotificationsUnreadCountPublisher();
   const unreadCount = useNotificationsUnreadCount();
+  useNotificationArrivalCue(useNewestUnreadAt());
   createEffect(
     () => unreadCount(),
     (count) => {
