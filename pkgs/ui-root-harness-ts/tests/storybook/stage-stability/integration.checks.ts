@@ -134,6 +134,20 @@ test('storybook integration: stage stability 390 keeps the board in place when t
 });
 
 // regression: matchmaking-result-board-moves-up
+test('storybook integration: stage stability 390 keeps a matched board in place when the game ends', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    '/iframe.html?id=screens-matchmaking-stage--no-moves-yet&viewMode=story'
+  );
+  await ready(page);
+  const before = await boardRect(page);
+  await switchTo(page, 'screens-matchmaking-result--after-the-game');
+  await expect(page.getByRole('dialog', { name: 'Game over' })).toBeVisible();
+  expect(await boardRect(page)).toEqual(before);
+});
+
 for (const viewport of VIEWPORTS)
   for (const [mode, stories] of Object.entries(SEQUENCES))
     test(`storybook integration: stage stability ${mode} ${viewport.width} keeps the board where it is through the game`, async ({
