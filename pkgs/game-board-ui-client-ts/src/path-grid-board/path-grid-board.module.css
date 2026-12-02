@@ -47,6 +47,7 @@
 .board {
   container-type: inline-size;
   position: relative;
+  isolation: isolate;
   display: grid;
 
   width: 100%;

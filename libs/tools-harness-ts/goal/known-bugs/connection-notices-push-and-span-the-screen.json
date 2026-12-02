@@ -1,0 +1,4 @@
+{
+  "summary": "The offline notice and its Reconnect button were drawn in the screen's flow, edge to edge with no side margin, and the \"Changes have not reached your other devices\" panel pushed a puzzle board's commands up the screen when it appeared. Connection notices now float over the screen in the one alert stack, so nothing moves or touches the screen edge.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/content-connection-status.test.tsx"
+}
