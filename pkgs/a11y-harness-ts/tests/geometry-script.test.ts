@@ -98,6 +98,63 @@ describe('collecting the layout of a page', () => {
   });
 });
 
+describe('text that is only for assistive technology', () => {
+  // regression: geometry-visually-hidden-title-reported-cut-off
+  test('a pinhole that clips its content hides everything inside it', () => {
+    const { result } = collect(
+      '<div id="where" style="position:absolute;overflow-x:hidden;overflow-y:hidden">' +
+        '<p id="title"><span id="name">Connect Four</span></p></div>' +
+        '<button id="seen">Seen</button>',
+      {
+        where: { rect: [12, 31, 1, 1] },
+        title: { rect: [12, 31, 109, 22] },
+        name: { rect: [12, 31, 109, 22] },
+      }
+    );
+    expect(result.nodes.map((node) => node.label)).toEqual(['button "Seen"']);
+  });
+
+  // regression: geometry-visually-hidden-title-reported-cut-off
+  test('a clip path that cuts away the whole box hides what is inside it', () => {
+    const { result } = collect(
+      '<div style="clip-path:inset(50%)"><p>Said aloud only</p></div>' +
+        '<button id="seen">Seen</button>'
+    );
+    expect(result.nodes.map((node) => node.label)).toEqual(['button "Seen"']);
+  });
+
+  test('a clip rectangle with no area hides what is inside it', () => {
+    const { result } = collect(
+      '<div style="clip:rect(0px, 0px, 0px, 0px)"><p>Said aloud only</p></div>' +
+        '<button id="seen">Seen</button>'
+    );
+    expect(result.nodes.map((node) => node.label)).toEqual(['button "Seen"']);
+  });
+
+  test('a small box that lets its content show is still audited', () => {
+    const { result } = collect(
+      '<div id="dot" style="overflow:visible"><p id="note">Visible note</p></div>',
+      { dot: { rect: [0, 0, 1, 1] }, note: { rect: [0, 0, 100, 20] } }
+    );
+    expect(result.nodes.map((node) => node.label)).toEqual([
+      'p "Visible note"',
+    ]);
+  });
+});
+
+describe('a scrolling region that takes focus', () => {
+  test('is a place content scrolls in, not a control to press', () => {
+    const { named } = collect(
+      '<div id="log" data-testid="log" tabindex="0" style="overflow-y:auto">Log</div>' +
+        '<div id="card" data-testid="card" tabindex="0">Card</div>' +
+        '<button id="menu" data-testid="menu" style="overflow-y:auto">Menu</button>'
+    );
+    expect(named('div[log]')?.kind).toBe('other');
+    expect(named('div[card]')?.kind).toBe('control');
+    expect(named('button[menu]')?.kind).toBe('control');
+  });
+});
+
 describe('collecting the structure of a page', () => {
   test('marks a modal dialog and keeps the page overflow it propagates', () => {
     const { result, named } = collect(
