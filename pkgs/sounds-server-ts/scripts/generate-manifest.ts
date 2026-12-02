@@ -2,7 +2,14 @@
 import path from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
+import type {
+  SonicLayer,
+  SonicOrigin,
+} from '@pkgs/sounds-shared-ts/sonic-identity';
 import { CURATED_SOUNDS, KENNEY_ATTRIBUTION } from './curate-mapping';
+import { recordedLayerFor } from './recorded-layers';
+import { assetPathFor, SYNTH_RECIPES } from './synth/catalog';
+import { measureAsset } from './synth/measure';
 
 const log = createLogger({
   name: 'sounds:generate-manifest',
@@ -28,31 +35,12 @@ type ManifestEntry = {
   sourceUrl: string;
   sourceFile: string;
   intendedUsage: string;
+  layer: SonicLayer;
+  origin: SonicOrigin;
+  peakDecibels: number;
+  loudnessDecibels: number;
   status: 'active';
 };
-
-async function probeDurationMs(filePath: string): Promise<number> {
-  const proc = Bun.spawn(
-    [
-      'ffprobe',
-      '-v',
-      'error',
-      '-show_entries',
-      'format=duration',
-      '-of',
-      'default=noprint_wrappers=1:nokey=1',
-      filePath,
-    ],
-    { stdout: 'pipe', stderr: 'pipe' }
-  );
-  const code = await proc.exited;
-  if (code !== 0) {
-    throw new Error(`ffprobe failed for ${filePath}`);
-  }
-  const text = (await new Response(proc.stdout).text()).trim();
-  const seconds = Number.parseFloat(text);
-  return Math.round(seconds * 1000);
-}
 
 function buildSoundsTree(
   sounds: readonly ManifestEntry[]
@@ -134,19 +122,26 @@ export function isSoundId(value: string): value is SoundId {
 `;
 }
 
-async function createManifest(): Promise<ManifestEntry[]> {
-  const manifest: ManifestEntry[] = [];
+const SYNTHESIS_ATTRIBUTION =
+  'Original synthesis from this repository, released under CC0 1.0';
+const SYNTHESIS_SOURCE_URL =
+  'https://github.com/crvouga/gamezilla/tree/main/pkgs/sounds-server-ts/scripts/synth';
+
+async function recordedEntries(): Promise<ManifestEntry[]> {
+  const synthesized = new Set(SYNTH_RECIPES.map((recipe) => recipe.id));
+  const entries: ManifestEntry[] = [];
   for (const sound of CURATED_SOUNDS) {
+    if (synthesized.has(sound.id)) continue;
     const assetPath = path.join(ASSETS, sound.relativePath);
     if (!(await Bun.file(assetPath).exists())) {
       throw new Error(`Missing curated asset: ${assetPath}`);
     }
-    const durationMs = await probeDurationMs(assetPath);
-    manifest.push({
+    const measured = await measureAsset(assetPath);
+    entries.push({
       id: sound.id,
       category: sound.category,
       filename: sound.relativePath.replace(/^[^/]+\//, `${sound.category}/`),
-      durationMs,
+      durationMs: measured.durationMs,
       tags: [...sound.tags],
       volume: sound.volume,
       license: 'CC0-1.0',
@@ -154,11 +149,55 @@ async function createManifest(): Promise<ManifestEntry[]> {
       sourceUrl: sound.sourceUrl,
       sourceFile: sound.sourceFile,
       intendedUsage: sound.intendedUsage,
+      layer: recordedLayerFor(sound.id),
+      origin: 'recorded',
+      peakDecibels: measured.peakDecibels,
+      loudnessDecibels: measured.loudnessDecibels,
       status: 'active',
     });
   }
+  return entries;
+}
 
-  return manifest;
+async function synthesizedEntries(): Promise<ManifestEntry[]> {
+  const entries: ManifestEntry[] = [];
+  for (const recipe of SYNTH_RECIPES) {
+    const relativePath = assetPathFor(recipe.id);
+    const assetPath = path.join(ASSETS, relativePath);
+    if (!(await Bun.file(assetPath).exists())) {
+      throw new Error(
+        `Missing synthesized asset: ${assetPath}; run synthesize-sounds`
+      );
+    }
+    const measured = await measureAsset(assetPath);
+    entries.push({
+      id: recipe.id,
+      category: recipe.id.split('.')[0] ?? '',
+      filename: relativePath,
+      durationMs: measured.durationMs,
+      tags: [...recipe.tags],
+      volume: 1,
+      license: 'CC0-1.0',
+      attribution: SYNTHESIS_ATTRIBUTION,
+      sourceUrl: SYNTHESIS_SOURCE_URL,
+      sourceFile: `scripts/synth recipe ${recipe.id}`,
+      intendedUsage: recipe.usage,
+      layer: recipe.layer,
+      origin: 'synthesized',
+      peakDecibels: measured.peakDecibels,
+      loudnessDecibels: measured.loudnessDecibels,
+      status: 'active',
+    });
+  }
+  return entries;
+}
+
+async function createManifest(): Promise<ManifestEntry[]> {
+  const entries = [
+    ...(await recordedEntries()),
+    ...(await synthesizedEntries()),
+  ];
+  return entries.sort((left, right) => (left.id < right.id ? -1 : 1));
 }
 
 async function main(): Promise<void> {

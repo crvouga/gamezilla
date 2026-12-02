@@ -1,3 +1,5 @@
+import type { SonicLayer, SonicOrigin } from './sonic-identity';
+
 export type SoundManifestEntry = {
   readonly id: string;
   readonly category: string;
@@ -10,6 +12,10 @@ export type SoundManifestEntry = {
   readonly sourceUrl: string;
   readonly sourceFile: string;
   readonly intendedUsage: string;
+  readonly layer: SonicLayer;
+  readonly origin: SonicOrigin;
+  readonly peakDecibels: number;
+  readonly loudnessDecibels: number;
   readonly status: 'active' | 'planned';
 };
 
