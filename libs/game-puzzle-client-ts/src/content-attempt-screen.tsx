@@ -7,6 +7,7 @@ import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { ContentAttemptControls } from './content-attempt-controls';
@@ -20,6 +21,7 @@ import {
   ContentAttemptRestartConfirm,
   useContentAttemptRestart,
 } from './content-attempt-restart';
+import { contentAttemptStatus } from './content-attempt-status';
 import {
   type ContentGame,
   useContentGame,
@@ -312,6 +314,7 @@ function AttemptBody(props: {
 export function ContentAttemptScreen(props: {
   attemptId: string;
 }): JSX.Element {
+  const engine = useSyncEngine();
   const game = useContentGame();
   const nav = useContentPlace();
   const data = useContentLibraryState();
@@ -331,7 +334,7 @@ export function ContentAttemptScreen(props: {
   }));
   const denial = useDeniedView({
     get decision() {
-      return decision();
+      return attempt() === undefined ? null : decision();
     },
   });
   const bodyInput = createMemo(() => {
@@ -342,10 +345,13 @@ export function ContentAttemptScreen(props: {
       ? null
       : { attempt: current, source: played };
   });
-  const status = (): ContentAttemptStatus => {
-    if (attempt() === undefined) return data.isFetching() ? 'loading' : 'gone';
-    return source() === undefined ? 'missing' : 'ready';
-  };
+  const status = (): ContentAttemptStatus =>
+    contentAttemptStatus({
+      attemptOnDevice: attempt() !== undefined,
+      sourceOnDevice: source() !== undefined,
+      fetching: data.isFetching(),
+      online: engine.status().online,
+    });
   return (
     <Show
       when={bodyInput()}

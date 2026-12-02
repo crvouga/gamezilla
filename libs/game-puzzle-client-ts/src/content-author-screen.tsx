@@ -240,7 +240,7 @@ export function ContentAuthorScreen(props: {
   }));
   const denial = useDeniedView({
     get decision() {
-      return data.isLoading() ? null : decision();
+      return data.isLoading() || document() === undefined ? null : decision();
     },
   });
   const status = () => {

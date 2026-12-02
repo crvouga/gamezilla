@@ -28,7 +28,7 @@ export type PuzzleSummaryCardProps = {
 /** The rating a finished puzzle made, and the streak it kept. */
 export function PuzzleSummaryCard(props: PuzzleSummaryCardProps): JSX.Element {
   return (
-    <StackHorizontal align="center" gap="md">
+    <StackHorizontal align="center" gap="md" shrink>
       <PuzzleRatingDelta
         ratingBefore={props.completion.ratingBefore}
         ratingAfter={props.completion.ratingAfter}

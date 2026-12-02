@@ -265,7 +265,7 @@ export function PuzzleResultInfo(
   props: PuzzleStageScreenViewProps
 ): JSX.Element {
   return (
-    <StackHorizontal align="center" gap="md">
+    <StackHorizontal align="center" gap="md" shrink>
       <Show when={props.result.completion} keyed>
         {(completion) => (
           <PuzzleSummaryCard

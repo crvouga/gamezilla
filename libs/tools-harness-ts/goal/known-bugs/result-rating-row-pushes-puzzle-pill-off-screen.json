@@ -1,0 +1,4 @@
+{
+  "summary": "On a phone, a repeat attempt's result row (\"Your rating 1560 Unrated · already played\" beside the \"Puzzle 1601\" badge) was wider than the screen, so the badge ran off the right edge inside a hidden sideways scroller. The rating line now shrinks and truncates so the badge stays whole and on screen.",
+  "regressionTest": "libs/game-puzzle-client-ts/tests/puzzle-rating-delta-fit.test.tsx"
+}
