@@ -1,8 +1,12 @@
 // @sql-vendor-ok
 
+import { uniqueIndexDriftTables } from '@pkgs/db-schema-root-shared-ts/compatibility';
 import { asPhysicalIdent } from '@pkgs/db-schema-root-shared-ts/index-fingerprint';
 import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
-import { readSqliteTableNames } from '@pkgs/db-schema-sqlite-shared-ts/catalog';
+import {
+  readSqliteCatalog,
+  readSqliteTableNames,
+} from '@pkgs/db-schema-sqlite-shared-ts/catalog';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -11,6 +15,10 @@ import {
   FRAMEWORK_CACHE_TABLE_NAMES,
   FRAMEWORK_DURABLE_TABLE_NAMES,
 } from '@pkgs/sync-engine-shared-ts/framework-server-ddl';
+import {
+  SYNC_ENGINE_OPTIMISTIC_PEER_ROWS,
+  syncEngineLocalSchema,
+} from '@pkgs/sync-engine-shared-ts/tables';
 import {
   ensureFrameworkSchema,
   markPendingForCacheReplay,
@@ -59,6 +67,36 @@ function allCacheTableNames(schema: LocalDomainSchema): readonly string[] {
     ...schema.cacheTableNames.filter((name) => !DURABLE_TABLES.has(name)),
     ...FRAMEWORK_CACHE_TABLE_NAMES,
   ];
+}
+
+function rebuildableTableNames(schema: LocalDomainSchema): ReadonlySet<string> {
+  return new Set([
+    ...allCacheTableNames(schema),
+    SYNC_ENGINE_OPTIMISTIC_PEER_ROWS,
+  ]);
+}
+
+async function tablesMissingUniqueIndexes(
+  db: SqlClient,
+  schema: LocalDomainSchema
+): Promise<readonly string[]> {
+  const rebuildable = rebuildableTableNames(schema);
+  const drifted: string[] = [];
+  for (const declared of [
+    syncEngineLocalSchema._declared,
+    schema.domainSchema._declared,
+  ]) {
+    const catalog = await readSqliteCatalog(
+      db,
+      new Set(Object.keys(declared.tables))
+    );
+    drifted.push(
+      ...uniqueIndexDriftTables(declared, catalog).filter((name) =>
+        rebuildable.has(name)
+      )
+    );
+  }
+  return drifted;
 }
 
 async function readUserVersion(db: SqlClient): Promise<number> {
@@ -111,6 +149,31 @@ export type MigrateLocalSchemaOptions = {
   ) => void | Promise<void>;
 };
 
+async function repairLocalCaches(args: {
+  readonly db: SqlClient;
+  readonly schema: LocalDomainSchema;
+  readonly tables: ReadonlySet<string>;
+  readonly wiped: boolean;
+  readonly onPhase: MigrateLocalSchemaOptions['onLocalMigratePhase'];
+}): Promise<boolean> {
+  const { db, schema, tables, wiped, onPhase } = args;
+  const unindexed = wiped ? [] : await tablesMissingUniqueIndexes(db, schema);
+  const repair =
+    wiped ||
+    unindexed.length > 0 ||
+    allCacheTableNames(schema).some((name) => !tables.has(name));
+  if (repair && tables.size > 0) {
+    await markPendingForCacheReplay(db);
+  }
+  if (wiped) {
+    await dropSqliteTables(db, allCacheTableNames(schema), tables);
+    await onPhase?.('afterCacheWipe');
+  } else {
+    await dropSqliteTables(db, unindexed, tables);
+  }
+  return repair;
+}
+
 export async function migrateLocalSchema(
   db: SqlClient,
   schema: LocalDomainSchema,
@@ -125,16 +188,13 @@ export async function migrateLocalSchema(
   try {
     await onPhase?.('before');
     const tables = await readSqliteTableNames(db);
-    const wiped = previousEpoch < epoch;
-    const repair =
-      wiped || allCacheTableNames(schema).some((name) => !tables.has(name));
-    if (repair && tables.size > 0) {
-      await markPendingForCacheReplay(db);
-    }
-    if (wiped) {
-      await dropSqliteTables(db, allCacheTableNames(schema), tables);
-      await onPhase?.('afterCacheWipe');
-    }
+    const repair = await repairLocalCaches({
+      db,
+      schema,
+      tables,
+      wiped: previousEpoch < epoch,
+      onPhase,
+    });
     await createCurrentSchema(db, schema, tables);
     await onPhase?.('afterEnsure');
     if (previous < targetVersion) {
