@@ -91,7 +91,6 @@ describe('startCheckout, caller × provider answer', () => {
   });
 
   test('a provider outage is reported as unavailable and links nothing', async () => {
-    // regression: billing-provider-outage-500
     const { result, notified, engine } = await checkoutFor(
       'no_customer',
       'throws'

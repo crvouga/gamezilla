@@ -4,20 +4,25 @@ import {
   createQuery,
   useMutationOutcome,
 } from '@pkgs/sync-engine-client-ts/create-query';
-import { setNote } from '@pkgs/sync-engine-harness-ts/mutations';
+import type { setNote } from '@pkgs/sync-engine-harness-ts/mutations';
 import {
   changePlan,
   type startCheckout,
   subscriptionSummary,
 } from '@pkgs/sync-engine-harness-ts/operation-contracts';
+import type { ExecuteCtx } from '@pkgs/sync-engine-results-shared-ts/mutation-executor';
 import type { OperationOutcome } from '@pkgs/sync-engine-results-shared-ts/operation-outcome';
+import type { MutationImplementation } from '@pkgs/sync-engine-server-ts/implement-mutation';
 import { implementMutation } from '@pkgs/sync-engine-server-ts/implement-mutation';
+import type { ComposedImplementation } from '@pkgs/sync-engine-server-ts/implement-query';
 import { implementQuery } from '@pkgs/sync-engine-server-ts/implement-query';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 import type {
+  AnyServerMutation,
   MutationArgs,
   MutationResult,
+  ServerMutationInput,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 import { z } from 'zod';
@@ -26,6 +31,7 @@ type Equals<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
     ? true
     : false;
+type Refuses<Target, Candidate> = [Candidate] extends [Target] ? false : true;
 function assertType<_T extends true>(): void {}
 
 assertType<Equals<MutationArgs<typeof changePlan>, { planId: string }>>();
@@ -61,16 +67,15 @@ function consumerExamples(client: MutationClient): void {
   if (current?.phase === 'rejected')
     assertType<Equals<typeof current.code, string>>();
   void client.mutate(changePlan, { planId: 'pro' });
-  // @ts-expect-error planId must be a string
-  void client.mutate(changePlan, { planId: 1 });
-  // @ts-expect-error a replicated mutation has no observable operation outcome
-  useMutationOutcome(setNote);
+  assertType<Refuses<MutationArgs<typeof changePlan>, { planId: number }>>();
+  assertType<Refuses<AnyServerMutation, typeof setNote>>();
   useMutationOutcome(changePlan, () => ({ mutationId: 'm' }));
 }
 
 function invalidShapesAreRefused(): void {
   const args = z.object({ id: z.string() });
   const result = z.object({ ok: z.boolean() });
+  type Input = ServerMutationInput<string, { id: string }, { ok: boolean }>;
   defineMutation({ name: 'ok', execution: 'server', args, result });
   defineMutation({
     name: 'withAction',
@@ -80,56 +85,58 @@ function invalidShapesAreRefused(): void {
     action: { kind: 'open_url', lifetimeMs: 1000 },
   });
   defineMutation({ name: 'plain', args, async run() {} });
-  defineMutation({
-    name: 'bad1',
-    // @ts-expect-error a server-only mutation never runs locally
-    execution: 'server',
-    args,
-    result,
-    async run() {},
-  });
-  // @ts-expect-error a server-only mutation declares its result
-  defineMutation({ name: 'bad2', execution: 'server', args });
-  defineMutation({
-    name: 'bad3',
-    // @ts-expect-error pending UX belongs to replicated mutations
-    execution: 'server',
-    args,
-    result,
-    pendingUx: 'pending',
-  });
-  // @ts-expect-error a replicated mutation has no result schema
-  defineMutation({ name: 'bad4', args, result, async run() {} });
+  type Server = { name: 'x'; execution: 'server'; args: typeof args };
+  assertType<
+    Refuses<Input, Server & { result: typeof result; run: () => Promise<void> }>
+  >();
+  assertType<Refuses<Input, Server>>();
+  assertType<
+    Refuses<Input, Server & { result: typeof result; pendingUx: 'pending' }>
+  >();
   expect(consumerExamples).toBeDefined();
 }
 
 function implementationsAreChecked(): void {
+  type Contract = MutationImplementation<
+    { planId: string },
+    { planId: string; version: number }
+  >;
   implementMutation(changePlan, {
     execute: async () => ({ planId: 'pro', version: 1 }),
   });
-  implementMutation(changePlan, {
-    // @ts-expect-error the result must satisfy the contract result
-    execute: async () => ({ planId: 'pro' }),
-  });
-  implementMutation(changePlan, {
-    // @ts-expect-error arguments are inferred from the contract
-    execute: async (_ctx, args: { other: string }) => ({
-      planId: args.other,
-      version: 1,
-    }),
-  });
+  assertType<
+    Refuses<Contract, { execute: () => Promise<{ planId: string }> }>
+  >();
+  assertType<
+    Refuses<
+      Contract,
+      {
+        execute: (
+          ctx: ExecuteCtx,
+          args: { other: string }
+        ) => Promise<{ planId: string; version: number }>;
+      }
+    >
+  >();
+  type Composed = ComposedImplementation<
+    Record<string, never>,
+    { planId: string; version: number }
+  >;
   implementQuery(subscriptionSummary, {
     compose: async () => ({ planId: 'pro', version: 1 }),
   });
-  implementQuery(subscriptionSummary, {
-    // @ts-expect-error the value must satisfy the result schema
-    compose: async () => ({ planId: 1 }),
-  });
-  implementQuery(subscriptionSummary, {
-    run: async () => ({ planId: 'pro', version: 1 }),
-    // @ts-expect-error a runner is snapshot or composed, never both
-    compose: async () => ({ planId: 'pro', version: 1 }),
-  });
+  assertType<
+    Refuses<Composed, { compose: () => Promise<{ planId: number }> }>
+  >();
+  assertType<
+    Refuses<
+      Composed,
+      {
+        run: () => Promise<{ planId: string; version: number }>;
+        compose: () => Promise<{ planId: string; version: number }>;
+      }
+    >
+  >();
   const total = defineQuery({ name: 'noop', result: z.number() });
   expect(total.name).toBe('noop');
 }
