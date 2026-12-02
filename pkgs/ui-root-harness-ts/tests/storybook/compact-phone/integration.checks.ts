@@ -55,7 +55,10 @@ for (const viewport of [
                   box.bottom > plate.bottom + 0.5)
               );
             })
-            .map((fact) => fact.textContent);
+            .map((fact) => {
+              const box = fact.getBoundingClientRect();
+              return `${fact.textContent ?? ''}: ${Math.round(box.left)}..${Math.round(box.right)} bottom ${Math.round(box.bottom)} in plate ${Math.round(plate.left)}..${Math.round(plate.right)} bottom ${Math.round(plate.bottom)}`;
+            });
         })
       );
       expect(overflow).toEqual([]);
