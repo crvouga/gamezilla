@@ -1,4 +1,5 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
+import type { SyntheticUserReplayResult } from '@libs/synthetic-population-shared-ts/population-views';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -12,7 +13,6 @@ import { Text } from '@pkgs/ui-root-client-ts/text';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
-import type { SyntheticUserReplayResult } from './synthetic-population-api';
 import { SyntheticPopulationDenial } from './synthetic-population-denial';
 import { syntheticUserCrumbs } from './synthetic-population-frame';
 import type { SyntheticUserName } from './synthetic-user-events-screen-view';

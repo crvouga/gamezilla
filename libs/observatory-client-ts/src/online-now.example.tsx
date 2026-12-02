@@ -1,6 +1,6 @@
+import type { OnlineNowEntry } from '@libs/observatory-shared-ts/online-now-query';
 import { fn } from 'storybook/test';
 import { SETTINGS_FRAME_HTML } from './live-watch-frames.example';
-import type { OnlineNowEntryView } from './observatory-api';
 import type { OnlineNowScreenViewProps } from './online-now-screen-view';
 
 export const OBSERVED_AT = '2026-03-14T12:00:00.000Z';
@@ -54,8 +54,8 @@ const SESSIONS: Readonly<Record<number, readonly [string, string]>> = {
 export function onlineEntry(
   index: number,
   username: string,
-  overrides: Partial<OnlineNowEntryView> = {}
-): OnlineNowEntryView {
+  overrides: Partial<OnlineNowEntry> = {}
+): OnlineNowEntry {
   const [sessionId, accountId] = SESSIONS[index] ?? [
     `e45f2336-af33-4a70-a713-${String(index).padStart(12, '0')}`,
     `f9877d2a-66f8-4c80-8021-${String(index).padStart(12, '0')}`,
@@ -78,7 +78,7 @@ export function onlineEntry(
 
 const LENA_ID = 'e45f2336-af33-4a70-a713-b2138f9ac70a';
 
-export const ONLINE_NOW: readonly OnlineNowEntryView[] = [
+export const ONLINE_NOW: readonly OnlineNowEntry[] = [
   onlineEntry(1, 'maria_k', {
     avatarConfig: face('funEmoji', 'cb397e88-99a0-4f95-8578-e3f8ab28999c'),
     place: 'space',

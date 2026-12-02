@@ -17,9 +17,14 @@ import type {
   MutationRequestItem,
   MutationVerdict,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import { raceUntilAborted } from '@pkgs/sync-engine-snapshots-client-ts/race-until-aborted';
+import {
+  readPending,
+  type StoredMutation,
+  toWireRow,
+} from '@pkgs/sync-engine-snapshots-client-ts/stored-mutation-rows';
 import { fitUploadBatch, oversizedVerdict } from './mutation-upload-batch';
 import { clearOptimisticRowsForMutation } from './optimistic-own-rows';
-import { raceUntilAborted } from './race-until-aborted';
 import { SyncHttpPayloadTooLargeError } from './sync-http-payload-too-large-error';
 import { parseRateLimitRetryMs } from './sync-http-rate-limit-error';
 import { createPendingChangeTiming } from './sync-reachability';
@@ -38,18 +43,6 @@ export type MutationUploadVerdict = MutationVerdict;
 
 export type MutationUploadResult = MutationBatchResponse;
 
-type StoredMutation = {
-  readonly id: string;
-  readonly name: string;
-  readonly args: string;
-  readonly client_id: string;
-  readonly seq: number;
-  readonly created_at: string;
-  readonly origin_traceparent: string | null;
-  readonly origin_session_id: string | null;
-  readonly origin_build_sha: string | null;
-};
-
 export type MutationUploadQueueOptions = {
   readonly db: SqlClient;
   readonly bus: TableChangeBus;
@@ -67,50 +60,11 @@ export type MutationUploadQueueOptions = {
   readonly timers: Timers;
   readonly lifecycle?: AppLifecycle | undefined;
   readonly now: () => number;
-  readonly random?: () => number;
-  readonly waitUntilAvailable?: (signal?: AbortSignal | null) => Promise<void>;
+  readonly random?: (() => number) | undefined;
+  readonly waitUntilAvailable?:
+    | ((signal?: AbortSignal | null) => Promise<void>)
+    | undefined;
 };
-
-function toWireRow(row: StoredMutation): MutationUploadRow {
-  return {
-    id: row.id,
-    name: row.name,
-    args: row.args,
-    clientId: row.client_id,
-    seq: row.seq,
-    createdAt: row.created_at,
-    originTraceparent: row.origin_traceparent,
-    ...(row.origin_session_id === null || row.origin_build_sha === null
-      ? {}
-      : {
-          correlation: {
-            sessionId: row.origin_session_id,
-            buildSha: row.origin_build_sha,
-          },
-        }),
-  };
-}
-
-async function readPending(
-  db: SqlClient,
-  clientId: string,
-  limit: number
-): Promise<readonly StoredMutation[]> {
-  const rows = await db.query(sql<StoredMutation>`
-    SELECT id, name, args, client_id, seq, created_at, origin_traceparent,
-      origin_session_id, origin_build_sha
-    FROM sync_engine_mutations
-    WHERE client_id = ${clientId}
-      AND deleted_at IS NULL
-    ORDER BY seq ASC
-    LIMIT ${limit}
-  `);
-  for (const row of rows) {
-    assert.ok(row.id.length > 0, 'sync_engine_mutations id must be non-empty');
-    assert.ok(row.seq > 0, 'sync_engine_mutations seq must be positive');
-  }
-  return rows;
-}
 
 export async function storeRejection(
   tx: SqlClient,
@@ -232,6 +186,8 @@ export class MutationUploadQueue {
   private online = true;
   private disposeLifecycle: (() => void) | null = null;
   private batchLimit = BATCH_LIMIT;
+  private readonly sending = new Set<string>();
+  private readonly heldBack = new Set<string>();
   private readonly timers: Timers;
   private readonly now: () => number;
   private readonly random: () => number;
@@ -272,6 +228,29 @@ export class MutationUploadQueue {
   wake(): void {
     this.pendingWake = true;
     this.wakeWaiter?.();
+  }
+
+  async rejectLocally(
+    mutationIds: readonly string[],
+    refusal: { readonly code: string; readonly message: string }
+  ): Promise<void> {
+    if (mutationIds.length === 0) return;
+    const rows = await this.options.db.query(sql<StoredMutation>`
+      SELECT id, name, args, client_id, seq, created_at, origin_traceparent,
+        origin_session_id, origin_build_sha
+      FROM sync_engine_mutations
+      WHERE id IN (${join(mutationIds.map((id) => sql`${id}`))})
+        AND deleted_at IS NULL
+      ORDER BY seq ASC
+    `);
+    if (rows.length === 0) return;
+    const verdicts = rows.map((row) => ({
+      mutationId: row.id,
+      status: 'rejected' as const,
+      ...refusal,
+    }));
+    const ack = { ok: true as const, serverTimeMs: this.now(), ackSeq: 0 };
+    await applyUploadResult(this.options, rows, { ...ack, verdicts }, this.now);
   }
 
   private setOnline(value: boolean): void {
@@ -350,8 +329,21 @@ export class MutationUploadQueue {
     return true;
   }
 
-  private async drainOnce(): Promise<boolean> {
-    const signal = this.availabilityAbort?.signal ?? null;
+  holdBack(mutationId: string): (() => void) | null {
+    if (this.sending.has(mutationId)) return null;
+    this.heldBack.add(mutationId);
+    return () => {
+      this.heldBack.delete(mutationId);
+    };
+  }
+
+  private beginSending(pending: readonly StoredMutation[]): boolean {
+    if (pending.some((row) => this.heldBack.has(row.id))) return false;
+    for (const row of pending) this.sending.add(row.id);
+    return true;
+  }
+
+  private async readQueued(): Promise<readonly StoredMutation[]> {
     const queued = await readPending(
       this.options.db,
       this.options.clientId(),
@@ -362,12 +354,35 @@ export class MutationUploadQueue {
       'pending mutation batch read bound'
     );
     if (queued.length === 0) this.waited.drained();
+    return queued;
+  }
+
+  private mayStartSending(signal: AbortSignal | null): boolean {
+    return this.running && this.online && signal?.aborted !== true;
+  }
+
+  private async drainOnce(): Promise<boolean> {
+    const signal = this.availabilityAbort?.signal ?? null;
+    const queued = await this.readQueued();
     if (!this.running || queued.length === 0) return false;
     const wire = fitUploadBatch(queued.map(toWireRow));
     if (wire.length === 0) return this.refuseTooLarge(queued.slice(0, 1));
     const pending = queued.slice(0, wire.length);
     await this.options.waitUntilAvailable?.(signal);
-    if (!this.running || !this.online || signal?.aborted === true) return false;
+    if (!this.mayStartSending(signal)) return false;
+    if (!this.beginSending(pending)) return false;
+    try {
+      return await this.flush(pending, wire, signal);
+    } finally {
+      for (const row of pending) this.sending.delete(row.id);
+    }
+  }
+
+  private async flush(
+    pending: readonly StoredMutation[],
+    wire: readonly MutationUploadRow[],
+    signal: AbortSignal | null
+  ): Promise<boolean> {
     this.waited.sending(pending);
     const links = pending.flatMap((row) => {
       if (row.origin_traceparent === null) return [];

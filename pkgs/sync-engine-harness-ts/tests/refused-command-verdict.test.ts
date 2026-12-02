@@ -5,10 +5,12 @@ import { createFaultInjectingSqlClient } from '@pkgs/sql-client-root-shared-ts/f
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/await-mutation-verdict';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import { ensureFrameworkSchema } from '@pkgs/sync-engine-client-ts/local-schema';
-import { mutationVerdict } from '@pkgs/sync-engine-client-ts/mutation-status';
+import {
+  awaitMutationVerdict,
+  mutationVerdict,
+} from '@pkgs/sync-engine-client-ts/mutation-status';
 import { storeRejection } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
 import { createSharedWatchRegistry } from '@pkgs/sync-engine-client-ts/shared-watch-registry';
 import { createSqlWatch } from '@pkgs/sync-engine-client-ts/sql-watch';

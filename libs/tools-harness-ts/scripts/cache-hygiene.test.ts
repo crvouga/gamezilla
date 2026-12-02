@@ -348,6 +348,14 @@ test('cache-hygiene.json explains every exception it holds', () => {
   expect(reasons.filter((reason) => reason.length < 12)).toEqual([]);
 });
 
+test('the baseline never gains a package: it can only lose them', () => {
+  const policy = readPolicy();
+  expect(Object.keys(policy.grandfathered.size).length).toBeLessThanOrEqual(11);
+  expect(Object.keys(policy.grandfathered.cohesion).length).toBeLessThanOrEqual(
+    15
+  );
+});
+
 // regression: sync-client-receive-cap-hub-size
 // regression: presence-ui-color-model-cache-hub
 test('the workspace has no cache hygiene violation', () => {

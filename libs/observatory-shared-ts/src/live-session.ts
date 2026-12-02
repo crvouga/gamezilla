@@ -20,6 +20,8 @@ export const LIVE_PLACES = [
 export const livePlaceSchema = z.enum(LIVE_PLACES);
 export type LivePlace = z.infer<typeof livePlaceSchema>;
 
+export const liveSessionIdSchema = z.uuid();
+
 export const LIVE_ACTIVITIES = ['browsing', 'looking', 'playing'] as const;
 export const liveActivitySchema = z.enum(LIVE_ACTIVITIES);
 export type LiveActivity = z.infer<typeof liveActivitySchema>;
@@ -47,10 +49,7 @@ export type LiveFrame = z.infer<typeof liveFrameSchema>;
 export type LiveHeartbeatAnswer = { readonly watched: boolean };
 
 export const OBSERVATORY_TOPIC = 'observatory:live';
-export const OBSERVATORY_EVENT_PROTOCOL = 1;
-
-export const LIVE_PRESENCE_CHANGED = 'live-presence-changed';
-export const LIVE_FRAME_CHANGED = 'live-frame';
+export const OBSERVATORY_FRAME_SOURCE = 'observatory:frame';
 
 export function placeOfRoute(path: string): LivePlace {
   const route = path.split(/[?#]/)[0] ?? '';
@@ -65,15 +64,4 @@ export function placeOfRoute(path: string): LivePlace {
   if (route.startsWith('/notifications')) return 'notifications';
   if (route.startsWith('/admin/')) return 'observatory';
   return 'other';
-}
-
-export function liveNotice(
-  data: unknown
-): { type: string; sessionId: string | null } | null {
-  if (typeof data !== 'object' || data === null) return null;
-  const type = (data as { type?: unknown }).type;
-  const sessionId = (data as { sessionId?: unknown }).sessionId;
-  return typeof type === 'string'
-    ? { type, sessionId: typeof sessionId === 'string' ? sessionId : null }
-    : null;
 }

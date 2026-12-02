@@ -1,25 +1,21 @@
-import { notifyUserChannels } from '@libs/app-root-server-ts/notify-user-channels';
 import { requireRequestStore } from '@libs/app-root-shared-ts/request-scope';
 import { appAuth } from '@libs/auth-shared-ts/auth-context';
-import {
-  LIVE_FRAME_CHANGED,
-  LIVE_PRESENCE_CHANGED,
-  OBSERVATORY_EVENT_PROTOCOL,
-  OBSERVATORY_TOPIC,
-} from '@libs/observatory-shared-ts/live-session';
 import { serverPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import type { SubServerCtx } from '@libs/sub-shared-ts/server';
+import { frameWake, presenceWake } from './observatory-wake';
 import type { ObservatoryPorts, SyntheticPopulationPortFactory } from './ports';
 
-async function publishObservatory(
-  message: Readonly<Record<string, unknown>>
-): Promise<void> {
-  const pubsub = serverPubSub();
-  if (pubsub === undefined) return;
-  await pubsub.publish(OBSERVATORY_TOPIC, {
-    ...message,
-    protocolVersion: OBSERVATORY_EVENT_PROTOCOL,
-  });
+function requestWake(announce: typeof presenceWake): () => Promise<void> {
+  return async () => {
+    const pubsub = serverPubSub();
+    if (pubsub === undefined) return;
+    const store = requireRequestStore();
+    await announce({
+      pubsub,
+      sql: store.sqlClient,
+      now: () => store.clock.now(),
+    })();
+  };
 }
 
 export function observatoryPorts(
@@ -30,13 +26,8 @@ export function observatoryPorts(
     clock: ctx.clock,
     createId: ctx.createId,
     population: population({ clock: ctx.clock, createId: ctx.createId }),
-    presenceChanged: () => publishObservatory({ type: LIVE_PRESENCE_CHANGED }),
-    frameChanged: (sessionId) =>
-      publishObservatory({ type: LIVE_FRAME_CHANGED, sessionId }),
-    wakeAccount: (accountId) =>
-      notifyUserChannels([accountId], 'observatory-live-watch', {
-        tables: ['population_live_watches'],
-      }),
+    presenceChanged: requestWake(presenceWake),
+    frameChanged: requestWake(frameWake),
   };
 }
 

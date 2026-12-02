@@ -1,12 +1,11 @@
 import { drainAndNotifyOutbox } from '@libs/app-root-server-ts/outbox-drain';
 import {
-  CATALOGUE_SOURCES_ROUTE,
   catalogueSourcePartKey,
   savedCatalogueSourceKey,
 } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load';
 import { PUZZLE_CATALOGUE_SUB } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load-sub';
-import { catalogueCsvParts } from '@libs/game-puzzle-client-ts/catalogue-csv-parts';
 import { createCatalogueLoadConsumer } from '@libs/game-puzzle-server-ts/catalogue-load-consumer';
+import { csvPartsOf } from '@libs/game-puzzle-server-ts/catalogue-source-slices';
 import { GAME_PUZZLE_SUB } from '@libs/game-puzzle-shared-ts/sub';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -135,22 +134,22 @@ export async function seedSavedCatalogueFile(
     readonly text: string;
   }
 ): Promise<void> {
-  let chunks = 0;
-  for await (const part of catalogueCsvParts(
-    new Blob([file.text]).stream(),
-    source
-  )) {
+  const parts = csvPartsOf(new TextEncoder().encode(file.text), source);
+  for (const [index, csv] of parts.entries())
     await writeUtf8(
       s.harness.server.blob,
-      catalogueSourcePartKey(source.key, file.id, chunks++),
-      part.csv,
+      catalogueSourcePartKey(source.key, file.id, index),
+      csv,
       'text/csv'
     );
-  }
   await writeUtf8(
     s.harness.server.blob,
     savedCatalogueSourceKey(source.key),
-    JSON.stringify({ id: file.id, filename: file.filename, chunks }),
+    JSON.stringify({
+      id: file.id,
+      filename: file.filename,
+      chunks: parts.length,
+    }),
     'application/json'
   );
 }
@@ -160,10 +159,4 @@ export async function forgetSavedCatalogueFile(
   source: Pick<PuzzleCatalogueSource, 'key'>
 ): Promise<void> {
   await s.harness.server.blob.delete(savedCatalogueSourceKey(source.key));
-}
-
-export function catalogueSourceRequestPath(
-  source: Pick<PuzzleCatalogueSource, 'key'>
-): string {
-  return `/api${CATALOGUE_SOURCES_ROUTE}/${source.key}`;
 }

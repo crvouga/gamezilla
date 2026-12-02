@@ -91,7 +91,7 @@ try {
         elapsedMs <= 0
           ? null
           : (last.cpu_milliseconds - first.cpu_milliseconds) / elapsedMs,
-      activities: (await backend.administration.overview()).groups,
+      activities: (await backend.repository.counts()).groups,
       recoveringUsers: users.filter((user) => user.activity === 'recovering')
         .length,
       usersWithErrors: users.filter((user) => user.last_error !== null).length,

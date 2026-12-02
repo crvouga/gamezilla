@@ -6,6 +6,7 @@ import { readableSource } from '@pkgs/notification-adapter-shared-ts/authoritati
 import type {
   NotificationReading,
   NotificationReceipt,
+  NotificationReply,
 } from '@pkgs/notification-adapter-shared-ts/notification-route';
 import { defineNotificationRoute } from '@pkgs/notification-adapter-shared-ts/notification-route';
 import type { BillingCallbackOutcome } from '@pkgs/observability-root-shared-ts/billing-metrics';
@@ -15,6 +16,7 @@ import { createMetric } from '@pkgs/observability-root-shared-ts/metric-contract
 import { Hono } from 'hono';
 import type {
   BillingCallbackHint,
+  BillingCallbackReconciliation,
   ReconcileBillingCallback,
 } from './reconcile-billing-callback';
 
@@ -24,6 +26,12 @@ export type BillingCallbackAdapterDeps = {
   readonly log: Logger;
   readonly reconcile: ReconcileBillingCallback;
 };
+
+function replyTo(outcome: BillingCallbackReconciliation): NotificationReply {
+  return outcome === 'too_large'
+    ? { status: 413, body: { error: 'Callback payload too large' } }
+    : { status: 200, body: { received: true } };
+}
 
 function countCallback(outcome: BillingCallbackOutcome): void {
   createMetric(BILLING_CALLBACKS_METRIC)(1, { 'app.outcome': outcome });
@@ -94,7 +102,7 @@ export class BillingCallbackRoutes {
         source: readableSource(membershipSource(deps.billing)),
         read: (receipt) => readBillingCallback(deps, receipt),
         reconcile: deps.reconcile,
-        reply: () => ({ status: 200, body: { received: true } }),
+        reply: replyTo,
         observe: (observation) => {
           if (observation.kind === 'failed') countCallback('failed');
           else if (observation.status === 200) countCallback('accepted');

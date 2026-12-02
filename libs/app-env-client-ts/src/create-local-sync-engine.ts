@@ -34,7 +34,11 @@ import {
 import { initializeWithOwnerHandoff } from './initialize-with-owner-handoff';
 import { openMainSqlClient } from './open-main-sql-client';
 import type { SyncApiFetch } from './sync-api';
-import { postAppQueries, postMutationBatch } from './sync-api';
+import {
+  appBlobTransport,
+  postAppQueries,
+  postMutationBatch,
+} from './sync-api';
 
 export type CreateAppLocalSyncEngineArgs = {
   readonly loadApp: () => Promise<ComposedSubs>;
@@ -215,6 +219,7 @@ function buildEngine(
     sessionQueries: sessionQuerySpecs(args, app),
     postQueries: (requests) => postAppQueries({ ...args, requests }),
     postMutations: (mutations) => postMutationBatch({ ...args, mutations }),
+    blobs: appBlobTransport(args),
     isAuthRevoked: (error) =>
       error instanceof SyncApiAuthError && error.reason === 'revoked',
     deleteDatabase: () => deleteEngineDatabase(args, webDb),

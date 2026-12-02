@@ -454,7 +454,6 @@
       "dependsOn": [
         "@libs/app-env-client-ts#src",
         "@libs/auth-client-ts#src",
-        "@libs/auth-shared-ts#src",
         "@libs/friends-shared-ts#src",
         "@libs/moderation-client-ts#src",
         "@libs/moderation-shared-ts#src",
@@ -471,7 +470,6 @@
         "@libs/user-search-shared-ts#src",
         "@pkgs/async-root-client-ts#src",
         "@pkgs/game-ui-client-ts#src",
-        "@pkgs/http-client-client-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
         "@pkgs/sounds-client-ts#src",
         "@pkgs/sounds-shared-ts#src",

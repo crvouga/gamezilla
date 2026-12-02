@@ -11,5 +11,6 @@ export const billingSubscriptionsFixture = defineTable({
     status: 'text',
     current_period_end: 'timestamp',
     cancel_at_period_end: 'boolean',
+    confirmed_at: 'timestamp',
   },
 });

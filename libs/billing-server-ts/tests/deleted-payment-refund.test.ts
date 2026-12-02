@@ -10,6 +10,7 @@ import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { reconcileOutbox } from '@pkgs/outbox-shared-ts/reconcile';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { syncEngineExternalEvents } from '@pkgs/sync-engine-shared-ts/tables';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
 
 test('a partial or pending refund does not complete withdrawal', async () => {
@@ -19,7 +20,11 @@ test('a partial or pending refund does not complete withdrawal', async () => {
   try {
     await reconcileSqliteSchema(
       db,
-      registerTables([...AUTH_TABLES, ...BILLING_TABLES])
+      registerTables([
+        ...AUTH_TABLES,
+        ...BILLING_TABLES,
+        syncEngineExternalEvents,
+      ])
     );
     await reconcileOutbox(db);
     const ports = createHarnessAdapters({ seed: 7 });
@@ -65,7 +70,6 @@ test('a partial or pending refund does not complete withdrawal', async () => {
       getSqlClient: () => db,
       clock: ports.clock,
       createId: ports.createId,
-      requireAuth: async () => ({ accountId: 'alice', deviceId: 'unused' }),
       log: createNoopLogger(),
       billing: createMembershipProviders({ all: [provider], checkout: 'stub' }),
       notifyUser: async () => {},
@@ -76,10 +80,18 @@ test('a partial or pending refund does not complete withdrawal', async () => {
       method: 'POST',
       body: '{}',
     });
-    expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({
-      error: 'Payment return is still pending.',
-    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ received: true });
+    expect(
+      await db.query(
+        sql<{
+          status: string;
+          last_error: string | null;
+        }>`SELECT status, last_error FROM sync_engine_external_events`
+      )
+    ).toEqual([
+      { status: 'received', last_error: 'Payment return is still pending.' },
+    ]);
     expect(refunds).toBe(1);
     expect(
       await db.query(

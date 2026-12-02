@@ -1,5 +1,5 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-
+import { blobRefusal, isBlobRefusalCode } from './failures';
 import type { MutationFailure } from './mutations-types';
 
 export type ParseOk<T> = { readonly ok: true; readonly value: T };
@@ -27,12 +27,17 @@ export function schemaIssuesToFailures(
   issues: readonly StandardSchemaV1.Issue[],
   mutationName: string
 ): MutationFailure[] {
-  return issues.map((issue) => ({
-    rule: mutationName,
-    code: 'INVALID_ARGS',
-    message: issue.message,
-    ...(issue.path !== undefined ? { meta: { path: issue.path } } : {}),
-  }));
+  return issues.map((issue) => {
+    const refusal = isBlobRefusalCode(issue.message)
+      ? blobRefusal(issue.message)
+      : null;
+    return {
+      rule: mutationName,
+      code: refusal?.code ?? 'INVALID_ARGS',
+      message: refusal?.message ?? issue.message,
+      ...(issue.path !== undefined ? { meta: { path: issue.path } } : {}),
+    };
+  });
 }
 
 export const emptyObjectSchema: StandardSchemaV1<

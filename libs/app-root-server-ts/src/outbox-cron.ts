@@ -21,6 +21,7 @@ import { createApiObjectStore } from './object-store';
 import { openRequestDb } from './open-request-db-postgres';
 import type { drainAndNotifyOutbox } from './outbox-drain';
 import { runScheduledOutboxRound } from './scheduled-outbox-round';
+import type { ServerHosts } from './server-hosts';
 
 export async function drainOutboxOnCron(
   env: ApiWorkerEnv,
@@ -29,13 +30,14 @@ export async function drainOutboxOnCron(
       Parameters<typeof drainAndNotifyOutbox>[0],
       'consumerRegistry' | 'topicMap'
     >;
+    readonly hosts?: ServerHosts;
     readonly http: HttpClient;
     readonly clock: Clock;
     readonly createId: ServerEnv['createId'];
     readonly backoff: ConflictBackoff;
   }
 ): Promise<number> {
-  const { http, clock, createId, backoff } = ports;
+  const { http, clock, createId, backoff, hosts } = ports;
   const secretsEnv = assertSecretsEnvBinding(env);
   const secretStore = createApiSecretStore(
     workerEnvToSecretRecord(env),
@@ -63,6 +65,7 @@ export async function drainOutboxOnCron(
     );
     return await runScheduledOutboxRound({
       ...ports.consumers,
+      ...(hosts === undefined ? {} : { hosts }),
       pubsub: serverPubSub() ?? null,
       objectStore: await createApiObjectStore(secretStore, {
         secretsEnv,

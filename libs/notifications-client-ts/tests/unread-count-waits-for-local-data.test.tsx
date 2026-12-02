@@ -62,7 +62,7 @@ test('the unread count is unknown, never zero, until the local inbox answers', a
     <ClockProvider clock={time.clock} timers={time.timers}>
       <SecureStorageStoreProvider value={storage}>
         <SyncEngineProvider value={device.engine}>
-          <NotificationsProviderRegistry userId="person-1" deps={{} as never}>
+          <NotificationsProviderRegistry userId="person-1">
             <Probe />
           </NotificationsProviderRegistry>
         </SyncEngineProvider>

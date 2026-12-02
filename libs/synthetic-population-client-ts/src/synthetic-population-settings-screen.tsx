@@ -7,17 +7,17 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { createEffect } from 'solid-js';
-import { useSyntheticPopulationApi } from './synthetic-population-api';
 import {
   toConfigurationDraft,
   useSyntheticPopulationConfiguration,
 } from './synthetic-population-configuration';
 import { SyntheticPopulationSettingsScreenView } from './synthetic-population-settings-screen-view';
+import { usePopulationOperations } from './use-population-operations';
 import { useSyntheticPopulationOverview } from './use-synthetic-population-overview';
 
 function SettingsContent(): JSX.Element {
   const { t } = useLingui();
-  const api = useSyntheticPopulationApi();
+  const operations = usePopulationOperations();
   const router = useRouter();
   const draft = useSyntheticPopulationConfiguration();
   const population = useSyntheticPopulationOverview();
@@ -43,8 +43,7 @@ function SettingsContent(): JSX.Element {
         const value = candidate();
         if (value === null)
           throw new Error(t`Enter a valid desired synthetic population.`);
-        await api.configure(value);
-        await population.reread();
+        await operations.configure(value);
       }}
       onCancel={() => router.push(SYNTHETIC_USERS_PATH)}
     />

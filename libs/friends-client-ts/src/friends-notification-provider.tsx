@@ -6,7 +6,6 @@ import { createComponent } from 'solid-js';
 
 import { FriendAcceptedNotificationCard } from './friend-accepted-notification-card';
 import { FriendRequestNotificationCard } from './friend-request-notification-card';
-import type { FriendsClientDeps } from './friends-client-deps';
 
 type FriendsCard = (props: {
   readonly interaction: Notification;
@@ -18,9 +17,7 @@ const CARDS: Readonly<Record<string, FriendsCard>> = {
   'friend-request-accepted': FriendAcceptedNotificationCard,
 };
 
-export function createFriendsNotificationProvider(
-  _deps: FriendsClientDeps
-): NotificationProvider {
+export function createFriendsNotificationProvider(): NotificationProvider {
   return {
     id: 'friends',
     renderCard: (interaction, actions) => {

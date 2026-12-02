@@ -1,9 +1,4 @@
-import {
-  LIVE_FRAME_CHANGED,
-  LIVE_FRAME_INTERVAL_MS,
-  LIVE_PRESENCE_CHANGED,
-  LIVE_WATCH_LEASE_MS,
-} from '@libs/observatory-shared-ts/live-session';
+import { liveSessionIdSchema } from '@libs/observatory-shared-ts/live-session';
 import {
   ONLINE_NOW_PATH,
   syntheticUserPath,
@@ -11,64 +6,19 @@ import {
 import { DecisionGate } from '@libs/permissions-client-ts/decision-gate';
 import { useCan, useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { createLiveRead } from '@pkgs/async-root-client-ts/live-read';
-import { useTimers } from '@pkgs/clock-client-ts/solid';
 import {
   useLocalSearchParams,
   useRouter,
 } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo } from 'solid-js';
-import {
-  LiveWatchScreenView,
-  type LiveWatchState,
-} from './live-watch-screen-view';
-import { useObservatoryApi } from './observatory-api';
-import {
-  useObservatoryUpdates,
-  useRefreshWithoutUpdates,
-} from './use-observatory-updates';
+import { Show } from 'solid-js';
+import { LiveWatchScreenView } from './live-watch-screen-view';
+import { useLiveWatch } from './use-live-watch';
 
-const KEEP_WATCHING_MS = LIVE_WATCH_LEASE_MS / 3;
-
-function useLiveWatch(sessionId: () => string) {
-  const api = useObservatoryApi();
-  const timers = useTimers();
-  const read = createLiveRead(
-    () => sessionId() || undefined,
-    (id) => api.watch(id)
-  );
-  let lastUsername: string | null = null;
-  const state = createMemo<LiveWatchState>(() => {
-    const value = read.shown();
-    if (value === undefined)
-      return read.failed() ? { kind: 'failed' } : { kind: 'loading' };
-    if (!value.online) return { kind: 'offline', username: lastUsername };
-    lastUsername = value.entry.username;
-    return { kind: 'watching', entry: value.entry, frame: value.frame };
-  });
-  const watching = () => state().kind === 'watching';
-  useObservatoryUpdates(
-    () => (watching() ? read.reread() : undefined),
-    (notice) =>
-      notice.type === LIVE_PRESENCE_CHANGED ||
-      (notice.type === LIVE_FRAME_CHANGED && notice.sessionId === sessionId()),
-    100
-  );
-  createEffect(watching, (on) => {
-    if (!on) return;
-    const id = timers.setInterval(() => void read.reread(), KEEP_WATCHING_MS);
-    return () => timers.clearInterval(id);
-  });
-  useRefreshWithoutUpdates(read.reread, LIVE_FRAME_INTERVAL_MS, watching);
-  return { state, retry: () => void read.reread() };
-}
-
-function LiveWatchContent(): JSX.Element {
-  const params = useLocalSearchParams();
+function WatchedSession(props: { readonly sessionId: string }): JSX.Element {
   const router = useRouter();
   const control = useCan(PERMISSION.syntheticPopulationControl);
-  const watch = useLiveWatch(() => params()['sessionId'] ?? '');
+  const watch = useLiveWatch(() => props.sessionId);
   return (
     <LiveWatchScreenView
       state={watch.state()}
@@ -77,6 +27,31 @@ function LiveWatchContent(): JSX.Element {
       onRetry={watch.retry}
       onBack={() => router.push(ONLINE_NOW_PATH)}
     />
+  );
+}
+
+function LiveWatchContent(): JSX.Element {
+  const params = useLocalSearchParams();
+  const router = useRouter();
+  const sessionId = () => params()['sessionId'] ?? '';
+  return (
+    <Show
+      when={
+        liveSessionIdSchema.safeParse(sessionId()).success ? sessionId() : null
+      }
+      keyed
+      fallback={
+        <LiveWatchScreenView
+          state={{ kind: 'offline', username: null }}
+          canControl={false}
+          onControlPanel={() => undefined}
+          onRetry={() => undefined}
+          onBack={() => router.push(ONLINE_NOW_PATH)}
+        />
+      }
+    >
+      {(id) => <WatchedSession sessionId={id} />}
+    </Show>
   );
 }
 

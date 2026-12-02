@@ -8,6 +8,7 @@ import type {
   ComputedResult,
   ResultQueryDef,
 } from '@pkgs/sync-engine-shared-ts/result-query';
+import type { StandardSchemaV1 } from '@standard-schema/spec';
 
 type RunnerAuthorize<P> = {
   bivarianceHack(ctx: QueryCtx, params: P): Promise<boolean>;
@@ -17,12 +18,53 @@ type RunnerRun<P, R> = {
   bivarianceHack(ctx: QueryCtx, params: P): Promise<R | ComputedResult<R>>;
 }['bivarianceHack'];
 
-export type ResultQueryRunner<P = unknown, R = unknown> = {
+export type ExternalReadOptions<T> = {
+  readonly key: string;
+  readonly result: StandardSchemaV1<unknown, T>;
+  readonly maxAgeMs: number;
+  readonly maxStaleMs?: number;
+  readonly timeoutMs?: number;
+};
+
+export type ExternalRead<T> = {
+  readonly value: T;
+  readonly asOfMs: number;
+  readonly origin: 'provider' | 'cache' | 'stale';
+};
+
+export type ExternalReads = {
+  readonly read: <T>(
+    options: ExternalReadOptions<T>,
+    load: () => Promise<T>
+  ) => Promise<ExternalRead<T>>;
+  readonly invalidate: (key: string) => void;
+};
+
+export type ComposeCtx = QueryCtx & { readonly external: ExternalReads };
+
+type RunnerCompose<P, R> = {
+  bivarianceHack(ctx: ComposeCtx, params: P): Promise<R | ComputedResult<R>>;
+}['bivarianceHack'];
+
+type RunnerBase<P, R> = {
   readonly contract: ResultQueryDef<string, P, R>;
   readonly allowAnon?: boolean;
   readonly authorize?: RunnerAuthorize<P>;
-  readonly run: RunnerRun<P, R>;
 };
+
+export type SnapshotRunner<P, R> = RunnerBase<P, R> & {
+  readonly run: RunnerRun<P, R>;
+  readonly compose?: never;
+};
+
+export type ComposedRunner<P, R> = RunnerBase<P, R> & {
+  readonly compose: RunnerCompose<P, R>;
+  readonly run?: never;
+};
+
+export type ResultQueryRunner<P = unknown, R = unknown> =
+  | SnapshotRunner<P, R>
+  | ComposedRunner<P, R>;
 
 export type ResultRunnerRegistry = Readonly<
   Record<string, ResultQueryRunner<unknown, unknown>>

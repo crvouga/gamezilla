@@ -1,30 +1,17 @@
 import {
-  LIVE_ONLINE_WINDOW_MS,
   LIVE_WATCH_LEASE_MS,
   type LiveFrame,
   type LiveHeartbeat,
 } from '@libs/observatory-shared-ts/live-session';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql from '@pkgs/sql-root-shared-ts/sql';
+import { onlineCutoff } from './live-session-reads';
 import { isoAt, type ObservatoryPorts } from './ports';
 
 export type LiveDevice = {
   readonly accountId: string;
   readonly deviceId: string;
 };
-
-export type LiveSessionRow = {
-  id: string;
-  account_id: string;
-  place: string;
-  activity: string;
-  game: string | null;
-  heartbeat_at: string;
-};
-
-const SESSION_COLUMNS = raw(
-  'id, account_id, place, activity, game, heartbeat_at'
-);
 
 export class LiveSessions {
   constructor(
@@ -37,7 +24,7 @@ export class LiveSessions {
   }
 
   private cutoff(): string {
-    return isoAt(this.ports.clock.now() - LIVE_ONLINE_WINDOW_MS);
+    return onlineCutoff(this.ports.clock.now());
   }
 
   async heartbeat(device: LiveDevice, value: LiveHeartbeat): Promise<boolean> {
@@ -104,33 +91,6 @@ export class LiveSessions {
       WHERE account_id = ${device.accountId} AND device_id = ${device.deviceId} AND deleted_at IS NULL
       RETURNING id`);
     return rows[0]?.id ?? null;
-  }
-
-  async onlineNow(): Promise<LiveSessionRow[]> {
-    return this.tx.query(sql<LiveSessionRow>`
-      SELECT ${SESSION_COLUMNS} FROM population_live_sessions
-      WHERE deleted_at IS NULL AND heartbeat_at > ${this.cutoff()}
-      ORDER BY heartbeat_at DESC, id LIMIT 500`);
-  }
-
-  async session(id: string): Promise<
-    | (LiveSessionRow & {
-        device_id: string;
-        frame: string | null;
-        frame_at: string | null;
-      })
-    | null
-  > {
-    const rows = await this.tx.query(sql<
-      LiveSessionRow & {
-        device_id: string;
-        frame: string | null;
-        frame_at: string | null;
-      }
-    >`
-      SELECT ${SESSION_COLUMNS}, device_id, frame, frame_at FROM population_live_sessions
-      WHERE id = ${id} AND deleted_at IS NULL AND heartbeat_at > ${this.cutoff()}`);
-    return rows[0] ?? null;
   }
 
   async watch(device: LiveDevice): Promise<boolean> {

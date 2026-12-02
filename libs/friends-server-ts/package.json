@@ -15,15 +15,12 @@
     "test": "bun test tests"
   },
   "dependencies": {
-    "@libs/app-root-server-ts": "workspace:*",
-    "@libs/app-root-shared-ts": "workspace:*",
     "@libs/auth-shared-ts": "workspace:*",
     "@libs/friends-shared-ts": "workspace:*",
     "@libs/notifications-server-ts": "workspace:*",
     "@libs/notifications-shared-ts": "workspace:*",
     "@libs/profile-shared-ts": "workspace:*",
     "@libs/sub-shared-ts": "workspace:*",
-    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/outbox-shared-ts": "workspace:*",
     "@pkgs/sounds-shared-ts": "workspace:*",

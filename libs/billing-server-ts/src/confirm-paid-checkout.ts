@@ -2,7 +2,6 @@ import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-dep
 import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
 import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
 import { isMembershipLive } from '@pkgs/billing-root-shared-ts/precedence';
-import type { Reconcile } from '@pkgs/notification-adapter-shared-ts/notification-route';
 import {
   applyCurrentMembership,
   transactWith,
@@ -85,29 +84,4 @@ export async function confirmPaidCheckout(args: {
     ]);
   }
   return { kind: 'confirmed' };
-}
-
-export type CheckoutReturnHint = {
-  readonly request: Request;
-  readonly provider: MembershipBilling;
-  readonly sessionId: string;
-};
-
-export type ReconcileCheckoutReturn = Reconcile<
-  CheckoutReturnHint,
-  ConfirmPaidCheckoutResult
->;
-
-export function reconcileCheckoutReturn(
-  deps: BillingRouteDeps
-): ReconcileCheckoutReturn {
-  return async ({ request, provider, sessionId }) => {
-    const auth = await deps.requireAuth(deps.getSqlClient(), request);
-    return await confirmPaidCheckout({
-      deps,
-      provider,
-      accountId: auth.accountId,
-      sessionId,
-    });
-  };
 }

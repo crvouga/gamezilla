@@ -1,8 +1,14 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
-import type { ResultQueryRunner } from '@pkgs/sync-engine-results-shared-ts/result-runner';
+import type {
+  ComposedRunner,
+  ExternalReads,
+  ResultQueryRunner,
+  SnapshotRunner,
+} from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import {
   canonicalJson,
   hashResultSnapshot,
@@ -30,7 +36,16 @@ export class ResultQueryContractViolation extends Error {
 
 const PERIOD_RETRY_MS = 1000;
 
+export const DEFAULT_COMPOSE_TIMEOUT_MS = 8_000;
+
+export type ComposedQueryEnv = {
+  readonly external: ExternalReads;
+  readonly timers: Timers;
+  readonly timeoutMs?: number;
+};
+
 export type ResultQueryDeps = {
+  readonly composed?: ComposedQueryEnv;
   readonly db: Pick<SqlClient, 'query'> &
     Partial<Pick<SqlClient, 'transaction' | 'run'>>;
   readonly auth: {
@@ -109,29 +124,109 @@ async function authorized(
   }
 }
 
+function snapshotCtx(
+  deps: ResultQueryDeps,
+  def: ResultQueryRunner<unknown, unknown>['contract'],
+  sources: Set<string>,
+  query: SnapshotDb['query']
+): QueryCtx {
+  return {
+    db: {
+      query: async (statement: Sql<unknown>) => {
+        const enforced = enforceResultSql(statement, def.name, def.sources);
+        for (const table of enforced.sources) sources.add(table);
+        return query(enforced.query) as Promise<QueryRow[]>;
+      },
+    },
+    env: runtimeEnv(deps),
+  };
+}
+
 async function readSnapshot(
   deps: ResultQueryDeps,
-  runner: ResultQueryRunner<unknown, unknown>,
+  runner: SnapshotRunner<unknown, unknown>,
   params: unknown
 ) {
   const def = runner.contract;
   const sources = new Set<string>(def.sources);
   const output = await inSnapshot(deps.db, (tx) =>
     runner.run(
+      snapshotCtx(deps, def, sources, (statement) => tx.query(statement)),
+      params
+    )
+  );
+  return { output, sources: [...sources].sort(), externalAsOfMs: null };
+}
+
+function withDeadline<T>(
+  composed: ComposedQueryEnv,
+  queryName: string,
+  work: Promise<T>
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = composed.timers.setTimeout(
+      () =>
+        reject(
+          new RetryableQueryError(
+            'source_slow',
+            1_000,
+            `Query ${queryName} did not finish within its deadline`
+          )
+        ),
+      composed.timeoutMs ?? DEFAULT_COMPOSE_TIMEOUT_MS
+    );
+    work.then(
+      (value) => {
+        composed.timers.clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        composed.timers.clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
+async function readComposed(
+  deps: ResultQueryDeps,
+  runner: ComposedRunner<unknown, unknown>,
+  params: unknown
+) {
+  const def = runner.contract;
+  const composed = deps.composed;
+  assert.defined(
+    composed,
+    `Result query ${def.name}: a composed runner needs external reads`
+  );
+  const sources = new Set<string>(def.sources);
+  const asOfs: number[] = [];
+  const external: ExternalReads = {
+    invalidate: (key) => composed.external.invalidate(key),
+    read: async (options, load) => {
+      const read = await composed.external.read(options, load);
+      asOfs.push(read.asOfMs);
+      return read;
+    },
+  };
+  const output = await withDeadline(
+    composed,
+    def.name,
+    runner.compose(
       {
-        db: {
-          query: async (query: Sql<unknown>) => {
-            const enforced = enforceResultSql(query, def.name, def.sources);
-            for (const table of enforced.sources) sources.add(table);
-            return tx.query(enforced.query) as Promise<QueryRow[]>;
-          },
-        },
-        env: runtimeEnv(deps),
+        ...snapshotCtx(deps, def, sources, (statement) =>
+          deps.db.query(statement)
+        ),
+        external,
       },
       params
     )
   );
-  return { output, sources: [...sources].sort() };
+  return {
+    output,
+    sources: [...sources].sort(),
+    externalAsOfMs: asOfs.length === 0 ? null : Math.min(...asOfs),
+  };
 }
 
 async function boundedValue(
@@ -153,6 +248,16 @@ async function boundedValue(
       `returned ${String(bytes)} bytes, over its ${String(def.maxBytes)} byte bound`
     );
   return JSON.parse(canonical) as unknown;
+}
+
+function sourceAsOfIso(
+  computedAsOfMs: number | null,
+  externalAsOfMs: number | null
+): string | null {
+  const known = [computedAsOfMs, externalAsOfMs].filter(
+    (value): value is number => value !== null
+  );
+  return known.length === 0 ? null : new Date(Math.min(...known)).toISOString();
 }
 
 export async function runResultQuery(
@@ -179,11 +284,10 @@ export async function runResultQuery(
   if (!(await authorized(deps, runner, parsedParams.value)))
     return { status: 'denied' };
   const checkpoint = deps.nextCheckpoint();
-  const { output, sources } = await readSnapshot(
-    deps,
-    runner,
-    parsedParams.value
-  );
+  const { output, sources, externalAsOfMs } =
+    runner.compose === undefined
+      ? await readSnapshot(deps, runner, parsedParams.value)
+      : await readComposed(deps, runner, parsedParams.value);
   const computed = isComputedResult(output);
   const value = await boundedValue(runner, computed ? output.value : output);
   assert.ok(
@@ -193,7 +297,10 @@ export async function runResultQuery(
   const result: ResultSnapshotWire = {
     value,
     sources,
-    sourceAsOf: computed ? new Date(output.sourceAsOfMs).toISOString() : null,
+    sourceAsOf: sourceAsOfIso(
+      computed ? output.sourceAsOfMs : null,
+      externalAsOfMs
+    ),
     period: period?.key ?? null,
   };
   const hash = hashResultSnapshot(result);

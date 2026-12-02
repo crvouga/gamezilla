@@ -15,6 +15,7 @@ import {
   catalogueSourceKeySchema,
   catalogueSourcePartKey,
 } from './catalogue-load';
+import { uploadCatalogueSource } from './catalogue-source-contracts';
 
 export const startCatalogueLoad = defineMutation({
   name: 'startPuzzleImport',
@@ -82,4 +83,5 @@ export const stopCatalogueLoad = defineMutation({
 export const CATALOGUE_LOAD_MUTATIONS = [
   startCatalogueLoad,
   stopCatalogueLoad,
+  uploadCatalogueSource,
 ] as const;

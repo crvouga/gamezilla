@@ -50,7 +50,7 @@ const CHOSEN: CatalogueSourceView = {
 const UPLOADING: CatalogueSourceView = {
   ...CHOSEN,
   status: 'uploading',
-  upload: { progress: 0.5, puzzles: 12 },
+  upload: { progress: 0.5, sentBytes: 50, totalBytes: 100, stoppable: true },
 };
 
 const JOB: CatalogueLoadJob = {

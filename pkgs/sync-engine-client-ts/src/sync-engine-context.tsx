@@ -57,12 +57,16 @@ export function useSyncEngine(): SyncEngineApi {
     refreshQueries: () => engine.refreshQueries(),
     subscribeQuery: engine.subscribeQuery,
     subscribeQueries: engine.subscribeQueries,
+    openOperation: (def, selection) => engine.openOperation(def, selection),
     mutationOutcome: (mutationId) => engine.mutationOutcome(mutationId),
     mutationFeedback: (mutationName, scope) =>
       engine.mutationFeedback(mutationName, scope),
     listRejections: () => engine.listRejections(),
     unheardRefusals: () => engine.unheardRefusals(),
     pendingMutationCount: () => engine.pendingMutationCount(),
+    blobs: engine.blobs,
+    cancelUnacceptedMutation: (mutationId) =>
+      engine.cancelUnacceptedMutation(mutationId),
     wakeUploads: engine.wakeUploads,
     notifyLocalMutation: engine.notifyLocalMutation,
     registerMutationDrain: engine.registerMutationDrain,
