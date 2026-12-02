@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
+  attachmentName,
+  attachmentType,
   bugReportTitle,
   isDescribed,
   MAX_DESCRIPTION_LENGTH,
@@ -152,4 +154,19 @@ test.each([
   expect(() =>
     readBugReportSubmission({ ...VALID, subject: { ...SUBJECT, ...change } })
   ).toThrow();
+});
+
+test('a file name is only its own last part, without control characters', () => {
+  expect(attachmentName('C:\\Users\\a\\crash.log')).toBe('crash.log');
+  expect(attachmentName('../../etc/passwd')).toBe('passwd');
+  expect(attachmentName('bad\u0000na\nme.txt')).toBe('badname.txt');
+  expect(attachmentName('   ')).toBe('file');
+  expect(attachmentName('x'.repeat(500))).toHaveLength(120);
+});
+
+test('a claimed file type is kept only when it is a media type', () => {
+  expect(attachmentType('Video/MP4; codecs=avc1')).toBe('video/mp4');
+  expect(attachmentType('text/html')).toBe('text/html');
+  expect(attachmentType('')).toBe('application/octet-stream');
+  expect(attachmentType('<script>')).toBe('application/octet-stream');
 });

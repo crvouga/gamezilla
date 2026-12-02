@@ -1,16 +1,21 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import {
   BUG_REPORT_ID,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS,
   MAX_SCREENSHOT_BYTES,
   MAX_SCREENSHOTS,
+  UNKNOWN_ATTACHMENT_TYPE,
 } from '@pkgs/feedback-shared-ts/bug-report';
-import type { BugReportStore } from '@pkgs/feedback-shared-ts/types';
+import type { BugReport, BugReportStore } from '@pkgs/feedback-shared-ts/types';
 import { readBoundedBody } from './bounded-body';
 import { createBugReportIntake } from './bug-report-intake';
 
 export const BUG_REPORT_PATH = '/api/bug-reports';
 export const MAX_REQUEST_BYTES =
-  MAX_SCREENSHOTS * MAX_SCREENSHOT_BYTES + 1_000_000;
+  MAX_SCREENSHOTS * MAX_SCREENSHOT_BYTES +
+  MAX_ATTACHMENTS * MAX_ATTACHMENT_BYTES +
+  1_000_000;
 
 type Options = {
   readonly store: BugReportStore;
@@ -40,25 +45,42 @@ async function readForm(request: Request): Promise<FormData | null> {
   }
 }
 
+const ARCHIVED_FILE_KINDS = ['screenshots', 'attachments'];
+
+async function downloadName(
+  store: BugReportStore,
+  id: string,
+  index: string
+): Promise<string> {
+  const report = await store.attachments.get(id, 'report.json');
+  if (!report) return 'file';
+  const kept = JSON.parse(await new Response(report.body).text()) as BugReport;
+  const name = kept.attachments[Number(index) - 1]?.name ?? 'file';
+  return encodeURIComponent(name);
+}
+
 async function readArchive(
   store: BugReportStore,
   path: string,
   headers: Record<string, string>
 ): Promise<Response> {
-  const [id = '', kind, index] = path.split('/');
-  const name = kind === undefined ? 'report.json' : `screenshots/${index}`;
+  const [id = '', kind, index = ''] = path.split('/');
   const known =
     BUG_REPORT_ID.test(id) &&
     (kind === undefined ||
-      (kind === 'screenshots' && /^[1-9]$/.test(index ?? '')));
+      (ARCHIVED_FILE_KINDS.includes(kind) && /^[1-9]$/.test(index)));
+  const name = kind === undefined ? 'report.json' : `${kind}/${index}`;
   const object = known ? await store.attachments.get(id, name) : null;
   if (!object) return new Response('Not found', { status: 404, headers });
+  const download =
+    kind === 'attachments'
+      ? {
+          'Content-Type': UNKNOWN_ATTACHMENT_TYPE,
+          'Content-Disposition': `attachment; filename*=UTF-8''${await downloadName(store, id, index)}`,
+        }
+      : { 'Content-Type': object.contentType };
   return new Response(object.body, {
-    headers: {
-      ...headers,
-      'Content-Type': object.contentType,
-      'Content-Length': String(object.size),
-    },
+    headers: { ...headers, ...download, 'Content-Length': String(object.size) },
   });
 }
 

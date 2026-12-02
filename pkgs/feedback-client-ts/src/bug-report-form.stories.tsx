@@ -1,12 +1,14 @@
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { BugReportFormView } from './bug-report-form';
 import {
   autoScreenshot,
   EditableBugReport,
+  fullAttachments,
   fullScreenshots,
+  someAttachments,
 } from './bug-report-form.example';
-import { DISCARD } from './copy';
+import { DISCARD, DROP } from './copy';
 
 const meta = {
   id: 'product-bug-report',
@@ -16,13 +18,15 @@ const meta = {
   args: {
     description: '',
     screenshots: autoScreenshot,
+    attachments: [],
     adding: 0,
     phase: 'draft',
     notice: null,
     waiting: 0,
     onDescribe: fn(),
-    onAddPicture: fn(),
+    onAddFiles: fn(),
     onRemoveScreenshot: fn(),
+    onRemoveAttachment: fn(),
     onSend: fn(),
     onDiscard: fn(),
     onClose: fn(),
@@ -56,9 +60,28 @@ export const TooManyScreenshots: Story = {
   },
 };
 
-/** Something that is not a picture was refused. */
-export const NotAPicture: Story = {
-  args: { description: described, notice: 'not-a-picture' },
+/** A video and a log joined the screenshot as attachments. */
+export const WithAttachments: Story = {
+  args: { description: described, attachments: someAttachments },
+};
+
+/** Four attachments: as many as one bug report carries. */
+export const FullOfAttachments: Story = {
+  args: { description: described, attachments: fullAttachments },
+};
+
+/** A fifth attachment was refused, and says what to do next. */
+export const TooManyAttachments: Story = {
+  args: {
+    description: described,
+    attachments: fullAttachments,
+    notice: 'too-many-attachments',
+  },
+};
+
+/** A file too large to send was refused, and says what to do next. */
+export const AttachmentTooLarge: Story = {
+  args: { description: described, notice: 'attachment-too-large' },
 };
 
 /** A picture too large to send was refused. */
@@ -66,8 +89,8 @@ export const PictureTooLarge: Story = {
   args: { description: described, notice: 'too-large' },
 };
 
-/** A chosen picture is still being saved. */
-export const AddingPicture: Story = {
+/** Chosen or dropped files are still being saved. */
+export const AddingFiles: Story = {
   args: { description: described, adding: 1 },
 };
 
@@ -176,5 +199,34 @@ export const RemoveScreenshot: Story = {
       await canvas.findByRole('button', { name: 'Remove screenshot 1' })
     );
     await expect(args.onRemoveScreenshot).toHaveBeenCalledWith('auto');
+  },
+};
+
+/** Files dragged over the bug report show where to drop them. */
+export const DraggingFilesOver: Story = {
+  args: { description: described },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const form = await canvas.findByTestId('bug-report-form');
+    await fireEvent.dragEnter(form, {
+      dataTransfer: {
+        types: ['Files'],
+        items: [{ kind: 'file', type: 'video/mp4' }],
+        files: [],
+      },
+    });
+    await expect(await canvas.findByText(DROP.over)).toBeVisible();
+  },
+};
+
+/** An attachment the person does not want sent is removed. */
+export const RemoveAttachment: Story = {
+  args: { attachments: someAttachments },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Remove board-froze.mp4' })
+    );
+    await expect(args.onRemoveAttachment).toHaveBeenCalledWith('video');
   },
 };

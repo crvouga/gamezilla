@@ -45,7 +45,29 @@ const REPORT: BugReport = {
       url: 'https://app.example/api/bug-reports/reports/11111111-1111-4111-8111-111111111111/screenshots/1',
     },
   ],
+  attachments: [
+    {
+      name: 'froze [1].mp4',
+      contentType: 'video/mp4',
+      size: 3400000,
+      url: 'https://app.example/api/bug-reports/reports/11111111-1111-4111-8111-111111111111/attachments/1',
+    },
+  ],
 };
+
+test('the issue lists every attachment as a link that cannot be broken by its name', () => {
+  const { body } = bugReportIssue(REPORT);
+  expect(body).toContain('**Attachments** (1)');
+  expect(body).toContain(
+    '- [froze \\[1\\].mp4](https://app.example/api/bug-reports/reports/11111111-1111-4111-8111-111111111111/attachments/1) · video/mp4 · 3400000 bytes'
+  );
+});
+
+test('an issue with no attachments has no attachments section', () => {
+  expect(bugReportIssue({ ...REPORT, attachments: [] }).body).not.toContain(
+    'Attachments'
+  );
+});
 
 test('the issue carries the words, the pictures and the debug info', () => {
   const issue = bugReportIssue(REPORT, {

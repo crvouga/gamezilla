@@ -1,7 +1,7 @@
 import { expect } from 'bun:test';
 import type { FeedbackReportingWorld } from '@pkgs/feedback-harness-ts/feedback';
 import {
-  addPicture,
+  addFiles,
   deviceTakesNoScreenshot,
   haveScreenshots,
   readNotice,
@@ -24,13 +24,10 @@ Given('Alice has a bug report with {int} screenshots', (w, count: number) =>
 );
 When('Alice removes the screenshot', (w) => w.apply(removeScreenshot));
 When('Alice adds a picture', (w) =>
-  w.apply(addPicture, { contentType: 'image/png' })
+  w.apply(addFiles, [{ contentType: 'image/png' }])
 );
 When('Alice adds a picture of {int} MB', (w, megabytes: number) =>
-  w.apply(addPicture, { contentType: 'image/png', megabytes })
-);
-When('Alice adds something that is not a picture', (w) =>
-  w.apply(addPicture, { contentType: 'application/pdf' })
+  w.apply(addFiles, [{ contentType: 'image/png', megabytes }])
 );
 Then("Alice's bug report has {int} screenshot(s)", async (w, count: number) =>
   expect(await w.read(readScreenshots)).toBe(count)
@@ -49,7 +46,4 @@ Then('Alice is told a bug report carries at most 4 screenshots', async (w) =>
 );
 Then('Alice is told a picture can be up to 5 MB', async (w) =>
   expect(await w.read(readNotice)).toBe('too-large')
-);
-Then('Alice is told only pictures can be added', async (w) =>
-  expect(await w.read(readNotice)).toBe('not-a-picture')
 );

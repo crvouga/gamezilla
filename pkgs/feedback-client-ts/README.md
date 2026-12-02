@@ -52,6 +52,17 @@ Opening takes a screenshot of the app before the surface covers it. The person
 can remove it and add up to `MAX_SCREENSHOTS - 1` more. Pictures are recognised
 by their bytes, never by the name or type a file claims.
 
+Files are added by choosing them or by dropping them anywhere on the draft: the
+form sits inside `FileDropZone` from `@pkgs/ui-root-client-ts/file-drop-zone`,
+which owns the drag listeners, the outline and "Drop to add to your bug report"
+while files are over it, and hands one list to `BugReportController.addFiles`.
+A file whose bytes are a picture becomes a screenshot; any other file becomes
+an attachment (up to `MAX_ATTACHMENTS`, each at most `MAX_ATTACHMENT_BYTES`),
+kept on the device with the draft and with a report waiting to be sent. A
+refusal (too many, too large, unreadable) names the next step in `copy.ts`;
+when several files are dropped, the first refusal stays while the rest are
+still added.
+
 Debug info is always recording into a rolling five-minute buffer
 (`debug-recording.ts`): where the person went, what they chose, troubles the
 app ran into, connection changes, the device and the app version. It records
@@ -68,7 +79,8 @@ app. Sending the same report twice creates one issue.
 `createBugReportHttpApp({ store, clock, allowedOrigins })` serves
 `POST /api/bug-reports` and the archived reports under
 `/api/bug-reports/reports/`. Intake (`bug-report-intake.ts`) refuses anything
-that is not a description with at most four pictures of at most 5 MB each,
+that is not a description with at most four pictures and four attachments of at
+most 5 MB each,
 allows `DAILY_BUG_REPORT_LIMIT` reports a day per device and
 `DAILY_BUG_REPORT_CEILING` a day in total, keeps the report's files, then
 records it.
@@ -115,5 +127,5 @@ an object store and `createId`. Wall implementations live only in `wall.ts`,
 
 ## Stories
 
-`Product/Bug report` and `Product/Shake to report` in the Storybook host
+`Product/Bug report`, `Molecules/FileDropZone` and `Product/Shake to report` in the Storybook host
 (`pkgs/ui-root-harness-ts`) cover every state of the surface and the setting.

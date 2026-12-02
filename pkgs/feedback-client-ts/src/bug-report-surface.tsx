@@ -54,13 +54,15 @@ function BugReportSurface(props: { controller: BugReportController }) {
       visible={open()}
       description={state().description}
       screenshots={state().screenshots}
+      attachments={state().attachments}
       adding={state().adding}
       phase={state().phase}
       notice={state().notice}
       waiting={state().waiting}
       onDescribe={props.controller.describe}
-      onAddPicture={(picture) => void props.controller.addPicture(picture)}
+      onAddFiles={(files) => void props.controller.addFiles(files)}
       onRemoveScreenshot={props.controller.removeScreenshot}
+      onRemoveAttachment={props.controller.removeAttachment}
       onSend={() => void props.controller.send()}
       onDiscard={() => void props.controller.discard()}
       onClose={props.controller.close}

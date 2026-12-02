@@ -50,7 +50,7 @@ Feature: Screenshots on a bug report
       Then Alice is told a bug report carries at most 4 screenshots
       And Alice's bug report has 4 screenshots
 
-  Rule: Only a picture can be added to a bug report, and it becomes a screenshot
+  Rule: A picture added to a bug report becomes a screenshot
 
     Background:
       Given Alice has opened a bug report
@@ -59,10 +59,9 @@ Feature: Screenshots on a bug report
       When Alice adds a picture
       Then Alice's bug report has 2 screenshots
 
-    Scenario: Something that is not a picture is refused
+    Scenario: A file that is not a picture does not become a screenshot
       When Alice adds something that is not a picture
-      Then Alice is told only pictures can be added
-      And Alice's bug report has 1 screenshot
+      Then Alice's bug report has 1 screenshot
 
   Rule: A picture added to a bug report is at most 5 MB
 

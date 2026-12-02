@@ -1,4 +1,6 @@
 import type {
+  AttachmentFile,
+  BugReportFiles,
   BugReportSubject,
   BugReportSubmission,
   DebugEvent,
@@ -18,19 +20,33 @@ export type DraftScreenshot = {
   readonly auto: boolean;
 };
 
+export type DraftAttachment = {
+  readonly id: string;
+  readonly name: string;
+  readonly contentType: string;
+  readonly size: number;
+};
+
 export type Draft = {
   readonly reportId: string;
   description: string;
   screenshots: DraftScreenshot[];
+  attachments: DraftAttachment[];
   screenshotRemoved?: boolean;
   events: readonly DebugEvent[];
   subject?: BugReportSubject;
 };
 
+type StoredDraft = Omit<Draft, 'attachments'> & {
+  attachments?: DraftAttachment[];
+};
+
 export type KeptBugReport = {
   readonly submission: BugReportSubmission;
-  readonly pictures: readonly ScreenshotFile[];
+  readonly files: BugReportFiles;
 };
+
+type KeptAttachmentDescription = Pick<AttachmentFile, 'name' | 'contentType'>;
 
 export type ShakePreference = 'on' | 'off';
 
@@ -65,13 +81,14 @@ export class BugReportStorage {
   }
 
   async loadDraft(): Promise<Draft> {
-    const draft = await this.readJson<Draft>('draft.json');
+    const draft = await this.readJson<StoredDraft>('draft.json');
     return draft && typeof draft.reportId === 'string'
-      ? draft
+      ? { ...draft, attachments: draft.attachments ?? [] }
       : {
           reportId: this.createId(),
           description: '',
           screenshots: [],
+          attachments: [],
           events: [],
         };
   }
@@ -85,6 +102,7 @@ export class BugReportStorage {
       .deleteMany([
         'draft.json',
         ...draft.screenshots.map((screenshot) => `pictures/${screenshot.id}`),
+        ...draft.attachments.map((attachment) => `files/${attachment.id}`),
       ])
       .catch(() => undefined);
     return this.loadDraft();
@@ -112,16 +130,51 @@ export class BugReportStorage {
     return bytes ? { contentType: screenshot.contentType, bytes } : null;
   }
 
+  putAttachment(id: string, bytes: Uint8Array): Promise<void> {
+    return this.store.put(`files/${id}`, bytes, 'application/octet-stream');
+  }
+
+  deleteAttachment(id: string): Promise<void> {
+    return this.store.delete(`files/${id}`).catch(() => undefined);
+  }
+
+  async readAttachment(
+    attachment: DraftAttachment
+  ): Promise<AttachmentFile | null> {
+    const bytes = await readObjectBytes(
+      this.store,
+      `files/${attachment.id}`
+    ).catch(() => null);
+    return bytes
+      ? { name: attachment.name, contentType: attachment.contentType, bytes }
+      : null;
+  }
+
   async keep(kept: KeptBugReport): Promise<string> {
     const last = (await this.waitingIds()).at(-1);
     const turn = last === undefined ? 1 : Number.parseInt(last, 10) + 1;
     const folder = `waiting/${String(turn).padStart(TURN_DIGITS, '0')}-${kept.submission.id}`;
-    for (const [index, picture] of kept.pictures.entries())
+    for (const [index, picture] of kept.files.pictures.entries())
       await this.store.put(
         `${folder}/pictures/${index}`,
         picture.bytes,
         picture.contentType
       );
+    for (const [index, file] of kept.files.attachments.entries())
+      await this.store.put(
+        `${folder}/attachments/${index}`,
+        file.bytes,
+        'application/octet-stream'
+      );
+    await this.writeJson(
+      `${folder}/attachments.json`,
+      kept.files.attachments.map(
+        ({ name, contentType }): KeptAttachmentDescription => ({
+          name,
+          contentType,
+        })
+      )
+    );
     await this.writeJson(`${folder}/report.json`, kept.submission);
     return folder.slice('waiting/'.length);
   }
@@ -149,7 +202,28 @@ export class BugReportStorage {
           bytes: await readBytes(object.body),
         });
     }
-    return { submission, pictures };
+    return {
+      submission,
+      files: { pictures, attachments: await this.readKeptAttachments(folder) },
+    };
+  }
+
+  private async readKeptAttachments(
+    folder: string
+  ): Promise<readonly AttachmentFile[]> {
+    const described =
+      (await this.readJson<readonly KeptAttachmentDescription[]>(
+        `${folder}/attachments.json`
+      )) ?? [];
+    const attachments: AttachmentFile[] = [];
+    for (const [index, description] of described.entries()) {
+      const bytes = await readObjectBytes(
+        this.store,
+        `${folder}/attachments/${index}`
+      ).catch(() => null);
+      if (bytes) attachments.push({ ...description, bytes });
+    }
+    return attachments;
   }
 
   async dropWaiting(id: string): Promise<void> {
