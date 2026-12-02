@@ -174,3 +174,13 @@ test('compact-phone literal 320x640 Hearts seat facts stay inside their plate', 
   );
   expect(outside).toEqual([]);
 });
+
+// regression: hearts-taker-seat-facts-crowd-the-hand
+test('compact-phone literal 320x640 Hearts table stays within 256px when a side seat took the trick', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, 'screens-games-hearts-board--trick-taken');
+  const table = await page.locator('[data-table-felt]').boundingBox();
+  expect(table?.height).toBeLessThanOrEqual(256);
+});
