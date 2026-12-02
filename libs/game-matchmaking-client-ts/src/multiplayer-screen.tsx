@@ -11,7 +11,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useGameGoal } from '@pkgs/turn-game-client-ts/turn-games-context';
-import { SkeletonContent } from '@pkgs/ui-root-client-ts/skeleton';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import type { MatchedGamesLeftView } from './matchmaking-home-view';
@@ -142,7 +142,7 @@ function MatchBoard(
   return (
     <Show when={props.data.game()}>
       {(game) => (
-        <Show when={settled()} fallback={<SkeletonContent variant="board" />}>
+        <Show when={settled()} fallback={<LoadingState />}>
           <MultiplayerBoard
             ownSetup={props.setup.own()}
             ownHand={hand.hand()}

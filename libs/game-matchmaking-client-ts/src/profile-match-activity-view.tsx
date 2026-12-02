@@ -17,7 +17,6 @@ import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
-import { SkeletonContent } from '@pkgs/ui-root-client-ts/skeleton';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
@@ -174,12 +173,6 @@ function MatchRecordError(props: {
           body={props.body}
           retry={{ onClick: props.onRetry }}
         />
-      </Card>
-      <Card>
-        <H2 size="subtitle">
-          <Trans>Recent match activity</Trans>
-        </H2>
-        <SkeletonContent variant="rows" count={2} />
       </Card>
     </StackVertical>
   );

@@ -53,6 +53,33 @@ function colorClass(color: SpinnerColor): string {
   return color === 'current' ? '' : toneClass(color);
 }
 
+function SpinnerPetals(): JSX.Element {
+  const delay = useSharedSpinnerDelay();
+  return (
+    <svg
+      class={`${styles['petals']} size-full`}
+      viewBox={ACTIVITY_VIEWBOX}
+      fill="currentColor"
+      aria-hidden="true"
+      style={delay === undefined ? undefined : { 'animation-delay': delay }}
+    >
+      <For each={ACTIVITY_PETAL_SHAPES}>
+        {(petal) => (
+          <rect
+            x={petal.x}
+            y={petal.y}
+            width={petal.width}
+            height={petal.height}
+            rx={petal.radius}
+            transform={petalTransform(petal)}
+            opacity={petal.opacity}
+          />
+        )}
+      </For>
+    </svg>
+  );
+}
+
 /**
  * `Spinner` -- the one activity indicator: a recessed activity dial with eight short ticks
  * that advance in discrete steps once per second. Every loading
@@ -66,6 +93,9 @@ function colorClass(color: SpinnerColor): string {
  * - `label`: the accessible name ("Loading…" when unset). `decorative`
  *   hides it from assistive tech where the host already says it is busy.
  *
+ * A standalone spinner stays invisible until it has outlasted the reveal
+ * delay (`loadingReveal`), so a wait the device answers at once never
+ * flashes; a `decorative` one sits in a control that owns its own timing.
  * Under `prefers-reduced-motion` the ring holds still. Mount under a
  * {@link SpinnerProvider} to keep the phase continuous when sibling loading
  * states swap.
@@ -80,7 +110,6 @@ function colorClass(color: SpinnerColor): string {
 export function Spinner(props: SpinnerProps): JSX.Element {
   const { t } = useLingui();
   const quiet = quietActivityAtMount();
-  const delay = useSharedSpinnerDelay();
   return (
     <Show
       when={!quiet}
@@ -95,6 +124,7 @@ export function Spinner(props: SpinnerProps): JSX.Element {
       <span
         class={spaced([
           'box items-center justify-center rounded-full',
+          props.decorative === true ? '' : 'loadingReveal',
           styles['socket'] ?? '',
           SIZE[props.size ?? 'md'],
           colorClass(props.color ?? 'tint'),
@@ -112,27 +142,7 @@ export function Spinner(props: SpinnerProps): JSX.Element {
         aria-live={props.decorative === true ? undefined : 'polite'}
         aria-hidden={props.decorative === true ? 'true' : undefined}
       >
-        <svg
-          class={`${styles['petals']} size-full`}
-          viewBox={ACTIVITY_VIEWBOX}
-          fill="currentColor"
-          aria-hidden="true"
-          style={delay === undefined ? undefined : { 'animation-delay': delay }}
-        >
-          <For each={ACTIVITY_PETAL_SHAPES}>
-            {(petal) => (
-              <rect
-                x={petal.x}
-                y={petal.y}
-                width={petal.width}
-                height={petal.height}
-                rx={petal.radius}
-                transform={petalTransform(petal)}
-                opacity={petal.opacity}
-              />
-            )}
-          </For>
-        </svg>
+        <SpinnerPetals />
       </span>
     </Show>
   );

@@ -136,7 +136,7 @@ async function settle(): Promise<void> {
 }
 
 const WAITING_INDICATORS =
-  '[aria-busy="true"], [role="status"], [data-component="SkeletonContent"], [data-component="LoadingState"], [data-component="Spinner"]';
+  '[aria-busy="true"], [role="status"], [data-component="LoadingState"], [data-component="Spinner"]';
 
 async function renderWhileOffline(db: Db) {
   const engine = await openEngine(

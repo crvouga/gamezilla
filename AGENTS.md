@@ -87,7 +87,7 @@ Keep living competitor research with its product area. Follow the [market resear
 - **Domain rows are soft-delete only.** Removal sets managed `deleted_at`, never `DELETE FROM` a domain table (mutation `tx` rejects it: `NO_HARD_DELETE`). `defineQuery` snapshots include tombstones; UI reads filter `deleted_at IS NULL`. Merge upserts snapshot rows verbatim and rebases pending `sync_engine_mutations` on top — no absence GC. Unsubscribe / denied only clears `sync_engine_scope_meta`. Framework tables (`sync_engine_*`) may hard-delete.
 
 - **Screens compose `@pkgs/ui`; only the design system styles.** Product packages (`libs/*-client`, `apps/product-client-ts`, `apps/product-ts`, the feedback and harness-console clients) write no DOM elements and no `class` / `style`: layout is `Stack*` / `Grid` / `Layer` props, text is `P` / `Text` / `H1`–`H6`, paint is `Surface` or a component variant. Inside `@pkgs/ui-root-client-ts` (and component packages such as the chess board) style with Solid builtins: `class` / `classList` for token utilities, `style` only for dynamic values classes cannot express. Component props are closed (token names and keywords): no `class` / `style` / `contentClass` escape hatch, no `sx` / `frameSx` / `fieldSx`, no class-merge helpers (`joinClass` / `cn` / `clsx` / `twMerge` / `cva`). CI: `design-vocabulary.ts` + `design-composition.ts` (every UI package's `lint`), `no-inline-style-prop.grit`.
-- **Say what a thing is, never what it looks like.** A screen picks names: `Surface kind="panel"`, `Pressable shape="card"`, `Avatar size="md"`, `<SearchIcon size="sm" tone="secondary" />`, `Skeleton height="title"`, `IconButton size="lg"`. It never writes a pixel dimension, color, radius, border, shadow, gradient, font face or fill `tone`; the types refuse the numbers and `design-composition.ts` refuses the rest. Outside the design system a raw color, font face or shadow fails `design-boundary.test.ts` in any package, unless the file is a named standalone surface in `STANDALONE_SURFACES` with its reason. The look is one theme (`--ui-finish-*`, `--ui-elev-*`, `--ui-drop-*`, `--ui-motion-*`, `--ui-lighting-*`); `theme-substitution.test.tsx` and every Storybook story run under a flat theme to prove nothing depends on it.
+- **Say what a thing is, never what it looks like.** A screen picks names: `Surface kind="panel"`, `Pressable shape="card"`, `Avatar size="md"`, `<SearchIcon size="sm" tone="secondary" />`, `Spinner size="sm"`, `IconButton size="lg"`. It never writes a pixel dimension, color, radius, border, shadow, gradient, font face or fill `tone`; the types refuse the numbers and `design-composition.ts` refuses the rest. Outside the design system a raw color, font face or shadow fails `design-boundary.test.ts` in any package, unless the file is a named standalone surface in `STANDALONE_SURFACES` with its reason. The look is one theme (`--ui-finish-*`, `--ui-elev-*`, `--ui-drop-*`, `--ui-motion-*`, `--ui-lighting-*`); `theme-substitution.test.tsx` and every Storybook story run under a flat theme to prove nothing depends on it.
 
 - **Three-layer DI.** Only `SqlClient` and the injected ports are long-lived. Use-case classes take `(db, ports)` and open transactions for writes (reads pass `db` as `SqlTx`). Repositories / services / publishers / handlers take `SqlTx` (`Pick` of `query` / `run`) plus ports and are constructed on demand inside the use case. Factory functions `(tx, ports) => …` are the wiring escape hatch; no `*Container` or registry classes (`no-di-container.grit`). `defineMutation` / `defineQuery` handlers and Solid hooks stay as they are.
 
@@ -282,9 +282,12 @@ Make every mutation's outcome obvious; pick the surface by weight:
 
 One block per state, used everywhere; a package never invents another.
 
-- **Waiting** → `LoadingState` (a screen or section, `compact` inside a card)
-  or `Skeleton` / `SkeletonContent` (a placeholder in the shape of what
-  arrives); a mutation waits on its `Button` (`loading`, `useMutationButton`).
+- **Waiting** → `LoadingState` (a screen or section, `compact` inside a card),
+  or a bare `Spinner` where one value or avatar belongs; a mutation waits on
+  its `Button` (`loading`, `useMutationButton`). There are no skeletons. A wait
+  is shown only for data the device does not hold yet: a screen whose rows are
+  already in local SQLite never waits on the network, and a wait never sits
+  beside the content in the page's flow (it replaces what it waits for).
   Never a line of caption text (lint: `no-text-only-loading.grit`).
 - **Success** → `SuccessState` (`fill` in a dialog or screen, `compact` inline);
   a lightweight action shows the `useMutationButton` check. `Notice` has no

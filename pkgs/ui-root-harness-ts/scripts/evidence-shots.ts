@@ -233,11 +233,6 @@ export const EVIDENCE_SHOTS: readonly EvidenceShot[] = [
     viewports: ['desktop'],
   },
   {
-    name: 'style-skeleton',
-    story: 'components-feedback-skeleton--states',
-    viewports: ['desktop'],
-  },
-  {
     name: 'style-modal',
     story: 'components-overlay-modal--states',
     viewports: ['desktop'],

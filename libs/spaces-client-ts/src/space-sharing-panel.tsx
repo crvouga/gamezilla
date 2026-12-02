@@ -172,7 +172,7 @@ function SpaceSharePeopleList(props: SpaceSharingPanelProps): JSX.Element {
           </Trans>
         </Show>
       </P>
-      <Show when={props.peopleStatus === 'loading'}>
+      <Show when={props.peopleStatus === 'loading' && props.people.length === 0}>
         <LoadingState
           variant="compact"
           size="sm"

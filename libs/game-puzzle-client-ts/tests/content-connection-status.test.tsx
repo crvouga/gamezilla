@@ -33,9 +33,7 @@ test('a late failed request does not insert another panel above offline authorin
   const view = renderWithI18n(() => (
     <ThemeProvider>
       <SyncEngineProvider value={engine}>
-        <ContentConnectionStatus loading={false}>
-          {null}
-        </ContentConnectionStatus>
+        <ContentConnectionStatus>{null}</ContentConnectionStatus>
       </SyncEngineProvider>
     </ThemeProvider>
   ));
@@ -64,17 +62,12 @@ test('a late failed request does not insert another panel above offline authorin
 // regression: sokoban-reconnect-shifts-pack-overview
 test('reconnecting after the first Sokoban puzzle keeps Pack overview ahead of changing notices', () => {
   const [online, setOnline] = createSignal(false);
-  const [loading, setLoading] = createSignal(false);
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 757 }}>
       <ContentConnectionStatusView
-        loading={loading()}
         online={online()}
         lastError={null}
-        onReconnect={() => {
-          setOnline(true);
-          setLoading(true);
-        }}
+        onReconnect={() => setOnline(true)}
       >
         <Button
           title="Pack overview"
@@ -89,20 +82,14 @@ test('reconnecting after the first Sokoban puzzle keeps Pack overview ahead of c
   expect(followsOverview(view.getByTestId('content-offline'))).toBeTruthy();
   fireEvent.click(view.getByRole('button', { name: 'Reconnect' }));
   flush();
-  expect(
-    followsOverview(view.getByText('Loading requested puzzles…'))
-  ).toBeTruthy();
-  setLoading(false);
-  flush();
-  expect(view.queryByText('Loading requested puzzles…')).toBeNull();
+  expect(view.queryByTestId('content-offline')).toBeNull();
   expect(view.getByTestId('content-return-pack')).toBe(overview);
 });
 
-test('requested puzzles still arriving are the shared loading state, not caption text', () => {
+test('puzzles still arriving add no wait beside the screen, however long the connection takes', () => {
   const view = renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 390, height: 757 }}>
       <ContentConnectionStatusView
-        loading
         online
         lastError={null}
         onReconnect={() => {}}
@@ -111,6 +98,8 @@ test('requested puzzles still arriving are the shared loading state, not caption
       </ContentConnectionStatusView>
     </ThemeProvider>
   ));
-  const caption = view.getByText('Loading requested puzzles…');
-  expect(caption.closest('[data-component="LoadingState"]')).not.toBeNull();
+  expect(
+    view.container.querySelector('[data-component="LoadingState"]')
+  ).toBeNull();
+  expect(view.queryByRole('status')).toBeNull();
 });

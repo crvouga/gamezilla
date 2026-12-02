@@ -33,7 +33,6 @@
     "libs/game-session-client-ts/src/game-frame-status-view.tsx": 2,
     "libs/game-session-client-ts/src/game-frame-table-view.tsx": 2,
     "libs/game-session-client-ts/src/game-frame-table.example.tsx": 1,
-    "libs/game-session-client-ts/src/game-history-screen-view.tsx": 1,
     "libs/game-session-client-ts/src/game-history.tsx": 2,
     "libs/game-session-client-ts/src/game-replay-screen-view.tsx": 1,
     "libs/game-session-client-ts/src/game-session-screen.tsx": 1,
