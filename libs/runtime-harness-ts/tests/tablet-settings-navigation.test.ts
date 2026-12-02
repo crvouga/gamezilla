@@ -64,7 +64,16 @@ function tabletOnAbout() {
     }),
   };
   const s = {
-    actors: new Map([['alice', { ui, currentPath: async () => path }]]),
+    actors: new Map([
+      [
+        'alice',
+        {
+          ui,
+          currentPath: async () => path,
+          device: { playedAudioSources: async () => [] },
+        },
+      ],
+    ]),
     session: { waitForIdle: async () => {} },
   } as unknown as ProductHarness;
   return { s, muted: () => muted };

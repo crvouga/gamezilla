@@ -5,6 +5,7 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { nodeText, visible } from '@libs/harness-ts/observations';
 import { chooseOfflineCommand } from '@libs/harness-ts/offline-gestures';
 import { openSettings } from '@libs/harness-ts/shell-actions';
+import { markSoundBoundary } from '@libs/harness-ts/sounds-preference';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
 const WAIT_MS = 15_000;
@@ -20,6 +21,7 @@ export const turnSoundsOff = scenarioAction({
     if ((await sound.attribute('aria-checked')) === 'true')
       await sound.tap({ timeoutMs: WAIT_MS });
     await s.session.waitForIdle();
+    await markSoundBoundary(s, actorId);
   },
 });
 

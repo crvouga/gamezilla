@@ -3,6 +3,34 @@ import { actorUi, scenarioAction } from './actor-ui';
 import type { ProductHarness } from './harness';
 import { openSettings } from './shell-actions';
 
+const soundBoundaries = new WeakMap<object, number>();
+
+function actorHandle(s: ProductHarness, actor: string) {
+  const handle = s.actors.get(actor);
+  if (handle === undefined) throw new Error('Missing sound device actor');
+  return handle;
+}
+
+export async function markSoundBoundary(
+  s: ProductHarness,
+  actor: string
+): Promise<void> {
+  const handle = actorHandle(s, actor);
+  soundBoundaries.set(
+    handle,
+    (await handle.device.playedAudioSources()).length
+  );
+}
+
+export async function soundsPlayedSinceBoundary(
+  s: ProductHarness,
+  actor: string
+): Promise<readonly unknown[]> {
+  const handle = actorHandle(s, actor);
+  const played = await handle.device.playedAudioSources();
+  return played.slice(soundBoundaries.get(handle) ?? 0);
+}
+
 export async function readSoundsOn(s: ProductHarness, actor: string) {
   const handle = s.actors.get(actor);
   if (handle === undefined) throw new Error('Missing sound preference actor');
@@ -24,5 +52,6 @@ export const configureSounds = scenarioAction({
     await s.session.waitForIdle();
     await handle.openLink(path);
     await s.session.waitForIdle();
+    await markSoundBoundary(s, actor);
   },
 });
