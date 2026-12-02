@@ -1,0 +1,4 @@
+{
+  "summary": "A reader whose first local database read failed (for example a locked database while a second window held it) stayed unhydrated until some later change touched its tables, so a puzzle or game screen waited on its data indefinitely and showed a loading or blank stage. A failed read is now retried with a growing delay until it answers, and stops when the reader closes.",
+  "regressionTest": "pkgs/sync-engine-client-ts/tests/sql-watch-distinct.test.ts"
+}

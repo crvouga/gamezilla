@@ -210,7 +210,7 @@ async function bootProvider(
       admin('faults', 'POST', {
         ...PROVIDER_FAULT_ANSWERS[fault.kind],
         requestHeaders: { [APP_SERVER_CALLER_HEADER]: APP_SERVER_CALLER },
-        until: clock.now() + fault.forMs,
+        until: `${String(fault.forMs)}ms`,
       }),
     clearFaults: () => admin('faults', 'DELETE'),
   };
