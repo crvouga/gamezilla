@@ -154,6 +154,46 @@ function importsMatching(pattern: RegExp) {
     );
 }
 
+const SOUND_PACKAGE = /^@pkgs\/sounds-(client|shared)-ts\//;
+const SOUND_PLAYBACK_MODULE =
+  /^@pkgs\/sounds-shared-ts\/(sound-id|sound-urls|sound-volumes|sound-engine|chess-sound-urls|web-audio-[a-z-]+|[a-z-]*audio-playback-port|play-from-start|safe-audio-play)$/;
+const SOUND_PLAYBACK_NAMES: ReadonlySet<string> = new Set([
+  'useSoundEngine',
+  'useOptionalSoundEngine',
+  'useSound',
+  'createAudioPlayer',
+  'createAudioPlayerStatus',
+  'createPlayFromStartHandles',
+  'useAudioPlaybackPort',
+  'warmAudioPlayers',
+  'SoundEngineProvider',
+  'AudioPlaybackProvider',
+]);
+
+function importsSoundPlayback(declaration: ts.ImportDeclaration): boolean {
+  const from = ts.isStringLiteral(declaration.moduleSpecifier)
+    ? declaration.moduleSpecifier.text
+    : '';
+  const clause = declaration.importClause;
+  if (!SOUND_PACKAGE.test(from) || clause === undefined || clause.isTypeOnly)
+    return false;
+  if (SOUND_PLAYBACK_MODULE.test(from)) return true;
+  const named = clause.namedBindings;
+  if (named === undefined || !ts.isNamedImports(named)) return false;
+  return named.elements.some(
+    (element) =>
+      !element.isTypeOnly &&
+      SOUND_PLAYBACK_NAMES.has((element.propertyName ?? element.name).text)
+  );
+}
+
+function soundPlaybackImports(source: ts.SourceFile): readonly ts.Node[] {
+  return collect(
+    source,
+    (node) => ts.isImportDeclaration(node) && importsSoundPlayback(node)
+  );
+}
+
 const GESTURE_EVENT =
   /^(pointer(down|move|up|cancel)|touch(start|move|end|cancel)|mouse(down|move|up)|drag(start|end)|wheel|gesture(start|change|end))$/;
 const GESTURE_PROP =
@@ -282,6 +322,12 @@ const GESTURE_PACKAGES = [
 ];
 const DESIGN_SYSTEM = [...DESIGN_SYSTEM_PACKAGES];
 const MEASUREMENT = ['pkgs/observability-root-client-ts'];
+const SOUND_OWNERS = [
+  'pkgs/sounds-client-ts',
+  'libs/app-root-client-ts',
+  'pkgs/chess-board-root-client-ts',
+  'pkgs/tts-root-client-ts',
+];
 
 const RULES: readonly Rule[] = [
   {
@@ -327,6 +373,14 @@ const RULES: readonly Rule[] = [
     owners: PLATFORM,
     find: (source) =>
       chainMatches(source, (chain) => chain === 'navigator.vibrate'),
+  },
+  {
+    id: 'direct-sound-playback',
+    message: 'plays or names a sound itself',
+    instead:
+      'a cue: a design-system component or `useUiCue` for what a person did, the game `cues` declaration for what a board made happen; the theme in the composition root decides the sound, and `useSoundsPreference` is the only sound import a screen needs',
+    owners: SOUND_OWNERS,
+    find: soundPlaybackImports,
   },
   {
     id: 'history-manipulation',
