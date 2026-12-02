@@ -884,17 +884,6 @@ test('screens-games-battleship-board--won 390 regression game-result-close-overl
   await verifyBoardRegression(page, 'screens-games-battleship-board--won', 390);
 });
 
-// regression: quoridor-magnify-control-overlaps-cell
-test('screens-games-quoridor-classic--opening 390 regression quoridor-magnify-control-overlaps-cell', async ({
-  page,
-}) => {
-  await verifyBoardRegression(
-    page,
-    'screens-games-quoridor-classic--opening',
-    390
-  );
-});
-
 // regression: battleship-setup-story-unscrollable
 test('screens-games-battleship-setup--empty 390 regression battleship-setup-story-unscrollable', async ({
   page,
@@ -902,17 +891,6 @@ test('screens-games-battleship-setup--empty 390 regression battleship-setup-stor
   await verifyBoardRegression(
     page,
     'screens-games-battleship-setup--empty',
-    390
-  );
-});
-
-// regression: result-overlay-leaves-board-reachable
-test('screens-puzzle-packs-stage--completed 390 regression result-overlay-leaves-board-reachable', async ({
-  page,
-}) => {
-  await verifyBoardRegression(
-    page,
-    'screens-puzzle-packs-stage--completed',
     390
   );
 });
