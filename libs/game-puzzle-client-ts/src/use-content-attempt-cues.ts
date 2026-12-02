@@ -4,6 +4,7 @@ import { type Accessor, createEffect, untrack } from 'solid-js';
 
 type AttemptShown = {
   readonly attemptId: string;
+  readonly definition: string;
   readonly read: boolean;
   readonly state: string | undefined;
   readonly complete: boolean;
@@ -50,6 +51,7 @@ export function useContentAttemptCues(args: {
             after: now.state,
             action,
             mover: 'viewer',
+            definition: now.definition,
           }))
             port.play(cue);
       }

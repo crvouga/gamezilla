@@ -83,6 +83,7 @@ export type GameCueTransition = {
   readonly after: string;
   readonly action: string | null;
   readonly mover: GameCueMover;
+  readonly definition?: string | undefined;
 };
 
 export type GameCues =

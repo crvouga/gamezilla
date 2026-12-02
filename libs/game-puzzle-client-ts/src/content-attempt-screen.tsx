@@ -173,7 +173,7 @@ function useAttemptStanding(props: {
 }
 
 function useAttemptPlay(
-  props: { attempt: ContentAttempt },
+  props: { attempt: ContentAttempt; source: ContentBody },
   standing: Pick<
     ReturnType<typeof useAttemptStanding>,
     'writer' | 'read' | 'progress'
@@ -184,6 +184,7 @@ function useAttemptPlay(
   useContentAttemptCues({
     shown: () => ({
       attemptId: props.attempt.id,
+      definition: props.source.definition,
       read: standing.read(),
       state: standing.progress()?.state,
       complete: standing.progress()?.complete ?? false,

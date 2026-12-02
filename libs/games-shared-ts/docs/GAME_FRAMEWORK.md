@@ -443,7 +443,9 @@ schedules, retries or remembers anything.
   and action strings, so it is tested with no screen. A real-time game
   compares the two simulation states itself. A game that plays a puzzle
   from content declares `puzzleContent.cues` the same way for the actions a
-  solver plays. A board that plays its own sounds declares `'board-owned'`
+  solver plays; its transition also carries the puzzle's `definition`, which
+  an attempt's state does not repeat (the goals of a board, the endpoints of
+  a pair). A board that plays its own sounds declares `'board-owned'`
   (chess). `defineGameClient` refuses anything else.
 - **Who plays what.** The framework plays `refused` only when the room
   refuses an action the board accepted; a board-owned board plays its own

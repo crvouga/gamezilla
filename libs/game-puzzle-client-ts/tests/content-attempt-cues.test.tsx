@@ -13,6 +13,7 @@ type Shown = Parameters<typeof useContentAttemptCues>[0]['shown'];
 
 const opened = {
   attemptId: 'a1',
+  definition: 'd1',
   read: true,
   state: 's0',
   complete: false,
@@ -48,6 +49,15 @@ test('an action the person played sounds the cues the game declares for it', () 
   probe.played.note('push');
   probe.show({ state: 's1' });
   expect(probe.heard).toEqual(['push']);
+});
+
+test('the cues of a played action are given the definition of the puzzle', () => {
+  const probe = attempt(({ definition }) =>
+    definition === 'd1' ? ['crate-home'] : []
+  );
+  probe.played.note('push');
+  probe.show({ state: 's1' });
+  expect(probe.heard).toEqual(['crate-home']);
 });
 
 test('a position change nobody played, such as a restart, sounds nothing', () => {
