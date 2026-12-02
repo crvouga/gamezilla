@@ -270,6 +270,16 @@ describe('WindowManager', () => {
     );
   });
 
+  // regression: window-manager-targets-under-touch-minimum
+  test('a divider is a press target of 24px and a tab bar holds a 44px control', () => {
+    mount({ direction: 'row', children: [['a'], ['b']] });
+    const separator = screen.getByRole('separator');
+    expect(Number.parseFloat(separator.style.width)).toBeGreaterThanOrEqual(24);
+    const bar = part('[data-window-part="tab-bar"]');
+    expect(Number.parseFloat(bar.style.height)).toBeGreaterThanOrEqual(45);
+    expect(panel('a').className).toContain('overflow-auto');
+  });
+
   test('a divider is a window splitter the arrows resize', () => {
     const { commands } = mount({ direction: 'row', children: [['a'], ['b']] });
     const separator = screen.getByRole('separator');

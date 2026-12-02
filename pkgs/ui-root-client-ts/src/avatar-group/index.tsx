@@ -68,10 +68,10 @@ function DefaultOverflowPill(props: {
   const { i18n } = useLingui();
   return (
     <div
-      class={`${SLOT_CLASS} bg-border`}
+      class={`${SLOT_CLASS} bg-border px-1`}
       style={{
         'border-color': props.metrics.ringColor,
-        width: `${props.metrics.size}px`,
+        'min-width': `${props.metrics.size}px`,
         height: `${props.metrics.size}px`,
         'border-width': `${props.metrics.ringBorderWidth}px`,
       }}

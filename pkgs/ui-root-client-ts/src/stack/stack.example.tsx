@@ -187,7 +187,11 @@ function Sizing(): JSX.Element {
       <ExampleSection title="shrink: the first box gives up room, the second keeps its size">
         <StackHorizontal gap="sm" width="full" maxWidth="form">
           <StackHorizontal shrink overflow="hidden">
-            <ExampleTile label="shrink shrink shrink shrink shrink shrink shrink" />
+            <ExampleTile
+              label="shrink shrink shrink shrink shrink shrink shrink"
+              lines={1}
+              shrink
+            />
           </StackHorizontal>
           <ExampleTile label="Keeps its size" />
         </StackHorizontal>
