@@ -6,7 +6,8 @@
     "fetch:assets": "bun run scripts/fetch-kenney-packs.ts && bun run scripts/curate-sounds.ts && bun run scripts/generate-manifest.ts",
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
-    "verify:licenses": "bun run scripts/verify-licenses.ts"
+    "verify:licenses": "bun run scripts/verify-licenses.ts",
+    "test": "bun test tests"
   },
   "dependencies": {},
   "devDependencies": {
@@ -19,5 +20,8 @@
     "typescript": "catalog:"
   },
   "category": "server",
-  "language": "typescript"
+  "language": "typescript",
+  "exports": {
+    "./synth/*": "./scripts/synth/*.ts"
+  }
 }

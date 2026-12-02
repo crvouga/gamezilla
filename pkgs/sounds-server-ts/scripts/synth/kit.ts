@@ -4,7 +4,7 @@ import {
   SONIC_MASTER,
 } from '@pkgs/sounds-shared-ts/sonic-identity';
 import type { Samples } from './dsp';
-import { finish, mix } from './dsp';
+import { capDuration, finish, mix, trimTail } from './dsp';
 import { air, bar, bell, felt, noteHz, softTone, thock, tick } from './voices';
 
 export type VoiceSpec =
@@ -146,7 +146,11 @@ export function renderRecipe(recipe: Recipe, variant: RecipeVariant): Samples {
     gain: part.gain,
   }));
   const spec = SONIC_LAYERS[recipe.layer];
-  return finish(mix(layers), {
+  const trimmed = capDuration(
+    trimTail(mix(layers), SONIC_MASTER.tailFloorDecibels),
+    spec.maxDurationMs - SONIC_MASTER.encoderPaddingMs
+  );
+  return finish(trimmed, {
     loudnessDecibels: spec.loudnessDecibels,
     ceilingDecibels: SONIC_MASTER.peakCeilingDecibels,
     fadeOutMs: SONIC_MASTER.fadeOutMs,
@@ -256,4 +260,14 @@ export function swish(
     gain: placement.gain ?? 1,
     voice: { kind: 'air', centerHz, durationMs, peakAtMs },
   };
+}
+
+export function recipe(
+  id: string,
+  layer: SonicLayer,
+  usage: string,
+  parts: readonly Part[]
+): Recipe {
+  const [category = '', name = ''] = id.split('.');
+  return { id, layer, tags: [category, name], usage, parts };
 }

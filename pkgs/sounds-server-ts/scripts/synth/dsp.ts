@@ -236,6 +236,22 @@ export function windowedRms(samples: Samples): number {
   return Math.sqrt(loudest);
 }
 
+export function trimTail(samples: Samples, thresholdDecibels: number): Samples {
+  const floor = peakOf(samples) * decibelsToGain(thresholdDecibels);
+  let end = 1;
+  for (let index = samples.length - 1; index > 0; index -= 1) {
+    if (Math.abs(sampleAt(samples, index)) > floor) {
+      end = index + 1;
+      break;
+    }
+  }
+  return samples.slice(0, end);
+}
+
+export function capDuration(samples: Samples, maxMs: number): Samples {
+  return samples.slice(0, samplesFor(maxMs));
+}
+
 export function scale(samples: Samples, gain: number): Samples {
   const output = new Float32Array(samples.length);
   for (let index = 0; index < samples.length; index += 1) {

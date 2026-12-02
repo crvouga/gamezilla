@@ -31,6 +31,8 @@ export const SONIC_MASTER = {
   peakCeilingDecibels: -1,
   loudnessToleranceDecibels: 1.5,
   fadeOutMs: 8,
+  tailFloorDecibels: -50,
+  encoderPaddingMs: 14,
   sampleRateHz: 44100,
 } as const;
 

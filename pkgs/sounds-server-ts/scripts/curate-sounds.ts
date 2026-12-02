@@ -3,41 +3,84 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
-import type { CuratedSound } from './curate-mapping';
+import type { SonicLayer } from '@pkgs/sounds-shared-ts/sonic-identity';
+import {
+  SONIC_LAYERS,
+  SONIC_MASTER,
+} from '@pkgs/sounds-shared-ts/sonic-identity';
 import { CURATED_SOUNDS } from './curate-mapping';
+import { recordedLayerFor } from './recorded-layers';
+import type { Samples } from './synth/dsp';
+import { capDuration, finish, SAMPLE_RATE, toWav, trimTail } from './synth/dsp';
 
 const log = createLogger({ name: 'sounds:curate', now: wallClock.now });
 
 const ROOT = path.join(import.meta.dir, '..');
-const ASSETS = path.join(ROOT, 'assets');
+const ASSETS = path.resolve(ROOT, '../sounds-shared-ts/assets');
 const STAGING = path.join(ROOT, '.cache', 'kenney', 'staging');
 
-function isStinger(sound: CuratedSound): boolean {
-  return sound.tags.includes('stinger');
+async function decodeSource(sourcePath: string): Promise<Samples> {
+  const decoder = Bun.spawn(
+    [
+      'ffmpeg',
+      '-v',
+      'error',
+      '-i',
+      sourcePath,
+      '-af',
+      'silenceremove=start_periods=1:start_silence=0.01:start_threshold=-50dB',
+      '-ac',
+      '1',
+      '-ar',
+      String(SAMPLE_RATE),
+      '-f',
+      'f32le',
+      '-',
+    ],
+    { stdout: 'pipe', stderr: 'pipe' }
+  );
+  const bytes = await new Response(decoder.stdout).arrayBuffer();
+  if ((await decoder.exited) !== 0) {
+    throw new Error(`ffmpeg could not decode ${sourcePath}`);
+  }
+  return new Float32Array(bytes);
 }
 
-function loudnessTarget(sound: CuratedSound): number {
-  return isStinger(sound) ? -16 : -18;
+function masterRecording(samples: Samples, layer: SonicLayer): Samples {
+  const spec = SONIC_LAYERS[layer];
+  const trimmed = capDuration(
+    trimTail(samples, SONIC_MASTER.tailFloorDecibels),
+    spec.maxDurationMs - SONIC_MASTER.encoderPaddingMs
+  );
+  return finish(trimmed, {
+    loudnessDecibels: spec.loudnessDecibels,
+    ceilingDecibels: SONIC_MASTER.peakCeilingDecibels,
+    fadeOutMs: SONIC_MASTER.fadeOutMs,
+  });
 }
 
 async function convertSource(
   sourcePath: string,
   destPath: string,
-  targetLufs: number
+  layer: SonicLayer
 ): Promise<void> {
   await mkdir(path.dirname(destPath), { recursive: true });
-  const proc = Bun.spawn(
+  const mastered = masterRecording(await decodeSource(sourcePath), layer);
+  const wavPath = path.join(ROOT, '.cache', 'synth', 'recorded.wav');
+  await mkdir(path.dirname(wavPath), { recursive: true });
+  await Bun.write(wavPath, toWav(mastered));
+  const encoder = Bun.spawn(
     [
       'ffmpeg',
       '-y',
+      '-v',
+      'error',
       '-i',
-      sourcePath,
-      '-af',
-      `silenceremove=start_periods=1:start_silence=0.01:start_threshold=-50dB,loudnorm=I=${targetLufs}:TP=-1:LRA=7`,
-      '-ar',
-      '44100',
+      wavPath,
       '-ac',
       '1',
+      '-ar',
+      '44100',
       '-codec:a',
       'libmp3lame',
       '-qscale:a',
@@ -46,10 +89,10 @@ async function convertSource(
     ],
     { stdout: 'pipe', stderr: 'pipe' }
   );
-  const code = await proc.exited;
-  if (code !== 0) {
-    const err = await new Response(proc.stderr).text();
-    throw new Error(`ffmpeg failed for ${sourcePath}: ${err}`);
+  if ((await encoder.exited) !== 0) {
+    throw new Error(
+      `ffmpeg failed for ${sourcePath}: ${await new Response(encoder.stderr).text()}`
+    );
   }
 }
 
@@ -66,7 +109,7 @@ async function main(): Promise<void> {
       throw new Error(`Missing source file: ${sourcePath}`);
     }
     const destPath = path.join(ASSETS, sound.relativePath);
-    await convertSource(sourcePath, destPath, loudnessTarget(sound));
+    await convertSource(sourcePath, destPath, recordedLayerFor(sound.id));
     converted += 1;
     log.info(`Curated ${sound.id} -> ${sound.relativePath}`);
   }
