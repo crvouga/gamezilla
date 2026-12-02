@@ -94,7 +94,6 @@ under every component. They live in
 | Component | Status |
 | --- | --- |
 | Spinner (the one activity indicator) | ✅ |
-| Skeleton | ✅ |
 | ProgressBar | ✅ |
 | StatusDot | ✅ |
 | Badge | ✅ |
@@ -313,7 +312,6 @@ in a screen is a *missing atom*, so these are the likely ones.
 | Stepper / Wizard progress | Multi-step game setup or onboarding |
 | Rating / Elo display (`numeral` + delta) | Leaderboards, profile, post-game review |
 | Leaderboard row | Ratings and friends lists |
-| Empty-board / board skeleton | Self-service "loading" state for boards |
 | Reaction / emoji picker | Only if chat gains reactions |
 | Pull-to-refresh | Native (Capacitor) wrappers, if polling is ever needed |
 

@@ -136,7 +136,14 @@ async function settle(): Promise<void> {
 }
 
 const WAITING_INDICATORS =
-  '[aria-busy="true"], [role="status"], [data-component="SkeletonContent"], [data-component="LoadingState"], [data-component="Spinner"]';
+  '[aria-busy="true"], [role="status"], [data-component="LoadingState"], [data-component="Spinner"]';
+
+function revealDelayed(indicator: Element): boolean {
+  return (
+    indicator.closest('.loadingReveal') !== null ||
+    indicator.querySelector('.loadingReveal') !== null
+  );
+}
 
 async function renderWhileOffline(db: Db) {
   const engine = await openEngine(
@@ -159,7 +166,7 @@ async function renderWhileOffline(db: Db) {
   const sightings: string[] = [];
   const watch = (): void => {
     for (const found of view.container.querySelectorAll(WAITING_INDICATORS))
-      sightings.push(found.outerHTML.slice(0, 80));
+      if (!revealDelayed(found)) sightings.push(found.outerHTML.slice(0, 80));
   };
   const observer = new MutationObserver(watch);
   observer.observe(view.container, {

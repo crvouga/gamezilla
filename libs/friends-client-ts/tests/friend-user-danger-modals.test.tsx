@@ -11,6 +11,10 @@ import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
+async function textShown(text: string): Promise<void> {
+  await waitFor(() => expect(screen.queryByText(text) !== null).toBe(true));
+}
+
 const USERNAME = 'alex';
 
 function renderModals(input: {
@@ -59,9 +63,7 @@ test('a failed remove shows a retryable error and keeps the confirmation open', 
   });
   const confirm = screen.getByTestId(Handles.friendRemoveConfirm(USERNAME));
   fireEvent.click(confirm);
-  expect(
-    await screen.findByText('This friend could not be removed. Try again.')
-  ).toBeInTheDocument();
+  await textShown('This friend could not be removed. Try again.');
   expect(
     screen.getByTestId(Handles.friendRemoveConfirm(USERNAME))
   ).not.toBeDisabled();
@@ -71,8 +73,9 @@ test('a failed remove shows a retryable error and keeps the confirmation open', 
   await waitFor(() => expect(attempts).toBe(2));
   await waitFor(() =>
     expect(
-      screen.queryByText('This friend could not be removed. Try again.')
-    ).toBeNull()
+      screen.queryByText('This friend could not be removed. Try again.') ===
+        null
+    ).toBe(true)
   );
 });
 
@@ -94,9 +97,7 @@ test('a failed block shows a retryable error and keeps the confirmation open', a
   });
   const confirm = screen.getByTestId(Handles.friendBlockConfirm(USERNAME));
   fireEvent.click(confirm);
-  expect(
-    await screen.findByText('This user could not be blocked. Try again.')
-  ).toBeInTheDocument();
+  await textShown('This user could not be blocked. Try again.');
   expect(
     screen.getByTestId(Handles.friendBlockConfirm(USERNAME))
   ).not.toBeDisabled();
@@ -104,9 +105,7 @@ test('a failed block shows a retryable error and keeps the confirmation open', a
 
   fireEvent.click(screen.getByTestId(Handles.friendBlockConfirm(USERNAME)));
   await waitFor(() => expect(attempts).toBe(2));
-  expect(
-    await screen.findByText('This user could not be blocked. Try again.')
-  ).toBeInTheDocument();
+  await textShown('This user could not be blocked. Try again.');
 });
 
 for (const kind of ['remove', 'block'] as const) {
@@ -137,20 +136,12 @@ for (const kind of ['remove', 'block'] as const) {
         : Handles.friendBlockConfirm(USERNAME);
     fireEvent.click(screen.getByTestId(id));
     harness.clock.advance(LOADING_FACE_DELAY_MS);
-    expect(
-      await screen.findByText(
-        kind === 'remove' ? 'Removing friend…' : 'Blocking user…'
-      )
-    ).toBeInTheDocument();
+    await textShown(kind === 'remove' ? 'Removing friend…' : 'Blocking user…');
     expect(screen.queryByTestId(id)).toBeNull();
     expect(calls).toBe(1);
     expect(closes).toBe(0);
     finish?.();
-    expect(
-      await screen.findByText(
-        kind === 'remove' ? 'Friend removed' : 'User blocked'
-      )
-    ).toBeInTheDocument();
+    await textShown(kind === 'remove' ? 'Friend removed' : 'User blocked');
     expect(closes).toBe(0);
     const successId =
       kind === 'remove'

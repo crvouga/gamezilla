@@ -9,7 +9,7 @@ import {
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
@@ -40,7 +40,7 @@ function IdentityChoices(props: ProfileEditScreenViewProps): JSX.Element {
         value={
           <Switch>
             <Match when={props.status === 'loading'}>
-              <Skeleton width="30%" height="text" />
+              <Spinner size="sm" />
             </Match>
             <Match when={props.status === 'ready' && props.identity}>
               {(person) => (
@@ -64,7 +64,7 @@ function IdentityChoices(props: ProfileEditScreenViewProps): JSX.Element {
         value={
           <Switch>
             <Match when={props.status === 'loading'}>
-              <Skeleton size="md" shape="circle" />
+              <Spinner size="sm" />
             </Match>
             <Match when={props.status === 'ready' && props.identity}>
               {(person) => (

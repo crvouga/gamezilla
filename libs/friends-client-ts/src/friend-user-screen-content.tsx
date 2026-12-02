@@ -8,7 +8,7 @@ import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
 
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
+import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { TextLink } from '@pkgs/ui-root-client-ts/text-link';
 import type { JSX } from '@solidjs/web';
@@ -46,8 +46,7 @@ export function FriendUserIdentity(props: {
       }
     >
       <Match when={props.presence === 'loading'}>
-        <Skeleton size="xl" shape="circle" />
-        <Skeleton width="40%" height="title" />
+        <LoadingState variant="compact" />
       </Match>
       <Match when={props.presence === 'unreachable'}>
         <ErrorState

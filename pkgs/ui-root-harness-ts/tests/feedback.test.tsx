@@ -8,7 +8,6 @@ import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { MutationError } from '@pkgs/ui-root-client-ts/mutation-modal-parts';
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import {
   SPIN_DURATION_MS,
@@ -182,6 +181,23 @@ describe('Spinner', () => {
     expect(el.classList.contains('size-10')).toBe(true);
   });
 
+  test('a standalone spinner is revealed after the delay; one inside a control is not', () => {
+    const { container } = renderUi(() => (
+      <>
+        <Spinner dataSet={{ testid: 'alone' }} />
+        <Spinner decorative dataSet={{ testid: 'inside' }} />
+      </>
+    ));
+    expect(
+      within(container).getByTestId('alone').classList.contains('loadingReveal')
+    ).toBe(true);
+    expect(
+      within(container)
+        .getByTestId('inside')
+        .classList.contains('loadingReveal')
+    ).toBe(false);
+  });
+
   test('the ring steps once per petal each revolution', async () => {
     const css = await Bun.file(
       new URL(
@@ -217,23 +233,6 @@ describe('Spinner', () => {
     expect(cssOf(svg)).toContain(
       `animation-delay:-${300 % SPIN_DURATION_MS}ms`
     );
-  });
-});
-
-describe('Skeleton', () => {
-  test('Skeleton is decorative and sized', () => {
-    renderUi(() => <Skeleton width="40%" height="caption" />);
-    const el = mustQuery('[data-component="Skeleton"]');
-    expect(el).toHaveAttribute('aria-hidden', 'true');
-    expect(cssOf(el)).toContain('width:40%');
-    expect(el).toHaveClass('skeleton', 'bg-surface-muted', 'rounded-sm');
-  });
-
-  test('Skeleton shape picks a radius token, never a length', () => {
-    renderUi(() => <Skeleton size="lg" shape="circle" />);
-    const el = mustQuery('[data-component="Skeleton"]');
-    expect(el).toHaveClass('rounded-full');
-    expect(cssOf(el)).not.toContain('border-radius');
   });
 });
 

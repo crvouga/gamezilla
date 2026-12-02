@@ -7,7 +7,7 @@ import { Card } from '@pkgs/ui-root-client-ts/card';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
 import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
@@ -57,7 +57,7 @@ function AvatarPreviewSlot(props: {
   seedFallback: string;
 }): JSX.Element {
   return (
-    <Show when={props.ready} fallback={<Skeleton size="2xl" shape="circle" />}>
+    <Show when={props.ready} fallback={<Spinner size="lg" />}>
       <ProfileDiceBearAvatar
         config={props.config}
         fallbackSeed={props.seedFallback}

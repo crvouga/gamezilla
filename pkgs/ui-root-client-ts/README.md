@@ -152,10 +152,9 @@ real second theme is another map of the same names.
 Sizes are named steps, never pixels. An icon is `size="xs | sm | md | lg | xl |
 2xl | 3xl"` with a `tone` and `bold`; an `Avatar` is `xs | sm | md | lg | xl |
 2xl`; a `StatusDot` is `xs | sm | md | lg`; an `IconButton` is `xs | sm | md |
-lg`; a `Skeleton` is a `size` on the avatar scale or a `height` of `caption |
-text | label | title | control | row | media`; an `OverflowMenuButton` is `width="sm
+lg`; a `Spinner` is `sm | md | lg`; an `OverflowMenuButton` is `width="sm
 | md | lg"`. The types refuse a number, and `iconPixels` / `avatarPixels` /
-`iconButtonPixels` / `statusDotPixels` / `skeletonPixels` exist for the design
+`iconButtonPixels` / `statusDotPixels` exist for the design
 system's own computed sizes (a product package may not import them). Outside the
 design system, `design-boundary.test.ts` refuses a raw color, font face or
 shadow in any package; each standalone surface (the fatal-error overlay,
@@ -295,8 +294,12 @@ preserve its interactive target when changing the size of its glyph.
     stepping once a second): alone, in `LoadingState`, inside a loading
     `Button`, and on the boot screen in `index.html`. A whole-screen wait
     (boot and every `fill` `LoadingState`) shows it at 40px; inline waits at
-    24px, and controls at 16px. A wait never flashes: `LoadingState` stays
-    invisible until it has outlasted the reveal delay, a `Loading` fallback
+    24px, and controls at 16px. There are no skeletons and no indeterminate
+    bars: a wait is a spinner, and a `ProgressBar` is only for work with a known
+    total. A wait never flashes: `LoadingState` and a bare `Spinner` stay
+    invisible until they have outlasted the reveal delay, a wait is shown only
+    for data the device does not hold yet and replaces what it waits for
+    rather than sitting beside it, a `Loading` fallback
     is `null` or a `LoadingState` (`no-undelayed-loading-fallback.grit`),
     and a screen that changes what it shows keeps the rows around it
     mounted (a shell takes its content as a slot, never as an element it
@@ -460,8 +463,9 @@ reserved for a precise pointer and editable controls.
 ## Guard rails
 
 `ProgressBar` is the one progress indicator: with a `label` it shows the
-name, percentage and optional description. Pass a fraction from zero to one,
-or omit `progress` while the amount of work is unknown. Announce completion only after the operation succeeds.
+name, percentage and optional description. It takes a fraction from zero to one
+of work whose total is known; a wait of unknown length is the `Spinner`, never
+an indeterminate bar. Announce completion only after the operation succeeds.
 
 `AppRouterProvider` guards navigation and browser reloads while shared mutation
 controls are loading. Mount `PendingNavigationConfirmation` inside the app's

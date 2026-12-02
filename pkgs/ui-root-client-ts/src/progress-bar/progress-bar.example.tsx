@@ -32,14 +32,9 @@ export default function ProgressBarExample(): JSX.Element {
     <ExampleRoot>
       <div class="box flex-col gap-6">
         <DeterminateDemo />
-        <ProgressBar
-          label="Preparing file"
-          description="The amount of work is not known yet."
-        />
         <ProgressBar label="Upload complete" progress={1} tone="success" />
         <ProgressBar label="Upload failed" progress={0.6} tone="destructive" />
         <ProgressBar progress={0.3} size="sm" />
-        <ProgressBar size="sm" />
       </div>
     </ExampleRoot>
   );
