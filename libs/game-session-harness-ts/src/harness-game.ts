@@ -24,6 +24,7 @@ import { assertKnownPuzzles, assertMorePuzzles } from './known-puzzles';
 import {
   type KnownDeal,
   playedRulesOf,
+  publicPosition,
   recordedLine,
   scriptedRandom,
 } from './played-rules';
@@ -280,8 +281,8 @@ function assertCueExamples(
     const next = played.play(position, action, history, actions);
     if (next === null) return;
     const made = cues({
-      before: position,
-      after: next.position,
+      before: publicPosition(position),
+      after: publicPosition(next.position),
       action,
       mover: index % 2 === 0 ? 'viewer' : 'opponent',
     });
