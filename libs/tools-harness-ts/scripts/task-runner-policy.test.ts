@@ -2,6 +2,14 @@ import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import {
+  isString,
+  objectOf,
+  optional,
+  parseChecked,
+  recordOf,
+} from './checked-shape';
 import {
   packageScriptViolations,
   ROOT_TERMINAL_COMMANDS,
@@ -10,14 +18,6 @@ import {
   taskCachingViolations,
 } from './task-runner-policy';
 import { readTurboTasks } from './turbo-config';
-import {
-  isString,
-  objectOf,
-  optional,
-  parseChecked,
-  recordOf,
-} from './checked-shape';
-import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
