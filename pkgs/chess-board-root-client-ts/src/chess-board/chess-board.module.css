@@ -361,7 +361,9 @@
 }
 
 .keyboardTrigger {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ui-control-size-sm);
   padding: 0;
   border: 0;
   border-radius: var(--ui-radius-sm);

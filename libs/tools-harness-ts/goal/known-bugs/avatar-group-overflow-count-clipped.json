@@ -1,0 +1,4 @@
+{
+  "summary": "The AvatarGroup overflow pill was a fixed disc, so a count such as +12.2K was wider than the disc and cut off. The pill keeps the avatar diameter as its minimum width and grows to hold the count.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/data-display.test.tsx"
+}

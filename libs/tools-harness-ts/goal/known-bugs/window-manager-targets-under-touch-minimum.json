@@ -1,0 +1,4 @@
+{
+  "summary": "The devtools WindowManager drew its 44px window controls in a 34px tab bar inside a clipping window, so they were cut off at the top and bottom, its dividers were 6px wide, and a panel taller than its window clipped its content with no way to scroll. The tab bar now holds the controls, the gap and divider are 24px, and a panel scrolls.",
+  "regressionTest": "pkgs/ui-devtools-client-ts/tests/window-manager.test.tsx"
+}
