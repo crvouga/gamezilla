@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -88,4 +89,22 @@ test('alerts rise clear of a live space pill docked above the tab bar', () => {
   setDocked(false);
   flush();
   expect(stack()?.hasAttribute('data-docked-pill')).toBe(false);
+});
+
+// regression: toast-dismiss-clipped-inside-short-alert
+test('a one-line alert is as tall as the close control that sits in its corner', () => {
+  const css = readFileSync(
+    new URL(
+      '../../ui-root-client-ts/src/toast-stack/toast-stack.module.css',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const item = css.slice(
+    css.indexOf('.item {'),
+    css.indexOf('}', css.indexOf('.item {'))
+  );
+  expect(item).toContain(
+    'min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-1))'
+  );
 });

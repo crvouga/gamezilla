@@ -190,7 +190,7 @@ export function PaginationControls(
       disabled={navDisabled()}
       siblings={props.siblingCount ?? DEFAULT_SIBLING_COUNT}
       onPageChange={(page) => go(page - 1)}
-      class="box flex-row items-center"
+      class="box flex-row flex-wrap items-center"
       {...dataAttrs({ component: 'PaginationControls', ...props.dataSet })}
       aria-label={t`Pagination`}
     >

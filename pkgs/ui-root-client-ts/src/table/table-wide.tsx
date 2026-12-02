@@ -116,7 +116,7 @@ function HeaderCell<R>(props: {
       <Show when={props.column.sortValue !== undefined} fallback={label}>
         <SdkButton
           type="button"
-          class="clickable inline-flex flex-row items-center gap-ui-xs rounded-sm focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2"
+          class="clickable inline-flex flex-row items-center gap-ui-xs min-h-8 rounded-sm focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2"
           onClick={() => {
             cue('press-secondary');
             props.table.onSort(nextSort(props.table.sort, props.column.key));
