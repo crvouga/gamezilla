@@ -93,10 +93,8 @@ test('pressing a square the pawn cannot reach changes nothing and sounds nothing
 
 test('the magnifier ticks as it zooms in and again as it fits', () => {
   const { view, heard } = mount(true);
-  const zoom = view.container.querySelector('[data-zoom-control]');
-  if (zoom === null) throw new Error('Missing the magnifier');
-  fireEvent.click(zoom);
-  fireEvent.click(zoom);
+  fireEvent.click(view.getByRole('button', { name: 'Magnify board' }));
+  fireEvent.click(view.getByRole('button', { name: 'Fit board' }));
   expect(heard).toEqual(['tick', 'tick']);
 });
 
@@ -108,4 +106,17 @@ test('without a sound theme the wall is still chosen and the pawn still steps', 
   flush();
   expect(game().actions).toEqual(['d4h', 'e8']);
   expect(heard).toEqual([]);
+});
+
+// regression: quoridor-magnifier-covers-corner-cell
+test('the magnifier sits beside the board, never over a cell', () => {
+  const { view } = mount(true);
+  const magnifier = view.getByRole('button', { name: 'Magnify board' });
+  const surface = view.container.querySelector('[data-quoridor-surface]');
+  expect(surface?.contains(magnifier)).toBe(false);
+  fireEvent.click(magnifier);
+  flush();
+  expect(
+    view.getByRole('button', { name: 'Fit board' }).getAttribute('data-testid')
+  ).toBe('cue-zoom');
 });
