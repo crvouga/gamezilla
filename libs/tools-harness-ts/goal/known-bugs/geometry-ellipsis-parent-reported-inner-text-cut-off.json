@@ -1,0 +1,4 @@
+{
+  "summary": "A title or a name that its parent shortens with an ellipsis or a line clamp (an h1 with `truncate` around a span, a player name in a clipped row) was reported as text cut off with no way to scroll to it, because only the clipped element itself was recognised as shortened. Text whose cutting box shows an ellipsis or a clamp is shortened with a sign and is no longer reported; a control under one still is.",
+  "regressionTest": "pkgs/a11y-harness-ts/tests/geometry-audit.test.ts"
+}

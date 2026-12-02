@@ -142,6 +142,20 @@ describe('text that is only for assistive technology', () => {
   });
 });
 
+describe('a field whose value is longer than the box', () => {
+  // regression: geometry-field-value-reported-silently-clipped
+  test('scrolls its own text, so it is marked as a field', () => {
+    const { named } = collect(
+      '<input id="seed" data-testid="seed" value="a long value">' +
+        '<textarea id="note" data-testid="note">words</textarea>' +
+        '<p id="plain">Words</p>'
+    );
+    expect(named('input[seed]')?.textClip).toBe('field');
+    expect(named('textarea[note]')?.textClip).toBe('field');
+    expect(named('p')?.textClip).toBe('none');
+  });
+});
+
 describe('a scrolling region that takes focus', () => {
   test('is a place content scrolls in, not a control to press', () => {
     const { named } = collect(

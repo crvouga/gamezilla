@@ -65,6 +65,11 @@ html {
   box-shadow: var(--ui-elev-inset);
   display: grid;
   margin-top: var(--ui-space-md);
+  visibility: hidden;
+}
+
+.startup-shell-slow .activity-socket {
+  visibility: visible;
 }
 
 .startup-shell .activity-indicator {
