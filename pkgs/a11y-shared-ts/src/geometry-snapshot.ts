@@ -35,7 +35,9 @@ export type GeometryNode = {
   readonly pressable: boolean;
   readonly pannable: boolean;
   readonly viewControl: boolean;
+  readonly layers: readonly number[];
   readonly modal: boolean;
+  readonly waiting: boolean;
   readonly shown: boolean;
 };
 

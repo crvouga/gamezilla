@@ -23,11 +23,15 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, For, Show } from 'solid-js';
 import styles from '../window-manager/window-manager.module.css';
 import { useWindowManager } from '../window-manager-context';
+import { createWindowControlRoom } from '../window-manager-control-room';
 import { useWindowMenuActions } from '../window-manager-menu';
-import { createNarrowWindow } from '../window-manager-narrow';
 import { WindowManagerTab } from '../window-manager-tab/index';
 import { useWindowManagerText } from '../window-manager-text';
-import { WINDOW_GAP, WINDOW_TAB_BAR_HEIGHT } from '../window-manager-types';
+import {
+  WINDOW_GAP,
+  WINDOW_TAB_BAR_HEIGHT,
+  type WindowControlRoom,
+} from '../window-manager-types';
 
 export type WindowManagerWindowProps = {
   readonly windowId: string;
@@ -90,7 +94,7 @@ function useReopenActions(): () => OverflowMenuAction[] {
 
 function WindowControls(props: {
   readonly windowId: string;
-  readonly narrow: boolean;
+  readonly room: WindowControlRoom;
 }): JSX.Element {
   const { t } = useLingui();
   const api = useWindowManager();
@@ -98,7 +102,7 @@ function WindowControls(props: {
   const reopen = useReopenActions();
   const actions = (): readonly OverflowMenuAction[] => {
     const own = menu();
-    if (!props.narrow) return own;
+    if (props.room !== 'menu') return props.room === 'none' ? [] : own;
     const last = own.length - 1;
     return [
       ...own.map((row, index) =>
@@ -107,7 +111,7 @@ function WindowControls(props: {
       ...reopen(),
     ];
   };
-  const roomy = (): boolean => !props.narrow;
+  const roomy = (): boolean => props.room === 'full';
   return (
     <div
       class={`box flex-row items-center shrink-0 self-center gap-1 pr-1 ${styles['controls'] ?? ''}`}
@@ -198,7 +202,7 @@ export function WindowManagerWindow(
   const api = useWindowManager();
   const text = useWindowManagerText();
   const [frame, setFrame] = createSignal<HTMLElement>();
-  const narrow = createNarrowWindow(frame);
+  const room = createWindowControlRoom(frame);
   const group = () => windowById(api.layout(), props.windowId);
   const focused = (): boolean => api.layout().focused === props.windowId;
   const active = (): string => group()?.active ?? '';
@@ -248,7 +252,7 @@ export function WindowManagerWindow(
         onDblClick={toggleMaximize}
       >
         <WindowTabs windowId={props.windowId} position={props.position} />
-        <WindowControls windowId={props.windowId} narrow={narrow()} />
+        <WindowControls windowId={props.windowId} room={room()} />
       </div>
     </section>
   );

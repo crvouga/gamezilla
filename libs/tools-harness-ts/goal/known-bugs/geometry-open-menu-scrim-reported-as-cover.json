@@ -1,4 +1,0 @@
-{
-  "summary": "An open floating menu puts a full-screen scrim over the page, so the story geometry check reported the control that opened it and every control under the menu as covered or overlapped. The menu layer now declares data-blocking-layer and the collector treats it as a modal layer, auditing only what is inside it, as for an open dialog.",
-  "regressionTest": "pkgs/a11y-harness-ts/tests/geometry-script.test.ts"
-}

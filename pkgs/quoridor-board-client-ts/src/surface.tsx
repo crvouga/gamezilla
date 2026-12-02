@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createEffect, createSignal } from 'solid-js';
+import { type Accessor, createEffect, createSignal } from 'solid-js';
 import { BoardCamera } from './board-camera';
 import { type BoardMove, paintMove } from './board-move';
 import { BoardContacts, type BoardInput } from './contacts';
@@ -8,10 +8,32 @@ import './material.css';
 
 export type { BoardMove } from './board-move';
 
+export type BoardZoom = {
+  readonly zoomed: Accessor<boolean>;
+  readonly toggle: () => void;
+  readonly attach: (toggle: () => void) => () => void;
+  readonly report: (zoomed: boolean) => void;
+};
+
+export function createBoardZoom(): BoardZoom {
+  const [zoomed, report] = createSignal(false);
+  let press: (() => void) | undefined;
+  return {
+    zoomed,
+    report,
+    toggle: () => press?.(),
+    attach(handler) {
+      press = handler;
+      return () => {
+        if (press === handler) press = undefined;
+      };
+    },
+  };
+}
+
 type SurfaceProps = BoardInput & {
   readonly children: JSX.Element;
-  readonly zoomLabel: string;
-  readonly fitLabel: string;
+  readonly zoom: BoardZoom;
   readonly revision: string;
   readonly transition: BoardMove | null;
   readonly syncKey: number;
@@ -108,17 +130,12 @@ function connect(
     },
     options
   );
-  const zoom = host.querySelector<HTMLButtonElement>('[data-zoom-control]');
-  zoom?.addEventListener(
-    'click',
-    () => {
-      props.onMagnify();
-      contacts.cancel();
-      if (camera.scale > 1) camera.fit();
-      else camera.move(camera.center(), camera.center(), 2);
-    },
-    options
-  );
+  const detach = props.zoom.attach(() => {
+    props.onMagnify();
+    contacts.cancel();
+    if (camera.scale > 1) camera.fit();
+    else camera.move(camera.center(), camera.center(), 2);
+  });
   camera.resize();
   const observer =
     typeof ResizeObserver === 'undefined'
@@ -132,6 +149,7 @@ function connect(
     cancel: () => contacts.cancel(),
     dispose() {
       scope.abort();
+      detach();
       contacts.cancel();
       observer?.disconnect();
     },
@@ -141,14 +159,13 @@ function connect(
 /** Owns only the playable grid and its fitted viewing window. */
 export function QuoridorSurface(props: SurfaceProps): JSX.Element {
   const [host, setHost] = createSignal<HTMLDivElement>();
-  const [zoomed, setZoomed] = createSignal(false);
   let controls: ReturnType<typeof connect> | undefined;
   createEffect(host, (element) => {
     const board = element?.querySelector<HTMLElement>(
       '[data-board-theme="quoridor"]'
     );
     if (!element || !board) return;
-    controls = connect(element, board, props, setZoomed);
+    controls = connect(element, board, props, props.zoom.report);
     return () => controls?.dispose();
   });
   createEffect(
@@ -173,20 +190,6 @@ export function QuoridorSurface(props: SurfaceProps): JSX.Element {
       ref={setHost}
     >
       {props.children}
-      <button
-        type="button"
-        data-zoom-control=""
-        data-view-control=""
-        aria-label={zoomed() ? props.fitLabel : props.zoomLabel}
-        title={zoomed() ? props.fitLabel : props.zoomLabel}
-      >
-        <span data-zoom-in="" aria-hidden="true">
-          ＋
-        </span>
-        <span data-zoom-out="" aria-hidden="true">
-          ↙
-        </span>
-      </button>
     </div>
   );
 }

@@ -1,4 +1,4 @@
 {
-  "summary": "A split window narrower than its three 44px controls (open a panel, maximize, window actions) drew them cut off sideways at phone width. A window narrower than 224px now shows only the window actions button, and the open-a-panel and maximize actions move into that menu.",
+  "summary": "A split window narrower than its three 44px controls (open a panel, maximize, window actions) drew them cut off sideways at phone width, and a window dragged to a sliver cut off even one. A window narrower than 224px now shows only the window actions button, with open-a-panel and maximize inside that menu, and a window under 64px shows no control until it is made wider.",
   "regressionTest": "pkgs/ui-devtools-client-ts/tests/window-manager.test.tsx"
 }

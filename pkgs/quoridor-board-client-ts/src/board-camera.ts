@@ -62,6 +62,5 @@ export class BoardCamera {
         : `translate(${this.x}px, ${this.y}px) scale(${this.scale})`;
     this.onZoom(this.scale > 1);
     this.host.dataset['zoomed'] = String(this.scale > 1);
-    this.host.toggleAttribute('data-pannable', this.scale > 1);
   }
 }

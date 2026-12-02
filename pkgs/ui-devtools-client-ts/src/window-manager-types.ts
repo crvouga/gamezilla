@@ -14,3 +14,7 @@ export const WINDOW_TAB_BAR_HEIGHT = 46;
 export const WINDOW_GAP = 24;
 
 export const NARROW_WINDOW_WIDTH = 224;
+
+export const TINY_WINDOW_WIDTH = 64;
+
+export type WindowControlRoom = 'full' | 'menu' | 'none';

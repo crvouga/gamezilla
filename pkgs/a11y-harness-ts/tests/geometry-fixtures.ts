@@ -39,7 +39,9 @@ export function node(
     pressable: true,
     pannable: false,
     viewControl: false,
+    layers: [],
     modal: false,
+    waiting: false,
     shown: true,
     ...overrides,
   };

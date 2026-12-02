@@ -7,6 +7,8 @@ export function BlockingSurface(props: {
   visible: boolean;
   label: string;
   onRequestClose: () => void;
+  /** The surface is waiting on a handoff that settles by itself. */
+  busy?: boolean | undefined;
   children: JSX.Element;
 }): JSX.Element {
   return (
@@ -16,7 +18,10 @@ export function BlockingSurface(props: {
       onRequestClose={props.onRequestClose}
       dataSet={{ component: 'BlockingSurface' }}
     >
-      <div class="box absolute inset-0 bg-bg">
+      <div
+        class="box absolute inset-0 bg-bg"
+        aria-busy={props.busy === true ? 'true' : undefined}
+      >
         <ScrollView grow fill padding="xl">
           {props.children}
         </ScrollView>

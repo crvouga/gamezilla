@@ -215,6 +215,24 @@ describe('WindowManager', () => {
     expect(screen.getByRole('menuitem', { name: 'Panel C' })).toBeTruthy();
   });
 
+  // regression: window-manager-narrow-window-cuts-controls
+  test('a window too thin for even one control shows none', async () => {
+    const measure = HTMLElement.prototype.getBoundingClientRect;
+    spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.dataset['windowPart'] === 'window'
+          ? new DOMRect(0, 0, 30, 300)
+          : measure.call(this);
+      }
+    );
+    mount({ direction: 'row', children: [['a'], ['b']] });
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: 'Window actions' })
+      ).toBeNull();
+    });
+  });
+
   test('the window menu splits, moves, maximizes and restores', () => {
     const { layout } = mount(['a', 'b']);
     fireEvent.click(screen.getByRole('button', { name: 'Window actions' }));
