@@ -148,6 +148,7 @@ export const GEOMETRY_COLLECT_SCRIPT = `(function () {
       textClip: clipOf(c.s),
       fixed: c.s.position === 'fixed' && blockOf(el) === null,
       inline: c.inline,
+      pressable: c.s.pointerEvents !== 'none',
       disabled: el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true',
       modal: c.modal,
       shown: true

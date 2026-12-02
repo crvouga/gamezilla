@@ -145,7 +145,10 @@ export function touchViolations(
   audited: Audited
 ): readonly GeometryViolation[] {
   return audited.nodes
-    .filter((node) => isControl(node) && !node.disabled && !node.inline)
+    .filter(
+      (node) =>
+        isControl(node) && node.pressable && !node.disabled && !node.inline
+    )
     .filter(
       (node) =>
         node.rect.width < TOUCH_MINIMUM || node.rect.height < TOUCH_MINIMUM
@@ -180,7 +183,7 @@ function placeControls(
   index: NodeIndex
 ): readonly Placed[] {
   return audited.nodes
-    .filter(isControl)
+    .filter((node) => isControl(node) && node.pressable)
     .map((node) => ({ node, seen: visibleRect(node, snapshot, index) }))
     .filter((placed) => isVisible(placed.seen));
 }

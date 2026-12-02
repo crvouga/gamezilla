@@ -51,7 +51,7 @@ export function probePoints(snapshot: GeometrySnapshot): readonly ProbePoint[] {
   const index = indexNodes(snapshot.nodes);
   const audited = auditedNodes(snapshot, index);
   return audited.nodes
-    .filter((node) => isControl(node) && !node.disabled)
+    .filter((node) => isControl(node) && node.pressable && !node.disabled)
     .flatMap((node) => {
       const seen = visibleRect(node, snapshot, index);
       const probed =
