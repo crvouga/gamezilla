@@ -49,7 +49,7 @@ export function WindowManagerPanelHost(
   return (
     <div
       class={[
-        'box absolute z-0 overflow-hidden bg-background rounded-bl-control rounded-br-control',
+        'box absolute z-0 overflow-auto bg-background rounded-bl-control rounded-br-control',
         { hidden: rect() === undefined },
       ]}
       data-component={componentId('WindowManagerPanel')}

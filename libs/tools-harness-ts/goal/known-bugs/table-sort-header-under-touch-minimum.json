@@ -1,0 +1,4 @@
+{
+  "summary": "The wide Table's sortable column headings were buttons exactly as tall as their text (20px), under the 24px touch minimum the story geometry check enforces in every admin and data-table story at desktop width. The heading button now keeps a 32px minimum height.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/table.test.tsx"
+}

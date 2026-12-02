@@ -5,9 +5,16 @@
 .separator::after {
   content: "";
   position: absolute;
-  inset: 2px;
   border-radius: var(--ui-radius-none);
   background: transparent;
+}
+
+.separator[aria-orientation="vertical"]::after {
+  inset: 2px 9px;
+}
+
+.separator[aria-orientation="horizontal"]::after {
+  inset: 9px 2px;
 }
 
 .separator:hover::after,

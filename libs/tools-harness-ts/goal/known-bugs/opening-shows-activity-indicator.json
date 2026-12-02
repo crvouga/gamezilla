@@ -1,4 +1,0 @@
-{
-  "summary": "The opening document drew the brand mark, the name and a spinning activity indicator, so every opening on a fresh or returning device showed an opening screen and registered a layout shift, against the first-opening and reopening journeys that promise Settings without an opening screen and without anything moving. The opening document paints only the canvas and the name again.",
-  "regressionTest": "apps/product-client-ts/tests/startup-shell.test.ts"
-}

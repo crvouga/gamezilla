@@ -9,6 +9,6 @@ export type WindowPanel = {
   readonly content: () => JSX.Element;
 };
 
-export const WINDOW_TAB_BAR_HEIGHT = 34;
+export const WINDOW_TAB_BAR_HEIGHT = 46;
 
-export const WINDOW_GAP = 6;
+export const WINDOW_GAP = 24;
