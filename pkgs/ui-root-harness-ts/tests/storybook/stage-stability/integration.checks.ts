@@ -133,6 +133,7 @@ test('storybook integration: stage stability 390 keeps the board in place when t
   expect(await boardRect(page)).toEqual(before);
 });
 
+// regression: matchmaking-result-board-moves-up
 for (const viewport of VIEWPORTS)
   for (const [mode, stories] of Object.entries(SEQUENCES))
     test(`storybook integration: stage stability ${mode} ${viewport.width} keeps the board where it is through the game`, async ({

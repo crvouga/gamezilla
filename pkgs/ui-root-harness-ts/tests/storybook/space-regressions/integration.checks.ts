@@ -150,6 +150,7 @@ async function expectCanvasBehind(region: Locator): Promise<void> {
 }
 
 // regression: space-canvas-restarts-in-content
+// regression: flat-theme-check-leaves-theme-flat
 test('screens-space-home--host-choosing regression space-canvas-restarts-in-content', async ({
   page,
 }, info) => {

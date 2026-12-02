@@ -59,8 +59,10 @@ export function PongJourney(props: {
     onRelease: () => advance({ kind: 'direction', direction: 0 }),
   };
   return (
-    <StackVertical gap="md">
-      {props.children(() => pongPositionCodec.encode(state()), controls)}
+    <StackVertical gap="md" grow>
+      <StackVertical grow>
+        {props.children(() => pongPositionCodec.encode(state()), controls)}
+      </StackVertical>
       <Text testId="pong-journey-returns">
         {state().feedback.paddles} returns
       </Text>
