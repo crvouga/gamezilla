@@ -15,6 +15,8 @@ export const CHESSBOARD_CONTRACT_PROOFS = {
   fitSquare: ['puzzle-first-rank.test.tsx', 'stories.checks.ts'],
   interactive: ['board-authority.feature'],
   sound: ['board-sound.feature', 'sound-lifecycle.contract.test.tsx'],
+  arrival: ['arrival-sound.test.tsx'],
+  endSound: ['arrival-sound.test.tsx'],
   coordinatePlacement: ['public-coordinates.contract.test.ts'],
   showCoordinates: ['board-options.feature'],
   showGuidance: ['board-guidance.test.tsx'],
