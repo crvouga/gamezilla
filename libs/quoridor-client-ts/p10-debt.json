@@ -10,7 +10,6 @@
   },
   "P10-4-FUNCTION-LINES": {
     "libs/quoridor-client-ts/src/quoridor-board-hill.stories.tsx": 1,
-    "libs/quoridor-client-ts/src/quoridor-board.tsx": 1,
     "libs/quoridor-client-ts/src/quoridor-lesson.tsx": 1,
     "libs/quoridor-client-ts/src/quoridor-selection.tsx": 1
   },

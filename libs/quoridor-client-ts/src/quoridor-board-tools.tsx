@@ -15,13 +15,16 @@ export function QuoridorBoardTools(props: {
   actions: readonly GameFrameAction[];
   /** Held by whichever tool is pressed, so focus can return to the active tool. */
   focusTarget?: FocusTarget | undefined;
+  lead?: JSX.Element | undefined;
 }): JSX.Element {
   return (
     <StackHorizontal
       gap="xs"
       wrap
+      align="center"
       dataSet={{ testid: `${props.testId}-tools`, 'quoridor-tools': 'true' }}
     >
+      {props.lead}
       <For keyed={false} each={props.actions}>
         {(action) => (
           <Button
