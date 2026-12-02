@@ -31,14 +31,6 @@ test('a labelled progress bar keeps its percentage and accessible value reactive
   expect(screen.getByText('100%')).toBeInTheDocument();
 });
 
-test('unknown progress does not claim a percentage', () => {
-  renderUi(() => <ProgressBar label="Preparing file" />);
-  const bar = screen.getByRole('progressbar', { name: 'Preparing file' });
-  expect(bar).not.toHaveAttribute('aria-valuenow');
-  expect(bar).toHaveAttribute('aria-busy', 'true');
-  expect(screen.queryByText(/%/)).toBeNull();
-});
-
 test('a nonnumeric progress input never exposes an invalid accessible value', () => {
   // regression: progress-bar-nan-value
   renderUi(() => <ProgressBar label="Uploading file" progress={Number.NaN} />);

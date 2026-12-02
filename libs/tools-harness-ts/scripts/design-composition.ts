@@ -16,7 +16,6 @@ const PIXEL_HELPERS = new Set([
   'avatarSizePx',
   'iconButtonPixels',
   'statusDotPixels',
-  'skeletonPixels',
 ]);
 const DIMENSION_ATTRIBUTES = new Set([
   'size',

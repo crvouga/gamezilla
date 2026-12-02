@@ -1,15 +1,12 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
 export type ContentConnectionStatusViewProps = {
   readonly children: JSX.Element;
-  /** Requested puzzles are still arriving. */
-  readonly loading: boolean;
   readonly online: boolean;
   /** Why the last sync failed while online; null when it did not. */
   readonly lastError: string | null;
@@ -18,7 +15,9 @@ export type ContentConnectionStatusViewProps = {
 
 /**
  * Keep the screen controls ahead of notices that appear and disappear as
- * the connection changes, so reconnecting does not move a tap target.
+ * the connection changes, so reconnecting does not move a tap target. Puzzles
+ * still arriving are never announced here: each screen waits only for the
+ * rows it lacks, in place of the content it is waiting for.
  */
 export function ContentConnectionStatusView(
   props: ContentConnectionStatusViewProps
@@ -27,12 +26,6 @@ export function ContentConnectionStatusView(
   return (
     <>
       {props.children}
-      <Show when={props.loading}>
-        <LoadingState
-          variant="compact"
-          caption={t`Loading requested puzzles…`}
-        />
-      </Show>
       <Show when={props.online && props.lastError}>
         {(error) => (
           <ErrorState

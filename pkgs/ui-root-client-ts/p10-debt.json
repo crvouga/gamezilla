@@ -104,7 +104,6 @@
     "pkgs/ui-root-client-ts/src/media-query.ts": 1,
     "pkgs/ui-root-client-ts/src/responsive.ts": 1,
     "pkgs/ui-root-client-ts/src/screen-focus/index.tsx": 3,
-    "pkgs/ui-root-client-ts/src/skeleton/index.tsx": 1,
     "pkgs/ui-root-client-ts/src/status-dot/index.tsx": 1,
     "pkgs/ui-root-client-ts/src/text-input/index.tsx": 1,
     "pkgs/ui-root-client-ts/src/theme-context/theme-tokens.example.tsx": 1,

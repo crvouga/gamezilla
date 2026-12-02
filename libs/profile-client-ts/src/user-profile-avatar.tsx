@@ -1,6 +1,6 @@
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import type { AvatarSizeName } from '@pkgs/ui-root-client-ts/avatar';
-import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
+import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
@@ -44,10 +44,7 @@ function UserProfileAvatarInner(props: {
   const raw = useProfileColumn(() => props.profileId, 'avatarConfig');
   const avatarConfig = createMemo(() => parseAvatarConfig(raw.value()));
   return (
-    <Show
-      when={!raw.isLoading()}
-      fallback={<Skeleton size={props.size} shape="circle" />}
-    >
+    <Show when={!raw.isLoading()} fallback={<Spinner size="sm" />}>
       <DeviceAvatar
         avatarConfig={avatarConfig()}
         seedFallback={props.profileId}
