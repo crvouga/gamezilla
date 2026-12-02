@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { sanitizeDomSnapshot } from '@libs/observatory-shared-ts/dom-sanitizer';
+import { present } from '../src/present';
 
 test('on-demand DOM inspection excludes sign-in links, tokens, private controls and hidden interactions', () => {
   // regression: synthetic-population-inspection-private-controls
@@ -37,8 +38,10 @@ test('on-demand DOM inspection excludes sign-in links, tokens, private controls 
   expect(
     result.controls.find((item) => item.testId === 'join-space')?.name
   ).toBe('Join [redacted email]');
-  dom.body.querySelector('[data-testid="join-space"]')!.textContent =
-    'Changed live instance';
+  present(
+    dom.body.querySelector('[data-testid="join-space"]'),
+    'dom.body.querySelector(\'[data-testid="join-space"]\')'
+  ).textContent = 'Changed live instance';
   expect(sanitizeDomSnapshot(dom).html).toContain('Changed live instance');
 });
 

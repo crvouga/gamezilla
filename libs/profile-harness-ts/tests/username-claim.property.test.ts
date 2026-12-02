@@ -12,6 +12,7 @@ import {
   USERNAME_CHANGE_COOLDOWN_MS,
   validateUsername,
 } from '@libs/profile-shared-ts/username';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
@@ -131,11 +132,22 @@ function other(user: User): User {
   return user === 'u1' ? 'u2' : 'u1';
 }
 
+function userOf(id: string): User {
+  return present(
+    USERS.find((candidate) => candidate === id),
+    `known user id ${id}`
+  );
+}
+
+function heldBy(m: Model, user: User): Held {
+  return present(m.held.get(user), `held username for ${user}`);
+}
+
 function modelClaim(m: Model, user: User, raw: string): string {
   const name = raw.trim().toLowerCase();
   const invalid = validateUsername(name, moderation);
   if (invalid !== null) return VALIDATION_CODES[invalid];
-  const mine = m.held.get(user) as Held;
+  const mine = heldBy(m, user);
   if (mine.username === name) return 'ok';
   if (
     mine.changedAtMs !== null &&
@@ -143,7 +155,7 @@ function modelClaim(m: Model, user: User, raw: string): string {
   ) {
     return 'USERNAME_COOLDOWN';
   }
-  const theirs = m.held.get(other(user)) as Held;
+  const theirs = heldBy(m, other(user));
   if (theirs.username.toLowerCase() === name) return 'USERNAME_TAKEN';
   m.held.set(user, { username: name, changedAtMs: m.nowMs });
   return 'ok';
@@ -151,7 +163,7 @@ function modelClaim(m: Model, user: User, raw: string): string {
 
 function modelRows(m: Model): readonly ProfileRow[] {
   return USERS.map((id) => {
-    const held = m.held.get(id) as Held;
+    const held = heldBy(m, id);
     return {
       id,
       username: held.username,
@@ -184,9 +196,7 @@ const arbClaim = fc.tuple(fc.constantFrom(...USERS), arbRaw).map(
     toString: () => `claim(${user}, ${JSON.stringify(raw)})`,
     async run(m, real) {
       const resolved =
-        raw === '$other'
-          ? (m.held.get(other(user)) as Held).username.toUpperCase()
-          : raw;
+        raw === '$other' ? heldBy(m, other(user)).username.toUpperCase() : raw;
       const actual = await claim(real.db, {
         actorId: user,
         nowMs: m.nowMs,
@@ -221,7 +231,7 @@ describe('claimUsername state machine', () => {
           for (const user of USERS) await ensureProfile(db, user);
           const held = new Map<User, Held>();
           for (const row of await readProfiles(db)) {
-            held.set(row.id as User, {
+            held.set(userOf(row.id), {
               username: row.username,
               changedAtMs: null,
             });

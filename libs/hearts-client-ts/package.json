@@ -19,6 +19,7 @@
     "@libs/hearts-shared-ts": "workspace:*",
     "@libs/how-to-play-client-ts": "workspace:*",
     "@lingui/core": "catalog:",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/game-board-ui-client-ts": "workspace:*",
     "@pkgs/game-ui-client-ts": "workspace:*",

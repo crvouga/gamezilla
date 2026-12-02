@@ -95,24 +95,7 @@ async function bodyToBytes(body: unknown): Promise<Uint8Array> {
 async function readStreamBytes(
   stream: ReadableStream<Uint8Array>
 ): Promise<Uint8Array> {
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    if (value !== undefined) {
-      chunks.push(value);
-      total += value.byteLength;
-    }
-  }
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return out;
+  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
 function bytesStream(bytes: Uint8Array): ReadableStream<Uint8Array> {
@@ -219,13 +202,18 @@ class ObjectStoreImplS3 implements ObjectStore {
       );
     } catch (err: unknown) {
       if (isS3NotFound(err)) return;
-      if (isS3AccessDenied(err)) {
-        try {
-          if (!(await this.head(key))) return;
-        } catch {}
-      }
+      if (isS3AccessDenied(err) && (await this.isAbsent(key))) return;
       throw err;
     }
+  }
+
+  // A failed probe does not prove absence, so the original delete error wins.
+  private async isAbsent(key: string): Promise<boolean> {
+    const probe = await this.head(key).then(
+      (exists) => ({ exists }),
+      (cause: unknown) => ({ cause })
+    );
+    return 'exists' in probe && !probe.exists;
   }
 
   async deleteMany(keys: readonly string[]): Promise<void> {

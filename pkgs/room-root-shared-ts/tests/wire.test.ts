@@ -32,7 +32,7 @@ test('signal frames round-trip typed messages and reject malformed envelopes', (
   expect(parseClientToServerWire({ ...input, id: '' })).toBeNull();
 });
 
-describe('wire parsing', () => {
+describe('client → server wire parsing', () => {
   test('client → server frames round-trip and reject garbage', () => {
     expect(parseClientToServerWire({ v: WIRE_VERSION, kind: 'ping' })).toEqual({
       v: WIRE_VERSION,
@@ -51,14 +51,16 @@ describe('wire parsing', () => {
       ts: 1,
       payload: 'anything',
     };
-    expect(parseClientToServerWire(cmd)).toEqual(cmd as never);
+    expect<unknown>(parseClientToServerWire(cmd)).toEqual(cmd);
     expect(parseClientToServerWire({ v: 2, kind: 'ping' })).toBeNull();
     expect(parseClientToServerWire('nope')).toBeNull();
     expect(
       parseClientToServerWire({ v: WIRE_VERSION, kind: 'other' })
     ).toBeNull();
   });
+});
 
+describe('server → client wire parsing', () => {
   test('server → client frames validate entries, errors, roster', () => {
     const committed = {
       v: WIRE_VERSION,
@@ -66,12 +68,14 @@ describe('wire parsing', () => {
       commandId: 'x',
       entries: [entry],
     };
-    expect(parseServerToClientWire(committed)).toEqual(committed as never);
-    expect(parseServerToClientWire({ ...committed, commandId: '' })).toEqual({
+    expect<unknown>(parseServerToClientWire(committed)).toEqual(committed);
+    expect<unknown>(
+      parseServerToClientWire({ ...committed, commandId: '' })
+    ).toEqual({
       v: WIRE_VERSION,
       kind: 'committed',
       entries: [entry],
-    } as never);
+    });
     expect(
       parseServerToClientWire({
         ...committed,
@@ -102,6 +106,11 @@ describe('wire parsing', () => {
         error: { type: ROOM_ERROR_TYPE.internal },
       })
     ).not.toBeNull();
+  });
+});
+
+describe('server → client roster and welcome wire parsing', () => {
+  test('server → client roster and welcome frames validate their payloads', () => {
     expect(
       parseServerToClientWire({
         v: WIRE_VERSION,

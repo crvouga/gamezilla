@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import type {
   ConformancePlan,
   PlannedCodeSuite,
@@ -12,7 +13,11 @@ import {
 } from '@libs/games-harness-ts/game-conformance';
 import { HARNESS_GAMES } from '@libs/games-harness-ts/harness-games';
 import { PLAYABLE_GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
-import { COUNTING_RACE_GAME } from './reference-game/counting-race-game';
+import { present } from './present-value';
+import {
+  COUNTING_RACE_GAME,
+  COUNTING_RACE_TURN_GAME,
+} from './reference-game/counting-race-game';
 
 const RACE = COUNTING_RACE_GAME;
 const RULES_SUITE: PlannedCodeSuite = {
@@ -98,7 +103,7 @@ test('duplicate execution ids and a different shared definition fail', () => {
       ...SOUND,
       registered: [RACE.shared],
       harness: [RACE],
-      games: [{ ...RACE, shared: { ...RACE.shared } as typeof RACE.shared }],
+      games: [{ ...RACE, shared: defineGame(COUNTING_RACE_TURN_GAME) }],
     }).problems
   ).toContain(
     'counting-race: execution holds another shared definition — use the HarnessGame registered in HARNESS_GAMES'
@@ -128,7 +133,7 @@ test('harness games out of registry order, or holding another definition, fail',
   expect(
     enrollmentProblems(PLAYABLE_GAME_DEFINITIONS, [...HARNESS_GAMES].reverse())
   ).toContain(
-    `HARNESS_GAMES[0] is "${PLAYABLE_GAME_DEFINITIONS.at(-1)!.id}" but PLAYABLE_GAME_DEFINITIONS[0] is "${PLAYABLE_GAME_DEFINITIONS[0]!.id}" — list the harness games in registry order`
+    `HARNESS_GAMES[0] is "${present(PLAYABLE_GAME_DEFINITIONS.at(-1), 'PLAYABLE_GAME_DEFINITIONS.at(-1)').id}" but PLAYABLE_GAME_DEFINITIONS[0] is "${present(PLAYABLE_GAME_DEFINITIONS[0], 'PLAYABLE_GAME_DEFINITIONS[0]').id}" — list the harness games in registry order`
   );
   const copy: TurnHarnessGame = { ...RACE };
   expect(enrollmentProblems([RACE.shared], [copy])).toEqual([]);
@@ -142,7 +147,7 @@ test('an offered capability no suite requires a case of fails', () => {
     ...SOUND,
     codeSuites: [RULES_SUITE, PUZZLES_SUITE],
   });
-  expect(matrix[0]!.cells.history.status).toBe('missing');
+  expect(present(matrix[0], 'matrix[0]').cells.history.status).toBe('missing');
   expect(problems).toEqual([
     'counting race offers history but no shared suite or specification requires a case of it — add a suite under tests/conformance/history/ or list a specs/games specification showing it in SHARED_SPECIFICATIONS',
   ]);
@@ -157,7 +162,7 @@ test('a suite file registering no case binds nothing, and fails', () => {
     ...SOUND,
     codeSuites: [RULES_SUITE, empty],
   });
-  expect(matrix[0]!.cells.history.status).toBe('missing');
+  expect(present(matrix[0], 'matrix[0]').cells.history.status).toBe('missing');
   expect(problems).toContain(
     'conformance/history/kept registers no case for any game it binds (counting-race) — add its tests inside forEveryGame, or delete it'
   );
@@ -215,7 +220,9 @@ test('a specification with an unknown capability binds no game', () => {
     ...SOUND,
     table: { 'race-custom': ['vs-human', 'tournaments'] },
   });
-  expect(matrix[0]!.cells['vs-human'].status).toBe('missing');
+  expect(present(matrix[0], 'matrix[0]').cells['vs-human'].status).toBe(
+    'missing'
+  );
 });
 
 test('a shared specification added to the table reaches every game offering what it shows, and no other', () => {
@@ -248,6 +255,10 @@ test('a shared specification added to the table reaches every game offering what
       (game) => game.shared.capabilities.matchmaking !== undefined
     ).map((game) => game.label)
   );
-  expect(matrix.at(-1)!.cells.matchmaking.status).toBe('unsupported');
-  expect(matrix.at(-1)!.cells.history.status).toBe('missing');
+  expect(present(matrix.at(-1), 'matrix.at(-1)').cells.matchmaking.status).toBe(
+    'unsupported'
+  );
+  expect(present(matrix.at(-1), 'matrix.at(-1)').cells.history.status).toBe(
+    'missing'
+  );
 });

@@ -24,7 +24,8 @@ function path(span: SiteSpan, spans: readonly SiteSpan[]): string {
   const names = [span.name];
   const seen = new Set<string>();
   let parent = span.parentSpanId;
-  while (parent !== undefined && names.length <= ANCESTORS) {
+  // Each pass that does not stop adds one name, so ANCESTORS passes reach the limit.
+  for (let hop = 0; hop < ANCESTORS && parent !== undefined; hop++) {
     if (seen.has(parent)) break;
     seen.add(parent);
     const found = byId.get(parent);

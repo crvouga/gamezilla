@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { orderedNetwork } from '@libs/light-cycles-harness-ts/light-cycles-ordered-network';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
@@ -14,19 +15,27 @@ type Link = {
   readonly tapped: number[];
 };
 
+function numberPayload(payload: unknown): number {
+  if (typeof payload !== 'number')
+    throw new Error('an ordered link test carries numeric payloads');
+  return payload;
+}
+
 const links = defineSystem({
   name: 'light-cycles-ordered-links',
   runtimes: [ROOM_VIRTUAL_RUNTIME],
   create: (session: Session): Link => {
     const tapped: number[] = [];
     const network = orderedNetwork(session, (_from, _to, payload) =>
-      tapped.push(payload as number)
+      tapped.push(numberPayload(payload))
     );
     const received = new Map<string, number[]>();
     for (const id of ['a', 'b']) {
       received.set(id, []);
       network.register(id, (payload) => {
-        received.get(id)!.push(payload as number);
+        present(received.get(id), 'received.get(id)').push(
+          numberPayload(payload)
+        );
       });
     }
     return { session, network, received, tapped };
@@ -74,8 +83,8 @@ test('every frame on a connection arrives once and in order, whatever its latenc
         await using run = await links.run({ seed });
         await run.apply(sendBursts, plan);
         const seen = await run.read((link: Link) => ({
-          a: link.received.get('a')!,
-          b: link.received.get('b')!,
+          a: present(link.received.get('a'), "link.received.get('a')"),
+          b: present(link.received.get('b'), "link.received.get('b')"),
           tapped: link.tapped.length,
           queued: link.network.queued(),
         }));
@@ -98,7 +107,9 @@ test('a held flow waits, an interrupted connection loses what was in flight, and
     link.network.hold('to-a');
     link.network.send('server', 'a', 1, { key: 'to-a' });
     await scheduler.runFor(50);
-    const whileHeld = [...link.received.get('a')!];
+    const whileHeld = [
+      ...present(link.received.get('a'), "link.received.get('a')"),
+    ];
     link.network.release('to-a');
     await scheduler.runFor(0);
     link.network.setFaults({ latencyMeanMs: 20 }, 'to-b');
@@ -107,8 +118,8 @@ test('a held flow waits, an interrupted connection loses what was in flight, and
     await scheduler.runFor(50);
     return {
       whileHeld,
-      a: link.received.get('a')!,
-      b: link.received.get('b')!,
+      a: present(link.received.get('a'), "link.received.get('a')"),
+      b: present(link.received.get('b'), "link.received.get('b')"),
       inFlight: link.network.inFlight(),
     };
   });

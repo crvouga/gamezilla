@@ -58,7 +58,9 @@ describe('taskBudgetSeconds', () => {
       TASK_BUDGET_SECONDS[listed] ?? Number.NaN
     );
   });
+});
 
+describe('listed and regressed task budgets', () => {
   // regression: game-conformance-serial-task-budget
   test('the 492-second combined game suite exceeds the unchanged budget of every contract part', () => {
     expect(
@@ -110,6 +112,29 @@ describe('taskBudgetSeconds', () => {
   });
 });
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function visualRendererSteps(workflow: unknown): Record<string, unknown>[] {
+  const jobs =
+    isRecord(workflow) && isRecord(workflow['jobs'])
+      ? Object.values(workflow['jobs'])
+      : [];
+  return jobs.flatMap((job) => {
+    const steps: unknown =
+      isRecord(job) && Array.isArray(job['steps']) ? job['steps'] : [];
+    return Array.isArray(steps)
+      ? steps.filter(
+          (step): step is Record<string, unknown> =>
+            isRecord(step) &&
+            typeof step['uses'] === 'string' &&
+            step['uses'].includes('visual-renderer')
+        )
+      : [];
+  });
+}
+
 describe('resolveRunDeadlineSeconds', () => {
   test('verification has the default ceiling', () => {
     expect(resolveRunDeadlineSeconds({}, { slowRunner: false })).toBe(
@@ -141,7 +166,9 @@ describe('resolveRunDeadlineSeconds', () => {
       expect(Number(step?.[1]) * 60).toBeGreaterThan(deadline);
     }
   );
+});
 
+describe('Health and Chrome CI gates', () => {
   // regression: health-outgrew-ci-deadline
   test('standalone Health has its own ceiling, above its slow-runner budget', () => {
     const options = { isHealth: true, slowRunner: true };
@@ -154,27 +181,13 @@ describe('resolveRunDeadlineSeconds', () => {
   });
 
   test('release verification installs Chrome without apt dependency upgrades', () => {
-    const workflow = Bun.YAML.parse(
+    const workflow: unknown = Bun.YAML.parse(
       readFileSync(
         join(import.meta.dirname, '../../../.github/workflows/verify-full.yml'),
         'utf8'
       )
-    ) as {
-      jobs: Record<
-        string,
-        {
-          'timeout-minutes'?: number;
-          steps: {
-            name?: string;
-            uses?: string;
-            'timeout-minutes'?: number;
-          }[];
-        }
-      >;
-    };
-    const chrome = Object.values(workflow.jobs).flatMap((candidate) =>
-      candidate.steps.filter((step) => step.uses?.includes('visual-renderer'))
     );
+    const chrome = visualRendererSteps(workflow);
     expect(chrome.length).toBeGreaterThan(0);
     expect(chrome.every((step) => step['timeout-minutes'] === 2)).toBe(true);
     const renderer = readFileSync(
@@ -190,7 +203,9 @@ describe('resolveRunDeadlineSeconds', () => {
     expect(renderer).toContain('mise install http:chrome-for-testing');
     expect(renderer).not.toContain('setup-chrome');
   });
+});
 
+describe('deadline gates', () => {
   test('only a small CI runner is slow; a warm one keeps the five-minute ceiling', () => {
     expect(slowCiRunner(false, 32)).toBe(false);
     expect(slowCiRunner(true, WARM_RUNNER_MIN_CPUS - 1)).toBe(true);

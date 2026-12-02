@@ -85,9 +85,14 @@ function createGesture(ports: DrawingPorts) {
   return { current: () => current, shown, set, preview, severed };
 }
 
-export function createNumberlinkDrawing(ports: DrawingPorts) {
-  const drawing = createGesture(ports);
-  const rejection = createRejection();
+type Gesture = ReturnType<typeof createGesture>;
+type Rejection = ReturnType<typeof createRejection>;
+
+function createPointerDrawing(
+  ports: DrawingPorts,
+  drawing: Gesture,
+  rejection: Rejection
+) {
   const cell = (index: number): Cell => cellAt(index, ports.definition().width);
   const cancel = (): void => {
     drawing.set(null);
@@ -136,28 +141,42 @@ export function createNumberlinkDrawing(ports: DrawingPorts) {
       finish();
     }
   };
-  const key = (name: string, index: number): boolean => {
+  return { begin, extend, finish, cancel, activate };
+}
+
+function createKeyDrawing(ports: DrawingPorts, drawing: Gesture) {
+  return (name: string, index: number): boolean => {
     if (name === 'Escape') {
-      cancel();
+      drawing.set(null);
       return true;
     }
     if (name !== 'Backspace' && name !== 'Delete') return false;
-    const id = pairAt(ports.definition(), ports.state(), cell(index));
-    cancel();
+    const id = pairAt(
+      ports.definition(),
+      ports.state(),
+      cellAt(index, ports.definition().width)
+    );
+    drawing.set(null);
     if (id !== undefined && !ports.disabled())
       ports.onAction({ pairId: id, cells: [] });
     return true;
   };
+}
+
+export function createNumberlinkDrawing(ports: DrawingPorts) {
+  const drawing = createGesture(ports);
+  const rejection = createRejection();
+  const pointer = createPointerDrawing(ports, drawing, rejection);
   return {
     gesture: drawing.shown,
     preview: drawing.preview,
     severed: drawing.severed,
     rejected: () => rejection.rejected() ?? undefined,
-    begin,
-    extend,
-    finish,
-    cancel,
-    activate,
-    key,
+    begin: pointer.begin,
+    extend: pointer.extend,
+    finish: pointer.finish,
+    cancel: pointer.cancel,
+    activate: pointer.activate,
+    key: createKeyDrawing(ports, drawing),
   };
 }

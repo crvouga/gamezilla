@@ -1,11 +1,18 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { syntheticPopulationFixture } from './synthetic-population-fixture';
 
 test('pausing and resuming every Synthetic User changes all of them once per operation', async () => {
   const f = await syntheticPopulationFixture(2);
   try {
-    const first = (await f.controller.claim(f.workers[0]!))!;
-    const second = (await f.controller.claim(f.workers[1]!))!;
+    const first = present(
+      await f.controller.claim(present(f.workers[0], 'f.workers[0]')),
+      '(await f.controller.claim(f.workers[0]!))'
+    );
+    const second = present(
+      await f.controller.claim(present(f.workers[1], 'f.workers[1]')),
+      '(await f.controller.claim(f.workers[1]!))'
+    );
     const actor = f.createId();
     const pause = { operationId: f.createId(), command: 'pause-all' } as const;
     expect(await f.admin.commandAll(pause, actor)).toBe(true);

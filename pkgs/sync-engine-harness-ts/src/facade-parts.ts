@@ -15,6 +15,7 @@ import type { NetEffectRegistry } from './net-effect';
 import { createHarnessNet } from './net-effect';
 import { createHarnessNode } from './node';
 import { addClientImpl } from './ops-add-client';
+import { isExpectedRestartFault } from './pool-support';
 import { restartClientImpl, restartServerImpl } from './restart';
 import { unregisterKit } from './scenario-dispose-hook';
 import { tamperClientLocalStorage } from './storage-faults';
@@ -126,8 +127,18 @@ async function healInfraForSettle(k: BootedHarnessKernel): Promise<void> {
       preserveDb: true,
       checkpointFloor,
     });
-  } catch {}
+  } catch (error) {
+    if (!isTolerableSettleRestartFault(error)) throw error;
+  }
   restoreNonRevokedAuth(k);
+}
+
+function isTolerableSettleRestartFault(error: unknown): boolean {
+  return (
+    isExpectedRestartFault(error) ||
+    isClosedDatabaseError(error) ||
+    error instanceof HarnessProcessDied
+  );
 }
 
 function createKitDispose(args: {
@@ -153,6 +164,74 @@ function createKitDispose(args: {
   };
 }
 
+function kitFaultMethods(
+  k: BootedHarnessKernel,
+  faultApi: KitFaultApi
+): Pick<
+  SyncHarnessRuntime,
+  | 'tamperLocalStorage'
+  | 'armStoragePressure'
+  | 'clearStoragePressure'
+  | 'armFailNextOpen'
+  | 'clearFailNextOpen'
+  | 'brokerCrash'
+  | 'brokerRestart'
+  | 'clearEdgeFaults'
+> {
+  return {
+    tamperLocalStorage: (clientId, tamper) =>
+      tamperClientLocalStorage(k, clientId, tamper),
+    armStoragePressure: (clientId, kind, afterStatements) => {
+      k.storagePressure.arm(clientId, kind, afterStatements);
+    },
+    clearStoragePressure: (clientId) => {
+      k.storagePressure.clear(clientId);
+    },
+    armFailNextOpen: (clientId) => {
+      k.failNextOpenClients.add(clientId);
+    },
+    clearFailNextOpen: (clientId) => {
+      if (clientId === undefined) {
+        k.failNextOpenClients.clear();
+        return;
+      }
+      k.failNextOpenClients.delete(clientId);
+    },
+    brokerCrash: () => {
+      crashBrokerImpl(k);
+    },
+    brokerRestart: () => restartBrokerImpl(k),
+    clearEdgeFaults: () => clearFaultArms(k, faultApi),
+  };
+}
+
+function kitSettleMethods(
+  k: BootedHarnessKernel,
+  netEffects: NetEffectRegistry,
+  faultApi: KitFaultApi
+): Pick<SyncHarnessRuntime, 'recoverAll' | 'drainUntilInSync'> {
+  const { clients, scheduler, network, rng, domain } = k;
+  return {
+    recoverAll: () =>
+      recoverAllImpl({
+        network,
+        clients,
+        netEffects,
+        clearEdgeFaults: () => clearFaultArms(k, faultApi),
+        restoreInfra: () => healInfraForSettle(k),
+      }),
+    drainUntilInSync: () =>
+      drainUntilInSyncImpl({
+        scheduler,
+        clients,
+        server: k.server,
+        seed: rng.seed,
+        domain,
+        now: () => k.clock.now(),
+      }),
+  };
+}
+
 export function bindKitMethods(args: {
   readonly k: BootedHarnessKernel;
   readonly netEffects: NetEffectRegistry;
@@ -165,7 +244,7 @@ export function bindKitMethods(args: {
   [Symbol.asyncDispose](): Promise<void>;
 } {
   const { k, netEffects, armCrashHook, crashServer, faultApi } = args;
-  const { clients, scheduler, network, rng, domain } = k;
+  const { clients, scheduler, network, rng } = k;
   const { net, node } = bindNodeAndNet({
     k,
     netEffects,
@@ -192,46 +271,8 @@ export function bindKitMethods(args: {
     pendingEventCount: () => scheduler.pendingTaskCount(),
     checkInvariants: () =>
       checkClientSeqs(clients, rng.seed, () => k.clock.now()),
-    recoverAll: () =>
-      recoverAllImpl({
-        network,
-        clients,
-        netEffects,
-        clearEdgeFaults: () => clearFaultArms(k, faultApi),
-        restoreInfra: () => healInfraForSettle(k),
-      }),
-    drainUntilInSync: () =>
-      drainUntilInSyncImpl({
-        scheduler,
-        clients,
-        server: k.server,
-        seed: rng.seed,
-        domain,
-        now: () => k.clock.now(),
-      }),
-    tamperLocalStorage: (clientId, tamper) =>
-      tamperClientLocalStorage(k, clientId, tamper),
-    armStoragePressure: (clientId, kind, afterStatements) => {
-      k.storagePressure.arm(clientId, kind, afterStatements);
-    },
-    clearStoragePressure: (clientId) => {
-      k.storagePressure.clear(clientId);
-    },
-    armFailNextOpen: (clientId) => {
-      k.failNextOpenClients.add(clientId);
-    },
-    clearFailNextOpen: (clientId) => {
-      if (clientId === undefined) {
-        k.failNextOpenClients.clear();
-        return;
-      }
-      k.failNextOpenClients.delete(clientId);
-    },
-    brokerCrash: () => {
-      crashBrokerImpl(k);
-    },
-    brokerRestart: () => restartBrokerImpl(k),
-    clearEdgeFaults: () => clearFaultArms(k, faultApi),
+    ...kitSettleMethods(k, netEffects, faultApi),
+    ...kitFaultMethods(k, faultApi),
     dispose,
     async [Symbol.asyncDispose]() {
       await dispose();

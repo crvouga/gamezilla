@@ -16,6 +16,7 @@ import { ContentAuthorScreen } from './content-author-screen';
 import { ContentConnectionStatus } from './content-connection-status';
 import { ContentEditionScreen } from './content-edition-screen';
 import {
+  type ContentGame,
   ContentGameProvider,
   ContentPlaceProvider,
 } from './content-game-context';
@@ -115,8 +116,7 @@ function useContentNavigation(
   return { subject, place: nav.place, openPlace: nav.open, open, back };
 }
 
-/** One shared content experience for both independent and turn-based games. */
-export function ContentExperience(props: {
+type ContentExperienceProps = {
   gameId: string;
   title: string;
   content: PuzzleContent;
@@ -124,7 +124,63 @@ export function ContentExperience(props: {
   /** Which of the game's puzzle choices this is: play, build, or history. */
   section: ContentSection;
   onBack: () => void;
-}): JSX.Element {
+};
+
+function contentGameValue(
+  props: ContentExperienceProps,
+  nav: ReturnType<typeof useContentNavigation>
+): ContentGame {
+  const catalog = createMemo(() =>
+    createPuzzleContentCatalog([
+      { id: props.gameId, puzzleContent: props.content },
+    ])
+  );
+  return {
+    get id() {
+      return props.gameId;
+    },
+    get title() {
+      return props.title;
+    },
+    get content() {
+      return props.content;
+    },
+    get client() {
+      return props.client;
+    },
+    get catalog() {
+      return catalog();
+    },
+    get section() {
+      return props.section;
+    },
+    open: nav.open,
+    back: nav.back,
+  };
+}
+
+function useContentStarted(
+  engine: ReturnType<typeof useSyncEngine>,
+  content: ReturnType<typeof useContentLibrary>,
+  play: ReturnType<typeof useContentAttempts>,
+  ready: Accessor<boolean>
+) {
+  const started = createMemo<boolean>(
+    (was) =>
+      was === true ||
+      ready() ||
+      content.library().documents.length > 0 ||
+      play.library().attempts.length > 0 ||
+      !engine.status().online ||
+      engine.status().lastError !== null
+  );
+  const fetching = () =>
+    !ready() && engine.status().online && engine.status().lastError === null;
+  return { started, fetching };
+}
+
+/** One shared content experience for both independent and turn-based games. */
+export function ContentExperience(props: ContentExperienceProps): JSX.Element {
   const engine = useSyncEngine();
   const content = useContentLibrary(() => props.gameId);
   const play = useContentAttempts(() => props.gameId);
@@ -144,47 +200,10 @@ export function ContentExperience(props: {
     contentSubscriptionPlan(selection())
   );
   useContentSubscriptions(() => contentPreloadPlan(selection()));
-  const started = createMemo<boolean>(
-    (was) =>
-      was === true ||
-      ready() ||
-      content.library().documents.length > 0 ||
-      play.library().attempts.length > 0 ||
-      !engine.status().online ||
-      engine.status().lastError !== null
-  );
-  const fetching = () =>
-    !ready() && engine.status().online && engine.status().lastError === null;
-  const catalog = createMemo(() =>
-    createPuzzleContentCatalog([
-      { id: props.gameId, puzzleContent: props.content },
-    ])
-  );
+  const { started, fetching } = useContentStarted(engine, content, play, ready);
+  const game = contentGameValue(props, nav);
   return (
-    <ContentGameProvider
-      value={{
-        get id() {
-          return props.gameId;
-        },
-        get title() {
-          return props.title;
-        },
-        get content() {
-          return props.content;
-        },
-        get client() {
-          return props.client;
-        },
-        get catalog() {
-          return catalog();
-        },
-        get section() {
-          return props.section;
-        },
-        open: nav.open,
-        back: nav.back,
-      }}
-    >
+    <ContentGameProvider value={game}>
       <ContentLibraryProvider
         value={{
           content: content.library,

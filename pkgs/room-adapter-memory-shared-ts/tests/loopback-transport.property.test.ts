@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { LoopbackRoomHost } from '@pkgs/room-adapter-memory-shared-ts/loopback-transport';
 import { LoopbackRoomTransport } from '@pkgs/room-adapter-memory-shared-ts/loopback-transport';
@@ -27,7 +28,9 @@ function createHost(frames: readonly Frame[]) {
       registered.delete(id);
     },
     handleClientMessage: async (_conn, _identity, raw) => {
-      const frame = frames[raw as number]!;
+      if (typeof raw !== 'number')
+        throw new TypeError(`expected a frame index, got ${typeof raw}`);
+      const frame = present(frames[raw], 'frames[raw]');
       active += 1;
       maxActive = Math.max(maxActive, active);
       log.push(`start:${frame.id}`);
@@ -67,7 +70,8 @@ describe('LoopbackRoomTransport properties', () => {
           onOpen: () => {
             opens += 1;
           },
-          onError: (e) => errors.push((e as Error).message),
+          onError: (e) =>
+            errors.push(e instanceof Error ? e.message : String(e)),
         });
         await t.connect();
         await t.connect();

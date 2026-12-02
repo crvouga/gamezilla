@@ -1,13 +1,16 @@
-import type {
-  LiveActivity,
-  LiveFrame,
-  LiveHeartbeat,
-  LiveHeartbeatAnswer,
-  LiveKind,
-  LivePlace,
-  OnlineNowFilter,
+import {
+  type LiveActivity,
+  type LiveFrame,
+  type LiveHeartbeat,
+  type LiveHeartbeatAnswer,
+  type LiveKind,
+  type LivePlace,
+  liveActivitySchema,
+  livePlaceSchema,
+  type OnlineNowFilter,
 } from '@libs/observatory-shared-ts/live-session';
 import { ProfileReadRepository } from '@libs/profile-shared-ts/read-profile';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { heartbeatTransaction } from './heartbeat-transaction';
 import {
@@ -73,8 +76,8 @@ export class UserObservatory {
         username: byId.get(row.account_id)?.username ?? '',
         avatarConfig: byId.get(row.account_id)?.avatarConfig ?? null,
         accountId: row.account_id,
-        place: row.place as LivePlace,
-        activity: row.activity as LiveActivity,
+        place: livePlaceSchema.parse(row.place),
+        activity: liveActivitySchema.parse(row.activity),
         game: row.game,
         heartbeatAtMs: new Date(row.heartbeat_at).getTime(),
       };
@@ -144,6 +147,6 @@ export class UserObservatory {
             html: result.session.frame,
             capturedAtMs: new Date(result.session.frame_at).getTime(),
           };
-    return { online: true, entry: entry!, frame };
+    return { online: true, entry: present(entry, 'entry'), frame };
   }
 }

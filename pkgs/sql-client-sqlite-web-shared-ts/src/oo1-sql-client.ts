@@ -5,10 +5,14 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 import type sqlite3InitModule from '@sqlite.org/sqlite-wasm';
+import type { BindableValue } from '@sqlite.org/sqlite-wasm';
 import type { SqliteWorkerDatabase } from './sqlite-worker-host';
 
 export type Sqlite3Static = Awaited<ReturnType<typeof sqlite3InitModule>>;
 export type WasmDatabase = InstanceType<Sqlite3Static['oo1']['DB']>;
+
+// A query that returns more rows than this fails instead of being cut short.
+const MAX_QUERY_ROWS = 10_000_000;
 
 export function openMemoryDb(
   sqlite3: Sqlite3Static,
@@ -33,12 +37,62 @@ export function openMemoryDb(
   return db;
 }
 
+function isBindableValue(value: unknown): value is BindableValue {
+  return (
+    value === null ||
+    value === undefined ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    value instanceof Uint8Array
+  );
+}
+
+// Rejects what the wasm binder rejects, with the binder's own message.
+function toBindable(value: Value): BindableValue {
+  if (isBindableValue(value)) return value;
+  throw new Error(`Unsupported bind() argument type: ${typeof value}`);
+}
+
+function bindingsFor(values: readonly Value[]): BindableValue[] | undefined {
+  return values.length === 0 ? undefined : values.map(toBindable);
+}
+
 function bindValues(
   stmt: ReturnType<WasmDatabase['prepare']>,
   values: readonly Value[]
 ): void {
-  if (values.length === 0) return;
-  stmt.bind(values as unknown as Parameters<typeof stmt.bind>[0]);
+  const bindings = bindingsFor(values);
+  if (bindings !== undefined) stmt.bind(bindings);
+}
+
+function collectRows(stmt: ReturnType<WasmDatabase['prepare']>): unknown[] {
+  const rows: unknown[] = [];
+  for (let index = 0; index < MAX_QUERY_ROWS; index++) {
+    if (!stmt.step()) return rows;
+    rows.push(stmt.get({}));
+  }
+  if (stmt.step()) {
+    throw new Error(`SQLite query returned more than ${MAX_QUERY_ROWS} rows`);
+  }
+  return rows;
+}
+
+function isRowObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isRowList<T extends Record<string, unknown>>(
+  rows: readonly unknown[]
+): rows is T[] {
+  return rows.every(isRowObject);
+}
+
+function parseRowList<T extends Record<string, unknown>>(rows: unknown[]): T[] {
+  if (!isRowList<T>(rows)) {
+    throw new Error('SQLite query returned a value that is not a row');
+  }
+  return rows;
 }
 
 export type Oo1SqlClientArgs = {
@@ -92,15 +146,14 @@ export class Oo1SqlClient implements SqliteWorkerDatabase {
     };
   }
 
-  private queryRows<T>(sql: string, values: readonly Value[]): T[] {
+  private queryRows<T extends Record<string, unknown>>(
+    sql: string,
+    values: readonly Value[]
+  ): T[] {
     const stmt = this.db.prepare(sql);
     try {
       bindValues(stmt, values);
-      const rows: T[] = [];
-      while (stmt.step()) {
-        rows.push(stmt.get({}) as T);
-      }
-      return rows;
+      return parseRowList<T>(collectRows(stmt));
     } finally {
       stmt.finalize();
     }

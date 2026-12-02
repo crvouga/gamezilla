@@ -183,6 +183,7 @@ function useMultiplayerScreen(props: ScreenProps) {
     pending
   );
   const goal = useGameGoal();
+  const confirm = useMultiplayerConfirm(props.data, props.controls);
   return {
     denial,
     stage,
@@ -198,7 +199,13 @@ function useMultiplayerScreen(props: ScreenProps) {
       props.controls.denial,
       'multiplayer-command-denial'
     ),
-    confirm: useMultiplayerConfirm(props.data, props.controls),
+    confirm,
+    you: searchYou(props.data.myId),
+    commands: useMultiplayerGameCommands(
+      props.controls,
+      props.view,
+      confirm.open
+    ),
     search: useMultiplayerSearch(props.data.search, () => props.motif),
     ratings: useMultiplayerRatings(props.data.gameId, props.data.ratings),
     setup: useMultiplayerPrivateSetup(props.data.game, props.data.myId),
@@ -258,30 +265,59 @@ function MatchedGameBack(
   );
 }
 
+function SetupSlot(props: {
+  readonly data: ScreenProps['data'];
+  readonly setup: ReturnType<typeof useMultiplayerPrivateSetup>;
+  readonly choose: (setup: string) => Promise<void>;
+}): JSX.Element {
+  return (
+    <Show when={props.data.game()}>
+      {(game) => (
+        <MultiplayerPrivateSetupPanel
+          game={game()}
+          setup={props.setup}
+          onChoose={props.choose}
+        />
+      )}
+    </Show>
+  );
+}
+
+function leaveAction(props: ScreenProps): () => void {
+  return () => {
+    if (props.data.game() === null) props.onLeave();
+    else
+      props.onBackFromBoard(
+        !props.data.participant() && props.data.game()?.outcome === 'ongoing'
+      );
+  };
+}
+
+function MatchedGameChrome(
+  props: ScreenProps & {
+    screen: ReturnType<typeof useMultiplayerScreen>;
+    leave: () => void;
+  }
+): JSX.Element {
+  return (
+    <>
+      <MatchedGameBack {...props} />
+      <Show when={props.data.game()}>
+        {(game) => <LowOnTimeWarning game={game()} myId={props.data.myId()} />}
+      </Show>
+    </>
+  );
+}
+
 function MultiplayerContent(props: ScreenProps): JSX.Element {
   const data = props.data;
   const controls = props.controls;
   const sync = useSyncEngine();
   const screen = useMultiplayerScreen(props);
-  const commands = useMultiplayerGameCommands(
-    controls,
-    props.view,
-    screen.confirm.open
-  );
-  const you = searchYou(data.myId);
-  const leave = (): void => {
-    if (data.game() === null) props.onLeave();
-    else
-      props.onBackFromBoard(
-        !data.participant() && data.game()?.outcome === 'ongoing'
-      );
-  };
+  const leave = leaveAction(props);
   return (
     <>
-      <MatchedGameBack {...props} screen={screen} leave={leave} />
-      <Show when={data.game()}>
-        {(game) => <LowOnTimeWarning game={game()} myId={data.myId()} />}
-      </Show>
+      <MatchedGameChrome {...props} screen={screen} leave={leave} />
       <MatchmakingScreenView
         title={props.title}
         goal={screen.goal()}
@@ -302,24 +338,20 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
         gamesLeft={screen.gamesLeft()}
         search={screen.search()}
         onStop={controls.stop}
-        you={you}
+        you={screen.you}
         ratings={screen.ratings()}
         game={screen.game()}
-        commands={commands}
+        commands={screen.commands}
         confirming={screen.confirm.confirming()}
         manyPlayers={screen.confirm.manyPlayers()}
         onConfirm={screen.confirm.run}
         onCloseConfirm={screen.confirm.close}
         setup={
-          <Show when={data.game()}>
-            {(game) => (
-              <MultiplayerPrivateSetupPanel
-                game={game()}
-                setup={screen.setup}
-                onChoose={controls.chooseSetup}
-              />
-            )}
-          </Show>
+          <SetupSlot
+            data={data}
+            setup={screen.setup}
+            choose={controls.chooseSetup}
+          />
         }
         board={(slots) => (
           <MatchBoard

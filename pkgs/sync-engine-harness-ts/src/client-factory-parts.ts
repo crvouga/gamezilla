@@ -4,11 +4,11 @@ import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { unsafe } from '@pkgs/sql-root-shared-ts/sql';
 import { awaitMutationVerdict } from '@pkgs/sync-engine-client-ts/await-mutation-verdict';
-import type { CreateLocalSyncEngineOptions } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import { createLocalSyncEngine } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
+import type { CreateLocalSyncEngineOptions } from '@pkgs/sync-engine-client-ts/local-sync-engine-options';
 import { HARNESS_QUERY_RECONCILE_INTERVAL_MS } from '@pkgs/sync-engine-client-ts/subscription-constants';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { SyncApiAuthError } from '@pkgs/sync-engine-client-ts/sync-http-client';
@@ -20,6 +20,7 @@ import type {
 import type { QueryChannelsCtx } from '@pkgs/sync-engine-shared-ts/push-payload';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
+import { attemptBestEffort } from './best-effort';
 import type { HarnessPushChannels } from './harness-domain-pack';
 import { emptyHarnessPushChannels } from './harness-domain-pack';
 import type { HarnessHttpClient } from './http-bridge';
@@ -140,9 +141,7 @@ export async function createEngineFromParts(
     isAuthRevoked: (error) =>
       error instanceof SyncApiAuthError && error.reason === 'revoked',
     deleteDatabase: async () => {
-      try {
-        await wipeIdentityDb(args.db);
-      } catch {}
+      await attemptBestEffort(() => wipeIdentityDb(args.db));
     },
     lifecycle: args.lifecycle.lifecycle,
     now: args.now,

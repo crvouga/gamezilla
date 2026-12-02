@@ -173,9 +173,12 @@ describe('concurrencyStats', () => {
   });
 });
 
-describe('buildHistory', () => {
-  const window = { from: '2026-10-01T00:00:00Z', to: '2026-10-03T00:00:00Z' };
+const historyWindow = {
+  from: '2026-10-01T00:00:00Z',
+  to: '2026-10-03T00:00:00Z',
+};
 
+describe('buildHistory', () => {
   test('per-run measures skip runs no runner took', () => {
     const history = buildHistory(
       [run({ id: 1 }), run({ id: 2, conclusion: 'cancelled' })],
@@ -190,7 +193,7 @@ describe('buildHistory', () => {
           completedAt: '2026-10-01T00:20:00Z',
         }),
       ],
-      window
+      historyWindow
     );
     const workflow = history.workflows[0];
     expect(workflow?.runs).toBe(2);
@@ -214,7 +217,7 @@ describe('buildHistory', () => {
         job({ name: 'verify:shards (1)', runnerName: 'GitHub Actions 9' }),
         job({ name: 'verify:shards (2)', runnerName: 'GitHub Actions 10' }),
       ],
-      window
+      historyWindow
     );
     expect(history.running.peak).toBe(1);
     expect(history.runningHosted.peak).toBe(2);
@@ -228,7 +231,9 @@ describe('buildHistory', () => {
       history.placement.find((p) => p.kind === 'self-hosted')?.firstAt
     ).toBe('2026-10-01T00:00:00.000Z');
   });
+});
 
+describe('buildHistory pull requests and families', () => {
   test('PR latency includes queue time and isolates the required verdict from dispatches and cancellations', () => {
     const history = buildHistory(
       [
@@ -246,7 +251,7 @@ describe('buildHistory', () => {
           runnerName: null,
         }),
       ],
-      window
+      historyWindow
     );
     expect(history.prValidationSeconds).toMatchObject({ count: 1, p95: 60 });
     expect(history.prJobQueueSeconds).toMatchObject({ count: 1, p95: 15 });
@@ -263,7 +268,7 @@ describe('buildHistory', () => {
           completedAt: '2026-10-01T01:00:00Z',
         }),
       ],
-      window
+      historyWindow
     );
     const family = history.families[0];
     expect(family?.jobs).toBe(2);
@@ -301,7 +306,9 @@ describe('workload', () => {
       { id: 'second', runsOn: '', timeoutMinutes: undefined },
     ]);
   });
+});
 
+describe('workload accounting', () => {
   // regression: capacity-report-counts-release-work-as-pr-work
   test('gate tasks are accounted to PR and Release; deeper groups to nightly', () => {
     const split = profileSplit([
@@ -350,7 +357,9 @@ describe('render', () => {
   test('an empty table says so instead of printing a bare header', () => {
     expect(table(['a'], [])).toBe('_none_');
   });
+});
 
+describe('render brief', () => {
   test('the brief carries goals, key numbers, gaps and a summary, with and without history', () => {
     const workload = readWorkload(ROOT);
     const base = {

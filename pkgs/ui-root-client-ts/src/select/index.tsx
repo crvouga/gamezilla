@@ -136,6 +136,53 @@ function SelectSurfaceBody<T extends SelectValue>(
  * `searchable` to add a filter box above the options (focus lands there
  * instead of on the selected option).
  */
+function isPickable<T extends SelectValue>(
+  props: SelectProps<T>,
+  value: T
+): boolean {
+  return (
+    !props.loading &&
+    !props.disabled &&
+    props.options.some((option) => option.value === value && !option.disabled)
+  );
+}
+
+function SelectSurfaceExtra(props: { extra: JSX.Element }): JSX.Element {
+  return (
+    <Show when={props.extra !== undefined && props.extra !== null}>
+      <div class="box mb-2">{props.extra}</div>
+    </Show>
+  );
+}
+
+function SelectPopup<T extends SelectValue>(props: {
+  select: SelectProps<T>;
+  open: boolean;
+  title: JSX.Element;
+  name: string | undefined;
+  listboxId: string;
+  onClose: () => void;
+  onPick: (next: T) => void;
+}): JSX.Element {
+  return (
+    <ResponsiveSurface
+      visible={props.open}
+      onClose={props.onClose}
+      title={props.title}
+      label={props.name}
+      scroll={false}
+    >
+      <SelectSurfaceExtra extra={props.select.surfaceExtra} />
+      <SelectSurfaceBody
+        {...props.select}
+        onPick={props.onPick}
+        listboxId={props.listboxId}
+        listboxLabel={props.name}
+      />
+    </ResponsiveSurface>
+  );
+}
+
 export function Select<T extends SelectValue = string>(
   props: SelectProps<T>
 ): JSX.Element {
@@ -161,15 +208,7 @@ export function Select<T extends SelectValue = string>(
       open={open()}
       onOpenChange={(next) => setOpen(next)}
       onValueChange={(value) => {
-        if (
-          value !== null &&
-          !props.loading &&
-          !props.disabled &&
-          props.options.some(
-            (option) => option.value === value && !option.disabled
-          )
-        )
-          handlePick(value);
+        if (value !== null && isPickable(props, value)) handlePick(value);
       }}
     >
       <div
@@ -189,27 +228,15 @@ export function Select<T extends SelectValue = string>(
           aria-label={name()}
           dataSet={props.triggerDataSet}
         />
-        <ResponsiveSurface
-          visible={open()}
-          onClose={() => setOpen(false)}
+        <SelectPopup
+          select={props}
+          open={open()}
           title={title()}
-          label={name()}
-          scroll={false}
-        >
-          <Show
-            when={
-              props.surfaceExtra !== undefined && props.surfaceExtra !== null
-            }
-          >
-            <div class="box mb-2">{props.surfaceExtra}</div>
-          </Show>
-          <SelectSurfaceBody
-            {...props}
-            onPick={handlePick}
-            listboxId={listboxId}
-            listboxLabel={name()}
-          />
-        </ResponsiveSurface>
+          name={name()}
+          listboxId={listboxId}
+          onClose={() => setOpen(false)}
+          onPick={handlePick}
+        />
       </div>
     </SelectParts.Root>
   );

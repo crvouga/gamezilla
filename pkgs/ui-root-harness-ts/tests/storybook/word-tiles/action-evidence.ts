@@ -16,14 +16,13 @@ export async function measuredStep(
         new Promise<void>((resolve) => {
           requestAnimationFrame(() =>
             requestAnimationFrame(() => {
-              const samples = (
-                window as unknown as { wordTilesSamples?: unknown[] }
-              ).wordTilesSamples;
-              samples?.push({
-                kind: `task:${name}:state-and-two-frames`,
-                duration: performance.now() - start,
-                startTime: start,
-              });
+              const samples: unknown = Reflect.get(window, 'wordTilesSamples');
+              if (Array.isArray(samples))
+                samples.push({
+                  kind: `task:${name}:state-and-two-frames`,
+                  duration: performance.now() - start,
+                  startTime: start,
+                });
               resolve();
             })
           );

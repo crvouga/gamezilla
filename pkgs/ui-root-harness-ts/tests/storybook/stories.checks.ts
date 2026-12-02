@@ -2,15 +2,17 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';
 import { verifySharedSwipeCapture } from './light-cycles-pointer';
+import { parseStoryIndex } from './story-index-entries';
 import { verifyStoryScenario } from './verify-story-scenario';
 
-type Entry = { id: string; type: string; importPath: string };
-const index = JSON.parse(
-  readFileSync(
-    new URL('../../.cache/storybook/index.json', import.meta.url),
-    'utf8'
+const index = parseStoryIndex(
+  JSON.parse(
+    readFileSync(
+      new URL('../../.cache/storybook/index.json', import.meta.url),
+      'utf8'
+    )
   )
-) as { entries: Record<string, Entry> };
+);
 const pinnedExamples = new Set([
   'primitives-sparkline--states dark',
   'product-cardtable--states dark',

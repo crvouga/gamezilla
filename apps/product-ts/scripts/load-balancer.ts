@@ -49,6 +49,10 @@ function forwardUrl(backend: Backend, request: Request): string {
   return `${backend.origin}${url.pathname}${url.search}`;
 }
 
+function copyBytes(bytes: Uint8Array): ArrayBuffer {
+  return new Uint8Array(bytes).buffer;
+}
+
 function pipeUpstream(args: {
   readonly ws: { send(data: Frame): void; close(): void };
   readonly pair: SocketPair;
@@ -66,13 +70,7 @@ function pipeUpstream(args: {
     args.pair.queue.length = 0;
   });
   upstream.addEventListener('message', (event: MessageEvent) => {
-    args.pair.toPerson.inOrder(() =>
-      args.ws.send(
-        typeof event.data === 'string'
-          ? event.data
-          : (event.data as ArrayBuffer)
-      )
-    );
+    args.pair.toPerson.inOrder(() => args.ws.send(event.data));
   });
   upstream.addEventListener('close', () => {
     args.pair.toPerson.inOrder(() => args.ws.close());
@@ -115,12 +113,7 @@ function socketHandlers(): Bun.WebSocketHandler<SocketPair> {
     },
     message(ws, message) {
       const payload: Frame =
-        typeof message === 'string'
-          ? message
-          : (message.buffer.slice(
-              message.byteOffset,
-              message.byteOffset + message.byteLength
-            ) as ArrayBuffer);
+        typeof message === 'string' ? message : copyBytes(message);
       ws.data.toBackend.inOrder(() => {
         if (ws.data.upstream === null) {
           ws.data.queue.push(payload);
@@ -168,7 +161,7 @@ export function startLoadBalancer(args: {
             headers: { 'x-lb-backend': backend.id },
           })
         ) {
-          return undefined as never;
+          return undefined;
         }
         return new Response('upgrade failed', { status: 400 });
       }

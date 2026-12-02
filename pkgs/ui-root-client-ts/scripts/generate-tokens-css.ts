@@ -63,19 +63,23 @@ const OUTPUTS: readonly { readonly file: string; readonly text: string }[] = [
   },
 ];
 
-let stale = false;
-for (const output of OUTPUTS) {
-  const name = slashPath(path.relative(REPO, output.file));
-  if (!check) {
-    await Bun.write(output.file, output.text);
-    console.log(`wrote ${name}`);
-    continue;
+async function writeOutputs(): Promise<boolean> {
+  const staleNames: string[] = [];
+  for (const output of OUTPUTS) {
+    const name = slashPath(path.relative(REPO, output.file));
+    if (!check) {
+      await Bun.write(output.file, output.text);
+      console.log(`wrote ${name}`);
+      continue;
+    }
+    if ((await read(output.file)) === output.text) {
+      console.log(`${name} up to date`);
+      continue;
+    }
+    staleNames.push(name);
+    console.error(`${name} is stale — run \`${GENERATE}\``);
   }
-  if ((await read(output.file)) === output.text) {
-    console.log(`${name} up to date`);
-    continue;
-  }
-  stale = true;
-  console.error(`${name} is stale — run \`${GENERATE}\``);
+  return staleNames.length > 0;
 }
-if (stale) process.exit(1);
+
+if (await writeOutputs()) process.exit(1);

@@ -8,40 +8,75 @@ import {
 } from '@libs/product-identity-shared-ts/product-identity';
 import { z } from 'zod';
 
-const SCHEMA = JSON.parse(
-  readFileSync(
-    join(
-      import.meta.dir,
-      '../../product-identity/product-identity.schema.json'
-    ),
-    'utf8'
-  )
-) as JsonSchema;
-
 type JsonSchema = {
-  type?: string;
-  required?: string[];
-  properties?: Record<string, JsonSchema>;
-  items?: JsonSchema;
+  type?: string | undefined;
+  required?: string[] | undefined;
+  properties?: Record<string, JsonSchema> | undefined;
+  items?: JsonSchema | undefined;
 };
 
-function shape(schema: JsonSchema): unknown {
-  if (schema.properties === undefined)
-    return schema.items === undefined ? schema.type : [shape(schema.items)];
-  return {
-    required: [...(schema.required ?? [])].sort(),
-    properties: Object.fromEntries(
-      Object.entries(schema.properties)
-        .filter(([key]) => key !== '$schema')
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, value]) => [key, shape(value)])
-    ),
-  };
+const jsonSchema: z.ZodType<JsonSchema> = z.lazy(() =>
+  z.object({
+    type: z.string().optional(),
+    required: z.array(z.string()).optional(),
+    properties: z.record(z.string(), jsonSchema).optional(),
+    items: jsonSchema.optional(),
+  })
+);
+
+const SCHEMA = jsonSchema.parse(
+  JSON.parse(
+    readFileSync(
+      join(
+        import.meta.dir,
+        '../../product-identity/product-identity.schema.json'
+      ),
+      'utf8'
+    )
+  )
+);
+
+const MAX_SCHEMA_NODES = 10_000;
+
+type Entry = readonly [path: readonly string[], leaf: unknown];
+type Frame = { readonly path: readonly string[]; readonly node: JsonSchema };
+
+// Flattens a schema into ordered (path, leaf) pairs, so two schemas have the
+// same shape exactly when their flattened entries are equal.
+function shape(root: JsonSchema): Entry[] {
+  const entries: Entry[] = [];
+  const pending: Frame[] = [{ path: [], node: root }];
+  for (let visited = 0; visited < MAX_SCHEMA_NODES; visited++) {
+    const frame = pending.pop();
+    if (frame === undefined) return entries;
+    for (const child of shapeFrame(frame, entries).reverse())
+      pending.push(child);
+  }
+  throw new RangeError(`schema exceeds ${MAX_SCHEMA_NODES} nodes`);
+}
+
+function shapeFrame(frame: Frame, entries: Entry[]): Frame[] {
+  const { path, node } = frame;
+  if (node.properties !== undefined) {
+    entries.push([[...path, 'required'], [...(node.required ?? [])].sort()]);
+    return Object.entries(node.properties)
+      .filter(([key]) => key !== '$schema')
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, child]) => ({
+        path: [...path, 'properties', key],
+        node: child,
+      }));
+  }
+  if (node.items !== undefined) {
+    return [{ path: [...path, 'items'], node: node.items }];
+  }
+  entries.push([path, node.type]);
+  return [];
 }
 
 describe('the product identity', () => {
   test('the repository file satisfies the neutral schema the TypeScript reader enforces', () => {
-    const fromZod = z.toJSONSchema(productIdentitySchema) as JsonSchema;
+    const fromZod = jsonSchema.parse(z.toJSONSchema(productIdentitySchema));
     expect(shape(fromZod)).toEqual(shape(SCHEMA));
     expect(parseProductIdentity(PRODUCT)).toEqual(PRODUCT);
   });

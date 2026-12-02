@@ -108,6 +108,25 @@ type PressState = {
   pressed: boolean;
 };
 
+function pointerPressFinished(
+  state: PressState,
+  counts: PointerCounts,
+  sent: PointerCounts,
+  awaitsRelease: boolean
+): boolean {
+  state.pressed ||= counts.down > sent.down;
+  return state.pressed && (!awaitsRelease || counts.up > sent.up);
+}
+
+function queuedPressStep(
+  state: PressState,
+  counts: PointerCounts,
+  sent: PointerCounts
+): 'wait' | 'send' {
+  if (pressArrived(counts, sent)) return 'send';
+  return ++state.unseenPolls < QUEUED_PRESS_POLLS ? 'wait' : 'send';
+}
+
 function pressStep(
   state: PressState,
   counts: PointerCounts,
@@ -121,13 +140,12 @@ function pressStep(
   if (progress === 'delivered') return 'done';
   if (progress === 'pending') return 'wait';
   if (sent === null) return 'send';
-  if (completion === 'pointer') {
-    state.pressed ||= counts.down > sent.down;
-    if (state.pressed && (!awaitsRelease || counts.up > sent.up)) return 'done';
-  }
-  if (!pressArrived(counts, sent) && ++state.unseenPolls < QUEUED_PRESS_POLLS)
-    return 'wait';
-  return 'send';
+  if (
+    completion === 'pointer' &&
+    pointerPressFinished(state, counts, sent, awaitsRelease)
+  )
+    return 'done';
+  return queuedPressStep(state, counts, sent);
 }
 
 function sendNativeClick(

@@ -2,10 +2,25 @@
 // @io-wall-ok clock process environment
 import {
   githubRepository,
+  type HygieneDecision,
   type HygienePull,
   hygieneDecision,
   IDLE_DAYS,
 } from './git-hygiene-policy';
+
+type LocalBranch = {
+  name: string;
+  sha: string;
+  worktree: string | null;
+};
+
+type InventoryEntry = LocalBranch & HygieneDecision;
+
+type AuditContext = {
+  readonly repo: string;
+  readonly gh: string;
+  readonly remotes: ReadonlyMap<string, string>;
+};
 
 function command(program: string, args: string[]): string {
   const result = Bun.spawnSync([program, ...args], {
@@ -24,28 +39,50 @@ function command(program: string, args: string[]): string {
 
 const git = (...args: string[]) => command('git', args);
 
-let authenticatedGithubCli: string | undefined;
-
-function github(args: string[]): string {
-  if (authenticatedGithubCli === undefined) {
-    for (const candidate of ['gh', 'gh.exe']) {
-      if (Bun.which(candidate) === null) continue;
-      const status = Bun.spawnSync([candidate, 'auth', 'status'], {
-        stdout: 'pipe',
-        stderr: 'pipe',
-        timeout: 20_000,
-      });
-      if (status.exitCode === 0) {
-        authenticatedGithubCli = candidate;
-        break;
-      }
-    }
+function authenticatedGithubCli(): string {
+  for (const candidate of ['gh', 'gh.exe']) {
+    if (Bun.which(candidate) === null) continue;
+    const status = Bun.spawnSync([candidate, 'auth', 'status'], {
+      stdout: 'pipe',
+      stderr: 'pipe',
+      timeout: 20_000,
+    });
+    if (status.exitCode === 0) return candidate;
   }
-  if (authenticatedGithubCli === undefined)
-    throw new Error(
-      'Sign in to GitHub CLI on this machine; existing Windows logins are supported.'
-    );
-  return command(authenticatedGithubCli, args);
+  throw new Error(
+    'Sign in to GitHub CLI on this machine; existing Windows logins are supported.'
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isHygienePull(value: unknown): value is HygienePull {
+  return (
+    isRecord(value) &&
+    typeof value['state'] === 'string' &&
+    typeof value['headRefOid'] === 'string' &&
+    typeof value['baseRefName'] === 'string' &&
+    (value['mergeCommit'] === null ||
+      (isRecord(value['mergeCommit']) &&
+        typeof value['mergeCommit']['oid'] === 'string'))
+  );
+}
+
+function isOpenPull(value: unknown): value is { headRefName: string } {
+  return isRecord(value) && typeof value['headRefName'] === 'string';
+}
+
+function parseJsonArray<T>(
+  text: string,
+  isItem: (value: unknown) => value is T,
+  what: string
+): T[] {
+  const parsed: unknown = JSON.parse(text);
+  if (!Array.isArray(parsed) || !parsed.every(isItem))
+    throw new Error(`GitHub returned an unexpected ${what} shape`);
+  return parsed;
 }
 
 function included(sha: string): boolean {
@@ -82,6 +119,12 @@ function integrated(sha: string): boolean {
   return included(sha) || patchEquivalent(sha);
 }
 
+function archivedUnderRecovery(sha: string): boolean {
+  return git('for-each-ref', '--format=%(objectname)', 'refs/tags/recovery/')
+    .split('\n')
+    .some((recovery) => recovery !== '' && ancestorOf(sha, recovery));
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function idle(sha: string): boolean {
@@ -91,11 +134,7 @@ function idle(sha: string): boolean {
   return Date.now() - committedAt >= IDLE_DAYS * DAY_MS;
 }
 
-function localBranches(): {
-  name: string;
-  sha: string;
-  worktree: string | null;
-}[] {
+function localBranches(): LocalBranch[] {
   return git(
     'for-each-ref',
     '--format=%(refname:short)%09%(objectname)%09%(worktreepath)',
@@ -122,43 +161,17 @@ function remoteHeads(): Map<string, string> {
   return heads;
 }
 
-function auditBranch(
-  branch: ReturnType<typeof localBranches>[number],
-  repo: string,
-  remotes: ReadonlyMap<string, string>
-): ReturnType<typeof hygieneDecision> {
-  if (branch.name === 'main') return { reason: 'default branch', force: false };
-  if (branch.worktree !== null)
-    return {
-      reason: `worktree still attached: ${branch.worktree}`,
-      force: false,
-    };
-  const remoteSha = remotes.get(branch.name) ?? null;
-  const onMain = integrated(branch.sha);
-  const archived = git(
-    'for-each-ref',
-    '--format=%(objectname)',
-    'refs/tags/recovery/'
-  )
-    .split('\n')
-    .some((sha) => sha !== '' && ancestorOf(branch.sha, sha));
-  if (onMain || archived) {
-    return hygieneDecision({
-      ...branch,
-      pulls: [],
-      remoteSha,
-      mergeIncluded: onMain,
-      integrated: onMain,
-      archived,
-      idle: idle(branch.sha),
-    });
-  }
-  const pulls = JSON.parse(
-    github([
+function pullRequestDecision(
+  branch: LocalBranch,
+  remoteSha: string | null,
+  context: AuditContext
+): HygieneDecision {
+  const pulls = parseJsonArray(
+    command(context.gh, [
       'pr',
       'list',
       '--repo',
-      repo,
+      context.repo,
       '--head',
       branch.name,
       '--state',
@@ -167,8 +180,10 @@ function auditBranch(
       '1000',
       '--json',
       'state,headRefOid,baseRefName,mergeCommit',
-    ])
-  ) as HygienePull[];
+    ]),
+    isHygienePull,
+    'pull request'
+  );
   const proof = pulls.find(
     (pull) =>
       pull.state === 'MERGED' &&
@@ -186,76 +201,51 @@ function auditBranch(
   });
 }
 
-function openPullHeads(repo: string): Set<string> {
-  return new Set(
-    (
-      JSON.parse(
-        github([
-          'pr',
-          'list',
-          '--repo',
-          repo,
-          '--state',
-          'open',
-          '--limit',
-          '1000',
-          '--json',
-          'headRefName',
-        ])
-      ) as { headRefName: string }[]
-    ).map((pull) => pull.headRefName)
-  );
+function auditBranch(
+  branch: LocalBranch,
+  context: AuditContext
+): HygieneDecision {
+  if (branch.name === 'main') return { reason: 'default branch', force: false };
+  if (branch.worktree !== null)
+    return {
+      reason: `worktree still attached: ${branch.worktree}`,
+      force: false,
+    };
+  const remoteSha = context.remotes.get(branch.name) ?? null;
+  const onMain = integrated(branch.sha);
+  const archived = archivedUnderRecovery(branch.sha);
+  if (onMain || archived)
+    return hygieneDecision({
+      ...branch,
+      pulls: [],
+      remoteSha,
+      mergeIncluded: onMain,
+      integrated: onMain,
+      archived,
+      idle: idle(branch.sha),
+    });
+  return pullRequestDecision(branch, remoteSha, context);
 }
 
-export function gitHygiene(apply: boolean): void {
-  git('fetch', '--prune', 'origin');
-  git('fetch', 'origin', 'refs/tags/recovery/*:refs/tags/recovery/*');
-  const repo = githubRepository(git('remote', 'get-url', 'origin'));
-  const openHeads = openPullHeads(repo);
-  const remotes = remoteHeads();
-  const inventory = localBranches().map((branch) => ({
-    ...branch,
-    ...(openHeads.has(branch.name)
-      ? { reason: 'open PR', force: false }
-      : auditBranch(branch, repo, remotes)),
-  }));
-  for (const branch of inventory) {
-    if (branch.reason !== null) {
-      console.log(
-        JSON.stringify({
-          branch: branch.name,
-          action: 'retained',
-          reason: branch.reason,
-        })
-      );
-      continue;
-    }
-    if (apply) {
-      if (git('rev-parse', `refs/heads/${branch.name}`) !== branch.sha)
-        throw new Error(`Branch advanced during cleanup: ${branch.name}`);
-      const soft = Bun.spawnSync(['git', 'branch', '-d', branch.name], {
-        stdout: 'pipe',
-        stderr: 'pipe',
-      });
-      if (soft.exitCode !== 0) {
-        if (!branch.force) throw new Error(soft.stderr.toString().trim());
-        git('branch', '-D', branch.name);
-      }
-      dropBranchConfig(branch.name);
-    }
-    console.log(
-      JSON.stringify({
-        branch: branch.name,
-        action: apply ? 'deleted' : 'eligible',
-        sha: branch.sha,
-      })
-    );
-  }
-  git('worktree', 'prune', ...(apply ? [] : ['--dry-run']), '--verbose');
-  if (!apply) return;
-  dropStaleBranchConfig();
-  git('reflog', 'expire', '--expire-unreachable=now', '--all');
-  git('gc', '--prune=now');
+function openPullHeads(gh: string, repo: string): Set<string> {
+  return new Set(
+    parseJsonArray(
+      command(gh, [
+        'pr',
+        'list',
+        '--repo',
+        repo,
+        '--state',
+        'open',
+        '--limit',
+        '1000',
+        '--json',
+        'headRefName',
+      ]),
+      isOpenPull,
+      'open pull request'
+    ).map((pull) => pull.headRefName)
+  );
 }
 
 function dropBranchConfig(name: string): void {
@@ -288,6 +278,58 @@ function dropStaleBranchConfig(): void {
     stale.add(match[1]);
   }
   for (const name of stale) dropBranchConfig(name);
+}
+
+function deleteBranch(branch: InventoryEntry): void {
+  if (git('rev-parse', `refs/heads/${branch.name}`) !== branch.sha)
+    throw new Error(`Branch advanced during cleanup: ${branch.name}`);
+  const soft = Bun.spawnSync(['git', 'branch', '-d', branch.name], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  if (soft.exitCode !== 0) {
+    if (!branch.force) throw new Error(soft.stderr.toString().trim());
+    git('branch', '-D', branch.name);
+  }
+  dropBranchConfig(branch.name);
+}
+
+function report(entry: Record<string, string>): void {
+  console.log(JSON.stringify(entry));
+}
+
+function settleBranch(branch: InventoryEntry, apply: boolean): void {
+  if (branch.reason !== null) {
+    report({ branch: branch.name, action: 'retained', reason: branch.reason });
+    return;
+  }
+  if (apply) deleteBranch(branch);
+  report({
+    branch: branch.name,
+    action: apply ? 'deleted' : 'eligible',
+    sha: branch.sha,
+  });
+}
+
+export function gitHygiene(apply: boolean): void {
+  git('fetch', '--prune', 'origin');
+  git('fetch', 'origin', 'refs/tags/recovery/*:refs/tags/recovery/*');
+  const repo = githubRepository(git('remote', 'get-url', 'origin'));
+  const gh = authenticatedGithubCli();
+  const openHeads = openPullHeads(gh, repo);
+  const context: AuditContext = { repo, gh, remotes: remoteHeads() };
+  const inventory: InventoryEntry[] = localBranches().map((branch) => ({
+    ...branch,
+    ...(openHeads.has(branch.name)
+      ? { reason: 'open PR', force: false }
+      : auditBranch(branch, context)),
+  }));
+  for (const branch of inventory) settleBranch(branch, apply);
+  git('worktree', 'prune', ...(apply ? [] : ['--dry-run']), '--verbose');
+  if (!apply) return;
+  dropStaleBranchConfig();
+  git('reflog', 'expire', '--expire-unreachable=now', '--all');
+  git('gc', '--prune=now');
 }
 
 if (import.meta.main) {

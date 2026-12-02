@@ -12,6 +12,45 @@ import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/i
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
 
+function refundTrackingProvider(
+  confirmed: string,
+  onRefund: () => void
+): MembershipBilling {
+  return {
+    provider: 'stub',
+    startCheckout: async () => ({
+      kind: 'checkout',
+      customerId: 'cus_alice',
+      url: 'https://pay.test',
+    }),
+    openPortal: async () => ({ url: 'https://pay.test' }),
+    cancelMembership: async () => {},
+    refundPayment: async () => {
+      onRefund();
+    },
+    readMembership: async () => null,
+    listMemberships: async () => ({ memberships: [], cursor: null }),
+    readPaidCheckout: async () => null,
+    readCallback: async () => ({
+      kind: 'payments',
+      provider: 'stub',
+      customerId: 'cus_alice',
+      paidAtMs: Date.parse(confirmed),
+    }),
+    closeCheckouts: async () => null,
+    readLiveMembership: async () => null,
+    readPayments: async () => [
+      {
+        id: 'late-payment',
+        paidAtMs: Date.parse(confirmed),
+        amountMinor: 999,
+        currency: 'USD',
+        refundedMinor: 399,
+      },
+    ],
+  };
+}
+
 test('a partial or pending refund does not complete withdrawal', async () => {
   // regression: deleted-payment-refund-incomplete
   const db = SqlClientImplBunSqlite.open(':memory:');
@@ -28,39 +67,9 @@ test('a partial or pending refund does not complete withdrawal', async () => {
       sql`INSERT INTO billing_account_closures (id, account_id, provider, subscription_id, customer_id, confirmed_at, cancellation_status) VALUES (${'stub:sub_alice'}, ${'alice'}, ${'stub'}, ${'sub_alice'}, ${'cus_alice'}, ${confirmed}, ${'pending'})`
     );
     let refunds = 0;
-    const provider: MembershipBilling = {
-      provider: 'stub',
-      startCheckout: async () => ({
-        kind: 'checkout',
-        customerId: 'cus_alice',
-        url: 'https://pay.test',
-      }),
-      openPortal: async () => ({ url: 'https://pay.test' }),
-      cancelMembership: async () => {},
-      refundPayment: async () => {
-        refunds++;
-      },
-      readMembership: async () => null,
-      listMemberships: async () => ({ memberships: [], cursor: null }),
-      readPaidCheckout: async () => null,
-      readCallback: async () => ({
-        kind: 'payments',
-        provider: 'stub',
-        customerId: 'cus_alice',
-        paidAtMs: Date.parse(confirmed),
-      }),
-      closeCheckouts: async () => null,
-      readLiveMembership: async () => null,
-      readPayments: async () => [
-        {
-          id: 'late-payment',
-          paidAtMs: Date.parse(confirmed),
-          amountMinor: 999,
-          currency: 'USD',
-          refundedMinor: 399,
-        },
-      ],
-    };
+    const provider = refundTrackingProvider(confirmed, () => {
+      refunds++;
+    });
     const app = new BillingApp({
       getSqlClient: () => db,
       clock: ports.clock,

@@ -9,115 +9,213 @@ import type {
 const game = QUORIDOR_HILL_PLAYABLE;
 const rules = game.shared.turnGame.rules;
 
-export function delayedPartyHost(
-  mode: 'ordinary' | 'reviewed' | 'rebased' | 'rollback' = 'ordinary'
-) {
-  const moves: string[] = [];
-  const players: string[] = [];
-  let view: Omit<PublicGameSession, 'canMove'> = {
+const BOT_REPLY_LIMIT = 64;
+const ACTION_PREFIX = 'game-session-board-action-';
+const REVIEW_MOVE_PREFIX = 'game-session-review-move-';
+const BACK_TO_LIVE = 'game-session-back-to-live';
+const WALL_COMMIT = 'game-session-board-wall-commit';
+
+type PartyMode = 'ordinary' | 'reviewed' | 'rebased' | 'rollback';
+type Actor = 'white' | 'black';
+type PartyView = Omit<PublicGameSession, 'canMove'>;
+
+type PartyState = {
+  readonly mode: PartyMode;
+  readonly moves: string[];
+  readonly players: string[];
+  view: PartyView;
+  hostView: PartyView;
+  reviewing: number | null;
+  reviewed: boolean;
+  returnsLive: number;
+  rebased: boolean;
+  ready: boolean;
+  proposedWall: string | null;
+  rejected: boolean;
+};
+
+function initialState(mode: PartyMode): PartyState {
+  const view: PartyView = {
     position: rules.initial(),
     status: 'active',
     turn: 'white',
     outcome: '',
     ply: 0,
   };
-  let hostView = view;
-  let reviewing: number | null = null;
-  let reviewed = false;
-  let returnsLive = 0;
-  let rebased = false;
-  let ready = true;
-  let proposedWall: string | null = null;
-  let rejected = false;
-  const read = (actor: 'white' | 'black'): string => {
-    const shown = actor === 'white' ? hostView : view;
-    if (mode === 'reviewed' && !reviewed && shown.ply === 16) {
-      reviewed = true;
-      reviewing = 15;
-    }
-    const snapshot = JSON.stringify({
-      ...shown,
-      position:
-        reviewing === null ? shown.position : rules.replay(moves, reviewing),
-      canMove:
-        ready &&
-        shown.status === 'active' &&
-        reviewing === null &&
-        shown.turn === actor,
-    });
-    if (mode === 'rebased' && !rebased && shown.ply === 16) {
-      const prefix = moves.slice(0, 15);
-      const position = rules.replay(prefix, prefix.length);
-      const action = game.shared.automation.turns.choose(
-        position,
-        () => 0.75,
-        null
-      );
-      const next = rules.play(position, action!, prefix.join(','), prefix);
-      if (next === null)
-        throw new Error('The authoritative bot move is illegal');
-      moves[15] = action!;
-      view = { ...view, position: next.position };
-      hostView = view;
-      rebased = true;
-    }
-    return snapshot;
+  return {
+    mode,
+    moves: [],
+    players: [],
+    view,
+    hostView: view,
+    reviewing: null,
+    reviewed: false,
+    returnsLive: 0,
+    rebased: false,
+    ready: true,
+    proposedWall: null,
+    rejected: false,
   };
-  const accept = (action: string): void => {
-    const next = rules.play(view.position, action, moves.join(','), moves);
-    if (next === null) throw new Error(`Illegal party move ${action}`);
-    moves.push(action);
-    view = {
-      position: next.position,
-      status: next.winner === null ? 'active' : 'completed',
-      turn: next.turn,
-      outcome: typeof next.winner === 'string' ? next.winner : '',
-      ply: moves.length,
-    };
+}
+
+function accept(state: PartyState, action: string): void {
+  const next = rules.play(
+    state.view.position,
+    action,
+    state.moves.join(','),
+    state.moves
+  );
+  if (next === null) throw new Error(`Illegal party move ${action}`);
+  state.moves.push(action);
+  state.view = {
+    position: next.position,
+    status: next.winner === null ? 'active' : 'completed',
+    turn: next.turn,
+    outcome: typeof next.winner === 'string' ? next.winner : '',
+    ply: state.moves.length,
   };
-  const play = (actor: 'white' | 'black', action: string): void => {
-    if (view.turn !== actor) throw new Error(`It is ${view.turn}'s turn`);
-    players.push(actor);
-    accept(action);
-    while (view.status === 'active' && ['red', 'blue'].includes(view.turn)) {
-      const bot = game.shared.automation.turns.choose(
-        view.position,
-        () => (mode === 'reviewed' && view.ply === 15 ? 0.75 : 0.25),
-        null
-      );
-      if (bot === null) throw new Error('Bot has no action');
-      accept(bot);
-    }
-    if (actor === 'white') hostView = view;
+}
+
+function botTurnPending(view: PartyView): boolean {
+  return view.status === 'active' && ['red', 'blue'].includes(view.turn);
+}
+
+function botChoice(state: PartyState): string {
+  const bot = game.shared.automation.turns.choose(
+    state.view.position,
+    () => (state.mode === 'reviewed' && state.view.ply === 15 ? 0.75 : 0.25),
+    null
+  );
+  if (bot === null) throw new Error('Bot has no action');
+  return bot;
+}
+
+function playBotReplies(state: PartyState): void {
+  for (
+    let reply = 0;
+    reply < BOT_REPLY_LIMIT && botTurnPending(state.view);
+    reply += 1
+  ) {
+    accept(state, botChoice(state));
+  }
+  if (botTurnPending(state.view))
+    throw new Error('The bot kept the turn past its reply limit');
+}
+
+function play(state: PartyState, actor: Actor, action: string): void {
+  if (state.view.turn !== actor)
+    throw new Error(`It is ${state.view.turn}'s turn`);
+  state.players.push(actor);
+  accept(state, action);
+  playBotReplies(state);
+  if (actor === 'white') state.hostView = state.view;
+}
+
+function waitFor(state: PartyState, actor: Actor, id: string): void {
+  if (state.view.turn !== actor)
+    throw new Error(`It is ${state.view.turn}'s turn`);
+  if (!state.ready) throw new Error('The board is not ready for input');
+  if (state.reviewing !== null)
+    throw new Error('The reviewed board is read-only');
+  if (!id.startsWith(ACTION_PREFIX)) return;
+  const action = id.slice(ACTION_PREFIX.length);
+  if (!rules.legal(state.view.position).includes(action))
+    throw new Error(`${action} is disabled on the current board`);
+}
+
+function rollBack(state: PartyState, actor: Actor, ply: number): void {
+  if (!(state.mode === 'rollback' && actor === 'black' && ply === 17)) return;
+  state.moves.splice(15);
+  const position = rules.replay(state.moves, state.moves.length);
+  const next = rules.play(position, 'f5', state.moves.join(','), state.moves);
+  if (next === null) throw new Error('The recorded bot move is illegal');
+  state.moves.push('f5');
+  state.view = {
+    position: next.position,
+    status: 'active',
+    turn: 'white',
+    outcome: '',
+    ply: 16,
   };
-  const waitFor = (actor: 'white' | 'black', id: string): void => {
-    if (view.turn !== actor) throw new Error(`It is ${view.turn}'s turn`);
-    if (!ready) throw new Error('The board is not ready for input');
-    if (reviewing !== null) throw new Error('The reviewed board is read-only');
-    if (!id.startsWith('game-session-board-action-')) return;
-    const action = id.slice('game-session-board-action-'.length);
-    if (!rules.legal(view.position).includes(action))
-      throw new Error(`${action} is disabled on the current board`);
-  };
-  const rollBack = (actor: string, ply: number): void => {
-    if (mode === 'rollback' && actor === 'black' && ply === 17) {
-      moves.splice(15);
-      const position = rules.replay(moves, moves.length);
-      const next = rules.play(position, 'f5', moves.join(','), moves);
-      if (next === null) throw new Error('The recorded bot move is illegal');
-      moves.push('f5');
-      view = {
-        position: next.position,
-        status: 'active',
-        turn: 'white',
-        outcome: '',
-        ply: 16,
-      };
-      hostView = view;
-      rejected = true;
-    }
-  };
-  const driver = (actor: 'white' | 'black'): Driver => ({
+  state.hostView = state.view;
+  state.rejected = true;
+}
+
+function shownView(state: PartyState, actor: Actor): PartyView {
+  return actor === 'white' ? state.hostView : state.view;
+}
+
+function reviewSixteenthPly(state: PartyState, shown: PartyView): void {
+  if (state.mode !== 'reviewed' || state.reviewed || shown.ply !== 16) return;
+  state.reviewed = true;
+  state.reviewing = 15;
+}
+
+function snapshotOf(state: PartyState, shown: PartyView, actor: Actor): string {
+  return JSON.stringify({
+    ...shown,
+    position:
+      state.reviewing === null
+        ? shown.position
+        : rules.replay(state.moves, state.reviewing),
+    canMove:
+      state.ready &&
+      shown.status === 'active' &&
+      state.reviewing === null &&
+      shown.turn === actor,
+  });
+}
+
+function rebaseSixteenthPly(state: PartyState, shown: PartyView): void {
+  if (state.mode !== 'rebased' || state.rebased || shown.ply !== 16) return;
+  const prefix = state.moves.slice(0, 15);
+  const position = rules.replay(prefix, prefix.length);
+  const action = game.shared.automation.turns.choose(
+    position,
+    () => 0.75,
+    null
+  );
+  if (action === null) throw new Error('The authoritative bot move is illegal');
+  const next = rules.play(position, action, prefix.join(','), prefix);
+  if (next === null) throw new Error('The authoritative bot move is illegal');
+  state.moves[15] = action;
+  state.view = { ...state.view, position: next.position };
+  state.hostView = state.view;
+  state.rebased = true;
+}
+
+function read(state: PartyState, actor: Actor): string {
+  const shown = shownView(state, actor);
+  reviewSixteenthPly(state, shown);
+  const snapshot = snapshotOf(state, shown, actor);
+  rebaseSixteenthPly(state, shown);
+  return snapshot;
+}
+
+function pressKey(state: PartyState, actor: Actor, id: string): void {
+  if (id === WALL_COMMIT) {
+    if (state.proposedWall === null) throw new Error('No wall proposed');
+    play(state, actor, state.proposedWall);
+    state.proposedWall = null;
+    return;
+  }
+  if (!id.startsWith(ACTION_PREFIX)) return;
+  const action = id.slice(ACTION_PREFIX.length);
+  if (action.length === 3) state.proposedWall = action;
+  else play(state, actor, action);
+}
+
+function revealReviewMove(state: PartyState, actor: Actor, id: string): void {
+  if (!id.startsWith(REVIEW_MOVE_PREFIX)) return;
+  const ply = Number(id.slice(REVIEW_MOVE_PREFIX.length));
+  rollBack(state, actor, ply);
+  if (ply > state.view.ply) throw new Error(`Move ${ply} has not arrived`);
+  if (actor === 'white' && ply > state.hostView.ply)
+    state.hostView = state.view;
+}
+
+function partyDriver(state: PartyState, actor: Actor): Driver {
+  return {
     kind: 'delayed-party',
     launch: unused,
     close: unused,
@@ -125,57 +223,46 @@ export function delayedPartyHost(
     snapshotHtml: unused,
     get: (id) =>
       partyNode(id, {
-        read: () => read(actor),
+        read: () => read(state, actor),
         tap: () => {
-          if (id !== 'game-session-back-to-live') return unused();
-          reviewing = null;
-          returnsLive++;
+          if (id !== BACK_TO_LIVE) return unused();
+          state.reviewing = null;
+          state.returnsLive += 1;
         },
-        wait: () => waitFor(actor, id),
-        key: () => {
-          if (id === 'game-session-board-wall-commit') {
-            if (proposedWall === null) throw new Error('No wall proposed');
-            play(actor, proposedWall);
-            proposedWall = null;
-          } else if (id.startsWith('game-session-board-action-')) {
-            const action = id.slice('game-session-board-action-'.length);
-            if (action.length === 3) proposedWall = action;
-            else play(actor, action);
-          }
-        },
+        wait: () => waitFor(state, actor, id),
+        key: () => pressKey(state, actor, id),
         shown: () =>
-          (id === 'game-session-back-to-live' && reviewing !== null) ||
-          (id === 'game-session-error' && rejected),
+          (id === BACK_TO_LIVE && state.reviewing !== null) ||
+          (id === 'game-session-error' && state.rejected),
         text: () =>
-          id === 'game-session-error' && rejected
+          id === 'game-session-error' && state.rejected
             ? 'That move is not legal in this position.'
             : '',
-        visible: () => {
-          if (!id.startsWith('game-session-review-move-')) return;
-          const ply = Number(id.slice('game-session-review-move-'.length));
-          rollBack(actor, ply);
-          if (ply > view.ply) throw new Error(`Move ${ply} has not arrived`);
-          if (actor === 'white' && ply > hostView.ply) hostView = view;
-        },
+        visible: () => revealReviewMove(state, actor, id),
       }),
-  });
+  };
+}
+
+export function delayedPartyHost(mode: PartyMode = 'ordinary') {
+  const state = initialState(mode);
   const host: Pick<JourneyHost, 'act' | 'actAsGuest'> = {
-    act: async (_name, gestures) => gestures(driver('white')),
-    actAsGuest: async (_name, gestures) => gestures(driver('black')),
+    act: async (_name, gestures) => gestures(partyDriver(state, 'white')),
+    actAsGuest: async (_name, gestures) =>
+      gestures(partyDriver(state, 'black')),
   };
   return {
     host,
-    players,
-    moves,
-    returnsLive: () => returnsLive,
-    rebased: () => rebased,
-    rejected: () => rejected,
+    players: state.players,
+    moves: state.moves,
+    returnsLive: () => state.returnsLive,
+    rebased: () => state.rebased,
+    rejected: () => state.rejected,
     setReady: (value: boolean) => {
-      ready = value;
+      state.ready = value;
     },
     externalMove: (action: string) => {
-      accept(action);
-      hostView = view;
+      accept(state, action);
+      state.hostView = state.view;
     },
   };
 }

@@ -9,7 +9,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { asArrayOf, asRecord, asString, requiredField } from './json-checks';
 import { writeHostKey } from './package-hosts';
 import { readTurboTasks } from './turbo-config';
 import { applyPlanContext } from './verify-shard-run';
@@ -30,7 +32,16 @@ function rootLintHash(root: string): string {
     ],
     { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
   );
-  return (JSON.parse(result) as { tasks: { hash: string }[] }).tasks[0]!.hash;
+  const tasks = asArrayOf(asRecord)(
+    asRecord(JSON.parse(result), 'turbo dry run')['tasks'],
+    'turbo dry run tasks'
+  );
+  return requiredField(
+    present(tasks[0], 'turbo dry run tasks[0]'),
+    'hash',
+    asString,
+    'turbo dry run task'
+  );
 }
 
 // regression: verify-non-browser-host-fingerprint
@@ -52,7 +63,10 @@ test('a non-browser shard restores the host fingerprint used by root lint', () =
       JSON.stringify({
         tasks: {
           lint: {
-            inputs: tasks['@libs/tools-harness-ts#verify:root-lint']!.inputs,
+            inputs: present(
+              tasks['@libs/tools-harness-ts#verify:root-lint'],
+              "tasks['@libs/tools-harness-ts#verify:root-lint']"
+            ).inputs,
             outputs: [],
           },
         },

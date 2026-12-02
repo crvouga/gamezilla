@@ -3,15 +3,19 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import type { Plugin } from 'vite';
+import { walkDepthFirst } from './depth-first.ts';
 
-type ExportTarget =
-  | string
-  | readonly string[]
-  | Readonly<Record<string, unknown>>;
+/** Conditional export keys, in the order they are tried. */
+const CONDITIONS = ['browser', 'import', 'default'] as const;
+
+/**
+ * An export target as written in package.json: a path, a list of fallback
+ * paths, or a record of conditions. Shape is checked while walking it.
+ */
+type ExportTarget = unknown;
 
 type PackageManifest = {
-  readonly name?: string;
-  readonly exports?: Readonly<Record<string, ExportTarget>>;
+  readonly exports?: Readonly<Record<string, ExportTarget>> | undefined;
 };
 
 export type WorkspaceResolverOptions = {
@@ -21,28 +25,55 @@ export type WorkspaceResolverOptions = {
 
 const manifestCache = new Map<string, PackageManifest | null>();
 
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isStringList(value: unknown): value is readonly string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  );
+}
+
+function toPackageManifest(raw: unknown): PackageManifest {
+  if (!isRecord(raw)) return {};
+  const exports = raw['exports'];
+  return isRecord(exports) ? { exports } : {};
+}
+
 function readManifest(dir: string): PackageManifest | null {
   const cached = manifestCache.get(dir);
   if (cached !== undefined) return cached;
   const file = resolve(dir, 'package.json');
   const manifest = existsSync(file)
-    ? (JSON.parse(readFileSync(file, 'utf8')) as PackageManifest)
+    ? toPackageManifest(parseManifestJson(readFileSync(file, 'utf8')))
     : null;
   manifestCache.set(dir, manifest);
   return manifest;
 }
 
+function parseManifestJson(text: string): unknown {
+  const parsed: unknown = JSON.parse(text);
+  return parsed;
+}
+
 function targetCandidates(target: ExportTarget): readonly string[] {
-  if (typeof target === 'string') return [target];
-  if (Array.isArray(target)) return target as readonly string[];
-  const record = target as Readonly<Record<string, unknown>>;
-  const out: string[] = [];
-  for (const key of ['browser', 'import', 'default']) {
-    const value = record[key];
-    if (value !== undefined)
-      out.push(...targetCandidates(value as ExportTarget));
-  }
-  return out;
+  const candidates: string[] = [];
+  walkDepthFirst([target], (node) => {
+    if (typeof node === 'string') {
+      candidates.push(node);
+      return [];
+    }
+    if (isStringList(node)) {
+      candidates.push(...node);
+      return [];
+    }
+    if (!isRecord(node)) return [];
+    return CONDITIONS.map((key) => node[key]).filter(
+      (child) => child !== undefined
+    );
+  });
+  return candidates;
 }
 
 export function expandExportTargets(

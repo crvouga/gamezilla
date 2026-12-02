@@ -9,6 +9,7 @@ import {
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
 import { z } from 'zod';
+import { readMutationBatchResponse } from './mutation-batch-response';
 import { openRollbackHost } from './postgres-rollback-host';
 
 const duplicateNote = defineMutation({
@@ -26,6 +27,22 @@ const duplicateNote = defineMutation({
     );
   },
 });
+
+function refusedBatchRequest(): string {
+  return JSON.stringify({
+    mutations: ['milk', 'refused', 'bread'].map((body, index) => ({
+      id: `change-${index}`,
+      name: body === 'refused' ? duplicateNote.name : pendingNote.name,
+      args: JSON.stringify(
+        body === 'refused' ? {} : { id: 'Groceries', title: 'Groceries', body }
+      ),
+      clientId: 'phone',
+      seq: index + 1,
+      createdAt: '2023-11-14T22:13:20.000Z',
+      originTraceparent: null,
+    })),
+  });
+}
 
 test.each(['pool', 'session', 'bun'] as const)(
   'a real constraint refusal undoes earlier work and leaves its batch usable (%s)',
@@ -52,32 +69,16 @@ test.each(['pool', 'session', 'bun'] as const)(
         'content-type': 'application/json',
         [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
       },
-      body: JSON.stringify({
-        mutations: ['milk', 'refused', 'bread'].map((body, index) => ({
-          id: `change-${index}`,
-          name: body === 'refused' ? duplicateNote.name : pendingNote.name,
-          args: JSON.stringify(
-            body === 'refused'
-              ? {}
-              : { id: 'Groceries', title: 'Groceries', body }
-          ),
-          clientId: 'phone',
-          seq: index + 1,
-          createdAt: '2023-11-14T22:13:20.000Z',
-          originTraceparent: null,
-        })),
-      }),
+      body: refusedBatchRequest(),
     });
     expect(response.status).toBe(200);
-    const result = (await response.json()) as {
-      verdicts: { status: string; code?: string }[];
-    };
+    const result = await readMutationBatchResponse(response);
     expect(result.verdicts.map((v) => v.status)).toEqual([
       'applied',
       'rejected',
       'applied',
     ]);
-    expect(result.verdicts[1]?.code).toBe('NOTE_EXISTS');
+    expect(result.verdicts[1]).toMatchObject({ code: 'NOTE_EXISTS' });
     expect(
       await host.db.query(sql<{ body: string }>`SELECT body FROM notes`)
     ).toEqual([{ body: 'bread' }]);

@@ -28,9 +28,11 @@ export class FriendsApiClient {
     });
   }
 
+  /** Reads a JSON body, checked by `parse` before it is used as `T`. */
   async json<T>(
     auth: ClientRequestAuth,
     path: string,
+    parse: (value: unknown) => T,
     init?: RequestInit
   ): Promise<T> {
     const res = await this.fetch(auth, path, init);
@@ -40,6 +42,7 @@ export class FriendsApiClient {
         `friends api failed (${res.status})${body.length > 0 ? `: ${body}` : ''}`
       );
     }
-    return (await res.json()) as T;
+    const value: unknown = await res.json();
+    return parse(value);
   }
 }

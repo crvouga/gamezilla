@@ -1,5 +1,6 @@
 // @io-wall-ok clock timers
 import { describe, expect, it, mock } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
@@ -47,11 +48,13 @@ function createFakeView(): BunWebView & {
   };
 }
 
-describe('BunWebviewDriver', () => {
-  // regression: word-tiles-google-post-press-cleanup
+describe('BunWebviewDriver Google sign-in press', () => {
   it('completes an acknowledged Google press when the opener stops answering', async () => {
     const view = createFakeView();
-    const evaluate = view.evaluate.getMockImplementation()!;
+    const evaluate = present(
+      view.evaluate.getMockImplementation(),
+      'view.evaluate.getMockImplementation()'
+    );
     const stalled = Promise.withResolvers<void>();
     const release = Promise.withResolvers<void>();
     let acknowledged = false;
@@ -87,12 +90,17 @@ describe('BunWebviewDriver', () => {
       await tap;
     }
   });
+});
 
+describe('BunWebviewDriver Google press errors', () => {
   it('returns the native Google press error when the opener goes silent', async () => {
     const { clock, timers } = createHarnessClock();
     const view = createFakeView();
     const original = new Error('native dispatch rejected');
-    const evaluate = view.evaluate.getMockImplementation()!;
+    const evaluate = present(
+      view.evaluate.getMockImplementation(),
+      'view.evaluate.getMockImplementation()'
+    );
     const entered = Promise.withResolvers<void>();
     const release = Promise.withResolvers<void>();
     view.click.mockRejectedValue(original);
@@ -119,6 +127,9 @@ describe('BunWebviewDriver', () => {
       release.resolve();
     }
   });
+});
+
+describe('BunWebviewDriver off-target clicks', () => {
   it('rejects an off-target trusted click without sending another gesture', async () => {
     // regression: browser-tap-accepts-unrelated-click
     const view = createFakeView();
@@ -144,6 +155,9 @@ describe('BunWebviewDriver', () => {
     );
     expect(view.click).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('BunWebviewDriver enabled state', () => {
   it('enabled waits for a visible control to clear its native disabled flag', async () => {
     // regression: browser-enabled-state-attribute-round-trips
     const view = createFakeView();
@@ -156,7 +170,7 @@ describe('BunWebviewDriver', () => {
     view.evaluate.mockImplementation((script: string) => {
       if (script.includes('controlIsEnabled')) {
         const value = !disabled;
-        observe!();
+        present(observe, 'observe')();
         return Promise.resolve(value);
       }
       return fallback?.(script);
@@ -176,6 +190,9 @@ describe('BunWebviewDriver', () => {
     expect(ready).toBe(true);
     expect(view.click).not.toHaveBeenCalled();
   });
+});
+
+describe('BunWebviewDriver delivered clicks', () => {
   it('does not repeat a delivered click after its page navigates', async () => {
     // regression: browser-tap-repeats-after-navigation
     const view = createFakeView();
@@ -224,7 +241,9 @@ describe('BunWebviewDriver', () => {
     expect(view.click).toHaveBeenCalledTimes(1);
     expect(view.pointer).toEqual({ down: 1, up: 0, click: 1 });
   });
+});
 
+describe('BunWebviewDriver late clicks', () => {
   it.each([1, 2])(
     'a click delivered after %i acknowledgement polls is never sent again',
     async (deliveryPolls) => {
@@ -255,7 +274,9 @@ describe('BunWebviewDriver', () => {
       expect(view.click).toHaveBeenCalledTimes(1);
     }
   );
+});
 
+describe('BunWebviewDriver menu presses and attributes', () => {
   it('a menu tap completes a pointer press before returning', async () => {
     // regression: browser-menu-tap-incomplete-pointer
     const view = createFakeView();
@@ -270,7 +291,7 @@ describe('BunWebviewDriver', () => {
       { down: 0, up: 1 },
     ];
     view.click.mockImplementation(() => {
-      const next = deliveries.shift()!;
+      const next = present(deliveries.shift(), 'deliveries.shift()');
       view.pointer.down += next.down;
       view.pointer.up += next.up;
       if (next.up > 0) view.pointer.click = (view.pointer.click ?? 0) + 1;
@@ -282,7 +303,6 @@ describe('BunWebviewDriver', () => {
     expect(view.pointer).toEqual({ down: 1, up: 1, click: 1 });
     expect(view.click).toHaveBeenCalledTimes(2);
   });
-
   it('reads existing production attributes from the selected application', async () => {
     const view = createFakeView();
     const evaluate = view.evaluate.getMockImplementation();
@@ -295,7 +315,9 @@ describe('BunWebviewDriver', () => {
     expect(await node.attribute('data-fen')).toBe('position');
     expect(await node.attribute('missing')).toBeNull();
   });
+});
 
+describe('BunWebviewDriver Bun.WebView API mapping', () => {
   it('maps testIds and user intents onto Bun.WebView APIs', async () => {
     const view = createFakeView();
     const driver = new BunWebviewDriver({
@@ -343,7 +365,9 @@ describe('BunWebviewDriver', () => {
     await driver.close();
     expect(view.close).toHaveBeenCalled();
   });
+});
 
+describe('BunWebviewDriver secondary and pointer completion', () => {
   it('secondary tapAt is a native right click', async () => {
     const view = createFakeView();
     const driver = new BunWebviewDriver({ view, timers });
@@ -352,7 +376,6 @@ describe('BunWebviewDriver', () => {
       .tapAt({ xRatio: 0.5, yRatio: 0.5 }, { button: 'secondary' });
     expect(view.click).toHaveBeenCalledWith(50, 50, { button: 'right' });
   });
-
   it('a secondary press lands on pointerdown (the context menu takes the up)', async () => {
     const view = createFakeView();
     view.click.mockImplementation(() => {
@@ -365,7 +388,6 @@ describe('BunWebviewDriver', () => {
       .tapAt({ xRatio: 0.5, yRatio: 0.5 }, { button: 'secondary' });
     expect(view.click).toHaveBeenCalledTimes(1);
   });
-
   it('re-sends a native click the page never saw', async () => {
     const view = createFakeView();
     let dropped = 1;
@@ -381,7 +403,9 @@ describe('BunWebviewDriver', () => {
     await driver.get('board').tapAt({ xRatio: 0.5, yRatio: 0.5 });
     expect(view.click).toHaveBeenCalledTimes(2);
   });
+});
 
+describe('BunWebviewDriver resent presses and nested targets', () => {
   it('completes a press whose pointerup WebKit turned into a pointermove', async () => {
     const view = createFakeView();
     const deliveries: PointerCounts[] = [
@@ -398,7 +422,6 @@ describe('BunWebviewDriver', () => {
     await driver.get('board').tapAt({ xRatio: 0.5, yRatio: 0.5 });
     expect(view.click).toHaveBeenCalledTimes(2);
   });
-
   it('re-sends until a stale pressed pointer yields a whole tap', async () => {
     const view = createFakeView();
     const deliveries: PointerCounts[] = [
@@ -415,7 +438,6 @@ describe('BunWebviewDriver', () => {
     await driver.get('board').tapAt({ xRatio: 0.5, yRatio: 0.5 });
     expect(view.click).toHaveBeenCalledTimes(3);
   });
-
   it('chains nested get via descendant data-testid selectors', async () => {
     const view = createFakeView();
     const driver = new BunWebviewDriver({ view, timers });

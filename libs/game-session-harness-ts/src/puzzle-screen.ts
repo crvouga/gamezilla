@@ -7,7 +7,10 @@ import {
   waitActiveSpace,
 } from '@libs/spaces-harness-ts/space-ui';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import type { RecordingHaptics } from '@pkgs/device-shared-ts/haptics';
+import type {
+  HapticsPort,
+  RecordingHaptics,
+} from '@pkgs/device-shared-ts/haptics';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
 import {
   openFeedSetting,
@@ -40,6 +43,26 @@ export type PuzzleProbe = {
   readonly themes: readonly string[];
 };
 
+function parsePuzzleProbe(raw: string): PuzzleProbe | null {
+  const parts = raw.split('|');
+  if (parts.length < 6) return null;
+  const field = (index: number, fallback = ''): string =>
+    parts[index] ?? fallback;
+  const puzzleRating = Number.parseInt(field(6), 10);
+  return {
+    status: field(0),
+    interactive: field(1) === '1',
+    solveIdx: Number.parseInt(field(2, '0'), 10),
+    line: field(3),
+    next: field(4),
+    hintStage: field(5),
+    puzzleRating: Number.isFinite(puzzleRating) ? puzzleRating : null,
+    themes: field(7)
+      .split(',')
+      .filter((theme) => theme.length > 0),
+  };
+}
+
 export async function readPuzzleProbe(
   s: ProductHarness,
   actorId: string
@@ -47,19 +70,7 @@ export async function readPuzzleProbe(
   try {
     const ui = await actorUi(s, actorId);
     const raw = stripProbe(await ui.get(Handles.chessPuzzleTestDebug).text());
-    const parts = raw.split('|');
-    if (parts.length < 6) return null;
-    const puzzleRating = Number.parseInt(parts[6] ?? '', 10);
-    return {
-      status: parts[0] ?? '',
-      interactive: parts[1] === '1',
-      solveIdx: Number.parseInt(parts[2] ?? '0', 10),
-      line: parts[3] ?? '',
-      next: parts[4] ?? '',
-      hintStage: parts[5] ?? '',
-      puzzleRating: Number.isFinite(puzzleRating) ? puzzleRating : null,
-      themes: (parts[7] ?? '').split(',').filter((theme) => theme.length > 0),
-    };
+    return parsePuzzleProbe(raw);
   } catch {
     return null;
   }
@@ -298,21 +309,24 @@ async function waitBoardReady(s: ProductHarness, actorId: string) {
   );
 }
 
-async function waitBoardSettled(s: ProductHarness, actorId: string) {
+async function waitBoardSettled(
+  s: ProductHarness,
+  actorId: string
+): Promise<boolean> {
   await waitBoardReady(s, actorId);
-  try {
-    await pollUntil(
-      s,
-      async () => {
-        const probe = await readPuzzleProbe(s, actorId);
-        return probe !== null &&
-          (probe.interactive || probe.status !== 'solving')
-          ? true
-          : null;
-      },
-      { maxMs: INTERACTIVE_MS, stepMs: POLL_MS, description: 'board settled' }
-    );
-  } catch {}
+  return pollUntil(
+    s,
+    async () => {
+      const probe = await readPuzzleProbe(s, actorId);
+      return probe !== null && (probe.interactive || probe.status !== 'solving')
+        ? true
+        : null;
+    },
+    { maxMs: INTERACTIVE_MS, stepMs: POLL_MS, description: 'board settled' }
+  ).then(
+    () => true,
+    () => false
+  );
 }
 
 export async function readPuzzleBoardPair(
@@ -826,12 +840,23 @@ export async function isPuzzleThemesShown(
   return (await node.isVisible()) && stripProbe(await node.text()).length > 0;
 }
 
+function isRecordingHaptics(haptics: HapticsPort): haptics is RecordingHaptics {
+  return (
+    'calls' in haptics &&
+    Array.isArray(haptics.calls) &&
+    'clear' in haptics &&
+    typeof haptics.clear === 'function'
+  );
+}
+
 export async function readDeviceHaptics(
   s: ProductHarness,
   actorId: string
 ): Promise<readonly string[]> {
   const env = await s.harness.client(actorId);
-  return [...(env.haptics as RecordingHaptics).calls];
+  if (!isRecordingHaptics(env.haptics))
+    throw new Error(`${actorId} does not record its haptics`);
+  return [...env.haptics.calls];
 }
 
 export async function readPuzzleStartsLeft(

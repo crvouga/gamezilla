@@ -26,6 +26,8 @@ export type LoopbackRoomTransportArgs = {
   readonly grants?: readonly string[];
 };
 
+const FLUSH_ROUND_LIMIT = 1000;
+
 export class LoopbackRoomTransport implements ClientTransport {
   private readonly handlers = new Set<(raw: unknown) => void>();
   private readonly handlerSets: ClientTransportHandlers[] = [];
@@ -87,11 +89,14 @@ export class LoopbackRoomTransport implements ClientTransport {
   }
 
   async flush(): Promise<void> {
-    let chain: Promise<void>;
-    do {
-      chain = this.sendChain;
+    for (let round = 0; round < FLUSH_ROUND_LIMIT; round++) {
+      const chain = this.sendChain;
       await chain;
-    } while (chain !== this.sendChain);
+      if (chain === this.sendChain) return;
+    }
+    throw new RangeError(
+      `flush did not settle within ${FLUSH_ROUND_LIMIT} send rounds`
+    );
   }
 
   deliverToClient(payload: unknown): void {

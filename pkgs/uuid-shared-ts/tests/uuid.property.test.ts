@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import {
   createHarnessIds,
@@ -111,11 +112,12 @@ describe('createSeededCreateId', () => {
       'any [0, 1) stream mints a v4, RFC-variant, lower-case uuid',
       fc.property(fc.array(arbUnit, { minLength: 16, maxLength: 16 }), (xs) => {
         let i = 0;
-        const id = createSeededCreateId(() => xs[i++ % xs.length] as number)();
+        const next = (): number => present(xs[i++ % xs.length], 'draw');
+        const id = createSeededCreateId(next)();
         expect(isUuid(id)).toBe(true);
         expect(id).toBe(id.toLowerCase());
         expect(id[VERSION_AT]).toBe('4');
-        expect('89ab').toContain(id[VARIANT_AT] as string);
+        expect('89ab').toContain(id.charAt(VARIANT_AT));
         expect(i).toBe(16);
       })
     );
@@ -178,12 +180,14 @@ describe('createUuidV7', () => {
         const src = entropy.toLowerCase().replaceAll('-', '');
         expect(out.slice(13, 16)).toBe(src.slice(13, 16));
         expect(out.slice(17)).toBe(src.slice(17));
-        const variant = (Number.parseInt(src[16] as string, 16) & 0x3) | 0x8;
+        const variant = (Number.parseInt(src.charAt(16), 16) & 0x3) | 0x8;
         expect(out[16]).toBe(variant.toString(16));
       })
     );
   });
+});
 
+describe('createUuidV7 ordering and entropy', () => {
   test('ids sort by timestamp for the same entropy', () => {
     assertProperty(
       'ids sort by timestamp for the same entropy',

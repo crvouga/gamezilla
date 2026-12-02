@@ -40,7 +40,7 @@ const ACCENTS: readonly BarAccent[] = [
   'sky',
 ];
 
-function MaterialSections(): JSX.Element {
+function MaterialSurfaces(): JSX.Element {
   return (
     <>
       <ExampleSection title="BarSurface: a bar and a sheet in the table's plastic">
@@ -66,6 +66,13 @@ function MaterialSections(): JSX.Element {
           </For>
         </StackVertical>
       </ExampleSection>
+    </>
+  );
+}
+
+function MaterialKeys(): JSX.Element {
+  return (
+    <>
       <ExampleSection title="Keys on a bar: secondary plastic, and coral outline to end">
         <BarSurface shape="bar">
           <StackHorizontal gap="sm" align="center" wrap>
@@ -108,7 +115,7 @@ function MaterialSections(): JSX.Element {
   );
 }
 
-function ShellSections(): JSX.Element {
+function ShellBars(): JSX.Element {
   return (
     <>
       <ExampleSection title="State A: the app bar">
@@ -138,6 +145,13 @@ function ShellSections(): JSX.Element {
           trailing={<P variant="bodyBold">{'CV'}</P>}
         />
       </ExampleSection>
+    </>
+  );
+}
+
+function ShellPills(): JSX.Element {
+  return (
+    <>
       <ExampleSection title="The live pill: live and reconnecting">
         <StackHorizontal gap="md" align="center" wrap>
           <LiveSpacePill
@@ -189,8 +203,10 @@ function ShellSections(): JSX.Element {
 export default function BarSurfaceExample(): JSX.Element {
   return (
     <ExampleRoot gap="xl">
-      <MaterialSections />
-      <ShellSections />
+      <MaterialSurfaces />
+      <MaterialKeys />
+      <ShellBars />
+      <ShellPills />
     </ExampleRoot>
   );
 }

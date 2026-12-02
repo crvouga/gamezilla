@@ -49,9 +49,9 @@ describe('the repository workflows', () => {
   });
 });
 
-describe('a workflow that tries to escape its budget', () => {
-  const pr = repository()['verify-pr.yml'] ?? '';
+const pr = repository()['verify-pr.yml'] ?? '';
 
+describe('a workflow that tries to escape its budget', () => {
   test('a new workflow without a stage is refused', () => {
     expect(
       violations(
@@ -95,7 +95,9 @@ describe('a workflow that tries to escape its budget', () => {
       )
     ).toContain('STAGE_SECONDS 200 differs from the stage stop of 110s');
   });
+});
 
+describe('a workflow that tries to escape its budget', () => {
   test('removing the admission check is refused', () => {
     expect(
       violations(
@@ -124,7 +126,9 @@ describe('a workflow that tries to escape its budget', () => {
       'continue-on-error can turn a failed or timed out step into a pass'
     );
   });
+});
 
+describe('a workflow that tries to escape its budget', () => {
   test('a skippable required check is refused', () => {
     expect(
       violations(

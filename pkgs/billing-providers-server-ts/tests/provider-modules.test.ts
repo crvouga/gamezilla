@@ -6,9 +6,26 @@ import {
   MembershipProviderConfigError,
 } from '@pkgs/billing-providers-server-ts/billing-providers';
 import { CONTRACT_OFFER } from '@pkgs/billing-root-shared-ts/contract-fixtures';
-import type { MembershipProviderEnv } from '@pkgs/billing-root-shared-ts/provider-module';
+import type {
+  MembershipProviderEnv,
+  MembershipProviderModule,
+} from '@pkgs/billing-root-shared-ts/provider-module';
 import { isMembershipProviderId } from '@pkgs/billing-root-shared-ts/providers';
 import { StripeSecretKeys } from '@pkgs/billing-stripe-shared-ts/secret-keys';
+
+type ReconcileLog = Parameters<
+  NonNullable<MembershipProviderModule['reconcile']>
+>[0]['log'];
+
+const noop = (): void => {};
+
+const silentLog: ReconcileLog = {
+  debug: noop,
+  info: noop,
+  warn: noop,
+  error: noop,
+  child: () => silentLog,
+};
 
 function env(secrets: Readonly<Record<string, string>>): MembershipProviderEnv {
   return {
@@ -49,7 +66,7 @@ describe('the provider modules', () => {
           await module.reconcile({
             ...env({}),
             callbackUrl: 'https://api.test/cb',
-            log: { info: () => {}, warn: () => {} } as never,
+            log: silentLog,
           })
         ).toBeNull();
       }
@@ -71,10 +88,10 @@ describe('createConfiguredMembershipProviders', () => {
     const ids = Object.keys(CONFIGURED);
     for (let mask = 1; mask < 1 << ids.length; mask += 1) {
       const subset = ids.filter((_, i) => (mask & (1 << i)) !== 0);
-      const secrets = Object.assign(
-        {},
-        ...subset.map((id) => CONFIGURED[id])
-      ) as Record<string, string>;
+      const secrets = subset.reduce<Record<string, string>>(
+        (merged, id) => ({ ...merged, ...CONFIGURED[id] }),
+        {}
+      );
       for (const checkout of subset) {
         const providers = await createConfiguredMembershipProviders({
           env: env(secrets),

@@ -36,7 +36,7 @@ function trackedPrepared<T extends Record<string, unknown>>(
 }
 
 function transactionClient(db: SqlClient, changed: Set<string>): SqlClient {
-  return {
+  const tracked: SqlClient = {
     connect: () => db.connect(),
     disconnect: () => Promise.resolve(),
     query: async (query) => {
@@ -51,8 +51,9 @@ function transactionClient(db: SqlClient, changed: Set<string>): SqlClient {
     },
     prepare: (query) =>
       trackedPrepared(db.prepare(query), query, changed, () => undefined),
-    transaction: async (fn) => fn(transactionClient(db, changed)),
+    transaction: async (fn) => fn(tracked),
   };
+  return tracked;
 }
 
 export function createTableChangeSqlClient(

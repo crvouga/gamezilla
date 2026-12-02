@@ -27,18 +27,12 @@ function usePillSounds(
   };
 }
 
-/**
- * A request's answer: Accept / Decline, the same two words the inbox and the
- * request modal use, so one decision reads alike everywhere.
- */
-export function AcceptDeclinePills(props: {
-  /** A row's trailing pair: small pills that keep to their labels. */
-  compact?: boolean;
-  onAccept: () => Promise<void>;
-  onDecline: () => Promise<void>;
-  acceptTestID?: string;
-  declineTestID?: string;
-}): JSX.Element {
+type AcceptDeclineHandlers = {
+  readonly onAccept: () => Promise<void>;
+  readonly onDecline: () => Promise<void>;
+};
+
+function useAcceptDeclineMutations(props: AcceptDeclineHandlers) {
   const { t } = useLingui();
   const decision = useFriendRequestDecision();
   const accept = useMutationButton({
@@ -71,6 +65,22 @@ export function AcceptDeclinePills(props: {
     },
     successHoldMs: 0,
   });
+  return { accept, decline };
+}
+
+/**
+ * A request's answer: Accept / Decline, the same two words the inbox and the
+ * request modal use, so one decision reads alike everywhere.
+ */
+export function AcceptDeclinePills(props: {
+  /** A row's trailing pair: small pills that keep to their labels. */
+  compact?: boolean;
+  onAccept: () => Promise<void>;
+  onDecline: () => Promise<void>;
+  acceptTestID?: string;
+  declineTestID?: string;
+}): JSX.Element {
+  const { accept, decline } = useAcceptDeclineMutations(props);
   const compact = (): boolean => props.compact === true;
   return (
     <StackHorizontal gap="sm" self={compact() ? undefined : 'stretch'}>

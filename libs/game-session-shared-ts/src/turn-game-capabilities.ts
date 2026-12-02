@@ -6,9 +6,11 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 
+const CAPABILITY_NAMES: readonly string[] = GAME_CAPABILITIES;
+
 function assertKeys(id: string, capabilities: object): void {
   for (const [key, value] of Object.entries(capabilities)) {
-    if (!(GAME_CAPABILITIES as readonly string[]).includes(key))
+    if (!CAPABILITY_NAMES.includes(key))
       throw new Error(
         `${id}: "${key}" is not a capability the platform offers (${GAME_CAPABILITIES.join(', ')})`
       );

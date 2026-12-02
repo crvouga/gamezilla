@@ -14,6 +14,27 @@ type Place =
   | { readonly screen: 'lobby' | 'options' | 'board' | 'moves' | 'result' }
   | { readonly screen: 'seat'; readonly side: 'white' | 'black' };
 
+const PROPERTY_SCREENS: readonly string[] = [
+  'lobby',
+  'options',
+  'board',
+  'moves',
+  'result',
+  'seat',
+];
+const SEAT_SIDES: readonly string[] = ['white', 'black'];
+
+function isPropertyPlace(value: unknown): value is Place {
+  if (typeof value !== 'object' || value === null || !('screen' in value))
+    return false;
+  const screen: unknown = value.screen;
+  if (typeof screen !== 'string' || !PROPERTY_SCREENS.includes(screen))
+    return false;
+  if (screen !== 'seat') return true;
+  const side: unknown = 'side' in value ? value.side : undefined;
+  return typeof side === 'string' && SEAT_SIDES.includes(side);
+}
+
 const PLACES = defineScreenPlaces<Stage, Place>({
   home: {
     setup: { screen: 'lobby' },
@@ -26,6 +47,7 @@ const PLACES = defineScreenPlaces<Stage, Place>({
     over: ['result', 'moves'],
   },
   parent: (place) => (place.screen === 'seat' ? { screen: 'options' } : null),
+  isPlace: isPropertyPlace,
 });
 
 const stage = fc.constantFrom<Stage>('setup', 'play', 'over');
@@ -105,10 +127,9 @@ describe('screen places', () => {
           stage: at,
           place: opened,
         });
-        let steps = 0;
-        while (shown !== null && steps <= PLACES.screens[at].length) {
+        const limit = PLACES.screens[at].length + 1;
+        for (let steps = 0; shown !== null && steps < limit; steps++) {
           shown = placeBehind(PLACES, at, shown);
-          steps += 1;
         }
         expect(shown).toBeNull();
       })
@@ -133,6 +154,8 @@ describe('screen places', () => {
         home: { only: { screen: 'a' } },
         screens: { only: ['b'] },
         parent: () => null,
+        isPlace: (value): value is { readonly screen: 'a' | 'b' } =>
+          typeof value === 'object' && value !== null && 'screen' in value,
       })
     ).toThrow('only: its home "a" is not one of its screens');
   });

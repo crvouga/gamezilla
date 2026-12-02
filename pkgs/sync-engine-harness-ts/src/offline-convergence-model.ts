@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import fc from 'fast-check';
 import type { FaultProfileName } from './fault-profiles';
@@ -31,7 +32,10 @@ export type ConvergenceReal = {
 export type Cmd = fc.AsyncCommand<ConvergenceModel, ConvergenceReal>;
 
 export function deviceOf(model: ConvergenceModel, device: number): string {
-  return model.devices[device % model.devices.length]!;
+  return present(
+    model.devices[device % model.devices.length],
+    'model.devices[device % model.devices.length]'
+  );
 }
 
 async function write(
@@ -196,7 +200,7 @@ export function normalizeNotes(
 ): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const id of Object.keys(notes).sort()) {
-    out[id] = [...(notes[id]!.match(PIECE) ?? [])].sort();
+    out[id] = [...(present(notes[id], 'notes[id]').match(PIECE) ?? [])].sort();
   }
   return out;
 }
@@ -205,7 +209,11 @@ export function divergentNodes(
   actual: FaultSweepOutcome,
   reference: FaultSweepOutcome
 ): string[] {
-  const expected = JSON.stringify(normalizeNotes(reference.notes['server']!));
+  const expected = JSON.stringify(
+    normalizeNotes(
+      present(reference.notes['server'], "reference.notes['server']")
+    )
+  );
   return Object.entries(actual.notes)
     .filter(([, notes]) => JSON.stringify(normalizeNotes(notes)) !== expected)
     .map(([node]) => node)

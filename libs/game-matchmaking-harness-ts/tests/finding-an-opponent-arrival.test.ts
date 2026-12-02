@@ -6,7 +6,7 @@ import {
   lookTowardsFindingAnOpponent,
   tapWayIn,
 } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
-import type { HarnessActor } from '@libs/harness-ts/harness';
+import { present } from '@libs/game-matchmaking-harness-ts/present-value';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
 const GAME = 'any-game';
@@ -92,16 +92,16 @@ test('a way in that goes before the tap lands is looked at again, not a failure'
     tap: () => Promise.reject(new Error('Timed out waiting for space-join')),
     isVisible: () => Promise.resolve(false),
   };
-  const showing = (node: typeof gone) =>
-    ({ get: () => node }) as unknown as HarnessActor['ui'];
-  await tapWayIn(showing(gone), Handles.spaceJoin);
+  const showing = (node: typeof gone) => ({ get: () => node });
+  const noNavBack = () => Promise.reject(new Error('navBack was not expected'));
+  await tapWayIn(showing(gone), Handles.spaceJoin, noNavBack);
   const stuck = {
     tap: () => Promise.reject(new Error('Timed out waiting for space-join')),
     isVisible: () => Promise.resolve(true),
   };
-  await expect(tapWayIn(showing(stuck), Handles.spaceJoin)).rejects.toThrow(
-    'space-join'
-  );
+  await expect(
+    tapWayIn(showing(stuck), Handles.spaceJoin, noNavBack)
+  ).rejects.toThrow('space-join');
 });
 
 function changingDuringLook(
@@ -119,7 +119,7 @@ function changingDuringLook(
       },
       attribute: () => Promise.resolve(null),
     }),
-  } as unknown as Pick<HarnessActor['ui'], 'get'>;
+  };
 }
 
 // regression: second-device-back-read-before-space-loading
@@ -139,7 +139,11 @@ test("a second device's space that shows itself during a look is never left by i
   for (let shown = 1; shown < space.length; shown += 1)
     for (let reads = 0; reads <= handles; reads += 1) {
       const look = await lookTowardsFindingAnOpponent(
-        changingDuringLook(space[shown - 1]!, space[shown]!, reads),
+        changingDuringLook(
+          present(space[shown - 1], 'space[shown - 1]'),
+          present(space[shown], 'space[shown]'),
+          reads
+        ),
         GAME,
         false
       );

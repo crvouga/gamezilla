@@ -67,11 +67,9 @@ function createAvatar(doc: Document, classes: PieceDragClasses): HTMLElement {
 }
 
 function togglePopover(avatar: HTMLElement, open: boolean): void {
-  if (!avatar.hasAttribute('popover')) return;
-  try {
-    if (open) avatar.showPopover();
-    else avatar.hidePopover();
-  } catch {}
+  if (!avatar.hasAttribute('popover') || !avatar.isConnected) return;
+  if (open) avatar.showPopover();
+  else avatar.hidePopover();
 }
 
 function showAvatar(avatar: HTMLElement): void {

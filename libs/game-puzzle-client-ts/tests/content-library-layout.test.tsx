@@ -3,6 +3,7 @@ import {
   PuzzlePacksHomeScreenView,
   type PuzzlePacksHomeScreenViewProps,
 } from '@libs/game-puzzle-client-ts/puzzle-packs-home-screen-view';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
@@ -102,6 +103,13 @@ function renderPlace(
   renderLibrary({ ...VIEW, ...view, place: { screen: place } });
 }
 
+function buttonNamed(testid: string): HTMLButtonElement {
+  const element = screen.getByTestId(testid);
+  if (!(element instanceof HTMLButtonElement))
+    throw new Error(`${testid} is not a button`);
+  return element;
+}
+
 const PLACES = ['packs', 'creations', 'playtests', 'history'] as const;
 
 const OWN: Record<(typeof PLACES)[number], readonly string[]> = {
@@ -179,7 +187,7 @@ test('a puzzle that could not be started is said first, with its retry', () => {
   const notice = screen.getByTestId('content-play-failed');
   expect(notice.textContent).toContain('The puzzle was not started');
   expect(notice.textContent).toContain('No room left.');
-  fireEvent.click(notice.querySelector('button') as HTMLElement);
+  fireEvent.click(present(notice.querySelector('button'), 'the retry button'));
   expect(retried).toEqual(['again']);
 });
 
@@ -401,8 +409,7 @@ test('Build leads with creating, then the drafts, then the playtests', () => {
 
 test('creating is one named state: a spinner on its row, the others waiting', () => {
   renderPlace('creations', { create: { status: 'creating', kind: 'pack' } });
-  const disabled = (testid: string) =>
-    (screen.getByTestId(testid) as HTMLButtonElement).disabled;
+  const disabled = (testid: string) => buttonNamed(testid).disabled;
   expect(
     screen
       .getByTestId('content-create-pack')
@@ -431,7 +438,9 @@ test('a draft that could not be created is said on every screen, with its retry'
     const notice = screen.getByTestId('content-create-failed');
     expect(notice.textContent).toContain('Your draft was not created');
     expect(notice.textContent).toContain('No room left.');
-    fireEvent.click(notice.querySelector('button') as HTMLElement);
+    fireEvent.click(
+      present(notice.querySelector('button'), 'the retry button')
+    );
     expect(retried).toEqual(['pack']);
     cleanup();
   }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { billingCustomerLinkProvider } from '@libs/auth-shared-ts/external-account-providers';
 import { BillingCheckoutRoutes } from '@libs/billing-server-ts/billing-checkout-route';
 import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
 import type {
@@ -12,10 +13,9 @@ import type {
 import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { externalAccountSql } from './external-account-sql';
 
 const NOW = 1_700_000_000_000;
-
-type FakeRow = Record<string, unknown>;
 
 class StubBilling implements MembershipBilling {
   cancelMembership(): Promise<void> {
@@ -70,26 +70,20 @@ class StubBilling implements MembershipBilling {
 }
 
 function fakeSql(linkedCustomerId: string | null = null): SqlClient {
-  const sql = {
-    query: async (query: {
-      readonly sql: string;
-    }): Promise<readonly FakeRow[]> => {
-      const text = query.sql.trim();
-      if (text.startsWith('SELECT user_id')) return [{ user_id: 'acc_1' }];
-      if (text.startsWith('SELECT external_id')) {
-        return linkedCustomerId === null
-          ? []
-          : [{ external_id: linkedCustomerId }];
-      }
-      return [];
-    },
-    run: async () => ({ changes: 1 }),
-    transaction: async (fn: (tx: SqlClient) => Promise<unknown>) =>
-      fn(sql as unknown as SqlClient),
-    disconnect: async () => {},
-  } as unknown as SqlClient;
-  return sql;
+  return externalAccountSql(
+    linkedCustomerId === null
+      ? []
+      : [
+          {
+            userId: 'acc_1',
+            provider: billingCustomerLinkProvider('stub'),
+            externalId: linkedCustomerId,
+          },
+        ],
+    () => ({ changes: 1, lastInsertRowid: 0 })
+  );
 }
+
 function providersOf(adapter: MembershipBilling) {
   return createMembershipProviders({
     all: [adapter],
@@ -107,7 +101,7 @@ function deps(
     getSqlClient: () => fakeSql(),
     requireAuth: () =>
       Promise.resolve({ accountId: 'acc_1', deviceId: 'dev_1' }),
-    createId: (() => 'id-1') as never,
+    createId: () => 'id-1',
     clock: { now: () => NOW },
     log: createNoopLogger(),
     notifyUser: () => Promise.resolve(),
@@ -141,7 +135,9 @@ describe('BillingCheckoutRoutes', () => {
     });
     expect(res.status).toBe(400);
   });
+});
 
+describe('BillingCheckoutRoutes', () => {
   it('creates a customer, links it and notifies the link', async () => {
     const billing = new StubBilling('https://pay.test/cs_1');
     const notified: Array<{ tables: readonly string[] }> = [];
@@ -193,7 +189,9 @@ describe('BillingCheckoutRoutes', () => {
     expect(billing.calls[0]?.customerId).toBe('cus_linked');
     expect(notified).toEqual([]);
   });
+});
 
+describe('BillingCheckoutRoutes', () => {
   it('returns 502 when the provider hands back no url', async () => {
     const app = new BillingCheckoutRoutes(
       deps({

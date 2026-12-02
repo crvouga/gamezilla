@@ -1,3 +1,5 @@
+import { isRecord } from './records';
+
 export const SPEC_KINDS = [
   'behavior',
   'dynamics',
@@ -45,26 +47,24 @@ export function evidenceKey(specUri: string): string {
 }
 
 export function isEvidenceRecord(value: unknown): value is EvidenceRecord {
-  if (typeof value !== 'object' || value === null) return false;
-  const record = value as Record<string, unknown>;
+  if (!isRecord(value)) return false;
   return (
-    typeof record['specUri'] === 'string' &&
-    typeof record['kind'] === 'string' &&
-    (SPEC_KINDS as readonly string[]).includes(record['kind']) &&
-    typeof record['specSha256'] === 'string' &&
-    typeof record['packageName'] === 'string' &&
-    Array.isArray(record['obligations']) &&
-    record['obligations'].every(isObligation)
+    typeof value['specUri'] === 'string' &&
+    typeof value['kind'] === 'string' &&
+    SPEC_KINDS.includes(value['kind']) &&
+    typeof value['specSha256'] === 'string' &&
+    typeof value['packageName'] === 'string' &&
+    Array.isArray(value['obligations']) &&
+    value['obligations'].every(isObligation)
   );
 }
 
 function isObligation(value: unknown): value is Obligation {
-  if (typeof value !== 'object' || value === null) return false;
-  const obligation = value as Record<string, unknown>;
+  if (!isRecord(value)) return false;
   return (
-    typeof obligation['id'] === 'string' &&
-    typeof obligation['layer'] === 'string' &&
-    (LAYERS as readonly string[]).includes(obligation['layer']) &&
-    (obligation['status'] === 'pass' || obligation['status'] === 'fail')
+    typeof value['id'] === 'string' &&
+    typeof value['layer'] === 'string' &&
+    LAYERS.includes(value['layer']) &&
+    (value['status'] === 'pass' || value['status'] === 'fail')
   );
 }

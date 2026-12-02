@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { workerWallPorts } from '@apps/synthetic-population-worker-ts/wall-io';
 import { runtimeBackend } from './runtime-backend';
+import { pollUntil } from './runtime-poll';
 import { runtimePubSub } from './runtime-pubsub';
 
 // regression: synthetic-backend-disposes-before-http
@@ -25,11 +26,11 @@ test('backend cleanup drains an admitted request before disposing its harness', 
     );
   try {
     await writer.write(encode.encode('{"mutations":'));
-    const deadline = backend.wall.clock.now() + 5_000;
-    while (backend.requests.length === 0 && backend.wall.clock.now() < deadline)
-      await new Promise<void>((resolve) =>
-        backend.wall.timers.setTimeout(resolve, 1)
-      );
+    await pollUntil(
+      backend.wall,
+      { timeoutMs: 5_000, intervalMs: 1 },
+      async () => (backend.requests.length > 0 ? true : undefined)
+    );
     expect(backend.requests.map((request) => request.path)).toContain(
       '/api/mutations'
     );
@@ -37,8 +38,9 @@ test('backend cleanup drains an admitted request before disposing its harness', 
     await writer.write(encode.encode('[]}'));
     await writer.close();
     const result = await response;
-    expect(result).toBeInstanceOf(Response);
-    expect((result as Response).status).toBeLessThan(500);
+    if (!(result instanceof Response))
+      throw new Error('The admitted request did not produce a response');
+    expect(result.status).toBeLessThan(500);
     await closing;
   } finally {
     await writer.abort().catch(() => undefined);

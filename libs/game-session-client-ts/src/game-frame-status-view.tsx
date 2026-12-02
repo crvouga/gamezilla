@@ -175,6 +175,64 @@ export function FrameConnectionView(props: {
   );
 }
 
+function AfterGameConnectionNotice(): JSX.Element {
+  return (
+    <P
+      variant="caption"
+      tone="warning"
+      role="status"
+      lines={2}
+      testId="game-session-connection-needed"
+    >
+      <Trans>Offline. Rematch or New game is sent when you're back.</Trans>
+    </P>
+  );
+}
+
+function OfflineConnectionNotice(props: {
+  readonly connection: FrameConnection;
+  readonly beforeGame: boolean | undefined;
+  readonly afterGame: boolean | undefined;
+}): JSX.Element {
+  return (
+    <Notice
+      tone="warning"
+      icon={WifiOffIcon}
+      dataSet={{ testid: 'game-session-connection-needed' }}
+    >
+      <Text variant="inherit" role="status">
+        <Switch
+          fallback={
+            <Trans>
+              You're offline. Moves wait for the connection; anything else you
+              choose now is sent when it returns.
+            </Trans>
+          }
+        >
+          <Match when={props.afterGame === true}>
+            <Trans>
+              You're offline. Rematch or New game is sent when the connection
+              returns.
+            </Trans>
+          </Match>
+          <Match when={props.beforeGame === true}>
+            <Trans>
+              You're offline. A game you start now begins when the connection
+              returns.
+            </Trans>
+          </Match>
+          <Match when={props.connection === 'waiting'}>
+            <Trans>Your move will be played when the connection returns.</Trans>
+          </Match>
+          <Match when={props.connection === 'offline-local'}>
+            <Trans>You're offline. Your local game can continue.</Trans>
+          </Match>
+        </Switch>
+      </Text>
+    </Notice>
+  );
+}
+
 /**
  * The offline notice itself, for a surface that places its own alerts (the
  * Game over dialog says it above Rematch, never under a floating card).
@@ -189,57 +247,13 @@ export function FrameConnectionNotice(props: {
     <Show when={props.connection !== 'online'}>
       <Show
         when={props.afterGame !== true}
-        fallback={
-          <P
-            variant="caption"
-            tone="warning"
-            role="status"
-            lines={2}
-            testId="game-session-connection-needed"
-          >
-            <Trans>
-              Offline. Rematch or New game is sent when you're back.
-            </Trans>
-          </P>
-        }
+        fallback={<AfterGameConnectionNotice />}
       >
-        <Notice
-          tone="warning"
-          icon={WifiOffIcon}
-          dataSet={{ testid: 'game-session-connection-needed' }}
-        >
-          <Text variant="inherit" role="status">
-            <Switch
-              fallback={
-                <Trans>
-                  You're offline. Moves wait for the connection; anything else
-                  you choose now is sent when it returns.
-                </Trans>
-              }
-            >
-              <Match when={props.afterGame === true}>
-                <Trans>
-                  You're offline. Rematch or New game is sent when the
-                  connection returns.
-                </Trans>
-              </Match>
-              <Match when={props.beforeGame === true}>
-                <Trans>
-                  You're offline. A game you start now begins when the
-                  connection returns.
-                </Trans>
-              </Match>
-              <Match when={props.connection === 'waiting'}>
-                <Trans>
-                  Your move will be played when the connection returns.
-                </Trans>
-              </Match>
-              <Match when={props.connection === 'offline-local'}>
-                <Trans>You're offline. Your local game can continue.</Trans>
-              </Match>
-            </Switch>
-          </Text>
-        </Notice>
+        <OfflineConnectionNotice
+          connection={props.connection}
+          beforeGame={props.beforeGame}
+          afterGame={props.afterGame}
+        />
       </Show>
     </Show>
   );
@@ -332,6 +346,75 @@ function FrameDrawOfferWords(props: {
   );
 }
 
+function StoppedConditionLine(): JSX.Element {
+  return (
+    <P
+      variant="caption"
+      tone="destructive"
+      align="center"
+      role="status"
+      lines={2}
+    >
+      <Trans>Game stopped. Reopen it to play on from here.</Trans>
+    </P>
+  );
+}
+
+function ConnectionConditionLine(props: {
+  readonly connection: FrameConnection;
+}): JSX.Element {
+  return (
+    <P
+      variant="caption"
+      tone="warning"
+      align="center"
+      role="status"
+      lines={2}
+      testId="game-session-connection-needed"
+    >
+      <Switch
+        fallback={<Trans>You're offline. Moves need a connection.</Trans>}
+      >
+        <Match when={props.connection === 'waiting'}>
+          <Trans>Your move will be played when the connection returns.</Trans>
+        </Match>
+      </Switch>
+    </P>
+  );
+}
+
+function AwayConditionLine(props: {
+  readonly away: NonNullable<FramePlay['away']>;
+  readonly canClaimWin: boolean;
+  readonly people: FramePeople | undefined;
+}): JSX.Element {
+  return (
+    <P
+      variant="caption"
+      align="center"
+      role="status"
+      lines={2}
+      testId="game-session-away"
+    >
+      <FramePersonName
+        person={props.away.person}
+        plainName={props.away.plainName}
+        people={props.people}
+      />{' '}
+      <Switch
+        fallback={<Trans>is away. Their turn waits until they return.</Trans>}
+      >
+        <Match when={props.canClaimWin}>
+          <Trans>is away. You may claim the win.</Trans>
+        </Match>
+        <Match when={props.away.twoSided}>
+          <Trans>is away. After a minute you may claim the win.</Trans>
+        </Match>
+      </Switch>
+    </P>
+  );
+}
+
 /**
  * What holds a game up, said on the command bar's status line, where it
  * stays in view until it ends and never covers the board or a seat: the
@@ -346,65 +429,20 @@ export function FrameStageConditionLine(props: {
   return (
     <Switch>
       <Match when={props.stopped}>
-        <P
-          variant="caption"
-          tone="destructive"
-          align="center"
-          role="status"
-          lines={2}
-        >
-          <Trans>Game stopped. Reopen it to play on from here.</Trans>
-        </P>
+        <StoppedConditionLine />
       </Match>
       <Match
         when={props.connection === 'waiting' || props.connection === 'needed'}
       >
-        <P
-          variant="caption"
-          tone="warning"
-          align="center"
-          role="status"
-          lines={2}
-          testId="game-session-connection-needed"
-        >
-          <Switch
-            fallback={<Trans>You're offline. Moves need a connection.</Trans>}
-          >
-            <Match when={props.connection === 'waiting'}>
-              <Trans>
-                Your move will be played when the connection returns.
-              </Trans>
-            </Match>
-          </Switch>
-        </P>
+        <ConnectionConditionLine connection={props.connection} />
       </Match>
       <Match when={props.play.away}>
         {(away) => (
-          <P
-            variant="caption"
-            align="center"
-            role="status"
-            lines={2}
-            testId="game-session-away"
-          >
-            <FramePersonName
-              person={away().person}
-              plainName={away().plainName}
-              people={props.people}
-            />{' '}
-            <Switch
-              fallback={
-                <Trans>is away. Their turn waits until they return.</Trans>
-              }
-            >
-              <Match when={props.play.canClaimWin}>
-                <Trans>is away. You may claim the win.</Trans>
-              </Match>
-              <Match when={away().twoSided}>
-                <Trans>is away. After a minute you may claim the win.</Trans>
-              </Match>
-            </Switch>
-          </P>
+          <AwayConditionLine
+            away={away()}
+            canClaimWin={props.play.canClaimWin}
+            people={props.people}
+          />
         )}
       </Match>
     </Switch>

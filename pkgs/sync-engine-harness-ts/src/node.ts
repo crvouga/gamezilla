@@ -30,24 +30,62 @@ function syncDisposable(restore: () => void): SkewEffect {
   return { restore: run, [Symbol.dispose]: run };
 }
 
+export type HarnessNodeOps = {
+  readonly crashClient: (id: string) => Promise<void>;
+  readonly restartClient: (
+    id: string,
+    opts?: RestartClientOpts
+  ) => Promise<HarnessClient>;
+  readonly crashServer: () => Promise<void>;
+  readonly restartServer: (opts?: {
+    readonly preserveDb?: boolean;
+    readonly localSchema?: import('@pkgs/sync-engine-client-ts/local-schema-migrate').LocalDomainSchema;
+    readonly mutationRegistry?: import('@pkgs/sync-engine-shared-ts/mutations-types').MutationRegistry;
+    readonly queryRegistry?: import('@pkgs/sync-engine-shared-ts/queries-types').QueryRegistry;
+  }) => Promise<void>;
+  readonly armCrashHook: (id: string, event: HarnessCrashEvent) => void;
+};
+
+async function restartNode(
+  nodeId: string,
+  ops: HarnessNodeOps,
+  opts: RestartClientOpts | undefined
+): Promise<HarnessClient | undefined> {
+  if (nodeId !== HARNESS_SERVER_NODE_ID) {
+    return ops.restartClient(nodeId, opts);
+  }
+  await ops.restartServer({
+    preserveDb: opts?.preserveLocalDb !== false,
+    ...(opts?.localSchema !== undefined
+      ? { localSchema: opts.localSchema }
+      : {}),
+    ...(opts?.mutationRegistry !== undefined
+      ? { mutationRegistry: opts.mutationRegistry }
+      : {}),
+    ...(opts?.queryRegistry !== undefined
+      ? { queryRegistry: opts.queryRegistry }
+      : {}),
+  });
+  return undefined;
+}
+
+function authNode(
+  k: BootedHarnessKernel,
+  nodeId: string,
+  status: HarnessAuthStatus
+): void {
+  if (nodeId === HARNESS_SERVER_NODE_ID) {
+    throw new Error('SyncHarnessRuntime.node(server).auth: clients only');
+  }
+  const meta = k.metas.get(nodeId);
+  if (meta === undefined) throw new Error(`unknown client ${nodeId}`);
+  k.authStatusByDevice.set(meta.deviceId, status);
+}
+
 export function createHarnessNode(
   k: BootedHarnessKernel,
   nodeId: string,
-  ops: {
-    readonly crashClient: (id: string) => Promise<void>;
-    readonly restartClient: (
-      id: string,
-      opts?: RestartClientOpts
-    ) => Promise<HarnessClient>;
-    readonly crashServer: () => Promise<void>;
-    readonly restartServer: (opts?: {
-      readonly preserveDb?: boolean;
-      readonly localSchema?: import('@pkgs/sync-engine-client-ts/local-schema-migrate').LocalDomainSchema;
-      readonly mutationRegistry?: import('@pkgs/sync-engine-shared-ts/mutations-types').MutationRegistry;
-      readonly queryRegistry?: import('@pkgs/sync-engine-shared-ts/queries-types').QueryRegistry;
-    }) => Promise<void>;
-    readonly armCrashHook: (id: string, event: HarnessCrashEvent) => void;
-  }
+  ops: HarnessNodeOps
 ): HarnessNode {
   function crash(): Promise<void>;
   function crash(opts: { readonly at: HarnessCrashEvent }): SkewEffect;
@@ -67,32 +105,8 @@ export function createHarnessNode(
 
   return {
     crash,
-    async restart(opts) {
-      if (nodeId === HARNESS_SERVER_NODE_ID) {
-        await ops.restartServer({
-          preserveDb: opts?.preserveLocalDb !== false,
-          ...(opts?.localSchema !== undefined
-            ? { localSchema: opts.localSchema }
-            : {}),
-          ...(opts?.mutationRegistry !== undefined
-            ? { mutationRegistry: opts.mutationRegistry }
-            : {}),
-          ...(opts?.queryRegistry !== undefined
-            ? { queryRegistry: opts.queryRegistry }
-            : {}),
-        });
-        return undefined;
-      }
-      return ops.restartClient(nodeId, opts);
-    },
-    auth(status) {
-      if (nodeId === HARNESS_SERVER_NODE_ID) {
-        throw new Error('SyncHarnessRuntime.node(server).auth: clients only');
-      }
-      const meta = k.metas.get(nodeId);
-      if (meta === undefined) throw new Error(`unknown client ${nodeId}`);
-      k.authStatusByDevice.set(meta.deviceId, status);
-    },
+    restart: (opts) => restartNode(nodeId, ops, opts),
+    auth: (status) => authNode(k, nodeId, status),
     skewClock(ms) {
       const prior = k.clockSkew.get(nodeId);
       k.clockSkew.set(nodeId, ms);

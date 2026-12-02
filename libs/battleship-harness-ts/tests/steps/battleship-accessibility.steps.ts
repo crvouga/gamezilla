@@ -11,6 +11,7 @@ import {
   shotCells,
 } from '@libs/battleship-harness-ts/battleship-view';
 import { Given, Then, When } from '@libs/harness-ts/define';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type BattleshipWorld,
   cellNamed,
@@ -21,7 +22,10 @@ import {
 } from './battleship-world';
 
 const SETTLE_MS = 10_000;
-const FOUND = { hit: 'hit', miss: 'missed at' } as const;
+const FOUND: Readonly<Partial<Record<string, string>>> = {
+  hit: 'hit',
+  miss: 'missed at',
+};
 
 function hears(w: BattleshipWorld, actor: string, words: RegExp) {
   return w.s.until((s) => battleshipHeard(s, actor), {
@@ -69,8 +73,7 @@ Then(
 Then(
   '{actor} hears her shot at {word} is a {word}',
   async (w, actor: string, cell: string, result: string) => {
-    const found = FOUND[result as keyof typeof FOUND];
-    expect(found).toBeDefined();
+    const found = present(FOUND[result], 'FOUND[result]');
     await hears(w, actor, new RegExp(`You ${found} ${escaped(cell)}\\.`));
   }
 );
@@ -106,7 +109,9 @@ Then(
   "{actor}'s targeting board shows her miss, her hits and the sunk {word} as different marks, not by colour alone",
   async (w, actor: string, ship: string) => {
     const target = (await sees(w, actor)).target;
-    const shot = shotCells(target).map((cell) => target[cell]!);
+    const shot = shotCells(target).map((cell) =>
+      present(target[cell], 'target[cell]')
+    );
     const misses = shot.filter((cell) => cell.mark === 'miss');
     const sunk = shot.filter((cell) => cell.mark === 'sunk');
     expect(misses).not.toEqual([]);

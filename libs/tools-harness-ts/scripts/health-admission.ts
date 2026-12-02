@@ -2,6 +2,7 @@
 // @io-wall-ok clock process environment filesystem
 import { spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
+import { isJsonRecord } from './checked-json';
 
 export type Gh = (args: readonly string[]) => string;
 
@@ -59,15 +60,47 @@ export function executedCheckStart(
   return check?.startedAt ?? undefined;
 }
 
-function jsonLines<T>(text: string): readonly T[] {
+function jsonLines<T>(
+  text: string,
+  isItem: (value: unknown) => value is T
+): readonly T[] {
   return text
     .split('\n')
     .filter((line) => line.trim().length > 0)
-    .map((line) => JSON.parse(line) as T);
+    .map((line) => {
+      const parsed: unknown = JSON.parse(line);
+      if (!isItem(parsed)) {
+        throw new Error(
+          `gh returned a JSON line this check cannot read: ${line}`
+        );
+      }
+      return parsed;
+    });
+}
+
+function isStatusRecord(value: unknown): value is { readonly status: string } {
+  return isJsonRecord(value) && typeof value['status'] === 'string';
+}
+
+function isRunRecord(value: unknown): value is { readonly id: number } {
+  return isJsonRecord(value) && typeof value['id'] === 'number';
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function isJobRecord(value: unknown): value is JobRecord {
+  return (
+    isJsonRecord(value) &&
+    typeof value['name'] === 'string' &&
+    isNullableString(value['conclusion']) &&
+    isNullableString(value['startedAt'])
+  );
 }
 
 export function activeReleases(gh: Gh, repo: string): number {
-  return jsonLines<{ readonly status: string }>(
+  return jsonLines(
     gh([
       'api',
       '-X',
@@ -77,12 +110,13 @@ export function activeReleases(gh: Gh, repo: string): number {
       'per_page=100',
       '--jq',
       '.workflow_runs[] | {status} | tojson',
-    ])
+    ]),
+    isStatusRecord
   ).filter((run) => run.status !== 'completed').length;
 }
 
 export function lastCheckStartedAt(gh: Gh, repo: string): string | undefined {
-  const runs = jsonLines<{ readonly id: number }>(
+  const runs = jsonLines(
     gh([
       'api',
       '-X',
@@ -96,11 +130,12 @@ export function lastCheckStartedAt(gh: Gh, repo: string): string | undefined {
       'per_page=10',
       '--jq',
       '.workflow_runs[] | {id} | tojson',
-    ])
+    ]),
+    isRunRecord
   );
   for (const run of runs) {
     const started = executedCheckStart(
-      jsonLines<JobRecord>(
+      jsonLines(
         gh([
           'api',
           '-X',
@@ -112,7 +147,8 @@ export function lastCheckStartedAt(gh: Gh, repo: string): string | undefined {
           'per_page=100',
           '--jq',
           '.jobs[] | {name, conclusion, startedAt: .started_at} | tojson',
-        ])
+        ]),
+        isJobRecord
       )
     );
     if (started !== undefined) return started;

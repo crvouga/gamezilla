@@ -12,9 +12,11 @@ import {
   lightCyclesTrioShared,
 } from '@libs/light-cycles-shared-ts/light-cycles-game';
 import {
-  type LightCyclesState,
-  lightCyclesRoundStart,
-} from '@libs/light-cycles-shared-ts/light-cycles-state';
+  decodeLightCyclesPosition,
+  lightCyclesStart,
+} from '@libs/light-cycles-shared-ts/light-cycles-position';
+import { lightCyclesRoundStart } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import {
@@ -50,28 +52,46 @@ test('three modes of one family each recognize only their own positions', () => 
 
 test('the target score is chosen from 1 to 9 and survives a rematch', () => {
   const rules = lightCyclesTrioShared.registration.rules;
-  const simulation = lightCyclesTrioShared.registration.simulation!;
   for (const refused of ['0', '10', 'x', '3.5'])
-    expect(rules.configuration!.apply(rules.initial(), refused)).toBeNull();
-  const nine = rules.configuration!.apply(rules.initial(), '9')!;
-  expect((simulation.codec.decode(nine) as LightCyclesState).targetScore).toBe(
-    9
+    expect(
+      present(rules.configuration, 'rules.configuration').apply(
+        rules.initial(),
+        refused
+      )
+    ).toBeNull();
+  const nine = present(
+    present(rules.configuration, 'rules.configuration').apply(
+      rules.initial(),
+      '9'
+    ),
+    "rules.configuration!.apply(rules.initial(), '9')"
   );
-  const restarted = rules.configuration!.restart(nine);
+  expect(present(decodeLightCyclesPosition(nine), 'nine').targetScore).toBe(9);
+  const restarted = present(rules.configuration, 'rules.configuration').restart(
+    nine
+  );
   expect(
-    (simulation.codec.decode(restarted) as LightCyclesState).targetScore
+    present(decodeLightCyclesPosition(restarted), 'restarted').targetScore
   ).toBe(9);
   expect(rules.recognizes(restarted)).toBe(true);
 });
 
 test('four bots finish a seeded Quad through the real engine with one result', () => {
-  const simulation = lightCyclesQuadShared.registration.simulation!;
+  const simulation = present(
+    lightCyclesQuadShared.registration.simulation,
+    'lightCyclesQuadShared.registration.simulation'
+  );
   const step = withSimulationBots(
     simulation.step,
     (['white', 'black', 'red', 'blue'] as const).map((side) => ({
       playerId: side,
       input: (state, context) =>
-        simulation.bots!.input(state, side, 'hard', context),
+        present(simulation.bots, 'simulation.bots').input(
+          state,
+          side,
+          'hard',
+          context
+        ),
     })),
     simulation.parseInput
   );
@@ -79,22 +99,26 @@ test('four bots finish a seeded Quad through the real engine with one result', (
     ...simulation.timing,
     seed: 'quad',
   });
-  let ticks = 0;
-  while (
-    simulation.result(engine.snapshot().state) === null &&
-    ticks < 90_000
-  ) {
-    engine.advanceTicks(simulation.timing.maxCatchUpTicks);
-    ticks += simulation.timing.maxCatchUpTicks;
-  }
-  const finished = engine.snapshot().state as LightCyclesState;
+  const chunk = simulation.timing.maxCatchUpTicks;
+  const maxAdvances = Math.ceil(90_000 / chunk);
+  for (
+    let advance = 0;
+    advance < maxAdvances &&
+    simulation.result(engine.snapshot().state) === null;
+    advance++
+  )
+    engine.advanceTicks(chunk);
+  const finished = engine.snapshot().state;
   expect(simulation.result(finished)).not.toBeNull();
   const encoded = simulation.codec.encode(finished);
   expect(simulation.codec.decode(encoded)).toEqual(finished);
 });
 
 test('a replica sends each turn once with its round and drops outstanding turns of an ended round', () => {
-  const simulation = lightCyclesDuelShared.registration.simulation!;
+  const simulation = present(
+    lightCyclesDuelShared.registration.simulation,
+    'lightCyclesDuelShared.registration.simulation'
+  );
   const time = createHarnessClock();
   const sent: Message[] = [];
   const replica = new SimulationReplica({
@@ -106,7 +130,7 @@ test('a replica sends each turn once with its round and drops outstanding turns 
     },
     measure: () => undefined,
   });
-  const state = simulation.initialize('duel') as LightCyclesState;
+  const state = lightCyclesStart(2, 3);
   const snapshot = (round: number, revision: number) =>
     SimulationStateChanged({
       version: 1,

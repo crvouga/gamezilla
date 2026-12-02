@@ -1,5 +1,6 @@
 // @io-wall-ok timers network filesystem environment
 import { appendFileSync, readFileSync } from 'node:fs';
+import { deploymentsOf, scheduledCrons } from '../src/cloudflare-wire.ts';
 import {
   COMMIT_SHA,
   type CommitRelation,
@@ -20,10 +21,10 @@ import {
   RECOVERY_SMOKE_POLICY,
   smokeCheck,
 } from '../src/release-health.ts';
+import { fieldOf } from '../src/wire-shape.ts';
 import {
   type CloudflareCall,
   cloudflare,
-  type Deployment,
   healthy,
   productTargets,
   required,
@@ -63,10 +64,9 @@ async function readLive(
   ports: PromotePorts,
   request: PromoteRequest
 ): Promise<LiveRelease> {
-  const listed = (await ports.call('GET', deploymentsPath(request))) as {
-    readonly deployments?: readonly Deployment[];
-  };
-  return liveRelease(listed.deployments ?? []);
+  return liveRelease(
+    deploymentsOf(await ports.call('GET', deploymentsPath(request)))
+  );
 }
 
 function schedulesPath(request: PromoteRequest): string {
@@ -77,10 +77,7 @@ export async function syncSchedules(
   ports: PromotePorts,
   request: PromoteRequest
 ): Promise<boolean> {
-  const current = (await ports.call('GET', schedulesPath(request))) as {
-    readonly schedules?: readonly { readonly cron: string }[];
-  };
-  const live = (current.schedules ?? []).map((entry) => entry.cron);
+  const live = scheduledCrons(await ports.call('GET', schedulesPath(request)));
   if (sameCrons(live, request.crons)) return false;
   await ports.call(
     'PUT',
@@ -215,8 +212,8 @@ async function githubRelation(
   if (!response.ok) {
     throw new Error(`GitHub compare answered ${String(response.status)}`);
   }
-  const body = (await response.json()) as { status?: unknown };
-  return parseRelation(body.status);
+  const body: unknown = await response.json();
+  return parseRelation(fieldOf(body, 'status'));
 }
 
 function summarize(

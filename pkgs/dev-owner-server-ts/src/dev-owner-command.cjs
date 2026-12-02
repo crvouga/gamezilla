@@ -39,11 +39,15 @@ const VALUED_FLAGS = new Set([
 ]);
 
 function subcommandIndex(args) {
-  for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index];
+  let valueOfPreviousFlag = false;
+  for (const [index, arg] of args.entries()) {
+    if (valueOfPreviousFlag) {
+      valueOfPreviousFlag = false;
+      continue;
+    }
     if (arg === 'run' || arg === 'test') return index;
     if (arg === '--' || !arg.startsWith('-')) return -1;
-    if (!arg.includes('=') && VALUED_FLAGS.has(arg)) index += 1;
+    valueOfPreviousFlag = !arg.includes('=') && VALUED_FLAGS.has(arg);
   }
   return -1;
 }

@@ -9,24 +9,37 @@ const log = createLogger({
   now: wallClock.now,
 });
 
-let failed = false;
-
-for (const entry of manifest) {
-  if (
-    !ALLOWED_LICENSES.includes(
-      entry.license as (typeof ALLOWED_LICENSES)[number]
-    )
-  ) {
-    console.error(`Invalid license for ${entry.id}: ${entry.license}`);
-    failed = true;
-  }
-  if (!entry.sourceUrl.startsWith('https://')) {
-    console.error(`Missing source URL for ${entry.id}`);
-    failed = true;
-  }
+interface ManifestEntry {
+  readonly id: string;
+  readonly license: string;
+  readonly sourceUrl: string;
 }
 
-if (failed) {
+function problemsFor(
+  entry: ManifestEntry,
+  allowedLicenses: ReadonlySet<string>
+): string[] {
+  const problems: string[] = [];
+  if (!allowedLicenses.has(entry.license)) {
+    problems.push(`Invalid license for ${entry.id}: ${entry.license}`);
+  }
+  if (!entry.sourceUrl.startsWith('https://')) {
+    problems.push(`Missing source URL for ${entry.id}`);
+  }
+  return problems;
+}
+
+function collectProblems(entries: readonly ManifestEntry[]): string[] {
+  const allowedLicenses: ReadonlySet<string> = new Set(ALLOWED_LICENSES);
+  return entries.flatMap((entry) => problemsFor(entry, allowedLicenses));
+}
+
+const problems = collectProblems(manifest);
+for (const problem of problems) {
+  console.error(problem);
+}
+
+if (problems.length > 0) {
   process.exit(1);
 }
 

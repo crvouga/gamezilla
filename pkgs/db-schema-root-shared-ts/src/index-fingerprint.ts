@@ -1,6 +1,11 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
-import { assertSnakeCaseIdent } from './snake-case';
+import {
+  assertSnakeCaseIdent,
+  identByteLength,
+  isSnakeCase,
+  MAX_IDENT_BYTES,
+} from './snake-case';
 import type {
   IndexDef,
   PackagePrefixedIndexName,
@@ -9,7 +14,24 @@ import type {
 } from './types';
 
 const INDEX_NAME_RE = /^(?:ix|ux)_[a-z][a-z0-9_]{0,39}_[0-9a-f]{16}$/;
+// The shape every name built by indexFingerprintName takes, whatever the table.
+const FINGERPRINT_NAME_SHAPE = /^(?:ix|ux)_[\s\S]*_[0-9a-f]{16}$/;
 const PHYSICAL_IDENT_RE = /^[a-z_][a-z0-9_]*$/i;
+const MAX_PHYSICAL_IDENT_LENGTH = 63;
+
+function isFingerprintName(name: string): name is PackagePrefixedIndexName {
+  return FINGERPRINT_NAME_SHAPE.test(name);
+}
+
+function isSchemaIdentName(name: string): name is SchemaIdent {
+  return isSnakeCase(name) && identByteLength(name) <= MAX_IDENT_BYTES;
+}
+
+function isPhysicalIdentName(name: string): name is PhysicalIdent {
+  return (
+    PHYSICAL_IDENT_RE.test(name) && name.length <= MAX_PHYSICAL_IDENT_LENGTH
+  );
+}
 
 export function indexFingerprintName(
   table: string,
@@ -21,7 +43,10 @@ export function indexFingerprintName(
   const hex16 = bytesToHex(sha256(utf8ToBytes(canonical))).slice(0, 16);
   const tablePart = table.slice(0, 40);
   const name = `${prefix}_${tablePart}_${hex16}`;
-  return name as PackagePrefixedIndexName;
+  if (!isFingerprintName(name)) {
+    throw new Error(`index fingerprint '${name}' is malformed`);
+  }
+  return name;
 }
 
 export function isPackageIndexName(
@@ -33,7 +58,7 @@ export function isPackageIndexName(
 export function asPackageIndexName(
   name: string
 ): PackagePrefixedIndexName | null {
-  return isPackageIndexName(name) ? (name as PackagePrefixedIndexName) : null;
+  return isPackageIndexName(name) ? name : null;
 }
 
 export function indexKey(def: IndexDef, unique = false): string {
@@ -50,15 +75,16 @@ export function fingerprintForIndexDef(
 
 export function asSchemaIdent(name: string, path = 'ident'): SchemaIdent {
   assertSnakeCaseIdent(name, path);
-  return name as SchemaIdent;
+  if (!isSchemaIdentName(name)) {
+    throw new Error(`${path}: identifier '${name}' is not a schema identifier`);
+  }
+  return name;
 }
 
 export function asPhysicalIdent(name: string): PhysicalIdent {
+  if (isPhysicalIdentName(name)) return name;
   if (!PHYSICAL_IDENT_RE.test(name)) {
     throw new Error(`unsafe physical identifier: ${name}`);
   }
-  if (name.length > 63) {
-    throw new Error(`physical identifier exceeds 63 bytes: ${name}`);
-  }
-  return name as PhysicalIdent;
+  throw new Error(`physical identifier exceeds 63 bytes: ${name}`);
 }

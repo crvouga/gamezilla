@@ -44,7 +44,19 @@ function stripRoomMeta(state: RoomState): RoomState {
   for (const [k, v] of Object.entries(state)) {
     if (!roomAttrNamespace.ownsKey(k)) out[k] = v;
   }
-  return out as RoomState;
+  return out;
+}
+
+// Stored log entries carry their events as generic messages, so folds run
+// through a view of the module that accepts those messages.
+function eraseEventTypes<
+  S extends RoomState,
+  C extends RoomCommandPayload,
+  E extends RoomEvent,
+>(
+  module: RoomModule<S, C, E, string>
+): RoomModule<S, RoomCommandPayload, RoomEvent, string> {
+  return module;
 }
 
 export function clientDomainHash<
@@ -55,7 +67,9 @@ export function clientDomainHash<
   module: RoomModule<S, C, E, string>,
   room: RoomClient<S, C, E, string>
 ): string {
-  return module.hash(stripRoomMeta(room.getSnapshot()) as S);
+  const hashing: RoomModule<RoomState, RoomCommandPayload, RoomEvent, string> =
+    module;
+  return hashing.hash(stripRoomMeta(room.getSnapshot()));
 }
 
 export async function foldServerDomainState<
@@ -67,10 +81,11 @@ export async function foldServerDomainState<
   readonly storage: InMemoryRoomStorage;
   readonly topic: string;
 }): Promise<S> {
+  const folding = eraseEventTypes(args.module);
   const entries = await args.storage.loadEventsAfter(args.topic, 0);
-  let state = args.module.initialState();
+  let state = folding.initialState();
   for (const e of entries) {
-    state = args.module.reduce(state, e.event as E);
+    state = folding.reduce(state, e.event);
   }
   return state;
 }
@@ -88,6 +103,25 @@ export async function serverDomainHash<
   return args.module.hash(state);
 }
 
+export async function foldViewerDomainState<
+  S extends RoomState,
+  C extends RoomCommandPayload,
+  E extends RoomEvent,
+>(args: {
+  readonly module: RoomModule<S, C, E, string>;
+  readonly storage: InMemoryRoomStorage;
+  readonly topic: string;
+  readonly viewer: string;
+}): Promise<S> {
+  const folding = eraseEventTypes(args.module);
+  const entries = await args.storage.loadEventsAfter(args.topic, 0);
+  let state = folding.initialState();
+  for (const e of entriesFor(folding, entries, args.viewer)) {
+    if (!RoomEventWithheld.is(e.event)) state = folding.reduce(state, e.event);
+  }
+  return state;
+}
+
 export async function viewerDomainHash<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -98,12 +132,7 @@ export async function viewerDomainHash<
   readonly topic: string;
   readonly viewer: string;
 }): Promise<string> {
-  const entries = await args.storage.loadEventsAfter(args.topic, 0);
-  let state = args.module.initialState();
-  for (const e of entriesFor(args.module, entries, args.viewer)) {
-    if (!RoomEventWithheld.is(e.event))
-      state = args.module.reduce(state, e.event as E);
-  }
+  const state = await foldViewerDomainState(args);
   return args.module.hash(state);
 }
 

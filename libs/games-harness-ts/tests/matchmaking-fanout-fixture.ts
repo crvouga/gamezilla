@@ -7,14 +7,10 @@ import {
 import { offeredMatchChoices } from '@libs/game-matchmaking-shared-ts/match-choice';
 import { gameSystem } from '@libs/game-session-harness-ts/game-system';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import type { OpenHarness } from '@libs/harness-ts/open-harness';
 import type { ProductExtra } from '@libs/harness-ts/ports';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
-import {
-  getSystemRegistry,
-  type SystemCore,
-} from '@pkgs/harness-root-shared-ts/registry';
+import { getSystemRegistry } from '@pkgs/harness-root-shared-ts/registry';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -34,29 +30,64 @@ export type Statement = {
   readonly values: readonly unknown[];
 };
 
+const PRODUCT_EXTRA_KEYS = ['sql', 'ui', 'http', 'drainServerHttp'] as const;
+
+function isProductExtra(value: unknown): value is ProductExtra {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    PRODUCT_EXTRA_KEYS.every((key) => key in value)
+  );
+}
+
+function productPortsOf(ports: unknown): ProductExtra {
+  if (!isProductExtra(ports))
+    throw new Error('the in-process product runtime has no product ports');
+  return ports;
+}
+
+function observing(
+  client: SqlClient,
+  observe: (query: Sql<unknown>) => void,
+  transaction: SqlClient['transaction']
+): SqlClient {
+  return {
+    connect: () => client.connect(),
+    disconnect: () => client.disconnect(),
+    query: (query) => {
+      observe(query);
+      return client.query(query);
+    },
+    run: (query) => {
+      observe(query);
+      return client.run(query);
+    },
+    prepare: (query) => client.prepare(query),
+    transaction,
+  };
+}
+
+function observedTransaction(
+  tx: SqlClient,
+  observe: (query: Sql<unknown>) => void
+): SqlClient {
+  const client: SqlClient = observing(tx, observe, (fn) =>
+    tx.transaction(() => fn(client))
+  );
+  return client;
+}
+
 function observedSql(
   db: SqlClient,
   observe: (query: Sql<unknown>) => void
 ): SqlClient {
-  return {
-    connect: () => db.connect(),
-    disconnect: () => db.disconnect(),
-    query: (query) => {
-      observe(query);
-      return db.query(query);
-    },
-    run: (query) => {
-      observe(query);
-      return db.run(query);
-    },
-    prepare: (query) => db.prepare(query),
-    transaction: (fn) => db.transaction((tx) => fn(observedSql(tx, observe))),
-  };
+  return observing(db, observe, (fn) =>
+    db.transaction((tx) => fn(observedTransaction(tx, observe)))
+  );
 }
 
 export function observedServerRuntime(observe: (query: Sql<unknown>) => void) {
-  const system = FANOUT_SYSTEM as SystemCore<ProductHarness, unknown>;
-  const runtime = getSystemRegistry(system).runtimeEntries.find(
+  const runtime = getSystemRegistry(FANOUT_SYSTEM).runtimeEntries.find(
     (entry) => entry.name === 'in-process'
   );
   if (runtime === undefined) throw new Error('No in-process product runtime');
@@ -64,7 +95,7 @@ export function observedServerRuntime(observe: (query: Sql<unknown>) => void) {
     name: 'observed-server-sql',
     create: async () =>
       (await runtime.create()).with((session) => {
-        const extra = session.ports as typeof session.ports & ProductExtra;
+        const extra = productPortsOf(session.ports);
         return {
           sql: {
             ...extra.sql,

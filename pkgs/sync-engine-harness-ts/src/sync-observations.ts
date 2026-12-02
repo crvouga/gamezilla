@@ -1,4 +1,7 @@
-import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
+import {
+  assertJsonValue,
+  type JsonValue,
+} from '@pkgs/harness-root-shared-ts/json';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -28,7 +31,7 @@ export function quiet(s: SyncHarness): boolean {
 }
 
 export function caps(s: SyncHarness): string[] {
-  return [...s.session.caps] as string[];
+  return [...s.session.caps];
 }
 
 export function partitioned(s: SyncHarness): string[] {
@@ -170,7 +173,7 @@ export async function rows(
 ): Promise<JsonValue[]> {
   const db = dbFor(s, nodeId);
   if (db === null) return [];
-  return (await db.query(statement)) as JsonValue[];
+  return (await db.query(statement)).map((row) => assertJsonValue(row));
 }
 
 export async function queuedEdits(
@@ -196,7 +199,8 @@ export function actorId(s: SyncHarness, clientId: string): string | null {
 }
 
 export function postOutcome(s: SyncHarness, clientId: string): JsonValue {
-  return (s.runtime.lastPost.get(clientId) as JsonValue | undefined) ?? null;
+  const last = s.runtime.lastPost.get(clientId);
+  return last === undefined ? null : assertJsonValue(last);
 }
 
 export function lastMutationId(

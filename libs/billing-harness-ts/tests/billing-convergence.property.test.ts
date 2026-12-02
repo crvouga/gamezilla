@@ -50,7 +50,7 @@ async function settledOutcome(
   };
 }
 
-describe('billing converges without any notification', () => {
+function registerExampleTests(): void {
   test('a membership the provider ended is ended locally once the app asks, with every notification suppressed', async () => {
     const outcome = await settledOutcome(1, SUPPRESS_EVERY_NOTIFICATION, [
       { kind: 'start-checkout' },
@@ -100,7 +100,9 @@ describe('billing converges without any notification', () => {
     ]);
     expect(silent.entitled).toBe(delivered.entitled);
   });
+}
 
+function registerReconciliationProperties(): void {
   test(
     'after reconciliation the local membership equals what the provider reports',
     async () => {
@@ -148,7 +150,9 @@ describe('billing converges without any notification', () => {
     },
     TIMEOUT_MS
   );
+}
 
+function registerOutageProperty(): void {
   test(
     'a provider outage neither grants nor revokes a membership',
     async () => {
@@ -193,7 +197,9 @@ describe('billing converges without any notification', () => {
     },
     TIMEOUT_MS
   );
+}
 
+function registerNotificationProperties(): void {
   test(
     'the business outcome is the same whether notifications arrive, fail or never come',
     async () => {
@@ -241,4 +247,11 @@ describe('billing converges without any notification', () => {
     },
     TIMEOUT_MS
   );
+}
+
+describe('billing converges without any notification', () => {
+  registerExampleTests();
+  registerReconciliationProperties();
+  registerOutageProperty();
+  registerNotificationProperties();
 });

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   buildImportGraph,
   fileReach,
@@ -6,7 +7,9 @@ import {
 } from './cache-file-reach';
 
 function graph(files: Record<string, string>) {
-  return buildImportGraph(new Set(Object.keys(files)), (file) => files[file]!);
+  return buildImportGraph(new Set(Object.keys(files)), (file) =>
+    present(files[file], 'files[file]')
+  );
 }
 
 // regression: cache-hygiene-transitive-reach-expansion
@@ -63,7 +66,10 @@ test('colocated stories and consumers resolve the same production slice', () => 
   });
   expect(
     [
-      ...result.importersOf.get('pkgs/ui-client-ts/src/button/index.tsx')!,
+      ...present(
+        result.importersOf.get('pkgs/ui-client-ts/src/button/index.tsx'),
+        "result.importersOf.get('pkgs/ui-client-ts/src/button/index.tsx')"
+      ),
     ].sort()
   ).toEqual([
     'libs/one-client-ts/src/screen.tsx',
@@ -88,7 +94,9 @@ test('many consumers of one module share one resolution search', () => {
     probes++;
     return contains(file);
   };
-  const result = buildImportGraph(files, (file) => sources[file]!);
+  const result = buildImportGraph(files, (file) =>
+    present(sources[file], 'sources[file]')
+  );
   expect(
     result.importersOf.get('pkgs/ui-client-ts/src/button/index.tsx')?.size
   ).toBe(50);

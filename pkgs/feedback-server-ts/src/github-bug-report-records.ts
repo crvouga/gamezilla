@@ -8,6 +8,7 @@ import type {
 } from '@pkgs/feedback-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { type BugReportIssueOptions, bugReportIssue } from './issue-body';
+import { isRecord } from './json-records';
 
 export const BUG_REPORT_LABELS: readonly string[] = ['bug', 'bug-report'];
 
@@ -41,6 +42,23 @@ function markerOf(issue: Issue) {
   return marker?.[1] && marker[2]
     ? { id: marker[1], reporterId: marker[2] }
     : null;
+}
+
+function issueOf(value: unknown): Issue {
+  if (!isRecord(value))
+    throw new Error('GitHub answered with an unexpected issue');
+  return value;
+}
+
+function issueList(value: unknown): readonly Issue[] {
+  if (!Array.isArray(value))
+    throw new Error('GitHub answered with an unexpected list');
+  return value.map(issueOf);
+}
+
+function searchItems(value: unknown): readonly Issue[] {
+  if (!isRecord(value) || value['items'] === undefined) return [];
+  return issueList(value['items']);
 }
 
 function received(issue: Issue, id: string): ReceivedBugReport | null {
@@ -82,7 +100,7 @@ export class GitHubBugReportRecords implements BugReportRecords {
     };
   }
 
-  private async read<T>(path: string): Promise<T> {
+  private async read(path: string): Promise<unknown> {
     const response = await this.options.http.fetch(this.url(path), {
       headers: this.headers(),
     });
@@ -90,13 +108,16 @@ export class GitHubBugReportRecords implements BugReportRecords {
       await response.body?.cancel();
       throw new Error(`GitHub refused to answer: ${response.status}`);
     }
-    return (await response.json()) as T;
+    const body: unknown = await response.json();
+    return body;
   }
 
-  private newest(page: number): Promise<readonly Issue[]> {
+  private async newest(page: number): Promise<readonly Issue[]> {
     const labels = encodeURIComponent(this.labels.slice(1).join(','));
-    return this.read<readonly Issue[]>(
-      `/repos/${this.options.repository}/issues?labels=${labels}&state=all&sort=created&direction=desc&per_page=${PAGE}&page=${page}`
+    return issueList(
+      await this.read(
+        `/repos/${this.options.repository}/issues?labels=${labels}&state=all&sort=created&direction=desc&per_page=${PAGE}&page=${page}`
+      )
     );
   }
 
@@ -111,8 +132,10 @@ export class GitHubBugReportRecords implements BugReportRecords {
       ...this.labels.slice(1).map((label) => `label:"${label}"`),
       `"${id}" in:body`,
     ].join(' ');
-    const { items = [] } = await this.read<{ items?: readonly Issue[] }>(
-      `/search/issues?q=${encodeURIComponent(query)}&per_page=10`
+    const items = searchItems(
+      await this.read(
+        `/search/issues?q=${encodeURIComponent(query)}&per_page=10`
+      )
     );
     return items.map((issue) => received(issue, id)).find(Boolean) ?? null;
   }
@@ -172,12 +195,12 @@ export class GitHubBugReportRecords implements BugReportRecords {
       await response.body?.cancel();
       throw new Error(`GitHub refused the issue: ${response.status}`);
     }
-    const created = (await response.json()) as Issue;
-    if (
-      typeof created.number !== 'number' ||
-      typeof created.html_url !== 'string'
-    )
+    const created: unknown = await response.json();
+    if (!isRecord(created)) throw new Error('Invalid issue response');
+    const number = created['number'];
+    const url = created['html_url'];
+    if (typeof number !== 'number' || typeof url !== 'string')
       throw new Error('Invalid issue response');
-    return { id: String(created.number), url: created.html_url };
+    return { id: String(number), url };
   }
 }

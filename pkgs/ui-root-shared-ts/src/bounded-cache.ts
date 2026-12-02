@@ -9,6 +9,8 @@ export type BoundedCache<K, V> = {
   readonly keys: () => readonly K[];
 };
 
+type CacheEntry<V> = { readonly value: V };
+
 export function createBoundedCache<K, V>(
   capacity: number,
   onEvict?: (key: K, value: V) => void
@@ -18,27 +20,27 @@ export function createBoundedCache<K, V>(
       `createBoundedCache: capacity must be a positive integer, got ${capacity}`
     );
   }
-  const entries = new Map<K, V>();
+  const entries = new Map<K, CacheEntry<V>>();
   const evictOldest = (): void => {
-    const oldest = entries.keys().next();
+    const oldest = entries.entries().next();
     if (oldest.done === true) return;
-    const value = entries.get(oldest.value) as V;
-    entries.delete(oldest.value);
-    onEvict?.(oldest.value, value);
+    const [key, entry] = oldest.value;
+    entries.delete(key);
+    onEvict?.(key, entry.value);
   };
   return {
     get: (key) => {
-      if (!entries.has(key)) return undefined;
-      const value = entries.get(key) as V;
+      const entry = entries.get(key);
+      if (entry === undefined) return undefined;
       entries.delete(key);
-      entries.set(key, value);
-      return value;
+      entries.set(key, entry);
+      return entry.value;
     },
-    peek: (key) => entries.get(key),
+    peek: (key) => entries.get(key)?.value,
     set: (key, value) => {
       entries.delete(key);
-      entries.set(key, value);
-      while (entries.size > capacity) evictOldest();
+      entries.set(key, { value });
+      if (entries.size > capacity) evictOldest();
     },
     delete: (key) => entries.delete(key),
     has: (key) => entries.has(key),

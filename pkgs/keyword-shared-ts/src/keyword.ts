@@ -54,6 +54,13 @@ export type JoinDot<T extends readonly string[]> = T extends readonly [
     : `${First}.${JoinDot<Rest>}`
   : string;
 
+function isJoinedPrefixOf<const S extends readonly string[]>(
+  value: string,
+  segments: S
+): value is JoinDot<S> {
+  return value === segments.join('.');
+}
+
 function isWireKebabSegment(seg: string): boolean {
   if (!CLOJURE_KEBAB_SEGMENT.test(seg)) return false;
   if (seg.length < KEYWORD_SEGMENT_MIN_LENGTH) return false;
@@ -124,7 +131,7 @@ export function asKeyword<const S extends string>(key: S): S & Keyword {
     'Tiger: asKeyword requires a valid namespaced keyword',
     { key }
   );
-  return key as S & Keyword;
+  return key;
 }
 
 export function assertKeyword<const S extends string>(key: S): S & Keyword {
@@ -154,8 +161,8 @@ export function asKeywordRecord<T>(
   record: Record<string, T>,
   label: string
 ): Record<Keyword, T> {
-  assertKeywordRecord(assert, record as Record<string, unknown>, label);
-  return record as Record<Keyword, T>;
+  assertKeywordRecord(assert, record, label);
+  return record;
 }
 
 export const freezeAsKeywordMap = asKeywordRecord;
@@ -207,7 +214,11 @@ export function joinKeywordSegments<const Segments extends readonly string[]>(
     assert.nonEmptyString(seg, 'each keyword segment must be non-empty');
     assertLocalName(assert, seg);
   }
-  const prefix = segments.join('.') as JoinDot<Segments>;
+  const prefix = segments.join('.');
+  assert.ok(
+    isJoinedPrefixOf(prefix, segments),
+    'joined prefix must be the dot-join of the segments'
+  );
   assertNamespacePrefix(assert, prefix);
   assert.ok(
     prefix.length <= KEYWORD_MAX_LENGTH - 1 - KEYWORD_SEGMENT_MIN_LENGTH,

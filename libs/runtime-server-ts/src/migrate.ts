@@ -45,6 +45,8 @@ const MIGRATE_RETRY_DELAYS_MS = [
 ] as const;
 const WAIT_FOR_POSTGRES_MS = 60_000;
 const WAIT_FOR_POSTGRES_RETRY_MS = 1_000;
+// The wait is normally ended by its time budget; this count is the mechanical bound on it.
+const WAIT_FOR_POSTGRES_MAX_ATTEMPTS = 120;
 
 export type MigratePhase = 'all' | 'schema' | 'indexes' | 'packs';
 
@@ -90,7 +92,8 @@ async function resolveSecretsEnvForMigrate(): Promise<string> {
 }
 
 async function resolveDatabaseUrlForMigrate(
-  override: string | undefined
+  override: string | undefined,
+  log: Logger
 ): Promise<string> {
   const explicit = selectMigrateDatabaseUrl({ override });
   if (explicit !== undefined) return explicit;
@@ -99,7 +102,11 @@ async function resolveDatabaseUrlForMigrate(
   if (!preferLocalSecretsOnly()) {
     try {
       live = await fetchSecret('DATABASE_URL');
-    } catch {}
+    } catch (error) {
+      log.warn('live DATABASE_URL secret unavailable, trying local sources', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
   const selected = selectMigrateDatabaseUrl({
     live,
@@ -129,11 +136,14 @@ async function waitForPostgresReachable(
   log: Logger
 ): Promise<void> {
   const started = now();
-  let attempt = 0;
   let lastError: unknown = null;
 
-  while (now() - started < WAIT_FOR_POSTGRES_MS) {
-    attempt += 1;
+  for (
+    let attempt = 1;
+    attempt <= WAIT_FOR_POSTGRES_MAX_ATTEMPTS;
+    attempt += 1
+  ) {
+    if (now() - started >= WAIT_FOR_POSTGRES_MS) break;
     try {
       await pingPostgres(databaseUrl, timers);
       if (attempt > 1) {
@@ -240,7 +250,10 @@ export async function migratePostgresApp(
   options: MigratePostgresAppOptions = {}
 ): Promise<void> {
   const log = createLogger({ name: 'api:db:migrate', now });
-  const databaseUrl = await resolveDatabaseUrlForMigrate(options.databaseUrl);
+  const databaseUrl = await resolveDatabaseUrlForMigrate(
+    options.databaseUrl,
+    log
+  );
   if (options.wait) {
     await assertMigrateDatabasePolicy(databaseUrl);
     await waitForPostgresReachable(databaseUrl, log);
@@ -276,7 +289,8 @@ export async function claimReleaseData(
   sequence: number,
   databaseUrl?: string
 ): Promise<ClaimOutcome> {
-  const url = await resolveDatabaseUrlForMigrate(databaseUrl);
+  const log = createLogger({ name: 'api:release:claim', now });
+  const url = await resolveDatabaseUrlForMigrate(databaseUrl, log);
   await assertMigrateDatabasePolicy(url);
   const dbScope = appPostgresDbScope();
   const { pool, sqlClient } = createPgPool({
@@ -285,7 +299,6 @@ export async function claimReleaseData(
     max: 1,
   });
   try {
-    const log = createLogger({ name: 'api:release:claim', now });
     const kv = await KvImplPostgres.open({ sqlClient, logger: log, now });
     return await claimDataRelease(kv, sequence);
   } finally {

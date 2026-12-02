@@ -1,4 +1,5 @@
 import { isStorageFullError } from '@pkgs/sync-engine-shared-ts/storage-full-error';
+import { attemptBestEffort } from './best-effort';
 import type { SyncHarnessBase } from './harness-types';
 import { peerClientIdsSharingRawDb } from './lifecycle';
 import type { SyncHarness } from './scenario-system';
@@ -31,10 +32,10 @@ export function restoreNetworkForIdle(surface: SyncHarnessBase): void {
   network.clearNodeFaults();
 }
 
-export async function ensureServerUp(surface: SyncHarnessBase): Promise<void> {
-  try {
-    await surface.node('server').restart({ preserveLocalDb: true });
-  } catch {}
+export function ensureServerUp(surface: SyncHarnessBase): Promise<boolean> {
+  return attemptBestEffort(() =>
+    surface.node('server').restart({ preserveLocalDb: true })
+  );
 }
 
 export function isExpectedRestartFault(error: unknown): boolean {

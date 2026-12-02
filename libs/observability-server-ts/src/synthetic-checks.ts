@@ -67,9 +67,7 @@ export function checkOfFeature(featureUri: string): SyntheticCheck | null {
   const match = /^specs\/([a-z0-9-]+)\/([a-z0-9-]+)\.feature$/.exec(featureUri);
   if (match === null) return null;
   const name = `${match[1] ?? ''}.${match[2] ?? ''}`;
-  return (SYNTHETIC_CHECKS as readonly string[]).includes(name)
-    ? (name as SyntheticCheck)
-    : null;
+  return SYNTHETIC_CHECKS.find((check) => check === name) ?? null;
 }
 
 export type FeatureVerdict = {

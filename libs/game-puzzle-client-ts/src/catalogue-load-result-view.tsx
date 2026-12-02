@@ -104,6 +104,58 @@ function ProgressNote(props: { job: CatalogueLoadJob }): JSX.Element {
   );
 }
 
+function LoadFigures(props: { job: CatalogueLoadJob }): JSX.Element {
+  const format = useCatalogueFormat();
+  return (
+    <MenuSection
+      title={
+        props.job.status === 'adding' ? (
+          <Trans>This load so far</Trans>
+        ) : (
+          <Trans>Latest load</Trans>
+        )
+      }
+    >
+      <MenuRow
+        title={<Trans>Processed</Trans>}
+        value={format.count(props.job.processed)}
+      />
+      <MenuRow
+        title={<Trans>Added</Trans>}
+        value={format.count(props.job.added)}
+        dataSet={{ testid: 'puzzle-load-added' }}
+      />
+      <MenuRow
+        title={<Trans>Updated</Trans>}
+        value={format.count(props.job.updated)}
+        dataSet={{ testid: 'puzzle-load-updated' }}
+      />
+      <MenuRow
+        title={<Trans>Broken</Trans>}
+        value={format.count(props.job.broken)}
+        dataSet={{ testid: 'puzzle-load-broken' }}
+      />
+      <MenuRow
+        title={<Trans>Duplicates skipped</Trans>}
+        value={format.count(props.job.duplicates)}
+      />
+      <MenuRow title={<Trans>From</Trans>} caption={props.job.source} />
+      <MenuRow
+        title={<Trans>Last activity</Trans>}
+        caption={format.time(props.job.updatedAt)}
+      />
+      <Show when={props.job.finishedAt} keyed>
+        {(finishedAt) => (
+          <MenuRow
+            title={<Trans>Ended</Trans>}
+            caption={format.time(finishedAt)}
+          />
+        )}
+      </Show>
+    </MenuSection>
+  );
+}
+
 /**
  * The latest load, at the top of the loader's hub: how it stands and how
  * far it is, what a running or stopped load means, why it failed; then
@@ -116,7 +168,6 @@ export function CatalogueLoadResultView(props: {
   children?: JSX.Element;
 }): JSX.Element {
   const { t } = useLingui();
-  const format = useCatalogueFormat();
   return (
     <StackVertical gap="lg" testId="puzzle-load-result">
       <StackVertical gap="md">
@@ -128,52 +179,7 @@ export function CatalogueLoadResultView(props: {
         />
       </StackVertical>
       {props.children}
-      <MenuSection
-        title={
-          props.job.status === 'adding' ? (
-            <Trans>This load so far</Trans>
-          ) : (
-            <Trans>Latest load</Trans>
-          )
-        }
-      >
-        <MenuRow
-          title={<Trans>Processed</Trans>}
-          value={format.count(props.job.processed)}
-        />
-        <MenuRow
-          title={<Trans>Added</Trans>}
-          value={format.count(props.job.added)}
-          dataSet={{ testid: 'puzzle-load-added' }}
-        />
-        <MenuRow
-          title={<Trans>Updated</Trans>}
-          value={format.count(props.job.updated)}
-          dataSet={{ testid: 'puzzle-load-updated' }}
-        />
-        <MenuRow
-          title={<Trans>Broken</Trans>}
-          value={format.count(props.job.broken)}
-          dataSet={{ testid: 'puzzle-load-broken' }}
-        />
-        <MenuRow
-          title={<Trans>Duplicates skipped</Trans>}
-          value={format.count(props.job.duplicates)}
-        />
-        <MenuRow title={<Trans>From</Trans>} caption={props.job.source} />
-        <MenuRow
-          title={<Trans>Last activity</Trans>}
-          caption={format.time(props.job.updatedAt)}
-        />
-        <Show when={props.job.finishedAt} keyed>
-          {(finishedAt) => (
-            <MenuRow
-              title={<Trans>Ended</Trans>}
-              caption={format.time(finishedAt)}
-            />
-          )}
-        </Show>
-      </MenuSection>
+      <LoadFigures job={props.job} />
     </StackVertical>
   );
 }

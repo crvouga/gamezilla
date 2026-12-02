@@ -6,6 +6,7 @@ import {
   samplePongRoom,
 } from '@libs/pong-harness-ts/pong-room-profile';
 import { pongGameShared } from '@libs/pong-shared-ts/pong-game';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 test('the room profile measures real input processing and snapshot fanout over one stable virtual window', async () => {
   const samples: NonNullable<
@@ -27,7 +28,10 @@ test('the room profile measures real input processing and snapshot fanout over o
     expect(sample.traffic.inputs.frames).toBeGreaterThan(0);
     expect(sample.traffic.snapshots.frames).toBeGreaterThan(0);
     expect(sample.publishedTickDelta).toBeGreaterThan(0);
-    const timing = pongGameShared.registration.simulation!.timing;
+    const timing = present(
+      pongGameShared.registration.simulation,
+      'pongGameShared.registration.simulation'
+    ).timing;
     const expectedTicks = Math.floor(
       (sample.virtualMs * timing.tickRate) / 1000
     );

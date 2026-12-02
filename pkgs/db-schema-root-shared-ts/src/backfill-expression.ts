@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 export type BackfillFunction = 'coalesce' | 'trim' | 'lower' | 'upper';
 
 export type BackfillExpression =
@@ -31,6 +32,12 @@ export const MAX_BACKFILL_SOURCE_LENGTH = 256;
 export const MAX_BACKFILL_DEPTH = 8;
 export const MAX_BACKFILL_TEXT_LENGTH = 128;
 
+// A source of at most MAX_BACKFILL_SOURCE_LENGTH characters yields at most
+// that many tokens, and each token costs at most two parser steps.
+const MAX_BACKFILL_PARSE_STEPS = 4 * MAX_BACKFILL_SOURCE_LENGTH;
+// Upper bound on the nodes visited by a tree walk, so a walk always ends.
+const MAX_BACKFILL_WALK_STEPS = 4096;
+
 type Token =
   | { readonly kind: 'integer'; readonly value: number }
   | { readonly kind: 'text'; readonly value: string }
@@ -38,71 +45,101 @@ type Token =
   | { readonly kind: 'quoted'; readonly value: string }
   | { readonly kind: 'punct'; readonly value: '(' | ')' | ',' | '||' };
 
+type Read = { readonly token: Token; readonly length: number };
+
 const WORD = /^[A-Za-z_][A-Za-z0-9_]*/;
 const INTEGER = /^(?:0|[1-9][0-9]{0,14})/;
 const QUOTED = /^"([a-z][a-z0-9_]*)"/;
 const SAFE_TEXT = /^[\x20-\x7e]*$/;
+const SNAKE_COLUMN = /^[a-z][a-z0-9_]*$/;
 
 function fail(source: string, message: string): never {
   throw new Error(`backfill expression '${source}': ${message}`);
 }
 
+function checkedText(source: string, value: string): string {
+  if (!SAFE_TEXT.test(value) || value.includes('\\')) {
+    return fail(source, 'string literals are printable ASCII without \\');
+  }
+  if (value.length > MAX_BACKFILL_TEXT_LENGTH) {
+    return fail(source, 'string literal is too long');
+  }
+  return value;
+}
+
 function readText(source: string, from: number): [string, number] {
   let out = '';
   let i = from + 1;
-  for (;;) {
+  for (let step = 0; step < MAX_BACKFILL_SOURCE_LENGTH; step++) {
     const ch = source[i];
-    if (ch === undefined) return fail(source, 'unterminated string literal');
-    if (ch === "'") {
-      if (source[i + 1] === "'") {
-        out += "'";
-        i += 2;
-        continue;
-      }
-      if (!SAFE_TEXT.test(out) || out.includes('\\')) {
-        return fail(source, 'string literals are printable ASCII without \\');
-      }
-      if (out.length > MAX_BACKFILL_TEXT_LENGTH) {
-        return fail(source, 'string literal is too long');
-      }
-      return [out, i + 1];
+    if (ch === undefined) break;
+    if (ch !== "'") {
+      out += ch;
+      i += 1;
+      continue;
     }
-    out += ch;
-    i += 1;
+    if (source[i + 1] === "'") {
+      out += "'";
+      i += 2;
+      continue;
+    }
+    return [checkedText(source, out), i + 1];
   }
+  return fail(source, 'unterminated string literal');
 }
 
-function nextToken(source: string, at: number): [Token, number] {
-  const rest = source.slice(at);
-  const ch = source[at]!;
+function readPunctuation(ch: string, rest: string): Read | undefined {
   if (ch === '(' || ch === ')' || ch === ',') {
-    return [{ kind: 'punct', value: ch }, at + 1];
+    return { token: { kind: 'punct', value: ch }, length: 1 };
   }
-  if (rest.startsWith('||')) return [{ kind: 'punct', value: '||' }, at + 2];
-  if (ch === "'") {
-    const [value, end] = readText(source, at);
-    return [{ kind: 'text', value }, end];
+  if (rest.startsWith('||')) {
+    return { token: { kind: 'punct', value: '||' }, length: 2 };
   }
+  return undefined;
+}
+
+function readQuotedText(source: string, at: number): Read | undefined {
+  if (source[at] !== "'") return undefined;
+  const [value, end] = readText(source, at);
+  return { token: { kind: 'text', value }, length: end - at };
+}
+
+function readInteger(source: string, rest: string): Read | undefined {
   const integer = INTEGER.exec(rest);
-  if (integer !== null) {
-    const next = rest[integer[0].length];
-    if (next !== undefined && /[A-Za-z0-9_.]/.test(next)) {
-      return fail(source, `unexpected '${next}' after an integer`);
-    }
-    return [
-      { kind: 'integer', value: Number(integer[0]) },
-      at + integer[0].length,
-    ];
+  if (integer === null) return undefined;
+  const next = rest[integer[0].length];
+  if (next !== undefined && /[A-Za-z0-9_.]/.test(next)) {
+    return fail(source, `unexpected '${next}' after an integer`);
   }
+  return {
+    token: { kind: 'integer', value: Number(integer[0]) },
+    length: integer[0].length,
+  };
+}
+
+function readName(rest: string): Read | undefined {
   const quoted = QUOTED.exec(rest);
   if (quoted !== null) {
-    return [{ kind: 'quoted', value: quoted[1]! }, at + quoted[0].length];
+    return {
+      token: { kind: 'quoted', value: present(quoted[1], 'quoted[1]') },
+      length: quoted[0].length,
+    };
   }
   const word = WORD.exec(rest);
-  if (word !== null) {
-    return [{ kind: 'word', value: word[0] }, at + word[0].length];
-  }
-  return fail(source, `unexpected '${ch}'`);
+  if (word === null) return undefined;
+  return { token: { kind: 'word', value: word[0] }, length: word[0].length };
+}
+
+function nextToken(source: string, at: number): Read {
+  const rest = source.slice(at);
+  const ch = present(source[at], 'source[at]');
+  const read =
+    readPunctuation(ch, rest) ??
+    readQuotedText(source, at) ??
+    readInteger(source, rest) ??
+    readName(rest);
+  if (read === undefined) return fail(source, `unexpected '${ch}'`);
+  return read;
 }
 
 function tokenize(source: string): readonly Token[] {
@@ -112,16 +149,17 @@ function tokenize(source: string): readonly Token[] {
   }
   const tokens: Token[] = [];
   let at = 0;
-  while (at < source.length) {
+  for (let step = 0; step <= MAX_BACKFILL_SOURCE_LENGTH; step++) {
+    if (at >= source.length) return tokens;
     if (source[at] === ' ') {
       at += 1;
       continue;
     }
-    const [token, end] = nextToken(source, at);
-    tokens.push(token);
-    at = end;
+    const read = nextToken(source, at);
+    tokens.push(read.token);
+    at += read.length;
   }
-  return tokens;
+  return fail(source, `exceeds ${MAX_BACKFILL_SOURCE_LENGTH} characters`);
 }
 
 const KEYWORD_LITERALS: Readonly<Record<string, BackfillExpression>> = {
@@ -130,8 +168,44 @@ const KEYWORD_LITERALS: Readonly<Record<string, BackfillExpression>> = {
   null: { kind: 'null' },
 };
 
+function isBackfillFunction(name: string): name is BackfillFunction {
+  return Object.hasOwn(BACKFILL_FUNCTIONS, name);
+}
+
+function joinParts(parts: readonly BackfillExpression[]): BackfillExpression {
+  if (parts.length === 1) return present(parts[0], 'expression part');
+  return { kind: 'concat', parts };
+}
+
+function readColumnName(source: string, word: string): BackfillExpression {
+  if (word !== word.toLowerCase() || !SNAKE_COLUMN.test(word)) {
+    return fail(source, `column '${word}' must be snake_case`);
+  }
+  return { kind: 'column', name: word };
+}
+
+// Open constructs of the recursive-descent grammar, kept on an explicit stack:
+// an expression collecting `||` terms, a parenthesised group awaiting `)`, or
+// a function call collecting arguments.
+type ExprFrame = {
+  readonly kind: 'expr';
+  readonly depth: number;
+  readonly parts: BackfillExpression[];
+};
+type GroupFrame = { readonly kind: 'group' };
+type CallFrame = {
+  readonly kind: 'call';
+  readonly fn: BackfillFunction;
+  readonly depth: number;
+  readonly args: BackfillExpression[];
+};
+type Frame = ExprFrame | GroupFrame | CallFrame;
+
 class Parser {
   private at = 0;
+  private readonly frames: Frame[] = [];
+  // The most recently completed term or expression, waiting for its parent.
+  private pending: BackfillExpression | undefined = undefined;
 
   constructor(
     private readonly source: string,
@@ -139,11 +213,154 @@ class Parser {
   ) {}
 
   parseAll(): BackfillExpression {
-    const expr = this.expression(0);
+    this.openExpression(0);
+    for (let step = 0; step < MAX_BACKFILL_PARSE_STEPS; step++) {
+      if (this.frames.length === 0) return this.finishRoot();
+      this.advance();
+    }
+    return fail(this.source, 'expression is too complex');
+  }
+
+  private finishRoot(): BackfillExpression {
     if (this.at < this.tokens.length) {
       return fail(this.source, 'unexpected trailing input');
     }
-    return expr;
+    return present(this.pending, 'parsed expression');
+  }
+
+  private advance(): void {
+    if (this.pending === undefined) {
+      this.readTerm();
+      return;
+    }
+    this.attach();
+  }
+
+  private attach(): void {
+    const value = present(this.pending, 'pending value');
+    this.pending = undefined;
+    const top = present(this.frames.at(-1), 'open frame');
+    switch (top.kind) {
+      case 'expr':
+        this.attachToExpr(top, value);
+        return;
+      case 'group':
+        this.closeGroup(value);
+        return;
+      case 'call':
+        this.attachToCall(top, value);
+        return;
+    }
+  }
+
+  private attachToExpr(frame: ExprFrame, value: BackfillExpression): void {
+    frame.parts.push(value);
+    if (this.isPunct('||')) {
+      this.at += 1;
+      return;
+    }
+    this.frames.pop();
+    this.pending = joinParts(frame.parts);
+  }
+
+  private closeGroup(value: BackfillExpression): void {
+    this.expect(')');
+    this.frames.pop();
+    this.pending = value;
+  }
+
+  private attachToCall(frame: CallFrame, value: BackfillExpression): void {
+    frame.args.push(value);
+    if (this.isPunct(',')) {
+      this.at += 1;
+      this.openExpression(frame.depth + 1);
+      return;
+    }
+    this.expect(')');
+    this.frames.pop();
+    this.pending = this.buildCall(frame.fn, frame.args);
+  }
+
+  private buildCall(
+    fn: BackfillFunction,
+    args: readonly BackfillExpression[]
+  ): BackfillExpression {
+    const { min, max } = BACKFILL_FUNCTIONS[fn];
+    if (args.length < min || args.length > max) {
+      return fail(this.source, `${fn} takes ${min} to ${max} arguments`);
+    }
+    return { kind: 'call', fn, args };
+  }
+
+  private readTerm(): void {
+    const depth = this.currentDepth();
+    const token = this.take();
+    switch (token.kind) {
+      case 'integer':
+        this.pending = { kind: 'integer', value: token.value };
+        return;
+      case 'text':
+        this.pending = { kind: 'text', value: token.value };
+        return;
+      case 'quoted':
+        this.pending = { kind: 'column', name: token.value };
+        return;
+      case 'punct':
+        if (token.value !== '(') {
+          return fail(this.source, `unexpected '${token.value}'`);
+        }
+        this.frames.push({ kind: 'group' });
+        this.openExpression(depth + 1);
+        return;
+      case 'word':
+        this.readWord(token.value, depth);
+        return;
+    }
+  }
+
+  private readWord(word: string, depth: number): void {
+    const lower = word.toLowerCase();
+    if (this.isPunct('(')) {
+      this.openCall(word, lower, depth);
+      return;
+    }
+    const literal = KEYWORD_LITERALS[lower];
+    if (literal !== undefined) {
+      this.pending = literal;
+      return;
+    }
+    this.pending = readColumnName(this.source, word);
+  }
+
+  private openCall(word: string, name: string, depth: number): void {
+    if (!isBackfillFunction(name)) {
+      return fail(this.source, `function '${word}' is not allowed`);
+    }
+    this.at += 1;
+    this.frames.push({ kind: 'call', fn: name, depth, args: [] });
+    this.openExpression(depth + 1);
+  }
+
+  private openExpression(depth: number): void {
+    if (depth > MAX_BACKFILL_DEPTH) {
+      return fail(this.source, `nesting exceeds ${MAX_BACKFILL_DEPTH}`);
+    }
+    this.frames.push({ kind: 'expr', depth, parts: [] });
+  }
+
+  private currentDepth(): number {
+    const top = this.frames.at(-1);
+    if (top?.kind !== 'expr') {
+      return fail(this.source, 'expected an expression');
+    }
+    return top.depth;
+  }
+
+  private take(): Token {
+    const token = this.peek();
+    if (token === undefined) return fail(this.source, 'unexpected end');
+    this.at += 1;
+    return token;
   }
 
   private peek(): Token | undefined {
@@ -156,77 +373,44 @@ class Parser {
   }
 
   private expect(value: string): void {
-    if (!this.isPunct(value)) return fail(this.source, `expected '${value}'`);
+    if (!this.isPunct(value)) {
+      return fail(this.source, `expected '${value}'`);
+    }
     this.at += 1;
-  }
-
-  private expression(depth: number): BackfillExpression {
-    if (depth > MAX_BACKFILL_DEPTH) {
-      return fail(this.source, `nesting exceeds ${MAX_BACKFILL_DEPTH}`);
-    }
-    const first = this.term(depth);
-    if (!this.isPunct('||')) return first;
-    const parts = [first];
-    while (this.isPunct('||')) {
-      this.at += 1;
-      parts.push(this.term(depth));
-    }
-    return { kind: 'concat', parts };
-  }
-
-  private term(depth: number): BackfillExpression {
-    const token = this.peek();
-    if (token === undefined) return fail(this.source, 'unexpected end');
-    this.at += 1;
-    if (token.kind === 'integer')
-      return { kind: 'integer', value: token.value };
-    if (token.kind === 'text') return { kind: 'text', value: token.value };
-    if (token.kind === 'quoted') return { kind: 'column', name: token.value };
-    if (token.kind === 'punct') {
-      if (token.value !== '(') {
-        return fail(this.source, `unexpected '${token.value}'`);
-      }
-      const inner = this.expression(depth + 1);
-      this.expect(')');
-      return inner;
-    }
-    return this.wordTerm(token.value, depth);
-  }
-
-  private wordTerm(word: string, depth: number): BackfillExpression {
-    const lower = word.toLowerCase();
-    if (this.isPunct('(')) {
-      if (!Object.hasOwn(BACKFILL_FUNCTIONS, lower)) {
-        return fail(this.source, `function '${word}' is not allowed`);
-      }
-      return this.call(lower as BackfillFunction, depth);
-    }
-    const literal = KEYWORD_LITERALS[lower];
-    if (literal !== undefined) return literal;
-    if (word !== lower || !/^[a-z][a-z0-9_]*$/.test(word)) {
-      return fail(this.source, `column '${word}' must be snake_case`);
-    }
-    return { kind: 'column', name: word };
-  }
-
-  private call(fn: BackfillFunction, depth: number): BackfillExpression {
-    this.expect('(');
-    const args = [this.expression(depth + 1)];
-    while (this.isPunct(',')) {
-      this.at += 1;
-      args.push(this.expression(depth + 1));
-    }
-    this.expect(')');
-    const { min, max } = BACKFILL_FUNCTIONS[fn];
-    if (args.length < min || args.length > max) {
-      return fail(this.source, `${fn} takes ${min} to ${max} arguments`);
-    }
-    return { kind: 'call', fn, args };
   }
 }
 
 export function parseBackfillExpression(source: string): BackfillExpression {
   return new Parser(source, tokenize(source)).parseAll();
+}
+
+function childrenOf(expr: BackfillExpression): readonly BackfillExpression[] {
+  switch (expr.kind) {
+    case 'call':
+      return expr.args;
+    case 'concat':
+      return expr.parts;
+    default:
+      return [];
+  }
+}
+
+function walkLimitExceeded(): never {
+  throw new Error('backfill expression exceeds the tree walk limit');
+}
+
+export function backfillColumnReferences(
+  expr: BackfillExpression
+): readonly string[] {
+  const names: string[] = [];
+  const pending: BackfillExpression[] = [expr];
+  for (let step = 0; step < MAX_BACKFILL_WALK_STEPS; step++) {
+    const node = pending.pop();
+    if (node === undefined) return names;
+    if (node.kind === 'column') names.push(node.name);
+    pending.push(...[...childrenOf(node)].reverse());
+  }
+  return walkLimitExceeded();
 }
 
 function quoteColumn(name: string): string {
@@ -242,10 +426,7 @@ function printBoolean(value: boolean, dialect: BackfillDialect): string {
   return value ? 'TRUE' : 'FALSE';
 }
 
-export function printBackfillExpression(
-  expr: BackfillExpression,
-  dialect: BackfillDialect
-): string {
+function printLeaf(expr: BackfillExpression, dialect: BackfillDialect): string {
   switch (expr.kind) {
     case 'integer':
       return String(expr.value);
@@ -257,26 +438,65 @@ export function printBackfillExpression(
       return 'NULL';
     case 'column':
       return quoteColumn(expr.name);
-    case 'call':
-      return `${expr.fn}(${expr.args.map((a) => printBackfillExpression(a, dialect)).join(', ')})`;
-    case 'concat':
-      return `(${expr.parts.map((p) => printBackfillExpression(p, dialect)).join(' || ')})`;
+    default:
+      throw new Error(`printLeaf: '${expr.kind}' is not a leaf expression`);
   }
 }
 
-export function backfillColumnReferences(
-  expr: BackfillExpression
-): readonly string[] {
-  switch (expr.kind) {
-    case 'column':
-      return [expr.name];
-    case 'call':
-      return expr.args.flatMap(backfillColumnReferences);
-    case 'concat':
-      return expr.parts.flatMap(backfillColumnReferences);
-    default:
-      return [];
+type PrintPiece =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'expr'; readonly expr: BackfillExpression };
+
+function joinPieces(
+  items: readonly BackfillExpression[],
+  separator: string
+): PrintPiece[] {
+  const pieces: PrintPiece[] = [];
+  for (const [index, item] of items.entries()) {
+    if (index > 0) pieces.push({ kind: 'text', text: separator });
+    pieces.push({ kind: 'expr', expr: item });
   }
+  return pieces;
+}
+
+function printPieces(
+  expr: BackfillExpression,
+  dialect: BackfillDialect
+): PrintPiece[] {
+  switch (expr.kind) {
+    case 'call':
+      return [
+        { kind: 'text', text: `${expr.fn}(` },
+        ...joinPieces(expr.args, ', '),
+        { kind: 'text', text: ')' },
+      ];
+    case 'concat':
+      return [
+        { kind: 'text', text: '(' },
+        ...joinPieces(expr.parts, ' || '),
+        { kind: 'text', text: ')' },
+      ];
+    default:
+      return [{ kind: 'text', text: printLeaf(expr, dialect) }];
+  }
+}
+
+export function printBackfillExpression(
+  expr: BackfillExpression,
+  dialect: BackfillDialect
+): string {
+  const out: string[] = [];
+  const pending: PrintPiece[] = [{ kind: 'expr', expr }];
+  for (let step = 0; step < MAX_BACKFILL_WALK_STEPS; step++) {
+    const piece = pending.pop();
+    if (piece === undefined) return out.join('');
+    if (piece.kind === 'text') {
+      out.push(piece.text);
+    } else {
+      pending.push(...printPieces(piece.expr, dialect).reverse());
+    }
+  }
+  return walkLimitExceeded();
 }
 
 export function columnBackfill(name: string): BackfillExpression {

@@ -2,9 +2,10 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { verifyPlanOf } from './verify-plan-json';
 import { restorePlan } from './verify-plan-transfer';
 import { runShard } from './verify-shard-run';
-import type { VerifyPlan } from './verify-shards';
 import { executes } from './verify-shards';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -12,10 +13,13 @@ const DIRECTORY = join(ROOT, '.cache/verify-ci');
 
 async function runConsumers(): Promise<number> {
   restorePlan(readFileSync(join(DIRECTORY, 'plan.payload'), 'utf8'));
-  const plan = JSON.parse(
-    readFileSync(join(DIRECTORY, 'plan.json'), 'utf8')
-  ) as VerifyPlan;
-  const consumers = plan.shards.find((shard) => shard.stage === 'consumers')!;
+  const plan = verifyPlanOf(
+    JSON.parse(readFileSync(join(DIRECTORY, 'plan.json'), 'utf8'))
+  );
+  const consumers = present(
+    plan.shards.find((shard) => shard.stage === 'consumers'),
+    "plan.shards.find((shard) => shard.stage === 'consumers')"
+  );
   if (!executes(consumers)) {
     console.log('consumers: nothing to execute');
     return 0;

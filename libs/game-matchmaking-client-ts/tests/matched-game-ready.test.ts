@@ -5,20 +5,24 @@ import {
   installExperience,
 } from '@pkgs/observability-root-shared-ts/experience-metrics';
 
-let release: (() => void) | undefined;
-afterEach(() => release?.());
+const installed: (() => void)[] = [];
+afterEach(() => {
+  for (const release of installed.splice(0)) release();
+});
 
 function recorded(now: () => number): string[] {
   const outcomes: string[] = [];
-  release = installExperience(
-    createExperienceRecorder({
-      os: 'android',
-      now,
-      metric: (_value, dimensions) => {
-        outcomes.push(dimensions['app.outcome'] ?? '');
-        return true;
-      },
-    })
+  installed.push(
+    installExperience(
+      createExperienceRecorder({
+        os: 'android',
+        now,
+        metric: (_value, dimensions) => {
+          outcomes.push(dimensions['app.outcome'] ?? '');
+          return true;
+        },
+      })
+    )
   );
   return outcomes;
 }
@@ -26,7 +30,7 @@ function recorded(now: () => number): string[] {
 const seen = {
   seeking: true,
   waiting: false,
-  gameId: null as string | null,
+  gameId: null,
   playable: false,
 };
 

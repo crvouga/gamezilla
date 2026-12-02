@@ -8,7 +8,11 @@ import { createPuzzleContentMutation as create } from '@libs/game-puzzle-shared-
 import { publishPuzzleContentMutation as publish } from '@libs/game-puzzle-shared-ts/publish-content-mutation';
 import { savePuzzleContentDraftMutation as save } from '@libs/game-puzzle-shared-ts/save-content-draft-mutation';
 import { withdrawPuzzleContentMutation as withdraw } from '@libs/game-puzzle-shared-ts/withdraw-content-mutation';
-import { CONTENT_BODY, withContentFixture } from './content-fixture';
+import {
+  CONTENT_BODY,
+  type ContentFixture,
+  withContentFixture,
+} from './content-fixture';
 
 // regression: puzzle-content-create-id-reuse
 test('a reused creation identity cannot discard a different initial draft', async () => {
@@ -93,62 +97,70 @@ test('stale draft writes retain both bodies and do not replace the selected head
   });
 });
 
+async function createRiverFirst({ db, env, puzzleContents }: ContentFixture) {
+  await db.transaction((tx) =>
+    create(puzzleContents).run(
+      { tx, env },
+      {
+        documentId: 'river',
+        draftId: 'first',
+        gameId: 'pile',
+        kind: 'puzzle',
+        body: CONTENT_BODY,
+      }
+    )
+  );
+  await db.transaction((tx) =>
+    publish(puzzleContents).run(
+      { tx, env },
+      { documentId: 'river', draftId: 'first' }
+    )
+  );
+}
+
+async function saveAndPublishNext({ db, env, puzzleContents }: ContentFixture) {
+  await db.transaction((tx) =>
+    save.run(
+      { tx, env },
+      {
+        documentId: 'river',
+        parentId: 'first',
+        draftId: 'next',
+        body: { ...CONTENT_BODY, title: 'Valley' },
+      }
+    )
+  );
+  await db.transaction((tx) =>
+    publish(puzzleContents).run(
+      { tx, env },
+      { documentId: 'river', draftId: 'next' }
+    )
+  );
+}
+
+async function republishFirst({ db, env, puzzleContents }: ContentFixture) {
+  await db.transaction((tx) =>
+    publish(puzzleContents).run(
+      { tx, env },
+      { documentId: 'river', draftId: 'first' }
+    )
+  );
+}
+
 test('published bytes stay unchanged across saves, duplicate publication and withdrawal', async () => {
-  await withContentFixture(async ({ db, env, puzzleContents }) => {
-    await db.transaction((tx) =>
-      create(puzzleContents).run(
-        { tx, env },
-        {
-          documentId: 'river',
-          draftId: 'first',
-          gameId: 'pile',
-          kind: 'puzzle',
-          body: CONTENT_BODY,
-        }
-      )
-    );
-    await db.transaction((tx) =>
-      publish(puzzleContents).run(
-        { tx, env },
-        { documentId: 'river', draftId: 'first' }
-      )
-    );
+  await withContentFixture(async (fixture) => {
+    const { db, env } = fixture;
+    await createRiverFirst(fixture);
     const original = await readContentRevision(db, 'first');
-    await db.transaction((tx) =>
-      save.run(
-        { tx, env },
-        {
-          documentId: 'river',
-          parentId: 'first',
-          draftId: 'next',
-          body: { ...CONTENT_BODY, title: 'Valley' },
-        }
-      )
-    );
-    await db.transaction((tx) =>
-      publish(puzzleContents).run(
-        { tx, env },
-        { documentId: 'river', draftId: 'next' }
-      )
-    );
-    await db.transaction((tx) =>
-      publish(puzzleContents).run(
-        { tx, env },
-        { documentId: 'river', draftId: 'first' }
-      )
-    );
+    await saveAndPublishNext(fixture);
+    await republishFirst(fixture);
     expect(
       (await readContentDocument(db, 'river'))?.published_revision_id
     ).toBe('next');
     await db.transaction((tx) =>
       withdraw.run({ tx, env }, { documentId: 'river' })
     );
-    await db.transaction((tx) =>
-      publish(puzzleContents).run(
-        { tx, env },
-        { documentId: 'river', draftId: 'first' }
-      )
-    );
+    await republishFirst(fixture);
     expect(await readContentDocument(db, 'river')).toMatchObject({
       status: 'withdrawn',
       publication_count: 2,

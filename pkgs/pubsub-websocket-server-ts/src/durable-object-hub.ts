@@ -30,18 +30,33 @@ export type HubDurableObjectState = {
   setWebSocketAutoResponse?(pair: unknown): void;
 };
 
-type WorkersGlobals = {
-  readonly WebSocketPair?: new () => readonly [WebSocket, WebSocket];
-  readonly WebSocketRequestResponsePair?: new (
-    request: string,
-    response: string
-  ) => unknown;
-};
+type UpgradeResponseInit = ResponseInit & { readonly webSocket: WebSocket };
 
 export type HubDurableObjectConfig = {
   readonly createId: () => string;
   readonly logger: Logger;
 };
+
+// Workers runtime globals; they exist only inside a Cloudflare Worker.
+declare const WebSocketPair:
+  | (new () => readonly [WebSocket, WebSocket])
+  | undefined;
+declare const WebSocketRequestResponsePair:
+  | (new (
+      request: string,
+      response: string
+    ) => unknown)
+  | undefined;
+
+function webSocketPairCtor() {
+  return typeof WebSocketPair === 'undefined' ? undefined : WebSocketPair;
+}
+
+function autoResponsePairCtor() {
+  return typeof WebSocketRequestResponsePair === 'undefined'
+    ? undefined
+    : WebSocketRequestResponsePair;
+}
 
 function durableStore(storage: DurableObjectStorage): HubStore {
   return {
@@ -56,11 +71,79 @@ function durableStore(storage: DurableObjectStorage): HubStore {
   };
 }
 
+function isHibernatableSocket(ws: WebSocket): ws is HibernatableSocket {
+  return (
+    'serializeAttachment' in ws &&
+    typeof ws.serializeAttachment === 'function' &&
+    'deserializeAttachment' in ws &&
+    typeof ws.deserializeAttachment === 'function'
+  );
+}
+
+function hibernatableOf(ws: WebSocket): HibernatableSocket {
+  if (!isHibernatableSocket(ws)) {
+    throw new Error('WebSocket does not support hibernation attachments');
+  }
+  return ws;
+}
+
 function connIdOf(ws: WebSocket): string | null {
-  const attachment = (ws as HibernatableSocket).deserializeAttachment();
+  const attachment = hibernatableOf(ws).deserializeAttachment();
   if (typeof attachment !== 'object' || attachment === null) return null;
-  const connId = (attachment as { connId?: unknown }).connId;
+  const connId: unknown =
+    'connId' in attachment ? attachment.connId : undefined;
   return typeof connId === 'string' ? connId : null;
+}
+
+function socketOf(
+  ctx: HubDurableObjectState,
+  connId: string
+): HubSocket | null {
+  const [ws] = ctx.getWebSockets(connId);
+  if (ws === undefined) return null;
+  return {
+    send: (raw) => ws.send(raw),
+    close: (code, reason) => ws.close(code, reason),
+  };
+}
+
+function installAutoResponse(ctx: HubDurableObjectState): void {
+  const Pair = autoResponsePairCtor();
+  if (Pair === undefined) return;
+  ctx.setWebSocketAutoResponse?.(new Pair(KEEPALIVE_PING, KEEPALIVE_PONG));
+}
+
+async function publishOver(
+  hub: PubSubHub,
+  request: Request
+): Promise<Response> {
+  const publish = await readHubPublish(request);
+  if (publish === null) return new Response(null, { status: 400 });
+  await hub.publish(publish.topic, publish.data);
+  return new Response(null, { status: 204 });
+}
+
+async function acceptUpgrade(
+  ctx: HubDurableObjectState,
+  config: HubDurableObjectConfig,
+  hub: PubSubHub,
+  request: Request
+): Promise<Response> {
+  if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
+    return new Response('Expected WebSocket upgrade', { status: 426 });
+  }
+  const grants = decodeHubGrants(request.headers.get(HUB_GRANTS_HEADER));
+  const Pair = webSocketPairCtor();
+  if (grants === undefined || Pair === undefined) {
+    return new Response(null, { status: 400 });
+  }
+  const [client, server] = new Pair();
+  const connId = config.createId();
+  hibernatableOf(server).serializeAttachment({ connId });
+  ctx.acceptWebSocket(server, [connId]);
+  await hub.open(connId, grants);
+  const upgrade: UpgradeResponseInit = { status: 101, webSocket: client };
+  return new Response(null, upgrade);
 }
 
 export function createHubDurableObjectClass(config: HubDurableObjectConfig) {
@@ -70,26 +153,18 @@ export function createHubDurableObjectClass(config: HubDurableObjectConfig) {
     constructor(private readonly ctx: HubDurableObjectState) {
       this.hub = new PubSubHub({
         store: durableStore(ctx.storage),
-        socket: (connId) => this.socket(connId),
+        socket: (connId) => socketOf(ctx, connId),
         logger: config.logger,
       });
-      const Pair = (globalThis as WorkersGlobals).WebSocketRequestResponsePair;
-      if (Pair !== undefined) {
-        ctx.setWebSocketAutoResponse?.(
-          new Pair(KEEPALIVE_PING, KEEPALIVE_PONG)
-        );
-      }
+      installAutoResponse(ctx);
     }
 
     async fetch(request: Request): Promise<Response> {
       const path = new URL(request.url).pathname;
       if (path === HUB_PUBLISH_PATH && request.method === 'POST') {
-        const publish = await readHubPublish(request);
-        if (publish === null) return new Response(null, { status: 400 });
-        await this.hub.publish(publish.topic, publish.data);
-        return new Response(null, { status: 204 });
+        return await publishOver(this.hub, request);
       }
-      return await this.accept(request);
+      return await acceptUpgrade(this.ctx, config, this.hub, request);
     }
 
     async webSocketMessage(
@@ -108,35 +183,6 @@ export function createHubDurableObjectClass(config: HubDurableObjectConfig) {
 
     async webSocketError(ws: WebSocket): Promise<void> {
       await this.webSocketClose(ws);
-    }
-
-    private async accept(request: Request): Promise<Response> {
-      if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
-        return new Response('Expected WebSocket upgrade', { status: 426 });
-      }
-      const grants = decodeHubGrants(request.headers.get(HUB_GRANTS_HEADER));
-      const Pair = (globalThis as WorkersGlobals).WebSocketPair;
-      if (grants === undefined || Pair === undefined) {
-        return new Response(null, { status: 400 });
-      }
-      const [client, server] = new Pair();
-      const connId = config.createId();
-      (server as HibernatableSocket).serializeAttachment({ connId });
-      this.ctx.acceptWebSocket(server, [connId]);
-      await this.hub.open(connId, grants);
-      return new Response(null, {
-        status: 101,
-        webSocket: client,
-      } as ResponseInit & { webSocket: WebSocket });
-    }
-
-    private socket(connId: string): HubSocket | null {
-      const [ws] = this.ctx.getWebSockets(connId);
-      if (ws === undefined) return null;
-      return {
-        send: (raw) => ws.send(raw),
-        close: (code, reason) => ws.close(code, reason),
-      };
     }
   };
 }

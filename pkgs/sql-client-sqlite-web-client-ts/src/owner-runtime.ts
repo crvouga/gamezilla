@@ -54,11 +54,10 @@ export type TransportOwnerRuntimeFactory = (args: {
 }) => OwnerRuntime;
 
 function txError(code: string, message: string): Error {
-  const error = new Error(message);
-  error.name =
-    code === RPC_ERROR_TX_TIMEOUT ? 'TxTimeoutError' : 'TxAbortedError';
-  (error as Error & { code?: string }).code = code;
-  return error;
+  return Object.assign(new Error(message), {
+    name: code === RPC_ERROR_TX_TIMEOUT ? 'TxTimeoutError' : 'TxAbortedError',
+    code,
+  });
 }
 
 function createAsyncMutex() {
@@ -77,21 +76,62 @@ function createBypassClient(owner: SqlClient): SqlClient {
   return owner;
 }
 
-type ClientBytesPort = {
-  exportDatabaseBytes?: () => Uint8Array;
-  exportDatabaseBytesAsync?: () => Promise<Uint8Array>;
-  importDatabaseBytes?: (bytes: Uint8Array) => void;
-  importDatabaseBytesAsync?: (bytes: Uint8Array) => Promise<void>;
+type ExportAsyncPort = {
+  readonly exportDatabaseBytesAsync: () => Promise<Uint8Array>;
 };
 
+type ExportSyncPort = {
+  readonly exportDatabaseBytes: () => Uint8Array;
+};
+
+type ImportAsyncPort = {
+  readonly importDatabaseBytesAsync: (bytes: Uint8Array) => Promise<void>;
+};
+
+type ImportSyncPort = {
+  readonly importDatabaseBytes: (bytes: Uint8Array) => void;
+};
+
+function hasExportAsync(
+  client: SqlClient
+): client is SqlClient & ExportAsyncPort {
+  return (
+    'exportDatabaseBytesAsync' in client &&
+    typeof client.exportDatabaseBytesAsync === 'function'
+  );
+}
+
+function hasExportSync(
+  client: SqlClient
+): client is SqlClient & ExportSyncPort {
+  return (
+    'exportDatabaseBytes' in client &&
+    typeof client.exportDatabaseBytes === 'function'
+  );
+}
+
+function hasImportAsync(
+  client: SqlClient
+): client is SqlClient & ImportAsyncPort {
+  return (
+    'importDatabaseBytesAsync' in client &&
+    typeof client.importDatabaseBytesAsync === 'function'
+  );
+}
+
+function hasImportSync(
+  client: SqlClient
+): client is SqlClient & ImportSyncPort {
+  return (
+    'importDatabaseBytes' in client &&
+    typeof client.importDatabaseBytes === 'function'
+  );
+}
+
 function exportClientBytes(client: SqlClient): Promise<Uint8Array> {
-  const port = client as SqlClient & ClientBytesPort;
-  if (typeof port.exportDatabaseBytesAsync === 'function') {
-    return port.exportDatabaseBytesAsync();
-  }
-  if (typeof port.exportDatabaseBytes === 'function') {
-    return Promise.resolve(port.exportDatabaseBytes());
-  }
+  if (hasExportAsync(client)) return client.exportDatabaseBytesAsync();
+  if (hasExportSync(client))
+    return Promise.resolve(client.exportDatabaseBytes());
   throw new Error('exportBytes is not supported by this SqlOwner');
 }
 
@@ -99,12 +139,9 @@ function importClientBytes(
   client: SqlClient,
   bytes: Uint8Array
 ): Promise<void> {
-  const port = client as SqlClient & ClientBytesPort;
-  if (typeof port.importDatabaseBytesAsync === 'function') {
-    return port.importDatabaseBytesAsync(bytes);
-  }
-  if (typeof port.importDatabaseBytes === 'function') {
-    port.importDatabaseBytes(bytes);
+  if (hasImportAsync(client)) return client.importDatabaseBytesAsync(bytes);
+  if (hasImportSync(client)) {
+    client.importDatabaseBytes(bytes);
     return Promise.resolve();
   }
   throw new Error('importBytes is not supported by this SqlOwner');
@@ -144,6 +181,7 @@ class OwnerRuntimeImpl implements OwnerRuntime {
         timers: args.timers,
         spawnWorker: (dbName) =>
           spawnSqliteWorker(dbName, args.sqliteWorkerUrl),
+        logger: args.logger,
       });
   }
 
@@ -178,7 +216,13 @@ class OwnerRuntimeImpl implements OwnerRuntime {
     this.activeTx = null;
     try {
       await tx.client.run(sqlFromWire({ sql: 'ROLLBACK', values: [] }));
-    } catch {}
+    } catch (rollbackError: unknown) {
+      this.logger.warn('rollback of aborted transaction failed', {
+        dbName: this.dbName,
+        txId: tx.txId,
+        error: rollbackError,
+      });
+    }
     tx.rejectGate(error);
     this.txGate = null;
   }

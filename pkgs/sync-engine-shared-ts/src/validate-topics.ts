@@ -21,7 +21,7 @@ function assertTopics(label: string, topics: readonly Topic[]): void {
 export function validateQueryChannels(q: QueryContract): void {
   if (q.entryChannel === undefined || q.entryChannel === false) return;
   const entryChannel = q.entryChannel;
-  const params = (q.sampleParams ?? {}) as never;
+  const params = q.sampleParams ?? {};
   assertTopics(
     `Query ${q.name} entryChannel`,
     entryChannel(params, SENTINEL_CHANNELS_CTX)

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql, { unsafe } from '@pkgs/sql-root-shared-ts/sql';
 import { createSyncApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
@@ -11,6 +12,7 @@ import {
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
 import { z } from 'zod';
+import { readQueryBatchResponse } from './wire-responses';
 
 type NoteRow = {
   readonly id: string;
@@ -111,147 +113,139 @@ async function postQuery(
     },
     body: JSON.stringify(body),
   });
-  return { status: res.status, json: (await res.json()) as never };
+  const json = await readQueryBatchResponse(res);
+  return { status: res.status, json };
+}
+
+function openQueryApp(db: SqlClient) {
+  let cp = 0;
+  return createSyncApp({
+    resolveAuth: async () => ({
+      actorId: 'actor',
+      deviceId: 'device',
+      accountId: 'acct',
+      isAnon: false,
+    }),
+    getSql: () => db,
+    queries: queryRegistry([snapshotQuery, timestampQuery, storedTypesQuery]),
+    mutations: mutationRegistry([]),
+    now: () => 1_700_000_000_000,
+    createId: () => 'id-1',
+    nextCheckpoint: () => String(++cp),
+  });
+}
+
+async function identicalSnapshotIsNotModified() {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  const app = openQueryApp(db);
+
+  const first = await postQuery(app, {
+    queries: [{ name: 'publicApiSnapshot', params: { order: 'a-first' } }],
+  });
+  expect(first.status).toBe(200);
+  expect(first.json.responses).toHaveLength(1);
+  const ok = first.json.responses[0];
+  expect(ok?.status).toBe('ok');
+  if (ok?.status !== 'ok') throw new Error('expected ok');
+
+  const same = await postQuery(app, {
+    queries: [
+      {
+        name: 'publicApiSnapshot',
+        params: { order: 'a-first' },
+        lastHash: ok.hash,
+      },
+    ],
+  });
+  expect(same.json.responses[0]?.status).toBe('not_modified');
+
+  const reordered = await postQuery(app, {
+    queries: [
+      {
+        name: 'publicApiSnapshot',
+        params: { order: 'b-first' },
+        lastHash: ok.hash,
+      },
+    ],
+  });
+  expect(reordered.json.responses[0]?.status).toBe('not_modified');
+}
+
+async function dateColumnHashesAsWireValue() {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  const app = openQueryApp(db);
+
+  const asIso = await postQuery(app, {
+    queries: [{ name: 'publicApiTimestamp', params: { as: 'iso' } }],
+  });
+  const iso = asIso.json.responses[0];
+  if (iso?.status !== 'ok') throw new Error('expected ok');
+
+  const asDate = await postQuery(app, {
+    queries: [
+      {
+        name: 'publicApiTimestamp',
+        params: { as: 'date' },
+        lastHash: iso.hash,
+      },
+    ],
+  });
+  expect(asDate.json.responses[0]?.status).toBe('not_modified');
+}
+
+async function storedTypesHashAsClientStores() {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  await db.run(
+    unsafe(
+      'CREATE TABLE profiles (id TEXT PRIMARY KEY, is_anon INTEGER, avatar_config TEXT, deleted_at TEXT)'
+    )
+  );
+  await db.run(
+    sql`INSERT INTO profiles (id, is_anon, avatar_config, deleted_at) VALUES (${PROFILE_ID}, ${1}, ${JSON.stringify(AVATAR)}, ${null})`
+  );
+  await db.run(
+    unsafe('CREATE TABLE settings (id TEXT PRIMARY KEY, value TEXT)')
+  );
+  await db.run(
+    sql`INSERT INTO settings (id, value) VALUES (${'enabled'}, ${1}), (${'grace_ms'}, ${GRACE_MS})`
+  );
+  const app = openQueryApp(db);
+
+  const fromPostgres = await postQuery(app, {
+    queries: [{ name: 'publicApiStoredTypes', params: { from: 'postgres' } }],
+  });
+  const served = fromPostgres.json.responses[0];
+  if (served?.status !== 'ok') throw new Error('expected ok');
+
+  const fromSqlite = await postQuery(app, {
+    queries: [
+      {
+        name: 'publicApiStoredTypes',
+        params: { from: 'sqlite' },
+        lastHash: served.hash,
+      },
+    ],
+  });
+  expect(fromSqlite.json.responses[0]?.status).toBe('not_modified');
 }
 
 describe('public API: createSyncApp query not_modified', () => {
-  test('identical snapshot → not_modified; row/column reorder is hash-stable', async () => {
-    const db = SqlClientImplMockingbirdSqlite.open();
-    await db.connect();
-    let cp = 0;
-    const app = createSyncApp({
-      resolveAuth: async () => ({
-        actorId: 'actor',
-        deviceId: 'device',
-        accountId: 'acct',
-        isAnon: false,
-      }),
-      getSql: () => db,
-      queries: queryRegistry([snapshotQuery, timestampQuery, storedTypesQuery]),
-      mutations: mutationRegistry([]),
-      now: () => 1_700_000_000_000,
-      createId: () => 'id-1',
-      nextCheckpoint: () => String(++cp),
-    });
+  test(
+    'identical snapshot → not_modified; row/column reorder is hash-stable',
+    identicalSnapshotIsNotModified
+  );
 
-    const first = await postQuery(app, {
-      queries: [{ name: 'publicApiSnapshot', params: { order: 'a-first' } }],
-    });
-    expect(first.status).toBe(200);
-    expect(first.json.responses).toHaveLength(1);
-    const ok = first.json.responses[0];
-    expect(ok?.status).toBe('ok');
-    if (ok?.status !== 'ok') throw new Error('expected ok');
-
-    const same = await postQuery(app, {
-      queries: [
-        {
-          name: 'publicApiSnapshot',
-          params: { order: 'a-first' },
-          lastHash: ok.hash,
-        },
-      ],
-    });
-    expect(same.json.responses[0]?.status).toBe('not_modified');
-
-    const reordered = await postQuery(app, {
-      queries: [
-        {
-          name: 'publicApiSnapshot',
-          params: { order: 'b-first' },
-          lastHash: ok.hash,
-        },
-      ],
-    });
-    expect(reordered.json.responses[0]?.status).toBe('not_modified');
-  });
-
-  test('a Date column hashes as its wire value, so the client stays in sync', async () => {
-    const db = SqlClientImplMockingbirdSqlite.open();
-    await db.connect();
-    let cp = 0;
-    const app = createSyncApp({
-      resolveAuth: async () => ({
-        actorId: 'actor',
-        deviceId: 'device',
-        accountId: 'acct',
-        isAnon: false,
-      }),
-      getSql: () => db,
-      queries: queryRegistry([snapshotQuery, timestampQuery, storedTypesQuery]),
-      mutations: mutationRegistry([]),
-      now: () => 1_700_000_000_000,
-      createId: () => 'id-1',
-      nextCheckpoint: () => String(++cp),
-    });
-
-    const asIso = await postQuery(app, {
-      queries: [{ name: 'publicApiTimestamp', params: { as: 'iso' } }],
-    });
-    const iso = asIso.json.responses[0];
-    if (iso?.status !== 'ok') throw new Error('expected ok');
-
-    const asDate = await postQuery(app, {
-      queries: [
-        {
-          name: 'publicApiTimestamp',
-          params: { as: 'date' },
-          lastHash: iso.hash,
-        },
-      ],
-    });
-    expect(asDate.json.responses[0]?.status).toBe('not_modified');
-  });
+  test(
+    'a Date column hashes as its wire value, so the client stays in sync',
+    dateColumnHashesAsWireValue
+  );
 
   // regression: sync-hash-sqlite-stored-types
-  test('booleans and JSON hash as the client stores them, so the client stays in sync', async () => {
-    const db = SqlClientImplMockingbirdSqlite.open();
-    await db.connect();
-    await db.run(
-      unsafe(
-        'CREATE TABLE profiles (id TEXT PRIMARY KEY, is_anon INTEGER, avatar_config TEXT, deleted_at TEXT)'
-      )
-    );
-    await db.run(
-      sql`INSERT INTO profiles (id, is_anon, avatar_config, deleted_at) VALUES (${PROFILE_ID}, ${1}, ${JSON.stringify(AVATAR)}, ${null})`
-    );
-    await db.run(
-      unsafe('CREATE TABLE settings (id TEXT PRIMARY KEY, value TEXT)')
-    );
-    await db.run(
-      sql`INSERT INTO settings (id, value) VALUES (${'enabled'}, ${1}), (${'grace_ms'}, ${GRACE_MS})`
-    );
-    let cp = 0;
-    const app = createSyncApp({
-      resolveAuth: async () => ({
-        actorId: 'actor',
-        deviceId: 'device',
-        accountId: 'acct',
-        isAnon: false,
-      }),
-      getSql: () => db,
-      queries: queryRegistry([snapshotQuery, timestampQuery, storedTypesQuery]),
-      mutations: mutationRegistry([]),
-      now: () => 1_700_000_000_000,
-      createId: () => 'id-1',
-      nextCheckpoint: () => String(++cp),
-    });
-
-    const fromPostgres = await postQuery(app, {
-      queries: [{ name: 'publicApiStoredTypes', params: { from: 'postgres' } }],
-    });
-    const served = fromPostgres.json.responses[0];
-    if (served?.status !== 'ok') throw new Error('expected ok');
-
-    const fromSqlite = await postQuery(app, {
-      queries: [
-        {
-          name: 'publicApiStoredTypes',
-          params: { from: 'sqlite' },
-          lastHash: served.hash,
-        },
-      ],
-    });
-    expect(fromSqlite.json.responses[0]?.status).toBe('not_modified');
-  });
+  test(
+    'booleans and JSON hash as the client stores them, so the client stays in sync',
+    storedTypesHashAsClientStores
+  );
 });

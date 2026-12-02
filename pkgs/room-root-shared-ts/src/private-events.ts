@@ -10,7 +10,9 @@ export const RoomEventWithheld = createMessageNamespace('room-private')(
     isPlainRecord(value) && Object.keys(value).length === 0
 );
 
-const WITHHELD = RoomEventWithheld({});
+export type RoomEventWithheldMessage = ReturnType<typeof RoomEventWithheld>;
+
+const WITHHELD: RoomEventWithheldMessage = RoomEventWithheld({});
 
 export type RoomAudience<E extends RoomEvent> = {
   readonly audience?: RoomModule<never, never, E>['audience'];
@@ -37,11 +39,12 @@ export function entriesFor<E extends RoomEvent>(
   module: RoomAudience<E>,
   entries: readonly LogEntry<E>[],
   viewer: string
-): readonly LogEntry<E>[] {
+): readonly LogEntry<E | RoomEventWithheldMessage>[] {
   if (!hasPrivateEntries(module, entries)) return entries;
-  return entries.map((entry) =>
-    readableBy(module, entry.event, viewer)
-      ? entry
-      : { ...entry, event: WITHHELD as E }
+  return entries.map(
+    (entry): LogEntry<E | RoomEventWithheldMessage> =>
+      readableBy(module, entry.event, viewer)
+        ? entry
+        : { ...entry, event: WITHHELD }
   );
 }

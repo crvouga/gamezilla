@@ -5,6 +5,7 @@ import type {
   GameSide,
   PlayedPosition,
 } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '../present-value';
 
 const PREFIX = 'pick:';
 const NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
@@ -13,7 +14,9 @@ type Guess = { readonly n: number; readonly outcome: string };
 
 function parse(action: string): Guess | null {
   const match = /^g([1-9]):(higher|lower|found)$/.exec(action);
-  return match === null ? null : { n: Number(match[1]), outcome: match[2]! };
+  return match === null
+    ? null
+    : { n: Number(match[1]), outcome: present(match[2], 'match[2]') };
 }
 
 function actionsOf(position: string): readonly string[] | null {

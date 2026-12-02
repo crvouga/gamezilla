@@ -79,7 +79,9 @@ describe('paging a truncating search by time', () => {
     );
     expect(paged.truncated).toBe('limit');
   });
+});
 
+describe('paging a truncating search by time: order and cuts', () => {
   test('the oldest order keeps the earliest traces', async () => {
     const seconds = Array.from({ length: 120 }, (_, index) => index * 29 + 1);
     const paged = await pageRange(
@@ -108,7 +110,9 @@ describe('paging a truncating search by time', () => {
     expect(paged.hits).toHaveLength(PAGE_SIZE);
     expect(paged.truncated).toBe('range');
   });
+});
 
+describe('paging a truncating search by time: coverage', () => {
   test('no search covers more than Tempo allows', async () => {
     const tempo = tempoOf(distinctSeconds([10]));
     await pageRange(

@@ -3,12 +3,19 @@ import {
   ListObjectsV2Command,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { cliClock } from '@libs/secrets-shared-ts/cli-io';
 import type { SecretInput } from '@libs/secrets-shared-ts/secret';
 import {
   requireHttpsUrl,
   requireNonEmpty,
   Secret,
 } from '@libs/secrets-shared-ts/secret';
+import { createLogger } from '@pkgs/logger-shared-ts/logger';
+
+const log = createLogger({
+  name: 'secrets:s3-credentials',
+  now: cliClock.now,
+});
 
 async function probeAppKeyAccess(input: SecretInput): Promise<void> {
   const accessKeyId = input.secrets.get('S3_ACCESS_KEY_ID')?.trim() ?? '';
@@ -33,7 +40,15 @@ async function probeAppKeyAccess(input: SecretInput): Promise<void> {
     try {
       await client.send(new HeadBucketCommand({ Bucket: bucket }));
       return;
-    } catch {}
+    } catch (headError) {
+      log.debug(
+        `HeadBucket was refused for bucket ${bucket}; probing with ListObjectsV2`,
+        {
+          error:
+            headError instanceof Error ? headError.message : String(headError),
+        }
+      );
+    }
     await client.send(new ListObjectsV2Command({ Bucket: bucket, MaxKeys: 1 }));
   } catch (e) {
     throw new Error(

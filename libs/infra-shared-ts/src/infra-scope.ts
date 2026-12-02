@@ -1,3 +1,4 @@
+import { drainWorklist } from './bounded-worklist';
 import type { Block, Body, Expr } from './hcl-ast';
 import { literalString } from './hcl-ast';
 import type { Env } from './hcl-eval';
@@ -82,25 +83,47 @@ function withNames(env: Env, extra: Record<string, Value>): Env {
   return { names: { ...env.names, ...extra }, files: env.files };
 }
 
-export function attrsObject(body: Body, env: Env): Record<string, Value> {
-  const out: Record<string, Value> = {};
+type AttrsTask = {
+  readonly body: Body;
+  readonly out: Record<string, Value>;
+};
+
+function groupBlocks(blocks: readonly Block[]): Map<string, Block[]> {
   const grouped = new Map<string, Block[]>();
-  for (const block of body.blocks) {
+  for (const block of blocks) {
     if (block.type === 'lifecycle' || block.type === 'dynamic') continue;
     grouped.set(block.type, [...(grouped.get(block.type) ?? []), block]);
   }
-  for (const [type, blocks] of grouped) {
-    defineLazy(out, type, () => blocks.map((b) => attrsObject(b.body, env)));
+  return grouped;
+}
+
+// Nested blocks get their objects up front (building them evaluates nothing);
+// only attribute values stay lazy, so each one is still computed on first read.
+function defineAttrs({ body, out }: AttrsTask, env: Env): AttrsTask[] {
+  const children: AttrsTask[] = [];
+  for (const [type, blocks] of groupBlocks(body.blocks)) {
+    const nested = blocks.map((block) => {
+      const child: Record<string, Value> = {};
+      children.push({ body: block.body, out: child });
+      return child;
+    });
+    defineLazy(out, type, () => nested);
   }
   for (const [name, expr] of body.attributes) {
     defineLazy(out, name, () => evaluate(expr, env));
   }
+  return children;
+}
+
+export function attrsObject(body: Body, env: Env): Record<string, Value> {
+  const out: Record<string, Value> = {};
+  drainWorklist([{ body, out }], (task) => defineAttrs(task, env));
   return out;
 }
 
 function snapshot(attrs: Record<string, Value>): Record<string, Value> {
   const out: Record<string, Value> = {};
-  for (const key of Object.keys(attrs)) out[key] = attrs[key] as Value;
+  for (const [key, value] of Object.entries(attrs)) out[key] = value;
   return out;
 }
 
@@ -112,7 +135,7 @@ function eachKeys(collection: Value): { key: string; value: Value }[] | null {
   if (isObject(collection)) {
     return sortedKeys(collection).map((key) => ({
       key,
-      value: (collection as Record<string, Value>)[key] as Value,
+      value: collection[key] ?? null,
     }));
   }
   return null;
@@ -125,7 +148,7 @@ function expandBody(body: Body, env: Env): Expanded {
     const n = evaluate(countExpr, env);
     if (typeof n !== 'number') return unknownExpansion();
     const instances = Array.from({ length: n }, (_, index) => ({
-      key: index as string | number | null,
+      key: index,
       attrs: attrsObject(body, withNames(env, { count: { index } })),
     }));
     return {
@@ -141,7 +164,7 @@ function expandBody(body: Body, env: Env): Expanded {
     const instances = entries.map(({ key, value }) => {
       const attrs = attrsObject(body, withNames(env, { each: { key, value } }));
       map[key] = attrs;
-      return { key: key as string | number | null, attrs };
+      return { key: key, attrs };
     });
     return { expansion: 'for_each', instances, value: map };
   }
@@ -188,7 +211,7 @@ function makeEntry(
           ...expanded,
           instances: expanded.instances.map((i) => ({
             key: i.key,
-            attrs: snapshot(i.attrs as Record<string, Value>),
+            attrs: snapshot(i.attrs),
           })),
         };
       }
@@ -238,36 +261,7 @@ function variableValue(
   return type === undefined ? raw : convertToType(type, raw, env);
 }
 
-function buildChildren(
-  input: BuildInput,
-  config: LoadedConfig,
-  self: Scope
-): Map<string, Scope> {
-  const children = new Map<string, Scope>();
-  for (const { value: block } of config.modules) {
-    const [name] = block.labels;
-    const source = literalString(block.body.attributes.get('source'));
-    if (name === undefined || source === null || !source.startsWith('.')) {
-      continue;
-    }
-    children.set(
-      name,
-      buildScope({
-        files: input.files,
-        dir: joinPath(input.dir, source),
-        path: [...input.path, name],
-        parent: self,
-        call: block.body,
-        rootVars: {},
-      })
-    );
-  }
-  return children;
-}
-
-type MutableScope = { -readonly [K in keyof Scope]: Scope[K] };
-
-export function buildScope(input: BuildInput): Scope {
+function openScope(input: BuildInput): ScopeTask {
   const config = loadConfig(input.files, input.dir);
   const vars: Record<string, Value> = {};
   const locals: Record<string, Value> = {};
@@ -301,6 +295,7 @@ export function buildScope(input: BuildInput): Scope {
   for (const [name, expr] of input.call?.attributes ?? []) {
     if (!META_ARGUMENTS.has(name)) args.set(name, expr);
   }
+  const children = new Map<string, Scope>();
   const scope: MutableScope = {
     id: [...input.path].join('.') || '(root)',
     dir: input.dir,
@@ -309,11 +304,60 @@ export function buildScope(input: BuildInput): Scope {
     env,
     parent: input.parent,
     args,
-    children: new Map(),
+    children,
     resources,
     outputs,
   };
-  scope.children = buildChildren(input, config, scope);
-  for (const [name, child] of scope.children) modules[name] = child.outputs;
-  return scope;
+  return { input, scope, children, modules };
+}
+
+type MutableScope = { -readonly [K in keyof Scope]: Scope[K] };
+
+type ScopeTask = {
+  readonly input: BuildInput;
+  readonly scope: MutableScope;
+  readonly children: Map<string, Scope>;
+  readonly modules: Record<string, Value>;
+};
+
+function childTasks(
+  input: BuildInput,
+  config: LoadedConfig,
+  self: Scope
+): [string, ScopeTask][] {
+  const tasks: [string, ScopeTask][] = [];
+  for (const { value: block } of config.modules) {
+    const [name] = block.labels;
+    const source = literalString(block.body.attributes.get('source'));
+    if (name === undefined || source === null || !source.startsWith('.')) {
+      continue;
+    }
+    const child = openScope({
+      files: input.files,
+      dir: joinPath(input.dir, source),
+      path: [...input.path, name],
+      parent: self,
+      call: block.body,
+      rootVars: {},
+    });
+    tasks.push([name, child]);
+  }
+  return tasks;
+}
+
+// Each child scope is opened here and expanded later by the worklist, so the
+// module tree is walked without recursion.
+function attachChildren(task: ScopeTask): ScopeTask[] {
+  const tasks = childTasks(task.input, task.scope.config, task.scope);
+  for (const [name, child] of tasks) {
+    task.children.set(name, child.scope);
+    task.modules[name] = child.scope.outputs;
+  }
+  return tasks.map(([, child]) => child);
+}
+
+export function buildScope(input: BuildInput): Scope {
+  const root = openScope(input);
+  drainWorklist([root], attachChildren);
+  return root.scope;
 }

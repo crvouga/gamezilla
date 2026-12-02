@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  expectRecord,
+  fieldOf,
+} from '@pkgs/db-schema-root-harness-ts/json-shape';
 import { SIMULATED_ENGINES } from '@pkgs/db-schema-root-harness-ts/reconcile-world';
 import {
   FORMAL_ROOT,
@@ -63,78 +67,132 @@ const APPROVED_SCHEMA_SQL: Readonly<Record<string, string>> = {
   'pkgs/sync-engine-harness-ts/src/client-factory-parts.ts': 'harness fixture',
 };
 
+const HATCH =
+  /\b(force|allowDestructive|allowDrop|dangerouslyAllow|skipValidation|skipSeal|bypass(Seal|Safety)?|unsafeMode)\b/i;
+
+const SAFE_CFG_NAMES = [
+  'TypeOK',
+  'LockedStable',
+  'ExclusiveLock',
+  'AllDeployedSupported',
+  'NoDowngrade',
+  'ApplyOnce',
+  'QueuedSyncable',
+  'ColsMonotone',
+  'CellsMonotone',
+  'ClientColsMonotone',
+  'AtomicVisibility',
+  'Converges',
+];
+
+function readText(path: string): string {
+  return readFileSync(join(REPO_ROOT, path), 'utf8');
+}
+
+function importersOf(
+  sources: readonly string[],
+  needle: RegExp,
+  exemptSuffix: string
+): readonly string[] {
+  return sources
+    .filter((path) => needle.test(readText(path)))
+    .filter((path) => !path.endsWith(exemptSuffix))
+    .sort();
+}
+
+function schemaSqlOffenders(sources: readonly string[]): readonly string[] {
+  return sources.filter(
+    (path) =>
+      !(path in APPROVED_SCHEMA_SQL) && SCHEMA_CHANGING.test(readText(path))
+  );
+}
+
+function staleExceptions(sources: readonly string[]): readonly string[] {
+  return Object.keys(APPROVED_SCHEMA_SQL).filter(
+    (path) => !sources.includes(path) || !SCHEMA_CHANGING.test(readText(path))
+  );
+}
+
+function familyHatchUsers(sources: readonly string[]): readonly string[] {
+  return sources
+    .filter((path) =>
+      /^pkgs\/db-schema-(root|postgres|sqlite)-(shared|server)-ts\/src\//.test(
+        path
+      )
+    )
+    .filter((path) => HATCH.test(readText(path)));
+}
+
+function assertDriversAndEmitters(sources: readonly string[]): void {
+  expect(
+    importersOf(sources, /\bassertSealedPlan\b/, '/sealed-plan.ts')
+  ).toEqual([
+    'pkgs/db-schema-postgres-shared-ts/src/driver.ts',
+    'pkgs/db-schema-sqlite-shared-ts/src/driver.ts',
+  ]);
+  expect(importersOf(sources, /\bemitServerOperation\b/, '/emit.ts')).toEqual([
+    'pkgs/db-schema-postgres-shared-ts/src/driver.ts',
+  ]);
+  expect(importersOf(sources, /\bemitClientOperation\b/, '/emit.ts')).toEqual([
+    'pkgs/db-schema-sqlite-shared-ts/src/driver.ts',
+    'pkgs/db-schema-sqlite-shared-ts/src/emit-sqlite-create.ts',
+  ]);
+}
+
+function assertSafeConfigRetained(): void {
+  const cfg = readFileSync(join(FORMAL_ROOT, 'tla', 'safe.cfg'), 'utf8');
+  for (const name of SAFE_CFG_NAMES) expect(cfg).toContain(name);
+  expect(cfg).toContain('ReadUnderLock = TRUE');
+  expect(cfg).toContain('DeployGuard = TRUE');
+  expect(cfg).toContain('AllowDrop = FALSE');
+  expect(cfg).toMatch(/MaxCrashes = [2-9]/);
+}
+
+function assertPinsIntact(): void {
+  const toolchain = readFileSync(
+    join(FORMAL_ROOT, 'lean', 'lean-toolchain'),
+    'utf8'
+  ).trim();
+  expect(toolchain).toBe(`leanprover/lean4:v${LEAN_VERSION}`);
+  const pins = readText('pkgs/db-schema-root-harness-ts/mise.toml');
+  expect(pins).toContain(`version = "${LEAN_VERSION}"`);
+  const manifest = expectRecord(
+    JSON.parse(readText('pkgs/db-schema-root-harness-ts/package.json')),
+    'package.json'
+  );
+  const scripts = expectRecord(
+    fieldOf(manifest, 'scripts', 'package.json'),
+    'package.json scripts'
+  );
+  expect(fieldOf(scripts, 'test', 'package.json scripts')).toBe(
+    'bun test tests'
+  );
+}
+
 describe('the repository cannot casually bypass the reconciliation guarantees', () => {
   const sources = trackedSources();
 
   test('no source outside the approved emitters writes schema-changing SQL', () => {
-    const offenders = sources.filter(
-      (path) =>
-        !(path in APPROVED_SCHEMA_SQL) &&
-        SCHEMA_CHANGING.test(readFileSync(join(REPO_ROOT, path), 'utf8'))
-    );
-    expect(offenders).toEqual([]);
+    expect(schemaSqlOffenders(sources)).toEqual([]);
   });
 
   test('every approved exception still contains schema-changing SQL, so the list only shrinks', () => {
-    const stale = Object.keys(APPROVED_SCHEMA_SQL).filter(
-      (path) =>
-        !sources.includes(path) ||
-        !SCHEMA_CHANGING.test(readFileSync(join(REPO_ROOT, path), 'utf8'))
-    );
-    expect(stale).toEqual([]);
+    expect(staleExceptions(sources)).toEqual([]);
   });
 
-  const importers = (needle: RegExp): readonly string[] =>
-    sources.filter((path) =>
-      needle.test(readFileSync(join(REPO_ROOT, path), 'utf8'))
-    );
-
   test('only the planners can seal a plan', () => {
-    expect(
-      importers(/\bsealPlan\b/)
-        .filter((p) => !p.endsWith('/sealed-plan.ts'))
-        .sort()
-    ).toEqual([
+    expect(importersOf(sources, /\bsealPlan\b/, '/sealed-plan.ts')).toEqual([
       'pkgs/db-schema-root-shared-ts/src/plan-client.ts',
       'pkgs/db-schema-root-shared-ts/src/plan-server.ts',
     ]);
   });
 
   test('only the drivers execute a plan and only the emitters render one', () => {
-    expect(
-      importers(/\bassertSealedPlan\b/)
-        .filter((p) => !p.endsWith('/sealed-plan.ts'))
-        .sort()
-    ).toEqual([
-      'pkgs/db-schema-postgres-shared-ts/src/driver.ts',
-      'pkgs/db-schema-sqlite-shared-ts/src/driver.ts',
-    ]);
-    expect(
-      importers(/\bemitServerOperation\b/)
-        .filter((p) => !p.endsWith('/emit.ts'))
-        .sort()
-    ).toEqual(['pkgs/db-schema-postgres-shared-ts/src/driver.ts']);
-    expect(
-      importers(/\bemitClientOperation\b/)
-        .filter((p) => !p.endsWith('/emit.ts'))
-        .sort()
-    ).toEqual([
-      'pkgs/db-schema-sqlite-shared-ts/src/driver.ts',
-      'pkgs/db-schema-sqlite-shared-ts/src/emit-sqlite-create.ts',
-    ]);
+    assertDriversAndEmitters(sources);
   });
 
   test('the family exposes no force flag, override or destructive option', () => {
-    const family = sources.filter((path) =>
-      /^pkgs\/db-schema-(root|postgres|sqlite)-(shared|server)-ts\/src\//.test(
-        path
-      )
-    );
-    const hatch =
-      /\b(force|allowDestructive|allowDrop|dangerouslyAllow|skipValidation|skipSeal|bypass(Seal|Safety)?|unsafeMode)\b/i;
-    expect(
-      family.filter((p) => hatch.test(readFileSync(join(REPO_ROOT, p), 'utf8')))
-    ).toEqual([]);
+    expect(familyHatchUsers(sources)).toEqual([]);
   });
 
   test('every engine with a capability model is covered by deterministic simulation', () => {
@@ -144,42 +202,7 @@ describe('the repository cannot casually bypass the reconciliation guarantees', 
   });
 
   test('the verification itself cannot be silently weakened', () => {
-    const cfg = readFileSync(join(FORMAL_ROOT, 'tla', 'safe.cfg'), 'utf8');
-    for (const name of [
-      'TypeOK',
-      'LockedStable',
-      'ExclusiveLock',
-      'AllDeployedSupported',
-      'NoDowngrade',
-      'ApplyOnce',
-      'QueuedSyncable',
-      'ColsMonotone',
-      'CellsMonotone',
-      'ClientColsMonotone',
-      'AtomicVisibility',
-      'Converges',
-    ])
-      expect(cfg).toContain(name);
-    expect(cfg).toContain('ReadUnderLock = TRUE');
-    expect(cfg).toContain('DeployGuard = TRUE');
-    expect(cfg).toContain('AllowDrop = FALSE');
-    expect(cfg).toMatch(/MaxCrashes = [2-9]/);
-    const toolchain = readFileSync(
-      join(FORMAL_ROOT, 'lean', 'lean-toolchain'),
-      'utf8'
-    ).trim();
-    expect(toolchain).toBe(`leanprover/lean4:v${LEAN_VERSION}`);
-    const pins = readFileSync(
-      join(REPO_ROOT, 'pkgs', 'db-schema-root-harness-ts', 'mise.toml'),
-      'utf8'
-    );
-    expect(pins).toContain(`version = "${LEAN_VERSION}"`);
-    const manifest = JSON.parse(
-      readFileSync(
-        join(REPO_ROOT, 'pkgs', 'db-schema-root-harness-ts', 'package.json'),
-        'utf8'
-      )
-    ) as { scripts: Record<string, string> };
-    expect(manifest.scripts['test']).toBe('bun test tests');
+    assertSafeConfigRetained();
+    assertPinsIntact();
   });
 });

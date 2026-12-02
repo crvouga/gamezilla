@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
-import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
+import {
+  COLOR_PALETTE,
+  isColorTokenName,
+} from '@pkgs/ui-root-shared-ts/color-palette';
 import {
   compositeOver,
   contrastRatio,
@@ -32,7 +34,10 @@ test(`game canvases are distinct and their labels remain readable`, () => {
       ['Muted', 4.5],
       ['Accent', 3],
     ] as const) {
-      const name = `game${game}${role}` as ColorTokenName;
+      const name = `game${game}${role}`;
+      if (!isColorTokenName(name)) {
+        throw new Error(`Invalid palette name: ${name}`);
+      }
       const foreground = parseColor(palette[name]);
       const background = parseColor(canvas);
       if (!foreground || !background)

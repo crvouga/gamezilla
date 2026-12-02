@@ -2,6 +2,7 @@
 // @io-wall-ok filesystem process
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { asRecord } from './json-checks';
 import {
   LICENSE_FILE,
   type LicensedPackage,
@@ -18,7 +19,7 @@ function workspacePackages(): readonly (NamedPackage & LicensedPackage)[] {
       const file = join(ROOT, tier, entry, 'package.json');
       if (!existsSync(file)) continue;
       out.push({
-        ...(JSON.parse(readFileSync(file, 'utf8')) as object),
+        ...asRecord(JSON.parse(readFileSync(file, 'utf8')), file),
         dir: `${tier}/${entry}`,
       });
     }

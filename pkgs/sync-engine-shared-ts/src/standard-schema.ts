@@ -23,6 +23,12 @@ export async function parseStandardSchema<T>(
   return { ok: true, value: result.value };
 }
 
+export function paramsSchemaOf<P>(def: {
+  readonly params?: StandardSchemaV1<unknown, P> | undefined;
+}): StandardSchemaV1<unknown, P | Record<string, never>> {
+  return def.params ?? emptyObjectSchema;
+}
+
 export function schemaIssuesToFailures(
   issues: readonly StandardSchemaV1.Issue[],
   mutationName: string
@@ -35,6 +41,15 @@ export function schemaIssuesToFailures(
   }));
 }
 
+function isEmptyRecord(value: unknown): value is Record<string, never> {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 0
+  );
+}
+
 export const emptyObjectSchema: StandardSchemaV1<
   Record<string, never>,
   Record<string, never>
@@ -43,20 +58,15 @@ export const emptyObjectSchema: StandardSchemaV1<
     version: 1,
     vendor: 'sync-engine',
     validate(value) {
-      if (
-        value !== null &&
-        typeof value === 'object' &&
-        !Array.isArray(value) &&
-        Object.keys(value as object).length === 0
-      ) {
-        return { value: value as Record<string, never> };
+      if (isEmptyRecord(value)) {
+        return { value };
       }
       if (
         value === undefined ||
         value === null ||
         (typeof value === 'object' && !Array.isArray(value))
       ) {
-        return { value: {} as Record<string, never> };
+        return { value: {} };
       }
       return {
         issues: [{ message: 'Expected an object' }],

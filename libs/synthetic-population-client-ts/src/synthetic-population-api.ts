@@ -33,13 +33,7 @@ export type SyntheticUserDetail = InferResponseType<
   Rpc['users'][':id']['$get'],
   200
 >['user'];
-export function useSyntheticPopulationApi() {
-  const config = useConfigService();
-  const auth = useClientRequestAuth();
-  const http = useHttpClient();
-  const rpc = createSyntheticPopulationRpc(config.getApiUrl(), http.fetch, () =>
-    clientAuthHeaders(auth, { requireAccountIdForBearer: true })
-  );
+function readApi(rpc: Rpc) {
   return {
     async overview() {
       const response = await rpc.index.$get();
@@ -56,14 +50,6 @@ export function useSyntheticPopulationApi() {
       if (!response.ok)
         throw new Error('Synthetic User directory is unavailable.');
       return response.json();
-    },
-    async configure(value: SyntheticPopulationConfig) {
-      const response = await rpc.config.$put({ json: value });
-      if (response.status !== 200)
-        throw new Error(
-          'Configuration could not be saved. Refresh and try again.'
-        );
-      return (await response.json()).config;
     },
     async inspect(id: string) {
       const response = await rpc.users[':id'].$get({ param: { id } });
@@ -82,6 +68,19 @@ export function useSyntheticPopulationApi() {
       if (!response.ok) throw new Error('Decision replay is unavailable.');
       return response.json();
     },
+  };
+}
+
+function commandApi(rpc: Rpc) {
+  return {
+    async configure(value: SyntheticPopulationConfig) {
+      const response = await rpc.config.$put({ json: value });
+      if (response.status !== 200)
+        throw new Error(
+          'Configuration could not be saved. Refresh and try again.'
+        );
+      return (await response.json()).config;
+    },
     async commandAll(value: SyntheticPopulationBulkCommand) {
       const response = await rpc.commands.$post({ json: value });
       if (response.status !== 200)
@@ -96,6 +95,16 @@ export function useSyntheticPopulationApi() {
         throw new Error('Command was not accepted. Refresh and try again.');
     },
   };
+}
+
+export function useSyntheticPopulationApi() {
+  const config = useConfigService();
+  const auth = useClientRequestAuth();
+  const http = useHttpClient();
+  const rpc = createSyntheticPopulationRpc(config.getApiUrl(), http.fetch, () =>
+    clientAuthHeaders(auth, { requireAccountIdForBearer: true })
+  );
+  return { ...readApi(rpc), ...commandApi(rpc) };
 }
 export type SyntheticPopulationApi = ReturnType<
   typeof useSyntheticPopulationApi

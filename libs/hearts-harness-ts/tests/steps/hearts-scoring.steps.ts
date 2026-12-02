@@ -14,6 +14,7 @@ import {
   NORTH_TWENTY_FIVE_TABLE,
   SOUTH_SIXTEEN_TABLE,
 } from '@libs/hearts-harness-ts/hearts-tables';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   cardsHeldBy,
@@ -29,7 +30,7 @@ import {
   seated,
   sees,
   seesOnce,
-  table,
+  setUpTable,
 } from './hearts-world';
 
 Given(
@@ -85,14 +86,14 @@ Given(
 );
 
 When('the deal is scored', async (w) => {
-  await table(w);
+  await setUpTable(w);
   await w.s.apply(playDealsLastCard, seated(w).white);
 });
 
 Then(
   "the deal's scores are South {int}, West {int}, North {int} and East {int}",
   async (w, ...scores: number[]) => {
-    const host = people(w)[0]!;
+    const host = present(people(w)[0], 'people(w)[0]');
     const before = remembered(w, host);
     const moves = before.screen.current?.moves.length ?? 0;
     const view = await seesOnce(
@@ -116,7 +117,7 @@ Then('the final scores and winner are unchanged', async (w) => {
   }
 });
 Then('the fourth deal is dealt with no passing', async (w) => {
-  const host = people(w)[0]!;
+  const host = present(people(w)[0], 'people(w)[0]');
   const moves = remembered(w, host).screen.current?.moves.length ?? 0;
   const view = await seesOnce(
     w,
@@ -143,7 +144,7 @@ Then('the player who holds the two of clubs has the turn', async (w) => {
 });
 
 function afterTheDeal(w: HeartsWorld) {
-  const host = people(w)[0]!;
+  const host = present(people(w)[0], 'people(w)[0]');
   const moves = remembered(w, host).screen.current?.moves.length ?? 0;
   return seesOnce(
     w,
@@ -161,7 +162,7 @@ Then(
 );
 Then('the seventh deal is dealt, passing across', async (w) => {
   await afterTheDeal(w);
-  const view = await seesOnce(w, people(w)[0]!, (v) =>
+  const view = await seesOnce(w, present(people(w)[0], 'people(w)[0]'), (v) =>
     v.center.includes('across')
   );
   expect(view.screen.current?.status).toBe('active');

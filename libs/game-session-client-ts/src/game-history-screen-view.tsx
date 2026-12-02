@@ -271,6 +271,40 @@ function ResultFilter(props: {
   );
 }
 
+function LoadingRecords(): JSX.Element {
+  return (
+    <StackVertical gap="sm" testId="game-history-loading">
+      <P variant="caption" tone="secondary" role="status">
+        <Trans>Loading games…</Trans>
+      </P>
+      <Skeleton shape="rect" width="100%" height="row" />
+      <Skeleton shape="rect" width="100%" height="row" />
+      <Skeleton shape="rect" width="100%" height="row" />
+    </StackVertical>
+  );
+}
+
+function NoRecordsYet(props: Pick<GameHistoryScreenViewProps, 'onPlay'>) {
+  return (
+    <EmptyState
+      variant="compact"
+      icon={HistoryArt}
+      title={<Trans>No finished games yet</Trans>}
+      body={
+        <Trans>
+          Every game you finish here is kept, with each move to replay.
+        </Trans>
+      }
+      action={
+        props.onPlay === undefined
+          ? undefined
+          : { label: <Trans>Play a game</Trans>, onClick: props.onPlay }
+      }
+      dataSet={{ testid: 'game-history-empty' }}
+    />
+  );
+}
+
 function HistoryRecords(
   props: GameHistoryScreenViewProps & { readonly filter: Filter }
 ): JSX.Element {
@@ -296,32 +330,10 @@ function HistoryRecords(
       }
     >
       <Match when={props.records.length === 0 && props.loading}>
-        <StackVertical gap="sm" testId="game-history-loading">
-          <P variant="caption" tone="secondary" role="status">
-            <Trans>Loading games…</Trans>
-          </P>
-          <Skeleton shape="rect" width="100%" height="row" />
-          <Skeleton shape="rect" width="100%" height="row" />
-          <Skeleton shape="rect" width="100%" height="row" />
-        </StackVertical>
+        <LoadingRecords />
       </Match>
       <Match when={props.records.length === 0}>
-        <EmptyState
-          variant="compact"
-          icon={HistoryArt}
-          title={<Trans>No finished games yet</Trans>}
-          body={
-            <Trans>
-              Every game you finish here is kept, with each move to replay.
-            </Trans>
-          }
-          action={
-            props.onPlay === undefined
-              ? undefined
-              : { label: <Trans>Play a game</Trans>, onClick: props.onPlay }
-          }
-          dataSet={{ testid: 'game-history-empty' }}
-        />
+        <NoRecordsYet onPlay={props.onPlay} />
       </Match>
       <Match when={shown().length === 0}>
         <EmptyState

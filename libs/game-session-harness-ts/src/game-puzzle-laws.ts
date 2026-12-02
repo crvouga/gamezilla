@@ -15,6 +15,7 @@ import type { GameLaw } from './game-rules-laws';
 import { law, must } from './game-rules-laws';
 import type { TurnHarnessGame } from './harness-game';
 import type { PuzzleFixture, PuzzleFixtureMove } from './known-puzzles';
+import { steppedIndices } from './stepped-indices';
 
 function puzzlesOf(game: TurnHarnessGame) {
   const puzzles = game.shared.turnGame.capabilities.puzzles;
@@ -281,11 +282,11 @@ function solutionFollows(puzzleGame: PuzzleGame, fixture: PuzzleFixture): void {
 function legalJudged(puzzleGame: PuzzleGame, fixture: PuzzleFixture): void {
   const trail = rulesTrail(puzzleGame.rules, fixture.record);
   const layout = puzzleLineLayout(puzzleGame.puzzles);
-  for (
-    let at = layout.start;
-    at < fixture.record.line.length;
-    at += layout.solverStep
-  )
+  for (const at of steppedIndices(
+    layout.start,
+    fixture.record.line.length,
+    layout.solverStep
+  ))
     for (const action of puzzleGame.rules.legal(trail[at] ?? ''))
       must(
         judged(puzzleGame, fixture, { at, action }).kind !== 'illegal',
@@ -378,23 +379,59 @@ function traitLaws(
   });
 }
 
-export function gamePuzzleJudgeLaws(game: TurnHarnessGame): readonly GameLaw[] {
-  const of = puzzlesOf(game);
-  if (of === null) return [];
-  const { puzzleGame, known } = of;
-  const each = (check: (fixture: PuzzleFixture) => void) => () => {
+function eachFixture(
+  known: readonly PuzzleFixture[],
+  check: (fixture: PuzzleFixture) => void
+): () => void {
+  return () => {
     for (const fixture of known) check(fixture);
   };
+}
+
+function noMoveLaw(
+  game: TurnHarnessGame,
+  puzzleGame: PuzzleGame,
+  known: readonly PuzzleFixture[]
+): GameLaw {
+  return law(
+    game,
+    "its refused move and its opponent's move are no move",
+    eachFixture(known, (fixture) => {
+      must(
+        puzzleLineLayout(puzzleGame.puzzles).solverStep === 1 ||
+          fixture.opponentMove !== undefined,
+        `${fixture.record.id}: no opponent move is named`
+      );
+      for (const [name, move] of [
+        ['refused move', fixture.refusedMove],
+        ["opponent's move", fixture.opponentMove],
+      ] as const) {
+        if (move === undefined) continue;
+        const verdict = judged(puzzleGame, fixture, move);
+        must(
+          verdict.kind === 'illegal',
+          `${fixture.record.id}: the ${name} ${move.action} is judged ${kindOf(verdict)}`
+        );
+      }
+    })
+  );
+}
+
+function solvingLaws(
+  game: TurnHarnessGame,
+  puzzleGame: PuzzleGame,
+  known: readonly PuzzleFixture[]
+): readonly GameLaw[] {
   return [
     law(
       game,
       'following the solution solves the puzzle, each move as the line names it',
-      each((fixture) => solutionFollows(puzzleGame, fixture))
+      eachFixture(known, (fixture) => solutionFollows(puzzleGame, fixture))
     ),
     law(
       game,
       'its wrong move is judged wrong',
-      each((fixture) => {
+      eachFixture(known, (fixture) => {
         const verdict = judged(puzzleGame, fixture, fixture.wrongMove);
         must(
           verdict.kind === 'wrong',
@@ -402,40 +439,28 @@ export function gamePuzzleJudgeLaws(game: TurnHarnessGame): readonly GameLaw[] {
         );
       })
     ),
-    law(
-      game,
-      "its refused move and its opponent's move are no move",
-      each((fixture) => {
-        must(
-          puzzleLineLayout(puzzleGame.puzzles).solverStep === 1 ||
-            fixture.opponentMove !== undefined,
-          `${fixture.record.id}: no opponent move is named`
-        );
-        for (const [name, move] of [
-          ['refused move', fixture.refusedMove],
-          ["opponent's move", fixture.opponentMove],
-        ] as const) {
-          if (move === undefined) continue;
-          const verdict = judged(puzzleGame, fixture, move);
-          must(
-            verdict.kind === 'illegal',
-            `${fixture.record.id}: the ${name} ${move.action} is judged ${kindOf(verdict)}`
-          );
-        }
-      })
-    ),
+    noMoveLaw(game, puzzleGame, known),
     law(
       game,
       'every move its rules allow is judged, never refused',
-      each((fixture) => legalJudged(puzzleGame, fixture))
+      eachFixture(known, (fixture) => legalJudged(puzzleGame, fixture))
     ),
+  ];
+}
+
+export function gamePuzzleJudgeLaws(game: TurnHarnessGame): readonly GameLaw[] {
+  const of = puzzlesOf(game);
+  if (of === null) return [];
+  const { puzzleGame, known } = of;
+  return [
+    ...solvingLaws(game, puzzleGame, known),
     ...(known.some((fixture) => fixture.wonAnotherWay !== undefined)
       ? []
       : [
           law(
             game,
             'with no known puzzle won another way, its rules win each known puzzle only by its line',
-            each((fixture) => winsOnlyByLine(puzzleGame, fixture))
+            eachFixture(known, (fixture) => winsOnlyByLine(puzzleGame, fixture))
           ),
         ]),
     ...traitLaws(game, known, [

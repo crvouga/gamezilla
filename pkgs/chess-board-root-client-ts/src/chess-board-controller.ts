@@ -197,24 +197,23 @@ type Input = {
   readonly onKeyDown: (event: KeyboardEvent) => void;
 };
 
-function createInput(args: {
+type InputParts = Pick<
+  BoardController,
+  'model' | 'session' | 'animator' | 'boardPx' | 'orientation' | 'motion'
+> & {
+  readonly userShapes: UserShapes;
+  readonly setTouch: (t: boolean) => void;
+  readonly hidden: Accessor<boolean>;
+};
+
+function createBoardPointer(args: {
   readonly props: ChessBoardProps;
-  readonly host: Accessor<HTMLElement | undefined>;
-  readonly parts: Pick<
-    BoardController,
-    'model' | 'session' | 'animator' | 'boardPx' | 'orientation' | 'motion'
-  > & {
-    readonly userShapes: UserShapes;
-    readonly setTouch: (t: boolean) => void;
-    readonly hidden: Accessor<boolean>;
-  };
+  readonly parts: InputParts;
   readonly haptics: HapticsPort;
-}): Input {
+  readonly hoverEl: Accessor<HTMLElement | undefined>;
+  readonly setCursor: (square: Square) => void;
+}): BoardPointer {
   const { props, parts } = args;
-  const [hoverEl, setHover] = createSignal<HTMLElement | undefined>();
-  const [cursor, setCursor] = createSignal(
-    defaultCursorSquare(untrack(parts.orientation))
-  );
   const drag = createPieceDrag({
     piece: `${styles['piece']} ${figures['figure']}`,
     avatar: styles['avatar'] ?? '',
@@ -222,21 +221,41 @@ function createInput(args: {
     lifted: styles['lifted'] ?? '',
   });
   onCleanup(drag.dispose);
-  const pointer = new BoardPointer({
+  return new BoardPointer({
     boardPx: () => untrack(parts.boardPx),
     orientation: () => untrack(parts.orientation),
     enableUserArrows: () => untrack(() => props.enableUserArrows === true),
     session: parts.session,
     actions: parts.model.actions,
     userShapes: parts.userShapes,
-    setCursor,
+    setCursor: args.setCursor,
     drag,
-    hover: createHoverSquare(hoverEl, styles['hoverTouch'] ?? ''),
+    hover: createHoverSquare(args.hoverEl, styles['hoverTouch'] ?? ''),
     animator: parts.animator,
     motion: () => untrack(parts.motion),
     haptics: args.haptics,
     dragActiveClass: styles['dragActive'] ?? '',
     setTouch: parts.setTouch,
+  });
+}
+
+function createInput(args: {
+  readonly props: ChessBoardProps;
+  readonly host: Accessor<HTMLElement | undefined>;
+  readonly parts: InputParts;
+  readonly haptics: HapticsPort;
+}): Input {
+  const { props, parts } = args;
+  const [hoverEl, setHover] = createSignal<HTMLElement | undefined>();
+  const [cursor, setCursor] = createSignal(
+    defaultCursorSquare(untrack(parts.orientation))
+  );
+  const pointer = createBoardPointer({
+    props,
+    parts,
+    haptics: args.haptics,
+    hoverEl,
+    setCursor,
   });
   watchBoardInput(props, parts, pointer);
   createEffect(
@@ -265,45 +284,100 @@ function createInput(args: {
   };
 }
 
+type CoreParts = {
+  readonly host: Accessor<HTMLElement | undefined>;
+  readonly setHost: (el: HTMLElement) => void;
+  readonly boardPx: Accessor<number>;
+  readonly motion: Accessor<MotionPolicy>;
+  readonly animator: PieceAnimator;
+  readonly hidden: Accessor<boolean>;
+  readonly model: ChessBoardModel;
+  readonly session: PointerSession;
+  readonly userShapes: UserShapes;
+  readonly setTouch: (t: boolean) => void;
+};
+
+function createCoreParts(args: {
+  readonly props: ChessBoardProps;
+  readonly timers: Timers;
+  readonly haptics: HapticsPort;
+}): CoreParts {
+  const [host, setHost] = createSignal<HTMLElement | undefined>();
+  const boardPx = useBoardPx(host, () => args.props.size);
+  const { motion, animator, hidden } = createMotion(args.props);
+  let touch = false;
+  const model = createModel({
+    props: args.props,
+    motion,
+    timers: args.timers,
+    boardPx,
+    onIllegal: () => {
+      if (touch) args.haptics.error();
+    },
+  });
+  const session = createPointerSession(model.actions);
+  const userShapes = createUserShapesFor(args.props);
+  return {
+    host,
+    setHost,
+    boardPx,
+    motion,
+    animator,
+    hidden,
+    model,
+    session,
+    userShapes,
+    setTouch: (next) => {
+      touch = next;
+    },
+  };
+}
+
+/** Square-level entry points for clicks, keyboard focus and programmatic focus. */
+function createSquareActions(
+  core: CoreParts,
+  input: Input
+): Pick<BoardController, 'activateSquare' | 'onSquareFocus' | 'focusSquare'> {
+  return {
+    activateSquare: (square) => {
+      input.setCursor(square);
+      core.userShapes.clear();
+      core.session.down(square);
+      core.session.up(square);
+    },
+    onSquareFocus: input.setCursor,
+    focusSquare: (square) => {
+      input.setCursor(square);
+      core
+        .host()
+        ?.querySelector<HTMLElement>(`[data-square="${square}"]`)
+        ?.focus();
+    },
+  };
+}
+
 export function createBoardController(args: {
   readonly props: ChessBoardProps;
   readonly timers: Timers;
   readonly haptics: HapticsPort;
 }): BoardController {
   const props = args.props;
-  const [host, setHost] = createSignal<HTMLElement | undefined>();
-  const boardPx = useBoardPx(host, () => props.size);
+  const core = createCoreParts(args);
   const orientation = () => props.orientation ?? 'white';
-  const { motion, animator, hidden } = createMotion(props);
-  const haptics = args.haptics;
-  let touch = false;
-  const model = createModel({
-    props,
-    motion,
-    timers: args.timers,
-    boardPx,
-    onIllegal: () => {
-      if (touch) haptics.error();
-    },
-  });
-  const session = createPointerSession(model.actions);
-  const userShapes = createUserShapesFor(props);
   const input = createInput({
     props,
-    host,
-    haptics,
+    host: core.host,
+    haptics: args.haptics,
     parts: {
-      model,
-      session,
-      animator,
-      boardPx,
+      model: core.model,
+      session: core.session,
+      animator: core.animator,
+      boardPx: core.boardPx,
       orientation,
-      motion,
-      hidden,
-      userShapes,
-      setTouch: (next) => {
-        touch = next;
-      },
+      motion: core.motion,
+      hidden: core.hidden,
+      userShapes: core.userShapes,
+      setTouch: core.setTouch,
     },
   });
   const theme = createMemo(() =>
@@ -311,33 +385,23 @@ export function createBoardController(args: {
   );
   const arrows = createMemo(() => [
     ...(props.arrows ?? []),
-    ...userShapes.arrows(),
+    ...core.userShapes.arrows(),
   ]);
   return {
-    model,
-    session,
-    animator,
-    setHost,
+    model: core.model,
+    session: core.session,
+    animator: core.animator,
+    setHost: core.setHost,
     setHover: input.setHover,
-    boardPx,
+    boardPx: core.boardPx,
     cursor: input.cursor,
     orientation,
-    motion,
+    motion: core.motion,
     theme,
-    userShapes,
+    userShapes: core.userShapes,
     arrows,
     onKeyDown: input.onKeyDown,
     cancelPress: input.cancelPress,
-    activateSquare: (square) => {
-      input.setCursor(square);
-      userShapes.clear();
-      session.down(square);
-      session.up(square);
-    },
-    onSquareFocus: input.setCursor,
-    focusSquare: (square) => {
-      input.setCursor(square);
-      host()?.querySelector<HTMLElement>(`[data-square="${square}"]`)?.focus();
-    },
+    ...createSquareActions(core, input),
   };
 }

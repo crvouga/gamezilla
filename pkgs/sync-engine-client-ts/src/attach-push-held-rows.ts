@@ -67,7 +67,7 @@ function entryTopicsForSub(args: {
 }): readonly Topic[] {
   if (args.query.entryChannel === false) return [];
   return (
-    args.query.entryChannel?.(args.params as never, args.channelsCtx) ??
+    args.query.entryChannel?.(args.params, args.channelsCtx) ??
     args.defaultEntryChannel?.(args.params, args.channelsCtx) ??
     []
   );

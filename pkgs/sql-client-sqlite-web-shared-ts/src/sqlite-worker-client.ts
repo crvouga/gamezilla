@@ -10,9 +10,10 @@ import type {
   SqliteWorkerOp,
   SqliteWorkerOps,
   SqliteWorkerPort,
-  SqliteWorkerRequest,
 } from './protocol';
-import { isSqliteWorkerResponse } from './protocol';
+import { isSqliteWorkerResponse, sqliteWorkerRequest } from './protocol';
+import { parseRowList } from './row-list';
+import type { SqlWire } from './rpc';
 import { createRpcIdFactory, rehydrateError, serializeSql } from './rpc';
 
 export type SqliteWorkerRpc = {
@@ -24,7 +25,9 @@ export type SqliteWorkerRpc = {
 };
 
 type Pending = {
-  readonly resolve: (value: unknown) => void;
+  // Method syntax keeps this parameter bivariant: each entry is created with the
+  // result type of the op it answers, and the worker port cannot carry that type.
+  resolve(value: unknown): void;
   readonly reject: (error: Error) => void;
 };
 
@@ -49,12 +52,8 @@ export function createSqliteWorkerRpc(port: SqliteWorkerPort): SqliteWorkerRpc {
     request: (op, args) =>
       new Promise((resolve, reject) => {
         const id = nextId();
-        pending.set(id, {
-          resolve: resolve as (value: unknown) => void,
-          reject,
-        });
-        const request: SqliteWorkerRequest = { id, op, args };
-        port.postMessage(request);
+        pending.set(id, { resolve, reject });
+        port.postMessage(sqliteWorkerRequest(id, op, args));
       }),
     abortAll: (reason) => {
       for (const [, entry] of pending) entry.reject(reason);
@@ -72,6 +71,37 @@ function toRunResult(result: RunResult): RunResult {
   return { changes: result.changes, lastInsertRowid: result.lastInsertRowid };
 }
 
+// A failed ROLLBACK leaves the worker's transaction state unknown. The caller
+// still gets the original failure, with the rollback failure attached as its cause.
+function attachRollbackFailure(
+  error: unknown,
+  rollbackError: unknown
+): unknown {
+  if (error instanceof Error && error.cause === undefined) {
+    return Object.assign(error, { cause: rollbackError });
+  }
+  return error;
+}
+
+async function rollbackAfterFailure(
+  rpc: SqliteWorkerRpc,
+  error: unknown
+): Promise<unknown> {
+  try {
+    await rpc.request('run', { sql: 'ROLLBACK', values: [] });
+    return error;
+  } catch (rollbackError: unknown) {
+    return attachRollbackFailure(error, rollbackError);
+  }
+}
+
+async function requestRows<T extends Record<string, unknown>>(
+  rpc: SqliteWorkerRpc,
+  wire: SqlWire
+): Promise<T[]> {
+  return parseRowList<T>(await rpc.request('query', wire));
+}
+
 export function createSqliteWorkerSqlClient(args: {
   readonly rpc: SqliteWorkerRpc;
   readonly onDisconnect: () => Promise<void>;
@@ -81,17 +111,17 @@ export function createSqliteWorkerSqlClient(args: {
     connect: () => Promise.resolve(),
     disconnect: () => args.onDisconnect(),
     query: <T extends Record<string, unknown>>(query: Sql<T>) =>
-      rpc.request('query', serializeSql(query)) as Promise<T[]>,
+      requestRows<T>(rpc, serializeSql(query)),
     run: async (query: Sql<unknown>) =>
       toRunResult(await rpc.request('run', serializeSql(query))),
     prepare: <T extends Record<string, unknown>>(
       query: Sql<T>
     ): PreparedStatement<T> => ({
       query: (params?: Value[]) =>
-        rpc.request('query', {
+        requestRows<T>(rpc, {
           sql: query.sql,
           values: params ?? query.values,
-        }) as Promise<T[]>,
+        }),
       run: async (params?: Value[]) =>
         toRunResult(
           await rpc.request('run', {
@@ -107,10 +137,7 @@ export function createSqliteWorkerSqlClient(args: {
         await rpc.request('run', { sql: 'COMMIT', values: [] });
         return result;
       } catch (error: unknown) {
-        try {
-          await rpc.request('run', { sql: 'ROLLBACK', values: [] });
-        } catch {}
-        throw error;
+        throw await rollbackAfterFailure(rpc, error);
       }
     },
     exportDatabaseBytesAsync: () => rpc.request('exportBytes', {}),

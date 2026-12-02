@@ -21,10 +21,10 @@ const RED =
 const CROSSING =
   'fleet:carrier@b1h;battleship@g2v;cruiser@a5h;submarine@a7h;destroyer@a9h';
 
-let driver: SolidDomDriver | undefined;
+const session: { driver: SolidDomDriver | undefined } = { driver: undefined };
 afterEach(async () => {
-  await driver?.close();
-  driver = undefined;
+  await session.driver?.close();
+  session.driver = undefined;
 });
 
 function setupBoardDriver(initial: string) {
@@ -73,9 +73,9 @@ test.each([
   async (_name, initial) => {
     // regression: battleship-arrange-over-fleet
     const { board, setup } = setupBoardDriver(initial);
-    driver = board;
-    await driver.launch();
-    await battleshipAutomation.arrange?.(driver, 'setup', RED);
+    session.driver = board;
+    await session.driver.launch();
+    await battleshipAutomation.arrange?.(session.driver, 'setup', RED);
     expect(setup()).toBe(RED);
   }
 );
@@ -93,15 +93,15 @@ test('phone multiplayer setup arranges the literal fleet through the default pre
   });
   try {
     const { board, setup } = setupBoardDriver(BLUE);
-    driver = board;
-    await driver.launch();
-    await driver.get('setup-precision-cell-a1').expect.visible();
-    await battleshipAutomation.arrange?.(driver, 'setup', RED);
+    session.driver = board;
+    await session.driver.launch();
+    await session.driver.get('setup-precision-cell-a1').expect.visible();
+    await battleshipAutomation.arrange?.(session.driver, 'setup', RED);
     expect(setup()).toBe(RED);
-    await driver.get('setup-precision-cell-j10').expect.visible();
+    await session.driver.get('setup-precision-cell-j10').expect.visible();
   } finally {
-    await driver?.close();
-    driver = undefined;
+    await session.driver?.close();
+    session.driver = undefined;
     if (original) Object.defineProperty(window, 'matchMedia', original);
     else Reflect.deleteProperty(window, 'matchMedia');
   }
@@ -111,17 +111,17 @@ test('phone multiplayer setup arranges the literal fleet through the default pre
 // regression: battleship-carrier-setup-lineup-timeout
 test('the setup adapter attempts Carrier at G1 through the visible precision controls', async () => {
   const mounted = setupBoardDriver('');
-  driver = mounted.board;
-  await driver.launch();
-  await driver.get('setup-enlarge').key('enter');
+  session.driver = mounted.board;
+  await session.driver.launch();
+  await session.driver.get('setup-enlarge').key('enter');
   await placeShipOnSetupBoard(
-    driver,
+    session.driver,
     'setup',
     { ship: 'carrier', cell: 'g1', orientation: 'h' },
     true
   );
-  await driver.get('setup-precision-cell-g1').expect.visible();
-  expect(await driver.get('setup-refusal').text()).toContain(
+  await session.driver.get('setup-precision-cell-g1').expect.visible();
+  expect(await session.driver.get('setup-refusal').text()).toContain(
     'run off the board'
   );
   expect(mounted.setup()).toBe('');
@@ -130,10 +130,10 @@ test('the setup adapter attempts Carrier at G1 through the visible precision con
 test('a refused bow leaves a previously placed ship where it was before turning', async () => {
   const fleet = 'fleet:carrier@a1h';
   const mounted = setupBoardDriver(fleet);
-  driver = mounted.board;
-  await driver.launch();
+  session.driver = mounted.board;
+  await session.driver.launch();
   await placeShipOnSetupBoard(
-    driver,
+    session.driver,
     'setup',
     { ship: 'carrier', cell: 'a8', orientation: 'v' },
     true

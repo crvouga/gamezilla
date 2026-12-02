@@ -61,6 +61,27 @@ export type RadioProps = {
  * </RadioGroup>
  * ```
  */
+type FormFieldContext = ReturnType<typeof useFormField>;
+
+function groupLabelledBy(
+  props: RadioGroupProps,
+  field: FormFieldContext
+): string | undefined {
+  return (
+    props['aria-labelledby'] ??
+    (props['aria-label'] === undefined ? field?.labelId : undefined)
+  );
+}
+
+function groupInvalid(
+  props: RadioGroupProps,
+  field: FormFieldContext
+): 'true' | undefined {
+  return props['aria-invalid'] === true || field?.invalid === true
+    ? 'true'
+    : undefined;
+}
+
 export function RadioGroup(props: RadioGroupProps): JSX.Element {
   const field = useFormField();
   return (
@@ -78,16 +99,9 @@ export function RadioGroup(props: RadioGroupProps): JSX.Element {
       }}
       disabled={props.disabled === true}
       aria-label={props['aria-label']}
-      aria-labelledby={
-        props['aria-labelledby'] ??
-        (props['aria-label'] === undefined ? field?.labelId : undefined)
-      }
+      aria-labelledby={groupLabelledBy(props, field)}
       aria-describedby={props['aria-describedby'] ?? field?.describedBy}
-      aria-invalid={
-        props['aria-invalid'] === true || field?.invalid === true
-          ? 'true'
-          : undefined
-      }
+      aria-invalid={groupInvalid(props, field)}
       aria-required={field?.required === true ? 'true' : undefined}
       aria-disabled={props.disabled === true ? 'true' : undefined}
       aria-orientation={props.orientation ?? 'vertical'}

@@ -6,6 +6,7 @@ import {
   conformanceVariants,
   sharedSpecifications,
 } from './conformance-world';
+import { present } from './present-value';
 
 const SPECS = sharedSpecifications();
 const SCENARIO = 'A scenario every game shares';
@@ -30,9 +31,12 @@ test('every conformance game has an id and a name of its own', () => {
 test("each game's run of a shared specification is named and recorded for that game", () => {
   for (const uri of SPECS)
     for (const run of runsOf(uri)) {
-      const game = CONFORMANCE_GAMES.find(
-        (candidate) => candidate.shared.id === run.variant.id
-      )!;
+      const game = present(
+        CONFORMANCE_GAMES.find(
+          (candidate) => candidate.shared.id === run.variant.id
+        ),
+        'CONFORMANCE_GAMES.find( (candidate) => candidate.shared.id === run.variant.id )'
+      );
       expect(run.variant.label).toBe(game.label);
       expect(run.scenarioObligation).toBe(
         `scenario:${SCENARIO} [${game.shared.id}]`

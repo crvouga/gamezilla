@@ -101,6 +101,37 @@ function useCatalogueSource(
   return { source, save };
 }
 
+function useFrameView(
+  frame: CatalogueLoadFrame,
+  nav: ScreenPlaceNavigation<CatalogueLoadPlace>
+): Accessor<CatalogueLoadFrameView> {
+  return createMemo(
+    (): CatalogueLoadFrameView =>
+      frame.kind === 'route'
+        ? { kind: 'routed', parent: frame.parent, onBack: nav.back }
+        : { kind: 'embedded' }
+  );
+}
+
+function CatalogueLoadBackButton(props: {
+  readonly frame: CatalogueLoadFrame;
+  readonly nav: ScreenPlaceNavigation<CatalogueLoadPlace>;
+  readonly leaves: Accessor<boolean>;
+}): JSX.Element {
+  return (
+    <Show when={props.frame.kind === 'space' ? props.frame : null} keyed>
+      {(space) => (
+        <DefineBackButton
+          onPress={() => {
+            if (!props.nav.back()) space.onLeave();
+          }}
+          label={props.leaves() ? space.leaveLabel : undefined}
+        />
+      )}
+    </Show>
+  );
+}
+
 /**
  * The platform's catalogue loader for one game: reads the game's facts
  * (`client.useLoad`), derives the stage, keeps this device's place and
@@ -132,24 +163,10 @@ export function CatalogueLoadScreen(
   const leaves = createMemo(
     () => placeBehind(CATALOGUE_LOAD_PLACES, stage(), nav.place()) === null
   );
-  const frame = createMemo(
-    (): CatalogueLoadFrameView =>
-      props.frame.kind === 'route'
-        ? { kind: 'routed', parent: props.frame.parent, onBack: nav.back }
-        : { kind: 'embedded' }
-  );
+  const frame = useFrameView(props.frame, nav);
   return (
     <>
-      <Show when={props.frame.kind === 'space' ? props.frame : null} keyed>
-        {(space) => (
-          <DefineBackButton
-            onPress={() => {
-              if (!nav.back()) space.onLeave();
-            }}
-            label={leaves() ? space.leaveLabel : undefined}
-          />
-        )}
-      </Show>
+      <CatalogueLoadBackButton frame={props.frame} nav={nav} leaves={leaves} />
       <Show
         when={!load.loading()}
         fallback={<SkeletonContent variant="rows" />}

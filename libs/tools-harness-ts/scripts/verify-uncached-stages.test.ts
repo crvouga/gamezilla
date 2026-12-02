@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { balanceShards, type VerifyTask } from './verify-shards';
@@ -34,7 +35,10 @@ test('Storybook coverage and both consumers run together without publishing an a
     coverage.taskId,
   ]);
   const plan = balanceShards([build, coverage, unit, storybook], 4);
-  const shard = plan.shards.find((s) => s.tasks.includes(coverage))!;
+  const shard = present(
+    plan.shards.find((s) => s.tasks.includes(coverage)),
+    'plan.shards.find((s) => s.tasks.includes(coverage))'
+  );
   expect(shard.stage).toBe('verifications');
   expect(shard.tasks.map((t) => t.taskId).sort()).toEqual(
     [coverage.taskId, unit.taskId, storybook.taskId].sort()
@@ -62,10 +66,12 @@ test('uncached dependency closures never cross shard boundaries', () => {
         );
         const tasks = nodes.map((node, i) =>
           task(
-            ids[i]!,
+            present(ids[i], 'ids[i]'),
             [
               ...new Set(
-                node.dependencies.filter((d) => d < i).map((d) => ids[d]!)
+                node.dependencies
+                  .filter((d) => d < i)
+                  .map((d) => present(ids[d], 'ids[d]'))
               ),
             ],
             node.cacheable
@@ -94,7 +100,10 @@ test('an uncached build stays with its consumer even beside an independent task'
   const build = task('package-1#build', [], false);
   const consumer = task('package-2#test', [build.taskId], false);
   const plan = balanceShards([independent, build, consumer], 4);
-  const shard = plan.shards.find((s) => s.tasks.includes(build))!;
+  const shard = present(
+    plan.shards.find((s) => s.tasks.includes(build)),
+    'plan.shards.find((s) => s.tasks.includes(build))'
+  );
   expect(shard.stage).toBe('verifications');
   expect(shard.tasks).toContain(consumer);
   expect(plan.shards.flatMap((s) => publishedTasks(plan, s))).toEqual([]);

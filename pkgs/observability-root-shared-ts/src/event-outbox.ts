@@ -42,6 +42,8 @@ export function createEventOutbox<C extends EventContract>(contract: C) {
   };
 }
 
+const TRACEPARENT_PATTERN = /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/;
+
 function validPending(
   contract: EventContract,
   value: unknown
@@ -52,20 +54,42 @@ function validPending(
     !isPlainRecord(value['envelope'])
   )
     return false;
-  const envelope = value['envelope'];
   return (
     validateEvent(contract, value['attributes']) &&
-    typeof envelope['id'] === 'string' &&
-    envelope['id'].length > 0 &&
-    envelope['id'].length <= 256 &&
-    !/\s|@/.test(envelope['id']) &&
-    typeof envelope['occurredAtMs'] === 'number' &&
-    Number.isSafeInteger(envelope['occurredAtMs']) &&
-    envelope['occurredAtMs'] >= 0 &&
-    (envelope['synthetic'] === undefined ||
-      typeof envelope['synthetic'] === 'boolean') &&
-    (value['traceparent'] === undefined ||
-      (typeof value['traceparent'] === 'string' &&
-        /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/.test(value['traceparent'])))
+    validEnvelopeId(value['envelope']) &&
+    validOccurredAt(value['envelope']) &&
+    validSynthetic(value['envelope']) &&
+    validTraceparent(value['traceparent'])
+  );
+}
+
+function validEnvelopeId(envelope: Readonly<Record<string, unknown>>): boolean {
+  const id = envelope['id'];
+  return (
+    typeof id === 'string' &&
+    id.length > 0 &&
+    id.length <= 256 &&
+    !/\s|@/.test(id)
+  );
+}
+
+function validOccurredAt(envelope: Readonly<Record<string, unknown>>): boolean {
+  const occurredAtMs = envelope['occurredAtMs'];
+  return (
+    typeof occurredAtMs === 'number' &&
+    Number.isSafeInteger(occurredAtMs) &&
+    occurredAtMs >= 0
+  );
+}
+
+function validSynthetic(envelope: Readonly<Record<string, unknown>>): boolean {
+  const synthetic = envelope['synthetic'];
+  return synthetic === undefined || typeof synthetic === 'boolean';
+}
+
+function validTraceparent(traceparent: unknown): boolean {
+  return (
+    traceparent === undefined ||
+    (typeof traceparent === 'string' && TRACEPARENT_PATTERN.test(traceparent))
   );
 }

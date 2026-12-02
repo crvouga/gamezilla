@@ -1,8 +1,9 @@
-import { Chess, type Move as ChessJsMove } from 'chess.js';
+import { Chess, type Move as ChessJsMove, type Square } from 'chess.js';
 
 import { parseFen } from './fen';
-import type { Promotion, UciMove } from './uci';
-import { parseUci } from './uci';
+import { isSquare } from './squares';
+import type { UciMove } from './uci';
+import { isPromotion, parseUci } from './uci';
 
 export type LegalMove = UciMove & {
   readonly uci: string;
@@ -31,7 +32,7 @@ export type ApplyResult =
     };
 
 function toLegalMove(m: ChessJsMove): LegalMove {
-  const promotion = m.promotion as Promotion | undefined;
+  const promotion = isPromotion(m.promotion) ? m.promotion : undefined;
   const base = { from: m.from, to: m.to, uci: m.lan, san: m.san };
   return {
     ...base,
@@ -64,8 +65,6 @@ export function positionStatusOf(chess: Chess): PositionStatus {
   };
 }
 
-type Square = Parameters<Chess['get']>[0];
-
 function isCastle(m: ChessJsMove): boolean {
   return m.isKingsideCastle() || m.isQueensideCastle();
 }
@@ -75,23 +74,29 @@ function castleRookSquare(m: ChessJsMove): string {
   return `${m.isKingsideCastle() ? 'h' : 'a'}${rank}`;
 }
 
+function squaresOf(move: UciMove): readonly [Square, Square] | null {
+  return isSquare(move.from) && isSquare(move.to) ? [move.from, move.to] : null;
+}
+
 export function castlingFromRookInput(
   chess: Chess,
   move: UciMove
 ): UciMove | null {
-  const piece = chess.get(move.from as Square);
-  const target = chess.get(move.to as Square);
+  const squares = squaresOf(move);
+  if (squares === null || move.promotion !== undefined) return null;
+  const [from, to] = squares;
+  const piece = chess.get(from);
+  const target = chess.get(to);
   if (
     piece?.type !== 'k' ||
     target?.type !== 'r' ||
-    target.color !== piece.color ||
-    move.promotion !== undefined
+    target.color !== piece.color
   ) {
     return null;
   }
   const kingside = move.to > move.from;
   const castle = chess
-    .moves({ square: move.from as Square, verbose: true })
+    .moves({ square: from, verbose: true })
     .find((m) => (kingside ? m.isKingsideCastle() : m.isQueensideCastle()));
   return castle === undefined ? null : { from: castle.from, to: castle.to };
 }
@@ -100,9 +105,9 @@ export function castlingRookTargets(
   chess: Chess,
   from: string
 ): readonly string[] {
-  if (chess.get(from as Square)?.type !== 'k') return [];
+  if (!isSquare(from) || chess.get(from)?.type !== 'k') return [];
   return chess
-    .moves({ square: from as Square, verbose: true })
+    .moves({ square: from, verbose: true })
     .filter(isCastle)
     .map(castleRookSquare);
 }
@@ -175,16 +180,43 @@ export function uciFromSan(fen: string, san: string): string | null {
   }
 }
 
+// Every loop step either descends into a move or pops a finished level, so the
+// step count is bounded by the size of the move tree. A perft count is returned
+// as a JS number, so a tree that needs more steps than a safe integer cannot be
+// counted exactly and is reported instead of silently truncated.
+const PERFT_STEP_LIMIT = Number.MAX_SAFE_INTEGER;
+
+// One open level of the perft walk: the legal moves still to try from a node.
+type PerftLevel = Iterator<LegalMove>;
+
+function playPerftMove(chess: Chess, m: LegalMove): void {
+  chess.move(m.promotion === undefined ? { from: m.from, to: m.to } : m);
+}
+
 function perftOf(chess: Chess, depth: number): number {
   if (depth === 1) return chess.moves().length;
-  const moves = legalMovesOf(chess);
+  const levels: PerftLevel[] = [legalMovesOf(chess)[Symbol.iterator]()];
   let nodes = 0;
-  for (const m of moves) {
-    chess.move(m.promotion === undefined ? { from: m.from, to: m.to } : m);
-    nodes += perftOf(chess, depth - 1);
-    chess.undo();
+  for (let step = 0; step < PERFT_STEP_LIMIT; step++) {
+    const level = levels[levels.length - 1];
+    if (level === undefined) return nodes;
+    const next = level.next();
+    if (next.done) {
+      levels.pop();
+      if (levels.length > 0) chess.undo();
+      continue;
+    }
+    playPerftMove(chess, next.value);
+    if (depth - levels.length === 1) {
+      nodes += chess.moves().length;
+      chess.undo();
+    } else {
+      levels.push(legalMovesOf(chess)[Symbol.iterator]());
+    }
   }
-  return nodes;
+  throw new RangeError(
+    `perft: walk exceeded ${PERFT_STEP_LIMIT} steps; the count is not exact`
+  );
 }
 
 export function perft(fen: string, depth: number): number {

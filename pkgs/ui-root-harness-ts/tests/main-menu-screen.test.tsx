@@ -34,7 +34,9 @@ describe('MainMenuScreen', () => {
       document.querySelectorAll('[data-component="MainMenuItem"]')
     ).toHaveLength(2);
   });
+});
 
+describe('MainMenuScreen', () => {
   test('rows with onClick are buttons; disabled rows do not fire', async () => {
     const user = userEvent.setup();
     const onChess = mock();

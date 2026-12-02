@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { CountingStorage } from '@pkgs/room-formal-harness-ts/counting-storage';
+import { fieldOf } from '@pkgs/room-formal-harness-ts/json-guard';
 import { AddOne, gameRoomModule } from '@pkgs/room-root-harness-ts/game-room';
 import { SealNote } from '@pkgs/room-root-harness-ts/game-room-notes';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
@@ -9,6 +10,10 @@ import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
 
 const READERS = 12;
+
+function kindOf(frame: unknown): unknown {
+  return fieldOf(frame, 'kind');
+}
 
 async function room(audienceCalls?: { count: number }) {
   const storage = new CountingStorage();
@@ -78,14 +83,14 @@ describe('hot-path budgets: operation counts that must not grow', () => {
     const { server, received } = await room();
     await server.handleClientMessage('p0', 'p0', command('shared', AddOne({})));
     const committed = [...received.values()].map((frames) =>
-      frames.find(
-        (frame) => (frame as { kind: string }).kind === ROOM_WIRE_KIND.committed
-      )
+      frames.find((frame) => kindOf(frame) === ROOM_WIRE_KIND.committed)
     );
     expect(new Set(committed).size).toBe(1);
     expect(committed[0]).toBeDefined();
   });
+});
 
+describe('hot-path budgets: reads and fan-out that must not grow', () => {
   test('a sync request reads at most one page however long the log is', async () => {
     const { server, storage } = await room();
     for (let index = 0; index < MAX_WELCOME_ENTRIES_PER_FRAME + 5; index += 1)

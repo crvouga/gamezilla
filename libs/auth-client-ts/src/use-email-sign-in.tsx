@@ -1,3 +1,5 @@
+import type { I18n } from '@lingui/core';
+import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { type Accessor, createEffect, createSignal } from 'solid-js';
@@ -12,13 +14,38 @@ export type EmailSignInParams = {
   pendingLink: Accessor<string | null>;
 };
 
+type LinguiI18n = Accessor<I18n>;
+
+type EmailLinkRequest = {
+  readonly port: AuthClientPort;
+  readonly i18n: LinguiI18n;
+  readonly address: string;
+  readonly pendingLink: string | null;
+};
+
+function addressLooksValid(address: string): boolean {
+  return /^\S+@\S+$/.test(address.trim());
+}
+
+async function requestEmailLinkWithMessage(
+  request: EmailLinkRequest
+): Promise<void> {
+  const options =
+    request.pendingLink === null ? {} : { pendingLink: request.pendingLink };
+  try {
+    await request.port.requestEmailLink(request.address, options);
+  } catch (error) {
+    const err = error instanceof Error ? error : new Error(String(error));
+    throw new Error(authFlowErrorMessage(request.i18n(), err));
+  }
+}
+
 export function useEmailSignIn(params: EmailSignInParams) {
   const { i18n, t } = useLingui();
   const port = useAuthClientPort();
   const [step, setStep] = createSignal<EmailSignInStep>('address');
   const [address, setAddress] = createSignal('');
   const [link, setLink] = createSignal('');
-  const addressValid = () => /^\S+@\S+$/.test(address().trim());
   const request = useMutationButton({
     get labels() {
       return {
@@ -29,21 +56,16 @@ export function useEmailSignIn(params: EmailSignInParams) {
       };
     },
     get disabled() {
-      return !addressValid();
+      return !addressLooksValid(address());
     },
     successHoldMs: 0,
-    operation: async () => {
-      const pendingLink = params.pendingLink();
-      try {
-        await port.requestEmailLink(
-          address().trim(),
-          pendingLink === null ? {} : { pendingLink }
-        );
-      } catch (error) {
-        const err = error instanceof Error ? error : new Error(String(error));
-        throw new Error(authFlowErrorMessage(i18n(), err));
-      }
-    },
+    operation: () =>
+      requestEmailLinkWithMessage({
+        port,
+        i18n,
+        address: address().trim(),
+        pendingLink: params.pendingLink(),
+      }),
     onSuccess: () => setStep('link'),
   });
   const changeAddress = () => {

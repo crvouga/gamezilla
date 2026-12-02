@@ -55,7 +55,9 @@ describe('createInMemoryPubSub', () => {
       PubSubClosedError
     );
   });
+});
 
+describe('createInMemoryPubSub offline buffer', () => {
   test('buffers while down and flushes on reconnect', async () => {
     const bus = createInMemoryBus();
     const pub = createInMemoryPubSub({ bus, offlineBuffer: false, logger });
@@ -90,7 +92,9 @@ describe('createInMemoryPubSub', () => {
     pub.close();
     sub.close();
   });
+});
 
+describe('createInMemoryPublishOnlyPubSub', () => {
   test('publish-only rejects subscribe', () => {
     const bus = createInMemoryBus();
     const only = createInMemoryPublishOnlyPubSub({ bus, logger });

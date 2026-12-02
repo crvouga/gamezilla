@@ -173,6 +173,10 @@ export function ChipGroup<K extends string = string>(
     props.label !== undefined && props['aria-label'] === undefined
       ? labelId
       : undefined;
+  const multipleGroup = (): ChipGroupMultipleProps<K> | undefined =>
+    isMultiple(props) ? props : undefined;
+  const singleGroup = (): ChipGroupSingleProps<K> | undefined =>
+    isMultiple(props) ? undefined : props;
   return (
     <div
       class="box gap-2 py-1"
@@ -187,15 +191,7 @@ export function ChipGroup<K extends string = string>(
           {props.label}
         </span>
       </Show>
-      <Show
-        when={isMultiple(props) ? props : undefined}
-        fallback={
-          <SingleChips
-            group={props as ChipGroupSingleProps<K>}
-            labelledBy={labelledBy()}
-          />
-        }
-      >
+      <Show when={multipleGroup()}>
         {(group) => (
           <div
             class="box flex-row flex-wrap gap-2"
@@ -207,6 +203,9 @@ export function ChipGroup<K extends string = string>(
             <MultipleChips group={group()} />
           </div>
         )}
+      </Show>
+      <Show when={singleGroup()}>
+        {(group) => <SingleChips group={group()} labelledBy={labelledBy()} />}
       </Show>
     </div>
   );

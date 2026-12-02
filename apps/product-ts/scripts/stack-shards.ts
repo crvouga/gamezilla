@@ -120,8 +120,12 @@ export function packageRuns(pkg: StackPackage): readonly StackRun[] {
   const units = Math.max(1, whole.length);
   const work = partSeconds(pkg, whole) - RUN_OVERHEAD_SECONDS;
   let best = runsAt(pkg, 1);
-  let count = Math.min(units, Math.max(2, Math.ceil(work / SHARD_SECONDS)));
-  for (; longestRun(best) > SHARD_SECONDS && count <= units; count++) {
+  const first = Math.min(units, Math.max(2, Math.ceil(work / SHARD_SECONDS)));
+  for (
+    let count = first;
+    longestRun(best) > SHARD_SECONDS && count <= units;
+    count++
+  ) {
     const runs = runsAt(pkg, count);
     if (longestRun(runs) < longestRun(best)) best = runs;
   }
@@ -148,28 +152,34 @@ export function planStackShards(
 ): StackPlan {
   if (!Number.isSafeInteger(count) || count < 1)
     throw new Error('A stack plan needs at least one partition');
-  const shards: StackRun[][] = Array.from({ length: count }, () => []);
-  const loads = shards.map(() => 0);
+  const bins: { runs: StackRun[]; seconds: number }[] = Array.from(
+    { length: count },
+    () => ({ runs: [], seconds: 0 })
+  );
   for (const run of [...runs].sort(byCost)) {
-    const lightest = loads.indexOf(Math.min(...loads));
-    shards[lightest]!.push(run);
-    loads[lightest]! += run.seconds;
+    const lightest = bins.reduce((least, bin) =>
+      bin.seconds < least.seconds ? bin : least
+    );
+    lightest.runs.push(run);
+    lightest.seconds += run.seconds;
   }
-  return { shards, loads };
+  return {
+    shards: bins.map((bin) => bin.runs),
+    loads: bins.map((bin) => bin.seconds),
+  };
 }
 
 export function partitionCount(runs: readonly StackRun[]): number {
   const total = runs.reduce((sum, run) => sum + run.seconds, 0);
-  let count = Math.max(
+  const initial = Math.max(
     1,
     Math.min(runs.length, Math.ceil(total / SHARD_SECONDS))
   );
-  while (
-    count < runs.length &&
-    Math.max(...planStackShards(runs, count).loads) > SHARD_SECONDS
-  )
-    count++;
-  return count;
+  for (let count = initial; count < runs.length; count++) {
+    if (Math.max(...planStackShards(runs, count).loads) <= SHARD_SECONDS)
+      return count;
+  }
+  return Math.max(initial, runs.length);
 }
 
 export function rotatedPartition(
@@ -190,6 +200,31 @@ export type PartitionChoice =
       readonly night: number | null;
     };
 
+function namedPartition(named: string, partitions: number): PartitionChoice {
+  const index = Number(named) - 1;
+  if (!(Number.isSafeInteger(index) && index >= 0 && index < partitions))
+    throw new Error(
+      `BROWSER_PARTITION=${named} is not one of the ${String(partitions)} browser partitions`
+    );
+  return { kind: 'partition', index, night: null };
+}
+
+function nightlyPartition(
+  slot: NightlyShard,
+  day: string,
+  partitions: number
+): PartitionChoice {
+  const night = Number(day);
+  if (day === '' || !Number.isSafeInteger(night) || night < 0)
+    throw new Error(
+      `A nightly browser runner needs NIGHTLY_NIGHT, the run's UTC day, to take its turn; got "${day}"`
+    );
+  const index = rotatedPartition(slot, night, partitions);
+  return index === null
+    ? { kind: 'idle' }
+    : { kind: 'partition', index, night };
+}
+
 export function choosePartition(
   input: {
     readonly slot: NightlyShard;
@@ -199,25 +234,10 @@ export function choosePartition(
   partitions: number
 ): PartitionChoice {
   const named = input.partition?.trim() ?? '';
-  if (named !== '') {
-    const index = Number(named) - 1;
-    if (!(Number.isSafeInteger(index) && index >= 0 && index < partitions))
-      throw new Error(
-        `BROWSER_PARTITION=${named} is not one of the ${String(partitions)} browser partitions`
-      );
-    return { kind: 'partition', index, night: null };
-  }
+  if (named !== '') return namedPartition(named, partitions);
   const day = input.night?.trim() ?? '';
   if (day === '' && input.slot.count === 1) return { kind: 'whole' };
-  const night = Number(day);
-  if (day === '' || !Number.isSafeInteger(night) || night < 0)
-    throw new Error(
-      `A nightly browser runner needs NIGHTLY_NIGHT, the run's UTC day, to take its turn; got "${day}"`
-    );
-  const index = rotatedPartition(input.slot, night, partitions);
-  return index === null
-    ? { kind: 'idle' }
-    : { kind: 'partition', index, night };
+  return nightlyPartition(input.slot, day, partitions);
 }
 
 export function runArgs(run: StackRun): readonly string[] {

@@ -176,6 +176,81 @@ async function timedAct(
   }
 }
 
+function liveScreenOpenings(
+  target: LiveTarget,
+  devices: LiveDevices
+): Pick<JourneyHost, 'reopenEachScreen'> {
+  return {
+    reopenEachScreen: async () => {
+      const { appScreenPaths } = await import(
+        '@libs/runtime-harness-ts/app-screen-paths'
+      );
+      return measureScreenOpenings(
+        await ensureHost(target, devices),
+        target.webOrigin,
+        appScreenPaths()
+      );
+    },
+  };
+}
+
+function liveActs(
+  target: LiveTarget,
+  devices: LiveDevices,
+  captureBoard: ReturnType<typeof createJourneyBoardCapture> | undefined
+): Pick<JourneyHost, 'act' | 'actAsGuest'> {
+  return {
+    act: async (name, gestures) => {
+      const current = await ensureHost(target, devices);
+      await timedAct(devices, current, gestures, name);
+      await captureBoard?.(current.view, name);
+    },
+    actAsGuest: async (name, gestures) => {
+      const current = requireDevice(devices.guest, 'guest');
+      await timedAct(devices, current, gestures, name);
+      await captureBoard?.(current.view, name);
+    },
+  };
+}
+
+function liveDeviceControls(
+  target: LiveTarget,
+  devices: LiveDevices
+): Pick<
+  JourneyHost,
+  'spaceLink' | 'openLink' | 'openGuest' | 'offline' | 'online' | 'reopen'
+> {
+  return {
+    spaceLink: async () =>
+      spaceLinkFromLocation(
+        await readLocation(requireDevice(devices.host, 'device').view)
+      ),
+    openLink: (link) =>
+      navigateLiveDevice(
+        devices,
+        requireDevice(devices.host, 'device'),
+        new URL(link, target.webOrigin).href
+      ),
+    openGuest: (link) => openGuestDevice(target, devices, link),
+    offline: async () => {
+      await emulateOffline(requireDevice(devices.host, 'device').view);
+    },
+    online: async () => {
+      await requireDevice(devices.host, 'device').view.cdp(
+        'Network.emulateNetworkConditions',
+        {
+          offline: false,
+          latency: 0,
+          downloadThroughput: -1,
+          uploadThroughput: -1,
+        }
+      );
+    },
+    reopen: () =>
+      navigateLiveDevice(devices, requireDevice(devices.host, 'device')),
+  };
+}
+
 function liveJourneyHost(
   target: LiveTarget,
   devices: LiveDevices,
@@ -204,55 +279,11 @@ function liveJourneyHost(
     showsPuzzleAnswers: false,
     open: (access) => openLiveDevice(target, devices, access),
     openAndChooseSettings: () => measureAppOpening(target, devices),
-    reopenEachScreen: async () => {
-      const { appScreenPaths } = await import(
-        '@libs/runtime-harness-ts/app-screen-paths'
-      );
-      return measureScreenOpenings(
-        await ensureHost(target, devices),
-        target.webOrigin,
-        appScreenPaths()
-      );
-    },
+    ...liveScreenOpenings(target, devices),
     peerDevice: peer,
     openPeer: peer.open,
-    act: async (name, gestures) => {
-      const current = await ensureHost(target, devices);
-      await timedAct(devices, current, gestures, name);
-      await captureBoard?.(current.view, name);
-    },
-    actAsGuest: async (name, gestures) => {
-      const current = requireDevice(devices.guest, 'guest');
-      await timedAct(devices, current, gestures, name);
-      await captureBoard?.(current.view, name);
-    },
-    spaceLink: async () =>
-      spaceLinkFromLocation(
-        await readLocation(requireDevice(devices.host, 'device').view)
-      ),
-    openLink: (link) =>
-      navigateLiveDevice(
-        devices,
-        requireDevice(devices.host, 'device'),
-        new URL(link, target.webOrigin).href
-      ),
-    openGuest: (link) => openGuestDevice(target, devices, link),
-    offline: async () => {
-      await emulateOffline(requireDevice(devices.host, 'device').view);
-    },
-    online: async () => {
-      await requireDevice(devices.host, 'device').view.cdp(
-        'Network.emulateNetworkConditions',
-        {
-          offline: false,
-          latency: 0,
-          downloadThroughput: -1,
-          uploadThroughput: -1,
-        }
-      );
-    },
-    reopen: () =>
-      navigateLiveDevice(devices, requireDevice(devices.host, 'device')),
+    ...liveActs(target, devices, captureBoard),
+    ...liveDeviceControls(target, devices),
     defer: (key, cleanup) => {
       cleanups.set(key, cleanup);
     },
@@ -407,13 +438,48 @@ async function disposeScenario(w: LiveScenario): Promise<void> {
   if (failure !== null) throw failure;
 }
 
-export function browserFreeJourney(): JourneyHost {
-  return new Proxy({} as JourneyHost, {
-    get: (_target, key) => {
-      throw new Error(
-        `this feature opens a browser (journey.${String(key)}): take it off BROWSER_FREE_FEATURES in apps/product-ts/scripts/health.ts`
-      );
+function refuseBrowserJourney(member: string): never {
+  throw new Error(
+    `this feature opens a browser (journey.${member}): take it off BROWSER_FREE_FEATURES in apps/product-ts/scripts/health.ts`
+  );
+}
+
+function refusedJourneyHost(): JourneyHost {
+  return {
+    get runId() {
+      return refuseBrowserJourney('runId');
     },
+    now: () => refuseBrowserJourney('now'),
+    elapse: () => refuseBrowserJourney('elapse'),
+    get browser() {
+      return refuseBrowserJourney('browser');
+    },
+    get showsPuzzleAnswers() {
+      return refuseBrowserJourney('showsPuzzleAnswers');
+    },
+    open: () => refuseBrowserJourney('open'),
+    openAndChooseSettings: () => refuseBrowserJourney('openAndChooseSettings'),
+    reopenEachScreen: () => refuseBrowserJourney('reopenEachScreen'),
+    get peerDevice() {
+      return refuseBrowserJourney('peerDevice');
+    },
+    openPeer: () => refuseBrowserJourney('openPeer'),
+    act: () => refuseBrowserJourney('act'),
+    actAsGuest: () => refuseBrowserJourney('actAsGuest'),
+    spaceLink: () => refuseBrowserJourney('spaceLink'),
+    openLink: () => refuseBrowserJourney('openLink'),
+    openGuest: () => refuseBrowserJourney('openGuest'),
+    offline: () => refuseBrowserJourney('offline'),
+    online: () => refuseBrowserJourney('online'),
+    reopen: () => refuseBrowserJourney('reopen'),
+    defer: () => refuseBrowserJourney('defer'),
+    settle: () => refuseBrowserJourney('settle'),
+  };
+}
+
+export function browserFreeJourney(): JourneyHost {
+  return new Proxy(refusedJourneyHost(), {
+    get: (_target, key) => refuseBrowserJourney(String(key)),
   });
 }
 

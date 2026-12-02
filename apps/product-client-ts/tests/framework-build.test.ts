@@ -1,22 +1,46 @@
 import { expect, test } from 'bun:test';
 import { readFileSync, realpathSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { build, type Plugin } from 'vite';
 
 const CLIENT = realpathSync(join(import.meta.dir, '..'));
 const ROOT = realpathSync(join(CLIENT, '../..'));
 
+type OwnerManifest = {
+  readonly name: string;
+  readonly game?: string;
+  readonly gameRegistry?: boolean;
+};
+
+function isOwnerManifest(value: unknown): value is OwnerManifest {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'name' in value &&
+    typeof value.name === 'string' &&
+    (!('game' in value) || typeof value.game === 'string') &&
+    (!('gameRegistry' in value) || typeof value.gameRegistry === 'boolean')
+  );
+}
+
+function readOwnerManifest(path: string): OwnerManifest {
+  const json: unknown = JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
+  if (!isOwnerManifest(json)) {
+    throw new Error(
+      `${path} must declare a string name, an optional string game and an optional boolean gameRegistry`
+    );
+  }
+  return json;
+}
+
 function withoutProductionGames(): Plugin {
   const owners = new Map<string, string>();
   for (const path of new Bun.Glob('{libs,pkgs,apps}/*/package.json').scanSync(
     ROOT
   )) {
-    const owner = JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as {
-      readonly name: string;
-      readonly game?: string;
-      readonly gameRegistry?: boolean;
-    };
+    const owner = readOwnerManifest(path);
     if (owner.game !== undefined || owner.gameRegistry === true)
       owners.set(slashPath(path).slice(0, -'package.json'.length), owner.name);
   }
@@ -25,7 +49,8 @@ function withoutProductionGames(): Plugin {
     enforce: 'pre',
     load(id) {
       if (id.startsWith('\0')) return;
-      const path = slashPath(relative(ROOT, realpathSync(id.split('?')[0]!)));
+      const [modulePath = id] = id.split('?');
+      const path = slashPath(relative(ROOT, realpathSync(modulePath)));
       const directory = /^(libs|pkgs|apps)\/[^/]+\//.exec(path)?.[0];
       if (directory === undefined) return;
       const owner = owners.get(directory);
@@ -85,25 +110,20 @@ test('the shared game screens compile with the production web toolchain and no g
 }, 120_000);
 
 test('the production web build rejects a game implementation without going through a registry', async () => {
-  const manifest = [
-    ...new Bun.Glob('{libs,pkgs}/*/package.json').scanSync(ROOT),
-  ]
-    .sort()
-    .find(
-      (path) =>
-        (
-          JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as {
-            readonly game?: string;
-          }
-        ).game !== undefined
-    );
-  expect(manifest).toBeDefined();
-  const directory = join(ROOT, manifest!, '..');
-  const source = [...new Bun.Glob('src/*.{ts,tsx}').scanSync(directory)]
-    .sort()
-    .find((path) => !path.endsWith('.d.ts'));
-  expect(source).toBeDefined();
-  await expect(isolatedBuild(join(directory, source!))).rejects.toThrow(
+  const manifest = present(
+    [...new Bun.Glob('{libs,pkgs}/*/package.json').scanSync(ROOT)]
+      .sort()
+      .find((path) => readOwnerManifest(path).game !== undefined),
+    'a game package manifest'
+  );
+  const directory = join(ROOT, manifest, '..');
+  const source = present(
+    [...new Bun.Glob('src/*.{ts,tsx}').scanSync(directory)]
+      .sort()
+      .find((path) => !path.endsWith('.d.ts')),
+    'a game source module'
+  );
+  await expect(isolatedBuild(join(directory, source))).rejects.toThrow(
     'ISOLATED_CLIENT_FORBIDDEN_GAME:'
   );
 }, 120_000);

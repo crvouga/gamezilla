@@ -7,6 +7,7 @@ import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import type { SelectRenderOption } from '@pkgs/ui-root-shared-ts/select-types';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import {
@@ -140,7 +141,7 @@ function SnapshotSurfaceExtra(props: {
   );
 }
 
-export function SnapshotSelect(props: {
+type SnapshotSelectProps = {
   readonly list: SnapshotListApi;
   readonly sortedSnaps: readonly ProductHarnessSnapshotInfo[];
   readonly snapById: ReadonlyMap<string, ProductHarnessSnapshotInfo>;
@@ -154,7 +155,30 @@ export function SnapshotSelect(props: {
   readonly onToggleChecked: (id: string, next: boolean) => void;
   readonly onToggleAll: (next: boolean) => void;
   readonly onDeleteChecked: () => void;
-}) {
+};
+
+function renderSnapshotOption(
+  props: SnapshotSelectProps
+): SelectRenderOption<string> {
+  return (option, selected, onPick) => (
+    <Show when={props.snapById.get(option.value)}>
+      {(snap) => (
+        <SnapshotOptionRow
+          snap={snap()}
+          nowMs={props.nowMs}
+          selected={selected}
+          outdated={!snap().compatible}
+          busy={props.list.busy}
+          checked={props.checkedIds.has(option.value)}
+          onToggleChecked={(next) => props.onToggleChecked(option.value, next)}
+          onPick={onPick}
+        />
+      )}
+    </Show>
+  );
+}
+
+export function SnapshotSelect(props: SnapshotSelectProps) {
   const allChecked = () =>
     props.sortedSnaps.length > 0 &&
     props.sortedSnaps.every((s) => props.checkedIds.has(s.id));
@@ -192,24 +216,7 @@ export function SnapshotSelect(props: {
         }
         loading={props.list.busy}
         error={props.list.error}
-        renderOption={(option, selected, onPick) => (
-          <Show when={props.snapById.get(option.value)}>
-            {(snap) => (
-              <SnapshotOptionRow
-                snap={snap()}
-                nowMs={props.nowMs}
-                selected={selected}
-                outdated={!snap().compatible}
-                busy={props.list.busy}
-                checked={props.checkedIds.has(option.value)}
-                onToggleChecked={(next) =>
-                  props.onToggleChecked(option.value, next)
-                }
-                onPick={onPick}
-              />
-            )}
-          </Show>
-        )}
+        renderOption={renderSnapshotOption(props)}
       />
     </StackHorizontal>
   );

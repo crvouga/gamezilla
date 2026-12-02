@@ -20,7 +20,12 @@ const arbRetained = fc
         { minLength: scopes.length, maxLength: scopes.length }
       )
       .map((rows): RetainedResult[] =>
-        scopes.map((scope_hash, index) => ({ scope_hash, ...rows[index]! }))
+        scopes.map((scope_hash, index) => {
+          const row = rows[index];
+          if (row === undefined)
+            throw new Error(`no row generated at ${index}`);
+          return { scope_hash, ...row };
+        })
       )
   );
 
@@ -86,7 +91,9 @@ describe('chooseEvictions', () => {
       })
     );
   });
+});
 
+describe('chooseEvictions tiers and determinism', () => {
   test('essential scopes are evicted only after every opportunistic candidate', () => {
     assertProperty(
       'tier order',
@@ -119,7 +126,9 @@ describe('chooseEvictions', () => {
       })
     );
   });
+});
 
+describe('chooseEvictions recency', () => {
   test('least recently read goes first within a tier', () => {
     const rows: RetainedResult[] = [
       {

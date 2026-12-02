@@ -6,39 +6,60 @@ type Bounds = {
   width: number;
   height: number;
 };
-export function assertHeartsHandBounds(
-  cards: readonly Bounds[],
-  viewport: { width: number; height: number }
-) {
-  for (const card of cards) {
-    if (
-      card.left < 0 ||
-      card.top < 0 ||
-      card.right > viewport.width ||
-      card.bottom > viewport.height
-    )
-      throw new Error('Hearts hand extends outside the viewport');
-    if (card.width < 44 || card.height < 44)
-      throw new Error('Hearts card target is smaller than 44px');
-  }
+
+type Viewport = { width: number; height: number };
+
+const MAX_ANCESTOR_DEPTH = 512;
+
+function extendsOutside(card: Bounds, viewport: Viewport): boolean {
+  return (
+    card.left < 0 ||
+    card.top < 0 ||
+    card.right > viewport.width ||
+    card.bottom > viewport.height
+  );
+}
+
+function isBelowTouchTarget(card: Bounds): boolean {
+  return card.width < 44 || card.height < 44;
+}
+
+function rectanglesOverlap(card: Bounds, other: Bounds): boolean {
+  return (
+    card.left < other.right &&
+    card.right > other.left &&
+    card.top < other.bottom &&
+    card.bottom > other.top
+  );
+}
+
+function assertNoCardOverlaps(cards: readonly Bounds[]): void {
   for (const [index, card] of cards.entries()) {
     for (const other of cards.slice(index + 1)) {
-      if (
-        card.left < other.right &&
-        card.right > other.left &&
-        card.top < other.bottom &&
-        card.bottom > other.top
-      )
+      if (rectanglesOverlap(card, other))
         throw new Error('Hearts cards overlap');
     }
   }
+}
+
+export function assertHeartsHandBounds(
+  cards: readonly Bounds[],
+  viewport: Viewport
+) {
+  for (const card of cards) {
+    if (extendsOutside(card, viewport))
+      throw new Error('Hearts hand extends outside the viewport');
+    if (isBelowTouchTarget(card))
+      throw new Error('Hearts card target is smaller than 44px');
+  }
+  assertNoCardOverlaps(cards);
 }
 
 export function assertHeartsPassingBounds(
   cards: readonly Bounds[],
   context: Bounds,
   action: Bounds,
-  viewport: { width: number; height: number }
+  viewport: Viewport
 ) {
   if (cards.length !== 13)
     throw new Error('Expected the complete 13-card deal');
@@ -48,33 +69,44 @@ export function assertHeartsPassingBounds(
   assertHeartsHandBounds([action], viewport);
 }
 
-export async function checkInitialHeartsDeal(canvas: HTMLElement) {
-  const doc = canvas.ownerDocument;
-  const view = doc.defaultView;
-  if (!view) throw new Error('Hearts canvas has no viewport');
-  await doc.fonts.ready;
+type InitialDeal = {
+  readonly board: HTMLElement;
+  readonly hand: HTMLElement;
+  readonly context: HTMLElement;
+  readonly action: HTMLElement;
+};
+
+function initialDealParts(canvas: HTMLElement): InitialDeal {
   const board = canvas.querySelector<HTMLElement>(
     '[data-component="CardTable"]'
   );
-  const hand = board?.querySelector('[role="toolbar"]');
+  const hand = board?.querySelector<HTMLElement>('[role="toolbar"]');
   const context =
-    board?.querySelector('[data-testid="game-session-board-table-toggle"]') ??
-    board?.querySelector('[role="group"]');
-  const action = board?.querySelector(
+    board?.querySelector<HTMLElement>(
+      '[data-testid="game-session-board-table-toggle"]'
+    ) ?? board?.querySelector<HTMLElement>('[role="group"]');
+  const action = board?.querySelector<HTMLElement>(
     '[data-testid="game-session-board-pass"]'
   );
   if (!board || !hand || !context || !action)
     throw new Error('Initial Hearts deal is missing its hand, context or pass');
-  for (
-    let node: HTMLElement | null = hand as HTMLElement;
-    node;
-    node = node.parentElement
-  ) {
+  return { board, hand, context, action };
+}
+
+function assertUnscrolledToRoot(hand: HTMLElement): void {
+  let node: HTMLElement | null = hand;
+  for (let depth = 0; depth < MAX_ANCESTOR_DEPTH; depth++) {
+    if (node === null) return;
     if (node.scrollTop !== 0 || node.scrollLeft !== 0)
       throw new Error(
         'Initial Hearts deal was scrolled before its bounds check'
       );
+    node = node.parentElement;
   }
+  throw new Error('Hearts hand is nested deeper than the scroll check reads');
+}
+
+function assertFactsStartWithoutSeparator(board: HTMLElement, view: Window) {
   for (const fact of board.querySelectorAll('section > span > span')) {
     const separator = view.getComputedStyle(fact, '::before').content;
     if (separator !== 'none' && separator !== 'normal')
@@ -82,6 +114,16 @@ export async function checkInitialHeartsDeal(canvas: HTMLElement) {
         'Hearts facts must not start a wrapped line with a separator'
       );
   }
+}
+
+export async function checkInitialHeartsDeal(canvas: HTMLElement) {
+  const doc = canvas.ownerDocument;
+  const view = doc.defaultView;
+  if (!view) throw new Error('Hearts canvas has no viewport');
+  await doc.fonts.ready;
+  const { board, hand, context, action } = initialDealParts(canvas);
+  assertUnscrolledToRoot(hand);
+  assertFactsStartWithoutSeparator(board, view);
   checkHeartsSeats(canvas);
   assertHeartsPassingBounds(
     [...hand.querySelectorAll('button')].map((card) =>
@@ -93,15 +135,38 @@ export async function checkInitialHeartsDeal(canvas: HTMLElement) {
   );
 }
 
+type FacingCheck = (seat: Bounds, slot: Bounds) => boolean;
+
+const alignedHorizontally = (seat: Bounds, slot: Bounds): boolean =>
+  slot.left < seat.right && slot.right > seat.left;
+const alignedVertically = (seat: Bounds, slot: Bounds): boolean =>
+  slot.top < seat.bottom && slot.bottom > seat.top;
+
+const FACING_CHECKS = new Map<string, FacingCheck>([
+  [
+    'top',
+    (seat, slot) => alignedHorizontally(seat, slot) && seat.bottom <= slot.top,
+  ],
+  [
+    'bottom',
+    (seat, slot) => alignedHorizontally(seat, slot) && slot.bottom <= seat.top,
+  ],
+  [
+    'left',
+    (seat, slot) => alignedVertically(seat, slot) && seat.right <= slot.left,
+  ],
+  [
+    'right',
+    (seat, slot) => alignedVertically(seat, slot) && slot.right <= seat.left,
+  ],
+]);
+
+function isFacing(side: string, seat: Bounds, slot: Bounds): boolean {
+  return FACING_CHECKS.get(side)?.(seat, slot) === true;
+}
+
 export function assertHeartsSeatRow(seat: Bounds, slot: Bounds, side: string) {
-  const horizontal = slot.left < seat.right && slot.right > seat.left;
-  const vertical = slot.top < seat.bottom && slot.bottom > seat.top;
-  const aligned =
-    (side === 'top' && horizontal && seat.bottom <= slot.top) ||
-    (side === 'bottom' && horizontal && slot.bottom <= seat.top) ||
-    (side === 'left' && vertical && seat.right <= slot.left) ||
-    (side === 'right' && vertical && slot.right <= seat.left);
-  if (!aligned)
+  if (!isFacing(side, seat, slot))
     throw new Error('Hearts trick card is not facing its named player');
 }
 

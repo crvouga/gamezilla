@@ -13,7 +13,7 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { requirePermission } from '@libs/permissions-shared-ts/require-permission';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzles';
-import { type Context, Hono } from 'hono';
+import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { SavedCatalogueSourceStore } from './saved-catalogue-source';
@@ -41,17 +41,15 @@ function partOf(c: Context): { readonly id: string; readonly part: number } {
   return { id: id.data, part };
 }
 
-export function createCatalogueLoadApp(
-  clock: Clock,
-  offers: readonly CatalogueSourceOffer[]
-) {
-  const sources = new Map(
-    offers.map((offer) => [offer.source.key, offer.source])
+function savedSourceOf(source: PuzzleCatalogueSource) {
+  return new SavedCatalogueSourceStore(
+    requireRequestStore().objectStore,
+    source
   );
-  const saved = (source: PuzzleCatalogueSource) =>
-    new SavedCatalogueSourceStore(requireRequestStore().objectStore, source);
-  const app = new Hono();
-  app.use(`${CATALOGUE_SOURCES_ROUTE}/*`, async (c, next) => {
+}
+
+function requirePuzzlesManage(clock: Clock): MiddlewareHandler {
+  return async (c, next) => {
     const store = requireRequestStore();
     const context = await store.sessionAuth.resolveAuthContext(
       store.sqlClient,
@@ -64,9 +62,45 @@ export function createCatalogueLoadApp(
       nowMs: clock.now(),
     });
     await next();
-  });
+  };
+}
+
+async function uploadSourcePart(
+  c: Context,
+  sources: ReadonlyMap<string, PuzzleCatalogueSource>
+): Promise<Response> {
+  const source = sourceOf(sources, c);
+  const { id, part } = partOf(c);
+  const store = requireRequestStore().objectStore;
+  if (part === 0 && (await savedSourceOf(source).read()))
+    throw new HTTPException(409, {
+      message: `The ${source.name} is already saved. Load the saved file instead.`,
+    });
+  const key = catalogueSourcePartKey(source.key, id, part);
+  if (await store.head(key))
+    throw new HTTPException(409, {
+      message: 'This source part was already uploaded.',
+    });
+  const bytes = new Uint8Array(await c.req.arrayBuffer());
+  if (bytes.byteLength === 0)
+    throw new HTTPException(400, {
+      message: 'The CSV source part is empty.',
+    });
+  await store.put(key, bytes, 'text/csv');
+  return c.body(null, 201);
+}
+
+export function createCatalogueLoadApp(
+  clock: Clock,
+  offers: readonly CatalogueSourceOffer[]
+) {
+  const sources = new Map(
+    offers.map((offer) => [offer.source.key, offer.source])
+  );
+  const app = new Hono();
+  app.use(`${CATALOGUE_SOURCES_ROUTE}/*`, requirePuzzlesManage(clock));
   app.get(`${CATALOGUE_SOURCES_ROUTE}/:key`, async (c) =>
-    c.json({ source: await saved(sourceOf(sources, c)).read() })
+    c.json({ source: await savedSourceOf(sourceOf(sources, c)).read() })
   );
   app.post(
     `${CATALOGUE_SOURCES_ROUTE}/:key`,
@@ -78,33 +112,13 @@ export function createCatalogueLoadApp(
         throw new HTTPException(400, {
           message: `Invalid ${source.name} details.`,
         });
-      return c.json({ source: await saved(source).save(parsed.data) });
+      return c.json({ source: await savedSourceOf(source).save(parsed.data) });
     }
   );
   app.put(
     `${CATALOGUE_SOURCES_ROUTE}/:key/:sourceId/:part`,
     bodyLimit({ maxSize: CATALOGUE_UPLOAD_MAX_BYTES }),
-    async (c) => {
-      const source = sourceOf(sources, c);
-      const { id, part } = partOf(c);
-      const store = requireRequestStore().objectStore;
-      if (part === 0 && (await saved(source).read()))
-        throw new HTTPException(409, {
-          message: `The ${source.name} is already saved. Load the saved file instead.`,
-        });
-      const key = catalogueSourcePartKey(source.key, id, part);
-      if (await store.head(key))
-        throw new HTTPException(409, {
-          message: 'This source part was already uploaded.',
-        });
-      const bytes = new Uint8Array(await c.req.arrayBuffer());
-      if (bytes.byteLength === 0)
-        throw new HTTPException(400, {
-          message: 'The CSV source part is empty.',
-        });
-      await store.put(key, bytes, 'text/csv');
-      return c.body(null, 201);
-    }
+    (c) => uploadSourcePart(c, sources)
   );
   return app;
 }

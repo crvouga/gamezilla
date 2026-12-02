@@ -53,6 +53,48 @@ function colorClass(color: SpinnerColor): string {
   return color === 'current' ? '' : toneClass(color);
 }
 
+type SpinnerAria = {
+  readonly role?: 'status' | undefined;
+  readonly 'aria-label'?: string | undefined;
+  readonly 'aria-live'?: 'polite' | undefined;
+  readonly 'aria-hidden'?: 'true' | undefined;
+};
+
+function spinnerAria(decorative: boolean, name: string): SpinnerAria {
+  if (decorative) return { 'aria-hidden': 'true' };
+  return { role: 'status', 'aria-label': name, 'aria-live': 'polite' };
+}
+
+function SpinnerPetals(props: { delay: string | undefined }): JSX.Element {
+  return (
+    <svg
+      class={`${styles['petals']} size-full`}
+      viewBox={ACTIVITY_VIEWBOX}
+      fill="currentColor"
+      aria-hidden="true"
+      style={
+        props.delay === undefined
+          ? undefined
+          : { 'animation-delay': props.delay }
+      }
+    >
+      <For each={ACTIVITY_PETAL_SHAPES}>
+        {(petal) => (
+          <rect
+            x={petal.x}
+            y={petal.y}
+            width={petal.width}
+            height={petal.height}
+            rx={petal.radius}
+            transform={petalTransform(petal)}
+            opacity={petal.opacity}
+          />
+        )}
+      </For>
+    </svg>
+  );
+}
+
 /**
  * `Spinner` -- the one activity indicator: a recessed activity dial with eight short ticks
  * that advance in discrete steps once per second. Every loading
@@ -81,13 +123,15 @@ export function Spinner(props: SpinnerProps): JSX.Element {
   const { t } = useLingui();
   const quiet = quietActivityAtMount();
   const delay = useSharedSpinnerDelay();
+  const decorative = (): boolean => props.decorative === true;
+  const name = (): string => props.label ?? t`Loading…`;
   return (
     <Show
       when={!quiet}
       fallback={
-        <Show when={props.decorative !== true}>
+        <Show when={!decorative()}>
           <span role="status" class="text textCaption">
-            {props.label ?? t`Loading…`}
+            {name()}
           </span>
         </Show>
       }
@@ -105,34 +149,9 @@ export function Spinner(props: SpinnerProps): JSX.Element {
           ...props.dataSet,
         })}
         data-activity-indicator=""
-        role={props.decorative === true ? undefined : 'status'}
-        aria-label={
-          props.decorative === true ? undefined : (props.label ?? t`Loading…`)
-        }
-        aria-live={props.decorative === true ? undefined : 'polite'}
-        aria-hidden={props.decorative === true ? 'true' : undefined}
+        {...spinnerAria(decorative(), name())}
       >
-        <svg
-          class={`${styles['petals']} size-full`}
-          viewBox={ACTIVITY_VIEWBOX}
-          fill="currentColor"
-          aria-hidden="true"
-          style={delay === undefined ? undefined : { 'animation-delay': delay }}
-        >
-          <For each={ACTIVITY_PETAL_SHAPES}>
-            {(petal) => (
-              <rect
-                x={petal.x}
-                y={petal.y}
-                width={petal.width}
-                height={petal.height}
-                rx={petal.radius}
-                transform={petalTransform(petal)}
-                opacity={petal.opacity}
-              />
-            )}
-          </For>
-        </svg>
+        <SpinnerPetals delay={delay} />
       </span>
     </Show>
   );

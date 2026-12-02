@@ -29,6 +29,12 @@ export function categoryOfName(name: string): Category | undefined {
   return suffix === undefined ? undefined : RUNTIME_SUFFIX[suffix];
 }
 
+const CATEGORY_SET: ReadonlySet<string> = new Set<string>(CATEGORIES);
+
+function isCategory(value: unknown): value is Category {
+  return typeof value === 'string' && CATEGORY_SET.has(value);
+}
+
 function runtimeSuffix(category: Category): string {
   return `-${category === 'isomorphic' ? 'shared' : category}`;
 }
@@ -59,8 +65,19 @@ function languageViolation(name: string, language: unknown): string | null {
   return `${name} is ${language}, so its name ends in ${suffixOf(language)}`;
 }
 
+function categoryViolation(
+  name: string,
+  tier: string,
+  pkg: NamedPackage
+): string | undefined {
+  if (tier === 'apps' || pkg.language === NEUTRAL) return undefined;
+  if (!isCategory(pkg.category)) return undefined;
+  if (categoryOfName(name) === pkg.category) return undefined;
+  return `${name} is ${pkg.category}, so its name ends in ${runtimeSuffix(pkg.category)} before any language suffix`;
+}
+
 function packageViolations(pkg: NamedPackage): readonly string[] {
-  const [tier, dir] = pkg.dir.split('/');
+  const [tier = '', dir = ''] = pkg.dir.split('/');
   const name = typeof pkg.name === 'string' ? pkg.name : '';
   const match = NAME.exec(name);
   if (match === null)
@@ -72,16 +89,8 @@ function packageViolations(pkg: NamedPackage): readonly string[] {
     out.push(
       `${pkg.dir}: ${name} lives in ${tier}/${dir}, so it is named @${tier}/${dir}`
     );
-  const category = pkg.category as Category;
-  if (
-    tier !== 'apps' &&
-    pkg.language !== NEUTRAL &&
-    CATEGORIES.includes(category) &&
-    categoryOfName(name) !== category
-  )
-    out.push(
-      `${name} is ${category}, so its name ends in ${runtimeSuffix(category)} before any language suffix`
-    );
+  const category = categoryViolation(name, tier, pkg);
+  if (category !== undefined) out.push(category);
   const language = languageViolation(name, pkg.language);
   if (language !== null) out.push(language);
   return out;

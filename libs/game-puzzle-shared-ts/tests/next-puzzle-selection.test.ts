@@ -63,7 +63,9 @@ describe('buildPuzzleCandidatesSql', () => {
     );
     expect(query.values).toContain('user_123');
   });
+});
 
+describe('buildPuzzleCandidatesSql history filters', () => {
   test('seen requires prior interaction', () => {
     const query = buildPuzzleCandidatesSql({
       namespace: '',
@@ -112,7 +114,9 @@ describe('buildPuzzleCandidatesSql', () => {
       expect.arrayContaining(['"fork"', '"mate"', 50])
     );
   });
+});
 
+describe('buildPuzzleCandidatesSql filters and offsets', () => {
   test('currentPuzzleId adds inequality filter', () => {
     const query = buildPuzzleCandidatesSql({
       namespace: '',
@@ -230,21 +234,21 @@ describe('selectPuzzleCandidates', () => {
   });
 });
 
-describe('computeNextPuzzleLoading', () => {
-  const ready = { rows: [{ id: 'b', rating: 1500 }], isLoading: false };
-  const empty = { rows: [], isLoading: false };
-  const pending = { rows: [], isLoading: true };
-  const base = {
-    myId: 'user_1',
-    banded: ready,
-    fallback: ready,
-    exhausted: empty,
-    puzzleId: 'b',
-    localPuzzleTotal: 500,
-    poolReady: true,
-    online: true,
-  };
+const ready = { rows: [{ id: 'b', rating: 1500 }], isLoading: false };
+const empty = { rows: [], isLoading: false };
+const pending = { rows: [], isLoading: true };
+const base = {
+  myId: 'user_1',
+  banded: ready,
+  fallback: ready,
+  exhausted: empty,
+  puzzleId: 'b',
+  localPuzzleTotal: 500,
+  poolReady: true,
+  online: true,
+};
 
+describe('computeNextPuzzleLoading', () => {
   test('settled once a candidate is picked', () => {
     expect(computeNextPuzzleLoading(base)).toBe(false);
   });
@@ -253,7 +257,9 @@ describe('computeNextPuzzleLoading', () => {
     expect(computeNextPuzzleLoading({ ...base, myId: '' })).toBe(true);
     expect(computeNextPuzzleLoading({ ...base, banded: pending })).toBe(true);
   });
+});
 
+describe('computeNextPuzzleLoading waiting', () => {
   test('empty band waits for the fallback page only', () => {
     expect(
       computeNextPuzzleLoading({ ...base, banded: empty, fallback: pending })
@@ -460,15 +466,15 @@ describe('§9 exhausted pool', () => {
   });
 });
 
-describe('pickNextPuzzle', () => {
-  const inWindow = { rows: [{ id: 'near', rating: 1500 }], isLoading: false };
-  const anywhere = { rows: [{ id: 'far', rating: 2600 }], isLoading: false };
-  const none = { rows: [], isLoading: false };
-  const played = [
-    { id: 'old', rating: 900, last_at: '2026-01-01T00:00:00.000Z' },
-    { id: 'recent', rating: 900, last_at: '2026-02-01T00:00:00.000Z' },
-  ];
+const inWindow = { rows: [{ id: 'near', rating: 1500 }], isLoading: false };
+const anywhere = { rows: [{ id: 'far', rating: 2600 }], isLoading: false };
+const none = { rows: [], isLoading: false };
+const played = [
+  { id: 'old', rating: 900, last_at: '2026-01-01T00:00:00.000Z' },
+  { id: 'recent', rating: 900, last_at: '2026-02-01T00:00:00.000Z' },
+];
 
+describe('pickNextPuzzle', () => {
   test('serves an unseen in-window puzzle first', () => {
     expect(
       pickNextPuzzle({
@@ -492,7 +498,9 @@ describe('pickNextPuzzle', () => {
       })
     ).toEqual({ puzzleId: 'far', source: 'widened' });
   });
+});
 
+describe('pickNextPuzzle exhausted pool', () => {
   test('exhausted pool serves the oldest attempt, in order', () => {
     expect(
       pickNextPuzzle({

@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import {
   type ArtifactsApi,
@@ -59,7 +60,10 @@ async function consumeTransfer(directory: string): Promise<void> {
   for (const name of readdirSync(directory).filter((name) =>
     /^(?:evidence|results)-\d+\.tar\.gz$/.test(name)
   ))
-    consumeEvidence(join(directory, name), process.argv[5]!);
+    consumeEvidence(
+      join(directory, name),
+      present(process.argv[5], 'process.argv[5]')
+    );
 }
 
 async function run(): Promise<number> {
@@ -73,8 +77,8 @@ async function run(): Promise<number> {
   );
   const log = (line: string) =>
     console.log(redactSecrets(transferDiagnostic(line), process.env));
-  createInterface({ input: child.stdout! }).on('line', log);
-  createInterface({ input: child.stderr! }).on('line', log);
+  createInterface({ input: child.stdout }).on('line', log);
+  createInterface({ input: child.stderr }).on('line', log);
   return new Promise((resolve, reject) => {
     child.on('error', reject);
     child.on('close', (status) => resolve(status ?? 1));
@@ -84,8 +88,8 @@ async function run(): Promise<number> {
 if (import.meta.main) {
   if (process.argv[2] === '--worker')
     await downloadEvidence({
-      prefix: process.argv[3]!,
-      directory: process.argv[4]!,
+      prefix: present(process.argv[3], 'process.argv[3]'),
+      directory: present(process.argv[4], 'process.argv[4]'),
       runId: transferRunId(process.env),
       api: githubArtifactsApi(),
       consumer: {

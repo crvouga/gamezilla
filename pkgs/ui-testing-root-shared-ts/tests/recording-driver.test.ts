@@ -10,9 +10,17 @@ import type {
 } from '@pkgs/ui-testing-root-shared-ts/step-recorder';
 import { performUiOp } from '@pkgs/ui-testing-root-shared-ts/ui-op';
 
-function fakeNode(log: string[], path: string[]): DriverNode {
+/** Spawns child fake nodes; the children reach it through this value. */
+type FakeTree = { readonly spawn: (path: string[]) => DriverNode };
+
+function fakeTree(log: string[]): FakeTree {
+  const tree: FakeTree = { spawn: (path) => fakeNode(log, path, tree) };
+  return tree;
+}
+
+function fakeNode(log: string[], path: string[], tree: FakeTree): DriverNode {
   const node: DriverNode = {
-    get: (id) => fakeNode(log, [...path, id]),
+    get: (id) => tree.spawn([...path, id]),
     tap: async () => {
       log.push(`tap ${path.join('.')}`);
     },
@@ -58,11 +66,12 @@ function fakeNode(log: string[], path: string[]): DriverNode {
 }
 
 function fakeDriver(log: string[]): Driver & { inventory: () => Promise<{}> } {
+  const tree = fakeTree(log);
   return {
     kind: 'fake',
     launch: async () => undefined,
     close: async () => undefined,
-    get: (id) => fakeNode(log, [id]),
+    get: (id) => tree.spawn([id]),
     key: async (key) => {
       log.push(`root key ${key}`);
     },

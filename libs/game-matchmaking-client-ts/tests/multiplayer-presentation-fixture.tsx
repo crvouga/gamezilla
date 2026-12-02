@@ -4,7 +4,6 @@ import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-ru
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { TurnGamesProvider } from '@pkgs/turn-game-client-ts/turn-games-context';
 import {
@@ -13,9 +12,10 @@ import {
   type GameFrame,
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
-import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
+import { fakeSyncEngine } from './fake-sync-engine';
+import { fixtureTurnGames } from './fixture-turn-games';
 
 export const MATCH: MultiplayerGame = {
   id: 'match',
@@ -52,29 +52,36 @@ export const VIEWER = {
 type Profiles = Readonly<Record<string, string | null | undefined>>;
 
 const engine = (profiles: Profiles) =>
-  ({
-    watch: (query: Sql<Record<string, unknown>>) => ({
-      getSnapshot: () => {
-        const id = query.values[0];
-        const username = typeof id === 'string' ? profiles[id] : undefined;
-        if (username === undefined) return [];
-        return [
-          {
-            id,
-            username: username ?? '',
-            deleted_at: username === null ? '2026-11-26T21:44:20Z' : null,
-          },
-        ];
+  Object.assign(
+    fakeSyncEngine({
+      subscribeQuery: () => ({
+        unsubscribe: () => undefined,
+        waitForFirstSync: async () => undefined,
+      }),
+      status: {
+        getSnapshot: () => INITIAL_SYNC_STATUS,
+        subscribe: () => () => undefined,
       },
-      getHydrated: () => true,
-      subscribe: () => () => undefined,
     }),
-    subscribeQuery: () => ({ unsubscribe: () => undefined }),
-    status: {
-      getSnapshot: () => INITIAL_SYNC_STATUS,
-      subscribe: () => () => undefined,
-    },
-  }) as unknown as SyncEngine;
+    {
+      watch: (query: Sql<Record<string, unknown>>) => ({
+        getSnapshot: () => {
+          const id = query.values[0];
+          const username = typeof id === 'string' ? profiles[id] : undefined;
+          if (username === undefined) return [];
+          return [
+            {
+              id,
+              username: username ?? '',
+              deleted_at: username === null ? '2026-11-26T21:44:20Z' : null,
+            },
+          ];
+        },
+        getHydrated: () => true,
+        subscribe: () => () => undefined,
+      }),
+    }
+  );
 
 export function frameFixture(
   overrides: Partial<GameFrame<JSX.Element>> = {},
@@ -98,12 +105,10 @@ export function frameFixture(
   };
 }
 
-export function renderMatchFrame(
-  frame: GameFrame<JSX.Element>,
-  children: () => JSX.Element,
-  profiles: Profiles = {}
-) {
-  const presentation: GamePresentation<JSX.Element> = {
+export function presentationOf(
+  frame: GameFrame<JSX.Element>
+): GamePresentation<JSX.Element> {
+  return {
     id: 'fixture',
     name: () => 'Fleet',
     canFlip: true,
@@ -113,9 +118,15 @@ export function renderMatchFrame(
     endingDescription: (reason) => reason,
     endingLabel: (reason) => reason,
   };
-  const rules = {
-    forPosition: () => ({ id: 'fixture' }),
-  } as unknown as TurnGames;
+}
+
+export function renderMatchFrame(
+  frame: GameFrame<JSX.Element>,
+  children: () => JSX.Element,
+  profiles: Profiles = {}
+) {
+  const presentation = presentationOf(frame);
+  const rules = fixtureTurnGames();
   return renderWithI18n(() => (
     <ThemeProvider>
       <ModerationProvider rules={shippedModerationRules()}>

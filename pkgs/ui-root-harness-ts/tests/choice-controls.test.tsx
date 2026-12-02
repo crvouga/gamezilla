@@ -233,7 +233,9 @@ describe('NumberStepper bounds', () => {
     expect(inc).toHaveAccessibleDescription('Players is at its maximum, 4');
     expect(dec).not.toHaveAttribute('aria-describedby');
   });
+});
 
+describe('NumberStepper keyboard bounds', () => {
   test('Home and End jump to the bounds; a disabled stepper ignores keys', () => {
     const onChange = mock();
     renderUi(() => (

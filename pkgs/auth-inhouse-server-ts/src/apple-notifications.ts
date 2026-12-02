@@ -1,4 +1,5 @@
 import type { AppleProvider } from './apple-oauth';
+import { isRecordLike } from './json-record';
 import { claimString } from './provider-identity';
 
 export const APPLE_NOTIFICATION_TYPES = [
@@ -21,16 +22,12 @@ function parseEvents(raw: unknown): Record<string, unknown> | null {
   if (typeof raw === 'string') {
     try {
       const parsed: unknown = JSON.parse(raw);
-      return parsed !== null && typeof parsed === 'object'
-        ? (parsed as Record<string, unknown>)
-        : null;
+      return isRecordLike(parsed) ? parsed : null;
     } catch {
       return null;
     }
   }
-  return raw !== null && typeof raw === 'object'
-    ? (raw as Record<string, unknown>)
-    : null;
+  return isRecordLike(raw) ? raw : null;
 }
 
 function notificationType(raw: unknown): AppleNotificationType | null {

@@ -58,11 +58,14 @@ export type MenuSectionProps = {
  * </MenuSection>
  * ```
  */
-export function MenuSection(props: MenuSectionProps): JSX.Element {
-  const layout = useMenuSectionLayout();
-  const hasTitle = () => props.title !== undefined && props.title !== null;
+function MenuSectionRows(
+  props: Pick<
+    MenuSectionProps,
+    'children' | 'separator' | 'footer' | 'footerInside'
+  >
+): JSX.Element {
   const hasFooter = () => props.footer !== undefined && props.footer !== null;
-  const rows = (): JSX.Element => (
+  return (
     <>
       <MenuList separator={props.separator}>
         {props.children}
@@ -82,6 +85,20 @@ export function MenuSection(props: MenuSectionProps): JSX.Element {
         <p class="text textCaption px-4">{props.footer}</p>
       </Show>
     </>
+  );
+}
+
+export function MenuSection(props: MenuSectionProps): JSX.Element {
+  const layout = useMenuSectionLayout();
+  const hasTitle = () => props.title !== undefined && props.title !== null;
+  const rows = (): JSX.Element => (
+    <MenuSectionRows
+      separator={props.separator}
+      footer={props.footer}
+      footerInside={props.footerInside}
+    >
+      {props.children}
+    </MenuSectionRows>
   );
   return (
     <Show

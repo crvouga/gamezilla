@@ -7,6 +7,7 @@ import {
 import { Given, Then, When } from '@libs/harness-ts/define';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import type { Actor } from '@libs/harness-ts/parameter-types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { givenBegunGame, givenGame, playOnOwnBoard } from './multiplayer-world';
 
 Given(
@@ -28,7 +29,7 @@ When(
 );
 Then('{actor} has the multiplayer turn', async (w, actor: Actor) => {
   const owner = await w.s.read(accountIdOf, actor);
-  expect((await bothBoards(w)).turn).toBe(owner!);
+  expect((await bothBoards(w)).turn).toBe(present(owner, 'owner'));
 });
 
 Then('both multiplayer boards still show two moves', async (w) => {

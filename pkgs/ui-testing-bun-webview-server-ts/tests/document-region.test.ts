@@ -5,11 +5,8 @@ import {
   documentMarker,
   visibleDocumentRegion,
 } from '@pkgs/ui-testing-bun-webview-server-ts/document-region';
-import {
-  type BrowserCall,
-  documentControls,
-} from '@pkgs/ui-testing-bun-webview-server-ts/remote-browser-driver';
-import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
+import { documentControls } from '@pkgs/ui-testing-bun-webview-server-ts/remote-browser-driver';
+import { fakeDriver, fakeNode, messageField } from './browser-driver.fixture';
 
 const google = 'http://google.test';
 const markers = {
@@ -20,23 +17,23 @@ const markers = {
 test('the unknown Google document is identified by its exposed region through the browser process', async () => {
   const get = mock((id: string, scope?: string) => {
     expect(scope).toBe('document');
-    return { isVisible: () => Promise.resolve(id === 'oauth-mock-chooser') };
+    return fakeNode(() => Promise.resolve(id === 'oauth-mock-chooser'));
   });
-  let reply: { value?: unknown };
+  let reply: unknown;
   const handler = createBrowserRequestHandler(
     async () => ({
       view: { url: google, loading: false },
-      driver: { get } as unknown as Driver,
+      driver: fakeDriver(get),
       close: async () => {},
     }),
     (message) => {
-      reply = message as typeof reply;
+      reply = message;
     }
   );
   await handler.handle({ id: 1, open: {} });
-  const controls = documentControls(async <T>(call: BrowserCall) => {
+  const controls = documentControls(async (call) => {
     await handler.handle({ id: 2, call });
-    return reply.value as T;
+    return messageField(reply, 'value');
   });
   expect(await controls.visibleRegion(google, markers)).toBe(
     'oauth-mock-chooser'
@@ -112,18 +109,16 @@ test('a provider form read waits for the ongoing document operation', async () =
   const handler = createBrowserRequestHandler(
     async () => ({
       view: { url: google, loading: false },
-      driver: {
-        get: (id: string) => ({
-          isVisible: async () => {
-            reads.push(id);
-            if (id === 'ongoing-control') {
-              entered.resolve();
-              await release.promise;
-            }
-            return id === 'oauth-mock-consent';
-          },
-        }),
-      } as unknown as Driver,
+      driver: fakeDriver((id: string) =>
+        fakeNode(async () => {
+          reads.push(id);
+          if (id === 'ongoing-control') {
+            entered.resolve();
+            await release.promise;
+          }
+          return id === 'oauth-mock-consent';
+        })
+      ),
       close: async () => {},
     }),
     () => {}

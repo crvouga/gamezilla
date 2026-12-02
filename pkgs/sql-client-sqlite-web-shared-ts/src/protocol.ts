@@ -39,11 +39,22 @@ export type SqliteWorkerOpenResult = {
   readonly vfs: string;
 };
 
+// Correlates each op with its own args, so a request narrows to exactly one op.
 export type SqliteWorkerRequest<O extends SqliteWorkerOp = SqliteWorkerOp> = {
-  readonly id: string;
-  readonly op: O;
-  readonly args: SqliteWorkerOps[O]['args'];
-};
+  readonly [K in O]: {
+    readonly id: string;
+    readonly op: K;
+    readonly args: SqliteWorkerOps[K]['args'];
+  };
+}[O];
+
+export function sqliteWorkerRequest<O extends SqliteWorkerOp>(
+  id: string,
+  op: O,
+  args: SqliteWorkerOps[O]['args']
+): SqliteWorkerRequest<O> {
+  return { id, op, args };
+}
 
 export type SqliteWorkerResponse<O extends SqliteWorkerOp = SqliteWorkerOp> =
   | {
@@ -66,12 +77,14 @@ export function isSqliteWorkerRequest(
   value: unknown
 ): value is SqliteWorkerRequest {
   if (value === null || typeof value !== 'object') return false;
-  const v = value as { id?: unknown; op?: unknown; args?: unknown };
   return (
-    typeof v.id === 'string' &&
-    typeof v.op === 'string' &&
-    v.args !== null &&
-    typeof v.args === 'object'
+    'id' in value &&
+    typeof value.id === 'string' &&
+    'op' in value &&
+    typeof value.op === 'string' &&
+    'args' in value &&
+    value.args !== null &&
+    typeof value.args === 'object'
   );
 }
 
@@ -79,6 +92,10 @@ export function isSqliteWorkerResponse(
   value: unknown
 ): value is SqliteWorkerResponse {
   if (value === null || typeof value !== 'object') return false;
-  const v = value as { id?: unknown; ok?: unknown };
-  return typeof v.id === 'string' && typeof v.ok === 'boolean';
+  return (
+    'id' in value &&
+    typeof value.id === 'string' &&
+    'ok' in value &&
+    typeof value.ok === 'boolean'
+  );
 }

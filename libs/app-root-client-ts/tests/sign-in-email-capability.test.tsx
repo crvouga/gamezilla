@@ -15,6 +15,7 @@ import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { cleanup, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
+import { silentOfflineLogger } from './offline-test-logger';
 import { renderChrome } from './render-chrome';
 
 afterEach(cleanup);
@@ -136,7 +137,10 @@ test("the environment people's browser and native apps run never turns email sig
       fetch: () => Promise.reject(new Error('This check performs no HTTP')),
     },
     serverUrl: 'https://api.example.test',
-    offline: createOfflineNetworkController(new KvImplInMemory()),
+    offline: createOfflineNetworkController(
+      new KvImplInMemory(),
+      silentOfflineLogger
+    ),
     objectStore: createInMemoryClientPorts().objectStore,
     room: () => {
       throw new Error('This check opens no room');

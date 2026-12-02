@@ -27,26 +27,41 @@ function expand(
   return out;
 }
 
+const MAX_TASK_EXPANSIONS = 100_000;
+
+type Frontier = { readonly seen: Set<string>; readonly queue: string[] };
+
+function enqueueDependencies(
+  id: string,
+  tasks: TurboTasks,
+  scripts: PackageScripts,
+  frontier: Frontier
+): void {
+  const hash = id.indexOf('#');
+  if (hash <= 0) return;
+  for (const dep of configOf(tasks, id)) {
+    for (const next of expand(dep, id.slice(0, hash), scripts)) {
+      if (frontier.seen.has(next)) continue;
+      frontier.seen.add(next);
+      frontier.queue.push(next);
+    }
+  }
+}
+
 export function reachableTasks(
   tasks: TurboTasks,
   scripts: PackageScripts,
   root: string
 ): ReadonlySet<string> {
-  const seen = new Set<string>([root]);
-  const queue: string[] = [root];
-  while (queue.length > 0) {
-    const id = queue.pop() as string;
-    const hash = id.indexOf('#');
-    if (hash <= 0) continue;
-    for (const dep of configOf(tasks, id)) {
-      for (const next of expand(dep, id.slice(0, hash), scripts)) {
-        if (seen.has(next)) continue;
-        seen.add(next);
-        queue.push(next);
-      }
-    }
+  const frontier: Frontier = { seen: new Set<string>([root]), queue: [root] };
+  for (let expansion = 0; expansion < MAX_TASK_EXPANSIONS; expansion++) {
+    const id = frontier.queue.pop();
+    if (id === undefined) return frontier.seen;
+    enqueueDependencies(id, tasks, scripts, frontier);
   }
-  return seen;
+  throw new RangeError(
+    `reachableTasks expanded more than ${MAX_TASK_EXPANSIONS} tasks from ${root}`
+  );
 }
 
 export function reachableVerifyTasks(

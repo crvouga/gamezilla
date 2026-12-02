@@ -1,14 +1,17 @@
 import { schema as coreSchema } from '@dicebear/core';
 import type { AvatarStyle } from './dicebear-styles';
 
-type JsonSchemaProp = {
+type ScalarSchemaFields = {
   type?: string;
-  default?: unknown;
   minimum?: number;
   maximum?: number;
-  items?: JsonSchemaProp | JsonSchemaProp[];
   enum?: unknown[];
   pattern?: string;
+};
+
+type JsonSchemaProp = ScalarSchemaFields & {
+  default?: unknown;
+  items?: ScalarSchemaFields;
 };
 
 export type SchemaField =
@@ -69,18 +72,72 @@ const CORE_TRANSFORM_KEYS = new Set([
 
 const SKIP_KEYS = new Set(['seed', 'size']);
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
+}
+
+function isNumber(value: unknown): value is number {
+  return typeof value === 'number';
+}
+
+function isOptional(
+  value: unknown,
+  check: (value: unknown) => boolean
+): boolean {
+  return value === undefined || check(value);
+}
+
+function arrayOfOrNull<Item>(
+  value: unknown,
+  isItem: (item: unknown) => item is Item
+): Item[] | null {
+  if (!Array.isArray(value)) return null;
+  const items: Item[] = [];
+  for (const item of value) {
+    if (!isItem(item)) return null;
+    items.push(item);
+  }
+  return items;
+}
+
+function hasScalarSchemaFields(value: Record<string, unknown>): boolean {
+  return (
+    isOptional(value['type'], isString) &&
+    isOptional(value['minimum'], isNumber) &&
+    isOptional(value['maximum'], isNumber) &&
+    isOptional(value['pattern'], isString) &&
+    isOptional(value['enum'], Array.isArray)
+  );
+}
+
+function isSchemaProp(value: unknown): value is JsonSchemaProp {
+  if (!isRecord(value) || !hasScalarSchemaFields(value)) return false;
+  const items = value['items'];
+  return (
+    items === undefined || (isRecord(items) && hasScalarSchemaFields(items))
+  );
+}
+
+function schemaPropsFrom(properties: unknown): Record<string, JsonSchemaProp> {
+  if (!isRecord(properties)) return {};
+  const props: Record<string, JsonSchemaProp> = {};
+  for (const [key, def] of Object.entries(properties)) {
+    if (isSchemaProp(def)) props[key] = def;
+  }
+  return props;
+}
+
 export function getMergedSchemaProperties(
   style: AvatarStyle
 ): Record<string, JsonSchemaProp> {
-  const styleProps = (style.schema?.properties ?? {}) as Record<
-    string,
-    JsonSchemaProp
-  >;
-  const coreProps = (coreSchema.properties ?? {}) as Record<
-    string,
-    JsonSchemaProp
-  >;
-  return { ...coreProps, ...styleProps };
+  return {
+    ...schemaPropsFrom(coreSchema.properties),
+    ...schemaPropsFrom(style.schema?.properties),
+  };
 }
 
 function parseBooleanField(
@@ -101,29 +158,14 @@ function parseIntegerField(key: string, def: JsonSchemaProp): SchemaField {
   return { kind: 'integer', key, min, max, default: defaultVal };
 }
 
-function getItemSchema(def: JsonSchemaProp): JsonSchemaProp | null {
-  const items = def.items;
-  const itemSchema = Array.isArray(items) ? items[0] : items;
-  if (
-    itemSchema &&
-    typeof itemSchema === 'object' &&
-    !Array.isArray(itemSchema)
-  ) {
-    return itemSchema;
-  }
-  return null;
-}
-
 function parseIntegerArrayField(
   key: string,
   def: JsonSchemaProp,
-  is: JsonSchemaProp
+  is: ScalarSchemaFields
 ): SchemaField {
   const itemMin = typeof is.minimum === 'number' ? is.minimum : -360;
   const itemMax = typeof is.maximum === 'number' ? is.maximum : 360;
-  const defaultVal = Array.isArray(def.default)
-    ? (def.default as number[])
-    : [itemMin, itemMax];
+  const defaultVal = arrayOfOrNull(def.default, isNumber) ?? [itemMin, itemMax];
   return {
     kind: 'integerArray',
     key,
@@ -133,25 +175,18 @@ function parseIntegerArrayField(
   };
 }
 
-function isHexPattern(is: JsonSchemaProp): boolean {
+function isHexPattern(is: ScalarSchemaFields): boolean {
   return is.pattern?.includes('a-fA-F0-9') ?? false;
 }
 
 function parseEnumOrColorField(
   key: string,
   def: JsonSchemaProp,
-  is: JsonSchemaProp
+  is: ScalarSchemaFields
 ): SchemaField | null {
-  if (
-    !Array.isArray(is.enum) ||
-    !is.enum.every((x: unknown) => typeof x === 'string')
-  ) {
-    return null;
-  }
-  const values = is.enum as string[];
-  const defaultVal = Array.isArray(def.default)
-    ? (def.default as string[])
-    : values;
+  const values = arrayOfOrNull(is.enum, isString);
+  if (values === null) return null;
+  const defaultVal = arrayOfOrNull(def.default, isString) ?? values;
   if (isHexPattern(is)) {
     return {
       kind: 'color',
@@ -170,18 +205,16 @@ function parseEnumOrColorField(
 function parseColorStringArray(
   key: string,
   def: JsonSchemaProp,
-  is: JsonSchemaProp
+  is: ScalarSchemaFields
 ): SchemaField | null {
   if (is.type !== 'string' || !isHexPattern(is)) return null;
-  const defaultVal = Array.isArray(def.default)
-    ? (def.default as string[])
-    : ['000000'];
+  const defaultVal = arrayOfOrNull(def.default, isString) ?? ['000000'];
   return { kind: 'color', key, default: defaultVal };
 }
 
 function parseArrayField(key: string, def: JsonSchemaProp): SchemaField | null {
-  const is = getItemSchema(def);
-  if (is === null) return null;
+  const is = def.items;
+  if (is === undefined) return null;
   if (is.type === 'integer') return parseIntegerArrayField(key, def, is);
   return (
     parseEnumOrColorField(key, def, is) ?? parseColorStringArray(key, def, is)
@@ -266,14 +299,7 @@ export function getDefaultOptionsFromSchema(
   const out: Record<string, unknown> = {};
   for (const [key, def] of Object.entries(merged)) {
     if (SKIP_KEYS.has(key)) continue;
-    if (
-      def &&
-      typeof def === 'object' &&
-      'default' in def &&
-      def.default !== undefined
-    ) {
-      out[key] = def.default as unknown;
-    }
+    if (def.default !== undefined) out[key] = def.default;
   }
   return out;
 }

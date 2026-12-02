@@ -1,3 +1,5 @@
+import { jsonField } from './json-field';
+
 export type BillingRequestFailure =
   | 'has_membership'
   | 'provider_unavailable'
@@ -33,9 +35,10 @@ export async function providerUrlFrom(
       `billing ${what} failed (${String(res.status)})`
     );
   }
-  const body = (await res.json()) as { url?: unknown };
-  if (typeof body.url !== 'string' || body.url.length === 0) {
+  const body: unknown = await res.json();
+  const url = jsonField(body, 'url');
+  if (typeof url !== 'string' || url.length === 0) {
     throw new BillingRequestError('failed', `billing ${what} returned no url`);
   }
-  return body.url;
+  return url;
 }

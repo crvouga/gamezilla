@@ -4,18 +4,23 @@ import { ContentConnectionStatusView } from '@libs/game-puzzle-client-ts/content
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
-import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
+import {
+  INITIAL_SYNC_STATUS,
+  type SyncStatusListener,
+} from '@pkgs/sync-engine-client-ts/sync-status';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
+import { syncEngineDouble } from './sync-engine-double';
 
 test('a late failed request does not insert another panel above offline authoring', () => {
   // regression: offline-authoring-late-error-layout-shift
   let status = { ...INITIAL_SYNC_STATUS, online: false };
-  const listeners = new Set<() => void>();
+  const listeners = new Set<SyncStatusListener>();
   let reconnects = 0;
-  const engine = {
+  const engine: SyncEngine = {
+    ...syncEngineDouble(),
     watch: () => {
       throw new Error('This notice reads no rows');
     },
@@ -24,12 +29,14 @@ test('a late failed request does not insert another panel above offline authorin
     },
     status: {
       getSnapshot: () => status,
-      subscribe: (listener: () => void) => {
+      subscribe: (listener: SyncStatusListener) => {
         listeners.add(listener);
-        return () => listeners.delete(listener);
+        return () => {
+          listeners.delete(listener);
+        };
       },
     },
-  } as unknown as SyncEngine;
+  };
   const view = renderWithI18n(() => (
     <ThemeProvider>
       <SyncEngineProvider value={engine}>
@@ -43,7 +50,7 @@ test('a late failed request does not insert another panel above offline authorin
   const parent = offline.parentElement;
   const panelsBefore = parent?.childElementCount;
   status = { ...status, lastError: 'Failed to fetch' };
-  for (const listener of listeners) listener();
+  for (const listener of listeners) listener(status);
   flush();
   expect(parent?.childElementCount).toBe(panelsBefore);
   expect(
@@ -53,7 +60,7 @@ test('a late failed request does not insert another panel above offline authorin
   fireEvent.click(view.getByRole('button', { name: 'Reconnect' }));
   expect(reconnects).toBe(1);
   status = { ...status, online: true };
-  for (const listener of listeners) listener();
+  for (const listener of listeners) listener(status);
   flush();
   expect(
     view.getByText('Changes have not reached your other devices')

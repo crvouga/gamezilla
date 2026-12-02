@@ -115,6 +115,66 @@ function onTabKeyDown(tab: HTMLElement, event: KeyboardEvent): void {
   target?.click();
 }
 
+function TabTrigger<V extends string>(props: {
+  item: TabItem<V>;
+  variant: TabsVariant;
+  selected: boolean;
+  equal: boolean;
+  testId: string | undefined;
+}): JSX.Element {
+  return (
+    <TabsTab
+      value={props.item.value}
+      class={tabClass(props.variant, props.selected, props.equal)}
+      data-testid={
+        props.testId === undefined
+          ? undefined
+          : `${props.testId}-${props.item.value}`
+      }
+      data-component={componentId('Tab')}
+      disabled={props.item.disabled === true}
+      render={(attrs) => (
+        <button {...attrs} disabled={props.item.disabled === true} />
+      )}
+      onKeyDown={(event) => onTabKeyDown(event.currentTarget, event)}
+    >
+      <span class="text textLabel whitespace-nowrap">{props.item.label}</span>
+      <Show when={props.item.badge !== undefined}>
+        <span class="box self-center">
+          <Badge label={String(props.item.badge)} intent="neutral" size="sm" />
+        </span>
+      </Show>
+      <Show when={props.variant === 'underline'}>
+        <UnderlineRule selected={props.selected} />
+      </Show>
+    </TabsTab>
+  );
+}
+
+function TabPanelBody<V extends string>(props: {
+  item: TabItem<V>;
+  selected: boolean;
+  keepMounted: boolean;
+  render: ((value: V) => JSX.Element) | undefined;
+}): JSX.Element {
+  return (
+    <TabsPanel
+      keepMounted
+      value={props.item.value}
+      class={spaced([
+        'box focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2',
+        props.selected ? undefined : 'hidden',
+      ])}
+      data-component={componentId('TabPanel')}
+      tabindex={0}
+    >
+      <Show when={props.keepMounted || props.selected}>
+        {props.render?.(props.item.value)}
+      </Show>
+    </TabsPanel>
+  );
+}
+
 /**
  * `Tabs` -- sibling views of one place, one shown at a time (the WAI-ARIA
  * tabs pattern with automatic activation).
@@ -184,62 +244,25 @@ export function Tabs<V extends string = string>(
         aria-labelledby={props['aria-labelledby']}
       >
         <For each={props.items}>
-          {(item) => {
-            const isSelected = (): boolean => item.value === selected();
-            return (
-              <TabsTab
-                value={item.value}
-                class={tabClass(variant(), isSelected(), equal())}
-                data-testid={
-                  props.testId === undefined
-                    ? undefined
-                    : `${props.testId}-${item.value}`
-                }
-                data-component={componentId('Tab')}
-                disabled={item.disabled === true}
-                render={(attrs) => (
-                  <button {...attrs} disabled={item.disabled === true} />
-                )}
-                onKeyDown={(event) => onTabKeyDown(event.currentTarget, event)}
-              >
-                <span class="text textLabel whitespace-nowrap">
-                  {item.label}
-                </span>
-                <Show when={item.badge !== undefined}>
-                  <span class="box self-center">
-                    <Badge
-                      label={String(item.badge)}
-                      intent="neutral"
-                      size="sm"
-                    />
-                  </span>
-                </Show>
-                <Show when={variant() === 'underline'}>
-                  <UnderlineRule selected={isSelected()} />
-                </Show>
-              </TabsTab>
-            );
-          }}
+          {(item) => (
+            <TabTrigger
+              item={item}
+              variant={variant()}
+              selected={item.value === selected()}
+              equal={equal()}
+              testId={props.testId}
+            />
+          )}
         </For>
       </TabsList>
       <For each={props.items}>
         {(item) => (
-          <TabsPanel
-            keepMounted
-            value={item.value}
-            class={spaced([
-              'box focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:outline-offset-2',
-              item.value === selected() ? undefined : 'hidden',
-            ])}
-            data-component={componentId('TabPanel')}
-            tabindex={0}
-          >
-            <Show
-              when={props.keepMounted === true || item.value === selected()}
-            >
-              {props.children?.(item.value)}
-            </Show>
-          </TabsPanel>
+          <TabPanelBody
+            item={item}
+            selected={item.value === selected()}
+            keepMounted={props.keepMounted === true}
+            render={props.children}
+          />
         )}
       </For>
     </SdkTabs>

@@ -8,14 +8,9 @@ function SectionLabel(props: { label: string }): JSX.Element {
 
 const noop = (): void => undefined;
 
-export default function ErrorStateExample(): JSX.Element {
+function FillExamples(): JSX.Element {
   return (
-    <ExampleRoot>
-      <p class="text textCaption">
-        {
-          'An error says what broke and what to do next, with the retry as the primary action. No exclamation marks, never a trip to support.'
-        }
-      </p>
+    <>
       <SectionLabel label="Fill, with retry" />
 
       <div class="box h-70">
@@ -51,9 +46,13 @@ export default function ErrorStateExample(): JSX.Element {
           copy={() => Promise.resolve()}
         />
       </div>
+    </>
+  );
+}
 
-      <div class="divider" role="separator" />
-
+function CompactExamples(): JSX.Element {
+  return (
+    <>
       <SectionLabel label="Compact, with retry (default label)" />
 
       <ErrorState
@@ -72,9 +71,13 @@ export default function ErrorStateExample(): JSX.Element {
         title="Friend request not sent"
         body="This person recently declined your request. Try again later."
       />
+    </>
+  );
+}
 
-      <div class="divider" role="separator" />
-
+function BandExample(): JSX.Element {
+  return (
+    <>
       <SectionLabel label="Band (fixed-height slot)" />
 
       <div class="box h-40 panel">
@@ -85,6 +88,27 @@ export default function ErrorStateExample(): JSX.Element {
           retry={{ label: 'Try again', onClick: noop }}
         />
       </div>
+    </>
+  );
+}
+
+export default function ErrorStateExample(): JSX.Element {
+  return (
+    <ExampleRoot>
+      <p class="text textCaption">
+        {
+          'An error says what broke and what to do next, with the retry as the primary action. No exclamation marks, never a trip to support.'
+        }
+      </p>
+      <FillExamples />
+
+      <div class="divider" role="separator" />
+
+      <CompactExamples />
+
+      <div class="divider" role="separator" />
+
+      <BandExample />
     </ExampleRoot>
   );
 }

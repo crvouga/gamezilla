@@ -9,35 +9,41 @@ import {
   performNotificationAction,
 } from './service';
 
-export function registerInboxRoutes(
+type InboxFilter = 'all' | 'archived' | 'action_required';
+
+function parseInboxFilter(raw: string | undefined): InboxFilter {
+  return raw === 'archived' || raw === 'action_required' ? raw : 'all';
+}
+
+function parseInboxLimit(raw: string | undefined): number | undefined {
+  if (raw === undefined || raw.length === 0) return undefined;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function registerListRoute(
+  app: Hono,
+  requestContext: () => NotificationsRequestContext
+): void {
+  app.get('/notifications', async (c) => {
+    const { sql, actorId } = requestContext();
+    const cursor = c.req.query('cursor');
+    const limit = parseInboxLimit(c.req.query('limit'));
+    const page = await listInteractions(sql, {
+      userId: actorId,
+      filter: parseInboxFilter(c.req.query('filter')),
+      ...(cursor !== undefined && cursor.length > 0 ? { cursor } : {}),
+      ...(limit !== undefined ? { limit } : {}),
+    });
+    return c.json(page);
+  });
+}
+
+function registerReadStateRoutes(
   app: Hono,
   requestContext: () => NotificationsRequestContext,
   now: () => number
 ): void {
-  app.get('/notifications', async (c) => {
-    const { sql, actorId } = requestContext();
-    const filterRaw = c.req.query('filter');
-    const filter =
-      filterRaw === 'archived' || filterRaw === 'action_required'
-        ? filterRaw
-        : 'all';
-    const cursor = c.req.query('cursor');
-    const limitRaw = c.req.query('limit');
-    const parsedLimit =
-      limitRaw !== undefined && limitRaw.length > 0
-        ? Number.parseInt(limitRaw, 10)
-        : undefined;
-    const page = await listInteractions(sql, {
-      userId: actorId,
-      filter,
-      ...(cursor !== undefined && cursor.length > 0 ? { cursor } : {}),
-      ...(parsedLimit !== undefined && Number.isFinite(parsedLimit)
-        ? { limit: parsedLimit }
-        : {}),
-    });
-    return c.json(page);
-  });
-
   app.post('/notifications/read-all', async (c) => {
     const { sql, actorId, inboxChanged } = requestContext();
     await markAllInteractionsRead(sql, actorId, now);
@@ -80,7 +86,12 @@ export function registerInboxRoutes(
     await inboxChanged();
     return c.json({ interaction });
   });
+}
 
+function registerActionRoute(
+  app: Hono,
+  requestContext: () => NotificationsRequestContext
+): void {
   app.post('/notifications/:id/actions/:actionId', async (c) => {
     const { sql, actorId } = requestContext();
     const interaction = await performNotificationAction(
@@ -91,4 +102,14 @@ export function registerInboxRoutes(
     );
     return c.json({ interaction });
   });
+}
+
+export function registerInboxRoutes(
+  app: Hono,
+  requestContext: () => NotificationsRequestContext,
+  now: () => number
+): void {
+  registerListRoute(app, requestContext);
+  registerReadStateRoutes(app, requestContext, now);
+  registerActionRoute(app, requestContext);
 }

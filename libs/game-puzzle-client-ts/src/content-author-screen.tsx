@@ -1,16 +1,22 @@
+import type { ContentLibrary } from '@libs/game-puzzle-shared-ts/content-library';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
 import type {
   ContentBody,
   ContentDocument,
   ContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-types';
+import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { ContentAuthorConfirms } from './content-author-confirms';
 import { ContentAuthorCopiesList } from './content-author-copies-list';
-import { ContentAuthorScreenView } from './content-author-screen-view';
+import {
+  ContentAuthorScreenView,
+  type ContentAuthorScreenViewProps,
+  type ContentAuthorStatus,
+} from './content-author-screen-view';
 import { ContentAuthorStage } from './content-author-stage';
 import { ContentDraftHistory } from './content-draft-history';
 import { contentDraftPreviewable } from './content-draft-playable';
@@ -131,6 +137,73 @@ function AuthorHistory(props: {
   );
 }
 
+function draftSaveState(writer: ContentAuthorWorkspace['writer']) {
+  return {
+    saving: writer.saving(),
+    dirty: writer.dirty(),
+    error: writer.error(),
+  };
+}
+
+function metadataLocked(workspace: ContentAuthorWorkspace): boolean {
+  return workspace.adopting() !== null || workspace.packPending();
+}
+
+function copiesOf(content: ContentLibrary, documentId: string): number {
+  return content.drafts.filter((draft) => draft.document_id === documentId)
+    .length;
+}
+
+type AuthorSlots = Pick<
+  ContentAuthorScreenViewProps,
+  'history' | 'stage' | 'preview' | 'publication' | 'keptCopies' | 'confirms'
+>;
+
+function authorSlots(input: {
+  document: () => ContentDocument;
+  workspace: ContentAuthorWorkspace;
+  place: () => ContentBuilderPlace;
+  onOpen: (place: ContentBuilderPlace) => void;
+}): AuthorSlots {
+  const { workspace } = input;
+  return {
+    get history() {
+      return <AuthorHistory workspace={workspace} />;
+    },
+    get stage() {
+      return <AuthorStage document={input.document()} workspace={workspace} />;
+    },
+    get preview() {
+      return (
+        <AuthorPreview
+          document={input.document()}
+          workspace={workspace}
+          place={input.place()}
+          onOpen={input.onOpen}
+        />
+      );
+    },
+    get publication() {
+      return (
+        <AuthorPublication document={input.document()} workspace={workspace} />
+      );
+    },
+    get keptCopies() {
+      return (
+        <ContentAuthorCopiesList
+          document={input.document()}
+          currentId={workspace.writer.draftId()}
+          disabled={workspace.disabled() || workspace.writer.dirty()}
+          onSelect={workspace.copyChoice.select}
+        />
+      );
+    },
+    get confirms() {
+      return <ContentAuthorConfirms workspace={workspace} />;
+    },
+  };
+}
+
 function AuthorWorkspaceScreen(props: {
   document: ContentDocument;
   initial: ContentDraft;
@@ -145,10 +218,13 @@ function AuthorWorkspaceScreen(props: {
   const nav = useContentPlace();
   const data = useContentLibraryState();
   const place = () => contentPlaceOf('builder', nav.place());
-  const copies = () =>
-    data
-      .content()
-      .drafts.filter((draft) => draft.document_id === props.document.id).length;
+  const copies = () => copiesOf(data.content(), props.document.id);
+  const slots = authorSlots({
+    document: () => props.document,
+    workspace,
+    place,
+    onOpen: nav.open,
+  });
   return (
     <ContentAuthorScreenView
       status="ready"
@@ -156,15 +232,9 @@ function AuthorWorkspaceScreen(props: {
       draftId={writer.draftId()}
       kind={props.document.kind}
       body={writer.body()}
-      save={{
-        saving: writer.saving(),
-        dirty: writer.dirty(),
-        error: writer.error(),
-      }}
+      save={draftSaveState(writer)}
       conflicted={workspace.conflicted()}
-      metadataDisabled={
-        workspace.adopting() !== null || workspace.packPending()
-      }
+      metadataDisabled={metadataLocked(workspace)}
       disabled={workspace.disabled()}
       place={place()}
       onOpen={nav.open}
@@ -177,30 +247,8 @@ function AuthorWorkspaceScreen(props: {
       )}
       puzzles={decodePackDefinition(writer.body().definition)?.items.length}
       copies={copies()}
-      history={<AuthorHistory workspace={workspace} />}
-      stage={<AuthorStage document={props.document} workspace={workspace} />}
-      preview={
-        <AuthorPreview
-          document={props.document}
-          workspace={workspace}
-          place={place()}
-          onOpen={nav.open}
-        />
-      }
-      publication={
-        <AuthorPublication document={props.document} workspace={workspace} />
-      }
-      keptCopies={
-        <ContentAuthorCopiesList
-          document={props.document}
-          currentId={writer.draftId()}
-          disabled={workspace.disabled() || writer.dirty()}
-          onSelect={workspace.copyChoice.select}
-        />
-      }
       refusal={workspace.publication.status.refusal()}
       refused={workspace.publication.status.refused()}
-      confirms={<ContentAuthorConfirms workspace={workspace} />}
       onChangeBody={writer.change}
       onSaveAgain={() => {
         void writer.save();
@@ -209,22 +257,50 @@ function AuthorWorkspaceScreen(props: {
       onViewPublication={workspace.publication.viewPublication}
       onReturnToLibrary={props.onReturnToLibrary}
       onLeave={game.back}
+      {...slots}
     />
   );
 }
 
-/** `ContentAuthorScreenView` wired to the library, permissions and saves. */
-export function ContentAuthorScreen(props: {
+function AuthorFallback(props: {
   documentId: string;
+  document: ContentDocument | undefined;
+  status: ContentAuthorStatus;
+  denial: DenialView | undefined;
+  onReturnToLibrary: () => void;
 }): JSX.Element {
   const game = useContentGame();
   const nav = useContentPlace();
+  return (
+    <ContentAuthorScreenView
+      status={props.status}
+      denial={props.denial}
+      documentId={props.documentId}
+      kind={props.document?.kind ?? 'puzzle'}
+      body={NO_BODY}
+      save={NO_SAVE}
+      conflicted={false}
+      metadataDisabled
+      disabled
+      place={contentPlaceOf('builder', nav.place())}
+      onOpen={nav.open}
+      standing={{ kind: 'validate', invalid: false }}
+      onChangeBody={() => undefined}
+      onSaveAgain={() => undefined}
+      onReturnToLibrary={props.onReturnToLibrary}
+      onLeave={game.back}
+    />
+  );
+}
+
+function useAuthorDocument(documentId: () => string) {
+  const game = useContentGame();
   const data = useContentLibraryState();
   const document = createMemo(() =>
     data
       .content()
       .documents.find(
-        (entry) => entry.id === props.documentId && entry.deleted_at === null
+        (entry) => entry.id === documentId() && entry.deleted_at === null
       )
   );
   const draft = createMemo(() =>
@@ -243,11 +319,21 @@ export function ContentAuthorScreen(props: {
       return data.isLoading() ? null : decision();
     },
   });
-  const status = () => {
+  const status = (): ContentAuthorStatus => {
     if (data.isLoading()) return 'loading';
     if (document() === undefined) return data.isFetching() ? 'loading' : 'gone';
     return initial() === null ? 'missing' : 'ready';
   };
+  return { game, document, initial, denial, status };
+}
+
+/** `ContentAuthorScreenView` wired to the library, permissions and saves. */
+export function ContentAuthorScreen(props: {
+  documentId: string;
+}): JSX.Element {
+  const { game, document, initial, denial, status } = useAuthorDocument(
+    () => props.documentId
+  );
   const workspaceInput = createMemo(() => {
     const doc = document();
     const first = initial();
@@ -261,23 +347,12 @@ export function ContentAuthorScreen(props: {
     <Show
       when={workspaceInput()}
       fallback={
-        <ContentAuthorScreenView
+        <AuthorFallback
+          documentId={props.documentId}
+          document={document()}
           status={status()}
           denial={denial()}
-          documentId={props.documentId}
-          kind={document()?.kind ?? 'puzzle'}
-          body={NO_BODY}
-          save={NO_SAVE}
-          conflicted={false}
-          metadataDisabled
-          disabled
-          place={contentPlaceOf('builder', nav.place())}
-          onOpen={nav.open}
-          standing={{ kind: 'validate', invalid: false }}
-          onChangeBody={() => undefined}
-          onSaveAgain={() => undefined}
           onReturnToLibrary={onReturnToLibrary}
-          onLeave={game.back}
         />
       }
     >

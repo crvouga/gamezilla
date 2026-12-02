@@ -4,7 +4,6 @@ import type { ProfileRow } from '@libs/profile-shared-ts/profile-row-sql';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
 import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import {
   INITIAL_SYNC_STATUS,
   type SyncEngineStatus,
@@ -12,31 +11,21 @@ import {
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { cleanup, render, waitFor } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
+import { fakeRowEngine } from './fake-sync-engine';
 
 afterEach(cleanup);
 
-function profileProbe(initialStatus: Partial<SyncEngineStatus> = {}) {
+type ProfileData = ProfileRow & { deleted_at?: string | null };
+
+/** The local engine's sync status, which tests move by hand. */
+function statusSource(initial: Partial<SyncEngineStatus>) {
   let status: SyncEngineStatus = {
     ...INITIAL_SYNC_STATUS,
     hasEverSynced: true,
-    ...initialStatus,
+    ...initial,
   };
   const listeners = new Set<(value: SyncEngineStatus) => void>();
-  const subscriptions: { resolve: () => void; closed: boolean }[] = [];
-  let refreshes = 0;
-  let rows: readonly (ProfileRow & { deleted_at?: string | null })[] = [];
-  const rowListeners = new Set<() => void>();
-  const engine = {
-    watch: () => ({
-      getSnapshot: () => rows,
-      getHydrated: () => true,
-      subscribe: (listener: () => void) => {
-        rowListeners.add(listener);
-        return () => {
-          rowListeners.delete(listener);
-        };
-      },
-    }),
+  return {
     status: {
       getSnapshot: () => status,
       subscribe: (listener: (value: SyncEngineStatus) => void) => {
@@ -46,9 +35,40 @@ function profileProbe(initialStatus: Partial<SyncEngineStatus> = {}) {
         };
       },
     },
-    refreshQueries: async () => {
-      refreshes += 1;
+    set: (next: Partial<SyncEngineStatus>) => {
+      status = { ...status, ...next };
+      for (const listener of listeners) listener(status);
     },
+  };
+}
+
+/** The local profile rows the hook's read answers with, which tests replace. */
+function rowSource() {
+  let rows: readonly ProfileData[] = [];
+  const listeners = new Set<() => void>();
+  return {
+    watch: () => ({
+      getSnapshot: () => rows,
+      getHydrated: () => true,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+    }),
+    set: (next: readonly ProfileData[]) => {
+      rows = next;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+/** The first-sync subscriptions the hook opens, each resolved by the test. */
+function subscriptionSource() {
+  const subscriptions: { resolve: () => void; closed: boolean }[] = [];
+  return {
+    subscriptions,
     subscribeQuery: () => {
       const pending = Promise.withResolvers<void>();
       const item = { resolve: () => pending.resolve(), closed: false };
@@ -60,7 +80,21 @@ function profileProbe(initialStatus: Partial<SyncEngineStatus> = {}) {
         },
       };
     },
-  } as unknown as SyncEngine;
+  };
+}
+
+function profileProbe(initialStatus: Partial<SyncEngineStatus> = {}) {
+  const status = statusSource(initialStatus);
+  const rows = rowSource();
+  const queries = subscriptionSource();
+  let refreshes = 0;
+  const engine = fakeRowEngine(rows.watch, {
+    status: status.status,
+    refreshQueries: async () => {
+      refreshes += 1;
+    },
+    subscribeQuery: queries.subscribeQuery,
+  });
   const storage = new SecureStorageStore({
     getItem: async () => null,
     setItem: async () => undefined,
@@ -95,19 +129,15 @@ function profileProbe(initialStatus: Partial<SyncEngineStatus> = {}) {
       setId(next);
       flush();
     },
-    subscriptions,
+    subscriptions: queries.subscriptions,
     unmount: view.unmount,
     refreshes: () => refreshes,
-    setRows: (
-      next: readonly (ProfileRow & { deleted_at?: string | null })[]
-    ) => {
-      rows = next;
-      for (const listener of rowListeners) listener();
+    setRows: (next: readonly ProfileData[]) => {
+      rows.set(next);
       flush();
     },
     setStatus: (next: Partial<SyncEngineStatus>) => {
-      status = { ...status, ...next };
-      for (const listener of listeners) listener(status);
+      status.set(next);
       flush();
     },
   };

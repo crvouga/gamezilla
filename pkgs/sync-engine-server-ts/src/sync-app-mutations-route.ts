@@ -83,6 +83,33 @@ async function prepareMutationNotifyIn(
   return { result, push };
 }
 
+type MutationNotify = Awaited<ReturnType<typeof prepareMutationNotify>>;
+
+async function notifyCommittedMutations(
+  deps: MountMutationsRouteDeps,
+  auth: SyncAppAuth,
+  db: SqlClient,
+  { result, push }: MutationNotify
+): Promise<void> {
+  if (deps.pubsub !== undefined && push !== undefined) {
+    await publishPushMessages({
+      ...push,
+      pubsub: deps.pubsub,
+      checkpoint: deps.nextCheckpoint(),
+      label: result.applied.map((applied) => applied.name).join(','),
+    });
+  }
+  if (result.applied.length > 0)
+    await deps.onCommitted?.(result.applied.map((item) => item.capture));
+  await deps.onCommittedMutations?.({
+    db,
+    auth,
+    mutationIds: result.verdicts
+      .filter((verdict) => verdict.status === 'applied')
+      .map((verdict) => verdict.mutationId),
+  });
+}
+
 export type MountMutationsRouteDeps = MutationLifecycle & {
   readonly resolveAuth: (
     request: Request
@@ -133,23 +160,7 @@ export function mountMutationsRoute(
       parsed.mutations,
       db
     );
-    if (deps.pubsub !== undefined && push !== undefined) {
-      await publishPushMessages({
-        ...push,
-        pubsub: deps.pubsub,
-        checkpoint: deps.nextCheckpoint(),
-        label: result.applied.map((applied) => applied.name).join(','),
-      });
-    }
-    if (result.applied.length > 0)
-      await deps.onCommitted?.(result.applied.map((item) => item.capture));
-    await deps.onCommittedMutations?.({
-      db,
-      auth,
-      mutationIds: result.verdicts
-        .filter((verdict) => verdict.status === 'applied')
-        .map((verdict) => verdict.mutationId),
-    });
+    await notifyCommittedMutations(deps, auth, db, { result, push });
     return c.json(
       {
         ok: result.ok,

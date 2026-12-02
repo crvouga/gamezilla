@@ -1,11 +1,18 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 
+const MAX_CAUSE_DEPTH = 32;
+
 function lostDatabaseOwner(error: unknown): boolean {
   const seen = new Set<Error>();
-  while (error instanceof Error && !seen.has(error)) {
-    if ('code' in error && error.code === 'E_LEADER_LOST') return true;
-    seen.add(error);
-    error = error.cause;
+  let current: unknown = error;
+  for (
+    let depth = 0;
+    depth < MAX_CAUSE_DEPTH && current instanceof Error && !seen.has(current);
+    depth++
+  ) {
+    if ('code' in current && current.code === 'E_LEADER_LOST') return true;
+    seen.add(current);
+    current = current.cause;
   }
   return false;
 }

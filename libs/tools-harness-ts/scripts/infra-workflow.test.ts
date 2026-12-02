@@ -1,29 +1,65 @@
 import { expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  isJsonRecord,
+  optionalOf,
+  requireRecord,
+  requireStringArray,
+} from './checked-json';
+import { needsOf, stepsIn, type WorkflowStep } from './workflow-shape';
 
 const WORKFLOWS = join(import.meta.dirname, '../../../.github/workflows');
 
-type Step = {
-  readonly name?: string;
-  readonly run?: string;
-  readonly with?: Readonly<Record<string, string>>;
-};
 type Job = {
-  readonly needs?: readonly string[];
-  readonly steps: readonly Step[];
+  readonly needs?: readonly string[] | undefined;
+  readonly steps: readonly WorkflowStep[];
 };
 type Workflow = {
   readonly on: {
-    readonly push?: { readonly paths?: readonly string[] };
+    readonly push?:
+      | { readonly paths?: readonly string[] | undefined }
+      | undefined;
     readonly workflow_dispatch?: unknown;
   };
   readonly jobs: Readonly<Record<string, Job>>;
 };
 
+function onOf(value: unknown): Workflow['on'] {
+  if (!isJsonRecord(value)) return {};
+  return {
+    push: optionalOf(value['push'], (push) => ({
+      paths: optionalOf(
+        requireRecord(push, 'workflow push')['paths'],
+        (paths) => requireStringArray(paths, 'workflow push paths')
+      ),
+    })),
+    workflow_dispatch: value['workflow_dispatch'],
+  };
+}
+
+function jobOf(value: unknown, name: string): Job {
+  const job = requireRecord(value, `job ${name}`);
+  return {
+    needs: optionalOf(job['needs'], (needs) => needsOf(needs, `${name} needs`)),
+    steps: stepsIn(job, name),
+  };
+}
+
+function workflowOf(source: string): Workflow {
+  const root = requireRecord(Bun.YAML.parse(source), 'workflow');
+  const jobs = requireRecord(root['jobs'], 'workflow jobs');
+  return {
+    on: onOf(root['on']),
+    jobs: Object.fromEntries(
+      Object.entries(jobs).map(([name, job]) => [name, jobOf(job, name)])
+    ),
+  };
+}
+
 function read(file: string): { source: string; workflow: Workflow } {
   const source = readFileSync(join(WORKFLOWS, file), 'utf8');
-  return { source, workflow: Bun.YAML.parse(source) as Workflow };
+  return { source, workflow: workflowOf(source) };
 }
 
 function taskInputs(turbo: unknown, task: string): readonly string[] {
@@ -94,7 +130,7 @@ test('only the Infra and Health workflows run OpenTofu', () => {
   for (const file of readdirSync(WORKFLOWS)) {
     const { workflow } = read(file);
     const runsTofu = Object.values(workflow.jobs).some((job) =>
-      (job.steps ?? []).some((step) => TOFU_TASK.test(step.run ?? ''))
+      job.steps.some((step) => TOFU_TASK.test(step.run ?? ''))
     );
     expect(runsTofu, file).toBe(file === 'infra.yml' || file === 'health.yml');
   }

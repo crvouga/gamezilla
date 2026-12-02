@@ -22,6 +22,12 @@ export class CatalogueSourceRequestError extends Error {
 
 const SOURCES_PATH = `/api${CATALOGUE_SOURCES_ROUTE}`;
 
+function sourceField(value: unknown): unknown {
+  return typeof value === 'object' && value !== null && 'source' in value
+    ? value.source
+    : undefined;
+}
+
 export function useCatalogueSourceApi(
   source: Pick<PuzzleCatalogueSource, 'key' | 'name'>
 ) {
@@ -49,10 +55,8 @@ export function useCatalogueSourceApi(
   const readSource = async (
     response: Response
   ): Promise<SavedCatalogueSource | null> => {
-    const value = (await response.json()) as { source: unknown };
-    return value.source === null
-      ? null
-      : savedCatalogueSourceSchema.parse(value.source);
+    const source = sourceField(await response.json());
+    return source === null ? null : savedCatalogueSourceSchema.parse(source);
   };
   return {
     read: async (signal: AbortSignal) =>

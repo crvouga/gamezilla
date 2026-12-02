@@ -71,11 +71,13 @@ describe('resolveRoleClosure', () => {
     expect(() => resolveRoleClosure(POLICY, ['nope'])).toThrow(
       UnknownRoleError
     );
+    let caught: unknown;
     try {
       resolveRoleClosure(POLICY, ['nope']);
     } catch (err) {
-      expect((err as UnknownRoleError).role).toBe('nope');
+      caught = err;
     }
+    expect(caught).toMatchObject({ role: 'nope' });
   });
 
   test('an unknown grants target throws', () => {

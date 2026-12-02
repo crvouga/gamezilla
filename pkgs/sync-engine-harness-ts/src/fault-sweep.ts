@@ -12,6 +12,7 @@ import { ledgerViolations, statusViolations } from './write-ledger';
 
 export const HEAL_BUDGET_MS = 10 * 60_000;
 const HEAL_STEP_MS = 1_000;
+const HEAL_CHECKS = HEAL_BUDGET_MS / HEAL_STEP_MS + 1;
 
 export type FaultScenario = {
   readonly s: Run<SyncHarness>;
@@ -42,12 +43,14 @@ async function notesByNode(
   return out;
 }
 
+type SettleOutcome = { violations: string[]; after: number | null };
+
 async function settledViolations(
   scenario: FaultScenario
-): Promise<{ violations: string[]; after: number | null }> {
+): Promise<SettleOutcome> {
   const { s } = scenario;
-  let waited = 0;
-  for (;;) {
+  for (let check = 0; check < HEAL_CHECKS; check += 1) {
+    const waited = check * HEAL_STEP_MS;
     const agreed = await s.read(inSync);
     const ledger = await ledgerViolations(s, scenario.ledger);
     if (agreed && ledger.length === 0) return { violations: [], after: waited };
@@ -61,8 +64,11 @@ async function settledViolations(
       };
     }
     await s.advanceTime(HEAL_STEP_MS);
-    waited += HEAL_STEP_MS;
   }
+  return {
+    violations: ['devices never agreed after the network healed'],
+    after: null,
+  };
 }
 
 export async function runUnderFaultProfile(args: {

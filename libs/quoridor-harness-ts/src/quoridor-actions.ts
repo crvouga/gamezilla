@@ -13,6 +13,7 @@ import {
   type QuoridorMode,
   quoridorCellName,
 } from '@libs/quoridor-shared-ts/quoridor';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { QUORIDOR_POSITIONS } from './quoridor-fixtures';
 
 export type QuoridorSetup = {
@@ -27,6 +28,19 @@ export type QuoridorSetup = {
   readonly fourth?: string;
 };
 
+function quoridorSeats(options: QuoridorSetup) {
+  return {
+    ...(options.first === undefined ? {} : { first: options.first }),
+    ...(options.second === undefined ? {} : { second: options.second }),
+    ...(options.third === undefined ? {} : { third: options.third }),
+    ...(options.fourth === undefined ? {} : { fourth: options.fourth }),
+  };
+}
+
+function quoridorMoves(options: QuoridorSetup): readonly string[] {
+  return options.moves ?? QUORIDOR_POSITIONS[options.fixture ?? ''] ?? [];
+}
+
 export const establishQuoridor = scenarioAction({
   name: 'establishQuoridor',
   act: (s, options: QuoridorSetup = {}) =>
@@ -38,11 +52,8 @@ export const establishQuoridor = scenarioAction({
         ...(options.watchers === undefined
           ? {}
           : { watchers: options.watchers }),
-        ...(options.first === undefined ? {} : { first: options.first }),
-        ...(options.second === undefined ? {} : { second: options.second }),
-        ...(options.third === undefined ? {} : { third: options.third }),
-        ...(options.fourth === undefined ? {} : { fourth: options.fourth }),
-        moves: options.moves ?? QUORIDOR_POSITIONS[options.fixture ?? ''] ?? [],
+        ...quoridorSeats(options),
+        moves: quoridorMoves(options),
       }
     ),
 });
@@ -130,7 +141,10 @@ export const placeQuoridorWall = scenarioAction({
 
 export const preferQuoridorReducedMotion = scenarioAction({
   name: 'preferQuoridorReducedMotion',
-  act: (s, actor: string) => s.actors.get(actor)!.device.setReducedMotion(true),
+  act: (s, actor: string) =>
+    present(s.actors.get(actor), 's.actors.get(actor)').device.setReducedMotion(
+      true
+    ),
 });
 
 export async function quoridorView(s: ProductHarness, actor = 'alice') {

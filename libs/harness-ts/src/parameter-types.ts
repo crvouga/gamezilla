@@ -25,8 +25,17 @@ export type PuzzleLinePoint =
   | (typeof PUZZLE_POSITIONS)[keyof typeof PUZZLE_POSITIONS]
   | 'continuation';
 
+function lookupTable<Value>(
+  table: Readonly<Record<string, Value>>
+): (key: string) => Value | undefined {
+  const entries = new Map<string, Value>(Object.entries(table));
+  return (key) => entries.get(key);
+}
+
+const actorByName = lookupTable(ACTOR_IDS);
+
 export function actorId(name: string): Actor {
-  const id = (ACTOR_IDS as Partial<Record<string, Actor>>)[name];
+  const id = actorByName(name);
   if (id === undefined) {
     throw new Error(
       `unknown actor "${name}" (one of ${Object.keys(ACTOR_IDS).join(', ')})`
@@ -46,10 +55,11 @@ export const PUZZLE_FINISHES = {
 export type PuzzleFinishName =
   (typeof PUZZLE_FINISHES)[keyof typeof PUZZLE_FINISHES];
 
+const finishByText = lookupTable(PUZZLE_FINISHES);
+const puzzlePositionByText = lookupTable(PUZZLE_POSITIONS);
+
 export function puzzleFinish(text: string): PuzzleFinishName {
-  const finish = (PUZZLE_FINISHES as Partial<Record<string, PuzzleFinishName>>)[
-    text
-  ];
+  const finish = finishByText(text);
   if (finish === undefined) throw new Error(`no way to finish by "${text}"`);
   return finish;
 }
@@ -60,7 +70,8 @@ export const HEARTS_SEATS = {
   North: 'red',
   East: 'blue',
 } as const;
-type HeartsSeatName = keyof typeof HEARTS_SEATS;
+
+const heartsSeatByName = lookupTable(HEARTS_SEATS);
 
 const HEARTS_DEALS = ['first', 'second', 'third', 'fourth', 'fifth'];
 
@@ -113,8 +124,7 @@ export const PARAMETER_TYPES: readonly ParameterTypeSpec[] = [
   {
     name: 'puzzlePosition',
     regexp: new RegExp(Object.keys(PUZZLE_POSITIONS).join('|')),
-    transformer: (text: string) =>
-      PUZZLE_POSITIONS[text as keyof typeof PUZZLE_POSITIONS],
+    transformer: (text: string) => puzzlePositionByText(text),
   },
   {
     name: 'usernameRefusal',
@@ -308,7 +318,7 @@ export const PARAMETER_TYPES: readonly ParameterTypeSpec[] = [
   {
     name: 'heartsSeat',
     regexp: /South|West|North|East/,
-    transformer: (text: string) => HEARTS_SEATS[text as HeartsSeatName],
+    transformer: (text: string) => heartsSeatByName(text),
   },
   {
     name: 'heartsDeal',

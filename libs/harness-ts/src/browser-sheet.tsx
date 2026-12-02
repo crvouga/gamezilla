@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { type JSX, render } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { Match, onSettled, Show, Switch } from 'solid-js';
@@ -74,9 +75,11 @@ function PageBody(props: {
 function ShadowPage(props: {
   readonly children: () => JSX.Element;
 }): JSX.Element {
-  let host!: HTMLDivElement;
+  let host: HTMLDivElement | undefined;
   onSettled(() => {
-    const root = host.attachShadow({ mode: 'open' });
+    const root = present(host, 'shadow page host').attachShadow({
+      mode: 'open',
+    });
     return render(() => props.children(), root);
   });
   return <div class="min-h-full" ref={host} />;
@@ -87,10 +90,10 @@ function Sheet(props: {
   readonly tab: HarnessBrowserTab;
   readonly isolateStyles: boolean;
 }): JSX.Element {
-  let body!: HTMLDivElement;
+  let body: HTMLDivElement | undefined;
   onSettled(() => {
     return interceptLinks(
-      body,
+      present(body, 'browser sheet body'),
       () => props.browser.address() ?? props.tab.page.url,
       (url) => props.browser.navigate(url)
     );

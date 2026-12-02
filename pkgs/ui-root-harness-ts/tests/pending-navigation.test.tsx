@@ -64,13 +64,18 @@ function BackgroundWork(props: { cancel: () => void }) {
   return null;
 }
 
-function setup(inDialog = false, cancelBackground?: () => void) {
+function deferredWork() {
   let resolve: () => void = () => undefined;
   let reject: (error: Error) => void = () => undefined;
   const work = new Promise<void>((done, fail) => {
     resolve = done;
     reject = fail;
   });
+  return { work, resolve, reject };
+}
+
+function setup(inDialog = false, cancelBackground?: () => void) {
+  const { work, resolve, reject } = deferredWork();
   const dispose = mock();
   const [shown, setShown] = createSignal(true);
   const Router = createRouter({

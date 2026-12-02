@@ -8,36 +8,52 @@ export type Screencast = {
   stop(): Promise<readonly ScreencastFrame[]>;
 };
 
+export type CdpCommands = {
+  cdp(method: string, params?: Record<string, unknown>): Promise<unknown>;
+};
+
 type FrameEvent = {
   readonly sessionId: number;
   readonly metadata: { readonly timestamp: number };
   readonly data: string;
 };
 
-function serializeCommands(view: Pick<Bun.WebView, 'cdp'>): Bun.WebView['cdp'] {
+const MAX_RECORDING_BYTES = 16 * 1024 * 1024;
+
+function parseFrameEvent(data: unknown): FrameEvent | undefined {
+  if (typeof data !== 'object' || data === null) return undefined;
+  const sessionId: unknown = Reflect.get(data, 'sessionId');
+  const metadata: unknown = Reflect.get(data, 'metadata');
+  const jpeg: unknown = Reflect.get(data, 'data');
+  const timestamp: unknown =
+    typeof metadata === 'object' && metadata !== null
+      ? Reflect.get(metadata, 'timestamp')
+      : undefined;
+  if (
+    typeof sessionId !== 'number' ||
+    typeof timestamp !== 'number' ||
+    typeof jpeg !== 'string'
+  )
+    return undefined;
+  return { sessionId, metadata: { timestamp }, data: jpeg };
+}
+
+function serializeCommands(view: CdpCommands): CdpCommands['cdp'] {
   let pending: Promise<unknown> = Promise.resolve();
-  return <T>(method: string, params?: Record<string, unknown>) => {
-    const result = pending.then(() => view.cdp<T>(method, params));
+  return (method, params) => {
+    const result = pending.then(() => view.cdp(method, params));
     pending = result.catch(() => undefined);
     return result;
   };
 }
 
-export function chromeScreencast(
-  view: EventTarget & Pick<Bun.WebView, 'cdp'>
-): Screencast & Pick<Bun.WebView, 'cdp'> {
-  const cdp = serializeCommands(view);
+function createRecording(cdp: CdpCommands['cdp']) {
   let frames: ScreencastFrame[] = [];
-  let error: Error | null = null;
   let bytes = 0;
-  let subscription: AbortController | undefined;
-  const receive = (frame: FrameEvent): void => {
-    bytes += frame.data.length;
-    if (bytes > 16 * 1024 * 1024)
-      error ??= new Error('Browser recording exceeded 16 MiB');
-    if (error === null)
-      frames.push({ timestamp: frame.metadata.timestamp, jpeg: frame.data });
-    void cdp('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(
+  let error: Error | null = null;
+
+  const acknowledge = (sessionId: number): void => {
+    void cdp('Page.screencastFrameAck', { sessionId }).catch(
       (cause: unknown) => {
         error ??= new Error('Chrome did not acknowledge the captured frame', {
           cause,
@@ -45,17 +61,56 @@ export function chromeScreencast(
       }
     );
   };
+
+  const keep = (frame: FrameEvent): void => {
+    bytes += frame.data.length;
+    if (bytes > MAX_RECORDING_BYTES)
+      error ??= new Error('Browser recording exceeded 16 MiB');
+    if (error === null)
+      frames.push({ timestamp: frame.metadata.timestamp, jpeg: frame.data });
+  };
+
   return {
-    cdp,
-    async start() {
+    reset(): void {
       frames = [];
       bytes = 0;
       error = null;
+    },
+    receive(data: unknown): void {
+      const frame = parseFrameEvent(data);
+      if (frame === undefined) {
+        error ??= new Error('Chrome sent an unreadable browser frame');
+        return;
+      }
+      keep(frame);
+      acknowledge(frame.sessionId);
+    },
+    finish(): readonly ScreencastFrame[] {
+      if (error !== null) throw error;
+      if (!frames.length) throw new Error('Chrome captured no browser frames');
+      return frames;
+    },
+    discard(): void {
+      frames = [];
+    },
+  };
+}
+
+export function chromeScreencast(
+  view: EventTarget & CdpCommands
+): Screencast & CdpCommands {
+  const cdp = serializeCommands(view);
+  const recording = createRecording(cdp);
+  let subscription: AbortController | undefined;
+  return {
+    cdp,
+    async start() {
+      recording.reset();
       subscription = new AbortController();
       view.addEventListener(
         'Page.screencastFrame',
         (event) => {
-          if (event instanceof MessageEvent) receive(event.data as FrameEvent);
+          if (event instanceof MessageEvent) recording.receive(event.data);
         },
         { signal: subscription.signal }
       );
@@ -73,13 +128,10 @@ export function chromeScreencast(
     async stop() {
       try {
         await cdp('Page.stopScreencast');
-        if (error !== null) throw error;
-        if (!frames.length)
-          throw new Error('Chrome captured no browser frames');
-        return frames;
+        return recording.finish();
       } finally {
         subscription?.abort();
-        frames = [];
+        recording.discard();
       }
     },
   };

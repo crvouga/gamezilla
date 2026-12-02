@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { showMultiplayerMoveList } from '@libs/game-matchmaking-harness-ts/multiplayer-places';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import { partialProductHarness } from './partial-harness-fixture';
 
 // regression: battleship-watcher-result-covers-history
 test('a watcher opens Review when the result dialog covers the first move', async () => {
@@ -20,10 +20,10 @@ test('a watcher opens Review when the result dialog covers the first move', asyn
       },
     }),
   };
-  const harness = {
+  const harness = partialProductHarness({
     session: { scheduler: { virtual: true } },
     actors: new Map([['carol', { ui }]]),
-  } as unknown as ProductHarness;
+  });
   expect(await showMultiplayerMoveList(harness, 'carol')).toBe(true);
   expect(place).toBe('moves');
   expect(await showMultiplayerMoveList(harness, 'carol')).toBe(false);
@@ -47,10 +47,10 @@ test('a visible stage history container does not replace opening the readable mo
       },
     }),
   };
-  const harness = {
+  const harness = partialProductHarness({
     session: { scheduler: { virtual: true } },
     actors: new Map([['alice', { ui }]]),
-  } as unknown as ProductHarness;
+  });
   expect(await showMultiplayerMoveList(harness, 'alice')).toBe(true);
   expect(place).toBe('moves');
   expect(presses).toEqual(['multiplayer-open-moves']);

@@ -86,3 +86,13 @@ bindDecisions<Harness>({
   },
 });
 ```
+
+## Design notes
+
+- Trees (FEEL unary tests, XML elements, the decision-space search) are walked
+  with the explicit-stack helpers `walkTree` and `foldTree` in `src/feel.ts`, which carry a node
+  limit. The XML parser keeps open elements on an explicit stack instead of
+  recursing.
+- `DecisionLayer.decide` and `DecisionBinding.close` are declared as method
+  signatures. Their parameters are bivariant, so a binding over one `World` can
+  sit in the registry, which stores bindings of unknown `World`, without a cast.

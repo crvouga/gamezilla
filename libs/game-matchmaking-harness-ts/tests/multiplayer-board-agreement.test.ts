@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { sameBoards } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import { MATCH_GAME_KEY } from '@libs/game-matchmaking-shared-ts/match-room';
-import type { ProductHarness } from '@libs/harness-ts/harness';
-import type { HarnessWorld } from '@libs/harness-ts/spec-world';
+import type { OpenHarness } from '@libs/harness-ts/open-harness';
+import { partialProductHarness } from './partial-harness-fixture';
 
 const game = {
   id: 'match',
@@ -39,7 +39,7 @@ function device(name: string, copy: typeof game | typeof ongoing) {
 
 // regression: matched-winner-read-loses-device-state
 test('after Alice resigns, a failed winner read identifies each device, the displayed boards, and the stored and live result', async () => {
-  const harness = {
+  const harness = partialProductHarness({
     actors: new Map([
       ['alice', device('alice', ongoing)],
       ['bob', device('bob', game)],
@@ -58,21 +58,19 @@ test('after Alice resigns, a failed winner read identifies each device, the disp
         services: { read: async () => ({ [MATCH_GAME_KEY]: game }) },
       },
     },
-  } as unknown as ProductHarness;
+  });
+  const s: Pick<OpenHarness, 'read' | 'until'> = {
+    read: async (read, ...args) => read(harness, ...args),
+    until: async (read, opts) => {
+      const value = await read(harness);
+      if (opts?.pred ? opts.pred(value) : value) return value;
+      throw new Error('until: predicate not met within 5000ms');
+    },
+  };
   const world = {
     memo: new Map([['multiplayer:game', game]]),
-    s: {
-      read: (read: (s: ProductHarness) => unknown) => read(harness),
-      until: async <T>(
-        read: (s: ProductHarness) => Promise<T>,
-        opts?: { pred: (value: T) => boolean }
-      ) => {
-        const value = await read(harness);
-        if (opts ? opts.pred(value) : value) return value;
-        throw new Error('until: predicate not met within 5000ms');
-      },
-    },
-  } as unknown as HarnessWorld;
+    s,
+  };
   const failure = await sameBoards(
     world,
     'alice',

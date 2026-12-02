@@ -19,9 +19,9 @@ import {
   KEYWORD_SEGMENT_MIN_LENGTH,
 } from '@pkgs/keyword-shared-ts/keyword';
 
-let disposeTestCrashHandler: () => void;
+const testCrashHandler = { dispose: (): void => undefined };
 beforeAll(() => {
-  disposeTestCrashHandler = Assert.registerCrashHandler({
+  testCrashHandler.dispose = Assert.registerCrashHandler({
     priority: 0,
     match: () => true,
     crash(message) {
@@ -30,7 +30,7 @@ beforeAll(() => {
   });
 });
 afterAll(() => {
-  disposeTestCrashHandler();
+  testCrashHandler.dispose();
 });
 
 function keyWithSegments(count: number): string {
@@ -42,9 +42,11 @@ function keyOfLength(total: number): string {
   const full = 'x'.repeat(KEYWORD_SEGMENT_MAX_LENGTH);
   const segments: string[] = [];
   let remaining = total - 1 - local.length;
-  while (
-    remaining >
-    KEYWORD_SEGMENT_MAX_LENGTH + 1 + KEYWORD_SEGMENT_MIN_LENGTH
+  for (
+    let step = 0;
+    step < KEYWORD_MAX_LENGTH &&
+    remaining > KEYWORD_SEGMENT_MAX_LENGTH + 1 + KEYWORD_SEGMENT_MIN_LENGTH;
+    step++
   ) {
     segments.push(full);
     remaining -= KEYWORD_SEGMENT_MAX_LENGTH + 1;
@@ -115,7 +117,7 @@ describe('types', () => {
   it('asKeyword preserves the literal type', () => {
     const k = asKeyword('todo/title');
     const literalCheck: 'todo/title' & Keyword = k;
-    expect(literalCheck as string).toBe('todo/title');
+    expect<string>(literalCheck).toBe('todo/title');
   });
 
   it('joinKeywordSegments preserves a precise template literal type', () => {

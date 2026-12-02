@@ -22,7 +22,9 @@ describe('Scheduler contract', () => {
     await sched.runFor(100);
     expect(ticks).toEqual([86_400_000, 86_400_100]);
   });
+});
 
+describe('Scheduler contract: same-time ordering', () => {
   test('same-at tasks fire in insertion order without choiceRng', async () => {
     const clock = createVirtualClock(0);
     const sched = createScheduler(clock);
@@ -44,7 +46,7 @@ describe('Scheduler contract', () => {
   test('cross-task promise does not hang (quiescence probe)', async () => {
     const clock = createVirtualClock(0);
     const sched = createScheduler(clock);
-    let resolveB!: () => void;
+    let resolveB: () => void = () => {};
     const bReady = new Promise<void>((r) => {
       resolveB = r;
     });
@@ -59,7 +61,9 @@ describe('Scheduler contract', () => {
     await sched.runUntilQuiescent();
     expect(aDone).toBe(true);
   });
+});
 
+describe('Scheduler contract: runUntil and seeded choice', () => {
   test('runUntil does not advance clock while wall I/O still pending', async () => {
     const clock = createVirtualClock(0);
     const sched = createScheduler(clock);
@@ -81,7 +85,9 @@ describe('Scheduler contract', () => {
     expect(ok).toBe(true);
     expect(scheduledAt).toBe(0);
   });
+});
 
+describe('Scheduler contract: seeded choice and due times', () => {
   test('seeded same-at choice is deterministic per seed', async () => {
     const run = async (seed: number) => {
       const clock = createVirtualClock(0);
@@ -134,7 +140,9 @@ describe('Scheduler contract', () => {
     await sched.runFor(0);
     expect(fired).toBe(true);
   });
+});
 
+describe('Scheduler contract: run endpoints and cancellation', () => {
   test('runFor endpoint includes tasks at end, excludes after', async () => {
     const clock = createVirtualClock(0);
     const sched = createScheduler(clock);
@@ -158,7 +166,9 @@ describe('Scheduler contract', () => {
     });
     await sched.runFor(0);
   });
+});
 
+describe('Scheduler contract: nested scheduling and determinism', () => {
   test('task scheduled at now during fire runs in same round', async () => {
     const clock = createVirtualClock(0);
     const sched = createScheduler(clock);

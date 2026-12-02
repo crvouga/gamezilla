@@ -70,9 +70,7 @@ export const restoreNetwork = defineAction({
         await chooseOfflineCommand(s, id, false);
       return;
     }
-    s.session.network.healAll();
-    s.harness.heal();
-    for (const id of s.actors.keys()) await refreshOrigin(s, id);
+    await healAllConnections(s);
   },
 });
 
@@ -86,9 +84,7 @@ export const restoreActorConnection = defineAction({
       await chooseOfflineCommand(s, id.replace(/:events$/, ''), false);
       return;
     }
-    s.session.network.heal(HARNESS_PRIMARY_SERVER_ID, id);
-    s.harness.heal(HARNESS_PRIMARY_SERVER_ID, id);
-    await refreshOrigin(s, id);
+    await healActorConnection(s, id);
   },
 });
 
@@ -122,7 +118,38 @@ export const refreshActorQueries = defineAction({
   },
 });
 
-async function refreshOrigin(s: ProductHarness, id: string): Promise<void> {
+// Healing a modelled partition touches only the network, the server fabric and
+// each device's view of its origin.
+type ConnectionHost = {
+  readonly actors: ReadonlyMap<string, unknown>;
+  readonly harness: {
+    readonly client: (id: string) => Promise<object>;
+    readonly heal: (a?: string, b?: string) => void;
+  };
+  readonly session: {
+    readonly network: {
+      readonly heal: (a: string, b: string) => void;
+      readonly healAll: () => void;
+    };
+  };
+};
+
+export async function healActorConnection(
+  s: ConnectionHost,
+  id: string
+): Promise<void> {
+  s.session.network.heal(HARNESS_PRIMARY_SERVER_ID, id);
+  s.harness.heal(HARNESS_PRIMARY_SERVER_ID, id);
+  await refreshOrigin(s, id);
+}
+
+export async function healAllConnections(s: ConnectionHost): Promise<void> {
+  s.session.network.healAll();
+  s.harness.heal();
+  for (const id of s.actors.keys()) await refreshOrigin(s, id);
+}
+
+async function refreshOrigin(s: ConnectionHost, id: string): Promise<void> {
   if (!s.actors.has(id)) return;
   const env = await s.harness.client(id);
   await originAvailabilityFor(env).refresh();
@@ -130,40 +157,64 @@ async function refreshOrigin(s: ProductHarness, id: string): Promise<void> {
 
 const TIME_PASS_HOP_MS = 60 * 60 * 1000;
 const TIME_PASS_SETTLE_MS = 2_000;
+const TIME_PASS_MAX_HOPS = 1_000_000;
 
-export async function sleepThroughTime(
-  s: ProductHarness,
-  ms: number
-): Promise<void> {
+type VirtualTimeHost = {
+  readonly session: { readonly caps: ReadonlySet<string> };
+};
+
+type TimeHost = {
+  readonly session: VirtualTimeHost['session'] & {
+    readonly ports: { readonly clock: { readonly now: () => number } };
+    readonly scheduler: {
+      readonly underlying: {
+        readonly sleep: (ms: number) => Promise<void>;
+      };
+    };
+    readonly advanceTime: (ms: number) => Promise<void>;
+    readonly waitForIdle: () => Promise<void>;
+  };
+};
+
+export async function sleepThroughTime(s: TimeHost, ms: number): Promise<void> {
   requireVirtualTime(s);
   await s.session.scheduler.underlying.sleep(ms);
 }
 
-export function requireVirtualTime(s: Pick<ProductHarness, 'session'>): void {
+export function requireVirtualTime(s: VirtualTimeHost): void {
   if (!s.session.caps.has('virtualTime'))
     throw hostLimit(
       'this host runs on the wall clock and cannot let time pass'
     );
 }
 
+export async function letTimePassOn(s: TimeHost, ms: number): Promise<void> {
+  requireVirtualTime(s);
+  const end = s.session.ports.clock.now() + ms;
+  await passHops(s, end);
+  const left = end - s.session.ports.clock.now();
+  if (left > 0) await s.session.advanceTime(left);
+}
+
 export const letTimePass = defineAction({
   name: 'letTimePass',
   pool: false,
-  act: async (s: ProductHarness, ms: number) => {
-    requireVirtualTime(s);
-    const end = s.session.ports.clock.now() + ms;
-    for (;;) {
-      await s.session.waitForIdle();
-      const left = end - s.session.ports.clock.now();
-      if (left <= TIME_PASS_SETTLE_MS) break;
-      const hop = Math.min(TIME_PASS_HOP_MS, left - TIME_PASS_SETTLE_MS);
-      await sleepThroughTime(s, hop);
-      await s.session.advanceTime(TIME_PASS_SETTLE_MS);
-    }
-    const left = end - s.session.ports.clock.now();
-    if (left > 0) await s.session.advanceTime(left);
-  },
+  act: (s: ProductHarness, ms: number) => letTimePassOn(s, ms),
 });
+
+async function passHops(s: TimeHost, end: number): Promise<void> {
+  for (let hops = 0; hops < TIME_PASS_MAX_HOPS; hops++) {
+    await s.session.waitForIdle();
+    const left = end - s.session.ports.clock.now();
+    if (left <= TIME_PASS_SETTLE_MS) return;
+    const hop = Math.min(TIME_PASS_HOP_MS, left - TIME_PASS_SETTLE_MS);
+    await sleepThroughTime(s, hop);
+    await s.session.advanceTime(TIME_PASS_SETTLE_MS);
+  }
+  throw new Error(
+    `letTimePass exceeded ${TIME_PASS_MAX_HOPS} hops before reaching its end`
+  );
+}
 
 export const uiOp = defineAction({
   name: 'uiOp',

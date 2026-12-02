@@ -1,27 +1,32 @@
 import { expect, test } from 'bun:test';
 import { showGamePuzzleStats } from '@libs/game-session-harness-ts/puzzle-records';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { fakeProductHarness } from '../../fake-product-harness';
 import { forEveryTurnGame } from '../game-suite';
+
+function screenShows(screen: string, handle: string, gameId: string): boolean {
+  if (screen === 'lobby')
+    return [
+      Handles.tabSpaces,
+      Handles.spaceCreate,
+      Handles.spaceCard('alice'),
+    ].includes(handle);
+  if (screen === 'join') return handle === Handles.spaceJoin;
+  if (screen === 'loading')
+    return handle === Handles.spaceClose || handle === Handles.spaceLoading;
+  if (handle === Handles.spaceClose || handle === Handles.spaceActive)
+    return true;
+  if (screen === 'games') return handle === Handles.gameMenu(gameId);
+  if (screen === 'game-menu') return handle === Handles.gameChoice('stats');
+  return screen === 'stats' && handle === Handles.chessStatsElo;
+}
 
 function statsSurface(entryScreen: string, gameId: string) {
   let screen = 'lobby';
   const taps: string[] = [];
   const card = Handles.spaceCard('alice');
-  const visible = (handle: string) => {
-    if (handle === Handles.statusCurrentUser) return true;
-    if (screen === 'lobby') {
-      return [Handles.tabSpaces, Handles.spaceCreate, card].includes(handle);
-    }
-    if (screen === 'join') return handle === Handles.spaceJoin;
-    if (screen === 'loading')
-      return handle === Handles.spaceClose || handle === Handles.spaceLoading;
-    if (handle === Handles.spaceClose || handle === Handles.spaceActive)
-      return true;
-    if (screen === 'games') return handle === Handles.gameMenu(gameId);
-    if (screen === 'game-menu') return handle === Handles.gameChoice('stats');
-    return screen === 'stats' && handle === Handles.chessStatsElo;
-  };
+  const visible = (handle: string) =>
+    handle === Handles.statusCurrentUser || screenShows(screen, handle, gameId);
   const shown = (handle: string): void => {
     if (screen === 'loading' || screen === 'join') screen = 'games';
     expect(visible(handle)).toBe(true);
@@ -43,7 +48,7 @@ function statsSurface(entryScreen: string, gameId: string) {
       },
     }),
   };
-  const harness = {
+  const harness = fakeProductHarness({
     actors: new Map([['alice_phone', { ui }]]),
     session: {
       advanceTime: async () => {
@@ -52,7 +57,7 @@ function statsSurface(entryScreen: string, gameId: string) {
       waitForIdle: async () => undefined,
       scheduler: { virtual: true, starvedAdvances: () => 0 },
     },
-  } as unknown as ProductHarness;
+  });
   return { harness, taps, statsVisible: () => visible(Handles.chessStatsElo) };
 }
 

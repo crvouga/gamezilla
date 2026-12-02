@@ -34,9 +34,9 @@ import {
   modelSegment,
 } from './keyword-model';
 
-let disposeTestCrashHandler: () => void;
+const testCrashHandler = { dispose: (): void => undefined };
 beforeAll(() => {
-  disposeTestCrashHandler = Assert.registerCrashHandler({
+  testCrashHandler.dispose = Assert.registerCrashHandler({
     priority: 0,
     match: () => true,
     crash(message) {
@@ -45,7 +45,7 @@ beforeAll(() => {
   });
 });
 afterAll(() => {
-  disposeTestCrashHandler();
+  testCrashHandler.dispose();
 });
 
 function throws(run: () => unknown): boolean {
@@ -152,7 +152,7 @@ describe('assertions crash exactly when the predicate is false', () => {
         expect(throws(() => assertNamespacedKeyword(assert, key))).toBe(
           invalid
         );
-        if (!invalid) expect(asKeyword(key) as string).toBe(key);
+        if (!invalid) expect(asKeyword(key)).toBe(key);
       })
     );
   });
@@ -196,7 +196,7 @@ describe('joinKeywordSegments', () => {
         arbKebabSegment(),
         (segments, local) => {
           const prefix = joinKeywordSegments(...segments);
-          expect(prefix as string).toBe(segments.join('.'));
+          expect(prefix).toBe(segments.join('.'));
           expect(prefix.split('.')).toEqual(segments);
           const key = `${prefix}/${local}`;
           expect(isNamespacedKeyword(key)).toBe(true);

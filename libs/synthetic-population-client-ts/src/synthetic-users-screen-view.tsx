@@ -3,8 +3,11 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import {
   DataTable,
+  type DataTableAction,
   type DataTableFact,
+  type DataTableFailure,
   type DataTablePaging,
+  type DataTableSearch,
 } from '@pkgs/ui-root-client-ts/data-table';
 import { PauseIcon, PlayIcon } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';
@@ -89,6 +92,72 @@ function usePaging(
   };
 }
 
+function useUserActions(
+  onAsk: (command: EveryCommand) => void
+): readonly DataTableAction[] {
+  const { t } = useLingui();
+  return [
+    {
+      label: t`Pause every Synthetic User`,
+      icon: PauseIcon,
+      onPress: () => onAsk('pause-all'),
+      testId: 'synthetic-population-pause-all',
+    },
+    {
+      label: t`Resume every Synthetic User`,
+      icon: PlayIcon,
+      onPress: () => onAsk('resume-all'),
+      testId: 'synthetic-population-resume-all',
+    },
+  ];
+}
+
+function useUserRefresh(props: SyntheticUsersScreenViewProps) {
+  return useRefreshAction({
+    get loading() {
+      return props.loading;
+    },
+    onRefresh: () => props.onRetry(),
+  });
+}
+
+function useUserCount(
+  props: SyntheticUsersScreenViewProps
+): () => string | undefined {
+  const { t } = useLingui();
+  return () => {
+    const shown = String(props.page?.users.length ?? 0);
+    return props.page === undefined ? undefined : t`${shown} on this page`;
+  };
+}
+
+function useUserSearch(
+  props: SyntheticUsersScreenViewProps
+): () => DataTableSearch {
+  const { t } = useLingui();
+  return () => ({
+    value: props.search,
+    onChange: (value) => props.onSearch(value),
+    label: t`Find Synthetic Users`,
+    placeholder: t`Name, activity, region or worker`,
+    testId: 'synthetic-population-search',
+  });
+}
+
+function useUserFailure(
+  props: SyntheticUsersScreenViewProps
+): () => DataTableFailure | undefined {
+  const { t } = useLingui();
+  return () =>
+    props.failed
+      ? {
+          title: t`Synthetic Users could not be loaded.`,
+          body: t`Check your connection and try again.`,
+          onRetry: () => props.onRetry(),
+        }
+      : undefined;
+}
+
 function SyntheticUsersTable(
   props: SyntheticUsersScreenViewProps
 ): JSX.Element {
@@ -96,17 +165,12 @@ function SyntheticUsersTable(
   const columns = useSyntheticUserColumns();
   const facts = useFacts(props);
   const paging = usePaging(props);
-  const refresh = useRefreshAction({
-    get loading() {
-      return props.loading;
-    },
-    onRefresh: () => props.onRetry(),
-  });
+  const search = useUserSearch(props);
+  const failure = useUserFailure(props);
+  const refresh = useUserRefresh(props);
   const [asking, setAsking] = createSignal<EveryCommand | null>(null);
-  const count = () => {
-    const shown = String(props.page?.users.length ?? 0);
-    return props.page === undefined ? undefined : t`${shown} on this page`;
-  };
+  const actions = useUserActions((command) => setAsking(command));
+  const count = useUserCount(props);
   return (
     <ContentScreen
       screenId="synthetic-users"
@@ -127,39 +191,12 @@ function SyntheticUsersTable(
           const name = user.username;
           return t`Open ${name}'s control panel`;
         }}
-        search={{
-          value: props.search,
-          onChange: (value) => props.onSearch(value),
-          label: t`Find Synthetic Users`,
-          placeholder: t`Name, activity, region or worker`,
-          testId: 'synthetic-population-search',
-        }}
-        actions={[
-          {
-            label: t`Pause every Synthetic User`,
-            icon: PauseIcon,
-            onPress: () => setAsking('pause-all'),
-            testId: 'synthetic-population-pause-all',
-          },
-          {
-            label: t`Resume every Synthetic User`,
-            icon: PlayIcon,
-            onPress: () => setAsking('resume-all'),
-            testId: 'synthetic-population-resume-all',
-          },
-        ]}
+        search={search()}
+        actions={actions}
         facts={facts()}
         loading={props.loading}
         loadingLabel={t`Reading Synthetic Users…`}
-        failure={
-          props.failed
-            ? {
-                title: t`Synthetic Users could not be loaded.`,
-                body: t`Check your connection and try again.`,
-                onRetry: () => props.onRetry(),
-              }
-            : undefined
-        }
+        failure={failure()}
         empty={{
           title: t`No Synthetic Users found`,
           body: t`Change the search or increase the desired synthetic population.`,

@@ -1,33 +1,35 @@
 // @io-wall-ok filesystem process environment dynamic
 import { readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import {
   DEFAULT_MAX_STEPS,
   DEFAULT_TRACES,
   findQuintBinding,
 } from '@pkgs/quint-shared-ts/registry';
-import { type ModelDraw, modelDrawBatches } from './spec-parts';
+import {
+  type ModelDraw,
+  modelDrawBatches,
+  parseModelDraws,
+} from './spec-parts';
 import { packageSpecs } from './spec-sources';
 
-async function main(): Promise<void> {
-  if (process.env['PBT_RANDOM'] === '1') return;
-  const dir = process.cwd();
-  const models = packageSpecs(
-    dir,
-    resolve(import.meta.dirname, '../../..')
-  ).filter((path) => path.endsWith('.qnt'));
-  if (models.length === 0) return;
+type DrawWorker = {
+  readonly exited: Promise<number>;
+  readonly exitCode: number | null;
+  kill(): void;
+};
+
+async function loadBindings(dir: string): Promise<void> {
   const bindings = join(dir, 'tests/quint');
   for (const file of [
     ...new Bun.Glob('**/*.binding.ts').scanSync(bindings),
   ].sort())
     await import(join(bindings, file));
-  process.env['HARNESS_REPORT_DIR'] = join(
-    dir,
-    '.cache/harness-report/prepared'
-  );
-  const output = join(dir, '.cache/prepared-spec-traces');
+}
+
+function modelDraws(models: readonly string[]): ModelDraw[] {
   const draws: ModelDraw[] = [];
   for (const path of models) {
     const model = basename(path, '.qnt');
@@ -44,7 +46,14 @@ async function main(): Promise<void> {
       maxSteps: binding.maxSteps ?? DEFAULT_MAX_STEPS,
     });
   }
-  const workers = modelDrawBatches(draws).map((batch) =>
+  return draws;
+}
+
+function spawnDrawWorkers(
+  dir: string,
+  batches: readonly (readonly ModelDraw[])[]
+): DrawWorker[] {
+  return batches.map((batch) =>
     Bun.spawn(
       [process.execPath, import.meta.path, '--draw', JSON.stringify(batch)],
       {
@@ -55,13 +64,41 @@ async function main(): Promise<void> {
       }
     )
   );
+}
+
+function stopWorkers(workers: readonly DrawWorker[]): void {
+  for (const worker of workers) {
+    if (worker.exitCode === null) worker.kill();
+  }
+}
+
+async function awaitDrawWorkers(workers: readonly DrawWorker[]): Promise<void> {
+  const codes = await Promise.all(workers.map((worker) => worker.exited));
+  if (codes.some((code) => code !== 0))
+    throw new Error('Quint preparation failed');
+}
+
+async function main(): Promise<void> {
+  if (process.env['PBT_RANDOM'] === '1') return;
+  const dir = process.cwd();
+  const models = packageSpecs(
+    dir,
+    resolve(import.meta.dirname, '../../..')
+  ).filter((path) => path.endsWith('.qnt'));
+  if (models.length === 0) return;
+  await loadBindings(dir);
+  process.env['HARNESS_REPORT_DIR'] = join(
+    dir,
+    '.cache/harness-report/prepared'
+  );
+  const workers = spawnDrawWorkers(dir, modelDrawBatches(modelDraws(models)));
   try {
-    const codes = await Promise.all(workers.map((worker) => worker.exited));
-    if (codes.some((code) => code !== 0))
-      throw new Error('Quint preparation failed');
+    await awaitDrawWorkers(workers);
   } finally {
-    for (const worker of workers) if (worker.exitCode === null) worker.kill();
-    removeTree(output, { whenLocked: 'leave' });
+    stopWorkers(workers);
+    removeTree(join(dir, '.cache/prepared-spec-traces'), {
+      whenLocked: 'leave',
+    });
   }
 }
 
@@ -97,7 +134,9 @@ async function drawBatch(draws: readonly ModelDraw[]): Promise<void> {
 
 if (import.meta.main) {
   if (process.argv[2] === '--draw')
-    await drawBatch(JSON.parse(process.argv[3]!) as ModelDraw[]);
+    await drawBatch(
+      parseModelDraws(present(process.argv[3], 'process.argv[3]'))
+    );
   else await main();
   process.exit(0);
 }

@@ -24,7 +24,7 @@ import componentStyles from './game-screen.module.css';
  * no board beside a rail (a search, a choice), and the whole frame for
  * anything else. The title therefore lines up with what is under it.
  */
-export function GameScreen(props: {
+export type GameScreenProps = {
   screenId: string;
   title: JSX.Element;
   compactInset?: EmbeddedScreenProps['compactInset'];
@@ -50,7 +50,9 @@ export function GameScreen(props: {
   actions?: JSX.Element | undefined;
   dataSet?: ComponentDataSet | undefined;
   children: JSX.Element;
-}): JSX.Element {
+};
+
+export function GameScreen(props: GameScreenProps): JSX.Element {
   const facts = createScreenSlot(() => props.facts);
   return (
     <EmbeddedScreen
@@ -108,7 +110,7 @@ export function GameScreen(props: {
  * empty slot takes no room, and toggling the rail, setup or controls never
  * remounts the play surface.
  */
-export function GameLayout(props: {
+export type GameLayoutProps = {
   children: JSX.Element;
   /** Setup, invitation or waiting controls; beside the stage when wide. */
   setup?: JSX.Element | undefined;
@@ -142,7 +144,73 @@ export function GameLayout(props: {
    * board that stops short of the column so no strip opens on one side.
    */
   stageAlign?: 'start' | 'center' | undefined;
+};
+
+type ScreenSlot = ReturnType<typeof createScreenSlot>;
+
+function LayoutStage(props: {
+  slot: ScreenSlot;
+  centred: boolean;
 }): JSX.Element {
+  return (
+    <div
+      class={[
+        `${styles['stage']} ${componentStyles['stage']}`,
+        {
+          [componentStyles['centred'] ?? '']: props.centred,
+        },
+      ]}
+      data-game-slot="stage"
+    >
+      {props.slot.content()}
+    </div>
+  );
+}
+
+function LayoutControls(props: {
+  slot: ScreenSlot;
+  centred: boolean;
+}): JSX.Element {
+  return (
+    <Show when={props.slot.present()}>
+      <div
+        class={[
+          styles['controls'],
+          {
+            [componentStyles['centred'] ?? '']: props.centred,
+          },
+        ]}
+        data-game-slot="controls"
+        {...dataAttrs({ component: 'GameControls' })}
+      >
+        {props.slot.content()}
+      </div>
+    </Show>
+  );
+}
+
+function LayoutRail(props: {
+  slot: ScreenSlot;
+  centred: boolean;
+}): JSX.Element {
+  return (
+    <Show when={props.slot.present()}>
+      <div
+        class={[
+          styles['rail'],
+          {
+            [componentStyles['centred'] ?? '']: props.centred,
+          },
+        ]}
+        data-game-slot="rail"
+      >
+        {props.slot.content()}
+      </div>
+    </Show>
+  );
+}
+
+export function GameLayout(props: GameLayoutProps): JSX.Element {
   const stage = createScreenSlot(() => props.children);
   const setup = createScreenSlot(() => props.setup);
   const controls = createScreenSlot(() => props.controls);
@@ -150,6 +218,7 @@ export function GameLayout(props: {
   const railRows = (): number =>
     [setup.present(), controls.present(), aside.present()].filter(Boolean)
       .length;
+  const centred = (): boolean => props.stageAlign === 'center';
   return (
     <Show
       when={
@@ -174,46 +243,9 @@ export function GameLayout(props: {
         <Show when={setup.present()}>
           <div class={styles['setup']}>{setup.content()}</div>
         </Show>
-        <div
-          class={[
-            `${styles['stage']} ${componentStyles['stage']}`,
-            {
-              [componentStyles['centred'] ?? '']: props.stageAlign === 'center',
-            },
-          ]}
-          data-game-slot="stage"
-        >
-          {stage.content()}
-        </div>
-        <Show when={controls.present()}>
-          <div
-            class={[
-              styles['controls'],
-              {
-                [componentStyles['centred'] ?? '']:
-                  props.stageAlign === 'center',
-              },
-            ]}
-            data-game-slot="controls"
-            {...dataAttrs({ component: 'GameControls' })}
-          >
-            {controls.content()}
-          </div>
-        </Show>
-        <Show when={aside.present()}>
-          <div
-            class={[
-              styles['rail'],
-              {
-                [componentStyles['centred'] ?? '']:
-                  props.stageAlign === 'center',
-              },
-            ]}
-            data-game-slot="rail"
-          >
-            {aside.content()}
-          </div>
-        </Show>
+        <LayoutStage slot={stage} centred={centred()} />
+        <LayoutControls slot={controls} centred={centred()} />
+        <LayoutRail slot={aside} centred={centred()} />
       </div>
     </Show>
   );

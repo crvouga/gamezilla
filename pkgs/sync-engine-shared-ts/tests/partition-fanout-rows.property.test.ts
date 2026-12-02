@@ -16,8 +16,12 @@ const CTX: TopicMapCtx = {
   deviceId: 'device',
   isAnon: false,
 };
-const destinations = (row: QueryRow): readonly string[] =>
-  row['topics'] as string[];
+const destinations = (row: QueryRow): readonly string[] => {
+  const topics = row['topics'];
+  return Array.isArray(topics)
+    ? topics.filter((topic): topic is string => typeof topic === 'string')
+    : [];
+};
 const arbRow = fc.record({
   id: fc.constantFrom('same', 'other'),
   topics: fc.array(fc.constantFrom('user:alice', 'user:bob', 'room:shared'), {

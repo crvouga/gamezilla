@@ -59,7 +59,9 @@ describe('a notification adapter only verifies and hands the hint to its reconci
     });
     expect(violations.filter((v) => v.includes(': imports '))).toHaveLength(2);
   });
+});
 
+describe('a notification adapter holds no work past its response', () => {
   test('an adapter holding a setTimeout obligation is refused', () => {
     const violations = lint({
       [ADAPTER]: adapter(

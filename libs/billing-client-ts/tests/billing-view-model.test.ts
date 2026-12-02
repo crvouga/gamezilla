@@ -17,19 +17,20 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import type { Caller, RowKind } from './billing-matrix';
 import {
-  CALLERS,
   DAY,
   inputFor,
+  MATRIX_CASES,
   MEMBER_KINDS,
+  matrixCaseName,
   NOW,
   PAST_END,
   PERIOD_END,
-  ROW_KINDS,
+  ROW_KIND_LIST,
   row,
   UNLOCK_LABEL,
 } from './billing-matrix';
 
-const KINDS = Object.keys(ROW_KINDS) as RowKind[];
+const KINDS: readonly RowKind[] = ROW_KIND_LIST;
 
 const FC = { numRuns: 300, seed: 424_242 } as const;
 
@@ -82,32 +83,24 @@ function expected(
 }
 
 describe('billing view: every caller × row × switch × customer', () => {
-  for (const caller of CALLERS) {
-    for (const kind of KINDS) {
-      for (const enabled of [true, false]) {
-        for (const hasCustomer of [true, false]) {
-          const name = `${caller} · ${kind} · billing ${enabled ? 'on' : 'off'} · ${hasCustomer ? 'customer' : 'no customer'}`;
-          test(name, () => {
-            const view = buildBillingView(
-              inputFor(caller, kind, enabled, hasCustomer)
-            );
-            expect({
-              tier: view.tier,
-              state: view.state,
-              primary: view.primary,
-              notice: view.notice,
-            }).toEqual(expected(caller, kind, enabled));
-            expect(view.unlockLabel).toBe(
-              view.primary === 'unlock' ? UNLOCK_LABEL : null
-            );
-            expect(view.manage).toBe(
-              enabled && caller === 'account' && hasCustomer
-            );
-            expect(view.showPricing).toBe(enabled);
-          });
-        }
-      }
-    }
+  for (const matrixCase of MATRIX_CASES) {
+    test(matrixCaseName(matrixCase), () => {
+      const { caller, kind, enabled, hasCustomer } = matrixCase;
+      const view = buildBillingView(
+        inputFor(caller, kind, enabled, hasCustomer)
+      );
+      expect({
+        tier: view.tier,
+        state: view.state,
+        primary: view.primary,
+        notice: view.notice,
+      }).toEqual(expected(caller, kind, enabled));
+      expect(view.unlockLabel).toBe(
+        view.primary === 'unlock' ? UNLOCK_LABEL : null
+      );
+      expect(view.manage).toBe(enabled && caller === 'account' && hasCustomer);
+      expect(view.showPricing).toBe(enabled);
+    });
   }
 });
 
@@ -284,7 +277,7 @@ const arbInput: fc.Arbitrary<BillingViewInput> = fc.record({
   ),
 });
 
-describe('billing view: properties over arbitrary rows', () => {
+describe('billing view: which grants show and offer', () => {
   test('without the manage grant no membership is shown or managed', () => {
     assertProperty(
       'without the manage grant no membership is shown or managed',
@@ -312,6 +305,36 @@ describe('billing view: properties over arbitrary rows', () => {
     );
   });
 
+  test('billing off offers nothing', () => {
+    assertProperty(
+      'billing off offers nothing',
+      fc.property(arbInput, (input) => {
+        const view = buildBillingView({ ...input, canView: false });
+        expect(view.primary).toBe('none');
+        expect(view.manage).toBe(false);
+        expect(view.showPricing).toBe(false);
+        expect(view.notice).toBe('unavailable');
+      }),
+      FC
+    );
+  });
+
+  test('checkout needs the subscribe grant, the portal the manage grant', () => {
+    assertProperty(
+      'checkout needs the subscribe grant, the portal the manage grant',
+      fc.property(arbInput, (input) => {
+        const view = buildBillingView(input);
+        if (view.primary === 'subscribe') expect(input.canSubscribe).toBe(true);
+        if (view.manage) {
+          expect(input.canManage && input.hasCustomer).toBe(true);
+        }
+      }),
+      FC
+    );
+  });
+});
+
+describe('billing view: membership states', () => {
   test('a live membership is never offered a second checkout', () => {
     assertProperty(
       'a live membership is never offered a second checkout',
@@ -356,7 +379,9 @@ describe('billing view: properties over arbitrary rows', () => {
       FC
     );
   });
+});
 
+describe('billing view: failed payments and unreadable statuses', () => {
   test('a failed payment always shows the notice and never a checkout', () => {
     assertProperty(
       'a failed payment always shows the notice and never a checkout',
@@ -365,34 +390,6 @@ describe('billing view: properties over arbitrary rows', () => {
         if (view.state !== 'delinquent') return;
         expect(view.primary).toBe('none');
         expect(view.notice).toBe(input.canView ? 'delinquent' : 'unavailable');
-      }),
-      FC
-    );
-  });
-
-  test('billing off offers nothing', () => {
-    assertProperty(
-      'billing off offers nothing',
-      fc.property(arbInput, (input) => {
-        const view = buildBillingView({ ...input, canView: false });
-        expect(view.primary).toBe('none');
-        expect(view.manage).toBe(false);
-        expect(view.showPricing).toBe(false);
-        expect(view.notice).toBe('unavailable');
-      }),
-      FC
-    );
-  });
-
-  test('checkout needs the subscribe grant, the portal the manage grant', () => {
-    assertProperty(
-      'checkout needs the subscribe grant, the portal the manage grant',
-      fc.property(arbInput, (input) => {
-        const view = buildBillingView(input);
-        if (view.primary === 'subscribe') expect(input.canSubscribe).toBe(true);
-        if (view.manage) {
-          expect(input.canManage && input.hasCustomer).toBe(true);
-        }
       }),
       FC
     );

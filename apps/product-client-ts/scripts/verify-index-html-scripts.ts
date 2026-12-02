@@ -6,18 +6,20 @@ const CLIENT_DIR = join(import.meta.dirname, '..');
 
 const INDEX_HTML_SCRIPT_ALLOWLIST: readonly string[] = [];
 
+const SCRIPT_TAG_RE = /<script\b([^>]*)>/gi;
+const MODULE_TYPE_ATTR_RE = /\btype\s*=\s*['"]module['"]/i;
+const SRC_ATTR_RE = /\bsrc\s*=\s*['"]([^'"]+)['"]/i;
+
+function classicScriptSrc(attrs: string): string | undefined {
+  if (MODULE_TYPE_ATTR_RE.test(attrs)) return undefined;
+  return SRC_ATTR_RE.exec(attrs)?.[1];
+}
+
 export function collectExternalScriptSrcs(html: string): string[] {
   const out: string[] = [];
-  const re = /<script\b([^>]*)>/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(html)) !== null) {
-    const attrs = m[1] ?? '';
-    if (/\btype\s*=\s*['"]module['"]/i.test(attrs)) {
-      continue;
-    }
-    const src = /\bsrc\s*=\s*['"]([^'"]+)['"]/i.exec(attrs)?.[1];
-    if (src === undefined) continue;
-    out.push(src);
+  for (const match of html.matchAll(SCRIPT_TAG_RE)) {
+    const src = classicScriptSrc(match[1] ?? '');
+    if (src !== undefined) out.push(src);
   }
   return out;
 }

@@ -194,11 +194,8 @@ test('a globals-matrix story owns one scenario per combination and width', () =>
       globals,
     }))
   ).toEqual(
-    [
-      [390, ''],
-      [1440, '-1440'],
-    ].map(([width, size]) => ({
-      width: width as number,
+    HEARTS_WIDTHS.map(([width, size]) => ({
+      width,
       suffix: `${size}-hearts-host`,
       globals: { spaceGame: 'hearts', spaceRole: 'host' },
     }))
@@ -215,11 +212,61 @@ test('a globals-matrix story owns one scenario per combination and width', () =>
   ]);
 });
 
-type MatrixStory = { parameters?: { spaceMatrix?: SpaceMatrix } };
 type SpaceMatrix = { games: readonly string[]; roles: readonly string[] };
 
-test('the globals-matrix registry matches every story that declares a space matrix', async () => {
-  const root = resolve(import.meta.dirname, '../../..');
+const HEARTS_WIDTHS: readonly (readonly [number, string])[] = [
+  [390, ''],
+  [1440, '-1440'],
+];
+
+function fieldOf(value: unknown, key: string): unknown {
+  return typeof value === 'object' && value !== null && key in value
+    ? Reflect.get(value, key)
+    : undefined;
+}
+
+function isStringList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'string')
+  );
+}
+
+function spaceMatrixOf(doc: unknown): SpaceMatrix | undefined {
+  const matrix = fieldOf(fieldOf(doc, 'parameters'), 'spaceMatrix');
+  const games = fieldOf(matrix, 'games');
+  const roles = fieldOf(matrix, 'roles');
+  return isStringList(games) && isStringList(roles)
+    ? { games, roles }
+    : undefined;
+}
+
+function storyIdentity(meta: unknown): string | undefined {
+  const id = fieldOf(meta, 'id');
+  if (typeof id === 'string') return id;
+  const title = fieldOf(meta, 'title');
+  return typeof title === 'string' ? title : undefined;
+}
+
+async function collectSpaceMatrices(
+  file: string,
+  path: string,
+  declared: Record<string, StoryGlobalsMatrix>
+): Promise<void> {
+  const loaded: unknown = await import(file);
+  if (typeof loaded !== 'object' || loaded === null) return;
+  const meta = fieldOf(loaded, 'default');
+  for (const [name, story] of Object.entries(loaded)) {
+    if (name === 'default') continue;
+    const matrix = spaceMatrixOf(story) ?? spaceMatrixOf(meta);
+    if (!matrix) continue;
+    const id = toId(storyIdentity(meta) ?? path, storyNameFromExport(name));
+    declared[id] = { spaceGame: matrix.games, spaceRole: matrix.roles };
+  }
+}
+
+async function declaredSpaceMatrices(
+  root: string
+): Promise<Record<string, StoryGlobalsMatrix>> {
   const declared: Record<string, StoryGlobalsMatrix> = {};
   for (const pattern of [
     'pkgs/*/src/**/*.stories.tsx',
@@ -228,23 +275,12 @@ test('the globals-matrix registry matches every story that declares a space matr
     for (const path of new Bun.Glob(pattern).scanSync({ cwd: root })) {
       const file = resolve(root, path);
       if (!readFileSync(file, 'utf8').includes('spaceMatrix')) continue;
-      const module = (await import(file)) as Record<
-        string,
-        MatrixStory | undefined
-      > & {
-        default: MatrixStory & { id?: string; title?: string };
-      };
-      const { default: meta, ...stories } = module;
-      for (const [name, story] of Object.entries(stories)) {
-        const matrix =
-          story?.parameters?.spaceMatrix ?? meta.parameters?.spaceMatrix;
-        if (!matrix) continue;
-        const id = toId(
-          meta.id ?? meta.title ?? path,
-          storyNameFromExport(name)
-        );
-        declared[id] = { spaceGame: matrix.games, spaceRole: matrix.roles };
-      }
+      await collectSpaceMatrices(file, path, declared);
     }
-  expect(declared).toEqual(storyGlobalsMatrices);
+  return declared;
+}
+
+test('the globals-matrix registry matches every story that declares a space matrix', async () => {
+  const root = resolve(import.meta.dirname, '../../..');
+  expect(await declaredSpaceMatrices(root)).toEqual(storyGlobalsMatrices);
 });

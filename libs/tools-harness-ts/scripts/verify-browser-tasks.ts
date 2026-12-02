@@ -1,7 +1,9 @@
 // @io-wall-ok filesystem environment
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { toolchainsFor } from './task-toolchains';
+import { verifyPlanOf } from './verify-plan-json';
 import type { VerifyPlan } from './verify-shards';
 
 const BROWSER_TASKS = new Set([
@@ -41,15 +43,20 @@ export function needsFormal(tasks: VerifyPlan['tasks']): boolean {
 }
 
 if (import.meta.main) {
-  const plan = JSON.parse(
-    readFileSync(
-      join(import.meta.dirname, '../../../.cache/verify-ci/plan.json'),
-      'utf8'
+  const plan = verifyPlanOf(
+    JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, '../../../.cache/verify-ci/plan.json'),
+        'utf8'
+      )
     )
-  ) as VerifyPlan;
-  const shard = plan.shards[Number(process.env['VERIFY_SHARD'])]!;
+  );
+  const shard = present(
+    plan.shards[Number(process.env['VERIFY_SHARD'])],
+    "plan.shards[Number(process.env['VERIFY_SHARD'])]"
+  );
   appendFileSync(
-    process.env['GITHUB_OUTPUT']!,
+    present(process.env['GITHUB_OUTPUT'], "process.env['GITHUB_OUTPUT']"),
     `needed=${needsBrowser(shard.tasks)}\nsolver=${needsSolver(shard.tasks)}\nformal=${needsFormal(shard.tasks)}\n`
   );
 }

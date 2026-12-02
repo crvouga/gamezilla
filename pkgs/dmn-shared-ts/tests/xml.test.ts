@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import type { XmlElement } from '@pkgs/dmn-shared-ts/xml';
 import {
   childElements,
   parseXml,
@@ -30,7 +29,8 @@ describe('reading XML', () => {
     expect(textOf(root)).toBe('hi');
     expect(childElements(root).map((c) => c.name)).toEqual(['b', 'c']);
     const [, c] = childElements(root);
-    expect(textOf(c as XmlElement)).toBe('there');
+    if (c === undefined) throw new Error('expected a second child element');
+    expect(textOf(c)).toBe('there');
   });
 
   test('a prefixed name keeps its prefix and exposes its local name', () => {

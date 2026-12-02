@@ -6,6 +6,7 @@ import {
 } from '@libs/auth-shared-ts/auth-storage-keys';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
+import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import {
   executeSqlStatements,
   type SqlStatement,
@@ -100,18 +101,111 @@ function reactiveViewport(runFor: (ms: number) => Promise<void>) {
   return { viewport, changeViewport };
 }
 
-type LaunchActorArgs = {
-  readonly ui: ProductUi;
-  readonly harness: Harness;
+type LaunchActorBase = {
   readonly id: string;
   readonly initialPath?: string | undefined;
   readonly snapshot?: HarnessSystemSnapshot;
+};
+
+type SolidLaunchArgs = LaunchActorBase & {
+  readonly ui: Extract<ProductUi, { kind: 'solid-dom' }>;
+  readonly harness: Harness;
+};
+
+type LaunchActorArgs = LaunchActorBase & {
+  readonly ui: ProductUi;
+  readonly harness: Harness;
   readonly browserStorage?: ActorBrowserStorage;
 };
 
-async function launchWebview(
-  args: LaunchActorArgs & { ui: Extract<ProductUi, { kind: 'bun-webview' }> }
+type DeviceBrowserView = Awaited<
+  ReturnType<ActorBrowserStorage['browser']['open']>
+>['view'];
+
+type WebviewView = Pick<
+  DeviceBrowserView,
+  'documentControls' | 'readyDocument' | 'loadedUrl' | 'navigate' | 'resize'
+> & { readonly evaluate: (script: string) => Promise<unknown> };
+
+// The browser device needs only the tab it opens and where its data lives.
+export type WebviewBrowserStorage = {
+  readonly reopenPath?: string | undefined;
+  readonly dataStore: ActorBrowserStorage['dataStore'];
+  readonly browser: {
+    readonly open: (options: {
+      readonly initialUrl: string;
+      readonly actorId: string;
+      readonly dataStore: ActorBrowserStorage['dataStore'];
+    }) => Promise<{
+      readonly view: WebviewView;
+      readonly driver: Driver;
+      readonly close: () => Promise<void>;
+    }>;
+  };
+};
+
+export type WebviewLaunchArgs = LaunchActorBase & {
+  readonly ui: Extract<ProductUi, { kind: 'bun-webview' }>;
+  readonly harness: Pick<Harness, 'appBuilds' | 'clientNamespace'>;
+  readonly browserStorage?: WebviewBrowserStorage;
+};
+
+function storedWebviewValue(view: WebviewView, key: string) {
+  return async () => {
+    const value = await view.evaluate(
+      `localStorage.getItem(${JSON.stringify(key)})`
+    );
+    return typeof value === 'string' ? value : null;
+  };
+}
+
+function webviewPageActions(
+  view: WebviewView,
+  webOrigin: string,
+  appBuild: ReturnType<typeof webviewAppBuild>
 ) {
+  const openLink = async (path: string) => {
+    await view.navigate(`${webOrigin}${path}`);
+    await appBuild.apply();
+  };
+  const currentPath = async () =>
+    String(
+      await view.evaluate('location.pathname + location.search + location.hash')
+    );
+  const setViewport = (size: { width: number; height: number }) =>
+    view.resize(size.width, size.height);
+  return { openLink, currentPath, setViewport };
+}
+
+async function startWebviewPage(
+  args: WebviewLaunchArgs,
+  page: {
+    readonly raw: Driver;
+    readonly view: WebviewView;
+    readonly initialUrl: string;
+    readonly appBuild: ReturnType<typeof webviewAppBuild>;
+  },
+  closeResources: () => Promise<void>
+): Promise<void> {
+  try {
+    await page.raw.launch();
+    if (args.snapshot !== undefined) {
+      await injectWebViewSnapshotAuth({
+        view: page.view,
+        actorId: args.id,
+        snapshot: args.snapshot,
+        namespace: args.harness.clientNamespace(args.id),
+        url: page.initialUrl,
+      });
+    }
+    await page.appBuild.apply();
+  } catch (error) {
+    await closeResources();
+    throw error;
+  }
+}
+
+async function launchWebview(args: WebviewLaunchArgs) {
   const webOrigin = args.ui.webOrigin;
   if (args.browserStorage === undefined)
     throw new Error('Browser devices require persistent device storage');
@@ -124,52 +218,26 @@ async function launchWebview(
   });
   const view = browser.view;
   const device = webviewDevice(view);
-  const stored = (key: string) => async () => {
-    const value = await view.evaluate(
-      `localStorage.getItem(${JSON.stringify(key)})`
-    );
-    return typeof value === 'string' ? value : null;
-  };
-  const sessionToken = stored(SESSION_TOKEN_KEY);
-  const deviceId = stored(DEVICE_ID_KEY);
-  const memberId = stored(LAST_LOCAL_ACCOUNT_ID_KEY);
   const raw = browser.driver;
   const pageSql = webviewLocalSql(view);
-  const localSql = () => pageSql;
   const appBuild = webviewAppBuild(view, args.harness.appBuilds, args.id);
   const closeResources = async () => {
     appBuild.stop();
     await browser.close();
   };
-  const openLink = async (path: string) => {
-    await view.navigate(`${webOrigin}${path}`);
-    await appBuild.apply();
-  };
-  const currentPath = async () =>
-    String(
-      await view.evaluate('location.pathname + location.search + location.hash')
-    );
-  const setViewport = (size: { width: number; height: number }) =>
-    view.resize(size.width, size.height);
-  try {
-    await raw.launch();
-    if (args.snapshot !== undefined) {
-      await injectWebViewSnapshotAuth({
-        view,
-        actorId: args.id,
-        snapshot: args.snapshot,
-        namespace: args.harness.clientNamespace(args.id),
-        url: initialUrl,
-      });
-    }
-    await appBuild.apply();
-  } catch (error) {
-    await closeResources();
-    throw error;
-  }
+  const { openLink, currentPath, setViewport } = webviewPageActions(
+    view,
+    webOrigin,
+    appBuild
+  );
+  await startWebviewPage(
+    args,
+    { raw, view, initialUrl, appBuild },
+    closeResources
+  );
   return {
     raw,
-    localSql,
+    localSql: () => pageSql,
     browser: {
       ...createBrowserNavigation({
         readUrl: view.loadedUrl,
@@ -187,15 +255,20 @@ async function launchWebview(
     currentPath,
     setViewport,
     device,
-    sessionToken,
-    deviceId,
-    memberId,
+    sessionToken: storedWebviewValue(view, SESSION_TOKEN_KEY),
+    deviceId: storedWebviewValue(view, DEVICE_ID_KEY),
+    memberId: storedWebviewValue(view, LAST_LOCAL_ACCOUNT_ID_KEY),
   };
 }
 
-async function launchSolid(
-  args: LaunchActorArgs & { ui: Extract<ProductUi, { kind: 'solid-dom' }> }
-) {
+function storedHarnessValue(harness: Harness, id: string, key: string) {
+  return async () => {
+    const value = (await harness.client(id)).secureStorage.getValue(key);
+    return typeof value === 'string' ? value : null;
+  };
+}
+
+async function launchSolid(args: SolidLaunchArgs) {
   const session = args.ui.session;
   if (session === undefined) {
     throw new Error(
@@ -205,12 +278,8 @@ async function launchSolid(
   const runFor = args.ui.runFor;
   const history = await actorHistory(args.harness, args.id, args.initialPath);
   const device = inProcessDevice(await args.harness.client(args.id));
-  const stored = (key: string) => async () => {
-    const value = (await args.harness.client(args.id)).secureStorage.getValue(
-      key
-    );
-    return typeof value === 'string' ? value : null;
-  };
+  const stored = (key: string) =>
+    storedHarnessValue(args.harness, args.id, key);
   const sessionToken = stored(SESSION_TOKEN_KEY);
   const deviceId = stored(DEVICE_ID_KEY);
   const memberId = stored(LAST_LOCAL_ACCOUNT_ID_KEY);
@@ -256,21 +325,33 @@ async function launchSolid(
   };
 }
 
-export async function launchActor(args: LaunchActorArgs): Promise<ActorEntry> {
-  const entry =
-    args.ui.kind === 'bun-webview'
-      ? await launchWebview({ ...args, ui: args.ui })
-      : await launchSolid({ ...args, ui: args.ui });
+type LaunchedEntry =
+  | Awaited<ReturnType<typeof launchWebview>>
+  | Awaited<ReturnType<typeof launchSolid>>;
+
+function actorEntryOf(id: string, entry: LaunchedEntry): ActorEntry {
   const { raw, closeResources, ...device } = entry;
   return {
     raw,
     closeResources,
     handle: {
-      id: args.id,
+      id,
       ui: raw,
       ...device,
     },
   };
+}
+
+export async function launchWebviewActor(
+  args: WebviewLaunchArgs
+): Promise<ActorEntry> {
+  return actorEntryOf(args.id, await launchWebview(args));
+}
+
+export async function launchActor(args: LaunchActorArgs): Promise<ActorEntry> {
+  if (args.ui.kind === 'bun-webview')
+    return launchWebviewActor({ ...args, ui: args.ui });
+  return actorEntryOf(args.id, await launchSolid({ ...args, ui: args.ui }));
 }
 
 async function navigateActor(
@@ -282,11 +363,23 @@ async function navigateActor(
   await runFor(0);
 }
 
+const closeLogger = createLogger({
+  name: 'harness-actor-close',
+  now: () => wallClock.now(),
+});
+
+async function closeStep(what: string, step: () => Promise<void>) {
+  try {
+    await step();
+  } catch (error) {
+    closeLogger.error('actor close step failed', {
+      what,
+      error: String(error),
+    });
+  }
+}
+
 export async function closeActorEntry(entry: ActorEntry): Promise<void> {
-  try {
-    await entry.raw.close();
-  } catch {}
-  try {
-    await entry.closeResources();
-  } catch {}
+  await closeStep('driver', () => entry.raw.close());
+  await closeStep('resources', () => entry.closeResources());
 }

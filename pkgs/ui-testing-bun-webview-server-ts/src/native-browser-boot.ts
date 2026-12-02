@@ -7,9 +7,37 @@ import { chromeDocumentLoad } from './chrome-document-load';
 import { chromeDocumentVisibility } from './chrome-document-visibility';
 import { crashAwareView } from './chrome-renderer-crash';
 import { chromeExposedControl } from './document-region';
+import { isRecord } from './remote-browser-driver';
 import type { BrowserDeviceOptions } from './wall-io';
 
-serveBrowserProcess(async (options: BrowserDeviceOptions) => {
+function requiredText(record: object, key: string): string {
+  const value: unknown = Reflect.get(record, key);
+  if (typeof value === 'string') return value;
+  throw new Error(`Browser device option ${key} must be a string`);
+}
+
+function optionalText(record: object, key: string): string | undefined {
+  return Reflect.get(record, key) === undefined
+    ? undefined
+    : requiredText(record, key);
+}
+
+function parseBrowserDeviceOptions(raw: unknown): BrowserDeviceOptions {
+  if (!isRecord(raw))
+    throw new Error('Browser device options must be an object');
+  const dataStore: unknown = Reflect.get(raw, 'dataStore');
+  if (!isRecord(dataStore))
+    throw new Error('Browser device option dataStore must be an object');
+  const actorId = optionalText(raw, 'actorId');
+  return {
+    initialUrl: requiredText(raw, 'initialUrl'),
+    ...(actorId === undefined ? {} : { actorId }),
+    dataStore: { directory: requiredText(dataStore, 'directory') },
+  };
+}
+
+serveBrowserProcess(async (raw: unknown) => {
+  const options = parseBrowserDeviceOptions(raw);
   const backend: Bun.WebView.Backend =
     process.platform === 'darwin' ? 'webkit' : { type: 'chrome', url: false };
   const view = new Bun.WebView({

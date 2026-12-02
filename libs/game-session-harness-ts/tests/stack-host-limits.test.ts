@@ -8,16 +8,17 @@ import {
   restoreSharedSimulation,
 } from '@libs/game-session-harness-ts/simulation-fixtures';
 import { isHostLimit } from '@pkgs/gherkin-shared-ts/registry';
+import { fakeProductHarness } from './fake-product-harness';
 
 function stackHarness() {
-  return {
+  return fakeProductHarness({
     session: {
       caps: new Set<string>(),
       ports: { http: { kind: 'stack' } },
       waitForIdle: () => Promise.resolve(),
     },
     harness: { roomNode: {} },
-  } as never;
+  });
 }
 
 function outcomeOf(run: () => unknown): Promise<unknown> {

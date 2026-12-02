@@ -3,9 +3,23 @@ import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
-import { useContentGame } from './content-game-context';
+import { type ContentGame, useContentGame } from './content-game-context';
 import { useContentLibraryState } from './content-library-context';
 import { ContentPackItemRow } from './content-pack-editor-view';
+
+function openPackItem(
+  game: ContentGame,
+  id: string,
+  allowed: boolean,
+  revisionId: string | undefined
+): void {
+  if (allowed) {
+    game.open({ kind: 'builder', documentId: id });
+    return;
+  }
+  if (revisionId !== undefined)
+    game.open({ kind: 'edition', revisionId, packRevisionId: null });
+}
 
 export function ContentPackItem(props: {
   id: string;
@@ -34,15 +48,8 @@ export function ContentPackItem(props: {
   const decision = useDecision(PERMISSION.puzzlesEditContent, () => ({
     puzzleOwnerId: document()?.owner_id ?? '',
   }));
-  const open = (): void => {
-    if (decision().allowed)
-      game.open({ kind: 'builder', documentId: props.id });
-    else {
-      const id = revision()?.id;
-      if (id !== undefined)
-        game.open({ kind: 'edition', revisionId: id, packRevisionId: null });
-    }
-  };
+  const open = (): void =>
+    openPackItem(game, props.id, decision().allowed, revision()?.id);
   return (
     <ContentPackItemRow
       id={props.id}

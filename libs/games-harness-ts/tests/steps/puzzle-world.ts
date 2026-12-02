@@ -50,6 +50,7 @@ import {
   readSpaceLink,
 } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { turnGameOf } from './game-world';
+import { memoNumber, memoString, memoStrings } from './memo-values';
 
 export const SECOND_MS = 1_000;
 export const SETTLE_MS = 20_000;
@@ -100,22 +101,19 @@ export async function trackPuzzle(
 }
 
 export function lastPuzzlePlayer(w: HarnessWorld): string {
-  return required(
-    w.memo.get(LAST_PLAYER) as string | undefined,
-    'someone on a puzzle'
-  );
+  return required(memoString(w.memo.get(LAST_PLAYER)), 'someone on a puzzle');
 }
 
 export function currentPuzzle(w: HarnessWorld, actor: string): string {
   return required(
-    w.memo.get(currentKey(actor)) as string | undefined,
+    memoString(w.memo.get(currentKey(actor))),
     `a puzzle ${actor} is on`
   );
 }
 
 export function previousPuzzle(w: HarnessWorld, actor: string): string {
   return required(
-    w.memo.get(previousKey(actor)) as string | null | undefined,
+    memoString(w.memo.get(previousKey(actor))),
     `a puzzle ${actor} was on before`
   );
 }
@@ -274,7 +272,7 @@ export async function rememberBoard(
 
 export function boardBefore(w: HarnessWorld, actor: string): string {
   return required(
-    w.memo.get(boardBeforeKey(actor)) as string | undefined,
+    memoString(w.memo.get(boardBeforeKey(actor))),
     `${actor}'s board before`
   );
 }
@@ -332,10 +330,7 @@ export function rememberThemed(w: HarnessWorld, ids: readonly string[]): void {
 }
 
 export function themedPuzzles(w: HarnessWorld): readonly string[] {
-  return required(
-    w.memo.get(themedKey) as readonly string[] | undefined,
-    'a pool with the theme'
-  );
+  return required(memoStrings(w.memo.get(themedKey)), 'a pool with the theme');
 }
 
 export async function enterKnownPuzzleRated(
@@ -408,7 +403,7 @@ export async function noteSoundsSoFar(
 
 export function soundsNoted(w: HarnessWorld, actor: string): number {
   return required(
-    w.memo.get(heardKey(actor)) as number | undefined,
+    memoNumber(w.memo.get(heardKey(actor))),
     `a note of what ${actor} had heard`
   );
 }

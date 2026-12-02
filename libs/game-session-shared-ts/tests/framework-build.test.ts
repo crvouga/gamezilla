@@ -7,18 +7,27 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, relative } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import type { BunPlugin } from 'bun';
+import { z } from 'zod';
 import { isolatedFrameworkProof } from './isolated-framework';
 
 const ROOT = realpathSync(join(import.meta.dir, '../../..'));
 
-type Package = {
-  readonly name: string;
-  readonly game?: string;
-  readonly gameRegistry?: boolean;
-};
+const packageSchema = z.object({
+  name: z.string(),
+  game: z.string().optional(),
+  gameRegistry: z.boolean().optional(),
+});
+type Package = z.infer<typeof packageSchema>;
+
+const isolatedConsumerSchema = z.object({
+  isolatedFrameworkProof: z.custom<typeof isolatedFrameworkProof>(
+    (value) => typeof value === 'function'
+  ),
+});
 
 function withoutProductionGames(): BunPlugin {
   const manifests = new Map<string, Package>();
@@ -31,9 +40,11 @@ function withoutProductionGames(): BunPlugin {
         if (directory === undefined) return undefined;
         let manifest = manifests.get(directory);
         if (manifest === undefined) {
-          manifest = JSON.parse(
-            readFileSync(join(ROOT, directory, 'package.json'), 'utf8')
-          ) as Package;
+          manifest = packageSchema.parse(
+            JSON.parse(
+              readFileSync(join(ROOT, directory, 'package.json'), 'utf8')
+            )
+          );
           manifests.set(directory, manifest);
         }
         if (manifest.game !== undefined || manifest.gameRegistry === true)
@@ -60,12 +71,13 @@ test('the framework builds and executes with zero production games available', a
   mkdirSync(cache, { recursive: true });
   const directory = mkdtempSync(join(cache, 'framework-build-'));
   const bundlePath = join(directory, 'isolated-framework.js');
-  writeFileSync(bundlePath, await built.outputs[0]!.text());
+  writeFileSync(
+    bundlePath,
+    await present(built.outputs[0], 'built.outputs[0]').text()
+  );
   let result: ReturnType<typeof isolatedFrameworkProof>;
   try {
-    const consumer = (await import(bundlePath)) as {
-      readonly isolatedFrameworkProof: typeof isolatedFrameworkProof;
-    };
+    const consumer = isolatedConsumerSchema.parse(await import(bundlePath));
     result = consumer.isolatedFrameworkProof();
   } finally {
     removeTree(directory, { whenLocked: 'leave' });

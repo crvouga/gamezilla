@@ -74,7 +74,8 @@ async function arrivalTimes(
   others: readonly string[]
 ): Promise<readonly number[]> {
   const took = new Map<string, number>();
-  for (;;) {
+  const maxPolls = GIVE_UP_MS / POLL_MS + 1;
+  for (let poll = 0; poll < maxPolls; poll += 1) {
     const elapsed = (await s.read(clock)) - note.writtenAtMs;
     for (const other of others) {
       if (took.has(other)) continue;

@@ -29,7 +29,7 @@ const COLUMNS: readonly TableColumn<Game>[] = [
   },
 ];
 
-describe('Table', () => {
+function registerTable10Part1(): void {
   test('wide: a captioned table with column headers and one row per record', () => {
     renderUi(() => (
       <Table
@@ -56,7 +56,9 @@ describe('Table', () => {
     expect(screen.getByTestId('games-g2').textContent).toBe('Grace51');
     expect(rows[1]).not.toHaveAttribute('tabindex');
   });
+}
 
+function registerTable10Part2(): void {
   test('wide: pressable rows answer click, Enter and Space', async () => {
     const user = userEvent.setup();
     const onRowPress = mock((_id: string) => undefined);
@@ -81,7 +83,9 @@ describe('Table', () => {
     await user.keyboard(' ');
     expect(onRowPress.mock.calls.map(([id]) => id)).toEqual(['g1', 'g2', 'g2']);
   });
+}
 
+function registerTable10Part3(): void {
   test('compact: each row is a list item of label / value pairs', async () => {
     const user = userEvent.setup();
     const onRowPress = mock((_id: string) => undefined);
@@ -113,7 +117,9 @@ describe('Table', () => {
     await user.keyboard('{Enter}');
     expect(onRowPress).toHaveBeenCalledWith('g2');
   });
+}
 
+function registerTable10Part4(): void {
   test('wide: a sortable header orders the rows and flips on a second press', async () => {
     const user = userEvent.setup();
     renderUi(() => (
@@ -145,7 +151,9 @@ describe('Table', () => {
     expect(moves).toHaveAttribute('aria-sort', 'none');
     expect(names()).toEqual(['Ada', 'Grace', 'Linus']);
   });
+}
 
+function registerTable10Part5(): void {
   test('compact: the primary column heads each card and sort is offered as chips', async () => {
     const user = userEvent.setup();
     renderUi(
@@ -185,7 +193,9 @@ describe('Table', () => {
       'games-g1',
     ]);
   });
+}
 
+function registerTable10Part6(): void {
   test('pressable rows say so on the row, for both layouts', () => {
     renderUi(() => (
       <Table
@@ -214,4 +224,13 @@ describe('Table', () => {
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.getByText('No games yet')).toBeTruthy();
   });
+}
+
+describe('Table', () => {
+  registerTable10Part1();
+  registerTable10Part2();
+  registerTable10Part3();
+  registerTable10Part4();
+  registerTable10Part5();
+  registerTable10Part6();
 });

@@ -101,6 +101,24 @@ type StageProps = BoardProps & {
   readonly simulation: ReturnType<typeof useMatchedSimulation>;
 };
 
+function drawToAnswer(props: StageProps): boolean {
+  return (
+    props.canMove &&
+    Boolean(props.game.draw_offer_by) &&
+    props.game.draw_offer_by !== props.myId
+  );
+}
+
+function seatLooks(
+  game: MultiplayerGame,
+  frame: ReturnType<ReturnType<typeof useGamePresentation>>['frame']
+) {
+  return multiplayerSides(game).map((side) => ({
+    side,
+    look: frame.seats.look(side),
+  }));
+}
+
 function useStageBoardProps(
   props: StageProps,
   nearSide: () => MultiplayerSide
@@ -147,21 +165,13 @@ function useStageBoardProps(
     committed: [],
     commitment: null,
     get drawToAnswer() {
-      return (
-        props.canMove &&
-        Boolean(props.game.draw_offer_by) &&
-        props.game.draw_offer_by !== props.myId
-      );
+      return drawToAnswer(props);
     },
     get viewer() {
       return multiplayerSideOf(props.game, props.myId);
     },
     get seats() {
-      const frame = presentation(props.game.fen).frame;
-      return multiplayerSides(props.game).map((side) => ({
-        side,
-        look: frame.seats.look(side),
-      }));
+      return seatLooks(props.game, presentation(props.game.fen).frame);
     },
     onAction: (action) => {
       void props.onMove(action);

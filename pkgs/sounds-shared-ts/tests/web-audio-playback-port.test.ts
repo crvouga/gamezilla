@@ -14,18 +14,51 @@ type FakeSource = AudioSourceNodeLike & {
   stopped: boolean;
 };
 
-function fakeEngine(seconds = 0.3) {
-  const sources: FakeSource[] = [];
-  const pending: (() => void)[] = [];
-  const state = {
-    context: 'running',
-    time: 0,
-    nowMs: 0,
-    loadsHeld: false,
-    undecodable: false,
+type FakeState = {
+  context: string;
+  time: number;
+  nowMs: number;
+  loadsHeld: boolean;
+  undecodable: boolean;
+};
+
+function createFakeSource(sources: FakeSource[]): FakeSource {
+  const source: FakeSource = {
+    buffer: null,
+    onended: null,
+    url: '',
+    offsets: [],
+    stopped: false,
+    connect: () => undefined,
+    disconnect: () => undefined,
+    start(_when, offset) {
+      source.offsets.push(offset ?? 0);
+      sources.push(source);
+    },
+    stop() {
+      source.stopped = true;
+    },
   };
-  const urlOf = new WeakMap<AudioBufferLike, string>();
-  const context: AudioContextLike = {
+  return source;
+}
+
+function createFakeGain() {
+  return {
+    gain: { value: 1 },
+    connect: () => undefined,
+    disconnect: () => undefined,
+  };
+}
+
+function createFakeContext(args: {
+  readonly state: FakeState;
+  readonly pending: (() => void)[];
+  readonly sources: FakeSource[];
+  readonly urlOf: WeakMap<AudioBufferLike, string>;
+  readonly seconds: number;
+}): AudioContextLike {
+  const { state, pending, sources, urlOf, seconds } = args;
+  return {
     get state() {
       return state.context;
     },
@@ -40,30 +73,8 @@ function fakeEngine(seconds = 0.3) {
           resolve();
         });
       }),
-    createGain: () => ({
-      gain: { value: 1 },
-      connect: () => undefined,
-      disconnect: () => undefined,
-    }),
-    createBufferSource() {
-      const source: FakeSource = {
-        buffer: null,
-        onended: null,
-        url: '',
-        offsets: [],
-        stopped: false,
-        connect: () => undefined,
-        disconnect: () => undefined,
-        start(_when, offset) {
-          source.offsets.push(offset ?? 0);
-          sources.push(source);
-        },
-        stop() {
-          source.stopped = true;
-        },
-      };
-      return source;
-    },
+    createGain: createFakeGain,
+    createBufferSource: () => createFakeSource(sources),
     decodeAudioData(data, onDecoded, onError) {
       if (state.undecodable) {
         const error = new Error('Decoding failed');
@@ -76,28 +87,56 @@ function fakeEngine(seconds = 0.3) {
       return undefined;
     },
   };
+}
+
+function createFakeFetch(
+  state: FakeState,
+  pending: (() => void)[]
+): (url: string) => Promise<Response> {
+  return (url) =>
+    new Promise<Response>((resolve) => {
+      const deliver = () =>
+        resolve(new Response(new TextEncoder().encode(url)));
+      if (state.loadsHeld) pending.push(deliver);
+      else deliver();
+    });
+}
+
+function bufferUrl(
+  urlOf: WeakMap<AudioBufferLike, string>,
+  buffer: AudioBufferLike | null
+): string {
+  return buffer === null ? '' : (urlOf.get(buffer) ?? '');
+}
+
+function fakeEngine(seconds = 0.3) {
+  const sources: FakeSource[] = [];
+  const pending: (() => void)[] = [];
+  const state: FakeState = {
+    context: 'running',
+    time: 0,
+    nowMs: 0,
+    loadsHeld: false,
+    undecodable: false,
+  };
+  const urlOf = new WeakMap<AudioBufferLike, string>();
+  const context = createFakeContext({
+    state,
+    pending,
+    sources,
+    urlOf,
+    seconds,
+  });
   return {
     options: {
       context,
-      fetch: (url: string) =>
-        new Promise<Response>((resolve) => {
-          const deliver = () =>
-            resolve({
-              ok: true,
-              status: 200,
-              arrayBuffer: () =>
-                Promise.resolve(new TextEncoder().encode(url).buffer),
-            } as Response);
-          if (state.loadsHeld) pending.push(deliver);
-          else deliver();
-        }),
+      fetch: createFakeFetch(state, pending),
       now: () => state.nowMs,
     },
     state,
     started: () =>
       sources.map(
-        (s) =>
-          `${urlOf.get(s.buffer as AudioBufferLike) ?? ''}@${String(s.offsets[0])}`
+        (s) => `${bufferUrl(urlOf, s.buffer)}@${String(s.offsets[0])}`
       ),
     sources,
     release() {

@@ -1,3 +1,14 @@
+import {
+  type Guard,
+  isArrayValue,
+  isBoolean,
+  isString,
+  objectOf,
+  optional,
+  parseChecked,
+  recordOf,
+} from './checked-shape';
+
 export type SecondsRange = {
   readonly min: number;
   readonly max: number;
@@ -73,8 +84,66 @@ export const MANDATED_ROLLBACK_SECONDS = 30;
 
 export const BUDGETS_PATH = 'libs/tools-harness-ts/ci-budgets.json';
 
+const isNumber: Guard<number> = (value): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+function mutableArrayOf<T>(item: Guard<T>): Guard<T[]> {
+  return (value): value is T[] =>
+    isArrayValue(value) && value.every((entry) => item(entry));
+}
+
+const secondsRangeGuard = objectOf({ min: isNumber, max: isNumber });
+
+const workflowBindingGuard = objectOf({
+  file: isString,
+  titles: optional(mutableArrayOf(isString)),
+  jobs: optional(mutableArrayOf(isString)),
+  reusable: optional(isBoolean),
+  platform: optional(isBoolean),
+});
+
+const jobAdmissionGuard = objectOf({
+  beforeSetup: isNumber,
+  beforeProduction: optional(isNumber),
+});
+
+const stageBudgetGuard = objectOf({
+  targetSeconds: secondsRangeGuard,
+  ceilingSeconds: isNumber,
+  stopSeconds: optional(isNumber),
+  cancelOnBreach: isBoolean,
+  forceCancel: optional(isBoolean),
+  minimumRemainingSeconds: optional(recordOf(jobAdmissionGuard)),
+  recoveryJobs: optional(mutableArrayOf(isString)),
+  workflows: mutableArrayOf(workflowBindingGuard),
+});
+
+const serializedJobGuard = objectOf({
+  concurrencyGroup: isString,
+  budgetSeconds: isNumber,
+  exceptional: optional(isBoolean),
+});
+
+const throughputGuard = objectOf({
+  requiredDeploymentsPerDay: isNumber,
+  burstDeploymentsPerHour: isNumber,
+  maxUtilization: isNumber,
+  maxQueueWaitSeconds: isNumber,
+  rollbackSeconds: isNumber,
+  serializedJobs: recordOf(serializedJobGuard),
+});
+
+// Parsed budgets are fresh objects owned by the caller, so the guard yields
+// mutable arrays; that type is assignable to the readonly CiBudgets.
+export const ciBudgetsGuard = objectOf({
+  requiredChecks: recordOf(isString),
+  mandatedMaxSeconds: recordOf(isNumber),
+  stages: recordOf(stageBudgetGuard),
+  throughput: throughputGuard,
+});
+
 export function parseCiBudgets(text: string): CiBudgets {
-  return JSON.parse(text) as CiBudgets;
+  return parseChecked(ciBudgetsGuard, text, BUDGETS_PATH);
 }
 
 export function workflowFileName(path: string): string {

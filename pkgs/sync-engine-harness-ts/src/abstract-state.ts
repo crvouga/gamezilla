@@ -51,38 +51,61 @@ export async function observeAbstractState(
   return { pending, verdicts, effects };
 }
 
+function verdictViolations(
+  memory: AbstractMemory,
+  state: AbstractState,
+  w: AbstractWrite,
+  label: string
+): string[] {
+  const out: string[] = [];
+  const verdict = state.verdicts.get(w.mutationId);
+  const effects = state.effects.get(w.mutationId) ?? 0;
+  const previous = memory.verdicts.get(w.mutationId);
+  if (effects > 1) out.push(`SYNC-02 applied ${effects} times: ${label}`);
+  if (previous !== undefined && verdict !== previous) {
+    out.push(
+      `SYNC-03 verdict changed ${previous} -> ${String(verdict)}: ${label}`
+    );
+  }
+  if (verdict === 'rejected' && effects > 0) {
+    out.push(`SYNC-03 rejected mutation has an effect: ${label}`);
+  }
+  return out;
+}
+
+function pendingViolations(
+  memory: AbstractMemory,
+  state: AbstractState,
+  w: AbstractWrite,
+  label: string
+): string[] {
+  const held = state.pending.get(w.clientId);
+  if (held === undefined) return [];
+  const verdict = state.verdicts.get(w.mutationId);
+  const wasPending = memory.pending.get(w.clientId)?.has(w.mutationId);
+  const stillPending = held.has(w.mutationId);
+  const out: string[] = [];
+  if (verdict === undefined && !stillPending) {
+    out.push(`SYNC-01 saved mutation lost: ${label}`);
+  }
+  if (wasPending === true && !stillPending && verdict === undefined) {
+    out.push(`SYNC-05 pending entry vanished without a verdict: ${label}`);
+  }
+  return out;
+}
+
 export function abstractStepViolations(
   memory: AbstractMemory,
   state: AbstractState,
   writes: readonly AbstractWrite[]
 ): string[] {
-  const out: string[] = [];
-  for (const w of writes) {
+  return writes.flatMap((w) => {
     const label = `${w.clientId} ${w.mutationId}`;
-    const verdict = state.verdicts.get(w.mutationId);
-    const effects = state.effects.get(w.mutationId) ?? 0;
-    const previous = memory.verdicts.get(w.mutationId);
-    if (effects > 1) out.push(`SYNC-02 applied ${effects} times: ${label}`);
-    if (previous !== undefined && verdict !== previous) {
-      out.push(
-        `SYNC-03 verdict changed ${previous} -> ${String(verdict)}: ${label}`
-      );
-    }
-    if (verdict === 'rejected' && effects > 0) {
-      out.push(`SYNC-03 rejected mutation has an effect: ${label}`);
-    }
-    const held = state.pending.get(w.clientId);
-    if (held === undefined) continue;
-    const wasPending = memory.pending.get(w.clientId)?.has(w.mutationId);
-    const stillPending = held.has(w.mutationId);
-    if (verdict === undefined && !stillPending) {
-      out.push(`SYNC-01 saved mutation lost: ${label}`);
-    }
-    if (wasPending === true && !stillPending && verdict === undefined) {
-      out.push(`SYNC-05 pending entry vanished without a verdict: ${label}`);
-    }
-  }
-  return out;
+    return [
+      ...verdictViolations(memory, state, w, label),
+      ...pendingViolations(memory, state, w, label),
+    ];
+  });
 }
 
 export function remember(memory: AbstractMemory, state: AbstractState): void {

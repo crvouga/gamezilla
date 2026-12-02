@@ -37,46 +37,25 @@ export function renderNumberlink(ui: () => JSX.Element) {
   return { ...view, clock: time.clock };
 }
 
-export function playerFixture() {
-  const definition = initialNumberlinkDefinition();
-  const [snapshot, setSnapshot] = createSignal({ state: '{"paths":[]}' });
-  const state = () => snapshot().state;
-  const setState = (value: string) => setSnapshot({ state: value });
-  const [disabled, setDisabled] = createSignal(false);
-  const actions: string[] = [];
-  const view = renderNumberlink(() => (
-    <NumberlinkPlayer
-      definition={definition}
-      state={state()}
-      disabled={disabled()}
-      onAction={(action) => {
-        const result = numberlinkPuzzleContent.rules.apply(
-          definition,
-          state(),
-          action
-        );
-        if (!result.accepted)
-          throw new Error('The player emitted an action its rules refuse');
-        actions.push(action);
-        setState(result.state);
-      }}
-    />
-  ));
-  const board = view.getByRole('group', { name: 'Numberlink board' });
+/** Gives a rendered board a square layout box and no-op pointer capture. */
+function stubBoardGeometry(board: HTMLElement, size: number) {
   board.getBoundingClientRect = () => ({
     x: 0,
     y: 0,
     left: 0,
     top: 0,
-    right: 240,
-    bottom: 240,
-    width: 240,
-    height: 240,
+    right: size,
+    bottom: size,
+    width: size,
+    height: size,
     toJSON: () => ({}),
   });
   board.setPointerCapture = () => {};
   board.releasePointerCapture = () => {};
-  const pointerAt = (type: string, x: number, y: number) =>
+}
+
+function pointerOn(board: HTMLElement) {
+  return (type: string, x: number, y: number) =>
     fireEvent(
       board,
       new PointerEvent(type, {
@@ -89,6 +68,46 @@ export function playerFixture() {
         cancelable: true,
       })
     );
+}
+
+/** Applies a player action through the puzzle rules, recording accepted ones. */
+function recordPlayerAction(
+  definition: string,
+  state: () => string,
+  setState: (value: string) => void,
+  actions: string[]
+) {
+  return (action: string) => {
+    const result = numberlinkPuzzleContent.rules.apply(
+      definition,
+      state(),
+      action
+    );
+    if (!result.accepted)
+      throw new Error('The player emitted an action its rules refuse');
+    actions.push(action);
+    setState(result.state);
+  };
+}
+
+export function playerFixture() {
+  const definition = initialNumberlinkDefinition();
+  const [snapshot, setSnapshot] = createSignal({ state: '{"paths":[]}' });
+  const state = () => snapshot().state;
+  const setState = (value: string) => setSnapshot({ state: value });
+  const [disabled, setDisabled] = createSignal(false);
+  const actions: string[] = [];
+  const view = renderNumberlink(() => (
+    <NumberlinkPlayer
+      definition={definition}
+      state={state()}
+      disabled={disabled()}
+      onAction={recordPlayerAction(definition, state, setState, actions)}
+    />
+  ));
+  const board = view.getByRole('group', { name: 'Numberlink board' });
+  stubBoardGeometry(board, 240);
+  const pointerAt = pointerOn(board);
   const pointer = (type: string, index: number) =>
     pointerAt(type, (index % 3) * 80 + 40, Math.floor(index / 3) * 80 + 40);
   return {

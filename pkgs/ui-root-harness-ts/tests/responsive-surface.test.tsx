@@ -46,7 +46,9 @@ describe('ResponsiveSurface', () => {
     fireEvent.click(screen.getByTestId('close'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('compact layout renders the centered modal at the full width inside the 16px margin', async () => {
     const user = userEvent.setup();
     const onClose = mock();
@@ -86,7 +88,9 @@ describe('ResponsiveSurface', () => {
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('wide layout keeps the size bucket for the centered modal', () => {
     renderUi(
       () => (
@@ -129,7 +133,9 @@ describe('ResponsiveSurface', () => {
     expect(modal).toHaveAttribute('data-size', 'small');
     expect(cssOf(modal)).toContain('max-width:318px');
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('compact layout gives a small surface without inset the whole width', () => {
     renderUi(
       () => (
@@ -176,7 +182,9 @@ describe('ResponsiveSurface', () => {
     expect(document.querySelector('[data-component="ScrollView"]')).toBeNull();
     expect(screen.getByText('Surface body')).toBeInTheDocument();
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('default scroll pins the header and scrolls only the body', () => {
     renderUi(
       () => (
@@ -209,7 +217,9 @@ describe('ResponsiveSurface', () => {
     expect(scroller.contains(header)).toBe(false);
     expect(scroller.className).toMatch(/\bh-full\b/);
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('overflowing body keeps header outside the scrollport', () => {
     renderUi(
       () => (
@@ -257,7 +267,9 @@ describe('ResponsiveSurface', () => {
       document.querySelector('[data-component="ResponsiveSurfaceHeaderPad"]')
     ).toBeNull();
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('closable=false hides the close icon and ignores backdrop dismiss', () => {
     const onClose = mock();
     renderUi(
@@ -297,7 +309,9 @@ describe('ResponsiveSurface', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(opener).toHaveFocus();
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('a scrim tap closes the compact modal and returns focus to the opener', async () => {
     const user = userEvent.setup();
     const [open, setOpen] = createSignal(false);
@@ -335,7 +349,9 @@ describe('ResponsiveSurface', () => {
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+});
 
+describe('ResponsiveSurface', () => {
   test('the compact modal unmounts when hidden', () => {
     const [open, setOpen] = createSignal(true);
     renderUi(

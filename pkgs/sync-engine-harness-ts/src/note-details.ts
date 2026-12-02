@@ -1,5 +1,6 @@
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { z } from 'zod';
 import { requireClient } from './regression-support';
 import type { SyncHarness } from './scenario-system';
 import { rows } from './sync-observations';
@@ -38,20 +39,24 @@ export const tagNote = defineAction({
   },
 });
 
+const tagLabelRowsSchema = z.array(z.object({ label: z.string() }));
+
 export async function noteTags(
   s: SyncHarness,
   nodeId: string,
   noteId: string
 ): Promise<string[]> {
-  const found = (await rows(
-    s,
-    `noteTags:${noteId}`,
-    nodeId,
-    sql<{ label: string }>`
-      SELECT label FROM tags
-      WHERE id LIKE ${`${noteId}:%`} AND deleted_at IS NULL
-      ORDER BY label ASC
-    `
-  )) as { readonly label: string }[];
+  const found = tagLabelRowsSchema.parse(
+    await rows(
+      s,
+      `noteTags:${noteId}`,
+      nodeId,
+      sql<{ label: string }>`
+        SELECT label FROM tags
+        WHERE id LIKE ${`${noteId}:%`} AND deleted_at IS NULL
+        ORDER BY label ASC
+      `
+    )
+  );
   return found.map((row) => row.label);
 }

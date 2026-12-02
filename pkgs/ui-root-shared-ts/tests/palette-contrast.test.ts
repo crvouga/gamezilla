@@ -205,7 +205,9 @@ describe('palette contrast', () => {
       }
     }
   });
+});
 
+describe('palette contrast', () => {
   test('labels remain readable across lit panels, sheets and overlays', () => {
     const ink = parseColor(COLOR_PALETTE.textSecondary);
     if (!ink) throw new Error('Invalid secondary ink');

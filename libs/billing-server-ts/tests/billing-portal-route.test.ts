@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { billingCustomerLinkProvider } from '@libs/auth-shared-ts/external-account-providers';
 import { BillingPortalRoutes } from '@libs/billing-server-ts/billing-portal-route';
 import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
 import type {
@@ -12,6 +13,7 @@ import type {
 import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { externalAccountSql } from './external-account-sql';
 
 const NOW = 1_700_000_000_000;
 
@@ -65,19 +67,18 @@ class StubBilling implements MembershipBilling {
 }
 
 function fakeSql(externalId: string | null): SqlClient {
-  const sql = {
-    query: async (query: { readonly sql: string }) => {
-      if (query.sql.includes('FROM auth_external_accounts')) {
-        return externalId === null ? [] : [{ external_id: externalId }];
-      }
-      return [];
-    },
-    run: async () => ({ changes: 0 }),
-    transaction: async (fn: (tx: SqlClient) => Promise<unknown>) =>
-      fn(sql as unknown as SqlClient),
-    disconnect: async () => {},
-  } as unknown as SqlClient;
-  return sql;
+  return externalAccountSql(
+    externalId === null
+      ? []
+      : [
+          {
+            userId: 'acc_1',
+            provider: billingCustomerLinkProvider('stub'),
+            externalId,
+          },
+        ],
+    () => ({ changes: 0, lastInsertRowid: 0 })
+  );
 }
 
 function providersOf(adapter: MembershipBilling) {
@@ -99,7 +100,7 @@ function deps(
     getSqlClient: () => fakeSql(externalId),
     requireAuth: () =>
       Promise.resolve({ accountId: 'acc_1', deviceId: 'dev_1' }),
-    createId: (() => 'id-1') as never,
+    createId: () => 'id-1',
     clock: { now: () => NOW },
     log: createNoopLogger(),
     notifyUser: () => Promise.resolve(),

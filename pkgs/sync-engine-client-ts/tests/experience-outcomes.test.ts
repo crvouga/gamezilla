@@ -10,22 +10,26 @@ import {
   RECONNECT_GIVE_UP_MS,
 } from '@pkgs/sync-engine-client-ts/sync-reachability';
 
-let release: (() => void) | undefined;
-afterEach(() => release?.());
+const installed: (() => void)[] = [];
+afterEach(() => {
+  for (const release of installed.splice(0)) release();
+});
 
 function recorded(): string[] {
   const counts: string[] = [];
-  release = installExperience(
-    createExperienceRecorder({
-      os: 'desktop',
-      now: () => 0,
-      metric: (_value, dimensions) => {
-        counts.push(
-          `${dimensions['app.experience.target']}:${dimensions['app.outcome']}`
-        );
-        return true;
-      },
-    })
+  installed.push(
+    installExperience(
+      createExperienceRecorder({
+        os: 'desktop',
+        now: () => 0,
+        metric: (_value, dimensions) => {
+          counts.push(
+            `${dimensions['app.experience.target']}:${dimensions['app.outcome']}`
+          );
+          return true;
+        },
+      })
+    )
   );
   return counts;
 }

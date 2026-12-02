@@ -82,12 +82,52 @@ function PuzzleFixedRegion(props: {
  * prompt), the actions right under the prompt, the move list, the legend.
  * A square board's panel runs to the column's end, as a game's rail does.
  */
-export function PuzzleScreen(props: PuzzleScreenProps): JSX.Element {
+function PuzzleTitle(props: {
+  title: JSX.Element | undefined;
+  facts: JSX.Element | undefined;
+}): JSX.Element {
+  const facts = createScreenSlot(() => props.facts);
+  return (
+    <PuzzleFixedRegion name="PuzzleTitle" area="title">
+      <Show when={props.title}>
+        <div class={styles['puzzleHeading']}>
+          <ScreenIntro title={props.title} />
+          <Show when={facts.present()}>
+            <div class={styles['puzzleFacts']}>{facts.content()}</div>
+          </Show>
+        </div>
+      </Show>
+    </PuzzleFixedRegion>
+  );
+}
+
+function PuzzleHeader(props: {
+  header: JSX.Element | undefined;
+  info: JSX.Element | undefined;
+}): JSX.Element {
   const { t } = useLingui();
+  return (
+    <PuzzleFixedRegion name="PuzzleHeader" area="header">
+      {props.header}
+      <Show when={props.info !== undefined}>
+        <div
+          class={own['info']}
+          role="group"
+          aria-label={t`Puzzle details`}
+          tabindex={props.info === true ? undefined : 0}
+          {...dataAttrs({ component: 'PuzzleInfo' })}
+        >
+          {props.info}
+        </div>
+      </Show>
+    </PuzzleFixedRegion>
+  );
+}
+
+export function PuzzleScreen(props: PuzzleScreenProps): JSX.Element {
   const ratio = createMemo(() =>
     requireBoardAspectRatio(props.boardAspectRatio)
   );
-  const facts = createScreenSlot(() => props.facts);
   let root: HTMLDivElement | undefined;
   useScreenFocus(
     () => root,
@@ -111,31 +151,9 @@ export function PuzzleScreen(props: PuzzleScreenProps): JSX.Element {
           data-square={String(ratio() === 1)}
           data-board-sizing={props.boardSizing ?? 'fit'}
         >
-          <PuzzleFixedRegion name="PuzzleTitle" area="title">
-            <Show when={props.title}>
-              <div class={styles['puzzleHeading']}>
-                <ScreenIntro title={props.title} />
-                <Show when={facts.present()}>
-                  <div class={styles['puzzleFacts']}>{facts.content()}</div>
-                </Show>
-              </div>
-            </Show>
-          </PuzzleFixedRegion>
+          <PuzzleTitle title={props.title} facts={props.facts} />
           <div class={styles['panelCard']} aria-hidden="true" />
-          <PuzzleFixedRegion name="PuzzleHeader" area="header">
-            {props.header}
-            <Show when={props.info !== undefined}>
-              <div
-                class={own['info']}
-                role="group"
-                aria-label={t`Puzzle details`}
-                tabindex={props.info === true ? undefined : 0}
-                {...dataAttrs({ component: 'PuzzleInfo' })}
-              >
-                {props.info}
-              </div>
-            </Show>
-          </PuzzleFixedRegion>
+          <PuzzleHeader header={props.header} info={props.info} />
           <div class={`${styles['well']} ${own['boardColumn']}`}>
             <div
               class={styles['board']}

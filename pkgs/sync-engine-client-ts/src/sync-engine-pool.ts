@@ -23,10 +23,25 @@ function createPool(): SyncEnginePool {
   };
 }
 
+function isSyncEnginePool(value: unknown): value is SyncEnginePool {
+  if (typeof value !== 'object' || value === null) return false;
+  return (
+    'ready' in value &&
+    value.ready instanceof Map &&
+    'pending' in value &&
+    value.pending instanceof Map &&
+    'releaseGeneration' in value &&
+    typeof value.releaseGeneration === 'number'
+  );
+}
+
+function readGlobalPool(globalKey: string): SyncEnginePool | undefined {
+  const value: unknown = Reflect.get(globalThis, globalKey);
+  return isSyncEnginePool(value) ? value : undefined;
+}
+
 function getOrInitPool(globalKey: string): SyncEnginePool {
-  const global = globalThis as typeof globalThis &
-    Record<string, SyncEnginePool | undefined>;
-  const existing = global[globalKey];
+  const existing = readGlobalPool(globalKey);
   if (existing !== undefined) {
     if (existing.opChain === undefined) {
       existing.opChain = Promise.resolve();
@@ -34,7 +49,7 @@ function getOrInitPool(globalKey: string): SyncEnginePool {
     return existing;
   }
   const created = createPool();
-  global[globalKey] = created;
+  Reflect.set(globalThis, globalKey, created);
   return created;
 }
 
@@ -61,6 +76,77 @@ export type SyncEnginePoolApi = {
   readonly releaseAll: () => Promise<void>;
 };
 
+function assertGenerationCurrent(
+  pool: SyncEnginePool,
+  generationAtStart: number
+): void {
+  if (generationAtStart !== pool.releaseGeneration) {
+    throw new Error('sync-engine-pool: getOrCreate aborted after releaseAll');
+  }
+}
+
+async function disposeStaleEngine(engine: SyncEngine): Promise<void> {
+  await engine.disconnect().catch(() => undefined);
+  await engine.db.disconnect().catch(() => undefined);
+}
+
+function startCreate(
+  pool: SyncEnginePool,
+  databaseName: string,
+  create: () => Promise<SyncEngine>,
+  generationAtStart: number
+): Promise<SyncEngine> {
+  const created = create().then(
+    async (engine) => {
+      pool.pending.delete(databaseName);
+      if (generationAtStart !== pool.releaseGeneration) {
+        await disposeStaleEngine(engine);
+        assertGenerationCurrent(pool, generationAtStart);
+      }
+      pool.ready.set(databaseName, engine);
+      pool.activeName = databaseName;
+      return engine;
+    },
+    (error: unknown) => {
+      pool.pending.delete(databaseName);
+      throw error;
+    }
+  );
+  pool.pending.set(databaseName, created);
+  return created;
+}
+
+async function runGetOrCreate(
+  pool: SyncEnginePool,
+  databaseName: string,
+  create: () => Promise<SyncEngine>,
+  generationAtStart: number
+): Promise<SyncEngine> {
+  assertGenerationCurrent(pool, generationAtStart);
+  await deactivatePrevious(pool, databaseName);
+  assertGenerationCurrent(pool, generationAtStart);
+
+  const ready = pool.ready.get(databaseName);
+  if (ready !== undefined) {
+    pool.activeName = databaseName;
+    return ready;
+  }
+
+  const pending = pool.pending.get(databaseName);
+  if (pending !== undefined) return pending;
+
+  return startCreate(pool, databaseName, create, generationAtStart);
+}
+
+async function disconnectEngines(
+  engines: readonly SyncEngine[]
+): Promise<void> {
+  for (const engine of engines) {
+    await engine.disconnect();
+    await engine.db.disconnect();
+  }
+}
+
 export function createSyncEnginePool(
   options: CreateSyncEnginePoolOptions = {}
 ): SyncEnginePoolApi {
@@ -79,49 +165,8 @@ export function createSyncEnginePool(
     async getOrCreate(databaseName, create) {
       const pool = resolvePool();
       const generationAtStart = pool.releaseGeneration;
-      const assertCurrent = (): void => {
-        if (generationAtStart !== pool.releaseGeneration) {
-          throw new Error(
-            'sync-engine-pool: getOrCreate aborted after releaseAll'
-          );
-        }
-      };
-
-      const run = async (): Promise<SyncEngine> => {
-        assertCurrent();
-        await deactivatePrevious(pool, databaseName);
-        assertCurrent();
-
-        const ready = pool.ready.get(databaseName);
-        if (ready !== undefined) {
-          pool.activeName = databaseName;
-          return ready;
-        }
-
-        const pending = pool.pending.get(databaseName);
-        if (pending !== undefined) return pending;
-
-        const created = create().then(
-          async (engine) => {
-            pool.pending.delete(databaseName);
-            if (generationAtStart !== pool.releaseGeneration) {
-              await engine.disconnect().catch(() => undefined);
-              await engine.db.disconnect().catch(() => undefined);
-              assertCurrent();
-            }
-            pool.ready.set(databaseName, engine);
-            pool.activeName = databaseName;
-            return engine;
-          },
-          (error: unknown) => {
-            pool.pending.delete(databaseName);
-            throw error;
-          }
-        );
-        pool.pending.set(databaseName, created);
-        return created;
-      };
-
+      const run = (): Promise<SyncEngine> =>
+        runGetOrCreate(pool, databaseName, create, generationAtStart);
       const result = pool.opChain.then(run, run);
       pool.opChain = result.then(
         () => undefined,
@@ -136,12 +181,7 @@ export function createSyncEnginePool(
       pool.ready.clear();
       pool.pending.clear();
       pool.activeName = null;
-      const cleanup = (async () => {
-        for (const engine of engines) {
-          await engine.disconnect();
-          await engine.db.disconnect();
-        }
-      })();
+      const cleanup = disconnectEngines(engines);
       pool.opChain = Promise.allSettled([pool.opChain, cleanup]).then(
         () => undefined
       );

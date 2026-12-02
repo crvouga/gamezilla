@@ -1,16 +1,13 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
+import { markStorybookHighlightReady, messageKeyOf } from '../axe-support';
 import { contrastDiagnostic } from './contrast-diagnostic';
 import { logScreenshot, logSummary } from './log-evidence';
 
 export async function openPong(page: Page, state: string) {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.addInitScript(() => {
-    (
-      globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
-    ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
-  });
+  await page.addInitScript(markStorybookHighlightReady);
   await page.route('**/*', (route) =>
     new URL(route.request().url()).hostname === '127.0.0.1'
       ? route.continue()
@@ -27,17 +24,10 @@ export async function openPong(page: Page, state: string) {
   expect(errors).toEqual([]);
 }
 
-export async function recordPong(page: Page, info: TestInfo, name: string) {
-  await page.screenshot({
-    path: info.outputPath(`${name}.png`),
-    fullPage: true,
-  });
-  await logScreenshot(page, name);
+async function runAxeOnStory(page: Page) {
   await page.addScriptTag({ content: axe.source });
-  const audit = await page.evaluate(async () => {
-    const result = await (window as unknown as { axe: typeof axe }).axe.run(
-      '#storybook-root'
-    );
+  return page.evaluate(async () => {
+    const result = await window.axe.run('#storybook-root');
     return {
       violations: result.violations,
       incomplete: result.incomplete,
@@ -46,10 +36,22 @@ export async function recordPong(page: Page, info: TestInfo, name: string) {
       testEnvironment: result.testEnvironment,
     };
   });
-  await info.attach(`${name}-accessibility`, {
-    body: JSON.stringify(audit, null, 2),
-    contentType: 'application/json',
-  });
+}
+
+type AxeAudit = Awaited<ReturnType<typeof runAxeOnStory>>;
+
+function contrastReasonsOf(audit: AxeAudit): string[] {
+  return [
+    ...new Set(
+      audit.incomplete
+        .filter((rule) => rule.id === 'color-contrast')
+        .flatMap((rule) => rule.nodes.flatMap((node) => node.any))
+        .map((check) => messageKeyOf(check.data) ?? '')
+    ),
+  ];
+}
+
+function logAudit(name: string, audit: AxeAudit): void {
   logSummary('PONG_AXE', {
     name,
     violations: audit.violations.map((rule) => [
@@ -58,35 +60,47 @@ export async function recordPong(page: Page, info: TestInfo, name: string) {
       rule.nodes.length,
     ]),
     incomplete: audit.incomplete.map((rule) => [rule.id, rule.nodes.length]),
-    contrastReasons: [
-      ...new Set(
-        audit.incomplete
-          .filter((rule) => rule.id === 'color-contrast')
-          .flatMap((rule) => rule.nodes.flatMap((node) => node.any))
-          .map(
-            (check) =>
-              (check.data as { messageKey?: string } | null)?.messageKey ?? ''
-          )
-      ),
-    ],
+    contrastReasons: contrastReasonsOf(audit),
     passes: audit.passes.length,
   });
+}
+
+async function attachUnresolvedContrast(
+  page: Page,
+  info: TestInfo,
+  name: string,
+  audit: AxeAudit
+): Promise<void> {
   const unresolved = audit.incomplete.filter(
     (rule) => rule.id === 'color-contrast'
   );
-  if (unresolved.length > 0) {
-    const selectors = unresolved.flatMap((rule) =>
-      rule.nodes.flatMap((node) =>
-        node.target.filter(
-          (target): target is string => typeof target === 'string'
-        )
+  if (unresolved.length === 0) return;
+  const selectors = unresolved.flatMap((rule) =>
+    rule.nodes.flatMap((node) =>
+      node.target.filter(
+        (target): target is string => typeof target === 'string'
       )
-    );
-    await info.attach(`${name}-incomplete-contrast-context`, {
-      body: JSON.stringify(await contrastDiagnostic(page, selectors), null, 2),
-      contentType: 'application/json',
-    });
-  }
+    )
+  );
+  await info.attach(`${name}-incomplete-contrast-context`, {
+    body: JSON.stringify(await contrastDiagnostic(page, selectors), null, 2),
+    contentType: 'application/json',
+  });
+}
+
+export async function recordPong(page: Page, info: TestInfo, name: string) {
+  await page.screenshot({
+    path: info.outputPath(`${name}.png`),
+    fullPage: true,
+  });
+  await logScreenshot(page, name);
+  const audit = await runAxeOnStory(page);
+  await info.attach(`${name}-accessibility`, {
+    body: JSON.stringify(audit, null, 2),
+    contentType: 'application/json',
+  });
+  logAudit(name, audit);
+  await attachUnresolvedContrast(page, info, name, audit);
   expect(
     audit.violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical'

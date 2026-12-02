@@ -1,4 +1,5 @@
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameRules } from '@pkgs/turn-game-shared-ts/game-rules';
 import { defineSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 import { z } from 'zod';
@@ -40,7 +41,10 @@ const turns: GameRules = {
   initial: () => timedRaceCodec.encode(initial()),
   recognizes: (position) => timedRaceCodec.decode(position) !== null,
   play: (position, action) => {
-    const state = timedRaceCodec.decode(position)!;
+    const state = present(
+      timedRaceCodec.decode(position),
+      'timedRaceCodec.decode(position)'
+    );
     if (action !== 'advance-token' || state.tokens >= 4) return null;
     const tokens = state.tokens + 1;
     return {
@@ -55,7 +59,10 @@ const turns: GameRules = {
   replay: (_actions, ply) =>
     timedRaceCodec.encode({ ...initial(), tokens: ply }),
   legal: (position) =>
-    timedRaceCodec.decode(position)!.tokens === 4 ? [] : ['advance-token'],
+    present(timedRaceCodec.decode(position), 'timedRaceCodec.decode(position)')
+      .tokens === 4
+      ? []
+      : ['advance-token'],
 };
 export const hybridRaceGame = defineGame({
   rules: turns,

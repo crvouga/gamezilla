@@ -13,6 +13,7 @@
         "@libs/profile-shared-ts#src",
         "@libs/pubsub-server-ts#src",
         "@libs/sub-shared-ts#src",
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
         "@pkgs/sql-root-shared-ts#src",

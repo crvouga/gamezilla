@@ -12,6 +12,21 @@ import {
   prepareFanoutFind,
   type Statement,
 } from './matchmaking-fanout-fixture';
+import { present } from './present-value';
+
+function ownerLookupsAfterFormation(
+  statements: readonly Statement[]
+): readonly Statement[] {
+  const formedAt = statements.findIndex((statement) =>
+    /INSERT INTO chess_multiplayer_games\b/i.test(statement.text)
+  );
+  expect(formedAt).toBeGreaterThanOrEqual(0);
+  return statements
+    .slice(formedAt + 1)
+    .filter((statement) =>
+      /\bFROM spaces WHERE host_member_id IN/i.test(statement.text)
+    );
+}
 
 test(
   'one real Find delivers both hosted boards without duplicate owner-space lookups',
@@ -36,15 +51,7 @@ test(
     expect((await s.read(multiplayerCommandReply, 'bob'))?.result.ok).toBe(
       true
     );
-    const formedAt = statements.findIndex((statement) =>
-      /INSERT INTO chess_multiplayer_games\b/i.test(statement.text)
-    );
-    expect(formedAt).toBeGreaterThanOrEqual(0);
-    const lookups = statements
-      .slice(formedAt + 1)
-      .filter((statement) =>
-        /\bFROM spaces WHERE host_member_id IN/i.test(statement.text)
-      );
+    const lookups = ownerLookupsAfterFormation(statements);
     const boards = await s.until(
       async (world) => {
         const shown = [];
@@ -60,7 +67,7 @@ test(
       }
     );
     expect(boards.map((board) => board.gameId)).toEqual(
-      Array.from({ length: 4 }, () => boards[0]!.gameId)
+      Array.from({ length: 4 }, () => present(boards[0], 'boards[0]').gameId)
     );
     // regression: multiplayer-row-fanout-repeats-owner-lookups
     expect(lookups.length).toBeLessThanOrEqual(3);

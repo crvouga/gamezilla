@@ -36,11 +36,19 @@ async function fixture() {
   return { db, env, ctx };
 }
 
-const rooms = new Proxy({} as Parameters<typeof BILLING_PRIVACY.snapshot>[1], {
-  get() {
-    throw new Error('Billing privacy must not call the rooms service');
-  },
-});
+type RoomsPort = Parameters<typeof BILLING_PRIVACY.snapshot>[1];
+
+const forbidRooms = (): never => {
+  throw new Error('Billing privacy must not call the rooms service');
+};
+
+const rooms: RoomsPort = {
+  read: forbidRooms,
+  setAvailability: forbidRooms,
+  send: forbidRooms,
+  disconnect: forbidRooms,
+  eraseIdentity: forbidRooms,
+};
 
 test('feedback ownership is enforced on writes and raw query scope', async () => {
   const { db, env, ctx } = await fixture();

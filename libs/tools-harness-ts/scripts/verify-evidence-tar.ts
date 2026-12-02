@@ -7,6 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 
 function memberFiles(root: string, path: string): string[] {
@@ -69,14 +70,16 @@ export async function extractArchive(
 if (import.meta.main) {
   const [command, archive, ...rest] = process.argv.slice(2);
   if (command === 'pack' && archive && rest.length >= 1)
-    await packArchive(archive, rest[0]!, rest.slice(1));
+    await packArchive(archive, present(rest[0], 'rest[0]'), rest.slice(1));
   else if (command === 'list' && archive && rest.length === 0)
     for (const name of await listArchive(archive)) console.log(name);
   else if (command === 'extract' && archive && rest.length === 2)
     await extractArchive(
       archive,
-      rest[0]!,
-      readFileSync(rest[1]!, 'utf8').split(/\r?\n/).filter(Boolean)
+      present(rest[0], 'rest[0]'),
+      readFileSync(present(rest[1], 'rest[1]'), 'utf8')
+        .split(/\r?\n/)
+        .filter(Boolean)
     );
   else
     throw new Error(

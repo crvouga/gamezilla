@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { walkSyntaxTree } from './source-imports';
 
 export type CompositionSource = {
   readonly path: string;
@@ -47,56 +48,101 @@ function lineOf(source: ts.SourceFile, node: ts.Node): number {
   return source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 }
 
+type AttributeReason = (
+  name: string,
+  written: ts.Expression | undefined,
+  owner: string | undefined
+) => string | undefined;
+
+function appearanceReason(
+  name: string,
+  _written: ts.Expression | undefined,
+  owner: string | undefined
+): string | undefined {
+  if (
+    APPEARANCE_ATTRIBUTES.has(name) ||
+    (name === 'tone' && owner !== undefined && FILL_OWNERS.has(owner))
+  )
+    return `appearance attribute "${name}" — say what it is (\`kind\` on Surface, \`shape\` on Pressable); the design system decides corners, edges and fills`;
+  return undefined;
+}
+
+function dimensionReason(
+  name: string,
+  written: ts.Expression | undefined,
+  _owner: string | undefined
+): string | undefined {
+  if (
+    DIMENSION_ATTRIBUTES.has(name) &&
+    written !== undefined &&
+    ts.isNumericLiteral(written)
+  )
+    return `pixel dimension "${name}={${written.text}}" — sizes are named steps (\`size="md"\`, \`height="row"\`); the design system owns the scale`;
+  return undefined;
+}
+
+function glyphReason(
+  name: string,
+  _written: ts.Expression | undefined,
+  owner: string | undefined
+): string | undefined {
+  if (GLYPH_INTERNALS.has(name) && owner !== undefined && GLYPH_TAG.test(owner))
+    return `glyph attribute "${name}" — an icon takes \`size="xs | sm | md | lg | xl | 2xl | 3xl"\`, \`tone\` and \`bold\`; the design system decides its ink and stroke`;
+  return undefined;
+}
+
+function restylingReason(
+  name: string,
+  _written: ts.Expression | undefined,
+  _owner: string | undefined
+): string | undefined {
+  if (!RESTYLING_ATTRIBUTES.has(name)) return undefined;
+  return `restyling attribute "${name}" — compose a design-system component and pick its props or variant; a new look is a new variant in @pkgs/ui-root-client-ts`;
+}
+
+const ATTRIBUTE_REASONS: readonly AttributeReason[] = [
+  appearanceReason,
+  dimensionReason,
+  glyphReason,
+  restylingReason,
+];
+
+function attributeReason(
+  name: string,
+  written: ts.Expression | undefined,
+  owner: string | undefined
+): string | undefined {
+  for (const reason of ATTRIBUTE_REASONS) {
+    const found = reason(name, written, owner);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+function writtenValue(attribute: ts.JsxAttribute): ts.Expression | undefined {
+  const initializer = attribute.initializer;
+  return initializer !== undefined && ts.isJsxExpression(initializer)
+    ? initializer.expression
+    : undefined;
+}
+
 function attributeViolations(
   source: ts.SourceFile,
   path: string,
   attributes: ts.JsxAttributes,
   owner?: string
 ): string[] {
-  const out: string[] = [];
-  for (const attribute of attributes.properties) {
-    if (!ts.isJsxAttribute(attribute)) continue;
-    const name = attribute.name.getText(source);
-    if (
-      APPEARANCE_ATTRIBUTES.has(name) ||
-      (name === 'tone' && owner !== undefined && FILL_OWNERS.has(owner))
-    ) {
-      out.push(
-        `${path}:${lineOf(source, attribute)}: appearance attribute "${name}" — say what it is (\`kind\` on Surface, \`shape\` on Pressable); the design system decides corners, edges and fills`
-      );
-      continue;
-    }
-    const written =
-      attribute.initializer !== undefined &&
-      ts.isJsxExpression(attribute.initializer)
-        ? attribute.initializer.expression
-        : undefined;
-    if (
-      DIMENSION_ATTRIBUTES.has(name) &&
-      written !== undefined &&
-      ts.isNumericLiteral(written)
-    ) {
-      out.push(
-        `${path}:${lineOf(source, attribute)}: pixel dimension "${name}={${written.text}}" — sizes are named steps (\`size="md"\`, \`height="row"\`); the design system owns the scale`
-      );
-      continue;
-    }
-    if (
-      GLYPH_INTERNALS.has(name) &&
-      owner !== undefined &&
-      GLYPH_TAG.test(owner)
-    ) {
-      out.push(
-        `${path}:${lineOf(source, attribute)}: glyph attribute "${name}" — an icon takes \`size="xs | sm | md | lg | xl | 2xl | 3xl"\`, \`tone\` and \`bold\`; the design system decides its ink and stroke`
-      );
-      continue;
-    }
-    if (!RESTYLING_ATTRIBUTES.has(name)) continue;
-    out.push(
-      `${path}:${lineOf(source, attribute)}: restyling attribute "${name}" — compose a design-system component and pick its props or variant; a new look is a new variant in @pkgs/ui-root-client-ts`
+  return attributes.properties.flatMap((attribute) => {
+    if (!ts.isJsxAttribute(attribute)) return [];
+    const reason = attributeReason(
+      attribute.name.getText(source),
+      writtenValue(attribute),
+      owner
     );
-  }
-  return out;
+    return reason === undefined
+      ? []
+      : [`${path}:${lineOf(source, attribute)}: ${reason}`];
+  });
 }
 
 function elementViolations(
@@ -122,6 +168,31 @@ function elementViolations(
   ];
 }
 
+function helperImportViolation(
+  source: ts.SourceFile,
+  path: string,
+  node: ts.Node
+): string[] {
+  if (!ts.isImportSpecifier(node) || !PIXEL_HELPERS.has(node.name.text))
+    return [];
+  return [
+    `${path}:${lineOf(source, node)}: "${node.name.text}" is the design system's own — a face, icon, dot, button or placeholder is sized by a named step (\`size="md"\`)`,
+  ];
+}
+
+function nodeViolations(
+  source: ts.SourceFile,
+  path: string,
+  node: ts.Node
+): string[] {
+  const isElement =
+    ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node);
+  return [
+    ...helperImportViolation(source, path, node),
+    ...(isElement ? elementViolations(source, path, node) : []),
+  ];
+}
+
 export function compositionViolations(
   file: CompositionSource
 ): readonly string[] {
@@ -133,17 +204,8 @@ export function compositionViolations(
     ts.ScriptKind.TSX
   );
   const out: string[] = [];
-  const visit = (node: ts.Node): void => {
-    if (ts.isImportSpecifier(node) && PIXEL_HELPERS.has(node.name.text)) {
-      out.push(
-        `${file.path}:${lineOf(source, node)}: "${node.name.text}" is the design system's own — a face, icon, dot, button or placeholder is sized by a named step (\`size="md"\`)`
-      );
-    }
-    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-      out.push(...elementViolations(source, file.path, node));
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
+  walkSyntaxTree(source, (node) => {
+    out.push(...nodeViolations(source, file.path, node));
+  });
   return out;
 }

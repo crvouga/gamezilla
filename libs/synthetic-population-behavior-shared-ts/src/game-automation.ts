@@ -1,5 +1,6 @@
 import type { OpponentDemand } from '@libs/synthetic-population-shared-ts/decision-policy';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { GameAutomation } from '@pkgs/turn-game-shared-ts/game-automation';
 import type { GamePositionRules } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
@@ -115,5 +116,5 @@ export function gameForPosition(
     throw new Error(
       'The current game has no unique registered automation adapter'
     );
-  return matches[0]!;
+  return present(matches[0], 'matches[0]');
 }

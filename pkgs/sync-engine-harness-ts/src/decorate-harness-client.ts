@@ -1,25 +1,40 @@
-import type {
-  HarnessClient,
-  HarnessRejection,
-  HarnessSubscription,
-} from './client';
+import type { HarnessClient, HarnessSubscription } from './client';
 import type { HarnessHttpClient } from './http-bridge';
 
 export type HarnessPollablePromise<T> = Promise<T> & {
   readonly __harnessPoll: () => Promise<boolean>;
 };
 
+type OutcomeStatus = 'confirmed' | 'rejected';
+
+function hasPoll<T>(promise: Promise<T>): promise is HarnessPollablePromise<T> {
+  return (
+    '__harnessPoll' in promise && typeof promise.__harnessPoll === 'function'
+  );
+}
+
+function attachPoll<T>(
+  promise: Promise<T>,
+  poll: () => Promise<boolean>
+): HarnessPollablePromise<T> {
+  Object.defineProperty(promise, '__harnessPoll', {
+    value: poll,
+    enumerable: false,
+  });
+  if (!hasPoll(promise)) {
+    throw new Error('harness: outcome promise did not accept its poll');
+  }
+  return promise;
+}
+
 function createOutcomePromise(
   engine: HarnessClient['engine'],
   mutationId: string
-): HarnessPollablePromise<'confirmed' | 'rejected'> {
+): HarnessPollablePromise<OutcomeStatus> {
   let settled = false;
-  let resolve!: (v: 'confirmed' | 'rejected') => void;
-  const promise = new Promise<'confirmed' | 'rejected'>((res) => {
-    resolve = res;
-  }) as HarnessPollablePromise<'confirmed' | 'rejected'>;
+  const { promise, resolve } = Promise.withResolvers<OutcomeStatus>();
 
-  const settle = (status: 'confirmed' | 'rejected') => {
+  const settle = (status: OutcomeStatus) => {
     if (settled) return;
     settled = true;
     resolve(status);
@@ -33,16 +48,13 @@ function createOutcomePromise(
     return true;
   };
 
-  Object.defineProperty(promise, '__harnessPoll', {
-    value: poll,
-    enumerable: false,
-  });
+  const pollable = attachPoll(promise, poll);
 
   void engine.mutationOutcome(mutationId).then((status) => {
     if (status !== 'pending') settle(status);
   });
 
-  return promise;
+  return pollable;
 }
 
 type ClientCore = Omit<
@@ -103,8 +115,7 @@ export function decorateHarnessClient(handle: ClientCore): HarnessClient {
       ),
     subscribe,
     outcome: (mutationId) => createOutcomePromise(handle.engine, mutationId),
-    rejections: () =>
-      handle.engine.listRejections() as Promise<readonly HarnessRejection[]>,
+    rejections: () => handle.engine.listRejections(),
     connection: () => handle.engine.status.getSnapshot().connection,
     lastError: () => handle.engine.status.getSnapshot().lastError,
     hasSynced: () => handle.engine.status.getSnapshot().hasSynced,

@@ -16,6 +16,14 @@ type ObservationArgs = {
   readonly onError?: ((error: Error) => void) | undefined;
 };
 
+function deferredVoid(): { promise: Promise<void>; finish: () => void } {
+  let resolve: () => void = () => undefined;
+  const promise = new Promise<void>((settle) => {
+    resolve = settle;
+  });
+  return { promise, finish: resolve };
+}
+
 export class MutationObservation {
   private snapshot: MutationObservationSnapshot = {
     phase: 'idle',
@@ -37,10 +45,7 @@ export class MutationObservation {
   run = (): Promise<void> => {
     if (this.disposed) return Promise.resolve();
     if (this.observation !== null) return this.observation.promise;
-    let finish!: () => void;
-    const promise = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
+    const { promise, finish } = deferredVoid();
     this.observation = { promise, finish };
     this.publish('loading', null);
     this.timer = this.args.timers.setTimeout(() => {

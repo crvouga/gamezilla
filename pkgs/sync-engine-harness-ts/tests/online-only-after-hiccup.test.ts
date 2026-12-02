@@ -12,6 +12,7 @@ import {
 } from '@pkgs/sync-engine-harness-ts/mutations';
 import { exampleMutationRegistry } from '@pkgs/sync-engine-harness-ts/registries';
 import { createControllableLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
+import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 
 async function settle(): Promise<void> {
@@ -20,22 +21,20 @@ async function settle(): Promise<void> {
 
 type Failure = () => Error;
 
-async function openLiveDevice() {
-  const db = SqlClientImplBunSqlite.openMemory();
-  const time = createHarnessClock();
-  const control = createControllableLifecycle({ online: true });
-  const queryFailures: Failure[] = [];
-  const uploadFailures: Failure[] = [];
-  const { createId } = createHarnessIds('online-only-after-hiccup');
-  const env = {
-    actorId: 'alice',
-    deviceId: 'device',
-    accountId: 'alice',
-    isAnon: false,
-    now: () => new Date(time.clock.now()),
-    createId,
-  };
-  const engine = await createLocalSyncEngine({
+type LiveEngineArgs = {
+  readonly db: SqlClientImplBunSqlite;
+  readonly time: ReturnType<typeof createHarnessClock>;
+  readonly control: ReturnType<typeof createControllableLifecycle>;
+  readonly queryFailures: Failure[];
+  readonly uploadFailures: Failure[];
+  readonly env: MutationEnv;
+  readonly createId: () => string;
+};
+
+function openLiveEngine(args: LiveEngineArgs) {
+  const { db, time, control, queryFailures, uploadFailures, env, createId } =
+    args;
+  return createLocalSyncEngine({
     db,
     localSchema: exampleLocalSchema,
     mutationRegistry: exampleMutationRegistry,
@@ -58,6 +57,32 @@ async function openLiveDevice() {
     createId,
     lifecycle: control.lifecycle,
     reconcileIntervalMs: 0,
+  });
+}
+
+async function openLiveDevice() {
+  const db = SqlClientImplBunSqlite.openMemory();
+  const time = createHarnessClock();
+  const control = createControllableLifecycle({ online: true });
+  const queryFailures: Failure[] = [];
+  const uploadFailures: Failure[] = [];
+  const { createId } = createHarnessIds('online-only-after-hiccup');
+  const env = {
+    actorId: 'alice',
+    deviceId: 'device',
+    accountId: 'alice',
+    isAnon: false,
+    now: () => new Date(time.clock.now()),
+    createId,
+  };
+  const engine = await openLiveEngine({
+    db,
+    time,
+    control,
+    queryFailures,
+    uploadFailures,
+    env,
+    createId,
   });
   const client = createMutationClient({
     db: engine.db,

@@ -47,34 +47,46 @@ function optionalString(
   return { ok: false };
 }
 
+function isQueryVersion(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1;
+}
+
+type QueryOptionalFields = Pick<
+  QueryBatchItem,
+  'lastHash' | 'checkpoint' | 'version' | 'period'
+>;
+
+function queryOptionalFields(
+  value: Record<string, unknown>
+): QueryOptionalFields | null {
+  const lastHash = optionalString(value['lastHash']);
+  const checkpoint = optionalString(value['checkpoint']);
+  const period = optionalString(value['period']);
+  const version = value['version'];
+  if (!lastHash.ok || !checkpoint.ok || !period.ok) return null;
+  if (version !== undefined && !isQueryVersion(version)) return null;
+  return {
+    ...(lastHash.value === undefined ? {} : { lastHash: lastHash.value }),
+    ...(checkpoint.value === undefined ? {} : { checkpoint: checkpoint.value }),
+    ...(version === undefined ? {} : { version }),
+    ...(period.value === undefined ? {} : { period: period.value }),
+  };
+}
+
 function parseQueryItem(value: unknown): QueryBatchItem | null {
   if (!isPlainObject(value)) return null;
   const name = value['name'];
   if (typeof name !== 'string' || name.length < 1) return null;
-  const lastHash = optionalString(value['lastHash']);
-  if (!lastHash.ok) return null;
-  const checkpoint = optionalString(value['checkpoint']);
-  if (!checkpoint.ok) return null;
-  const period = optionalString(value['period']);
-  if (!period.ok) return null;
-  const version = value['version'];
-  if (
-    version !== undefined &&
-    (typeof version !== 'number' || !Number.isInteger(version) || version < 1)
-  )
-    return null;
-  const item: QueryBatchItem = {
+  const optionals = queryOptionalFields(value);
+  if (optionals === null) return null;
+  return {
     name,
     ...(value['supportsRetryableErrors'] === true
       ? { supportsRetryableErrors: true }
       : {}),
     params: value['params'] === undefined ? {} : value['params'],
-    ...(lastHash.value !== undefined ? { lastHash: lastHash.value } : {}),
-    ...(checkpoint.value !== undefined ? { checkpoint: checkpoint.value } : {}),
-    ...(version === undefined ? {} : { version }),
-    ...(period.value === undefined ? {} : { period: period.value }),
+    ...optionals,
   };
-  return item;
 }
 
 export function parseQueryBatchBody(value: unknown): QueryBatchBody | null {
@@ -96,51 +108,68 @@ export function parseQueryBatchBody(value: unknown): QueryBatchBody | null {
   return { queries: items };
 }
 
-function parseMutationItem(value: unknown): MutationBatchItem | null {
-  if (!isPlainObject(value)) return null;
+type MutationCore = Omit<MutationBatchItem, 'correlation'>;
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.length >= 1;
+}
+
+function isCorrelationToken(value: unknown): value is string {
+  return isNonEmptyString(value) && value.length <= 128;
+}
+
+function isTraceparent(value: unknown): value is string | null {
+  return value === null || typeof value === 'string';
+}
+
+function parseMutationIdentity(
+  value: Record<string, unknown>
+): Pick<MutationCore, 'id' | 'name' | 'args' | 'clientId'> | null {
   const id = value['id'];
   const name = value['name'];
   const args = value['args'];
   const clientId = value['clientId'];
+  if (!isNonEmptyString(id) || !isNonEmptyString(name)) return null;
+  if (typeof args !== 'string' || !isNonEmptyString(clientId)) return null;
+  return { id, name, args, clientId };
+}
+
+function parseMutationTiming(
+  value: Record<string, unknown>
+): Pick<MutationCore, 'seq' | 'createdAt' | 'originTraceparent'> | null {
   const seq = value['seq'];
   const createdAt = value['createdAt'];
   const originTraceparent = value['originTraceparent'];
-  const correlation = value['correlation'];
-  if (typeof id !== 'string' || id.length < 1) return null;
-  if (typeof name !== 'string' || name.length < 1) return null;
-  if (typeof args !== 'string') return null;
-  if (typeof clientId !== 'string' || clientId.length < 1) return null;
   if (typeof seq !== 'number' || !Number.isInteger(seq) || seq < 0) return null;
-  if (typeof createdAt !== 'string' || createdAt.length < 1) return null;
-  if (originTraceparent !== null && typeof originTraceparent !== 'string') {
+  if (!isNonEmptyString(createdAt) || !isTraceparent(originTraceparent)) {
     return null;
   }
-  if (correlation !== undefined) {
-    if (!isPlainObject(correlation)) return null;
-    const sessionId = correlation['sessionId'];
-    const buildSha = correlation['buildSha'];
-    if (
-      typeof sessionId !== 'string' ||
-      sessionId.length < 1 ||
-      sessionId.length > 128 ||
-      typeof buildSha !== 'string' ||
-      buildSha.length < 1 ||
-      buildSha.length > 128
-    ) {
-      return null;
-    }
-    return {
-      id,
-      name,
-      args,
-      clientId,
-      seq,
-      createdAt,
-      originTraceparent,
-      correlation: { sessionId, buildSha },
-    };
+  return { seq, createdAt, originTraceparent };
+}
+
+function parseCorrelation(
+  value: unknown
+): NonNullable<MutationBatchItem['correlation']> | null {
+  if (!isPlainObject(value)) return null;
+  const sessionId = value['sessionId'];
+  const buildSha = value['buildSha'];
+  if (!isCorrelationToken(sessionId) || !isCorrelationToken(buildSha)) {
+    return null;
   }
-  return { id, name, args, clientId, seq, createdAt, originTraceparent };
+  return { sessionId, buildSha };
+}
+
+function parseMutationItem(value: unknown): MutationBatchItem | null {
+  if (!isPlainObject(value)) return null;
+  const identity = parseMutationIdentity(value);
+  const timing = parseMutationTiming(value);
+  if (identity === null || timing === null) return null;
+  const core: MutationCore = { ...identity, ...timing };
+  const correlation = value['correlation'];
+  if (correlation === undefined) return core;
+  const parsedCorrelation = parseCorrelation(correlation);
+  if (parsedCorrelation === null) return null;
+  return { ...core, correlation: parsedCorrelation };
 }
 
 export function parseMutationsBatchBody(

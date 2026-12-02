@@ -54,6 +54,83 @@ export type GameSystemOptions = {
   readonly product?: Parameters<typeof defineProductSystem>[1];
 };
 
+function gameContentSlices(
+  games: readonly HarnessGame[],
+  options: GameSystemOptions
+): readonly HarnessSlice[] {
+  const replaced = new Map(
+    (options.slices ?? []).map((slice) => [slice.name, slice])
+  );
+  return games.flatMap((game) => {
+    if (game.slice === undefined) return [];
+    const slice = replaced.get(game.slice.name) ?? game.slice;
+    if (options.knownPuzzles !== true) return [slice];
+    const { seedServer: _ownContent, ...withoutContent } = slice;
+    return [withoutContent];
+  });
+}
+
+function gameSessionSlice(
+  turnGames: TurnGames,
+  games: readonly HarnessGame[]
+): HarnessSlice {
+  return {
+    name: 'game-session',
+    sub: createGameSessionSub(turnGames.games),
+    client: createMultiplayerLinkClient(turnGames),
+    server: (deps) => createGameSessionServer(deps.rooms, turnGames),
+    actions: [
+      ...new Set([
+        ...GAME_SESSION_HARNESS_ACTIONS,
+        ...OPPONENT_SEEKING_ACTIONS,
+        ...MATCHED_GAME_HARNESS_ACTIONS,
+        ...games.flatMap((game) => game.actions ?? []),
+      ]),
+    ],
+  };
+}
+
+type SeedClient = Parameters<NonNullable<HarnessSlice['seedServer']>>[0];
+
+async function seedGamePuzzles(
+  sqlClient: SeedClient,
+  turnGames: TurnGames,
+  games: readonly HarnessGame[],
+  knownPuzzles: boolean
+): Promise<void> {
+  if (knownPuzzles)
+    await seedKnownPuzzles(
+      sqlClient,
+      turnGames,
+      games.filter(isTurnHarnessGame)
+    );
+  await prepareTurnGames(turnGames);
+  await sqlClient.transaction((tx) =>
+    seedStarterContent(
+      tx,
+      games.map((game) => game.shared),
+      STARTER_SEEDED_AT
+    )
+  );
+}
+
+function gamePuzzleSlices(
+  turnGames: TurnGames,
+  games: readonly HarnessGame[],
+  knownPuzzles: boolean
+): readonly HarnessSlice[] {
+  return gamePuzzleSubs(games.map((game) => game.shared)).map(
+    (sub): HarnessSlice => ({
+      name: 'game-puzzle',
+      sub,
+      client: createPuzzleLinkClient(turnGames),
+      server: () => GAME_PUZZLE_SERVER,
+      seedServer: (sqlClient) =>
+        seedGamePuzzles(sqlClient, turnGames, games, knownPuzzles),
+    })
+  );
+}
+
 export function gameSystem(
   name: string,
   games: readonly HarnessGame[],
@@ -70,9 +147,6 @@ export function gameSystem(
   });
   if (spaces.roomNode === undefined)
     throw new Error('Games need the spaces room node');
-  const replaced = new Map(
-    (options.slices ?? []).map((slice) => [slice.name, slice])
-  );
   const composition = composeHarnessSlices(name, [
     ACCOUNT_PRIVACY_HARNESS_SLICE,
     PROFILE_HARNESS_SLICE,
@@ -80,51 +154,9 @@ export function gameSystem(
     FRIENDS_HARNESS_SLICE,
     NOTIFICATIONS_HARNESS_SLICE,
     SEARCH_HARNESS_SLICE,
-    ...games.flatMap((game) => {
-      if (game.slice === undefined) return [];
-      const slice = replaced.get(game.slice.name) ?? game.slice;
-      if (options.knownPuzzles !== true) return [slice];
-      const { seedServer: _ownContent, ...withoutContent } = slice;
-      return [withoutContent];
-    }),
-    {
-      name: 'game-session',
-      sub: createGameSessionSub(turnGames.games),
-      client: createMultiplayerLinkClient(turnGames),
-      server: (deps) => createGameSessionServer(deps.rooms, turnGames),
-      actions: [
-        ...new Set([
-          ...GAME_SESSION_HARNESS_ACTIONS,
-          ...OPPONENT_SEEKING_ACTIONS,
-          ...MATCHED_GAME_HARNESS_ACTIONS,
-          ...games.flatMap((game) => game.actions ?? []),
-        ]),
-      ],
-    },
-    ...gamePuzzleSubs(games.map((game) => game.shared)).map(
-      (sub): HarnessSlice => ({
-        name: 'game-puzzle',
-        sub,
-        client: createPuzzleLinkClient(turnGames),
-        server: () => GAME_PUZZLE_SERVER,
-        seedServer: async (sqlClient) => {
-          if (options.knownPuzzles === true)
-            await seedKnownPuzzles(
-              sqlClient,
-              turnGames,
-              games.filter(isTurnHarnessGame)
-            );
-          await prepareTurnGames(turnGames);
-          await sqlClient.transaction((tx) =>
-            seedStarterContent(
-              tx,
-              games.map((game) => game.shared),
-              STARTER_SEEDED_AT
-            )
-          );
-        },
-      })
-    ),
+    ...gameContentSlices(games, options),
+    gameSessionSlice(turnGames, games),
+    ...gamePuzzleSlices(turnGames, games, options.knownPuzzles === true),
     catalogueSlice(turnGames, games),
     BILLING_HARNESS_SLICE,
     ...(options.beside ?? []),

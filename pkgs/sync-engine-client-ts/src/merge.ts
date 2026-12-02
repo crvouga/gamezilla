@@ -174,7 +174,7 @@ async function rebasePending(
   }
   const writes: Array<(db: SqlTx) => Promise<void>> = [];
   for (const row of pending) {
-    const mutation = deps.registry[row.name] as Mutation<unknown> | undefined;
+    const mutation: Mutation<unknown> | undefined = deps.registry[row.name];
     if (mutation === undefined) continue;
     let rawArgs: unknown;
     try {

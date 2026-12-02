@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { createSyncApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
@@ -20,19 +21,25 @@ import { z } from 'zod';
 const SERVER_NOW = Date.parse('2026-09-19T12:00:00.000Z');
 const CLIENT_AT = '2026-09-19T08:00:00.000Z';
 
-type Verdict = { readonly status: string; readonly code?: string };
+type Verdict = { readonly status: string; readonly code?: string | undefined };
 
-async function openHost(
-  authorize?: MutationAuthorize,
+const verdictBatchSchema = z.object({
+  verdicts: z.array(
+    z.object({ status: z.string(), code: z.string().optional() })
+  ),
+});
+
+type Ran = Array<{ readonly args: unknown; readonly env: MutationEnv }>;
+
+const pingArgs = z.object({ n: z.number() });
+
+function pingMutation(
+  ran: Ran,
   contentRulesTime?: Mutation<unknown>['contentRulesTime']
 ) {
-  const db = SqlClientImplMockingbirdSqlite.open();
-  await db.connect();
-  await reconcileSqliteSchema(db, syncEngineServerSchema);
-  const ran: Array<{ readonly args: unknown; readonly env: MutationEnv }> = [];
-  const ping = defineMutation<{ readonly n: number }>({
+  return defineMutation<{ readonly n: number }>({
     name: 'ping',
-    args: z.object({ n: z.number() }),
+    args: pingArgs,
     ...(contentRulesTime === undefined ? {} : { contentRulesTime }),
     async run({ env }, args) {
       if (
@@ -45,9 +52,15 @@ async function openHost(
       ran.push({ args, env });
     },
   });
-  let seq = 0;
+}
+
+function hostApp(
+  db: SqlClient,
+  ping: ReturnType<typeof pingMutation>,
+  authorize: MutationAuthorize | undefined
+) {
   let id = 0;
-  const app = createSyncApp({
+  return createSyncApp({
     resolveAuth: async () => ({
       actorId: 'actor',
       deviceId: 'device',
@@ -64,7 +77,11 @@ async function openHost(
     }),
     ...(authorize === undefined ? {} : { authorizeMutation: authorize }),
   });
-  async function send(name: string, args: unknown): Promise<Verdict> {
+}
+
+function mutationSender(app: ReturnType<typeof hostApp>) {
+  let seq = 0;
+  return async function send(name: string, args: unknown): Promise<Verdict> {
     seq += 1;
     const res = await app.request('http://test/mutations', {
       method: 'POST',
@@ -87,10 +104,22 @@ async function openHost(
       }),
     });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { verdicts: Verdict[] };
+    const body = verdictBatchSchema.parse(await res.json());
     return body.verdicts[0] ?? { status: 'missing' };
-  }
-  return { send, ran };
+  };
+}
+
+async function openHost(
+  authorize?: MutationAuthorize,
+  contentRulesTime?: Mutation<unknown>['contentRulesTime']
+) {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  await reconcileSqliteSchema(db, syncEngineServerSchema);
+  const ran: Ran = [];
+  const ping = pingMutation(ran, contentRulesTime);
+  const app = hostApp(db, ping, authorize);
+  return { send: mutationSender(app), ran };
 }
 
 describe('createSyncApp authorizeMutation', () => {
@@ -114,12 +143,14 @@ describe('createSyncApp authorizeMutation', () => {
     expect((await host.send('ping', { n: 1 })).status).toBe('applied');
     expect(host.ran).toHaveLength(1);
   });
+});
 
+describe('createSyncApp authorizeMutation', () => {
   test('a MutationError from the hook rejects before the body runs', async () => {
     const seen: string[] = [];
     const host = await openHost(async ({ name, args }) => {
       seen.push(`${name}:${JSON.stringify(args)}`);
-      if ((args as { n: number }).n > 1) {
+      if (pingArgs.parse(args).n > 1) {
         throw new MutationError('not_granted', 'denied by policy');
       }
     });

@@ -11,6 +11,31 @@ import {
   SYNC_PROTOCOL_HEADER,
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import { readMutationBatchResponse } from './mutation-batch-response';
+
+function postNoteBatch(
+  app: ReturnType<typeof createSyncApp>,
+  bodies: readonly string[]
+) {
+  return app.request('http://test/mutations', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
+    },
+    body: JSON.stringify({
+      mutations: bodies.map((body, seq) => ({
+        id: `change-${seq}`,
+        name: pendingNote.name,
+        args: JSON.stringify({ id: 'Groceries', title: 'Groceries', body }),
+        clientId: 'phone',
+        seq: seq + 1,
+        createdAt: '2023-11-14T22:13:20.000Z',
+        originTraceparent: null,
+      })),
+    }),
+  });
+}
 
 test('a refused mutation rolls back its writes without discarding the other batch changes', async () => {
   const db = SqlClientImplMockingbirdSqlite.open();
@@ -42,29 +67,10 @@ test('a refused mutation rolls back its writes without discarding the other batc
       now: () => 1700000000000,
       createId: () => `batch-${++id}`,
     });
-    const response = await app.request('http://test/mutations', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
-      },
-      body: JSON.stringify({
-        mutations: ['milk', 'refused', 'bread'].map((body, seq) => ({
-          id: `change-${seq}`,
-          name: pendingNote.name,
-          args: JSON.stringify({ id: 'Groceries', title: 'Groceries', body }),
-          clientId: 'phone',
-          seq: seq + 1,
-          createdAt: '2023-11-14T22:13:20.000Z',
-          originTraceparent: null,
-        })),
-      }),
-    });
+    const response = await postNoteBatch(app, ['milk', 'refused', 'bread']);
     expect(response.status).toBe(200);
     expect(committed).toEqual([['Groceries', 'Groceries']]);
-    const result = (await response.json()) as {
-      verdicts: { status: string }[];
-    };
+    const result = await readMutationBatchResponse(response);
     expect(result.verdicts.map((verdict) => verdict.status)).toEqual([
       'applied',
       'rejected',

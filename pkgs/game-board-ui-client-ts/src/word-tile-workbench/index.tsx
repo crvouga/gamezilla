@@ -23,6 +23,26 @@ export function WordTileWorkbench(props: {
   );
 }
 
+function SecondaryActions(props: {
+  items: readonly GameActionItem[];
+  label: string;
+  onDone: () => void;
+}): JSX.Element {
+  return (
+    <div class={styles['secondary']} role="group" aria-label={props.label}>
+      <GameActionBar
+        items={props.items.map((item) => ({
+          ...item,
+          onPress: () => {
+            item.onPress();
+            props.onDone();
+          },
+        }))}
+      />
+    </div>
+  );
+}
+
 /** Primary word action stays exposed; secondary tools use a named disclosure. */
 export function WordTileActions(props: {
   items: readonly GameActionItem[];
@@ -65,21 +85,11 @@ export function WordTileActions(props: {
           </Show>
         </GameActionBar>
         <Show when={open()}>
-          <div
-            class={styles['secondary']}
-            role="group"
-            aria-label={props.moreLabel}
-          >
-            <GameActionBar
-              items={secondary().map((item) => ({
-                ...item,
-                onPress: () => {
-                  item.onPress();
-                  close();
-                },
-              }))}
-            />
-          </div>
+          <SecondaryActions
+            items={secondary()}
+            label={props.moreLabel}
+            onDone={close}
+          />
         </Show>
       </div>
     </Show>

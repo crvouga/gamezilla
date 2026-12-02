@@ -12,6 +12,12 @@ export type SessionQuerySpec = {
   readonly version?: number;
 };
 
+function isParamsRecord(
+  params: unknown
+): params is Readonly<Record<string, unknown>> {
+  return typeof params === 'object' && params !== null;
+}
+
 export function sessionQuery<N extends string, P, R>(
   def: ResultQueryDef<N, P, R>,
   params: P
@@ -20,9 +26,13 @@ export function sessionQuery<N extends string, P, R>(
     def.period === undefined,
     `Query ${def.name}: a period query cannot be held for the session`
   );
+  assert.ok(
+    isParamsRecord(params),
+    `Query ${def.name}: session params must be an object`
+  );
   return {
     name: def.name,
-    params: params as Readonly<Record<string, unknown>>,
+    params,
     version: def.version,
   };
 }

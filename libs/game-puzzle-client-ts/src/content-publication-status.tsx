@@ -6,21 +6,24 @@ import { createMemo, Show } from 'solid-js';
 import type { ContentPublicationPending } from './content-publication-controls-view';
 import { ContentRefusalNotice } from './content-publication-refusal';
 
+function codeOf(value: unknown): string | null {
+  if (typeof value !== 'object' || value === null || !('code' in value))
+    return null;
+  return typeof value.code === 'string' ? value.code : null;
+}
+
+function firstIssueCodeOf(value: unknown): string | null {
+  if (typeof value !== 'object' || value === null || !('issues' in value))
+    return null;
+  const issues: unknown = value.issues;
+  const first: unknown = Array.isArray(issues) ? issues[0] : null;
+  return codeOf(first);
+}
+
 function firstIssueCode(meta: string | null): string | null {
   if (meta === null) return null;
   try {
-    const value: unknown = JSON.parse(meta);
-    const issues: unknown =
-      typeof value === 'object' && value !== null && 'issues' in value
-        ? value.issues
-        : null;
-    const first: unknown = Array.isArray(issues) ? issues[0] : null;
-    return typeof first === 'object' &&
-      first !== null &&
-      'code' in first &&
-      typeof first.code === 'string'
-      ? first.code
-      : null;
+    return firstIssueCodeOf(JSON.parse(meta));
   } catch {
     return null;
   }

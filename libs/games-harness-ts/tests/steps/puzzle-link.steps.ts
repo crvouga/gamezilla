@@ -17,6 +17,7 @@ import type { Actor } from '@libs/harness-ts/parameter-types';
 import { focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { turnGameOf } from './game-world';
+import { memoString } from './memo-values';
 import {
   ensureOnPuzzle,
   focusPuzzle,
@@ -39,7 +40,7 @@ async function share(w: HarnessWorld, actor: Actor): Promise<string> {
 
 function sharedLink(w: HarnessWorld, sharer: Actor): string {
   return required(
-    w.memo.get(sharedLinkKey(sharer)) as string | undefined,
+    memoString(w.memo.get(sharedLinkKey(sharer))),
     `a puzzle link ${sharer} shared`
   );
 }
@@ -102,7 +103,7 @@ Then(
 Then('{actor} has the same puzzle link as before', (w, actor: Actor) => {
   expect(sharedLink(w, actor)).toBe(
     required(
-      w.memo.get(earlierLinkKey(actor)) as string | undefined,
+      memoString(w.memo.get(earlierLinkKey(actor))),
       `an earlier puzzle link of ${actor}'s`
     )
   );

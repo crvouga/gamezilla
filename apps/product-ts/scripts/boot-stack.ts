@@ -10,6 +10,7 @@ import {
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';
 import { STACK_BILLING_TEST_KEY } from '@libs/sub-shared-ts/harness-constants';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { MEMBERSHIP_PROVIDER_MODULES } from '@pkgs/billing-providers-server-ts/billing-providers';
 import { membershipCallbackPath } from '@pkgs/billing-root-shared-ts/providers';
 import { STRIPE_MEMBERSHIP_PROVIDER } from '@pkgs/billing-stripe-server-ts/provider-module';
@@ -111,6 +112,11 @@ export async function startBillingProvider(args: {
   return { server, webhookSecret: endpoint.secret };
 }
 
+const childLog = createLogger({
+  name: 'localhost-stack:child',
+  now: () => Date.now(),
+});
+
 function waitForChildExit(child: ChildProcess): Promise<void> {
   const { promise, resolve, reject } = Promise.withResolvers<void>();
   child.once('error', reject);
@@ -137,7 +143,9 @@ export async function stopChild(child: ChildProcess): Promise<void> {
   const exited = waitForChildExit(child).catch(() => undefined);
   try {
     child.kill('SIGTERM');
-  } catch {}
+  } catch (error) {
+    childLog.warn('child could not be signalled', { error: String(error) });
+  }
   await exited;
   await waitForChildDiagnostics(child);
 }
@@ -520,6 +528,66 @@ function stackProbes(
   };
 }
 
+type StackPorts = ReturnType<typeof reserveStackPorts>;
+
+type RunningStack = {
+  readonly infra: InfraHandles;
+  readonly idps: StackIdps;
+  readonly api: ApiTier;
+  readonly billing: BillingProvider;
+  readonly balancer: ReturnType<typeof startLoadBalancer>;
+};
+
+async function bootRunningStack(args: {
+  readonly options: StackOptions;
+  readonly dataDir: string;
+  readonly sourceStorage: 'shared' | 'isolated';
+  readonly ports: StackPorts;
+  readonly idpState: IdpState;
+  readonly syntheticPopulationSecrets: Readonly<Record<string, string>>;
+  readonly apiOrigin: string;
+  readonly webOrigin: string | null;
+}): Promise<RunningStack> {
+  const { options, dataDir, ports, apiOrigin, webOrigin } = args;
+  const { infra, idps } = await bootInfraAndIdps({
+    options,
+    dataDir,
+    apiOrigin,
+    idpReservations: ports.idpReservations,
+    idpState: args.idpState,
+  });
+  const { api, billing } = await startBillingAndApi({
+    ...sharedSourceOptions(args.sourceStorage, infra.env),
+    options,
+    apiOrigin,
+    idpEnv: idps.apiEnv,
+    billingPort: ports.billingReservation.port,
+    releaseBillingPort: () => ports.billingReservation.release(),
+    webOrigin,
+    infra,
+    dataDir,
+    syntheticPopulationSecrets: args.syntheticPopulationSecrets,
+    unwind: async () => {
+      await stopIdps(idps);
+      await infra.stop();
+    },
+  });
+  const balancer = await startIngress(
+    ports.lbReservation,
+    api.backends,
+    options
+  );
+  return { infra, idps, api, billing, balancer };
+}
+
+async function unwindRunningStack(stack: RunningStack): Promise<void> {
+  await Promise.all(stack.api.children.map(stopChild));
+  await stopIdps(stack.idps);
+  await stack.billing.server.close();
+  await stack.balancer.stop();
+  await stack.infra.stop();
+}
+
 export async function bootLocalhostStack(
   options: StackOptions,
   externalWeb = false,
@@ -528,77 +596,57 @@ export async function bootLocalhostStack(
   const dataDir = instanceDataDir(REPO_ROOT, options);
   const syntheticPopulationSecrets = syntheticPopulationStackSecrets(dataDir);
   const idpState = resolveIdpState(options, dataDir);
-  const { lbReservation, idpReservations, billingReservation, webReservation } =
-    reserveStackPorts(options);
-  const webOrigin = webReservation && loopback(webReservation.port);
-  const apiOrigin = loopback(lbReservation.port);
-  const billingOrigin = loopback(billingReservation.port);
+  const ports = reserveStackPorts(options);
+  const webOrigin = ports.webReservation && loopback(ports.webReservation.port);
+  const apiOrigin = loopback(ports.lbReservation.port);
+  const billingOrigin = loopback(ports.billingReservation.port);
 
-  const { infra, idps } = await bootInfraAndIdps({
+  const stack = await bootRunningStack({
     options,
     dataDir,
-    apiOrigin,
-    idpReservations,
+    sourceStorage,
+    ports,
     idpState,
-  });
-  const { api, billing } = await startBillingAndApi({
-    ...sharedSourceOptions(sourceStorage, infra.env),
-    options,
-    apiOrigin,
-    idpEnv: idps.apiEnv,
-    billingPort: billingReservation.port,
-    releaseBillingPort: () => billingReservation.release(),
-    webOrigin,
-    infra,
-    dataDir,
     syntheticPopulationSecrets,
-    unwind: async () => {
-      await stopIdps(idps);
-      await infra.stop();
-    },
+    apiOrigin,
+    webOrigin,
   });
-  const balancer = await startIngress(lbReservation, api.backends, options);
   const stopClients = await startApplicationClients({
     dataDir,
     options,
-    apiOrigin: balancer.origin,
+    apiOrigin: stack.balancer.origin,
     webOrigin,
-    webReservation,
+    webReservation: ports.webReservation,
     externalWeb,
-    token: syntheticPopulationSecrets['POPULATION_WORKER_TOKEN']!,
+    token: present(
+      syntheticPopulationSecrets['POPULATION_WORKER_TOKEN'],
+      'synthetic population worker token'
+    ),
   }).catch(async (error: unknown) => {
-    await Promise.all(api.children.map(stopChild));
-    await stopIdps(idps);
-    await billing.server.close();
-    await balancer.stop();
-    await infra.stop();
+    await unwindRunningStack(stack);
     throw error;
   });
 
   const manifest = stackManifest({
     options,
     dataDir,
-    api,
-    infra,
+    api: stack.api,
+    infra: stack.infra,
     origins: {
-      api: balancer.origin,
+      api: stack.balancer.origin,
       web: webOrigin ?? '',
       billing: billingOrigin,
-      google: loopback(idpReservations.google.port),
-      apple: loopback(idpReservations.apple.port),
+      google: loopback(ports.idpReservations.google.port),
+      apple: loopback(ports.idpReservations.apple.port),
     },
   });
   return {
     manifest,
     manifestPath: writeManifest(REPO_ROOT, manifest),
-    ...stackProbes(infra),
+    ...stackProbes(stack.infra),
     async stop() {
       await stopClients();
-      await Promise.all(api.children.map((child) => stopChild(child)));
-      await stopIdps(idps);
-      await billing.server.close();
-      await balancer.stop();
-      await infra.stop();
+      await unwindRunningStack(stack);
     },
   };
 }

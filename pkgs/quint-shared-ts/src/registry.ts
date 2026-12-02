@@ -36,23 +36,27 @@ export type TraceStepMeta = {
 };
 
 export type QuintWorld<W> = {
-  readonly create: (ctx: TraceContext) => Promise<W>;
-  readonly dispose: (world: W) => Promise<void>;
-  readonly settle?: (
+  create(ctx: TraceContext): Promise<W>;
+  dispose(world: W): Promise<void>;
+  settle?(
     world: W,
     matches: () => Promise<boolean>,
     opts: { readonly stepMs?: number }
-  ) => Promise<void>;
-  readonly record?: <T>(
-    world: W,
-    meta: TraceStepMeta,
-    fn: () => Promise<T>
-  ) => Promise<T>;
-  readonly calls?: (world: W) => readonly string[];
-  readonly isHostLimit?: (cause: unknown) => boolean;
+  ): Promise<void>;
+  record?<T>(world: W, meta: TraceStepMeta, fn: () => Promise<T>): Promise<T>;
+  calls?(world: W): readonly string[];
+  isHostLimit?(cause: unknown): boolean;
 };
 
 export type Picks = Readonly<Record<string, QuintValue>>;
+
+/**
+ * One binding action. Declared with method syntax so a binding over a world
+ * type W can be stored among the process-wide bindings as QuintBinding<unknown>
+ * without a cast: the registry only ever hands a world back to the binding
+ * that made it.
+ */
+type WorldAction<W> = { run(world: W, picks: Picks): Promise<void> }['run'];
 
 export type QuintBinding<W> = {
   readonly model: string;
@@ -77,11 +81,9 @@ export type QuintBinding<W> = {
     readonly parameters?: ModelParameters;
     readonly itf: unknown;
   }[];
-  readonly actions: Readonly<
-    Record<string, (world: W, picks: Picks) => Promise<void>>
-  >;
-  readonly observe: (world: W) => Promise<Readonly<Record<string, QuintValue>>>;
-  readonly fingerprint?: (world: W) => Promise<string>;
+  readonly actions: Readonly<Record<string, WorldAction<W>>>;
+  observe(world: W): Promise<Readonly<Record<string, QuintValue>>>;
+  fingerprint?(world: W): Promise<string>;
 };
 
 export const DEFAULT_TRACES = 4;
@@ -97,14 +99,31 @@ type Registry = {
 
 const REGISTRY_KEY = Symbol.for('quint.registry');
 
+function isRegistry(value: unknown): value is Registry {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'world' in value &&
+    'variants' in value &&
+    'bindings' in value &&
+    value.bindings instanceof Map
+  );
+}
+
 function registry(): Registry {
-  const host = globalThis as { [REGISTRY_KEY]?: Registry };
-  host[REGISTRY_KEY] ??= { world: null, variants: null, bindings: new Map() };
-  return host[REGISTRY_KEY];
+  const existing: unknown = Reflect.get(globalThis, REGISTRY_KEY);
+  if (isRegistry(existing)) return existing;
+  const created: Registry = {
+    world: null,
+    variants: null,
+    bindings: new Map(),
+  };
+  Reflect.set(globalThis, REGISTRY_KEY, created);
+  return created;
 }
 
 export function setQuintWorld<W>(world: QuintWorld<W>): void {
-  registry().world = world as QuintWorld<unknown>;
+  registry().world = world;
 }
 
 export function quintWorld(): QuintWorld<unknown> {
@@ -135,7 +154,7 @@ export function bindQuintModel<W>(binding: QuintBinding<W>): void {
   if (bindings.has(binding.model)) {
     throw new Error(`quint: model ${binding.model} is bound twice`);
   }
-  bindings.set(binding.model, binding as QuintBinding<unknown>);
+  bindings.set(binding.model, binding);
 }
 
 export function findQuintBinding(

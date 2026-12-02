@@ -1,3 +1,10 @@
+import {
+  isDbChanged,
+  isForceReleaseAllMessage,
+  isOpRequest,
+  isRpcRequest,
+  isRpcResponse,
+} from './broker-message-guards';
 import type {
   BrokerToTabMessage,
   DbChangedNotify,
@@ -70,22 +77,6 @@ type BrokerState = {
   readonly lockWatched: Set<string>;
   readonly liveness: BrokerLiveness | undefined;
 };
-
-function isRpcRequest(message: unknown): message is RpcRequest {
-  if (typeof message !== 'object' || message === null) return false;
-  const m = message as Record<string, unknown>;
-  return (
-    typeof m['id'] === 'string' &&
-    typeof m['dbName'] === 'string' &&
-    typeof m['op'] === 'string'
-  );
-}
-
-function isDbChanged(message: unknown): message is DbChangedNotify {
-  if (typeof message !== 'object' || message === null) return false;
-  const m = message as Record<string, unknown>;
-  return m['type'] === 'db-changed' && typeof m['dbName'] === 'string';
-}
 
 function post(
   state: BrokerState,
@@ -258,15 +249,6 @@ function fanoutDbChanged(
   }
 }
 
-function isRpcResponse(message: unknown): message is RpcResponse {
-  return (
-    typeof message === 'object' &&
-    message !== null &&
-    'ok' in message &&
-    typeof (message as RpcResponse).id === 'string'
-  );
-}
-
 function routeOwnerResponse(
   state: BrokerState,
   portId: string,
@@ -288,16 +270,6 @@ function routeOwnerResponse(
   if (route === undefined || route.ownerPortId !== portId) return;
   state.pendingRoutes.delete(response.id);
   post(state, route.fromPortId, { ...response, id: route.requestId });
-}
-
-function isForceReleaseAllMessage(
-  message: unknown
-): message is { readonly type: 'force-release-all'; readonly id?: string } {
-  return (
-    typeof message === 'object' &&
-    message !== null &&
-    (message as { type?: string }).type === 'force-release-all'
-  );
 }
 
 function finishForceRelease(state: BrokerState): void {
@@ -406,12 +378,12 @@ function handleRpcRequest(
     post(state, portId, { id: message.id, ok: true, result: null });
     return;
   }
-  if (message.op === 'connect') {
-    void handleConnect(state, portId, message as RpcRequest<'connect'>);
+  if (isOpRequest(message, 'connect')) {
+    void handleConnect(state, portId, message);
     return;
   }
-  if (message.op === 'disconnect') {
-    handleDisconnect(state, portId, message as RpcRequest<'disconnect'>);
+  if (isOpRequest(message, 'disconnect')) {
+    handleDisconnect(state, portId, message);
     return;
   }
   const ownerId = state.slots.get(message.dbName)?.ownerPortId ?? null;

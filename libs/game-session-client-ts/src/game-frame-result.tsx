@@ -1,6 +1,7 @@
 import { gameSessionWinners } from '@libs/game-session-shared-ts/game-session-outcome';
 import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
 import { t } from '@lingui/core/macro';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { GameResultSummary } from '@pkgs/turn-game-shared-ts/game-frame';
@@ -23,7 +24,7 @@ export function gameSessionWinner(game: GameSession): GameWinner | null {
   if (game.outcome === 'draw') return 'draw';
   const winners = gameSessionWinners(game);
   if (winners.length === 0) return null;
-  return winners.length === 1 ? winners[0]! : winners;
+  return winners.length === 1 ? present(winners[0], 'winners[0]') : winners;
 }
 
 export function gameSessionDrawReason(

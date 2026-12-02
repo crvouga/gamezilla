@@ -78,7 +78,9 @@ describe('the restore drill verdict', () => {
       "the copy's puzzle_content_positions is empty, but production held 1 rows created before the backup started"
     );
   });
+});
 
+describe('the restore drill verdict: copies', () => {
   test('an honest copy passes, though production grew and gained a table since', () => {
     expect(
       restoreProblems({ production, restored: honestCopy, coreTables: CORE })
@@ -122,7 +124,9 @@ describe('the restore drill verdict', () => {
       "the copy's spaces is empty, but production held 10 rows created before the backup started",
     ]);
   });
+});
 
+describe('the restore drill verdict: table shape', () => {
   test('an empty core table passes when production had none before the backup either', () => {
     expect(
       restoreProblems({
@@ -168,7 +172,9 @@ describe('the restore drill verdict', () => {
       'the copy has table orders, which production does not: it is not a copy of this database',
     ]);
   });
+});
 
+describe('the restore drill verdict: core tables', () => {
   test('a core table that was not read is a failure, not a pass', () => {
     expect(
       restoreProblems({

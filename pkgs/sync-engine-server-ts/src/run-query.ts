@@ -1,6 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { applyHardLimit } from '@pkgs/sync-engine-shared-ts/apply-hard-limit';
 import { hashQueryTables } from '@pkgs/sync-engine-shared-ts/canonical';
@@ -12,8 +13,11 @@ import {
   DEFAULT_QUERY_LIMIT,
   isResultQuery,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
-import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
-import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
+import {
+  paramsSchemaOf,
+  parseStandardSchema,
+} from '@pkgs/sync-engine-shared-ts/standard-schema';
+import type { QueryResponse, QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import { enforceEntitySql } from './enforce-query-sql';
 import { runResultQuery } from './run-result-query';
 
@@ -81,22 +85,8 @@ export async function runQuery(
   return runDefinedQuery(deps, def, input);
 }
 
-async function runDefinedQuery(
-  deps: RunQueryDeps,
-  def: QueryDef<unknown>,
-  input: RunQueryInput
-): Promise<QueryResponse> {
-  const paramsSchema = def.params;
-  assert.defined(paramsSchema, `Query ${def.name}: params schema missing`);
-  const parsedParams = await parseStandardSchema(paramsSchema, input.params);
-  if (!parsedParams.ok) {
-    return { status: 'denied' };
-  }
-  const params = parsedParams.value;
-
-  const limit = def.limit ?? DEFAULT_QUERY_LIMIT;
-
-  const env = {
+function queryEnv(deps: RunQueryDeps) {
+  return {
     actorId: deps.auth.actorId,
     deviceId: deps.auth.deviceId,
     accountId: deps.auth.accountId,
@@ -106,49 +96,80 @@ async function runDefinedQuery(
       ? {}
       : { authenticatedAtMs: deps.auth.authenticatedAtMs }),
   };
+}
 
-  const runCtx = {
+async function authorizeDefinedQuery(
+  deps: RunQueryDeps,
+  def: QueryDef<unknown>,
+  params: unknown,
+  env: ReturnType<typeof queryEnv>
+): Promise<boolean> {
+  if (def.authorize === undefined)
+    return def.allowAnon === true || deps.auth.actorId.length > 0;
+  const authCtx = {
+    db: {
+      query: (query: Sql<unknown>) => deps.db.query(sql<QueryRow>`${query}`),
+    },
+    env,
+  };
+  try {
+    return await def.authorize(authCtx, params);
+  } catch {
+    return false;
+  }
+}
+
+function enforcedRunCtx(
+  deps: RunQueryDeps,
+  limit: number,
+  env: ReturnType<typeof queryEnv>
+) {
+  return {
     db: {
       query: async (query: Sql<unknown>) => {
         const enforced = enforceEntitySql(query, limit);
-        return deps.db.query(enforced as Sql<Record<string, unknown>>);
+        return deps.db.query(enforced);
       },
     },
     env,
   };
+}
 
-  const authCtx = {
-    db: {
-      query: (query: Sql<unknown>) =>
-        deps.db.query(query as Sql<Record<string, unknown>>),
-    },
-    env,
-  };
+function reportOverflow(
+  deps: RunQueryDeps,
+  def: QueryDef<unknown>,
+  tables: Readonly<Record<string, readonly unknown[]>>,
+  limit: number
+): void {
+  const total = Object.values(tables).reduce(
+    (sum, rows) => sum + rows.length,
+    0
+  );
+  if (total <= limit) return;
+  if (deps.strictQueryLimits === true && def.limitIsDefault === true)
+    throw new QueryLimitExceeded(def.name, limit);
+  deps.onTruncated?.({ queryName: def.name, limit });
+}
 
-  if (def.authorize !== undefined) {
-    let ok: boolean;
-    try {
-      ok = await def.authorize(authCtx, params);
-    } catch {
-      return { status: 'denied' };
-    }
-    if (!ok) return { status: 'denied' };
-  } else if (def.allowAnon !== true && deps.auth.actorId.length === 0) {
+async function runDefinedQuery(
+  deps: RunQueryDeps,
+  def: QueryDef<unknown>,
+  input: RunQueryInput
+): Promise<QueryResponse> {
+  const parsedParams = await parseStandardSchema(
+    paramsSchemaOf(def),
+    input.params
+  );
+  if (!parsedParams.ok) return { status: 'denied' };
+  const params = parsedParams.value;
+  const limit = def.limit ?? DEFAULT_QUERY_LIMIT;
+  const env = queryEnv(deps);
+  if (!(await authorizeDefinedQuery(deps, def, params, env)))
     return { status: 'denied' };
-  }
 
   const checkpoint = deps.nextCheckpoint();
-  const tables = await def.run(runCtx, params);
-  let total = 0;
-  for (const rows of Object.values(tables)) {
-    total += rows.length;
-  }
-  if (total > limit) {
-    if (deps.strictQueryLimits === true && def.limitIsDefault === true) {
-      throw new QueryLimitExceeded(def.name, limit);
-    }
-    deps.onTruncated?.({ queryName: def.name, limit });
-  }
+  const tables = await def.run(enforcedRunCtx(deps, limit, env), params);
+  reportOverflow(deps, def, tables, limit);
   const limited = applyHardLimit(tables, limit);
   const hash = hashQueryTables(limited);
 

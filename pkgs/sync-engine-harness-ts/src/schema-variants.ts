@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { SCHEMA_EPOCH } from '@pkgs/sync-engine-client-ts/local-schema';
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
 import {
@@ -11,11 +12,21 @@ import {
 import type { RestartClientOpts } from './lifecycle';
 import { exampleMutationRegistry, exampleQueryRegistry } from './registries';
 
-export type ExampleSchemaVariant =
-  | 'baseline'
-  | 'extraColumn'
-  | 'extraTable'
-  | 'epochBump';
+const EXAMPLE_SCHEMA_VARIANTS = [
+  'baseline',
+  'extraColumn',
+  'extraTable',
+  'epochBump',
+] as const;
+
+export type ExampleSchemaVariant = (typeof EXAMPLE_SCHEMA_VARIANTS)[number];
+
+export function parseExampleSchemaVariant(value: string): ExampleSchemaVariant {
+  return present(
+    EXAMPLE_SCHEMA_VARIANTS.find((variant) => variant === value),
+    `example schema variant ${value}`
+  );
+}
 
 export function exampleRestartOptsForVariant(
   variant: ExampleSchemaVariant

@@ -47,7 +47,7 @@ export type ResultQueryDef<
   readonly authority: 'server';
   readonly name: N;
   readonly version: number;
-  readonly params: StandardSchemaV1<unknown, P>;
+  readonly params?: StandardSchemaV1<unknown, P>;
   readonly result: StandardSchemaV1<unknown, R>;
   readonly sampleParams?: P;
   readonly retention: ResultRetention;
@@ -97,7 +97,8 @@ export function isComputedResult<R>(
   return (
     typeof output === 'object' &&
     output !== null &&
-    (output as { computed?: unknown }).computed === true &&
+    'computed' in output &&
+    output.computed === true &&
     'sourceAsOfMs' in output
   );
 }

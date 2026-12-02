@@ -11,7 +11,11 @@ import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
-import { DataTable } from '@pkgs/ui-root-client-ts/data-table';
+import {
+  DataTable,
+  type DataTableEmpty,
+  type DataTableFilterOption,
+} from '@pkgs/ui-root-client-ts/data-table';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { TableColumn } from '@pkgs/ui-root-client-ts/table';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
@@ -133,9 +137,46 @@ function useColumns(): Accessor<readonly TableColumn<OnlineNowEntryView>[]> {
   ]);
 }
 
+function useFilterOptions(): readonly DataTableFilterOption<OnlineNowFilter>[] {
+  const { t } = useLingui();
+  return [
+    {
+      key: 'everyone',
+      label: t`Everyone`,
+      testId: 'online-now-filter-everyone',
+    },
+    {
+      key: 'people',
+      label: t`People`,
+      testId: 'online-now-filter-people',
+    },
+    {
+      key: 'synthetic',
+      label: t`Synthetic Users`,
+      testId: 'online-now-filter-synthetic',
+    },
+  ];
+}
+
+function useEmptyCopy(): (search: string) => DataTableEmpty {
+  const { t } = useLingui();
+  return (search) =>
+    search.trim() === ''
+      ? {
+          title: t`Nobody is online now`,
+          body: t`People and Synthetic Users appear here as soon as they open the app.`,
+        }
+      : {
+          title: t`Nobody online now has that name`,
+          body: t`Check the name or clear the search.`,
+        };
+}
+
 function OnlineNowTable(props: OnlineNowScreenViewProps): JSX.Element {
   const { t } = useLingui();
   const columns = useColumns();
+  const filterOptions = useFilterOptions();
+  const emptyCopy = useEmptyCopy();
   const rows = () =>
     props.entries?.filter((entry) => matches(entry, props.search));
   const count = () => {
@@ -163,23 +204,7 @@ function OnlineNowTable(props: OnlineNowScreenViewProps): JSX.Element {
       }}
       filter={{
         label: t`Show who is online now`,
-        options: [
-          {
-            key: 'everyone',
-            label: t`Everyone`,
-            testId: 'online-now-filter-everyone',
-          },
-          {
-            key: 'people',
-            label: t`People`,
-            testId: 'online-now-filter-people',
-          },
-          {
-            key: 'synthetic',
-            label: t`Synthetic Users`,
-            testId: 'online-now-filter-synthetic',
-          },
-        ],
+        options: filterOptions,
         selected: props.filter,
         onSelect: (key) => props.onFilterChange(key),
         testId: 'online-now-filter',
@@ -195,17 +220,7 @@ function OnlineNowTable(props: OnlineNowScreenViewProps): JSX.Element {
             }
           : undefined
       }
-      empty={
-        props.search.trim() === ''
-          ? {
-              title: t`Nobody is online now`,
-              body: t`People and Synthetic Users appear here as soon as they open the app.`,
-            }
-          : {
-              title: t`Nobody online now has that name`,
-              body: t`Check the name or clear the search.`,
-            }
-      }
+      empty={emptyCopy(props.search)}
       testId="online-now-row"
     />
   );

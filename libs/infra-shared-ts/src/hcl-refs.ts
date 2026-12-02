@@ -1,21 +1,28 @@
+import { drainWorklist } from './bounded-worklist';
 import type { Block, Body, Expr } from './hcl-ast';
 
 export type Ref = { readonly root: string; readonly path: readonly string[] };
 
 type Bound = ReadonlySet<string>;
 
+type ForExpr = Extract<Expr, { kind: 'for' }>;
+
+type RefTask =
+  | { readonly kind: 'expr'; readonly expr: Expr; readonly bound: Bound }
+  | { readonly kind: 'body'; readonly body: Body; readonly bound: Bound };
+
+const CHAIN_LIMIT = 100_000;
+
 function unwind(expr: Expr): { root: string; steps: Expr[] } | null {
   const steps: Expr[] = [];
   let cur = expr;
-  for (;;) {
+  for (let depth = 0; depth < CHAIN_LIMIT; depth++) {
     if (cur.kind === 'name') return { root: cur.name, steps: steps.reverse() };
-    if (cur.kind === 'attr' || cur.kind === 'index') {
-      steps.push(cur);
-      cur = cur.target;
-      continue;
-    }
-    return null;
+    if (cur.kind !== 'attr' && cur.kind !== 'index') return null;
+    steps.push(cur);
+    cur = cur.target;
   }
+  throw new RangeError(`reference chain is deeper than ${CHAIN_LIMIT}`);
 }
 
 function chainRef(root: string, steps: readonly Expr[]): Ref {
@@ -27,7 +34,7 @@ function chainRef(root: string, steps: readonly Expr[]): Ref {
   return { root, path };
 }
 
-function childExprs(expr: Expr): readonly Expr[] {
+function accessChildren(expr: Expr): readonly Expr[] | null {
   switch (expr.kind) {
     case 'template':
       return expr.parts.filter((p): p is Expr => typeof p !== 'string');
@@ -40,6 +47,13 @@ function childExprs(expr: Expr): readonly Expr[] {
         expr.target,
         ...expr.path.flatMap((a) => (a.kind === 'index' ? [a.key] : [])),
       ];
+    default:
+      return null;
+  }
+}
+
+function compositeChildren(expr: Expr): readonly Expr[] {
+  switch (expr.kind) {
     case 'call':
       return expr.args;
     case 'unary':
@@ -57,48 +71,78 @@ function childExprs(expr: Expr): readonly Expr[] {
   }
 }
 
-function visit(expr: Expr, bound: Bound, out: Ref[]): void {
+function childExprs(expr: Expr): readonly Expr[] {
+  return accessChildren(expr) ?? compositeChildren(expr);
+}
+
+function exprTask(expr: Expr, bound: Bound): RefTask {
+  return { kind: 'expr', expr, bound };
+}
+
+function forChildren(expr: ForExpr, bound: Bound): RefTask[] {
+  const inner = new Set(bound);
+  inner.add(expr.valueVar);
+  if (expr.keyVar !== null) inner.add(expr.keyVar);
+  const scoped = [expr.keyExpr, expr.valueExpr, expr.condition].flatMap(
+    (part): RefTask[] => (part === null ? [] : [exprTask(part, inner)])
+  );
+  return [exprTask(expr.collection, bound), ...scoped];
+}
+
+function exprChildren(expr: Expr, bound: Bound): RefTask[] {
   const chain = unwind(expr);
   if (chain !== null) {
-    if (!bound.has(chain.root)) out.push(chainRef(chain.root, chain.steps));
-    for (const step of chain.steps) {
-      if (step.kind === 'index') visit(step.key, bound, out);
-    }
-    return;
+    return chain.steps.flatMap((step): RefTask[] =>
+      step.kind === 'index' ? [exprTask(step.key, bound)] : []
+    );
   }
-  if (expr.kind === 'for') {
-    visit(expr.collection, bound, out);
-    const inner = new Set(bound);
-    inner.add(expr.valueVar);
-    if (expr.keyVar !== null) inner.add(expr.keyVar);
-    for (const part of [expr.keyExpr, expr.valueExpr, expr.condition]) {
-      if (part !== null) visit(part, inner, out);
-    }
-    return;
+  if (expr.kind === 'for') return forChildren(expr, bound);
+  return childExprs(expr).map((child) => exprTask(child, bound));
+}
+
+function bodyChildren(body: Body, bound: Bound): RefTask[] {
+  const attributes = [...body.attributes.values()].map((value) =>
+    exprTask(value, bound)
+  );
+  const blocks = body.blocks
+    .filter((block: Block) => block.type !== 'lifecycle')
+    .map((block): RefTask => ({ kind: 'body', body: block.body, bound }));
+  return [...attributes, ...blocks];
+}
+
+function taskChildren(task: RefTask): RefTask[] {
+  if (task.kind === 'body') return bodyChildren(task.body, task.bound);
+  return exprChildren(task.expr, task.bound);
+}
+
+function recordRef(task: RefTask, out: Ref[]): void {
+  if (task.kind !== 'expr') return;
+  const chain = unwind(task.expr);
+  if (chain !== null && !task.bound.has(chain.root)) {
+    out.push(chainRef(chain.root, chain.steps));
   }
-  for (const child of childExprs(expr)) visit(child, bound, out);
+}
+
+function collectRefs(roots: readonly RefTask[]): Ref[] {
+  const out: Ref[] = [];
+  drainWorklist(roots, (task) => {
+    recordRef(task, out);
+    return taskChildren(task);
+  });
+  return out;
 }
 
 export function exprRefs(expr: Expr): Ref[] {
-  const out: Ref[] = [];
-  visit(expr, new Set(), out);
-  return out;
-}
-
-function blockRefs(block: Block, bound: Bound, out: Ref[]): void {
-  if (block.type === 'lifecycle') return;
-  bodyRefsInto(block.body, bound, out);
-}
-
-function bodyRefsInto(body: Body, bound: Bound, out: Ref[]): void {
-  for (const expr of body.attributes.values()) visit(expr, bound, out);
-  for (const block of body.blocks) blockRefs(block, bound, out);
+  return collectRefs([exprTask(expr, new Set())]);
 }
 
 export function bodyRefs(body: Body): Ref[] {
-  const out: Ref[] = [];
-  bodyRefsInto(body, new Set(['each', 'count', 'self']), out);
-  return out;
+  const root: RefTask = {
+    kind: 'body',
+    body,
+    bound: new Set(['each', 'count', 'self']),
+  };
+  return collectRefs([root]);
 }
 
 export function addressOf(expr: Expr): string | null {

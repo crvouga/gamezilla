@@ -1,10 +1,11 @@
 import type { DocumentControls } from '@pkgs/ui-testing-bun-webview-server-ts/remote-browser-driver';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
-import { pollUntil } from './actor-ui';
-import { type ProductHarness, productExtra } from './harness';
+import { type PollHarness, pollUntil } from './actor-ui';
+import type { HarnessActor } from './harness';
 import type { HarnessIdpProvider } from './idp';
 import { harnessIdpAccountId } from './idp';
+import type { ProductExtra } from './ports';
 
 const WAIT_MS = 15_000;
 const MAX_PROVIDER_STEPS = 8;
@@ -38,15 +39,21 @@ type NativeProviderPage =
   | 'provider return'
   | 'unknown provider page';
 
-const SCREENS: readonly (readonly [ProviderScreen, string])[] = [
-  ['chooser', PROVIDER_PAGE.chooser],
-  ['signup', PROVIDER_PAGE.signup],
-  ['consent', PROVIDER_PAGE.consent],
-  ['handoff', PROVIDER_PAGE.handoff],
+const SCREEN_ORDER: readonly ProviderScreen[] = [
+  'chooser',
+  'signup',
+  'consent',
+  'handoff',
 ];
 
-const SCREEN_TEST_IDS: Readonly<Record<ProviderScreen, string>> =
-  Object.fromEntries(SCREENS) as Record<ProviderScreen, string>;
+const SCREEN_TEST_IDS: Readonly<Record<ProviderScreen, string>> = {
+  chooser: PROVIDER_PAGE.chooser,
+  signup: PROVIDER_PAGE.signup,
+  consent: PROVIDER_PAGE.consent,
+  handoff: PROVIDER_PAGE.handoff,
+};
+
+const MAX_RETURN_PASSES = 2;
 
 export type ProviderAnswers = {
   readonly provider: HarnessIdpProvider;
@@ -57,8 +64,18 @@ export type ProviderAnswers = {
 
 type ProviderControls = Pick<Driver, 'get'>;
 
+// The slice of a product harness the provider walk reads: the actors'
+// browsers, the session's UI and HTTP ports and what polling needs.
+export type ProviderHarness = {
+  readonly actors: ReadonlyMap<string, Pick<HarnessActor, 'browser' | 'ui'>>;
+  readonly session: PollHarness['session'] & {
+    readonly ports: PollHarness['session']['ports'] &
+      Pick<ProductExtra, 'ui' | 'http'>;
+  };
+};
+
 type ProviderWalk = {
-  readonly s: ProductHarness;
+  readonly s: ProviderHarness;
   readonly ui: ProviderControls;
   readonly actorId: string;
   readonly answers: ProviderAnswers;
@@ -66,7 +83,7 @@ type ProviderWalk = {
 };
 
 function nativeProviderTab({ s, actorId, answers }: ProviderWalk) {
-  const { ui, http } = productExtra(s);
+  const { ui, http } = s.session.ports;
   if (ui.kind !== 'bun-webview' || http.kind !== 'stack') return null;
   const browser = s.actors.get(actorId)?.browser;
   if (!browser) throw new Error(`Missing browser for ${actorId}`);
@@ -98,8 +115,8 @@ async function embeddedScreen(
   walk: ProviderWalk
 ): Promise<ProviderScreen | 'done' | null> {
   if (await walk.done(walk.ui)) return 'done';
-  for (const [screen, testId] of SCREENS) {
-    if (await walk.ui.get(testId).isVisible()) return screen;
+  for (const screen of SCREEN_ORDER) {
+    if (await walk.ui.get(SCREEN_TEST_IDS[screen]).isVisible()) return screen;
   }
   return null;
 }
@@ -135,7 +152,7 @@ async function renderedProviderForm(
   const id = await ui.visibleRegion(origin, PROVIDER_REGIONS);
   if (id === 'oauth-mock-error')
     throw new Error('The provider reports an expired sign-in');
-  const form = SCREENS.find(([, marker]) => marker === id)?.[0];
+  const form = SCREEN_ORDER.find((screen) => SCREEN_TEST_IDS[screen] === id);
   if (!form) return waiting('unknown provider page without a visible form');
   if (form !== previous) return form;
   if (form === 'signup') {
@@ -153,6 +170,134 @@ async function renderedProviderForm(
   return waiting(`submitted ${form}`);
 }
 
+type ProbeResult = ProviderScreen | 'done' | 'returned' | null;
+
+type ProviderTrace = {
+  readonly observed: string[];
+  reading: NativeProviderPage | null;
+  returnedToApp: boolean;
+  readonly waiting: (state: string) => null;
+  readonly describe: () => string;
+};
+
+function createProviderTrace(
+  walk: ProviderWalk,
+  previous: ProviderScreen | null
+): ProviderTrace {
+  const observed: string[] = [];
+  const trace: ProviderTrace = {
+    observed,
+    reading: null,
+    returnedToApp: false,
+    waiting: (state: string): null => {
+      if (state !== observed.at(-1)) {
+        observed.push(state);
+        if (observed.length > 4) observed.shift();
+      }
+      return null;
+    },
+    describe: () => {
+      const subject = trace.returnedToApp
+        ? 'the app sign-in outcome'
+        : 'a provider sign-in screen';
+      const seen = observed.join(' → ') || 'none';
+      return `${subject} (${walk.actorId}, ${walk.answers.provider}, last submitted: ${previous ?? 'none'}; observed: ${seen})`;
+    },
+  };
+  return trace;
+}
+
+async function appOutcome(
+  walk: ProviderWalk,
+  ui: ProviderControls,
+  previous: ProviderScreen | null,
+  trace: ProviderTrace
+): Promise<ProbeResult> {
+  if (previous !== null && !trace.returnedToApp) return 'returned';
+  return (await walk.done(ui)) ? 'done' : trace.waiting('app awaiting outcome');
+}
+
+async function nativeScreenMarker(
+  ui: DocumentControls,
+  screen: 'chooser' | 'signup' | 'consent',
+  trace: ProviderTrace
+): Promise<ProbeResult> {
+  return (await ui.get(SCREEN_TEST_IDS[screen]).isVisible())
+    ? screen
+    : trace.waiting(`${screen} marker absent`);
+}
+
+type NativeTab = NonNullable<ReturnType<typeof nativeProviderTab>>;
+
+async function probeNativeTab(
+  probe: {
+    readonly walk: ProviderWalk;
+    readonly tab: NativeTab;
+    readonly previous: ProviderScreen | null;
+    readonly trace: ProviderTrace;
+  },
+  remainingMs: () => number
+): Promise<ProbeResult> {
+  const { walk, tab, previous, trace } = probe;
+  if (remainingMs() === 0) return null;
+  const ui = tab.controls(remainingMs);
+  trace.reading = null;
+  const screen = await tab.page(remainingMs());
+  trace.reading = screen;
+  if (screen === 'app') return appOutcome(walk, ui, previous, trace);
+  if (needsRenderedForm(screen, previous))
+    return renderedProviderForm(ui, tab.provider, previous, trace.waiting);
+  if (screen === previous) return trace.waiting(`submitted ${screen}`);
+  if (screen !== 'chooser' && screen !== 'signup' && screen !== 'consent')
+    return trace.waiting(screen);
+  return nativeScreenMarker(ui, screen, trace);
+}
+
+function describeProbeFailure(trace: ProviderTrace, cause: unknown): Error {
+  const reading = trace.reading ?? 'native navigation metadata';
+  const detail = cause instanceof Error ? cause.message : String(cause);
+  return new Error(`${trace.describe()} (reading: ${reading}): ${detail}`, {
+    cause,
+  });
+}
+
+async function pollNativeTab(
+  walk: ProviderWalk,
+  tab: NonNullable<ReturnType<typeof nativeProviderTab>>,
+  previous: ProviderScreen | null,
+  trace: ProviderTrace
+): Promise<ProviderScreen | 'done' | 'returned'> {
+  const found = await pollUntil(
+    walk.s,
+    (remainingMs) =>
+      probeNativeTab({ walk, tab, previous, trace }, remainingMs).catch(
+        (cause: unknown) => {
+          throw describeProbeFailure(trace, cause);
+        }
+      ),
+    {
+      maxMs: WAIT_MS,
+      description: () => Promise.resolve(trace.describe()),
+      ...(trace.returnedToApp && { actor: walk.actorId }),
+    }
+  );
+  return found;
+}
+
+async function currentNativeScreen(
+  walk: ProviderWalk,
+  tab: NonNullable<ReturnType<typeof nativeProviderTab>>,
+  previous: ProviderScreen | null
+): Promise<ProviderScreen | 'done'> {
+  const trace = createProviderTrace(walk, previous);
+  for (let pass = 0; pass < MAX_RETURN_PASSES; pass += 1) {
+    const next = await pollNativeTab(walk, tab, previous, trace);
+    if (next !== 'returned') return next;
+    trace.returnedToApp = true;
+  }
+  throw new Error(`${walk.actorId} returned to the app more than once`);
+}
+
 async function currentScreen(
   walk: ProviderWalk,
   tab: ReturnType<typeof nativeProviderTab>,
@@ -163,58 +308,7 @@ async function currentScreen(
       maxMs: WAIT_MS,
       description: 'a provider sign-in screen',
     });
-  const observed: string[] = [];
-  let returnedToApp = false;
-  let reading: NativeProviderPage | null = null;
-  const waiting = (state: string): null => {
-    if (state !== observed.at(-1)) {
-      observed.push(state);
-      if (observed.length > 4) observed.shift();
-    }
-    return null;
-  };
-  const description = () =>
-    `${returnedToApp ? 'the app sign-in outcome' : 'a provider sign-in screen'} (${walk.actorId}, ${walk.answers.provider}, last submitted: ${previous ?? 'none'}; observed: ${observed.join(' → ') || 'none'})`;
-  const probe = async (
-    remainingMs: () => number
-  ): Promise<ProviderScreen | 'done' | 'returned' | null> => {
-    if (remainingMs() === 0) return null;
-    const ui = tab.controls(remainingMs);
-    reading = null;
-    const screen = await tab.page(remainingMs());
-    reading = screen;
-    if (screen === 'app') {
-      if (previous !== null && !returnedToApp) return 'returned';
-      return (await walk.done(ui)) ? 'done' : waiting('app awaiting outcome');
-    }
-    if (needsRenderedForm(screen, previous))
-      return renderedProviderForm(ui, tab.provider, previous, waiting);
-    if (screen === previous) return waiting(`submitted ${screen}`);
-    if (screen !== 'chooser' && screen !== 'signup' && screen !== 'consent')
-      return waiting(screen);
-    return (await ui.get(SCREEN_TEST_IDS[screen]).isVisible())
-      ? screen
-      : waiting(`${screen} marker absent`);
-  };
-  for (;;) {
-    const next = await pollUntil(
-      walk.s,
-      (remainingMs) =>
-        probe(remainingMs).catch((cause: unknown) => {
-          throw new Error(
-            `${description()} (reading: ${reading ?? 'native navigation metadata'}): ${cause instanceof Error ? cause.message : String(cause)}`,
-            { cause }
-          );
-        }),
-      {
-        maxMs: WAIT_MS,
-        description: () => Promise.resolve(description()),
-        ...(returnedToApp && { actor: walk.actorId }),
-      }
-    );
-    if (next !== 'returned') return next;
-    returnedToApp = true;
-  }
+  return currentNativeScreen(walk, tab, previous);
 }
 
 async function choose(
@@ -286,10 +380,33 @@ async function answer(
   await ui.get(PROVIDER_PAGE.handoffContinue).tap({ timeoutMs: WAIT_MS });
 }
 
+function isInterruptedNavigation(error: unknown): error is Error {
+  return (
+    error instanceof Error &&
+    error.message.includes('Inspected target navigated or closed')
+  );
+}
+
+async function answerScreen(
+  args: ProviderWalk,
+  ui: ProviderControls,
+  tab: ReturnType<typeof nativeProviderTab>,
+  screen: ProviderScreen
+): Promise<Error | null> {
+  if (screen === 'handoff' && args.s.session.ports.ui.kind === 'bun-webview')
+    return null;
+  try {
+    await answer(ui, screen, args.answers, tab);
+    return null;
+  } catch (error) {
+    if (tab && isInterruptedNavigation(error)) return error;
+    throw error;
+  }
+}
+
 export async function completeProviderSignIn(
   args: ProviderWalk
 ): Promise<void> {
-  const { s } = args;
   const tab = nativeProviderTab(args);
   const ui = tab?.controls(() => WAIT_MS) ?? args.ui;
   let previous: ProviderScreen | null = null;
@@ -304,19 +421,7 @@ export async function completeProviderSignIn(
     });
     interruptedPress = null;
     if (screen === 'done') return;
-    if (screen !== 'handoff' || productExtra(s).ui.kind !== 'bun-webview') {
-      try {
-        await answer(ui, screen, args.answers, tab);
-      } catch (error) {
-        if (
-          !tab ||
-          !(error instanceof Error) ||
-          !error.message.includes('Inspected target navigated or closed')
-        )
-          throw error;
-        interruptedPress = error;
-      }
-    }
+    interruptedPress = await answerScreen(args, ui, tab, screen);
     if (tab) previous = screen;
     else
       await ui

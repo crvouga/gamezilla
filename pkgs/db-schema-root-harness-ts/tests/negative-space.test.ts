@@ -5,6 +5,7 @@ import {
 } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import {
+  type DialectCaps,
   POSTGRES_CAPS,
   SQLITE_CAPS,
 } from '@pkgs/db-schema-root-shared-ts/dialect-caps';
@@ -83,71 +84,93 @@ const declaredNotes = (extra: object = {}) =>
 
 const ident = asSchemaIdent;
 
-describe('dangerous schema changes are rejected before any statement exists', () => {
-  const cases: readonly [string, () => ReturnType<typeof planServer>][] = [
-    [
-      'dropping a column the running build does not declare',
-      () =>
-        planServer(
-          declaredNotes(),
-          catalogWith([...baseColumns, column('legacy', 'text')])
-        ),
-    ],
-    [
-      'changing a column type',
-      () =>
-        planServer(
-          registerTables([
-            defineTable({
-              domain: 'notes',
-              name: 'notes',
-              columns: { body: 'integer' },
-            }),
-          ])._declared,
-          catalogWith(baseColumns)
-        ),
-    ],
-    [
-      'changing the type a tombstone froze',
-      () =>
-        planServer(
-          declaredNotes({
-            retiredColumns: [{ name: 'old', type: 'text', note: 'retired' }],
+/*
+ * A request that arrives from outside the process has no static type until the
+ * planner checks it. The planner is reached here through a view that accepts
+ * the request as received, so its own checks must refuse what the type system
+ * would not let a caller write.
+ */
+type ReceivedSealer = {
+  seal(
+    operations: readonly unknown[],
+    catalog: IntrospectedCatalog,
+    caps: DialectCaps
+  ): unknown;
+};
+const received: ReceivedSealer = { seal: sealPlan };
+const FORGED_DROP: unknown = JSON.parse(
+  '{"kind":"drop_table","table":"notes"}'
+);
+
+const DANGEROUS_PLANS: readonly [
+  string,
+  () => ReturnType<typeof planServer>,
+][] = [
+  [
+    'dropping a column the running build does not declare',
+    () =>
+      planServer(
+        declaredNotes(),
+        catalogWith([...baseColumns, column('legacy', 'text')])
+      ),
+  ],
+  [
+    'changing a column type',
+    () =>
+      planServer(
+        registerTables([
+          defineTable({
+            domain: 'notes',
+            name: 'notes',
+            columns: { body: 'integer' },
           }),
-          catalogWith([...baseColumns, column('old', 'integer')])
-        ),
-    ],
-    [
-      'adding uniqueness to a table that already holds rows',
-      () =>
-        planServer(
-          declaredNotes({ uniqueIndexes: ['body'] }),
-          catalogWith(baseColumns)
-        ),
-    ],
-    [
-      'a primary key that is nullable',
-      () =>
-        planServer(
-          declaredNotes(),
-          catalogWith(
-            baseColumns.map((c) =>
-              c.name === 'id' ? { ...c, nullable: true } : c
-            )
+        ])._declared,
+        catalogWith(baseColumns)
+      ),
+  ],
+  [
+    'changing the type a tombstone froze',
+    () =>
+      planServer(
+        declaredNotes({
+          retiredColumns: [{ name: 'old', type: 'text', note: 'retired' }],
+        }),
+        catalogWith([...baseColumns, column('old', 'integer')])
+      ),
+  ],
+  [
+    'adding uniqueness to a table that already holds rows',
+    () =>
+      planServer(
+        declaredNotes({ uniqueIndexes: ['body'] }),
+        catalogWith(baseColumns)
+      ),
+  ],
+  [
+    'a primary key that is nullable',
+    () =>
+      planServer(
+        declaredNotes(),
+        catalogWith(
+          baseColumns.map((c) =>
+            c.name === 'id' ? { ...c, nullable: true } : c
           )
-        ),
-    ],
-    [
-      'reading an index phase before its table phase',
-      () =>
-        planServer(
-          declaredNotes({ indexes: ['body'] }),
-          { tables: new Map(), indexes: [], allTableNames: new Set() },
-          { operations: 'index' }
-        ),
-    ],
-  ];
-  for (const [name, plan] of cases) {
+        )
+      ),
+  ],
+  [
+    'reading an index phase before its table phase',
+    () =>
+      planServer(
+        declaredNotes({ indexes: ['body'] }),
+        { tables: new Map(), indexes: [], allTableNames: new Set() },
+        { operations: 'index' }
+      ),
+  ],
+];
+
+describe('dangerous schema changes are rejected before any statement exists', () => {
+  for (const [name, plan] of DANGEROUS_PLANS) {
     test(name, () => {
       const result = plan();
       expect(result.ok).toBe(false);
@@ -166,105 +189,93 @@ describe('dangerous schema changes are rejected before any statement exists', ()
       'widen_integer',
       'drop_default',
     ]);
-    const forged = {
-      kind: 'drop_table',
-      table: 'notes',
-    } as unknown as ServerOperation;
-    expect(kinds.has(forged.kind)).toBe(false);
+    expect(kinds.has('drop_table')).toBe(false);
     expect(() =>
-      sealPlan([forged], catalogWith(baseColumns), POSTGRES_CAPS)
+      received.seal([FORGED_DROP], catalogWith(baseColumns), POSTGRES_CAPS)
     ).toThrow('does not permit drop_table');
   });
 });
 
-describe('a plan cannot be sealed unless every operation is provably safe', () => {
-  const catalog = catalogWith(baseColumns, [
+const SEALED_CATALOG = catalogWith(baseColumns, [
+  {
+    name: fingerprintForIndexDef(['notes', 'body'], false),
+    table: 'notes',
+    columns: ['body'],
+  },
+]);
+
+const REJECTED_OPERATIONS: readonly [string, ServerOperation, string][] = [
+  [
+    'dropping a valid index',
     {
+      kind: 'drop_invalid_index',
       name: fingerprintForIndexDef(['notes', 'body'], false),
-      table: 'notes',
-      columns: ['body'],
     },
-  ]);
+    'reconcile never drops a valid index',
+  ],
+  [
+    'a unique index on an existing table',
+    {
+      kind: 'create_unique_index',
+      name: fingerprintForIndexDef(['notes', 'body'], true),
+      table: ident('notes'),
+      columns: [ident('body')],
+    },
+    'only be created on a table created by the same plan',
+  ],
+  [
+    'a column added to a table the same plan created',
+    {
+      kind: 'add_column',
+      table: ident('fresh'),
+      column: ident('x'),
+      type: 'text',
+    },
+    'does not exist',
+  ],
+  [
+    'a column that already exists',
+    {
+      kind: 'add_column',
+      table: ident('notes'),
+      column: ident('body'),
+      type: 'text',
+    },
+    'already exists',
+  ],
+  [
+    'a backfill of a column the plan did not add',
+    {
+      kind: 'backfill',
+      table: ident('notes'),
+      column: ident('body'),
+      expression: { kind: 'integer', value: 0 },
+    },
+    'only permitted on a column added by the same plan',
+  ],
+  [
+    'making the primary key nullable',
+    { kind: 'drop_not_null', table: ident('notes'), column: ident('id') },
+    'must stay NOT NULL',
+  ],
+  [
+    'widening a column that is not a narrow integer',
+    { kind: 'widen_integer', table: ident('notes'), column: ident('body') },
+    'not a narrow integer',
+  ],
+  [
+    'dropping the default of a column the system does not own',
+    { kind: 'drop_default', table: ident('notes'), column: ident('body') },
+    'not droppable',
+  ],
+];
 
-  const rejected: readonly [string, ServerOperation, string][] = [
-    [
-      'dropping a valid index',
-      {
-        kind: 'drop_invalid_index',
-        name: fingerprintForIndexDef(['notes', 'body'], false),
-      },
-      'reconcile never drops a valid index',
-    ],
-    [
-      'a unique index on an existing table',
-      {
-        kind: 'create_unique_index',
-        name: fingerprintForIndexDef(['notes', 'body'], true),
-        table: ident('notes'),
-        columns: [ident('body')],
-      },
-      'only be created on a table created by the same plan',
-    ],
-    [
-      'a column added to a table the same plan created',
-      {
-        kind: 'add_column',
-        table: ident('fresh'),
-        column: ident('x'),
-        type: 'text',
-      },
-      'does not exist',
-    ],
-    [
-      'a column that already exists',
-      {
-        kind: 'add_column',
-        table: ident('notes'),
-        column: ident('body'),
-        type: 'text',
-      },
-      'already exists',
-    ],
-    [
-      'a backfill of a column the plan did not add',
-      {
-        kind: 'backfill',
-        table: ident('notes'),
-        column: ident('body'),
-        expression: { kind: 'integer', value: 0 },
-      },
-      'only permitted on a column added by the same plan',
-    ],
-    [
-      'making the primary key nullable',
-      { kind: 'drop_not_null', table: ident('notes'), column: ident('id') },
-      'must stay NOT NULL',
-    ],
-    [
-      'widening a column that is not a narrow integer',
-      { kind: 'widen_integer', table: ident('notes'), column: ident('body') },
-      'not a narrow integer',
-    ],
-    [
-      'dropping the default of a column the system does not own',
-      { kind: 'drop_default', table: ident('notes'), column: ident('body') },
-      'not droppable',
-    ],
-    [
-      'an index whose name is not its fingerprint',
-      {
-        kind: 'create_index',
-        name: 'users_choice' as ReturnType<typeof fingerprintForIndexDef>,
-        table: ident('notes'),
-        columns: [ident('body')],
-      },
-      'not a package-owned fingerprint name',
-    ],
-  ];
-
-  for (const [name, op, message] of rejected) {
+describe('a plan cannot be sealed unless every operation is provably safe', () => {
+  for (const [name, op, message] of REJECTED_OPERATIONS) {
     test(name, () => {
-      expect(() => sealPlan([op], catalog, POSTGRES_CAPS)).toThrow(message);
+      expect(() => sealPlan([op], SEALED_CATALOG, POSTGRES_CAPS)).toThrow(
+        message
+      );
     });
   }
 
@@ -310,6 +321,26 @@ describe('a plan cannot be sealed unless every operation is provably safe', () =
         POSTGRES_CAPS.permittedOperations.includes(kind)
       )
     ).toBe(true);
+  });
+});
+
+describe('an index name the package did not mint is refused', () => {
+  test('an index whose name is not its fingerprint', () => {
+    const forgedName: unknown = JSON.parse('"users_choice"');
+    expect(() =>
+      received.seal(
+        [
+          {
+            kind: 'create_index',
+            name: forgedName,
+            table: ident('notes'),
+            columns: [ident('body')],
+          },
+        ],
+        SEALED_CATALOG,
+        POSTGRES_CAPS
+      )
+    ).toThrow('not a package-owned fingerprint name');
   });
 });
 

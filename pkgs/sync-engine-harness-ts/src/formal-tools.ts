@@ -4,6 +4,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { delimiter, join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const FORMAL_DIR = join(import.meta.dirname, '../formal');
 const LEAN_DIR = join(FORMAL_DIR, 'lean');
@@ -70,8 +71,8 @@ export function parseLeanAxioms(
     const withAxioms = AXIOMS_LINE.exec(line);
     if (withAxioms !== null) {
       found.set(
-        withAxioms[1]!,
-        withAxioms[2]!
+        present(withAxioms[1], 'withAxioms[1]'),
+        present(withAxioms[2], 'withAxioms[2]')
           .split(',')
           .map((name) => name.trim())
           .filter((name) => name !== '')
@@ -79,7 +80,7 @@ export function parseLeanAxioms(
       continue;
     }
     const none = NO_AXIOMS_LINE.exec(line);
-    if (none !== null) found.set(none[1]!, []);
+    if (none !== null) found.set(present(none[1], 'none[1]'), []);
   }
   return found;
 }
@@ -234,19 +235,33 @@ export async function runTlc(
   return parseTlcOutput(config, result.code, result.output);
 }
 
+type TlcOutcome = TlcRun | { readonly error: string };
+type TlcJob = { readonly config: string; readonly index: number };
+
+async function runTlcLane(
+  queue: TlcJob[],
+  results: TlcOutcome[],
+  limits: TlcLimits,
+  jobCount: number
+): Promise<void> {
+  for (let attempt = 0; attempt < jobCount; attempt += 1) {
+    const job = queue.shift();
+    if (job === undefined) return;
+    results[job.index] = await runTlc(job.config, limits);
+  }
+}
+
 export async function runTlcPool(
   configs: readonly string[],
   limits: TlcLimits = PULL_REQUEST_LIMITS
-): Promise<readonly (TlcRun | { readonly error: string })[]> {
-  const results: (TlcRun | { readonly error: string })[] = [];
-  const queue = configs.map((config, index) => ({ config, index }));
+): Promise<readonly TlcOutcome[]> {
+  const results: TlcOutcome[] = [];
+  const queue: TlcJob[] = configs.map((config, index) => ({ config, index }));
   const lanes = Math.max(1, availableParallelism() - 1);
   await Promise.all(
-    Array.from({ length: lanes }, async () => {
-      for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
-        results[job.index] = await runTlc(job.config, limits);
-      }
-    })
+    Array.from({ length: lanes }, () =>
+      runTlcLane(queue, results, limits, configs.length)
+    )
   );
   return results;
 }

@@ -21,6 +21,9 @@ export type CapabilityUse = {
 type SourceFile = { readonly path: string; readonly text: string };
 
 const MAX_ALIAS_DEPTH = 8;
+const MAX_RESOLVE_STEPS = 4096;
+const MAX_WRAPPER_CHAIN = 4096;
+const MAX_SYNTAX_NODES = 1 << 24;
 const BROWSER_HOSTS: ReadonlySet<string> = new Set([
   'window',
   'self',
@@ -32,25 +35,34 @@ function moduleRoot(specifier: string): string {
   return MODULE_ALIASES.get(bare) ?? `m:${bare}`;
 }
 
+function unwrapStep(node: ts.Expression): ts.Expression | undefined {
+  if (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isNonNullExpression(node) ||
+    ts.isTypeAssertionExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isAwaitExpression(node)
+  )
+    return node.expression;
+  if (
+    ts.isBinaryExpression(node) &&
+    node.operatorToken.kind === ts.SyntaxKind.CommaToken
+  )
+    return node.right;
+  return undefined;
+}
+
 function unwrap(node: ts.Expression): ts.Expression {
   let current = node;
-  for (;;) {
-    if (
-      ts.isParenthesizedExpression(current) ||
-      ts.isAsExpression(current) ||
-      ts.isNonNullExpression(current) ||
-      ts.isTypeAssertionExpression(current) ||
-      ts.isSatisfiesExpression(current) ||
-      ts.isAwaitExpression(current)
-    ) {
-      current = current.expression;
-    } else if (
-      ts.isBinaryExpression(current) &&
-      current.operatorToken.kind === ts.SyntaxKind.CommaToken
-    ) {
-      current = current.right;
-    } else return current;
+  for (let step = 0; step < MAX_WRAPPER_CHAIN; step++) {
+    const next = unwrapStep(current);
+    if (next === undefined) return current;
+    current = next;
   }
+  throw new RangeError(
+    `more than ${String(MAX_WRAPPER_CHAIN)} wrapping expressions in a row`
+  );
 }
 
 function literalText(node: ts.Node | undefined): string | undefined {
@@ -68,39 +80,69 @@ type Resolver = {
   readonly dynamic: (node: ts.Node, what: string) => void;
 };
 
-function bindingPath(
-  element: ts.BindingElement,
-  resolver: Resolver,
-  depth: number
-): string | undefined {
-  const pattern = element.parent;
-  if (!ts.isObjectBindingPattern(pattern)) return undefined;
-  const key = element.propertyName ?? element.name;
-  const name = ts.isIdentifier(key) ? key.text : literalText(key);
-  const owner = pattern.parent;
-  if (name === undefined) return undefined;
-  if (ts.isBindingElement(owner)) {
-    const base = bindingPath(owner, resolver, depth + 1);
-    return base === undefined ? undefined : join(base, name);
-  }
-  if (!ts.isVariableDeclaration(owner) || owner.initializer === undefined)
-    return undefined;
-  const base = resolvePath(owner.initializer, resolver, depth + 1);
-  return base === undefined ? undefined : join(base, name);
+type ElementContinuation = {
+  readonly kind: 'element';
+  readonly node: ts.ElementAccessExpression;
+  readonly key: string | undefined;
+};
+
+type ReflectContinuation = {
+  readonly kind: 'reflect';
+  readonly node: ts.CallExpression;
+  readonly depth: number;
+  readonly first: ts.Expression | undefined;
+  readonly key: string | undefined;
+};
+
+type ReflectKeyContinuation = {
+  readonly kind: 'reflectKey';
+  readonly node: ts.CallExpression;
+  readonly key: string | undefined;
+};
+
+type Continuation =
+  | { readonly kind: 'join'; readonly name: string }
+  | ElementContinuation
+  | ReflectContinuation
+  | ReflectKeyContinuation;
+
+type Task =
+  | {
+      readonly kind: 'eval';
+      readonly node: ts.Expression;
+      readonly depth: number;
+    }
+  | {
+      readonly kind: 'binding';
+      readonly element: ts.BindingElement;
+      readonly depth: number;
+    }
+  | { readonly kind: 'then'; readonly continuation: Continuation };
+
+type Machine = {
+  readonly resolver: Resolver;
+  readonly tasks: Task[];
+  readonly values: (string | undefined)[];
+};
+
+function isModuleLoader(
+  callee: ts.Expression,
+  checker: ts.TypeChecker
+): boolean {
+  if (callee.kind === ts.SyntaxKind.ImportKeyword) return true;
+  return (
+    ts.isIdentifier(callee) &&
+    callee.text === 'require' &&
+    checker.getSymbolAtLocation(callee) === undefined
+  );
 }
 
-function declaredPath(
-  declaration: ts.Declaration,
-  resolver: Resolver,
-  depth: number
-): string | undefined {
-  if (ts.isVariableDeclaration(declaration)) {
-    return declaration.initializer === undefined
-      ? undefined
-      : resolvePath(declaration.initializer, resolver, depth + 1);
-  }
-  if (ts.isBindingElement(declaration))
-    return bindingPath(declaration, resolver, depth);
+function moduleRootOf(argument: ts.Node | undefined): string | undefined {
+  const specifier = literalText(argument);
+  return specifier === undefined ? undefined : moduleRoot(specifier);
+}
+
+function importedPath(declaration: ts.Declaration): string | undefined {
   const importDeclaration = ts.findAncestor(
     declaration,
     ts.isImportDeclaration
@@ -114,61 +156,208 @@ function declaredPath(
   return moduleRoot(specifier);
 }
 
-function identifierPath(
-  node: ts.Identifier,
-  resolver: Resolver,
-  depth: number
-): string | undefined {
-  const symbol = resolver.checker.getSymbolAtLocation(node);
-  const declaration = symbol?.declarations?.[0];
-  if (declaration !== undefined)
-    return declaredPath(declaration, resolver, depth);
-  return GLOBAL_OBJECTS.has(node.text) ? '' : node.text;
+function joinValue(base: string | undefined, name: string): string | undefined {
+  return base === undefined ? undefined : join(base, name);
 }
 
-function callPath(
-  node: ts.CallExpression,
-  resolver: Resolver,
-  depth: number
+type KeyedSite = {
+  readonly resolver: Resolver;
+  readonly node: ts.Node;
+  readonly dynamicWhat: string;
+};
+
+function keyedValue(
+  site: KeyedSite,
+  base: string | undefined,
+  key: string | undefined
 ): string | undefined {
-  const callee = unwrap(node.expression);
-  const first = node.arguments[0];
-  if (
-    ts.isIdentifier(callee) &&
-    callee.text === 'require' &&
-    resolver.checker.getSymbolAtLocation(callee) === undefined
-  )
-    return moduleRootOf(first);
-  if (callee.kind === ts.SyntaxKind.ImportKeyword) return moduleRootOf(first);
-  const target = resolvePath(callee, resolver, depth + 1);
-  if (target !== 'Reflect.get' || first === undefined) return undefined;
-  const base = resolvePath(first, resolver, depth + 1);
-  const key = literalText(node.arguments[1]);
   if (base === undefined) return undefined;
-  if (key === undefined) {
-    if (base === '') resolver.dynamic(node, 'Reflect.get on the global object');
-    return undefined;
-  }
-  return join(base, key);
-}
-
-function moduleRootOf(argument: ts.Node | undefined): string | undefined {
-  const specifier = literalText(argument);
-  return specifier === undefined ? undefined : moduleRoot(specifier);
-}
-
-function elementPath(
-  node: ts.ElementAccessExpression,
-  resolver: Resolver,
-  depth: number
-): string | undefined {
-  const base = resolvePath(node.expression, resolver, depth + 1);
-  if (base === undefined) return undefined;
-  const key = literalText(node.argumentExpression);
   if (key !== undefined) return join(base, key);
-  if (base === '')
-    resolver.dynamic(node, 'computed access on the global object');
+  if (base === '') site.resolver.dynamic(site.node, site.dynamicWhat);
   return undefined;
+}
+
+function push(machine: Machine, value: string | undefined): void {
+  machine.values.push(value);
+}
+
+function defer(machine: Machine, continuation: Continuation, task: Task): void {
+  machine.tasks.push({ kind: 'then', continuation }, task);
+}
+
+function deferEval(
+  machine: Machine,
+  continuation: Continuation,
+  node: ts.Expression,
+  depth: number
+): void {
+  defer(machine, continuation, { kind: 'eval', node, depth });
+}
+
+function evalNode(machine: Machine, node: ts.Expression, depth: number): void {
+  if (depth > MAX_ALIAS_DEPTH) {
+    push(machine, undefined);
+    return;
+  }
+  const expression = unwrap(node);
+  if (ts.isIdentifier(expression)) identifierStep(machine, expression, depth);
+  else if (ts.isPropertyAccessExpression(expression))
+    deferEval(
+      machine,
+      { kind: 'join', name: expression.name.text },
+      expression.expression,
+      depth + 1
+    );
+  else if (ts.isElementAccessExpression(expression))
+    deferEval(
+      machine,
+      {
+        kind: 'element',
+        node: expression,
+        key: literalText(expression.argumentExpression),
+      },
+      expression.expression,
+      depth + 1
+    );
+  else if (ts.isCallExpression(expression))
+    callStep(machine, expression, depth);
+  else push(machine, ts.isMetaProperty(expression) ? 'import.meta' : undefined);
+}
+
+function identifierStep(
+  machine: Machine,
+  node: ts.Identifier,
+  depth: number
+): void {
+  const symbol = machine.resolver.checker.getSymbolAtLocation(node);
+  const declaration = symbol?.declarations?.[0];
+  if (declaration !== undefined) {
+    declarationStep(machine, declaration, depth);
+    return;
+  }
+  push(machine, GLOBAL_OBJECTS.has(node.text) ? '' : node.text);
+}
+
+function declarationStep(
+  machine: Machine,
+  declaration: ts.Declaration,
+  depth: number
+): void {
+  if (ts.isVariableDeclaration(declaration)) {
+    const initializer = declaration.initializer;
+    if (initializer === undefined) push(machine, undefined);
+    else
+      machine.tasks.push({ kind: 'eval', node: initializer, depth: depth + 1 });
+    return;
+  }
+  if (ts.isBindingElement(declaration)) {
+    machine.tasks.push({ kind: 'binding', element: declaration, depth });
+    return;
+  }
+  push(machine, importedPath(declaration));
+}
+
+function bindingStep(
+  machine: Machine,
+  element: ts.BindingElement,
+  depth: number
+): void {
+  const pattern = element.parent;
+  const key = element.propertyName ?? element.name;
+  const name = ts.isIdentifier(key) ? key.text : literalText(key);
+  const owner = pattern.parent;
+  if (!ts.isObjectBindingPattern(pattern) || name === undefined) {
+    push(machine, undefined);
+    return;
+  }
+  if (ts.isBindingElement(owner)) {
+    defer(
+      machine,
+      { kind: 'join', name },
+      { kind: 'binding', element: owner, depth: depth + 1 }
+    );
+    return;
+  }
+  if (!ts.isVariableDeclaration(owner) || owner.initializer === undefined) {
+    push(machine, undefined);
+    return;
+  }
+  deferEval(machine, { kind: 'join', name }, owner.initializer, depth + 1);
+}
+
+function callStep(
+  machine: Machine,
+  call: ts.CallExpression,
+  depth: number
+): void {
+  const callee = unwrap(call.expression);
+  if (isModuleLoader(callee, machine.resolver.checker)) {
+    push(machine, moduleRootOf(call.arguments[0]));
+    return;
+  }
+  deferEval(
+    machine,
+    {
+      kind: 'reflect',
+      node: call,
+      depth,
+      first: call.arguments[0],
+      key: literalText(call.arguments[1]),
+    },
+    callee,
+    depth + 1
+  );
+}
+
+function reflectGuard(
+  machine: Machine,
+  continuation: ReflectContinuation,
+  callee: string | undefined
+): void {
+  if (callee !== 'Reflect.get' || continuation.first === undefined) {
+    push(machine, undefined);
+    return;
+  }
+  deferEval(
+    machine,
+    { kind: 'reflectKey', node: continuation.node, key: continuation.key },
+    continuation.first,
+    continuation.depth + 1
+  );
+}
+
+function applyContinuation(
+  machine: Machine,
+  continuation: Continuation,
+  value: string | undefined
+): void {
+  const { resolver } = machine;
+  if (continuation.kind === 'join') {
+    push(machine, joinValue(value, continuation.name));
+  } else if (continuation.kind === 'element') {
+    const site = {
+      resolver,
+      node: continuation.node,
+      dynamicWhat: 'computed access on the global object',
+    };
+    push(machine, keyedValue(site, value, continuation.key));
+  } else if (continuation.kind === 'reflect') {
+    reflectGuard(machine, continuation, value);
+  } else {
+    const site = {
+      resolver,
+      node: continuation.node,
+      dynamicWhat: 'Reflect.get on the global object',
+    };
+    push(machine, keyedValue(site, value, continuation.key));
+  }
+}
+
+function runTask(machine: Machine, task: Task): void {
+  if (task.kind === 'eval') evalNode(machine, task.node, task.depth);
+  else if (task.kind === 'binding')
+    bindingStep(machine, task.element, task.depth);
+  else applyContinuation(machine, task.continuation, machine.values.pop());
 }
 
 export function resolvePath(
@@ -176,56 +365,18 @@ export function resolvePath(
   resolver: Resolver,
   depth = 0
 ): string | undefined {
-  if (depth > MAX_ALIAS_DEPTH) return undefined;
-  const node = unwrap(expression);
-  if (ts.isIdentifier(node)) return identifierPath(node, resolver, depth);
-  if (ts.isPropertyAccessExpression(node)) {
-    const base = resolvePath(node.expression, resolver, depth + 1);
-    return base === undefined ? undefined : join(base, node.name.text);
+  const machine: Machine = {
+    resolver,
+    tasks: [{ kind: 'eval', node: expression, depth }],
+    values: [],
+  };
+  for (let step = 0; step < MAX_RESOLVE_STEPS; step++) {
+    const task = machine.tasks.pop();
+    if (task === undefined) return machine.values.pop();
+    runTask(machine, task);
   }
-  if (ts.isElementAccessExpression(node))
-    return elementPath(node, resolver, depth);
-  if (ts.isCallExpression(node)) return callPath(node, resolver, depth);
-  if (ts.isMetaProperty(node)) return 'import.meta';
-  return undefined;
-}
-
-function isDeclarationName(node: ts.Identifier): boolean {
-  const parent = node.parent;
-  if (ts.isPropertyAccessExpression(parent)) return parent.name === node;
-  if (ts.isQualifiedName(parent)) return true;
-  if (ts.isShorthandPropertyAssignment(parent)) return false;
-  if (ts.isBindingElement(parent))
-    return parent.name === node || parent.propertyName === node;
-  return (
-    (ts.isVariableDeclaration(parent) ||
-      ts.isParameter(parent) ||
-      ts.isFunctionDeclaration(parent) ||
-      ts.isFunctionExpression(parent) ||
-      ts.isClassDeclaration(parent) ||
-      ts.isClassExpression(parent) ||
-      ts.isMethodDeclaration(parent) ||
-      ts.isPropertyDeclaration(parent) ||
-      ts.isPropertyAssignment(parent) ||
-      ts.isPropertySignature(parent) ||
-      ts.isMethodSignature(parent) ||
-      ts.isGetAccessor(parent) ||
-      ts.isSetAccessor(parent) ||
-      ts.isEnumMember(parent) ||
-      ts.isImportSpecifier(parent) ||
-      ts.isImportClause(parent) ||
-      ts.isNamespaceImport(parent) ||
-      ts.isExportSpecifier(parent) ||
-      ts.isLabeledStatement(parent) ||
-      ts.isTypeAliasDeclaration(parent) ||
-      ts.isInterfaceDeclaration(parent) ||
-      ts.isModuleDeclaration(parent) ||
-      ts.isNamespaceExport(parent) ||
-      ts.isJsxAttribute(parent) ||
-      ts.isJsxClosingElement(parent) ||
-      ts.isJsxOpeningElement(parent) ||
-      ts.isJsxSelfClosingElement(parent)) &&
-    (parent as { name?: ts.Node }).name === node
+  throw new RangeError(
+    `path resolution took more than ${String(MAX_RESOLVE_STEPS)} steps`
   );
 }
 
@@ -239,6 +390,18 @@ function dateCallArgs(node: ts.Node): number | undefined {
   return undefined;
 }
 
+function dateCallUse(
+  node: ts.Expression,
+  args: number | undefined
+): [Capability, string] | undefined {
+  const constructed = ts.isNewExpression(node.parent);
+  if (args === undefined) return ['clock', 'Date used as a value'];
+  if (args === 0) return ['clock', constructed ? 'new Date()' : 'Date()'];
+  if (args >= 2 && constructed)
+    return ['locale', 'new Date(year, month, …) reads the local time zone'];
+  return constructed ? undefined : ['clock', 'Date(value) renders the clock'];
+}
+
 function dateUse(node: ts.Expression): [Capability, string] | undefined {
   const parent = node.parent;
   if (ts.isPropertyAccessExpression(parent) && parent.expression === node)
@@ -250,21 +413,13 @@ function dateUse(node: ts.Expression): [Capability, string] | undefined {
     parent.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword
   )
     return undefined;
-  const args = dateCallArgs(node);
-  const constructed = ts.isNewExpression(parent);
-  if (args === undefined) return ['clock', 'Date used as a value'];
-  if (args === 0) return ['clock', constructed ? 'new Date()' : 'Date()'];
-  if (args >= 2 && constructed)
-    return ['locale', 'new Date(year, month, …) reads the local time zone'];
-  return constructed ? undefined : ['clock', 'Date(value) renders the clock'];
+  return dateCallUse(node, dateCallArgs(node));
 }
 
 function isUndefinedLiteral(node: ts.Expression | undefined): boolean {
-  return (
-    node !== undefined &&
-    ts.isIdentifier(unwrap(node)) &&
-    (unwrap(node) as ts.Identifier).text === 'undefined'
-  );
+  if (node === undefined) return false;
+  const inner = unwrap(node);
+  return ts.isIdentifier(inner) && inner.text === 'undefined';
 }
 
 function hasTimeZone(argument: ts.Expression | undefined): boolean {
@@ -299,6 +454,20 @@ function intlUse(
     : undefined;
 }
 
+function missingLocale(
+  call: ts.CallExpression,
+  method: string,
+  needed: number
+): boolean {
+  return (
+    call.arguments.length < needed ||
+    isUndefinedLiteral(call.arguments[0]) ||
+    (needed === 2 &&
+      method.startsWith('toLocale') &&
+      !hasTimeZone(call.arguments[1]))
+  );
+}
+
 function localeMethodUse(call: ts.CallExpression): string | undefined {
   const callee = unwrap(call.expression);
   if (!ts.isPropertyAccessExpression(callee)) return undefined;
@@ -306,14 +475,8 @@ function localeMethodUse(call: ts.CallExpression): string | undefined {
   if (LOCAL_TIME_METHODS.has(method))
     return `${method}() reads the local time zone — use the UTC variant`;
   const needed = LOCALE_METHODS.get(method);
-  if (needed === undefined) return undefined;
-  const missing =
-    call.arguments.length < needed ||
-    isUndefinedLiteral(call.arguments[0]) ||
-    (needed === 2 &&
-      method.startsWith('toLocale') &&
-      !hasTimeZone(call.arguments[1]));
-  if (!missing) return undefined;
+  if (needed === undefined || !missingLocale(call, method, needed))
+    return undefined;
   return method === 'localeCompare' || method.endsWith('Case')
     ? `${method}() without an explicit locale`
     : `${method}() without an explicit locale and timeZone`;
@@ -330,17 +493,11 @@ function dynamicCodeUse(
     return `${path}() compiles code at runtime`;
   if (!ts.isCallExpression(call)) return undefined;
   const callee = unwrap(call.expression);
-  const isRequire =
-    ts.isIdentifier(callee) &&
-    callee.text === 'require' &&
-    resolver.checker.getSymbolAtLocation(callee) === undefined;
-  const isImport = callee.kind === ts.SyntaxKind.ImportKeyword;
-  if ((isRequire || isImport) && call.arguments[0] !== undefined) {
-    return literalText(call.arguments[0]) === undefined
-      ? 'a computed module specifier hides the dependency'
-      : undefined;
-  }
-  return undefined;
+  if (!isModuleLoader(callee, resolver.checker)) return undefined;
+  if (call.arguments[0] === undefined) return undefined;
+  return literalText(call.arguments[0]) === undefined
+    ? 'a computed module specifier hides the dependency'
+    : undefined;
 }
 
 type Collector = {
@@ -363,18 +520,35 @@ function visitCall(
   }
 }
 
+function isWrapper(node: ts.Node): boolean {
+  return (
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isNonNullExpression(node) ||
+    ts.isTypeAssertionExpression(node) ||
+    ts.isSatisfiesExpression(node)
+  );
+}
+
+function outermostWrapper(node: ts.Node): ts.Node {
+  let current = node;
+  for (let step = 0; step < MAX_WRAPPER_CHAIN; step++) {
+    const parent = current.parent;
+    if (parent === undefined || !isWrapper(parent)) return current;
+    current = parent;
+  }
+  throw new RangeError(
+    `more than ${String(MAX_WRAPPER_CHAIN)} wrapping expressions in a row`
+  );
+}
+
 function wrapperParent(node: ts.Node): ts.Node {
-  let current: ts.Node = node;
-  while (
-    current.parent !== undefined &&
-    (ts.isParenthesizedExpression(current.parent) ||
-      ts.isAsExpression(current.parent) ||
-      ts.isNonNullExpression(current.parent) ||
-      ts.isTypeAssertionExpression(current.parent) ||
-      ts.isSatisfiesExpression(current.parent))
-  )
-    current = current.parent;
-  return current.parent ?? current;
+  const outer = outermostWrapper(node);
+  return outer.parent ?? outer;
+}
+
+function wrapperChild(node: ts.Expression): ts.Node {
+  return outermostWrapper(node);
 }
 
 function isExported(declaration: ts.VariableDeclaration): boolean {
@@ -402,20 +576,6 @@ function isHandedAround(node: ts.Expression): boolean {
   if (ts.isElementAccessExpression(parent))
     return parent.expression !== wrapperChild(node);
   return true;
-}
-
-function wrapperChild(node: ts.Expression): ts.Node {
-  let current: ts.Node = node;
-  while (
-    current.parent !== undefined &&
-    (ts.isParenthesizedExpression(current.parent) ||
-      ts.isAsExpression(current.parent) ||
-      ts.isNonNullExpression(current.parent) ||
-      ts.isTypeAssertionExpression(current.parent) ||
-      ts.isSatisfiesExpression(current.parent))
-  )
-    current = current.parent;
-  return current;
 }
 
 function capabilityOfPath(path: string): Capability | undefined {
@@ -479,19 +639,100 @@ function isPresenceCheck(node: ts.Node): boolean {
   );
 }
 
-function visit(node: ts.Node, collector: Collector): void {
-  if (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) return;
-  if (isPresenceCheck(node)) return;
+const NAMED_DECLARATIONS: readonly ((node: ts.Node) => boolean)[] = [
+  ts.isVariableDeclaration,
+  ts.isParameter,
+  ts.isFunctionDeclaration,
+  ts.isFunctionExpression,
+  ts.isClassDeclaration,
+  ts.isClassExpression,
+  ts.isMethodDeclaration,
+  ts.isPropertyDeclaration,
+  ts.isPropertyAssignment,
+  ts.isPropertySignature,
+  ts.isMethodSignature,
+  ts.isGetAccessor,
+  ts.isSetAccessor,
+  ts.isEnumMember,
+  ts.isImportSpecifier,
+  ts.isImportClause,
+  ts.isNamespaceImport,
+  ts.isExportSpecifier,
+  ts.isLabeledStatement,
+  ts.isTypeAliasDeclaration,
+  ts.isInterfaceDeclaration,
+  ts.isModuleDeclaration,
+  ts.isNamespaceExport,
+  ts.isJsxAttribute,
+  ts.isJsxClosingElement,
+  ts.isJsxOpeningElement,
+  ts.isJsxSelfClosingElement,
+];
+
+function nameOf(node: ts.Node): unknown {
+  return 'name' in node ? node.name : undefined;
+}
+
+function isDeclarationName(node: ts.Identifier): boolean {
+  const parent = node.parent;
+  if (ts.isPropertyAccessExpression(parent)) return parent.name === node;
+  if (ts.isQualifiedName(parent)) return true;
+  if (ts.isShorthandPropertyAssignment(parent)) return false;
+  if (ts.isBindingElement(parent))
+    return parent.name === node || parent.propertyName === node;
+  return (
+    NAMED_DECLARATIONS.some((isDeclaration) => isDeclaration(parent)) &&
+    nameOf(parent) === node
+  );
+}
+
+function referenceOf(node: ts.Node): ts.Expression | undefined {
+  if (ts.isIdentifier(node)) return isDeclarationName(node) ? undefined : node;
+  if (
+    ts.isPropertyAccessExpression(node) ||
+    ts.isElementAccessExpression(node) ||
+    ts.isMetaProperty(node)
+  )
+    return node;
+  return undefined;
+}
+
+function skipNode(node: ts.Node): boolean {
+  return (
+    (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) ||
+    isPresenceCheck(node)
+  );
+}
+
+function childrenOf(node: ts.Node): ts.Node[] {
+  const children: ts.Node[] = [];
+  ts.forEachChild(node, (child) => {
+    children.push(child);
+  });
+  return children;
+}
+
+function visitNode(node: ts.Node, collector: Collector): ts.Node[] {
+  if (skipNode(node)) return [];
   if (ts.isImportDeclaration(node)) visitImport(node, collector);
   if (ts.isCallExpression(node) || ts.isNewExpression(node))
     visitCall(node, collector);
-  const reference =
-    (ts.isIdentifier(node) && !isDeclarationName(node)) ||
-    ts.isPropertyAccessExpression(node) ||
-    ts.isElementAccessExpression(node) ||
-    ts.isMetaProperty(node);
-  if (reference && classifyReference(node as ts.Expression, collector)) return;
-  ts.forEachChild(node, (child) => visit(child, collector));
+  const reference = referenceOf(node);
+  if (reference !== undefined && classifyReference(reference, collector))
+    return [];
+  return childrenOf(node);
+}
+
+function visitTree(root: ts.Node, collector: Collector): void {
+  const pending: ts.Node[] = [root];
+  for (let visited = 0; visited < MAX_SYNTAX_NODES; visited++) {
+    const node = pending.pop();
+    if (node === undefined) return;
+    pending.push(...visitNode(node, collector).reverse());
+  }
+  throw new RangeError(
+    `determinism scan visited more than ${String(MAX_SYNTAX_NODES)} syntax nodes`
+  );
 }
 
 function createProgram(files: readonly SourceFile[]): ts.Program {
@@ -534,7 +775,7 @@ export function capabilityUses(
       checker,
       dynamic: (node, what) => add(node, 'dynamic', what),
     };
-    visit(source, { add, resolver });
+    visitTree(source, { add, resolver });
   }
   return uses;
 }

@@ -2,6 +2,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
@@ -152,49 +153,54 @@ function removeScratch(path: string): void {
   removeTree(path, { whenLocked: 'leave' });
 }
 
-process.env['STACK_DATABASE_PROFILE'] = '1';
-const stack = await bootLocalhostStack(options, true, 'isolated');
-let server: ReturnType<typeof serveRelease> | undefined;
-try {
-  await buildRelease(stack.manifest.apiOrigin);
-  server = serveRelease(stack.manifest.webOrigin);
-  const code = await specProcessExit(
-    spawn('bun', healthTestArguments(cli, journeyStubs()), {
-      cwd: PACKAGE_DIR,
-      stdio: 'inherit',
-      env: {
-        ...process.env,
-        SPEC_WORLD: 'release',
-        CRITICAL_JOURNEY_EVIDENCE_DIR: artifacts.evidenceDir,
-        SYNTHETIC_MONITOR_TOKEN: LOCAL_MONITOR_TOKEN,
-        SPEC_TAGS: '',
-        LOCALHOST_STACK_MANIFEST: stack.manifestPath,
-      },
-    })
-  );
-  printReleaseScenarioPasses(
-    artifacts.reportDir,
-    process.env['VITE_COMMIT_HASH']!
-  );
-  const databaseCode = databaseExitCode(stack);
-  if (code !== 0) {
-    await printReleaseQueryEvidence(stack.manifest.observabilityTraceDir).catch(
-      (error: unknown) =>
-        console.error(`release query evidence failed: ${String(error)}`)
+async function runReleaseJourneys(): Promise<void> {
+  process.env['STACK_DATABASE_PROFILE'] = '1';
+  const stack = await bootLocalhostStack(options, true, 'isolated');
+  let server: ReturnType<typeof serveRelease> | undefined;
+  try {
+    await buildRelease(stack.manifest.apiOrigin);
+    server = serveRelease(stack.manifest.webOrigin);
+    const code = await specProcessExit(
+      spawn('bun', healthTestArguments(cli, journeyStubs()), {
+        cwd: PACKAGE_DIR,
+        stdio: 'inherit',
+        env: {
+          ...process.env,
+          SPEC_WORLD: 'release',
+          CRITICAL_JOURNEY_EVIDENCE_DIR: artifacts.evidenceDir,
+          SYNTHETIC_MONITOR_TOKEN: LOCAL_MONITOR_TOKEN,
+          SPEC_TAGS: '',
+          LOCALHOST_STACK_MANIFEST: stack.manifestPath,
+        },
+      })
     );
-    await printReleasePairingEvidence(stack.manifest.databaseUrl).catch(
-      (error: unknown) =>
-        console.error(`release pairing evidence failed: ${String(error)}`)
+    printReleaseScenarioPasses(
+      artifacts.reportDir,
+      present(process.env['VITE_COMMIT_HASH'], 'VITE_COMMIT_HASH')
+    );
+    const databaseCode = databaseExitCode(stack);
+    if (code !== 0) {
+      await printReleaseQueryEvidence(
+        stack.manifest.observabilityTraceDir
+      ).catch((error: unknown) =>
+        console.error(`release query evidence failed: ${String(error)}`)
+      );
+      await printReleasePairingEvidence(stack.manifest.databaseUrl).catch(
+        (error: unknown) =>
+          console.error(`release pairing evidence failed: ${String(error)}`)
+      );
+    }
+    process.exitCode = code === 0 ? databaseCode : code;
+  } finally {
+    await server?.stop(true);
+    await stack.stop();
+    removeManifest(REPO_ROOT, options.instanceId);
+    if (!options.keepData) removeScratch(stack.manifest.dataDir);
+    removeReleaseArtifacts(
+      artifacts,
+      process.env['VERIFY_PROFILE'] === 'nightly'
     );
   }
-  process.exitCode = code === 0 ? databaseCode : code;
-} finally {
-  await server?.stop(true);
-  await stack.stop();
-  removeManifest(REPO_ROOT, options.instanceId);
-  if (!options.keepData) removeScratch(stack.manifest.dataDir);
-  removeReleaseArtifacts(
-    artifacts,
-    process.env['VERIFY_PROFILE'] === 'nightly'
-  );
 }
+
+await runReleaseJourneys();

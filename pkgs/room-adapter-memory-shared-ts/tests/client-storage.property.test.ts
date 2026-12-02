@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/client-storage';
@@ -14,7 +15,10 @@ type Cmd = fc.AsyncCommand<Model, Real>;
 
 async function expectAgrees(m: Model, r: Real): Promise<void> {
   const committed = await r.loadCommitted();
-  const lastSeq = m.entries.length === 0 ? 0 : m.entries.at(-1)!.seq;
+  const lastSeq =
+    m.entries.length === 0
+      ? 0
+      : present(m.entries.at(-1), 'm.entries.at(-1)').seq;
   expect(committed).toEqual({ lastSeq, entries: m.entries });
   expect(await r.loadQueued()).toEqual(m.queue);
   committed.entries.length = 0;
@@ -25,7 +29,10 @@ function append(count: number): Cmd {
   return {
     check: (): boolean => true,
     async run(m: Model, r: Real): Promise<void> {
-      const base = m.entries.length === 0 ? 0 : m.entries.at(-1)!.seq;
+      const base =
+        m.entries.length === 0
+          ? 0
+          : present(m.entries.at(-1), 'm.entries.at(-1)').seq;
       const entries: LogEntry[] = [];
       for (let i = 1; i <= count; i++) {
         entries.push({

@@ -3,7 +3,7 @@ import type {
   MutationUploadResult,
   MutationUploadRow,
 } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
-import type { QueryRequest } from '@pkgs/sync-engine-client-ts/subscription-runtime';
+import type { QueryRequest } from '@pkgs/sync-engine-client-ts/subscription-runtime-types';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 
 export type HarnessHttpRequestBody =

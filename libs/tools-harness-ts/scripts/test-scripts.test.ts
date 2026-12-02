@@ -34,6 +34,9 @@ describe('testScriptViolations', () => {
   });
 
   // regression: harness-preload-timeout-first-file-only
+});
+
+describe('testScriptViolations: bans and gate scripts', () => {
   test('a product-harness test script passes its timeout on the command line', () => {
     const harness = 'bun test --preload @libs/harness-ts/preload tests';
     expect(
@@ -58,7 +61,9 @@ describe('testScriptViolations', () => {
       }).join('\n')
     ).toContain('"test" runs no test files');
   });
+});
 
+describe('testScriptViolations: native runners and custom runners', () => {
   test('a native test runner owns every Swift file in tests/', () => {
     const swift =
       'bun run ../../libs/tools-harness-ts/scripts/swift-task.ts test';
@@ -92,7 +97,9 @@ describe('testScriptViolations', () => {
       }).join('\n')
     ).toContain('cannot be verified');
   });
+});
 
+describe('testScriptViolations: spec split and harness runners', () => {
   test('spec split: test ignores tests/harness, the harness runner picks it up', () => {
     expect(
       testScriptViolations({
@@ -123,7 +130,9 @@ describe('testScriptViolations', () => {
       }).join('\n')
     ).toContain('tests/b.test.tsx');
   });
+});
 
+describe('testScriptViolations: env prefixes and render contracts', () => {
   test('an env prefix still reaches the contract part file', () => {
     expect(
       testScriptViolations({
@@ -152,7 +161,9 @@ describe('testScriptViolations', () => {
       })
     ).toEqual([]);
   });
+});
 
+describe('testScriptViolations: disabled files and orphans', () => {
   test('a POSIX-only file is disabled, not orphaned', () => {
     expect(
       testScriptViolations({

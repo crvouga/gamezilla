@@ -1,4 +1,9 @@
-import type { I18n, MessageOptions } from '@lingui/core';
+import type {
+  I18n,
+  MessageDescriptor,
+  MessageId,
+  MessageOptions,
+} from '@lingui/core';
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
@@ -28,6 +33,8 @@ export type TransProps = {
   formats?: MessageOptions['formats'];
   comment?: string;
 };
+
+type TranslateValues = Parameters<I18n['_']>[1];
 
 export const LinguiContext = createContext<I18nContext>();
 
@@ -60,9 +67,15 @@ export function I18nProvider(props: I18nProviderProps): JSX.Element {
       return unsubscribe;
     }
   );
-  const translate = (...args: Parameters<I18n['_']>): string =>
-    i18n()._(...args);
-  const context: I18nContext = { i18n, _: translate as I18n['_'] };
+  const translate = (
+    descriptorOrId: MessageDescriptor | MessageId,
+    values?: TranslateValues,
+    options?: MessageOptions
+  ): string =>
+    typeof descriptorOrId === 'string'
+      ? i18n()._(descriptorOrId, values, options)
+      : i18n()._(descriptorOrId);
+  const context: I18nContext = { i18n, _: translate };
   return (
     <Show when={i18n().locale}>
       <LinguiContext value={context}>{props.children}</LinguiContext>
@@ -75,23 +88,153 @@ const TAG =
 
 type Components = NonNullable<TransProps['components']>;
 
-function formatElements(value: string, components: Components): JSX.Element {
-  const parts = value.split(TAG);
-  if (parts.length === 1) return value;
-  const tree: JSX.Element[] = [];
-  const before = parts.shift();
-  if (before) tree.push(before);
-  for (let index = 0; index < parts.length; index += 4) {
-    const name = parts[index] ?? parts[index + 2];
-    const inner = parts[index + 1];
-    const after = parts[index + 3];
-    const element = name === undefined ? undefined : components[name];
-    const children = inner ? formatElements(inner, components) : undefined;
-    if (element) tree.push(createComponent(element, { children }));
-    else if (children !== undefined) tree.push(children);
-    if (after) tree.push(after);
+/**
+ * A message split on its tags. Element nodes keep their inner text parsed as
+ * `children`, which is undefined when the inner text is empty.
+ */
+type ParsedNode =
+  | { readonly kind: 'text'; readonly text: string }
+  | {
+      readonly kind: 'element';
+      readonly name: string;
+      readonly children: ParsedNode[] | undefined;
+    };
+
+/** A piece of source text still to be parsed; its nodes are filled in place. */
+type ParseUnit = {
+  readonly source: string;
+  readonly nodes: ParsedNode[];
+  readonly nested: ParseUnit[];
+};
+
+/**
+ * Visits every node reachable from `roots` with an explicit stack. `expand`
+ * supplies the nodes a visited node reaches next; the walk fails loudly rather
+ * than run past `limit` visits.
+ */
+function walkBounded<Node>(
+  roots: readonly Node[],
+  expand: (node: Node) => readonly Node[],
+  visit: (node: Node) => void,
+  limit: number
+): void {
+  const pending = [...roots];
+  for (let step = 0; step < limit; step += 1) {
+    const node = pending.pop();
+    if (node === undefined) return;
+    visit(node);
+    pending.push(...expand(node));
   }
+  if (pending.length > 0)
+    throw new RangeError(`message walk exceeds ${limit} steps`);
+}
+
+function textNode(text: string | undefined): ParsedNode {
+  return { kind: 'text', text: text ?? '' };
+}
+
+function elementNode(
+  name: string,
+  inner: string | undefined,
+  nested: ParseUnit[]
+): ParsedNode {
+  if (!inner) return { kind: 'element', name, children: undefined };
+  const children: ParsedNode[] = [];
+  nested.push({ source: inner, nodes: children, nested: [] });
+  return { kind: 'element', name, children };
+}
+
+function parseUnit(unit: ParseUnit): void {
+  const [head, ...rest] = unit.source.split(TAG);
+  unit.nodes.push(textNode(head));
+  for (let index = 0; index < rest.length; index += 4) {
+    const [paired, inner, selfClosing, after] = rest.slice(index, index + 4);
+    const name = paired ?? selfClosing;
+    if (name !== undefined)
+      unit.nodes.push(elementNode(name, inner, unit.nested));
+    unit.nodes.push(textNode(after));
+  }
+}
+
+/**
+ * Every match consumes at least four source characters and matches never
+ * overlap, so a message of `length` characters holds at most `length` parsed
+ * units and nodes; the walks are bounded by that.
+ */
+function parseMessage(source: string): ParsedNode[] {
+  const root: ParseUnit = { source, nodes: [], nested: [] };
+  walkBounded([root], (unit) => unit.nested, parseUnit, source.length + 1);
+  return root.nodes;
+}
+
+function childNodes(node: ParsedNode): readonly ParsedNode[] {
+  return node.kind === 'element' ? (node.children ?? []) : [];
+}
+
+/** Nodes in post-order, left to right: children before their element. */
+function postOrder(roots: readonly ParsedNode[], limit: number): ParsedNode[] {
+  const visited: ParsedNode[] = [];
+  walkBounded(
+    roots,
+    childNodes,
+    (node) => {
+      visited.push(node);
+    },
+    limit
+  );
+  return visited.reverse();
+}
+
+function collapse(tree: JSX.Element[]): JSX.Element {
   return tree.length === 1 ? tree[0] : tree;
+}
+
+function renderList(
+  nodes: readonly ParsedNode[],
+  rendered: Map<ParsedNode, JSX.Element[]>
+): JSX.Element[] {
+  return nodes.flatMap((node) => {
+    const parts = rendered.get(node);
+    if (parts === undefined) {
+      throw new Error('expected a rendered message node to be present');
+    }
+    return parts;
+  });
+}
+
+function renderNode(
+  node: ParsedNode,
+  components: Components,
+  rendered: Map<ParsedNode, JSX.Element[]>
+): JSX.Element[] {
+  if (node.kind === 'text') return node.text ? [node.text] : [];
+  const children =
+    node.children === undefined
+      ? undefined
+      : collapse(renderList(node.children, rendered));
+  const element = components[node.name];
+  if (element) return [createComponent(element, { children })];
+  return children === undefined ? [] : [children];
+}
+
+function formatElements(value: string, components: Components): JSX.Element {
+  if (!TAG.test(value)) return value;
+  const top = parseMessage(value);
+  const rendered = new Map<ParsedNode, JSX.Element[]>();
+  for (const node of postOrder(top, value.length + 1)) {
+    rendered.set(node, renderNode(node, components, rendered));
+  }
+  return collapse(renderList(top, rendered));
+}
+
+/** The lowest index at or above the component count that no component uses. */
+function nextFreeIndex(components: Components): number {
+  const start = Object.keys(components).length;
+  for (let offset = 0; offset <= start; offset += 1) {
+    const candidate = start + offset;
+    if (!(candidate in components)) return candidate;
+  }
+  throw new RangeError('no free component index for an interpolated value');
 }
 
 function interpolation(message: Pick<TransProps, 'values' | 'components'>): {
@@ -107,8 +250,7 @@ function interpolation(message: Pick<TransProps, 'values' | 'components'>): {
       values[key] = '';
       continue;
     }
-    let index = Object.keys(components).length;
-    while (index in components) index += 1;
+    const index = nextFreeIndex(components);
     components[index] = () => value;
     values[key] = `<${index}/>`;
   }

@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { Template } from '@huggingface/jinja';
 import { evaluate } from '@libs/infra-shared-ts/hcl-eval';
 import { parseConfig } from '@libs/infra-shared-ts/hcl-parse';
+import type { Value } from '@libs/infra-shared-ts/hcl-value';
 import { sourceFiles } from '@libs/infra-shared-ts/infra-source';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
@@ -14,23 +16,37 @@ const config = parseConfig(
     'utf8'
   )
 );
+const localNames: Record<string, Value> = {};
 const env = {
-  names: { local: {} as Record<string, string> },
+  names: { local: localNames },
   files: sourceFiles(new Map()),
 };
-for (const [name, expression] of config.blocks.find((b) => b.type === 'locals')!
-  .body.attributes)
-  env.names.local[name] = evaluate(expression, env) as string;
-const integration = config.blocks.find(
-  (b) => b.labels[0] === 'grafana_oncall_integration'
-)!;
-const templates = integration.body.blocks.find(
-  (b) => b.type === 'templates'
-)!.body;
+for (const [name, expression] of present(
+  config.blocks.find((b) => b.type === 'locals'),
+  "config.blocks.find((b) => b.type === 'locals')"
+).body.attributes)
+  localNames[name] = evaluate(expression, env);
+const integration = present(
+  config.blocks.find((b) => b.labels[0] === 'grafana_oncall_integration'),
+  "config.blocks.find( (b) => b.labels[0] === 'grafana_oncall_integration' )"
+);
+const templates = present(
+  integration.body.blocks.find((b) => b.type === 'templates'),
+  "integration.body.blocks.find( (b) => b.type === 'templates' )"
+).body;
+function templateText(name: string): string {
+  const source = evaluate(
+    present(templates.attributes.get(name), 'templates.attributes.get(name)'),
+    env
+  );
+  if (typeof source !== 'string') {
+    throw new Error(`template ${name} does not evaluate to text`);
+  }
+  return source;
+}
+
 function render(name: string, payload: object): string {
-  return new Template(evaluate(templates.attributes.get(name)!, env) as string)
-    .render({ payload })
-    .trim();
+  return new Template(templateText(name)).render({ payload }).trim();
 }
 
 function event(overrides: Record<string, unknown> = {}, action = 'completed') {

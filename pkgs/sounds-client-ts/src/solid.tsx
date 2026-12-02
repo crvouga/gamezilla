@@ -7,6 +7,7 @@ import {
 } from '@pkgs/kv-root-shared-ts/kv-state-codec';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
+import { recordAudioFailure } from '@pkgs/sounds-shared-ts/audio-failure';
 import type {
   PlayableAudioPlayer,
   PlayFromStartHandle,
@@ -52,7 +53,9 @@ export function createAudioPlayer(source?: unknown): AudioPlayerHandle {
   onCleanup(() => {
     try {
       player.remove();
-    } catch {}
+    } catch (error) {
+      recordAudioFailure('remove audio player', error);
+    }
   });
   return player;
 }
@@ -71,7 +74,9 @@ async function warmPlayer(player: PlayableAudioPlayer): Promise<void> {
   try {
     await player.seekTo(0);
     player.pause?.();
-  } catch {}
+  } catch (error) {
+    recordAudioFailure('warm audio player', error);
+  }
 }
 
 export function warmAudioPlayers(
@@ -91,14 +96,37 @@ export function warmAudioPlayers(
   });
 }
 
+function ownKeysOf<K extends string>(
+  record: Readonly<Record<K, unknown>>
+): K[] {
+  return Object.keys(record).filter((key): key is K => key in record);
+}
+
+function isComplete<K extends string, V>(
+  partial: Partial<Record<K, V>>,
+  keys: readonly K[]
+): partial is Readonly<Record<K, V>> {
+  return keys.every((key) => partial[key] !== undefined);
+}
+
+function recordFromKeys<K extends string, V>(
+  keys: readonly K[],
+  read: (key: K) => V
+): Readonly<Record<K, V>> {
+  const out: Partial<Record<K, V>> = {};
+  for (const key of keys) out[key] = read(key);
+  if (!isComplete(out, keys)) {
+    throw new Error('recordFromKeys: a key was read without a value');
+  }
+  return out;
+}
+
 export function createPlayFromStartHandles<K extends string>(
   players: Readonly<Record<K, PlayableAudioPlayer>>
 ): Readonly<Record<K, PlayFromStartHandle>> {
-  const handles = {} as Record<K, PlayFromStartHandle>;
-  for (const key of Object.keys(players) as K[]) {
-    handles[key] = createPlayFromStart(() => players[key]);
-  }
-  return handles;
+  return recordFromKeys(ownKeysOf(players), (key) =>
+    createPlayFromStart(() => players[key])
+  );
 }
 
 const SOUNDS_MUTED_ROW_KEY = asKeyword('ui.prefs/sounds-muted');

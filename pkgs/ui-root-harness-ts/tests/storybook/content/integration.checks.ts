@@ -64,17 +64,15 @@ async function textBounds(label: Locator) {
     range.selectNodeContents(element);
     const text = range.getBoundingClientRect();
     const clippedBy: string[] = [];
-    for (
-      let parent = element.parentElement;
-      parent;
-      parent = parent.parentElement
-    ) {
+    let parent = element.parentElement;
+    for (let depth = 0; parent && depth < 10000; depth++) {
       const style = getComputedStyle(parent);
-      if (!['hidden', 'clip', 'auto', 'scroll'].includes(style.overflowX))
-        continue;
-      const box = parent.getBoundingClientRect();
-      if (text.left < box.left || text.right > box.right)
-        clippedBy.push(parent.tagName);
+      if (['hidden', 'clip', 'auto', 'scroll'].includes(style.overflowX)) {
+        const box = parent.getBoundingClientRect();
+        if (text.left < box.left || text.right > box.right)
+          clippedBy.push(parent.tagName);
+      }
+      parent = parent.parentElement;
     }
     return clippedBy;
   });

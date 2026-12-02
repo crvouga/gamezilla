@@ -1,4 +1,8 @@
-import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import type {
+  GameRules,
+  TurnGames,
+} from '@pkgs/turn-game-shared-ts/game-rules';
 import type { MultiplayerGame, MultiplayerSide } from './game-state';
 import {
   awaitingSetups,
@@ -15,6 +19,7 @@ import type { ClockSpeed } from './time-control';
 import {
   incrementMs,
   isDailyTimeControl,
+  MULTIPLAYER_SPEEDS,
   startingMs,
   timeControlOf,
 } from './time-control';
@@ -120,12 +125,19 @@ const LOW_ON_TIME_MS: Readonly<Record<Exclude<ClockSpeed, 'daily'>, number>> = {
   classical: 60_000,
 };
 
+function clockSpeedOf(speed: string): ClockSpeed | null {
+  return MULTIPLAYER_SPEEDS.find((candidate) => candidate === speed) ?? null;
+}
+
 export function lowOnTimeLimitMs(
   timeControl: string | null | undefined
 ): number {
   const control = timeControlOf(timeControl);
   if (control === null) return 0;
-  const speed = control.speed.split(':').at(-1)! as ClockSpeed;
+  const speed = clockSpeedOf(
+    present(control.speed.split(':').at(-1), "control.speed.split(':').at(-1)")
+  );
+  if (speed === null) return 0;
   if (speed !== 'daily') return LOW_ON_TIME_MS[speed];
   return control.daysPerMove === 1 ? 6 * HOUR_MS : DAY_MS;
 }
@@ -149,6 +161,31 @@ export function lowOnTimeAtMs(game: ClockFields): number | null {
     : deadline - lowOnTimeLimitMs(game.time_control);
 }
 
+function abandonedGame(game: MultiplayerGame, group: boolean): MultiplayerGame {
+  const outcome = group ? 'draw' : 'aborted';
+  if (awaitingSetups(game))
+    return endMultiplayerGame(game, outcome, 'setup missed');
+  return endMultiplayerGame(
+    group ? withMultiplayerClock(game, sideToMove(game), 0) : game,
+    outcome,
+    'first move missed'
+  );
+}
+
+function flaggedGame(
+  game: MultiplayerGame,
+  turns: GameRules,
+  group: boolean
+): MultiplayerGame {
+  const flagged = sideToMove(game);
+  const out = withMultiplayerClock(game, flagged, 0);
+  if (group) return endMultiplayerGame(out, 'draw', 'timeout');
+  const winner = flagged === 'white' ? 'black' : 'white';
+  if (!turns.canWin(game.fen, winner))
+    return endMultiplayerGame(out, 'draw', 'timeout vs insufficient material');
+  return endMultiplayerGame(out, winner, 'timeout');
+}
+
 export function settleMultiplayerClock(
   game: MultiplayerGame,
   nowMs: number,
@@ -158,26 +195,11 @@ export function settleMultiplayerClock(
   const deadline = multiplayerDeadlineMs(game);
   if (deadline === null || nowMs < deadline) return game;
   const group = multiplayerSides(game).length > 2;
-  if (awaitingSetups(game))
-    return endMultiplayerGame(game, group ? 'draw' : 'aborted', 'setup missed');
-  if (!bothHaveMoved(game))
-    return endMultiplayerGame(
-      group ? withMultiplayerClock(game, sideToMove(game), 0) : game,
-      group ? 'draw' : 'aborted',
-      'first move missed'
-    );
+  if (awaitingSetups(game) || !bothHaveMoved(game))
+    return abandonedGame(game, group);
   const turns = rules.turnsForPosition(game.fen);
   if (turns === undefined) return game;
-  const flagged = sideToMove(game);
-  const out = withMultiplayerClock(game, flagged, 0);
-  if (group) return endMultiplayerGame(out, 'draw', 'timeout');
-  if (!turns.canWin(game.fen, flagged === 'white' ? 'black' : 'white'))
-    return endMultiplayerGame(out, 'draw', 'timeout vs insufficient material');
-  return endMultiplayerGame(
-    out,
-    flagged === 'white' ? 'black' : 'white',
-    'timeout'
-  );
+  return flaggedGame(game, turns, group);
 }
 
 export function stopMultiplayerClock(

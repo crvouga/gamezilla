@@ -115,15 +115,22 @@ test('a game has no start reason exactly when it can start', () => {
   const readiness = [0, 1, 2, 3, 4, 5, 6, 7].map((mask) =>
     THREE.filter((_, index) => (mask & (1 << index)) !== 0)
   );
-  for (const first of kinds)
-    for (const second of kinds)
-      for (const third of kinds)
-        for (const ready of readiness) {
-          const game = seated([first, second, third], ready);
-          expect(frameStartReason(game) === null).toBe(
-            gameSessionStartable(game)
-          );
-        }
+  const seatings = kinds.flatMap((first) =>
+    kinds.flatMap((second) =>
+      kinds.map((third): GameSessionParticipant['kind'][] => [
+        first,
+        second,
+        third,
+      ])
+    )
+  );
+  const cases = seatings.flatMap((seats) =>
+    readiness.map((ready) => ({ seats, ready }))
+  );
+  for (const { seats, ready } of cases) {
+    const game = seated(seats, ready);
+    expect(frameStartReason(game) === null).toBe(gameSessionStartable(game));
+  }
 });
 
 const TARGET: GameOptionGroup = {

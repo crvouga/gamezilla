@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import { isNamespacedKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import {
@@ -18,6 +19,16 @@ import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
 import { createTimerScheduleStack } from '@pkgs/room-root-shared-ts/timer-schedule-stack';
 import type { LogEntry, RoomState } from '@pkgs/room-root-shared-ts/types';
 import { FORMAL_DIR } from './formal-tools';
+import {
+  anything,
+  type Guard,
+  list,
+  num,
+  optional,
+  parseWith,
+  shape,
+  text,
+} from './json-guard';
 
 export const GOLDEN_LOG_PATH = join(FORMAL_DIR, 'golden', 'game-room-log.json');
 
@@ -26,6 +37,19 @@ export type GoldenLog = {
   readonly entries: readonly LogEntry[];
   readonly stateHash: string;
 };
+
+const goldenLogGuard: Guard<GoldenLog> = shape({
+  module: text,
+  entries: list(
+    shape({
+      seq: num,
+      event: shape({ type: isNamespacedKeyword, payload: anything }),
+      actor: optional(shape({ id: text, clientId: text })),
+      ts: optional(num),
+    })
+  ),
+  stateHash: text,
+});
 
 const SCRIPT: readonly { readonly as: string; readonly payload: Message }[] = [
   { as: 'alice', payload: ClaimRoom({}) },
@@ -74,7 +98,11 @@ export async function currentGoldenLog(): Promise<GoldenLog> {
 }
 
 export function readGoldenLog(): GoldenLog {
-  return JSON.parse(readFileSync(GOLDEN_LOG_PATH, 'utf8')) as GoldenLog;
+  return parseWith(
+    goldenLogGuard,
+    JSON.parse(readFileSync(GOLDEN_LOG_PATH, 'utf8')),
+    GOLDEN_LOG_PATH
+  );
 }
 
 export async function regenerateGoldenLog(): Promise<void> {

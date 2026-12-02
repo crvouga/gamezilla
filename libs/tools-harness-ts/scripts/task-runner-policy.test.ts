@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   packageScriptViolations,
   ROOT_TERMINAL_COMMANDS,
@@ -13,29 +14,46 @@ import { readTurboTasks } from './turbo-config';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
-function json<T>(path: string): T {
-  return JSON.parse(readFileSync(join(REPO_ROOT, path), 'utf8')) as T;
+function json(path: string): unknown {
+  return JSON.parse(readFileSync(join(REPO_ROOT, path), 'utf8'));
+}
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every((entry) => typeof entry === 'string')
+  );
+}
+
+function scriptsOf(manifest: unknown): Record<string, string> | undefined {
+  if (typeof manifest !== 'object' || manifest === null) return undefined;
+  if (!('scripts' in manifest)) return undefined;
+  return isStringRecord(manifest.scripts) ? manifest.scripts : undefined;
 }
 
 const TOOL = { cache: false } as const;
 
-describe('root scripts', () => {
-  const tasks: TurboTasks = {
-    '//#task:report': TOOL,
-    '//#ci:audit': { inputs: [], outputs: [] },
-    '//#verify': { outputs: [] },
-    '@libs/runtime-server-ts#migrate': TOOL,
-    lint: { inputs: [], outputs: [] },
-  };
-  const root = (scripts: Record<string, string>) =>
-    rootScriptViolations({
-      scripts: { ...ROOT_SCRIPTS, ...scripts },
-      tasks,
-    });
-  const ROOT_SCRIPTS = Object.fromEntries(
-    Object.keys(ROOT_TERMINAL_COMMANDS).map((name) => [name, `bun ${name}.ts`])
-  );
+const rootTasks: TurboTasks = {
+  '//#task:report': TOOL,
+  '//#ci:audit': { inputs: [], outputs: [] },
+  '//#verify': { outputs: [] },
+  '@libs/runtime-server-ts#migrate': TOOL,
+  lint: { inputs: [], outputs: [] },
+};
 
+const ROOT_SCRIPTS = Object.fromEntries(
+  Object.keys(ROOT_TERMINAL_COMMANDS).map((name) => [name, `bun ${name}.ts`])
+);
+
+const root = (scripts: Record<string, string>) =>
+  rootScriptViolations({
+    scripts: { ...ROOT_SCRIPTS, ...scripts },
+    tasks: rootTasks,
+  });
+
+describe('root scripts', () => {
   test('a command is a Turborepo run of its own task', () => {
     expect(
       root({
@@ -88,9 +106,9 @@ describe('root scripts', () => {
   });
 
   test('a stale terminal exception is refused', () => {
-    expect(rootScriptViolations({ scripts: {}, tasks })).toHaveLength(
-      Object.keys(ROOT_TERMINAL_COMMANDS).length
-    );
+    expect(
+      rootScriptViolations({ scripts: {}, tasks: rootTasks })
+    ).toHaveLength(Object.keys(ROOT_TERMINAL_COMMANDS).length);
   });
 });
 
@@ -159,15 +177,18 @@ describe('task caching', () => {
   });
 });
 
-describe('this repository', () => {
-  const tasks = readTurboTasks(REPO_ROOT);
-  const scripts = json<{ scripts: Record<string, string> }>(
-    'package.json'
-  ).scripts;
+const repoTasks = readTurboTasks(REPO_ROOT);
+const repoScripts = present(
+  scriptsOf(json('package.json')),
+  'root package.json scripts'
+);
 
+describe('this repository', () => {
   test('every root command goes through Turborepo', () => {
-    expect(rootScriptViolations({ scripts, tasks })).toEqual([]);
-    expect(taskCachingViolations(tasks)).toEqual([]);
+    expect(
+      rootScriptViolations({ scripts: repoScripts, tasks: repoTasks })
+    ).toEqual([]);
+    expect(taskCachingViolations(repoTasks)).toEqual([]);
   });
 
   test('no package script runs another script', () => {
@@ -177,14 +198,15 @@ describe('this repository', () => {
         if (!existsSync(join(REPO_ROOT, manifest))) return [];
         return packageScriptViolations({
           pkg: `${tier}/${dir}`,
-          scripts:
-            json<{ scripts?: Record<string, string> }>(manifest).scripts ?? {},
+          scripts: scriptsOf(json(manifest)) ?? {},
         }).map((violation) => `${tier}/${dir}: ${violation}`);
       })
     );
     expect(violations).toEqual([]);
   });
+});
 
+describe('this repository generated files', () => {
   // regression: generated-source-tracked
   // regression: generated-source-script-typecheck
   test('generated source is ignored and rebuilt at install', () => {
@@ -206,15 +228,15 @@ describe('this repository', () => {
     ).toBe('');
     for (const output of outputs) expect(ignored).toContain(output);
     for (const id of ['//#task:tokens:generate', '//#task:sounds:generate']) {
-      expect(scripts['generate']?.split(' ')).toContain(id);
-      for (const output of tasks[id]?.outputs ?? []) {
+      expect(repoScripts['generate']?.split(' ')).toContain(id);
+      for (const output of repoTasks[id]?.outputs ?? []) {
         expect(ignored).toContain(output);
       }
     }
   });
 
   test('files generated at install are cached by what they are made from', () => {
-    expect(scripts['generate']).toBe(
+    expect(repoScripts['generate']).toBe(
       'turbo run //#task:tokens:generate //#task:sounds:generate @pkgs/object-store-s3-server-ts#generate:browser @libs/infra-shared-ts#generate:infra-map //#task:i18n:compile //#task:spec:catalog //#task:research:index //#task:spec:inputs @libs/tools-harness-ts#generate:brand-artifacts @libs/observability-server-ts#generate:slo @libs/tools-harness-ts#generate:identity-agents'
     );
     for (const id of [
@@ -229,9 +251,9 @@ describe('this repository', () => {
       '//#task:research:index',
       '//#task:spec:inputs',
     ]) {
-      expect(tasks[id]?.cache).toBeUndefined();
-      expect(tasks[id]?.inputs?.length).toBeGreaterThan(0);
-      expect(tasks[id]?.outputs?.length).toBeGreaterThan(0);
+      expect(repoTasks[id]?.cache).toBeUndefined();
+      expect(repoTasks[id]?.inputs?.length).toBeGreaterThan(0);
+      expect(repoTasks[id]?.outputs?.length).toBeGreaterThan(0);
     }
   });
 });

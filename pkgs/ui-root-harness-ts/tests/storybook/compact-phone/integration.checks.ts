@@ -10,8 +10,7 @@ async function open(page: Page, story: string) {
   await page.evaluate(() => document.fonts.ready);
   await page.addScriptTag({ content: axe.source });
   const violations = await page.evaluate(async () => {
-    const browser = window as unknown as { axe: typeof axe };
-    const result = await browser.axe.run('#storybook-root');
+    const result = await window.axe.run('#storybook-root');
     return result.violations.filter(
       (item) => item.impact === 'serious' || item.impact === 'critical'
     );

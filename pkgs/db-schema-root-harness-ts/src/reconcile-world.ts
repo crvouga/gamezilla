@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createMockingbirdPostgresTestClient } from '@pkgs/db-schema-postgres-server-ts/mockingbird-postgres-test-client';
 import { readPostgresCatalog } from '@pkgs/db-schema-postgres-shared-ts/catalog';
 import { FORBIDDEN_SERVER_DDL } from '@pkgs/db-schema-postgres-shared-ts/emit';
@@ -83,7 +84,7 @@ async function introspectPostgres(
   client: PostgresSqlClient,
   chain: readonly ChainVersion[]
 ): Promise<CatalogFacts> {
-  const last = chain.at(-1) as ChainVersion;
+  const last = present(chain.at(-1), 'last chain version');
   const catalog = await readPostgresCatalog(client, last.schema._declared);
   return toFacts(catalog.tables, catalog.indexes);
 }
@@ -178,7 +179,7 @@ export async function reconcileOnce(
   world: World,
   version: number
 ): Promise<void> {
-  const target = world.chain[version] as ChainVersion;
+  const target = versionAt(world, version);
   if (world.engine === 'postgres') {
     await reconcilePostgresSchema(
       world.client,
@@ -191,13 +192,17 @@ export async function reconcileOnce(
   await reconcileSqliteSchema(world.client, target.schema);
 }
 
+function versionAt(world: World, version: number): ChainVersion {
+  return present(world.chain[version], `chain version ${String(version)}`);
+}
+
 function declaredColumns(world: World, version: number): readonly string[] {
-  const table = (world.chain[version] as ChainVersion).tables[0];
+  const table = versionAt(world, version).tables[0];
   return table === undefined ? [] : table.columns.map((column) => column.name);
 }
 
 function columnType(world: World, version: number, name: string): string {
-  const table = (world.chain[version] as ChainVersion).tables[0];
+  const table = versionAt(world, version).tables[0];
   return table?.columns.find((column) => column.name === name)?.type ?? 'text';
 }
 
@@ -263,7 +268,7 @@ export const deploy = defineAction({
   enabled: (s: World) => [...s.reconciled].some((v) => !s.deployed.has(v)),
   sample: (s: World) => (rng) => {
     const open = [...s.reconciled].filter((v) => !s.deployed.has(v));
-    return open[Math.floor(rng.next() * open.length)] as number;
+    return present(open[Math.floor(rng.next() * open.length)], 'open version');
   },
   act: (s: World, version: number) => {
     s.deployed.add(version);
@@ -277,7 +282,7 @@ export const rollback = defineAction({
   enabled: (s: World) => s.deployed.size > 1,
   sample: (s: World) => (rng) => {
     const live = [...s.deployed];
-    return live[Math.floor(rng.next() * live.length)] as number;
+    return present(live[Math.floor(rng.next() * live.length)], 'live version');
   },
   act: (s: World, version: number) => {
     s.deployed.delete(version);
@@ -291,7 +296,7 @@ export const write = defineAction({
   enabled: (s: World) => s.deployed.size > 0,
   sample: (s: World) => (rng) => {
     const live = [...s.deployed];
-    return live[Math.floor(rng.next() * live.length)] as number;
+    return present(live[Math.floor(rng.next() * live.length)], 'live version');
   },
   act: async (s: World, version: number) => {
     const id = `row-${String(s.nextRow)}`;
@@ -303,10 +308,7 @@ export const write = defineAction({
         columnType(s, version, column) === 'integer' ? s.nextRow : `v-${id}`;
     }
     const names = ['id', ...columns];
-    const values = [
-      id,
-      ...columns.map((column) => facts[column] as string | number),
-    ];
+    const values = [id, ...columns.map((column) => facts[column])];
     await s.client.run(
       sql`INSERT INTO ${ident('w')} (${join(
         names.map((n) => ident(n)),
@@ -327,7 +329,7 @@ export const read = defineAction({
   enabled: (s: World) => s.deployed.size > 0,
   sample: (s: World) => (rng) => {
     const live = [...s.deployed];
-    return live[Math.floor(rng.next() * live.length)] as number;
+    return present(live[Math.floor(rng.next() * live.length)], 'live version');
   },
   act: async (s: World, version: number) => {
     const columns = declaredColumns(s, version);
@@ -416,7 +418,7 @@ export const tablePhaseIsAtomic = defineProperty({
   check: (s: World) => {
     const o = s.outcome;
     if (o === null || s.engine !== 'postgres' || !o.failed) return;
-    const target = s.chain[o.version] as ChainVersion;
+    const target = versionAt(s, o.version);
     const whole =
       sameColumns(o.before, o.after) || containsTarget(o.after, target);
     if (!whole) throw new Error('a failed table phase left a partial change');
@@ -453,7 +455,7 @@ export const deployedVersionsStaySupported = defineProperty({
       throw new Error(`a deployed read failed: ${s.readFailure}`);
     const now = await s.introspect();
     for (const version of s.deployed) {
-      const table = (s.chain[version] as ChainVersion).tables[0];
+      const table = versionAt(s, version).tables[0];
       const columns = now.tables.get('w');
       for (const column of table?.columns ?? []) {
         if (columns?.get(column.name) === undefined)
@@ -496,6 +498,39 @@ export const successfulReconcileIsIdempotent = defineProperty({
   },
 });
 
+function isDeclaredBy(
+  target: ChainVersion,
+  name: string,
+  column: string
+): boolean {
+  const declared = target.tables.find((table) => table.name === name);
+  return (
+    declared?.columns.some((c) => c.name === column) === true ||
+    declared?.retired.some((c) => c.name === column) === true ||
+    MANAGED.has(column)
+  );
+}
+
+function assertNoUndeclaredColumns(o: Outcome, target: ChainVersion): void {
+  for (const [name, columns] of o.after.tables) {
+    const was = o.before.tables.get(name);
+    for (const column of columns.keys()) {
+      if (was?.has(column) === true) continue;
+      if (!isDeclaredBy(target, name, column))
+        throw new Error(
+          `an older build added ${name}.${column} it does not declare`
+        );
+    }
+  }
+}
+
+function assertIndexesKept(o: Outcome): void {
+  for (const index of o.before.indexes) {
+    if (!o.after.indexes.has(index))
+      throw new Error('an older build dropped an index');
+  }
+}
+
 export const olderBuildOnlyAddsWhatItDeclares = defineProperty({
   name: 'olderBuildOnlyAddsWhatItDeclares',
   check: (s: World) => {
@@ -505,26 +540,9 @@ export const olderBuildOnlyAddsWhatItDeclares = defineProperty({
       (version) => version > o.version
     );
     if (!newerExists) return;
-    const target = s.chain[o.version] as ChainVersion;
-    for (const [name, columns] of o.after.tables) {
-      const was = o.before.tables.get(name);
-      const declared = target.tables.find((table) => table.name === name);
-      for (const column of columns.keys()) {
-        if (was?.has(column) === true) continue;
-        const known =
-          declared?.columns.some((c) => c.name === column) === true ||
-          declared?.retired.some((c) => c.name === column) === true ||
-          MANAGED.has(column);
-        if (!known)
-          throw new Error(
-            `an older build added ${name}.${column} it does not declare`
-          );
-      }
-    }
-    for (const index of o.before.indexes) {
-      if (!o.after.indexes.has(index))
-        throw new Error('an older build dropped an index');
-    }
+    const target = versionAt(s, o.version);
+    assertNoUndeclaredColumns(o, target);
+    assertIndexesKept(o);
   },
 });
 
@@ -537,7 +555,7 @@ const MANAGED: ReadonlySet<string> = new Set([
 
 export const reconcileWorld = defineSystem({
   name: 'db-schema-reconcile',
-  args: { engine: 'postgres', mutations: [] } as WorldArgs,
+  args: { engine: 'postgres', mutations: [] },
   sample: () =>
     gen(
       fc.record({

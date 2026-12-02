@@ -29,6 +29,7 @@ import {
   rulesFromManifests,
   rulesFromTsconfigPaths,
 } from '../naming/workspace-resolver';
+import { jsonField, jsonRecordField, jsonString } from './json-fields';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const STAGING = '.naming-fix-staging';
@@ -63,28 +64,36 @@ function readJson(path: string): unknown {
   }
 }
 
+function tsconfigAliasRules(tsconfig: string): AliasRule[] {
+  const paths = jsonRecordField(
+    jsonRecordField(readJson(tsconfig), 'compilerOptions'),
+    'paths'
+  );
+  return rulesFromTsconfigPaths(paths ?? {});
+}
+
+function isWorkspaceManifestPath(path: string): boolean {
+  return path.endsWith('/package.json') && !path.includes('node_modules/');
+}
+
+function workspaceManifest(path: string): WorkspaceManifest | undefined {
+  const json = readJson(path);
+  if (json === undefined) return undefined;
+  return {
+    dir: dirname(path),
+    name: jsonString(jsonField(json, 'name')),
+    exports: jsonField(json, 'exports'),
+  };
+}
+
 function loadAliases(paths: readonly string[]): AliasRule[] {
-  const rules: AliasRule[] = [];
-  for (const tsconfig of ['tsconfig.paths.json', 'tsconfig.json']) {
-    const json = readJson(tsconfig) as {
-      compilerOptions?: { paths?: Record<string, unknown> };
-    };
-    rules.push(...rulesFromTsconfigPaths(json?.compilerOptions?.paths ?? {}));
-  }
-  const manifests: WorkspaceManifest[] = [];
-  for (const path of paths) {
-    if (!path.endsWith('/package.json') || path.includes('node_modules/'))
-      continue;
-    const json = readJson(path) as
-      | { name?: string; exports?: unknown }
-      | undefined;
-    if (json === undefined) continue;
-    manifests.push({
-      dir: dirname(path),
-      name: json.name,
-      exports: json.exports,
-    });
-  }
+  const rules = ['tsconfig.paths.json', 'tsconfig.json'].flatMap(
+    tsconfigAliasRules
+  );
+  const manifests = paths
+    .filter(isWorkspaceManifestPath)
+    .map(workspaceManifest)
+    .filter((manifest) => manifest !== undefined);
   return [...rules, ...rulesFromManifests(manifests)];
 }
 

@@ -9,10 +9,43 @@ import type { SyncHarness } from './scenario-system';
 import type { StoragePressureKind } from './storage-pressure';
 import type { HarnessTraffic } from './traffic';
 
+const TRAFFIC_VALUES = [
+  'live',
+  'sync',
+  'all',
+] as const satisfies readonly HarnessTraffic[];
+
+const CRASH_EVENTS = [
+  'afterNextSyncResponseDelivered',
+  'afterNextMutateResolved',
+  'afterNextMutationsPostAccepted',
+  'onNextTimerTickWhileSyncUndelivered',
+  'onNextEngineOpenAfterCacheWipe',
+] as const satisfies readonly HarnessCrashEvent[];
+
+const AUTH_STATUSES = [
+  'valid',
+  'expired',
+  'refreshUnavailable',
+  'revoked',
+  'upgrade_required',
+] as const;
+
+function oneOf<const T extends string>(
+  values: readonly T[],
+  value: string,
+  what: string
+): T {
+  const found = values.find((candidate) => candidate === value);
+  if (found === undefined)
+    throw new Error(`harness: unknown ${what} '${value}'`);
+  return found;
+}
+
 export const netSet = defineAction({
   name: 'netSet',
   act: (s: SyncHarness, nodeId: string, traffic: string, state: NetState) => {
-    s.net(nodeId, traffic as HarnessTraffic).set(state);
+    s.net(nodeId, oneOf(TRAFFIC_VALUES, traffic, 'traffic')).set(state);
   },
 });
 
@@ -25,7 +58,7 @@ function netStatePin(
   return defineAction({
     name,
     act: (s: SyncHarness, nodeId: string, traffic: string) => {
-      s.net(nodeId, traffic as HarnessTraffic).set(state);
+      s.net(nodeId, oneOf(TRAFFIC_VALUES, traffic, 'traffic')).set(state);
     },
   });
 }
@@ -51,7 +84,9 @@ export const crash = defineAction({
 export const crashAt = defineAction({
   name: 'crashAt',
   act: (s: SyncHarness, clientId: string, event: string) => {
-    void s.node(clientId).crash({ at: event as HarnessCrashEvent });
+    void s.node(clientId).crash({
+      at: oneOf(CRASH_EVENTS, event, 'crash event'),
+    });
   },
 });
 
@@ -187,12 +222,7 @@ export const serverOp = defineAction({
 export const auth = defineAction({
   name: 'auth',
   act: async (s: SyncHarness, clientId: string, status: string) => {
-    const authStatus = status as
-      | 'valid'
-      | 'expired'
-      | 'refreshUnavailable'
-      | 'revoked'
-      | 'upgrade_required';
+    const authStatus = oneOf(AUTH_STATUSES, status, 'auth status');
     s.node(clientId).auth(authStatus);
     if (authStatus === 'revoked') {
       const client = s.clients.get(clientId);

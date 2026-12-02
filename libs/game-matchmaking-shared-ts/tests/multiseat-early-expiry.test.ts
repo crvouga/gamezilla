@@ -5,6 +5,7 @@ import {
   settleMultiplayerClock,
 } from '@libs/game-matchmaking-shared-ts/multiplayer-clock';
 import { multiplayerPeople } from '@libs/game-matchmaking-shared-ts/multiplayer-roster';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { MULTISEAT_GAMES, multiseatGame } from './multiseat-fixture';
@@ -50,10 +51,13 @@ test('four-seat expiry is drawn before and after every participant first moves',
         const game = multiseatGame({
           revision,
           fen: `four-seat-reference:${revision}`,
-          turn: people[revision % 4]!,
+          turn: present(people[revision % 4], 'people[revision % 4]'),
           time_control: `four-seat-reference/${clock}`,
         });
-        const deadline = multiplayerDeadlineMs(game)!;
+        const deadline = present(
+          multiplayerDeadlineMs(game),
+          'multiplayerDeadlineMs(game)'
+        );
         expect(
           settleMultiplayerClock(game, deadline - 1, MULTISEAT_GAMES)
         ).toBe(game);

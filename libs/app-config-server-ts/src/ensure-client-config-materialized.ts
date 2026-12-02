@@ -96,6 +96,17 @@ function snapshotForCompare(
   return out;
 }
 
+const MAX_MATERIALIZE_ATTEMPTS = 8;
+
+// Serialization failure (40001) and deadlock (40P01) are safe to retry.
+function isRetryableConflict(cause: unknown): boolean {
+  const code =
+    typeof cause === 'object' && cause !== null && 'code' in cause
+      ? cause.code
+      : null;
+  return code === '40001' || code === '40P01';
+}
+
 function liveStoredSnapshot(
   rows: readonly { id: string; value: unknown; deleted_at: string | null }[]
 ): Record<string, unknown> {
@@ -111,17 +122,14 @@ export class EnsureClientConfigMaterialized {
   async execute(
     desired: DesiredClientConfig
   ): Promise<{ readonly updated: boolean }> {
-    for (let attempt = 0; ; attempt++) {
+    for (let attempt = 0; attempt < MAX_MATERIALIZE_ATTEMPTS - 1; attempt++) {
       try {
         return await this.materialize(desired);
       } catch (cause) {
-        const code =
-          typeof cause === 'object' && cause !== null && 'code' in cause
-            ? cause.code
-            : null;
-        if (attempt >= 7 || (code !== '40001' && code !== '40P01')) throw cause;
+        if (!isRetryableConflict(cause)) throw cause;
       }
     }
+    return this.materialize(desired);
   }
 
   private async materialize(

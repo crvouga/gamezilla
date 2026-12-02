@@ -2,23 +2,65 @@ import { expect, test } from 'bun:test';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { SignInInbox } from '@libs/synthetic-population-server-ts/sign-in-inbox';
 import { createSyntheticPopulationRoutes } from '@libs/synthetic-population-server-ts/synthetic-population-routes';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { syntheticPopulationFixture } from './synthetic-population-fixture';
 
 const SIGN_IN_LINK = 'https://app.example.test/sso-callback?email_link=one';
 
-function mailFor(
-  f: Awaited<ReturnType<typeof syntheticPopulationFixture>>,
-  email: string
-) {
+type Fixture = Awaited<ReturnType<typeof syntheticPopulationFixture>>;
+
+function mailFor(f: Fixture, email: string) {
   return { email, link: SIGN_IN_LINK, expiresAt: f.clock.now() + 600_000 };
+}
+
+async function deniedRequests(f: Fixture, base: string) {
+  return [
+    { path: '/', permission: PERMISSION.syntheticPopulationView },
+    { path: '/users', permission: PERMISSION.syntheticPopulationView },
+    { path: '/workers', permission: PERMISSION.syntheticPopulationView },
+    ...(['pause-all', 'resume-all'] as const).map((command) => ({
+      path: '/commands',
+      method: 'POST',
+      body: { operationId: f.createId(), command },
+      permission: PERMISSION.syntheticPopulationControl,
+    })),
+    { path: base, permission: PERMISSION.syntheticPopulationInspect },
+    {
+      path: `${base}/events`,
+      permission: PERMISSION.syntheticPopulationInspect,
+    },
+    {
+      path: `${base}/replay`,
+      method: 'POST',
+      permission: PERMISSION.syntheticPopulationReplay,
+    },
+    {
+      path: '/config',
+      method: 'PUT',
+      body: await f.repo.config(),
+      permission: PERMISSION.syntheticPopulationConfigure,
+    },
+    ...(['pause', 'resume', 'restart', 'inspect'] as const).map((command) => ({
+      path: `${base}/commands`,
+      method: 'POST',
+      body: { operationId: f.createId(), command },
+      permission:
+        command === 'inspect'
+          ? PERMISSION.syntheticPopulationInspect
+          : PERMISSION.syntheticPopulationControl,
+    })),
+  ];
 }
 
 test('each administrative RPC rejects denied actors before reading or changing population data', async () => {
   const f = await syntheticPopulationFixture();
   try {
-    const assignment = (await f.controller.claim(f.workers[0]!))!;
+    const assignment = present(
+      await f.controller.claim(present(f.workers[0], 'f.workers[0]')),
+      '(await f.controller.claim(f.workers[0]!))'
+    );
     await new SignInInbox(f.db, f.ports).deliver(mailFor(f, assignment.email));
     const base = `/users/${assignment.lease.userId}`;
     const checked: string[] = [];
@@ -35,44 +77,7 @@ test('each administrative RPC rejects denied actors before reading or changing p
         },
       })
     );
-    const requests = [
-      { path: '/', permission: PERMISSION.syntheticPopulationView },
-      { path: '/users', permission: PERMISSION.syntheticPopulationView },
-      { path: '/workers', permission: PERMISSION.syntheticPopulationView },
-      ...(['pause-all', 'resume-all'] as const).map((command) => ({
-        path: '/commands',
-        method: 'POST',
-        body: { operationId: f.createId(), command },
-        permission: PERMISSION.syntheticPopulationControl,
-      })),
-      { path: base, permission: PERMISSION.syntheticPopulationInspect },
-      {
-        path: `${base}/events`,
-        permission: PERMISSION.syntheticPopulationInspect,
-      },
-      {
-        path: `${base}/replay`,
-        method: 'POST',
-        permission: PERMISSION.syntheticPopulationReplay,
-      },
-      {
-        path: '/config',
-        method: 'PUT',
-        body: await f.repo.config(),
-        permission: PERMISSION.syntheticPopulationConfigure,
-      },
-      ...(['pause', 'resume', 'restart', 'inspect'] as const).map(
-        (command) => ({
-          path: `${base}/commands`,
-          method: 'POST',
-          body: { operationId: f.createId(), command },
-          permission:
-            command === 'inspect'
-              ? PERMISSION.syntheticPopulationInspect
-              : PERMISSION.syntheticPopulationControl,
-        })
-      ),
-    ];
+    const requests = await deniedRequests(f, base);
     for (const input of requests) {
       const response = await app.request(input.path, {
         method: 'method' in input ? input.method : 'GET',
@@ -92,7 +97,10 @@ test('each administrative RPC rejects denied actors before reading or changing p
 test('view RPC never exposes sign-in mail or an inspect-only DOM snapshot', async () => {
   const f = await syntheticPopulationFixture();
   try {
-    const assignment = (await f.controller.claim(f.workers[0]!))!;
+    const assignment = present(
+      await f.controller.claim(present(f.workers[0], 'f.workers[0]')),
+      '(await f.controller.claim(f.workers[0]!))'
+    );
     await new SignInInbox(f.db, f.ports).deliver(mailFor(f, assignment.email));
     const app = createSyntheticPopulationRoutes({
       getDb: () => f.db,

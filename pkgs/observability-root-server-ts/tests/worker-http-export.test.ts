@@ -3,6 +3,12 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { HttpResponseScope } from '@pkgs/http-client-shared-ts/response-scope';
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
 
+function decodeRequestBody(body: BodyInit | null | undefined): string {
+  if (body instanceof ArrayBuffer || ArrayBuffer.isView(body))
+    return new TextDecoder().decode(body);
+  throw new Error('Expected a binary OTLP request body');
+}
+
 test('Worker telemetry drains seven spans in one acknowledged HTTP batch', async () => {
   const { clock, timers } = createHarnessClock();
   let calls = 0;
@@ -10,7 +16,7 @@ test('Worker telemetry drains seven spans in one acknowledged HTTP batch', async
   const http = new HttpResponseScope({
     fetch: async (_input, init) => {
       calls++;
-      encoded = new TextDecoder().decode(init?.body as ArrayBuffer);
+      encoded = decodeRequestBody(init?.body);
       return Response.json({});
     },
   });

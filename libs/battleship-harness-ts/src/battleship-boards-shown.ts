@@ -4,6 +4,7 @@ import {
   SHIP_IDS,
   type ShipId,
 } from '@libs/battleship-shared-ts/battleship-board';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 export type BattleshipMark = 'open' | 'ship' | 'miss' | 'hit' | 'sunk';
 
@@ -42,7 +43,10 @@ function unescape(text: string): string {
 function attributes(tag: string): ReadonlyMap<string, string> {
   const found = new Map<string, string>();
   for (const match of tag.matchAll(/([a-z-]+)="([^"]*)"/g))
-    found.set(match[1]!, unescape(match[2]!));
+    found.set(
+      present(match[1], 'match[1]'),
+      unescape(present(match[2], 'match[2]'))
+    );
   return found;
 }
 
@@ -59,7 +63,7 @@ export function boardShownIn(
 ): BattleshipBoardShown {
   const board: Record<string, BattleshipCellShown> = {};
   for (const match of html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)) {
-    const attrs = attributes(match[1]!);
+    const attrs = attributes(present(match[1], 'match[1]'));
     const testId = attrs.get('data-testid') ?? '';
     if (!testId.startsWith(prefix)) continue;
     const cell = testId.slice(prefix.length);
@@ -69,7 +73,9 @@ export function boardShownIn(
       mark: MARKS[attrs.get('data-tone') ?? ''] ?? 'open',
       ship: namedShip(label),
       label,
-      glyph: unescape(match[2]!.replace(/<[^>]*>/g, '')).trim(),
+      glyph: unescape(
+        present(match[2], 'match[2]').replace(/<[^>]*>/g, '')
+      ).trim(),
       enabled: attrs.get('aria-disabled') === 'false',
     };
   }

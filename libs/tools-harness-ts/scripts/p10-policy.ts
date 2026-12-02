@@ -75,30 +75,6 @@ export const P10_EXCEPTIONS: readonly P10Exception[] = [
     DOM_STUB
   ),
   exception(
-    'P10-8-PROTOTYPE-MUTATION',
-    'pkgs/ui-root-client-ts/tests/interaction-primitives.test.tsx',
-    6,
-    DOM_STUB
-  ),
-  exception(
-    'P10-8-PROTOTYPE-MUTATION',
-    'pkgs/ui-root-harness-ts/tests/surface-exit.test.tsx',
-    2,
-    DOM_STUB
-  ),
-  exception(
-    'P10-8-PROTOTYPE-MUTATION',
-    'pkgs/vite-workspace-resolver-server-ts/tests/lingui-macro.test.ts',
-    1,
-    'the regression reproduces a pre-ES2015 constructor whose prototype is an Error instance'
-  ),
-  exception(
-    'P10-8-PROTOTYPE-MUTATION',
-    'pkgs/ui-testing-bun-webview-server-ts/src/browser-process-channel.ts',
-    1,
-    'revives an error serialized across the browser process boundary as its original class without running that class constructor'
-  ),
-  exception(
     'P10-1-DYNAMIC-CODE',
     'pkgs/sync-engine-harness-ts/src/scenario-dispose-hook.ts',
     1,

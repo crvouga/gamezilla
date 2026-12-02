@@ -9,6 +9,7 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { backToTabs } from '@libs/harness-ts/shell-actions';
 import { SyntheticUserApplication } from '@libs/synthetic-population-behavior-shared-ts/synthetic-user-application';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { syntheticGameAdapter } from './synthetic-game-actions';
 import { syntheticUserActor } from './synthetic-sign-in-actions';
 import { givenSyntheticUser } from './synthetic-user-fixtures';
@@ -22,7 +23,8 @@ function launcherGames(): readonly SyntheticGame[] {
   );
   return [...families].map(
     ([family, modes]) =>
-      modes.find((mode) => mode.rules.id === family) ?? modes[0]!
+      modes.find((mode) => mode.rules.id === family) ??
+      present(modes[0], 'modes[0]')
   );
 }
 function drawFor(selected: SyntheticGame, label: string): number {

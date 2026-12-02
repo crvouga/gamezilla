@@ -74,7 +74,9 @@ describe('RadioGroup', () => {
     await user.keyboard('{Enter}');
     expect(screen.getByTestId('value').textContent).toBe('none');
   });
+});
 
+describe('RadioGroup', () => {
   test('a disabled group takes no input', async () => {
     const user = userEvent.setup();
     renderUi(() => <Clock initial="blitz" disabled />);

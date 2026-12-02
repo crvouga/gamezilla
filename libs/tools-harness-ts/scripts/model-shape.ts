@@ -2,6 +2,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { modelShapeIssues } from '@pkgs/quint-shared-ts/shape';
 import { formatModelShapeIssue } from '@pkgs/quint-shared-ts/shape-model';
@@ -27,7 +28,10 @@ export function modelShapeProblems(
     const specUri = `${SPECS_DIR}/${file}`;
     const text = readFileSync(join(root, specUri), 'utf8');
     const maintenance = /^\/\/ @model-profile: maintenance\s*$/m.test(text);
-    if (maintenance !== maintenanceContexts.has(file.split('/')[0]!)) {
+    if (
+      maintenance !==
+      maintenanceContexts.has(present(file.split('/')[0], "file.split('/')[0]"))
+    ) {
       problems.push(
         `${specUri}: model profile must match its bounded context's glossary profile`
       );

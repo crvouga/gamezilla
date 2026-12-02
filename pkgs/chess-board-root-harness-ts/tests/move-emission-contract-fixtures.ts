@@ -36,7 +36,14 @@ type EmissionCase = {
   orientation?: 'white' | 'black';
   announcement?: string;
 };
-const PROMOTION_MATRIX: readonly EmissionCase[] = [
+type PromotionSetup = {
+  side: 'White' | 'Black';
+  fen: string;
+  from: Square;
+  quiet: Square;
+  capture: Square;
+};
+const PROMOTION_SETUPS = [
   {
     side: 'White',
     fen: WHITE_PROMOTION,
@@ -51,19 +58,21 @@ const PROMOTION_MATRIX: readonly EmissionCase[] = [
     quiet: 'a1',
     capture: 'b1',
   },
-].flatMap((setup) =>
-  (['white', 'black'] as const).flatMap((orientation) =>
-    (['q', 'r', 'b', 'n'] as const).flatMap((promotion) =>
-      (['quiet', 'capture'] as const).map((kind) => ({
-        name: `${setup.side} ${kind} promotion to ${promotion} facing ${orientation}`,
-        fen: setup.fen,
-        from: setup.from as Square,
-        to: setup[kind] as Square,
-        promotion,
-        orientation,
-      }))
+] satisfies readonly PromotionSetup[];
+const PROMOTION_MATRIX: readonly EmissionCase[] = PROMOTION_SETUPS.flatMap(
+  (setup) =>
+    (['white', 'black'] as const).flatMap((orientation) =>
+      (['q', 'r', 'b', 'n'] as const).flatMap((promotion) =>
+        (['quiet', 'capture'] as const).map((kind) => ({
+          name: `${setup.side} ${kind} promotion to ${promotion} facing ${orientation}`,
+          fen: setup.fen,
+          from: setup.from,
+          to: setup[kind],
+          promotion,
+          orientation,
+        }))
+      )
     )
-  )
 );
 const LEGAL_CASES: readonly EmissionCase[] = [
   { name: 'opening knight', fen: START, from: 'g1', to: 'f3' },

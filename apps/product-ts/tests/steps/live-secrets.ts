@@ -7,8 +7,8 @@ const STORED = 'stored-secrets';
 export async function liveSecrets(
   w: LiveWorld
 ): Promise<ReadonlyMap<string, string>> {
-  const memo = w.memo.get(STORED) as ReadonlyMap<string, string> | undefined;
-  if (memo !== undefined) return memo;
+  const memo: unknown = w.memo.get(STORED);
+  if (memo instanceof Map) return memo;
   const exported = await exportSecretsMapLive(w.env.env);
   expect(exported.size).toBeGreaterThan(0);
   w.memo.set(STORED, exported);

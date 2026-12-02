@@ -1,5 +1,6 @@
 import { expect, userEvent, within } from 'storybook/test';
 import { assertPuzzleTouchSize } from './chess-puzzle-geometry.example';
+import { puzzleAncestors } from './puzzle-ancestors';
 
 type Boundary = readonly [
   edge: string,
@@ -14,7 +15,7 @@ function cellBoundaries(cell: HTMLElement): Boundary[] {
     ['width', bounds.width, 32, true],
     ['height', bounds.height, 32, true],
   ];
-  for (let parent = cell.parentElement; parent; parent = parent.parentElement) {
+  for (const parent of puzzleAncestors(cell)) {
     const style = getComputedStyle(parent);
     const clip = parent.getBoundingClientRect();
     if (/hidden|clip|auto|scroll/.test(style.overflowY))

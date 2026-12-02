@@ -61,6 +61,106 @@ function bindContacts(
   );
 }
 
+type ContactOptions = AddEventListenerOptions;
+
+function wheelUnit(board: HTMLElement, e: WheelEvent): number {
+  if (e.deltaMode === 1) return 16;
+  return e.deltaMode === 2 ? board.offsetHeight : 1;
+}
+
+function panOrZoomWheel(
+  board: HTMLElement,
+  camera: BoardCamera,
+  e: WheelEvent
+): void {
+  const at = { x: e.clientX, y: e.clientY };
+  const unit = wheelUnit(board, e);
+  if (e.ctrlKey || e.metaKey)
+    camera.move(at, at, Math.exp((-e.deltaY * unit) / 240));
+  else
+    camera.move(
+      at,
+      { x: at.x - e.deltaX * unit, y: at.y - e.deltaY * unit },
+      1
+    );
+}
+
+function bindWheel(
+  board: HTMLElement,
+  camera: BoardCamera,
+  contacts: BoardContacts,
+  options: ContactOptions
+) {
+  board.addEventListener(
+    'wheel',
+    (e) => {
+      if (!e.ctrlKey && !e.metaKey && camera.scale === 1) return;
+      e.preventDefault();
+      contacts.cancel();
+      panOrZoomWheel(board, camera, e);
+    },
+    { ...options, passive: false }
+  );
+}
+
+function isFitKey(key: string): boolean {
+  return (
+    key === 'Escape' ||
+    key.startsWith('Arrow') ||
+    key === 'Home' ||
+    key === 'End'
+  );
+}
+
+function bindKeys(
+  host: HTMLElement,
+  camera: BoardCamera,
+  contacts: BoardContacts,
+  options: ContactOptions
+) {
+  host.addEventListener(
+    'keydown',
+    (e) => {
+      if (!isFitKey(e.key)) return;
+      contacts.cancel();
+      camera.fit();
+    },
+    options
+  );
+}
+
+function bindZoomControl(
+  host: HTMLElement,
+  camera: BoardCamera,
+  contacts: BoardContacts,
+  options: ContactOptions
+) {
+  const zoom = host.querySelector<HTMLButtonElement>('[data-zoom-control]');
+  zoom?.addEventListener(
+    'click',
+    () => {
+      contacts.cancel();
+      if (camera.scale > 1) camera.fit();
+      else camera.move(camera.center(), camera.center(), 2);
+    },
+    options
+  );
+}
+
+function observeResize(
+  board: HTMLElement,
+  camera: BoardCamera,
+  contacts: BoardContacts
+): ResizeObserver | null {
+  if (typeof ResizeObserver === 'undefined') return null;
+  const observer = new ResizeObserver(() => {
+    contacts.cancel();
+    camera.resize();
+  });
+  observer.observe(board);
+  return observer;
+}
+
 function connect(
   host: HTMLElement,
   board: HTMLElement,
@@ -72,60 +172,11 @@ function connect(
   const scope = new AbortController();
   const options = { signal: scope.signal, capture: true };
   bindContacts(board, contacts, options);
-  board.addEventListener(
-    'wheel',
-    (e) => {
-      if (!e.ctrlKey && !e.metaKey && camera.scale === 1) return;
-      e.preventDefault();
-      contacts.cancel();
-      const at = { x: e.clientX, y: e.clientY };
-      const unit =
-        e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? board.offsetHeight : 1;
-      if (e.ctrlKey || e.metaKey)
-        camera.move(at, at, Math.exp((-e.deltaY * unit) / 240));
-      else
-        camera.move(
-          at,
-          { x: at.x - e.deltaX * unit, y: at.y - e.deltaY * unit },
-          1
-        );
-    },
-    { ...options, passive: false }
-  );
-  host.addEventListener(
-    'keydown',
-    (e) => {
-      if (
-        e.key === 'Escape' ||
-        e.key.startsWith('Arrow') ||
-        e.key === 'Home' ||
-        e.key === 'End'
-      ) {
-        contacts.cancel();
-        camera.fit();
-      }
-    },
-    options
-  );
-  const zoom = host.querySelector<HTMLButtonElement>('[data-zoom-control]');
-  zoom?.addEventListener(
-    'click',
-    () => {
-      contacts.cancel();
-      if (camera.scale > 1) camera.fit();
-      else camera.move(camera.center(), camera.center(), 2);
-    },
-    options
-  );
+  bindWheel(board, camera, contacts, options);
+  bindKeys(host, camera, contacts, options);
+  bindZoomControl(host, camera, contacts, options);
   camera.resize();
-  const observer =
-    typeof ResizeObserver === 'undefined'
-      ? null
-      : new ResizeObserver(() => {
-          contacts.cancel();
-          camera.resize();
-        });
-  observer?.observe(board);
+  const observer = observeResize(board, camera, contacts);
   return {
     cancel: () => contacts.cancel(),
     dispose() {

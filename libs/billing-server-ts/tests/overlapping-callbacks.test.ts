@@ -27,6 +27,60 @@ const ENDED: Membership = {
   endsAtPeriodEnd: false,
 };
 
+function callbackProvider(readCurrent: () => Membership): MembershipBilling {
+  return {
+    provider: 'stub',
+    startCheckout: async () => ({
+      kind: 'checkout',
+      customerId: 'cus_alice',
+      url: 'https://pay.test',
+    }),
+    openPortal: async () => ({ url: 'https://pay.test' }),
+    cancelMembership: async () => {},
+    refundPayment: async () => {},
+    readMembership: async () => null,
+    listMemberships: async () => ({ memberships: [], cursor: null }),
+    readPaidCheckout: async () => null,
+    readCallback: async () => ({
+      kind: 'membership',
+      provider: 'stub',
+      customerId: 'cus_alice',
+      subscriptionId: 'sub_alice',
+      offerPriceKey: null,
+      membership: readCurrent(),
+    }),
+    closeCheckouts: async () => null,
+    readLiveMembership: async () => null,
+    readPayments: async () => [],
+  };
+}
+
+/**
+ * Wraps the database so that the first transaction the callback opens first
+ * runs `overtake`, as if a newer callback committed in between.
+ */
+function overtakenOnFirstTransaction(
+  db: SqlClient,
+  overtake: () => Promise<void>
+): { readonly client: SqlClient; readonly overtaken: () => boolean } {
+  let overtaken = false;
+  const client = new Proxy(db, {
+    get(target, key) {
+      if (key === 'transaction')
+        return async <T>(body: (tx: SqlClient) => Promise<T>) => {
+          if (!overtaken) {
+            overtaken = true;
+            await overtake();
+          }
+          return db.transaction(body);
+        };
+      const value = Reflect.get(target, key, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+  return { client, overtaken: () => overtaken };
+}
+
 test('a callback read before a newer one committed never overwrites it', async () => {
   const db = SqlClientImplBunSqlite.open(':memory:');
   await db.connect();
@@ -41,54 +95,18 @@ test('a callback read before a newer one committed never overwrites it', async (
       sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${'customer-link'}, ${account}, ${'billing:stub'}, ${'cus_alice'})`
     );
     let current = ACTIVE;
-    const provider: MembershipBilling = {
-      provider: 'stub',
-      startCheckout: async () => ({
-        kind: 'checkout',
-        customerId: 'cus_alice',
-        url: 'https://pay.test',
-      }),
-      openPortal: async () => ({ url: 'https://pay.test' }),
-      cancelMembership: async () => {},
-      refundPayment: async () => {},
-      readMembership: async () => null,
-      listMemberships: async () => ({ memberships: [], cursor: null }),
-      readPaidCheckout: async () => null,
-      readCallback: async () => ({
-        kind: 'membership',
-        provider: 'stub',
-        customerId: 'cus_alice',
-        subscriptionId: 'sub_alice',
-        offerPriceKey: null,
-        membership: current,
-      }),
-      closeCheckouts: async () => null,
-      readLiveMembership: async () => null,
-      readPayments: async () => [],
-    };
+    const provider = callbackProvider(() => current);
     let app: ReturnType<BillingApp['build']>;
-    let overtaken = false;
-    const racingDb = new Proxy(db, {
-      get(target, key) {
-        if (key === 'transaction')
-          return async <T>(body: (tx: SqlClient) => Promise<T>) => {
-            if (!overtaken) {
-              overtaken = true;
-              current = ENDED;
-              const second = await app.request('/billing/callback/stub', {
-                method: 'POST',
-                body: '{}',
-              });
-              expect(second.status).toBe(200);
-            }
-            return db.transaction(body);
-          };
-        const value = Reflect.get(target, key, target);
-        return typeof value === 'function' ? value.bind(target) : value;
-      },
+    const racing = overtakenOnFirstTransaction(db, async () => {
+      current = ENDED;
+      const second = await app.request('/billing/callback/stub', {
+        method: 'POST',
+        body: '{}',
+      });
+      expect(second.status).toBe(200);
     });
     app = new BillingApp({
-      getSqlClient: () => racingDb,
+      getSqlClient: () => racing.client,
       clock: ports.clock,
       createId: ports.createId,
       requireAuth: async () => ({ accountId: account, deviceId: 'unused' }),
@@ -101,7 +119,7 @@ test('a callback read before a newer one committed never overwrites it', async (
       body: '{}',
     });
     expect(first.status).toBe(200);
-    expect(overtaken).toBe(true);
+    expect(racing.overtaken()).toBe(true);
     expect(
       await db.query(
         sql<{

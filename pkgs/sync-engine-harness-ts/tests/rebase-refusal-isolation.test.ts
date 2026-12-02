@@ -116,6 +116,32 @@ async function openDevice(db: SqlClient) {
   return { deps, client };
 }
 
+async function expectSurvivingWrites(db: SqlClient): Promise<void> {
+  expect(
+    await db.query(
+      sql<{ id: string; body: string }>`
+        SELECT id, body FROM notes WHERE deleted_at IS NULL ORDER BY id
+      `
+    )
+  ).toEqual([
+    { id: 'earlier', body: 'jam' },
+    { id: 'later', body: 'bread' },
+    { id: 'list', body: 'eggs, butter' },
+  ]);
+  expect(
+    await db.query(
+      sql<{ name: string }>`
+        SELECT name FROM sync_engine_mutations
+        WHERE deleted_at IS NULL ORDER BY seq
+      `
+    )
+  ).toEqual([
+    { name: 'setNote' },
+    { name: 'editFiledNote' },
+    { name: 'setNote' },
+  ]);
+}
+
 for (const adapter of adapters) {
   for (const [delivery, deliver] of Object.entries(deliveries)) {
     test(`${adapter.name} ${delivery}: a queued write refused on rebase leaves nothing behind while the writes around it stay`, async () => {
@@ -155,29 +181,7 @@ for (const adapter of adapters) {
           ],
         });
 
-        expect(
-          await db.query(
-            sql<{ id: string; body: string }>`
-              SELECT id, body FROM notes WHERE deleted_at IS NULL ORDER BY id
-            `
-          )
-        ).toEqual([
-          { id: 'earlier', body: 'jam' },
-          { id: 'later', body: 'bread' },
-          { id: 'list', body: 'eggs, butter' },
-        ]);
-        expect(
-          await db.query(
-            sql<{ name: string }>`
-              SELECT name FROM sync_engine_mutations
-              WHERE deleted_at IS NULL ORDER BY seq
-            `
-          )
-        ).toEqual([
-          { name: 'setNote' },
-          { name: 'editFiledNote' },
-          { name: 'setNote' },
-        ]);
+        await expectSurvivingWrites(db);
       } finally {
         await db.disconnect();
       }

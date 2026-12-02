@@ -68,7 +68,9 @@ describe('Game frame: the players', () => {
     expect(rail.className).toContain('playerRail');
     expect(rail.className).not.toContain('scrollHorizontal');
   });
+});
 
+describe('Game frame: the players', () => {
   test('out and reconnecting are told in words, not color alone', () => {
     renderUi(() => (
       <>
@@ -110,7 +112,9 @@ describe('Game frame: the players', () => {
     expect(mustQuery('[data-testid="erin-passed"]')).toBeInTheDocument();
     expect(sam.textContent).toBe('Sam');
   });
+});
 
+describe('Game frame: the players', () => {
   test('a pressable chip and strip are buttons named by the player', () => {
     const pressed: string[] = [];
     renderUi(() => (
@@ -146,11 +150,43 @@ describe('Game frame: the players', () => {
     );
     expect(swatches[0]).toHaveAttribute('aria-hidden', 'true');
     expect(swatches[0]).toHaveAttribute('data-seat-color', 'player3');
-    expect(screen.getByRole('img', { name: 'Plays X' })).toBe(
-      swatches[1] as HTMLElement
-    );
+    expect(swatches[1]).toBe(screen.getByRole('img', { name: 'Plays X' }));
   });
 });
+
+function renderPressedActionBar(pressed: string[]): void {
+  renderUi(() => (
+    <GameActionBar
+      aria-label="Actions"
+      items={[
+        {
+          id: 'move',
+          label: 'Move',
+          testId: 'game-mode-move',
+          onPress: () => pressed.push('move'),
+          pressed: true,
+        },
+        {
+          id: 'h',
+          label: 'Wall',
+          testId: 'game-mode-h',
+          onPress: () => pressed.push('h'),
+          pressed: false,
+        },
+        {
+          id: 'pass',
+          label: 'Pass',
+          testId: 'game-pass',
+          onPress: () => pressed.push('pass'),
+          emphasis: 'primary',
+          disabled: true,
+        },
+      ]}
+    >
+      <button type="button">{'Resign'}</button>
+    </GameActionBar>
+  ));
+}
 
 describe('Game frame: actions and watching', () => {
   test('choosing a tool keeps keyboard focus while its pressed state changes', () => {
@@ -175,74 +211,52 @@ describe('Game frame: actions and watching', () => {
     expect(document.activeElement).toBe(tool);
     expect(tool.getAttribute('aria-pressed')).toBe('true');
   });
+});
 
+function expectActionBarMarkup(): void {
+  expect(screen.getByTestId('game-mode-move')).toHaveAttribute(
+    'data-intent',
+    'primary'
+  );
+  expect(screen.getByTestId('game-mode-move')).toHaveAttribute(
+    'data-variant',
+    'solid'
+  );
+  expect(screen.getByTestId('game-mode-h')).toHaveAttribute(
+    'data-intent',
+    'neutral'
+  );
+  expect(screen.getByTestId('game-mode-move')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  expect(screen.getByTestId('game-mode-h')).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  );
+  expect(screen.getByTestId('game-pass')).not.toHaveAttribute('aria-pressed');
+  expect(screen.getByTestId('game-pass')).toBeDisabled();
+  expect(screen.getByTestId('game-pass')).toHaveAttribute(
+    'data-intent',
+    'primary'
+  );
+}
+
+describe('Game frame: actions and watching', () => {
+  // regression: game-board-selected-tool-invisible
   test('the action bar ships each test id, a primary step and pressed tools', () => {
-    // regression: game-board-selected-tool-invisible
     const pressed: string[] = [];
-    renderUi(() => (
-      <GameActionBar
-        aria-label="Actions"
-        items={[
-          {
-            id: 'move',
-            label: 'Move',
-            testId: 'game-mode-move',
-            onPress: () => pressed.push('move'),
-            pressed: true,
-          },
-          {
-            id: 'h',
-            label: 'Wall',
-            testId: 'game-mode-h',
-            onPress: () => pressed.push('h'),
-            pressed: false,
-          },
-          {
-            id: 'pass',
-            label: 'Pass',
-            testId: 'game-pass',
-            onPress: () => pressed.push('pass'),
-            emphasis: 'primary',
-            disabled: true,
-          },
-        ]}
-      >
-        <button type="button">{'Resign'}</button>
-      </GameActionBar>
-    ));
+    renderPressedActionBar(pressed);
     const group = screen.getByRole('group', { name: 'Actions' });
-    expect(screen.getByTestId('game-mode-move')).toHaveAttribute(
-      'data-intent',
-      'primary'
-    );
-    expect(screen.getByTestId('game-mode-move')).toHaveAttribute(
-      'data-variant',
-      'solid'
-    );
-    expect(screen.getByTestId('game-mode-h')).toHaveAttribute(
-      'data-intent',
-      'neutral'
-    );
-    expect(screen.getByTestId('game-mode-move')).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    expect(screen.getByTestId('game-mode-h')).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
-    expect(screen.getByTestId('game-pass')).not.toHaveAttribute('aria-pressed');
-    expect(screen.getByTestId('game-pass')).toBeDisabled();
-    expect(screen.getByTestId('game-pass')).toHaveAttribute(
-      'data-intent',
-      'primary'
-    );
+    expectActionBarMarkup();
     fireEvent.click(screen.getByTestId('game-mode-h'));
     fireEvent.click(screen.getByTestId('game-pass'));
     expect(pressed).toEqual(['h']);
     expect(group.lastElementChild).toHaveTextContent('Resign');
   });
+});
 
+describe('Game frame: actions and watching', () => {
   test('an action bar with nothing to do draws nothing', () => {
     renderUi(() => (
       <GameActionBar items={[]}>
@@ -327,7 +341,9 @@ describe('Game frame: game over', () => {
     ));
     expect(screen.getByRole('listitem')).toHaveTextContent('WinnerErin');
   });
+});
 
+describe('Game frame: game over', () => {
   test("a winner's place carries the trophy; a table where everyone tied carries none", () => {
     const trophies = (rows: readonly GameStandingRow[]): string[] => {
       const view = renderUi(() => (
@@ -412,7 +428,9 @@ describe('Game frame: layout slots', () => {
       screen.getByRole('button', { name: 'Change game' })
     ).toBeInTheDocument();
   });
+});
 
+describe('Game frame: layout slots', () => {
   // regression: desktop-game-actions-below-the-fold
   test('actions beside the board head the rail, after setup and before the record', () => {
     renderUi(() => (
@@ -444,7 +462,9 @@ describe('Game frame: layout slots', () => {
     ).toBe(true);
     expect(layout.getAttribute('style')).toContain('--game-rail-rows: 3');
   });
+});
 
+describe('Game frame: layout slots', () => {
   test('without actions beside, status and actions follow the board in its column', () => {
     renderUi(() => (
       <GameSessionLayout
@@ -529,7 +549,9 @@ describe('Game frame: options', () => {
     fireEvent.click(screen.getByTestId('points-increase'));
     expect(spin).toHaveAttribute('aria-valuenow', '12');
   });
+});
 
+describe('Game frame: options', () => {
   test('an invalid count says why in the error tone', () => {
     renderUi(() => (
       <GameOptionField

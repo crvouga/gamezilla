@@ -6,6 +6,7 @@ import {
   publicEncrypt,
 } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { requireRecord, requireString } from './checked-json';
 import { decodeBaselineLog, encodeBaselineLog } from './storybook-baseline-log';
 
 export function sealEvidence(
@@ -39,13 +40,25 @@ export function sealEvidence(
   );
 }
 
-export function openEvidence(encrypted: string, privateKey: string): string {
-  const record = JSON.parse(decodeBaselineLog(encrypted)) as {
-    key: string;
-    iv: string;
-    tag: string;
-    body: string;
+type SealedEnvelope = {
+  readonly key: string;
+  readonly iv: string;
+  readonly tag: string;
+  readonly body: string;
+};
+
+function sealedEnvelope(text: string): SealedEnvelope {
+  const parsed = requireRecord(JSON.parse(text), 'evidence envelope');
+  return {
+    key: requireString(parsed['key'], 'evidence envelope key'),
+    iv: requireString(parsed['iv'], 'evidence envelope iv'),
+    tag: requireString(parsed['tag'], 'evidence envelope tag'),
+    body: requireString(parsed['body'], 'evidence envelope body'),
   };
+}
+
+export function openEvidence(encrypted: string, privateKey: string): string {
+  const record = sealedEnvelope(decodeBaselineLog(encrypted));
   const key = privateDecrypt(
     {
       key: privateKey,

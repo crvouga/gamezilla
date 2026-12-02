@@ -4,6 +4,7 @@ import { actorLocalSql } from '@libs/harness-ts/identity';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { actorUsername } from '@libs/harness-ts/run-scope';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { presentValue } from './present-value';
 
 export async function showKnownPerson(
   s: ProductHarness,
@@ -18,7 +19,7 @@ export async function showKnownPerson(
   );
   const id = rows?.[0]?.id;
   if (id === undefined) return false;
-  const actor = s.actors.get(actorId)!;
+  const actor = presentValue(s.actors.get(actorId), 's.actors.get(actorId)');
   const path = `/profile/user/${id}`;
   if ((await actor.currentPath()) !== path) await actor.openLink(path);
   await bringToFront(s, actorId);

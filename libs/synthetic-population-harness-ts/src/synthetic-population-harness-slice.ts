@@ -6,6 +6,7 @@ import { SYNTHETIC_POPULATION_ADMIN_SERVER } from '@libs/synthetic-population-se
 import { syntheticPopulationSignInMail } from '@libs/synthetic-population-server-ts/sign-in-inbox';
 import { SYNTHETIC_POPULATION_SERVER } from '@libs/synthetic-population-server-ts/sub-server';
 import { SYNTHETIC_POPULATION_SUB } from '@libs/synthetic-population-shared-ts/sub';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { retireEarlierPopulation } from './population-baseline';
 import { workerNow } from './worker-clock';
 
@@ -21,14 +22,20 @@ export const SYNTHETIC_POPULATION_HARNESS_SLICE: HarnessSlice = {
       {
         ...SYNTHETIC_POPULATION_ADMIN_SERVER,
         routes: (ctx) =>
-          SYNTHETIC_POPULATION_ADMIN_SERVER.routes!({
+          present(
+            SYNTHETIC_POPULATION_ADMIN_SERVER.routes,
+            'SYNTHETIC_POPULATION_ADMIN_SERVER.routes'
+          )({
             ...ctx,
             clock: { now: () => workerNow(ctx.clock) },
           }),
       },
     ],
     routes: (ctx) =>
-      SYNTHETIC_POPULATION_SERVER.routes!({
+      present(
+        SYNTHETIC_POPULATION_SERVER.routes,
+        'SYNTHETIC_POPULATION_SERVER.routes'
+      )({
         ...ctx,
         clock: { now: () => workerNow(ctx.clock) },
       }),

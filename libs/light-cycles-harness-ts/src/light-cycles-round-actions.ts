@@ -4,6 +4,7 @@ import {
   type LightCyclesState,
   lightCyclesRoundStart,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { restoreLightCyclesArena } from './light-cycles-arena-fixture';
 import {
   LIGHT_CYCLES_RIDER_NAMES,
@@ -34,7 +35,10 @@ function countdownOf(
 ): LightCyclesState {
   const scores = saved.seats.map((_, index) => wins[index] ?? 0);
   const best = Math.max(...scores);
-  const leader = saved.seats[scores.indexOf(best)]!;
+  const leader = present(
+    saved.seats[scores.indexOf(best)],
+    'saved.seats[scores.indexOf(best)]'
+  );
   return {
     ...saved,
     phase: 'countdown',

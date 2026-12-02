@@ -1,53 +1,55 @@
-// @io-wall-ok filesystem process
+// @io-wall-ok process
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { present } from '@libs/billing-harness-ts/present-value';
+import type { ManifestCheck } from '@libs/billing-harness-ts/reconciliation-manifest';
+import { readReconciliationManifest } from '@libs/billing-harness-ts/reconciliation-manifest';
 import {
   NIGHTLY_LIMITS,
-  RECONCILIATION_TLA_DIR,
   runTlcPool,
+  type TlcResult,
   type TlcRun,
 } from '@libs/billing-harness-ts/reconciliation-tlc';
 
-type NightlyCheck = {
-  readonly id: string;
-  readonly config: string;
-  readonly expect: 'pass' | 'violation';
-  readonly violationMessage?: string;
-};
+function selectedChecks(only: string | undefined): readonly ManifestCheck[] {
+  return readReconciliationManifest().nightly.filter(
+    (check) => only === undefined || check.id === only
+  );
+}
 
-const manifest = JSON.parse(
-  readFileSync(join(RECONCILIATION_TLA_DIR, 'manifest.json'), 'utf8')
-) as { readonly nightly: readonly NightlyCheck[] };
+function checkPassed(check: ManifestCheck, run: TlcRun | undefined): boolean {
+  if (run === undefined) return false;
+  if (check.expect === 'pass')
+    return (
+      run.exitCode === 0 &&
+      run.output.includes('Model checking completed. No error has been found.')
+    );
+  return (
+    run.exitCode !== 0 && run.output.includes(check.violationMessage ?? '')
+  );
+}
 
-const only = process.argv[2];
-const checks = manifest.nightly.filter(
-  (check) => only === undefined || check.id === only
-);
-const results = await runTlcPool(
-  checks.map((check) => check.config),
-  NIGHTLY_LIMITS,
-  'nightly'
-);
-let failed = false;
-for (const [index, check] of checks.entries()) {
-  const result = results[index]!;
-  const run = 'error' in result ? undefined : (result as TlcRun);
-  const passed =
-    run !== undefined &&
-    (check.expect === 'pass'
-      ? run.exitCode === 0 &&
-        run.output.includes(
-          'Model checking completed. No error has been found.'
-        )
-      : run.exitCode !== 0 &&
-        run.output.includes(check.violationMessage ?? ''));
+function reportCheck(check: ManifestCheck, result: TlcResult): boolean {
+  const run = 'error' in result ? undefined : result;
+  const passed = checkPassed(check, run);
   console.log(
     `${passed ? 'ok    ' : 'FAILED'} ${check.id} (${check.config}): ${String(run?.distinctStates ?? 'no run')} distinct states`
   );
-  if (!passed) {
-    failed = true;
+  if (!passed)
     console.error(run?.output.slice(-2000) ?? JSON.stringify(result));
-  }
+  return passed;
 }
-if (failed) process.exitCode = 1;
+
+async function main(): Promise<void> {
+  const checks = selectedChecks(process.argv[2]);
+  const results = await runTlcPool(
+    checks.map((check) => check.config),
+    NIGHTLY_LIMITS,
+    'nightly'
+  );
+  const outcomes = checks.map((check, index) =>
+    reportCheck(check, present(results[index], 'results[index]'))
+  );
+  if (outcomes.includes(false)) process.exitCode = 1;
+}
+
+await main();

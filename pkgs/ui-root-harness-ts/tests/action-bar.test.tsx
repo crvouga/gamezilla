@@ -15,7 +15,7 @@ import { fireEvent, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { cssOf, mustQuery, renderUi } from './render';
 
-describe('ActionBar', () => {
+function registerActionBar10Part1(): void {
   test('renders inline icon buttons with ≥44px targets and fires clicks', () => {
     const share = mock();
     renderUi(() => (
@@ -37,7 +37,9 @@ describe('ActionBar', () => {
     expect(share).toHaveBeenCalledTimes(1);
     expect(screen.getAllByRole('button')).toHaveLength(2);
   });
+}
 
+function registerActionBar10Part2(): void {
   test('always-overflow items collapse behind a More trigger that opens the menu', () => {
     const renderMenu = mock<(menu: OverflowMenuRenderProps) => JSX.Element>(
       () => null
@@ -77,7 +79,9 @@ describe('ActionBar', () => {
     expect(last?.open).toBe(true);
     expect(last?.content.rows.map((r) => r.id)).toEqual(['b', 'c']);
   });
+}
 
+function registerActionBar10Part3(): void {
   test('overflow="never" keeps everything inline; text actions render as buttons', () => {
     const onText = mock();
     renderUi(() => (
@@ -100,7 +104,9 @@ describe('ActionBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
     expect(onText).toHaveBeenCalledTimes(1);
   });
+}
 
+function registerActionBar10Part4(): void {
   test('inline labels render captions and press feedback flips the label', () => {
     const onClick = mock();
     const { clock } = renderUi(() => (
@@ -130,7 +136,9 @@ describe('ActionBar', () => {
     renderUi(() => <ActionBar items={[]} />);
     expect(document.querySelector('[data-component="ActionBar"]')).toBeNull();
   });
+}
 
+function registerActionBar10Part5(): void {
   test('ActionBarLabeledControl is a labeled ≥44px button', () => {
     const onClick = mock();
     renderUi(() => (
@@ -149,66 +157,70 @@ describe('ActionBar', () => {
     fireEvent.click(btn);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+}
+
+describe('ActionBar', () => {
+  registerActionBar10Part1();
+  registerActionBar10Part2();
+  registerActionBar10Part3();
+  registerActionBar10Part4();
+  registerActionBar10Part5();
 });
 
 // regression: space-header-actions-overlap-title
-describe('ActionBar in a box too narrow for its actions', () => {
-  afterEach(() => {
-    mock.restore();
-  });
-
-  function layOutBarsAt(width: number): void {
-    const original = HTMLElement.prototype.getBoundingClientRect;
-    spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
-      function (this: HTMLElement) {
-        if (this.dataset['component'] === 'ActionBar') {
-          return new DOMRect(0, 0, width, 44);
-        }
-        return original.call(this);
+function layOutBarsAt(width: number): void {
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    function (this: HTMLElement) {
+      if (this.dataset['component'] === 'ActionBar') {
+        return new DOMRect(0, 0, width, 44);
       }
-    );
-  }
+      return original.call(this);
+    }
+  );
+}
 
-  function SpaceLikeBar(props: {
-    renderMenu: (menu: OverflowMenuRenderProps) => JSX.Element;
-    holdPinned?: boolean;
-  }): JSX.Element {
-    return (
-      <ActionBar
-        buttonSize={40}
-        holdPinned={props.holdPinned}
-        renderMenu={props.renderMenu}
-        overflowDataSet={{ testid: 'bar-more' }}
-        items={[
-          {
-            id: 'members',
-            variant: 'avatar',
-            label: 'People in this space',
-            onClick: () => {},
-            overflow: 'never',
-            priority: 90,
-            children: <UsersIcon size="lg" />,
-          },
-          {
-            id: 'end',
-            label: 'End space',
-            icon: XIcon,
-            onClick: () => {},
-            overflow: 'never',
-            priority: 95,
-          },
-          {
-            id: 'share',
-            label: 'Share',
-            icon: ShareIcon,
-            onClick: () => {},
-            overflow: 'always',
-          },
-        ]}
-      />
-    );
-  }
+function SpaceLikeBar(props: {
+  renderMenu: (menu: OverflowMenuRenderProps) => JSX.Element;
+  holdPinned?: boolean;
+}): JSX.Element {
+  return (
+    <ActionBar
+      buttonSize={40}
+      holdPinned={props.holdPinned}
+      renderMenu={props.renderMenu}
+      overflowDataSet={{ testid: 'bar-more' }}
+      items={[
+        {
+          id: 'members',
+          variant: 'avatar',
+          label: 'People in this space',
+          onClick: () => {},
+          overflow: 'never',
+          priority: 90,
+          children: <UsersIcon size="lg" />,
+        },
+        {
+          id: 'end',
+          label: 'End space',
+          icon: XIcon,
+          onClick: () => {},
+          overflow: 'never',
+          priority: 95,
+        },
+        {
+          id: 'share',
+          label: 'Share',
+          icon: ShareIcon,
+          onClick: () => {},
+          overflow: 'always',
+        },
+      ]}
+    />
+  );
+}
 
+function registerActionBar11Part1(): void {
   test.each([1, 43, 44, 60, 95])(
     'a %ipx box shows only the More trigger, and More holds every action',
     (width) => {
@@ -243,7 +255,9 @@ describe('ActionBar in a box too narrow for its actions', () => {
     expect(css).toContain('min-width:44px');
     expect(css).toContain('flex-shrink:1000000');
   });
+}
 
+function registerActionBar11Part2(): void {
   // regression: action-bar-pinned-item-collapses-before-title
   test('a bar that holds its pinned items keeps their room beside More', () => {
     layOutBarsAt(60);
@@ -263,6 +277,14 @@ describe('ActionBar in a box too narrow for its actions', () => {
     expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
     expect(screen.queryByTestId('bar-more')).toBeNull();
   });
+}
+
+describe('ActionBar in a box too narrow for its actions', () => {
+  afterEach(() => {
+    mock.restore();
+  });
+  registerActionBar11Part1();
+  registerActionBar11Part2();
 });
 
 describe('BottomActionBar', () => {

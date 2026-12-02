@@ -80,7 +80,9 @@ describe('sustained and burst load', () => {
     );
     expect(nearestRank(waits, 100)).toBeGreaterThan(2000);
   });
+});
 
+describe('coalesced promotions', () => {
   test('promotion order follows arrival order and slots never overlap', () => {
     assertProperty(
       'coalesced promotions are ordered and exclusive',

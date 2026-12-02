@@ -337,12 +337,58 @@ function createHandFocus(
   };
 }
 
-function Hand(
-  props: CardTableProps & {
-    readonly onRefused: (reason: string) => void;
-    readonly reasonId: (reason: string) => string | undefined;
-  }
-): JSX.Element {
+type HandProps = CardTableProps & {
+  readonly onRefused: (reason: string) => void;
+  readonly reasonId: (reason: string) => string | undefined;
+};
+
+type HandFocus = ReturnType<typeof createHandFocus>;
+
+function HandCard(props: {
+  readonly hand: HandProps;
+  readonly id: string;
+  readonly card: () => CardTableHandCard;
+  readonly index: () => number;
+  readonly suits: () => readonly CardSuit[];
+  readonly focus: HandFocus;
+}): JSX.Element {
+  return (
+    <SdkButton
+      type="button"
+      class={styles['card']}
+      style={handCardStyle(props.index(), props.suits())}
+      data-refused={String(props.card().refusal !== undefined)}
+      data-suit={props.card().suit}
+      data-testid={props.hand.cardTestId(props.id)}
+      data-card={props.id}
+      aria-label={[spokenName(props.card()), props.card().points?.label]
+        .filter(Boolean)
+        .join(', ')}
+      aria-pressed={ariaBoolean(props.card().selected ?? undefined)}
+      aria-disabled={ariaBoolean(!props.card().enabled)}
+      aria-describedby={props.hand.reasonId(
+        props.card().refusal ?? props.hand.handWaiting ?? ''
+      )}
+      title={props.card().refusal ?? props.hand.handWaiting}
+      tabindex={props.index() === props.focus.current() ? 0 : -1}
+      onFocus={() => props.focus.setCurrent(props.index())}
+      onKeyDown={(event) => props.focus.move(event, props.index())}
+      onClick={() => {
+        if (props.card().enabled) {
+          props.focus.markPlayed();
+          props.hand.onCard(props.id);
+        } else {
+          const reason = props.card().refusal ?? props.hand.handWaiting;
+          if (reason !== undefined) props.hand.onRefused(reason);
+        }
+      }}
+    >
+      <HandCardFace card={props.card()} />
+    </SdkButton>
+  );
+}
+
+function Hand(props: HandProps): JSX.Element {
   let row: HTMLDivElement | undefined;
   const ids = createMemo(() => props.hand.map((card) => card.id));
   const suits = createMemo(() => props.hand.map((card) => card.suit));
@@ -367,40 +413,14 @@ function Hand(
         {(id, index) => (
           <Show when={byId().get(id)}>
             {(card) => (
-              <>
-                <SdkButton
-                  type="button"
-                  class={styles['card']}
-                  style={handCardStyle(index(), suits())}
-                  data-refused={String(card().refusal !== undefined)}
-                  data-suit={card().suit}
-                  data-testid={props.cardTestId(id)}
-                  data-card={id}
-                  aria-label={[spokenName(card()), card().points?.label]
-                    .filter(Boolean)
-                    .join(', ')}
-                  aria-pressed={ariaBoolean(card().selected ?? undefined)}
-                  aria-disabled={ariaBoolean(!card().enabled)}
-                  aria-describedby={props.reasonId(
-                    card().refusal ?? props.handWaiting ?? ''
-                  )}
-                  title={card().refusal ?? props.handWaiting}
-                  tabindex={index() === focus.current() ? 0 : -1}
-                  onFocus={() => focus.setCurrent(index())}
-                  onKeyDown={(event) => focus.move(event, index())}
-                  onClick={() => {
-                    if (card().enabled) {
-                      focus.markPlayed();
-                      props.onCard(id);
-                    } else {
-                      const reason = card().refusal ?? props.handWaiting;
-                      if (reason !== undefined) props.onRefused(reason);
-                    }
-                  }}
-                >
-                  <HandCardFace card={card()} />
-                </SdkButton>
-              </>
+              <HandCard
+                hand={props}
+                id={id}
+                card={card}
+                index={index}
+                suits={suits}
+                focus={focus}
+              />
             )}
           </Show>
         )}
@@ -588,11 +608,83 @@ function HandTray(props: CardTableProps): JSX.Element {
  *   onCard={play} />
  * ```
  */
-export function CardTable(props: CardTableProps): JSX.Element {
+type HeartsControls = NonNullable<CardTableProps['hearts']>;
+
+function heartsPanStyle(hearts: HeartsControls): JSX.CSSProperties {
+  const view = hearts.input.view();
+  return {
+    '--hearts-pan-x': `${view.x * 100}%`,
+    '--hearts-pan-y': `${view.y * 100}%`,
+    '--hearts-scale': String(view.scale),
+  };
+}
+
+function TableFelt(props: CardTableProps): JSX.Element {
   const seatIds = createMemo(() => props.seats.map((seat) => seat.testId));
   const seatsById = createMemo(
     () => new Map(props.seats.map((seat) => [seat.testId, seat]))
   );
+  return (
+    <div
+      class={[
+        styles['table'],
+        componentStyles['table'],
+        { [componentStyles['felt'] ?? '']: true },
+      ]}
+      data-table-felt=""
+      role="group"
+      aria-label={props.label}
+    >
+      <For each={seatIds()}>
+        {(id) => (
+          <Seat
+            seat={() => {
+              const seat = seatsById().get(id);
+              if (!seat) throw new Error('A rendered seat must exist');
+              return seat;
+            }}
+            trick={props.trick === true}
+          />
+        )}
+      </For>
+      <Show when={props.seats.length > 0}>
+        <Trick seats={props.seats} trick={props.trick === true} />
+      </Show>
+      <Show when={props.trick !== true && props.pass}>
+        {(pass) => <PassArea pass={pass()} />}
+      </Show>
+      <p
+        class={[styles['center'], componentStyles['center']]}
+        data-spoken-only={String(props.centerSpokenOnly === true)}
+        aria-live="polite"
+        data-testid={`${props.testId}-center`}
+      >
+        {props.center}
+      </p>
+    </div>
+  );
+}
+
+function HeartsNavigation(props: {
+  readonly labels: () => HeartsControls;
+}): JSX.Element {
+  return (
+    <div data-hearts-navigation="">
+      <Button
+        size="sm"
+        variant="ghost"
+        title={
+          props.labels().input.view().scale > 1
+            ? props.labels().fit
+            : props.labels().zoom
+        }
+        onClick={props.labels().input.toggle}
+      />
+    </div>
+  );
+}
+
+export function CardTable(props: CardTableProps): JSX.Element {
   return (
     <div
       class={styles['root']}
@@ -610,67 +702,14 @@ export function CardTable(props: CardTableProps): JSX.Element {
       >
         <div
           data-hearts-viewport={props.hearts ? '' : undefined}
-          style={
-            props.hearts && {
-              '--hearts-pan-x': `${props.hearts.input.view().x * 100}%`,
-              '--hearts-pan-y': `${props.hearts.input.view().y * 100}%`,
-              '--hearts-scale': String(props.hearts.input.view().scale),
-            }
-          }
+          style={props.hearts && heartsPanStyle(props.hearts)}
         >
-          <div
-            class={[
-              styles['table'],
-              componentStyles['table'],
-              { [componentStyles['felt'] ?? '']: true },
-            ]}
-            data-table-felt=""
-            role="group"
-            aria-label={props.label}
-          >
-            <For each={seatIds()}>
-              {(id) => (
-                <Seat
-                  seat={() => {
-                    const seat = seatsById().get(id);
-                    if (!seat) throw new Error('A rendered seat must exist');
-                    return seat;
-                  }}
-                  trick={props.trick === true}
-                />
-              )}
-            </For>
-            <Show when={props.seats.length > 0}>
-              <Trick seats={props.seats} trick={props.trick === true} />
-            </Show>
-            <Show when={props.trick !== true && props.pass}>
-              {(pass) => <PassArea pass={pass()} />}
-            </Show>
-            <p
-              class={[styles['center'], componentStyles['center']]}
-              data-spoken-only={String(props.centerSpokenOnly === true)}
-              aria-live="polite"
-              data-testid={`${props.testId}-center`}
-            >
-              {props.center}
-            </p>
-          </div>
+          <TableFelt {...props} />
         </div>
       </CardTableContext>
       <HandTray {...props} />
       <Show when={props.hearts}>
-        {(labels) => (
-          <div data-hearts-navigation="">
-            <Button
-              size="sm"
-              variant="ghost"
-              title={
-                labels().input.view().scale > 1 ? labels().fit : labels().zoom
-              }
-              onClick={labels().input.toggle}
-            />
-          </div>
-        )}
+        {(labels) => <HeartsNavigation labels={labels} />}
       </Show>
     </div>
   );

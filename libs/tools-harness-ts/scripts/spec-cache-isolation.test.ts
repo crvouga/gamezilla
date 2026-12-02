@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { partOf, specUnits } from '@libs/harness-ts/spec-parts';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
@@ -20,7 +21,7 @@ test('feature edits retain every unit and never move unrelated specs or model ba
         const models = specUnits('specs/example/model.qnt', '', count);
         const units = [...models, ...features];
         const edited = units.map((unit) =>
-          unit.path === features[0]!.path
+          unit.path === present(features[0], 'features[0]').path
             ? { ...unit, weight: unit.weight * 100 }
             : unit
         );

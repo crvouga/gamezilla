@@ -1,6 +1,8 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type LightCyclesConfig,
   type LightCyclesRiderCount,
+  type LightCyclesSeat,
   lightCyclesSeatLayout,
 } from './light-cycles-config';
 import { isReversal } from './light-cycles-heading';
@@ -22,18 +24,36 @@ const INVALID_TRAIL_CELL = {
   4: /[^.0123]/,
 } satisfies Record<LightCyclesRiderCount, RegExp>;
 
-function validShape(state: LightCyclesState, config: LightCyclesConfig) {
-  const seats = lightCyclesSeatLayout(state.seats);
-  if (seats === null) return false;
+function matchesConfig(
+  state: LightCyclesState,
+  config: LightCyclesConfig
+): boolean {
   return (
     state.width === config.width &&
     state.height === config.height &&
     state.targetScore === config.targetScore &&
     state.maxRounds === config.maxRounds &&
     count(state.round, 1, config.maxRounds) &&
-    count(state.phaseTick, 0, Number.MAX_SAFE_INTEGER) &&
+    count(state.phaseTick, 0, Number.MAX_SAFE_INTEGER)
+  );
+}
+
+function validRiderSeats(
+  state: LightCyclesState,
+  seats: readonly LightCyclesSeat[]
+): boolean {
+  return (
     state.riders.length === seats.length &&
-    state.riders.every((rider, index) => rider.seat === seats[index]) &&
+    state.riders.every((rider, index) => rider.seat === seats[index])
+  );
+}
+
+function validShape(state: LightCyclesState, config: LightCyclesConfig) {
+  const seats = lightCyclesSeatLayout(state.seats);
+  if (seats === null) return false;
+  return (
+    matchesConfig(state, config) &&
+    validRiderSeats(state, seats) &&
     state.scores.length === seats.length &&
     state.scores.every((score) => count(score, 0, config.targetScore)) &&
     state.trails.length === config.width * config.height &&
@@ -96,7 +116,7 @@ function validCountdown(state: LightCyclesState, config: LightCyclesConfig) {
     state.phaseTick < config.countdownTicks &&
     state.trails === start.trails &&
     state.riders.every((rider, index) => {
-      const spawn = start.riders[index]!;
+      const spawn = present(start.riders[index], 'start.riders[index]');
       return (
         rider.x === spawn.x &&
         rider.y === spawn.y &&
@@ -110,7 +130,8 @@ function validRoundWinner(state: LightCyclesState): boolean {
   const alive = state.riders.filter((rider) => rider.alive);
   if (alive.length > 1) return false;
   if (state.riders.some((rider) => rider.turns.length > 0)) return false;
-  const winner = alive.length === 1 ? alive[0]!.seat : 'draw';
+  const winner =
+    alive.length === 1 ? present(alive[0], 'alive[0]').seat : 'draw';
   return state.roundWinner === winner;
 }
 

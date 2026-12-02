@@ -7,10 +7,15 @@ import { createMemo } from 'solid-js';
 import type {
   ButtonFeedback,
   ButtonIntent,
+  ButtonInteraction,
   ButtonVariant,
 } from '../button-face';
 import { buttonInteraction } from '../button-face';
-import type { ButtonSize, ButtonSizeSpec } from '../button-parts/index';
+import type {
+  ButtonLabels,
+  ButtonSize,
+  ButtonSizeSpec,
+} from '../button-parts/index';
 import { BUTTON_SIZES, ButtonContent } from '../button-parts/index';
 import type { IconComponent } from '../create-icon/index';
 import { bindElementTargets } from '../element-targets';
@@ -97,6 +102,54 @@ function buttonClass(args: {
     .join(' ');
 }
 
+function buttonLabels(props: ButtonProps): ButtonLabels {
+  return {
+    get title() {
+      return props.title;
+    },
+    get loadingLabel() {
+      return props.loadingLabel;
+    },
+    get successLabel() {
+      return props.successLabel;
+    },
+    get errorLabel() {
+      return props.errorLabel;
+    },
+  };
+}
+
+function buttonLeadingIcon(
+  icon: IconComponent | undefined,
+  locked: boolean | undefined,
+  startIcon: JSX.Element | undefined
+): IconComponent | undefined {
+  return (
+    icon ?? (locked === true && startIcon === undefined ? LockIcon : undefined)
+  );
+}
+
+function buttonDataSet(
+  props: ButtonProps,
+  state: ButtonInteraction
+): Parameters<typeof dataAttrs>[0] {
+  return {
+    component: 'Button',
+    intent: props.intent ?? 'primary',
+    variant: props.variant ?? 'solid',
+    size: props.size ?? 'md',
+    phase: state.phase,
+    face: state.face,
+    ...props.dataSet,
+  };
+}
+
+function buttonFlexStyle(
+  flex: number | undefined
+): JSX.CSSProperties | undefined {
+  return flex !== undefined && flex !== 1 ? { flex: String(flex) } : undefined;
+}
+
 /**
  * Run an action in the current view, such as saving a form or confirming a
  * choice. Use Link for navigation to another route.
@@ -132,9 +185,7 @@ export function Button(props: ButtonProps): JSX.Element {
     })
   );
   const flexStyle = (): JSX.CSSProperties | undefined =>
-    props.flex !== undefined && props.flex !== 1
-      ? { flex: String(props.flex) }
-      : undefined;
+    buttonFlexStyle(props.flex);
   return (
     <SdkButton
       ref={bindElementTargets(props)}
@@ -142,15 +193,7 @@ export function Button(props: ButtonProps): JSX.Element {
         flex: props.flex,
         fullWidth: props.fullWidth === true,
       })}`}
-      {...dataAttrs({
-        component: 'Button',
-        intent: props.intent ?? 'primary',
-        variant: props.variant ?? 'solid',
-        size: props.size ?? 'md',
-        phase: state().phase,
-        face: state().face,
-        ...props.dataSet,
-      })}
+      {...dataAttrs(buttonDataSet(props, state()))}
       type={props.type ?? 'button'}
       data-agent-confirm={props.agentConfirm}
       name={props.name}
@@ -167,28 +210,10 @@ export function Button(props: ButtonProps): JSX.Element {
     >
       <span class="box shrink min-w-0 flex-row items-center justify-center overflow-hidden">
         <ButtonContent
-          labels={{
-            get title() {
-              return props.title;
-            },
-            get loadingLabel() {
-              return props.loadingLabel;
-            },
-            get successLabel() {
-              return props.successLabel;
-            },
-            get errorLabel() {
-              return props.errorLabel;
-            },
-          }}
+          labels={buttonLabels(props)}
           phase={state().phase}
           size={spec()}
-          icon={
-            props.icon ??
-            (props.locked === true && props.startIcon === undefined
-              ? LockIcon
-              : undefined)
-          }
+          icon={buttonLeadingIcon(props.icon, props.locked, props.startIcon)}
           startIcon={props.startIcon}
           endIcon={props.endIcon}
         />

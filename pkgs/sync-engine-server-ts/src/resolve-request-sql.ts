@@ -9,7 +9,7 @@ export function resolveRequestSql(
   c: Context<{ Variables: SyncSqlVariables }>,
   getSql: () => SqlClient
 ): SqlClient {
-  const fromContext = c.get('sqlClient') as SqlClient | undefined;
+  const fromContext = c.get('sqlClient');
   if (fromContext !== undefined) return fromContext;
   return getSql();
 }

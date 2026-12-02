@@ -1,4 +1,6 @@
 // @io-wall-ok locale
+import { list, nonEmptyText } from './wire-shape.ts';
+
 export type CommitRelation = 'ahead' | 'identical' | 'behind' | 'diverged';
 
 export type PromotionDecision =
@@ -13,17 +15,11 @@ export type LiveRelease = {
 
 export const COMMIT_SHA = /^[0-9a-f]{40}$/;
 
-const RELATIONS: readonly string[] = [
-  'ahead',
-  'identical',
-  'behind',
-  'diverged',
-];
+const RELATIONS = ['ahead', 'identical', 'behind', 'diverged'] as const;
 
 export function parseRelation(status: unknown): CommitRelation {
-  if (typeof status === 'string' && RELATIONS.includes(status)) {
-    return status as CommitRelation;
-  }
+  const relation = RELATIONS.find((candidate) => candidate === status);
+  if (relation !== undefined) return relation;
   throw new Error(`unknown commit relation '${String(status)}'`);
 }
 
@@ -107,6 +103,8 @@ export function liveRelease(
   };
 }
 
+const cronList = list(nonEmptyText);
+
 export function parseCrons(wranglerToml: string): readonly string[] {
   const section = /^\[triggers\]\s*$([\s\S]*?)(?=^\[|(?![\s\S]))/m.exec(
     wranglerToml
@@ -114,14 +112,11 @@ export function parseCrons(wranglerToml: string): readonly string[] {
   if (section === undefined) return [];
   const list = /^\s*crons\s*=\s*\[([^\]]*)\]/m.exec(section)?.[1];
   if (list === undefined) return [];
-  const crons = JSON.parse(`[${list}]`) as unknown;
-  if (
-    !Array.isArray(crons) ||
-    !crons.every((cron) => typeof cron === 'string' && cron.trim() !== '')
-  ) {
+  const crons: unknown = JSON.parse(`[${list}]`);
+  if (!cronList(crons)) {
     throw new Error('wrangler.toml [triggers] crons must be non-empty strings');
   }
-  return crons as string[];
+  return crons;
 }
 
 export function sameCrons(
@@ -143,12 +138,12 @@ export async function retryRead<T>(
   read: () => Promise<T>,
   sleep: (ms: number) => Promise<void>
 ): Promise<T> {
-  for (let attempt = 1; ; attempt += 1) {
+  for (let attempt = 1; attempt < READ_ATTEMPTS; attempt += 1) {
     try {
       return await read();
-    } catch (error) {
-      if (attempt === READ_ATTEMPTS) throw error;
+    } catch {
       await sleep(READ_RETRY_WAIT_MS * attempt);
     }
   }
+  return read();
 }

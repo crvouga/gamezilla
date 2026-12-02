@@ -1,5 +1,4 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
-import type { JsonPath } from '@pkgs/ui-devtools-shared-ts/json-view-logic';
 import {
   classifyValue,
   collectAllContainerPaths,
@@ -21,12 +20,21 @@ import {
   Toolbar,
 } from '@ui-sdk/solid/toolbar';
 import { Tree } from '@ui-sdk/solid/tree';
-import { createMemo, createSignal, Show } from 'solid-js';
-import type { JsonViewCopy } from '../json-view-node/index';
-import { JsonViewNode, treeItemValue } from '../json-view-node/index';
+import { type Accessor, createMemo, createSignal, For, Show } from 'solid-js';
+import {
+  buildJsonFlatTree,
+  type JsonCloseRow,
+  type JsonFlatRow,
+  type JsonFlatTree,
+  type JsonNodeRow,
+  treeItemValue,
+} from '../json-view-node/flat-rows';
+import {
+  JsonViewCloseRow,
+  type JsonViewCopy,
+  JsonViewRow,
+} from '../json-view-node/index';
 import styles from './json-view.module.css';
-
-const ROOT_PATH: JsonPath = [];
 
 function expandedPaths(value: unknown, maxDepth: number): string[] {
   return collectAllContainerPaths(value, {
@@ -61,6 +69,45 @@ export type JsonViewProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
+function nodeRowOf(row: JsonFlatRow): JsonNodeRow | undefined {
+  return row.kind === 'node' ? row : undefined;
+}
+
+function closeRowOf(row: JsonFlatRow): JsonCloseRow | undefined {
+  return row.kind === 'close' ? row : undefined;
+}
+
+function JsonViewTree(props: {
+  readonly tree: JsonFlatTree;
+  readonly ariaLabel: string;
+  readonly expanded: string[];
+  readonly onExpandedChange: (expanded: string[]) => void;
+  readonly copy: JsonViewCopy | undefined;
+}): JSX.Element {
+  return (
+    <Tree
+      mode="none"
+      aria-label={props.ariaLabel}
+      items={props.tree.items}
+      expanded={props.expanded}
+      onExpandedChange={props.onExpandedChange}
+    >
+      <For each={props.tree.rows} keyed={(row) => row.key}>
+        {(row) => (
+          <>
+            <Show when={nodeRowOf(row())}>
+              {(node) => <JsonViewRow row={node()} copy={props.copy} />}
+            </Show>
+            <Show when={closeRowOf(row())}>
+              {(close) => <JsonViewCloseRow row={close()} />}
+            </Show>
+          </>
+        )}
+      </For>
+    </Tree>
+  );
+}
+
 function JsonViewLabel(props: { label: JSX.Element }): JSX.Element {
   return (
     <div class="box px-1 pt-1 pb-px border-b border-border">
@@ -83,8 +130,10 @@ function JsonViewLabel(props: { label: JSX.Element }): JSX.Element {
  * <JsonView value={someEntity} initialExpandDepth={1} copy={clipboard.write} />
  * ```
  */
-export function JsonView(props: JsonViewProps): JSX.Element {
-  const { t } = useLingui();
+function createJsonExpansion(props: JsonViewProps): {
+  readonly expanded: Accessor<string[]>;
+  readonly setExpanded: (expanded: string[] | undefined) => void;
+} {
   const [changedExpansion, setExpanded] = createSignal<string[]>();
   const expanded = createMemo(() => {
     const depth = props.initialExpandDepth ?? 1;
@@ -93,6 +142,13 @@ export function JsonView(props: JsonViewProps): JSX.Element {
       (depth > 0 ? expandedPaths(props.value, depth - 1) : [])
     );
   });
+  return { expanded, setExpanded };
+}
+
+export function JsonView(props: JsonViewProps): JSX.Element {
+  const { t } = useLingui();
+  const { expanded, setExpanded } = createJsonExpansion(props);
+  const tree = createMemo(() => buildJsonFlatTree(props.value, expanded()));
   const rootIsContainer = createMemo(() =>
     isContainer(classifyValue(props.value))
   );
@@ -131,22 +187,15 @@ export function JsonView(props: JsonViewProps): JSX.Element {
         paddingY="sm"
         paddingX="md"
       >
-        <Tree
-          mode="none"
-          aria-label={
+        <JsonViewTree
+          tree={tree()}
+          ariaLabel={
             typeof props.label === 'string' ? props.label : t`JSON value`
           }
           expanded={expanded()}
           onExpandedChange={setExpanded}
-        >
-          <JsonViewNode
-            nodeKey={null}
-            value={props.value}
-            path={ROOT_PATH}
-            depth={0}
-            copy={rowCopy()}
-          />
-        </Tree>
+          copy={rowCopy()}
+        />
       </ScrollView>
     </div>
   );

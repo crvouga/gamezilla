@@ -83,11 +83,8 @@ When('{actor} returns to the puzzle in the space', async (w, actor: Actor) => {
 
 Then('{actor} keeps the same puzzle in the space', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
-  expect(await spacePuzzleOf(w, actor)).toEqual(
-    required(
-      w.memo.get(SPACE_PUZZLE) as SpacePuzzle | undefined,
-      "the space's puzzle as it was"
-    )
+  expect(await spacePuzzleOf(w, actor)).toEqual<unknown>(
+    required(w.memo.get(SPACE_PUZZLE), "the space's puzzle as it was")
   );
 });
 

@@ -180,11 +180,7 @@ function platformPackPreviews(
     .map((edition) => withPreview(content, play, edition));
 }
 
-export function ContentLibraryScreen(): JSX.Element {
-  const game = useContentGame();
-  const nav = useContentPlace();
-  const data = useContentLibraryState();
-  const myId = useMyId();
+function useLibraryDenials() {
   const decision = useDecision(PERMISSION.puzzlesReadOwnContent);
   const personalDenial = useDeniedView({
     get decision() {
@@ -197,16 +193,29 @@ export function ContentLibraryScreen(): JSX.Element {
       return mayCreate();
     },
   });
+  return { personalDenial, createDenial };
+}
+
+function libraryAttempts(
+  data: ReturnType<typeof useContentLibraryState>,
+  mode: 'ordinary' | 'playtest'
+) {
+  return savedAttempts({
+    content: data.content(),
+    play: data.play(),
+    limit: data.pages.attempts.limit(),
+    mode,
+  });
+}
+
+export function ContentLibraryScreen(): JSX.Element {
+  const game = useContentGame();
+  const nav = useContentPlace();
+  const data = useContentLibraryState();
+  const myId = useMyId();
+  const { personalDenial, createDenial } = useLibraryDenials();
   const creation = useContentCreate();
   const pages = data.pages;
-  const attempts = (mode: 'ordinary' | 'playtest') =>
-    savedAttempts({
-      content: data.content(),
-      play: data.play(),
-      limit: pages.attempts.limit(),
-      mode,
-    });
-
   const bundled = createMemo(() =>
     platformPackPreviews(data.content(), data.play(), game.id)
   );
@@ -228,8 +237,8 @@ export function ContentLibraryScreen(): JSX.Element {
       bundledPacks={bundled()}
       personalDenial={personalDenial()}
       drafts={ownedDrafts(data.content(), myId(), pages.owned.limit())}
-      attempts={attempts('ordinary')}
-      playtests={attempts('playtest')}
+      attempts={libraryAttempts(data, 'ordinary')}
+      playtests={libraryAttempts(data, 'playtest')}
       published={publishedEditions(data.content(), data.play(), {
         gameId: game.id,
         documents: pages.published.documents(),

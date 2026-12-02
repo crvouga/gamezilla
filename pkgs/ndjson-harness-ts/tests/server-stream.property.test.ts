@@ -31,12 +31,16 @@ async function drain(
 ): Promise<NdjsonFrame[]> {
   const decoder = new NdjsonStreamDecoder();
   const out: NdjsonFrame[] = [];
-  const reader = stream.getReader();
-  for (;;) {
-    const { value, done } = await reader.read();
-    out.push(...decoder.push(value ?? new Uint8Array(0), done));
-    if (done) return out;
-  }
+  for await (const chunk of stream) out.push(...decoder.push(chunk, false));
+  out.push(...decoder.push(new Uint8Array(0), true));
+  return out;
+}
+
+function unitAt(units: readonly Unit[], index: number): Unit {
+  const unit = units[index];
+  if (unit === undefined)
+    throw new Error(`expected unit ${index} to be present`);
+  return unit;
 }
 
 async function collectAll<T>(
@@ -146,7 +150,7 @@ describe('streamParallelIndexed', () => {
         const frames = await collectAll(
           streamParallelIndexed(
             units.length,
-            (i) => runUnit(units[i] as Unit),
+            (i) => runUnit(unitAt(units, i)),
             mapError
           )
         );
@@ -157,7 +161,7 @@ describe('streamParallelIndexed', () => {
         );
         for (const f of body) {
           if (f.frame === 'end') throw new Error('end frame before the tail');
-          const unit = units[f.index] as Unit;
+          const unit = unitAt(units, f.index);
           if (unit.ok) {
             expect(f).toEqual({
               frame: 'result',
@@ -179,11 +183,15 @@ describe('streamParallelIndexed', () => {
         const body = encodeNdjsonReadableStream(
           streamParallelIndexed(
             units.length,
-            (i) => runUnit(units[i] as Unit),
+            (i) => runUnit(unitAt(units, i)),
             mapError
           )
         );
-        const run = collectIndexedNdjsonStream<unknown>(body, units.length);
+        const run = collectIndexedNdjsonStream<unknown>(
+          body,
+          units.length,
+          (raw) => raw
+        );
         if (units.every((u) => u.ok)) {
           expect(await run).toEqual(units.map((u) => (u.ok ? u.value : null)));
         } else {

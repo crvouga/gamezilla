@@ -28,7 +28,7 @@ export {
  * says which board, not where to play, so it never outweighs the setup. A board
  * with turn chrome of its own leaves it out there (`useGameBoardPreview`).
  */
-export function GameBoardStage(props: {
+export type GameBoardStageProps = {
   /** Number of participants in the game, including the viewer's seat. */
   seatCount?: number | undefined;
   /** The other players, above the board. */
@@ -65,33 +65,70 @@ export function GameBoardStage(props: {
   /** Tools for the current position, immediately below the board. */
   tools?: JSX.Element;
   dataSet?: ComponentDataSet | undefined;
-}): JSX.Element {
-  const others = createScreenSlot(() => props.others);
-  const turn = createScreenSlot(() => props.turn);
-  const own = createScreenSlot(() => props.own);
-  const players = () => (
-    <>
-      {others.content()}
-      {turn.content()}
-      {own.content()}
-    </>
-  );
-  const overlay = createScreenSlot(() => props.overlay);
-  const preview = (): boolean => props.preview === true;
+};
+
+function createBoardFit(
+  fit: () => GameBoardStageProps['viewportFit'],
+  preview: () => boolean,
+  workspace: () => boolean
+) {
   const [root, setRoot] = createSignal<HTMLDivElement>();
-  const square = (): boolean => props.viewportFit === 'square' && !preview();
   const [surface, setSurface] = createSignal<HTMLDivElement>();
   const [content, setContent] = createSignal<HTMLDivElement>();
+  const square = (): boolean => fit() === 'square' && !preview();
   const limit = createViewportSquareFit(root, square, surface, content);
-  const workspace = (): boolean => props.workspace === true;
   const room = createStageRoomFit(root, surface, () =>
     workspace() ? undefined : content()
   );
   const narrowed = (): boolean => {
-    const limit = room();
+    const roomLimit = room();
     const cell = root()?.parentElement;
-    return limit !== undefined && !!cell && limit < cell.clientWidth - 1;
+    return (
+      roomLimit !== undefined && !!cell && roomLimit < cell.clientWidth - 1
+    );
   };
+  return { setRoot, setSurface, setContent, limit, room, narrowed };
+}
+
+type StageSlot = ReturnType<typeof createScreenSlot>;
+
+function StageSeats(props: {
+  information: JSX.Element | undefined;
+  others: StageSlot;
+  turn: StageSlot;
+  own: StageSlot;
+}): JSX.Element {
+  const players = () => (
+    <>
+      {props.others.content()}
+      {props.turn.content()}
+      {props.own.content()}
+    </>
+  );
+  return (
+    <Show when={props.information !== undefined} fallback={players()}>
+      <Show
+        when={
+          props.others.present() || props.own.present() || props.turn.present()
+        }
+      >
+        <div class={componentStyles['players']} data-game-players>
+          {players()}
+        </div>
+      </Show>
+    </Show>
+  );
+}
+
+export function GameBoardStage(props: GameBoardStageProps): JSX.Element {
+  const others = createScreenSlot(() => props.others);
+  const turn = createScreenSlot(() => props.turn);
+  const own = createScreenSlot(() => props.own);
+  const overlay = createScreenSlot(() => props.overlay);
+  const preview = (): boolean => props.preview === true;
+  const workspace = (): boolean => props.workspace === true;
+  const { setRoot, setSurface, setContent, limit, room, narrowed } =
+    createBoardFit(() => props.viewportFit, preview, workspace);
   return (
     <div
       ref={setRoot}
@@ -113,13 +150,12 @@ export function GameBoardStage(props: {
       data-board-workspace={workspace() ? 'true' : undefined}
       {...dataAttrs({ component: 'GameBoardStage', ...props.dataSet })}
     >
-      <Show when={props.information !== undefined} fallback={players()}>
-        <Show when={others.present() || own.present() || turn.present()}>
-          <div class={componentStyles['players']} data-game-players>
-            {players()}
-          </div>
-        </Show>
-      </Show>
+      <StageSeats
+        information={props.information}
+        others={others}
+        turn={turn}
+        own={own}
+      />
       {props.information}
       <BoardRegion
         surface={setSurface}

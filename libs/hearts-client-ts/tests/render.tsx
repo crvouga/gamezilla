@@ -1,8 +1,20 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
+import {
+  GAME_SIDES,
+  type GameSide,
+} from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
+
+export function gameSideOf(side: string): GameSide {
+  return present(
+    GAME_SIDES.find((known) => known === side),
+    `the game side ${side}`
+  );
+}
 
 export function renderBoard(
   ui: () => JSX.Element,

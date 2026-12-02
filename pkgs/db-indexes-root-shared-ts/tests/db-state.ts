@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { ownedIndexName } from '@pkgs/db-indexes-root-shared-ts/naming';
 import type {
   IndexDefinition,
@@ -110,23 +111,30 @@ function pushOwnedIndex(
   }
 }
 
+// Budget fixtures that cannot be named are skipped; the caller counts what fits.
+function tryOwnedInfo(def: IndexDefinition): IndexInfo | undefined {
+  try {
+    return ownedInfo(def, true);
+  } catch {
+    return undefined;
+  }
+}
+
 function pushBudgetIndexes(
   out: MutableDbState,
   table: string,
   col: string
 ): void {
   for (let i = 0; i < 8; i++) {
-    const d: IndexDefinition = {
+    const ix = tryOwnedInfo({
       table,
       columns: [{ name: col, order: 'asc' }],
       include: [`extra_${String(i)}`],
       predicate: null,
-    };
-    try {
-      const ix = ownedInfo(d, true);
-      out.indexes.push(ix);
-      out.usage.push({ name: ix.name, scans: 0 });
-    } catch {}
+    });
+    if (ix === undefined) continue;
+    out.indexes.push(ix);
+    out.usage.push({ name: ix.name, scans: 0 });
   }
 }
 
@@ -145,7 +153,7 @@ function buildDbState(
     usage: [],
   };
 
-  const t0 = schema.tables[0]!;
+  const t0 = present(schema.tables[0], 'schema.tables[0]');
   pushManualIndexes(out, t0);
   if (flags.imposter) pushImposterIndex(out, t0);
 

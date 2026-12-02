@@ -43,6 +43,7 @@
     "@libs/spaces-shared-ts": "workspace:*",
     "@libs/test-ids-shared-ts": "workspace:*",
     "@pkgs/a11y-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/device-shared-ts": "workspace:*",
     "@pkgs/gherkin-shared-ts": "workspace:*",

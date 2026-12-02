@@ -8,7 +8,6 @@
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
     "verify:licenses": "bun run scripts/verify-licenses.ts"
   },
-  "dependencies": {},
   "devDependencies": {
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/fs-server-ts": "workspace:*",

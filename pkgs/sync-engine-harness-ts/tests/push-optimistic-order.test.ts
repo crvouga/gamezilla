@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { NOTES_ALL_TOPIC } from '@pkgs/sync-engine-harness-ts/topics';
@@ -26,7 +27,10 @@ async function flushPush(): Promise<void> {
 async function confirmedBeforeHint(timestamp: number): Promise<void> {
   const host = await pushHost();
   try {
-    const receive = host.listeners.get(NOTES_ALL_TOPIC)!;
+    const receive = present(
+      host.listeners.get(NOTES_ALL_TOPIC),
+      'host.listeners.get(NOTES_ALL_TOPIC)'
+    );
     receive({
       pushSeq: '2',
       checkpoint: '10',
@@ -68,6 +72,96 @@ test('a delayed hint cannot replace confirmed content regardless of its device c
   );
 });
 
+type PushHost = Awaited<ReturnType<typeof pushHost>>;
+
+type PeerHint = {
+  readonly revision: number;
+  readonly skew: number;
+  readonly writer: string;
+};
+
+async function currentBody(host: PushHost): Promise<string | undefined> {
+  return (
+    await host.db.query(
+      sql<{
+        body: string;
+      }>`SELECT body FROM notes WHERE id = ${'bob-note'}`
+    )
+  )[0]?.body;
+}
+
+function deliverPeerHint(
+  receive: (data: unknown) => void,
+  hint: PeerHint
+): void {
+  receive({
+    pushSeq: '0',
+    optimistic: true,
+    tables: ['notes'],
+    rows: {
+      notes: [
+        {
+          ...note(`${hint.writer} ${hint.revision}`, 3300 + hint.skew),
+          owner_id: hint.writer,
+        },
+      ],
+    },
+  });
+}
+
+async function reorderedHintsCase(hints: readonly PeerHint[]): Promise<void> {
+  const host = await pushHost();
+  const receive = present(
+    host.listeners.get(NOTES_ALL_TOPIC),
+    'host.listeners.get(NOTES_ALL_TOPIC)'
+  );
+  try {
+    receive({
+      pushSeq: '2',
+      checkpoint: '10',
+      rows: { notes: [note('bob 10', 3300)] },
+    });
+    await flushPush();
+    const before = host.snapshots();
+    host.setSnapshot({
+      status: 'ok',
+      checkpoint: '10',
+      hash: 'accepted-10',
+      tables: { notes: [note('bob 10', 3300)] },
+    });
+    for (const hint of hints) {
+      deliverPeerHint(receive, hint);
+      await flushPush();
+      expect(await currentBody(host)).toBe('bob 10');
+    }
+    host.setSnapshot({
+      status: 'ok',
+      checkpoint: '11',
+      hash: 'accepted-11',
+      tables: { notes: [note('bob 11', 3300)] },
+    });
+    receive({
+      pushSeq: '0',
+      optimistic: true,
+      tables: ['notes'],
+      rows: { notes: [note('bob 11', 3300)] },
+    });
+    await flushPush();
+    expect(host.snapshots()).toBeGreaterThan(before);
+    expect(await currentBody(host)).toBe('bob 11');
+    receive({
+      pushSeq: '0',
+      optimistic: true,
+      rows: { notes: [note('bob 4', 86_403_300)] },
+    });
+    await flushPush();
+    expect(await currentBody(host)).toBe('bob 11');
+  } finally {
+    await host.engine.disconnect();
+    host.raw.close();
+  }
+}
+
 test('repeated and reordered hints fetch current accepted work without painting their unconfirmed rows', async () => {
   await assertProperty(
     'peer hints preserve confirmed content and wake authoritative progress',
@@ -80,78 +174,7 @@ test('repeated and reordered hints fetch current accepted work without painting 
         }),
         { minLength: 1, maxLength: 8 }
       ),
-      async (hints) => {
-        const host = await pushHost();
-        const receive = host.listeners.get(NOTES_ALL_TOPIC)!;
-        const body = async () =>
-          (
-            await host.db.query(
-              sql<{
-                body: string;
-              }>`SELECT body FROM notes WHERE id = ${'bob-note'}`
-            )
-          )[0]?.body;
-        try {
-          receive({
-            pushSeq: '2',
-            checkpoint: '10',
-            rows: { notes: [note('bob 10', 3300)] },
-          });
-          await flushPush();
-          const before = host.snapshots();
-          host.setSnapshot({
-            status: 'ok',
-            checkpoint: '10',
-            hash: 'accepted-10',
-            tables: { notes: [note('bob 10', 3300)] },
-          });
-          for (const hint of hints) {
-            receive({
-              pushSeq: '0',
-              optimistic: true,
-              tables: ['notes'],
-              rows: {
-                notes: [
-                  {
-                    ...note(
-                      `${hint.writer} ${hint.revision}`,
-                      3300 + hint.skew
-                    ),
-                    owner_id: hint.writer,
-                  },
-                ],
-              },
-            });
-            await flushPush();
-            expect(await body()).toBe('bob 10');
-          }
-          host.setSnapshot({
-            status: 'ok',
-            checkpoint: '11',
-            hash: 'accepted-11',
-            tables: { notes: [note('bob 11', 3300)] },
-          });
-          receive({
-            pushSeq: '0',
-            optimistic: true,
-            tables: ['notes'],
-            rows: { notes: [note('bob 11', 3300)] },
-          });
-          await flushPush();
-          expect(host.snapshots()).toBeGreaterThan(before);
-          expect(await body()).toBe('bob 11');
-          receive({
-            pushSeq: '0',
-            optimistic: true,
-            rows: { notes: [note('bob 4', 86_403_300)] },
-          });
-          await flushPush();
-          expect(await body()).toBe('bob 11');
-        } finally {
-          await host.engine.disconnect();
-          host.raw.close();
-        }
-      }
+      reorderedHintsCase
     )
   );
 });

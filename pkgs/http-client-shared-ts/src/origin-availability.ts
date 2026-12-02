@@ -96,6 +96,9 @@ class HealthOriginAvailability implements OriginAvailability {
   private backoffMs: number;
   private timerHandle: unknown = null;
   private probeAbort: AbortController | null = null;
+  // Timer re-entry is wired once here so the probe methods do not reference
+  // each other by name; each retry is an event fired by the timer, not a call.
+  private readonly onTimer: () => void;
 
   constructor(args: CreateHealthOriginAvailabilityArgs) {
     this.healthUrl = args.healthUrl;
@@ -113,6 +116,10 @@ class HealthOriginAvailability implements OriginAvailability {
       phase: this.phase,
       lastLatencyMs: this.lastLatencyMs,
       healthUrl: this.healthUrl,
+    };
+    this.onTimer = () => {
+      this.timerHandle = null;
+      void this.runProbe({ silent: false });
     };
   }
 
@@ -235,13 +242,10 @@ class HealthOriginAvailability implements OriginAvailability {
     if (!this.started || this.phase === 'available') return;
     if (delayMs <= 0) {
       if (this.inFlight) return;
-      void this.runProbe({ silent: false });
+      this.onTimer();
       return;
     }
-    this.timerHandle = this.timers.setTimeout(() => {
-      this.timerHandle = null;
-      void this.runProbe({ silent: false });
-    }, delayMs);
+    this.timerHandle = this.timers.setTimeout(this.onTimer, delayMs);
   }
 
   private async runProbe(args: { readonly silent: boolean }): Promise<void> {

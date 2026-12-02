@@ -6,12 +6,12 @@ import type { QueryTruncation } from '@pkgs/sync-engine-server-ts/run-query';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 import { mutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-registry';
 import { queryRegistry } from '@pkgs/sync-engine-shared-ts/queries-registry';
-import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 import {
   SYNC_PROTOCOL_HEADER,
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
 import { z } from 'zod';
+import { readQueryBatchResponse } from './wire-responses';
 
 const notes = defineQuery({
   name: 'truncationNotes',
@@ -60,7 +60,7 @@ async function snapshotOf(rows: number) {
       queries: [{ name: 'truncationNotes', params: {} }],
     }),
   });
-  const body = (await res.json()) as { responses: QueryResponse[] };
+  const body = await readQueryBatchResponse(res);
   const [response] = body.responses;
   if (response?.status !== 'ok' || !('tables' in response))
     throw new Error('expected an entity snapshot');

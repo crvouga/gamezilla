@@ -61,29 +61,87 @@ type Cli = {
   readonly bunArgs: readonly string[];
 };
 
-export function parseCli(argv: readonly string[]): Cli {
-  const specPaths: string[] = [];
-  const bunArgs: string[] = [];
-  let tags: string | undefined;
-  let objectives = false;
-  let synthetic = false;
-  let release = false;
-  let target: string | undefined;
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i] ?? '';
-    if (arg === '--objectives') objectives = true;
-    else if (arg === '--synthetic') synthetic = true;
-    else if (arg === '--release') release = true;
-    else if (arg === '--tags') tags = argv[++i];
-    else if (arg.startsWith('--tags=')) tags = arg.slice('--tags='.length);
-    else if (arg === '--target') target = argv[++i];
-    else if (arg.startsWith('--target='))
-      target = arg.slice('--target='.length);
-    else if (arg.endsWith(FEATURE_SUFFIX) || arg.endsWith(SLO_SUFFIX))
-      specPaths.push(arg);
-    else bunArgs.push(arg);
+type BooleanFlag = 'objectives' | 'synthetic' | 'release';
+type ValueFlag = 'tags' | 'target';
+
+const BOOLEAN_FLAGS: ReadonlyMap<string, BooleanFlag> = new Map<
+  string,
+  BooleanFlag
+>([
+  ['--objectives', 'objectives'],
+  ['--synthetic', 'synthetic'],
+  ['--release', 'release'],
+]);
+
+const VALUE_FLAGS: ReadonlyMap<string, ValueFlag> = new Map<string, ValueFlag>([
+  ['--tags', 'tags'],
+  ['--target', 'target'],
+]);
+
+type CliState = {
+  specPaths: string[];
+  bunArgs: string[];
+  tags: string | undefined;
+  objectives: boolean;
+  synthetic: boolean;
+  release: boolean;
+  target: string | undefined;
+};
+
+function inlineValueFlag(
+  arg: string
+): { readonly flag: ValueFlag; readonly value: string } | null {
+  for (const [name, flag] of VALUE_FLAGS) {
+    const prefix = `${name}=`;
+    if (arg.startsWith(prefix))
+      return { flag, value: arg.slice(prefix.length) };
   }
-  return { specPaths, tags, objectives, synthetic, release, target, bunArgs };
+  return null;
+}
+
+function isSpecPath(arg: string): boolean {
+  return arg.endsWith(FEATURE_SUFFIX) || arg.endsWith(SLO_SUFFIX);
+}
+
+function applyCliArg(state: CliState, arg: string): ValueFlag | null {
+  const booleanFlag = BOOLEAN_FLAGS.get(arg);
+  if (booleanFlag !== undefined) {
+    state[booleanFlag] = true;
+    return null;
+  }
+  const valueFlag = VALUE_FLAGS.get(arg);
+  if (valueFlag !== undefined) return valueFlag;
+  const inline = inlineValueFlag(arg);
+  if (inline !== null) {
+    state[inline.flag] = inline.value;
+  } else if (isSpecPath(arg)) {
+    state.specPaths.push(arg);
+  } else {
+    state.bunArgs.push(arg);
+  }
+  return null;
+}
+
+export function parseCli(argv: readonly string[]): Cli {
+  const state: CliState = {
+    specPaths: [],
+    bunArgs: [],
+    tags: undefined,
+    objectives: false,
+    synthetic: false,
+    release: false,
+    target: undefined,
+  };
+  let awaitingValue: ValueFlag | null = null;
+  for (const arg of argv) {
+    if (awaitingValue === null) {
+      awaitingValue = applyCliArg(state, arg);
+    } else {
+      state[awaitingValue] = arg;
+      awaitingValue = null;
+    }
+  }
+  return state;
 }
 
 export function targetEnv(target: string): string | null {
@@ -93,10 +151,15 @@ export function targetEnv(target: string): string | null {
 }
 
 function liveDomains(): readonly string[] {
-  const manifest = JSON.parse(
+  const manifest: unknown = JSON.parse(
     readFileSync(join(PACKAGE_DIR, 'package.json'), 'utf8')
-  ) as { readonly liveDomains?: readonly string[] };
-  return manifest.liveDomains ?? [];
+  );
+  if (typeof manifest !== 'object' || manifest === null) return [];
+  const domains: unknown = Reflect.get(manifest, 'liveDomains');
+  if (!Array.isArray(domains)) return [];
+  return domains.filter(
+    (domain): domain is string => typeof domain === 'string'
+  );
 }
 
 function specsWhere(
@@ -205,6 +268,12 @@ export type Environment = {
   readonly observability: boolean;
   readonly deployment: boolean;
 };
+
+const ENVIRONMENT_NEEDS = [
+  'production',
+  'observability',
+  'deployment',
+] as const satisfies readonly (keyof Environment)[];
 
 export type HostLimit = {
   readonly feature: string;
@@ -680,9 +749,7 @@ if (import.meta.main) {
   applyTarget(cli.target);
   const { name, offers } = environmentOffers();
   const tags = cli.tags ?? '';
-  const missing = (Object.keys(offers) as (keyof Environment)[]).filter(
-    (need) => !offers[need]
-  );
+  const missing = ENVIRONMENT_NEEDS.filter((need) => !offers[need]);
   const label = cli.release
     ? 'release health'
     : cli.synthetic

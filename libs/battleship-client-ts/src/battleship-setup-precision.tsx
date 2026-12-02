@@ -158,6 +158,47 @@ function FullBoard(props: PrecisionProps): JSX.Element {
 
 type Region = ReturnType<typeof createRegion>;
 
+function PrecisionOverview(
+  props: PrecisionProps & { region: Region }
+): JSX.Element {
+  return (
+    <BattleshipRegionOverview
+      overview={props.overview}
+      placement
+      label={t`Fleet overview`}
+      region={['nw', 'ne', 'sw', 'se'].indexOf(props.region.area())}
+      regions={regionOptions().map((option) => option.label)}
+      onRegion={(index) =>
+        props.region.setArea(['nw', 'ne', 'sw', 'se'][index] ?? 'nw')
+      }
+      testId={props.testId}
+    />
+  );
+}
+
+function PrecisionAim(props: PrecisionProps & { region: Region }): JSX.Element {
+  return (
+    <BattleshipNavigableGrid
+      fitLabel={t`Fit board`}
+      pickup={props.setup.pickup}
+      battleshipSurface="fleet"
+      label={
+        props.locked ? t`Enlarged fleet inspection` : t`Enlarged bow placement`
+      }
+      testId={`${props.testId}-precision`}
+      columnLabels={COLUMN_LABELS.slice(
+        props.region.left(),
+        props.region.left() + 5
+      )}
+      rowLabels={ROW_LABELS.slice(props.region.top(), props.region.top() + 5)}
+      cells={props.region.cells()}
+      onActivate={props.setup.place}
+      onPreview={props.setup.preview}
+      onCellKey={props.setup.rotateKey}
+    />
+  );
+}
+
 function EnlargedBoard(
   props: PrecisionProps & { region: Region }
 ): JSX.Element {
@@ -167,19 +208,7 @@ function EnlargedBoard(
       <BattleshipPlacementLayout
         inspection={props.locked}
         overviewLabel={props.locked ? t`Inspect your fleet` : t`Choose region`}
-        overview={
-          <BattleshipRegionOverview
-            overview={props.overview}
-            placement
-            label={t`Fleet overview`}
-            region={['nw', 'ne', 'sw', 'se'].indexOf(props.region.area())}
-            regions={regionOptions().map((option) => option.label)}
-            onRegion={(index) =>
-              props.region.setArea(['nw', 'ne', 'sw', 'se'][index] ?? 'nw')
-            }
-            testId={props.testId}
-          />
-        }
+        overview={<PrecisionOverview {...props} />}
         feedback={props.feedback}
         commands={props.commands}
         controls={
@@ -196,31 +225,7 @@ function EnlargedBoard(
               : t`Place in ${regionLabel(props.region.area())}`}
           </P>
         }
-        working={
-          <BattleshipNavigableGrid
-            fitLabel={t`Fit board`}
-            pickup={props.setup.pickup}
-            battleshipSurface="fleet"
-            label={
-              props.locked
-                ? t`Enlarged fleet inspection`
-                : t`Enlarged bow placement`
-            }
-            testId={`${props.testId}-precision`}
-            columnLabels={COLUMN_LABELS.slice(
-              props.region.left(),
-              props.region.left() + 5
-            )}
-            rowLabels={ROW_LABELS.slice(
-              props.region.top(),
-              props.region.top() + 5
-            )}
-            cells={props.region.cells()}
-            onActivate={props.setup.place}
-            onPreview={props.setup.preview}
-            onCellKey={props.setup.rotateKey}
-          />
-        }
+        working={<PrecisionAim {...props} />}
       />
       <EnlargeToggle {...props} />
     </StackVertical>

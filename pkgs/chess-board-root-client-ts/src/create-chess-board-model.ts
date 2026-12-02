@@ -114,73 +114,129 @@ function ownerRemains(owner: CaptureOwner | undefined, position: Position) {
     pieceCode(piece.color, piece.type) === owner.code
   );
 }
+type GhostFrame = {
+  readonly snapshot: ChessGameSnapshot;
+  readonly slides: boolean;
+  readonly facing: BoardOrientation;
+  readonly durationMs: number;
+};
+
+/** What the ghost logic remembers between frames. */
+type GhostHistory = {
+  prev: Position | null;
+  orientation: BoardOrientation | undefined;
+  animated: boolean | undefined;
+  owner: CaptureOwner | undefined;
+  shown: CaptureGhost | null;
+};
+
+type GhostEffects = {
+  readonly clear: () => void;
+  readonly show: (next: CaptureGhost | null) => void;
+  readonly schedule: (durationMs: number) => void;
+};
+
+function unchangedFrame(history: GhostHistory, frame: GhostFrame): boolean {
+  return (
+    frame.snapshot.position === history.prev &&
+    frame.slides === history.animated &&
+    frame.facing === history.orientation
+  );
+}
+
+/** Whether the ghost of the last capture should stay on screen for this frame. */
+function retainsGhost(
+  history: GhostHistory,
+  next: CaptureGhost | null,
+  frame: GhostFrame
+): boolean {
+  const { position, lastMove } = frame.snapshot;
+  return (
+    next === null &&
+    history.shown !== null &&
+    frame.slides &&
+    frame.facing === history.orientation &&
+    lastMove !== null &&
+    ownerRemains(history.owner, position)
+  );
+}
+
+function applyGhostFrame(
+  history: GhostHistory,
+  frame: GhostFrame,
+  effects: GhostEffects
+): void {
+  if (unchangedFrame(history, frame)) return;
+  const { position, lastMove } = frame.snapshot;
+  const next = captureGhostForTransition({
+    prev: history.prev,
+    position,
+    lastMove,
+    animations:
+      frame.slides &&
+      (history.orientation === undefined ||
+        frame.facing === history.orientation),
+  });
+  const retained = retainsGhost(history, next, frame);
+  history.prev = position;
+  history.animated = frame.slides;
+  history.orientation = frame.facing;
+  if (retained) return;
+  effects.clear();
+  effects.show(next);
+  history.owner = undefined;
+  if (next === null) return;
+  history.owner = captureOwner(position, lastMove);
+  effects.schedule(frame.durationMs);
+}
+
 function createCaptureGhost(
   args: ChessBoardModelArgs,
   game: Accessor<ChessGameSnapshot>
 ): Accessor<CaptureGhost | null> {
   const [ghost, setGhost] = createSignal<CaptureGhost | null>(null);
-  let prev: Position | null = null;
-  let orientation: BoardOrientation | undefined;
-  let animated: boolean | undefined;
+  const history: GhostHistory = {
+    prev: null,
+    orientation: undefined,
+    animated: undefined,
+    owner: undefined,
+    shown: null,
+  };
   let handle: unknown;
-  let owner: CaptureOwner | undefined;
   const clear = (): void => {
     if (handle !== undefined) args.timers.clearTimeout(handle);
     handle = undefined;
   };
   onCleanup(clear);
-  let shown: CaptureGhost | null = null;
   const show = (next: CaptureGhost | null): void => {
-    shown = next;
+    history.shown = next;
     setGhost(next);
   };
+  const schedule = (durationMs: number): void => {
+    handle = args.timers.setTimeout(() => {
+      handle = undefined;
+      show(null);
+    }, durationMs);
+  };
   createEffect(
-    () =>
-      ({
-        snapshot: game(),
-        slides: args.animated(),
-        facing: args.orientation(),
-        durationMs: args.moveDurationMs(),
-      }) as const,
-    ({ snapshot, slides, facing, durationMs }) => {
-      const { position, lastMove } = snapshot;
-      if (position === prev && slides === animated && facing === orientation)
-        return;
-      const next = captureGhostForTransition({
-        prev,
-        position,
-        lastMove,
-        animations:
-          slides && (orientation === undefined || facing === orientation),
-      });
-      const retained =
-        next === null &&
-        shown !== null &&
-        slides &&
-        facing === orientation &&
-        lastMove !== null &&
-        ownerRemains(owner, position);
-      prev = position;
-      animated = slides;
-      orientation = facing;
-      if (retained) return;
-      clear();
-      show(next);
-      owner = undefined;
-      if (next === null) return;
-      owner = captureOwner(position, lastMove);
-      handle = args.timers.setTimeout(() => {
-        handle = undefined;
-        show(null);
-      }, durationMs);
-    }
+    (): GhostFrame => ({
+      snapshot: game(),
+      slides: args.animated(),
+      facing: args.orientation(),
+      durationMs: args.moveDurationMs(),
+    }),
+    (frame) => applyGhostFrame(history, frame, { clear, show, schedule })
   );
   return ghost;
 }
 
-export function createChessBoardModel(
-  args: ChessBoardModelArgs
-): ChessBoardModel {
+type SoundWiring = {
+  readonly cancelSound: () => void;
+  readonly soundOn: () => boolean;
+  readonly playMove: (move: Move, post: PostMoveAudio) => void;
+};
+
+function createSoundWiring(args: ChessBoardModelArgs): SoundWiring {
   const scheduler = createMoveSoundScheduler(args.sounds, args.timers);
   const cancelSound = (): void => {
     scheduler.dispose();
@@ -204,21 +260,34 @@ export function createChessBoardModel(
           : 0,
     });
   };
+  return { cancelSound, soundOn, playMove };
+}
 
-  const actions = new BoardInteraction(
+function createActions(
+  args: ChessBoardModelArgs,
+  wiring: SoundWiring
+): BoardInteraction {
+  return new BoardInteraction(
     chessGameRules(args.game),
     {
       onApplied: (result) => {
-        playMove(result.move, result);
+        wiring.playMove(result.move, result);
         args.onMove(result.move);
       },
       onIllegal: () => {
-        if (soundOn()) args.sounds.playIllegal();
+        if (wiring.soundOn()) args.sounds.playIllegal();
         args.onIllegal();
       },
     },
     untrack(args.interactive)
   );
+}
+
+/** Keeps the interaction's settings in step with the board's props. */
+function syncActionSettings(
+  args: ChessBoardModelArgs,
+  actions: BoardInteraction
+): void {
   createEffect(args.interactive, (value) => {
     actions.setInteractive(value);
   });
@@ -231,11 +300,34 @@ export function createChessBoardModel(
   createEffect(args.playerColor, (value) => {
     actions.setPlayerColor(value);
   });
+}
+
+function createCaptureTargets(
+  args: ChessBoardModelArgs,
+  game: Accessor<ChessGameSnapshot>,
+  interaction: Accessor<BoardInteractionSnapshot>
+): Accessor<readonly Square[]> {
+  return createMemo(() => {
+    const current = game();
+    const ix = interaction();
+    const from = ix.selected ?? ix.dragFrom;
+    return from === null || current.isGameOver
+      ? []
+      : args.game.legalCapturesFrom(from);
+  });
+}
+
+export function createChessBoardModel(
+  args: ChessBoardModelArgs
+): ChessBoardModel {
+  const wiring = createSoundWiring(args);
+  const actions = createActions(args, wiring);
+  syncActionSettings(args, actions);
 
   const game = createSubscriptionSignal(args.game);
   const interaction = createSubscriptionSignal(actions);
 
-  createExternalFenSync(args, actions, playMove, cancelSound);
+  createExternalFenSync(args, actions, wiring.playMove, wiring.cancelSound);
 
   createEffect(
     () => game().turn,
@@ -251,14 +343,7 @@ export function createChessBoardModel(
     return tracker.next(snapshot.position, snapshot.lastMove);
   });
 
-  const captureTargets = createMemo(() => {
-    const current = game();
-    const ix = interaction();
-    const from = ix.selected ?? ix.dragFrom;
-    return from === null || current.isGameOver
-      ? []
-      : args.game.legalCapturesFrom(from);
-  });
+  const captureTargets = createCaptureTargets(args, game, interaction);
   return {
     game,
     interaction,

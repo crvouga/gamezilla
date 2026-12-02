@@ -13,6 +13,7 @@ import {
   writeFeatureStubs,
   writeSloStubs,
 } from '@apps/product-ts/scripts/health';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { parseFeature } from '@pkgs/gherkin-shared-ts/parse';
 import {
@@ -58,15 +59,44 @@ const STANDARD: Environment = {
   deployment: true,
 };
 
+function stringRecord(
+  value: unknown,
+  what: string
+): Readonly<Record<string, string>> {
+  if (typeof value !== 'object' || value === null)
+    throw new Error(`${what} is not an object`);
+  const record: Record<string, string> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (typeof entry !== 'string')
+      throw new Error(`${what}.${key} is not a string`);
+    record[key] = entry;
+  }
+  return record;
+}
+
+function readPackageField(
+  path: string,
+  field: 'scripts' | 'devDependencies'
+): Readonly<Record<string, string>> {
+  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  const section: unknown =
+    typeof manifest === 'object' && manifest !== null
+      ? Reflect.get(manifest, field)
+      : undefined;
+  return stringRecord(section, `${path} ${field}`);
+}
+
 // regression: release-smoke-requires-production
 test('the configured pre-deploy smoke selects features the isolated stack can run', () => {
-  const manifest = JSON.parse(
-    readFileSync(join(REPO_ROOT, 'apps/product-ts/package.json'), 'utf8')
-  ) as {
-    scripts: Record<string, string>;
-  };
+  const scripts = readPackageField(
+    join(REPO_ROOT, 'apps/product-ts/package.json'),
+    'scripts'
+  );
   const cli = parseCli(
-    manifest.scripts['test:release-journeys:critical']!.split(' ')
+    present(
+      scripts['test:release-journeys:critical'],
+      'the release journeys script'
+    ).split(' ')
   );
   expect(cli.specPaths.length).toBeGreaterThan(0);
   expect(selectSpecs({ all: releaseSpecs(), cli }).ok).toBe(true);
@@ -144,11 +174,15 @@ function assertJourneyBindings(entry: 'live' | 'release'): void {
     JSON.stringify({
       webOrigin: 'https://web.example.invalid',
       apiOrigin: 'https://api.example.invalid',
+      billingOrigin: 'https://billing.example.invalid',
       idpOrigins: {
         google: 'https://google.example.invalid',
         apple: 'https://apple.example.invalid',
       },
-    } satisfies Pick<StackManifest, 'webOrigin' | 'apiOrigin' | 'idpOrigins'>)
+    } satisfies Pick<
+      StackManifest,
+      'webOrigin' | 'apiOrigin' | 'billingOrigin' | 'idpOrigins'
+    >)
   );
   try {
     const steps = [
@@ -246,9 +280,10 @@ test('health generates feature and objective stubs with resolvable declared brid
         'utf8'
       )
     ).toContain('environment: "prd"');
-    const manifest = JSON.parse(
-      readFileSync(join(import.meta.dir, '../package.json'), 'utf8')
-    ) as { readonly devDependencies: Readonly<Record<string, string>> };
+    const devDependencies = readPackageField(
+      join(import.meta.dir, '../package.json'),
+      'devDependencies'
+    );
     for (const [stubs, packageName] of [
       [featureStubs, '@pkgs/gherkin-server-ts'],
       [objectiveStubs, '@pkgs/openslo-server-ts'],
@@ -263,7 +298,7 @@ test('health generates feature and objective stubs with resolvable declared brid
           Bun.resolveSync(`${packageName}/bun-test`, import.meta.dir)
         )
       );
-      expect(manifest.devDependencies[packageName]).toBe('workspace:*');
+      expect(devDependencies[packageName]).toBe('workspace:*');
     }
   } finally {
     removeTree(stubDir, { whenLocked: 'leave' });
@@ -488,11 +523,10 @@ describe('health host limits', () => {
 });
 
 describe('health runs features, health --objectives runs objectives', () => {
-  const [feature, objective, journeys] = [
-    'specs/runtime/serving-people.feature',
-    'specs/runtime/availability.openslo.yaml',
-    'specs/journeys/critical-journeys.feature',
-  ].map((path) => join(REPO_ROOT, path)) as [string, string, string];
+  const specFile = (path: string) => join(REPO_ROOT, path);
+  const feature = specFile('specs/runtime/serving-people.feature');
+  const objective = specFile('specs/runtime/availability.openslo.yaml');
+  const journeys = specFile('specs/journeys/critical-journeys.feature');
   const all = [feature, objective, journeys];
   const select = (argv: readonly string[]) =>
     selectSpecs({ all, cli: parseCli(argv) });

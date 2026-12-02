@@ -1,4 +1,5 @@
 import { isBlock } from './blocks';
+import { isElementNode } from './dom-access';
 import { NAME_FROM_CONTENT_ROLES, roleOf, tagOf } from './roles';
 import { isHiddenFromAt } from './visibility';
 
@@ -9,6 +10,17 @@ type Walk = {
   readonly recursing: boolean;
 };
 
+/**
+ * A name computation asks for the name of another node by yielding a
+ * request; the driver in `resolveName` answers it. No name computation calls
+ * another one directly, so the work is an explicit stack, not recursion.
+ */
+type NameRequest = { readonly node: Element; readonly walk: Walk };
+type NameStep<Result> = Generator<NameRequest, Result, string>;
+
+/** Most name computations one `accessibleName` call may run. */
+const NAME_STEP_LIMIT = 20_000;
+
 export function normalizeName(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
@@ -17,11 +29,16 @@ function nonEmpty(text: string | null | undefined): text is string {
   return text !== null && text !== undefined && text.trim().length > 0;
 }
 
+function joinedOrNull(parts: readonly string[]): string | null {
+  const joined = parts.join(' ');
+  return nonEmpty(joined) ? joined : null;
+}
+
 function byId(element: Element, id: string): Element | null {
   return element.ownerDocument.getElementById(id);
 }
 
-function labelledBy(node: Element, walk: Walk): string | null {
+function* labelledBy(node: Element, walk: Walk): NameStep<string | null> {
   const ids = node.getAttribute('aria-labelledby')?.trim() ?? '';
   if (ids.length === 0) return null;
   const parts: string[] = [];
@@ -30,16 +47,23 @@ function labelledBy(node: Element, walk: Walk): string | null {
     if (ref === null) continue;
     const hidden = walk.includeHidden || isHiddenFromAt(ref);
     parts.push(
-      nameOf(ref, {
-        root: walk.root,
-        inLabelledBy: true,
-        includeHidden: hidden,
-        recursing: true,
-      })
+      yield {
+        node: ref,
+        walk: {
+          root: walk.root,
+          inLabelledBy: true,
+          includeHidden: hidden,
+          recursing: true,
+        },
+      }
     );
   }
-  const joined = parts.join(' ');
-  return nonEmpty(joined) ? joined : null;
+  return joinedOrNull(parts);
+}
+
+function* referencedName(node: Element, walk: Walk): NameStep<string | null> {
+  if (walk.inLabelledBy) return null;
+  return yield* labelledBy(node, walk);
 }
 
 const RANGE_ROLES = new Set([
@@ -51,18 +75,19 @@ const RANGE_ROLES = new Set([
 ]);
 
 function fieldValue(node: Element): string {
-  const value = (node as Partial<HTMLInputElement>).value;
-  return typeof value === 'string' ? value : (node.textContent ?? '');
+  if ('value' in node && typeof node.value === 'string') return node.value;
+  return node.textContent ?? '';
+}
+
+function isSelected(option: Element): boolean {
+  const selected = 'selected' in option && option.selected === true;
+  return selected || option.getAttribute('aria-selected') === 'true';
 }
 
 function selectedText(node: Element): string {
   const options = Array.from(
     node.querySelectorAll('option, [role="option"]')
-  ).filter(
-    (option) =>
-      (option as Partial<HTMLOptionElement>).selected === true ||
-      option.getAttribute('aria-selected') === 'true'
-  );
+  ).filter(isSelected);
   return options.map((option) => option.textContent ?? '').join(' ');
 }
 
@@ -82,20 +107,25 @@ function embeddedValue(node: Element): string | null {
   return null;
 }
 
+function embeddedFor(node: Element, walk: Walk): string | null {
+  if (!walk.recursing || node === walk.root) return null;
+  return embeddedValue(node);
+}
+
+function labelsReferencing(control: Element, id: string | null): Element[] {
+  if (id === null || id.length === 0) return [];
+  return Array.from(control.ownerDocument.querySelectorAll('label')).filter(
+    (label) => label.getAttribute('for') === id
+  );
+}
+
 function labelsOf(control: Element): Element[] {
-  const labels: Element[] = [];
   const id = control.getAttribute('id');
-  if (id !== null && id.length > 0) {
-    for (const label of control.ownerDocument.querySelectorAll('label')) {
-      if (label.getAttribute('for') === id) labels.push(label);
-    }
-  }
+  const labels = labelsReferencing(control, id);
   const wrapping = control.parentElement?.closest('label') ?? null;
-  const wrapFor = wrapping?.getAttribute('for') ?? null;
-  if (wrapping !== null && !labels.includes(wrapping)) {
-    if (wrapFor === null || wrapFor === id) labels.push(wrapping);
-  }
-  return labels;
+  if (wrapping === null || labels.includes(wrapping)) return labels;
+  const wrapFor = wrapping.getAttribute('for');
+  return wrapFor === null || wrapFor === id ? [...labels, wrapping] : labels;
 }
 
 const LABELABLE = new Set([
@@ -108,13 +138,13 @@ const LABELABLE = new Set([
   'textarea',
 ]);
 
-function fromLabels(node: Element, walk: Walk): string | null {
+function* fromLabels(node: Element, walk: Walk): NameStep<string | null> {
   if (!LABELABLE.has(tagOf(node))) return null;
-  const parts = labelsOf(node).map((label) =>
-    contentName(label, { ...walk, recursing: true })
-  );
-  const joined = parts.join(' ');
-  return nonEmpty(joined) ? joined : null;
+  const parts: string[] = [];
+  for (const label of labelsOf(node)) {
+    parts.push(yield* contentName(label, { ...walk, recursing: true }));
+  }
+  return joinedOrNull(parts);
 }
 
 const INPUT_BUTTON_DEFAULTS: Readonly<Record<string, string>> = {
@@ -146,35 +176,38 @@ const CHILD_CAPTIONS: Readonly<Record<string, string>> = {
   table: 'caption',
 };
 
-function nativeName(node: Element, walk: Walk): string | null {
-  const tag = tagOf(node);
-  if (tag === 'input') {
-    const button = inputButtonName(node);
-    if (nonEmpty(button)) return button;
-  }
-  const labelled = fromLabels(node, walk);
-  if (labelled !== null) return labelled;
-  if (tag === 'img' || tag === 'area') return node.getAttribute('alt');
+function captionName(node: Element, tag: string): string | null {
   const captionTag = CHILD_CAPTIONS[tag];
   if (captionTag === undefined) return null;
   const caption = childText(node, captionTag);
   return nonEmpty(caption) ? caption : null;
 }
 
-function contentName(node: Element, walk: Walk): string {
+function* nativeName(node: Element, walk: Walk): NameStep<string | null> {
+  const tag = tagOf(node);
+  if (tag === 'input') {
+    const button = inputButtonName(node);
+    if (nonEmpty(button)) return button;
+  }
+  const labelled = yield* fromLabels(node, walk);
+  if (labelled !== null) return labelled;
+  if (tag === 'img' || tag === 'area') return node.getAttribute('alt');
+  return captionName(node, tag);
+}
+
+function* contentName(node: Element, walk: Walk): NameStep<string> {
   let out = '';
   for (const child of node.childNodes) {
-    if (child.nodeType === child.TEXT_NODE) {
-      out += child.textContent ?? '';
-      continue;
-    }
-    if (child.nodeType !== child.ELEMENT_NODE) continue;
-    const element = child as Element;
-    if (element === walk.root) continue;
-    const part = nameOf(element, { ...walk, recursing: true });
-    out += isBlock(element) ? ` ${part} ` : part;
+    out += yield* contentPiece(child, walk);
   }
   return out;
+}
+
+function* contentPiece(child: ChildNode, walk: Walk): NameStep<string> {
+  if (child.nodeType === child.TEXT_NODE) return child.textContent ?? '';
+  if (!isElementNode(child) || child === walk.root) return '';
+  const part = yield { node: child, walk: { ...walk, recursing: true } };
+  return isBlock(child) ? ` ${part} ` : part;
 }
 
 function tooltip(node: Element): string {
@@ -191,36 +224,68 @@ function allowsContent(node: Element, walk: Walk): boolean {
   return role !== null && NAME_FROM_CONTENT_ROLES.has(role);
 }
 
-function nameOf(node: Element, walk: Walk): string {
-  if (!walk.includeHidden && isHiddenFromAt(node)) return '';
-  if (!walk.inLabelledBy) {
-    const referenced = labelledBy(node, walk);
-    if (referenced !== null) return referenced;
-  }
-  if (walk.recursing && node !== walk.root) {
-    const value = embeddedValue(node);
-    if (value !== null) return value;
-  }
-  const label = node.getAttribute('aria-label');
-  if (nonEmpty(label)) return label;
-  const native = nativeName(node, walk);
+function* nativeOrContent(node: Element, walk: Walk): NameStep<string | null> {
+  const native = yield* nativeName(node, walk);
   if (native !== null && (nonEmpty(native) || tagOf(node) === 'img')) {
     return native;
   }
-  if (allowsContent(node, walk)) {
-    const content = contentName(node, walk);
-    if (nonEmpty(content)) return content;
+  if (!allowsContent(node, walk)) return null;
+  const content = yield* contentName(node, walk);
+  return nonEmpty(content) ? content : null;
+}
+
+function* nameOf(node: Element, walk: Walk): NameStep<string> {
+  if (!walk.includeHidden && isHiddenFromAt(node)) return '';
+  const referenced = yield* referencedName(node, walk);
+  if (referenced !== null) return referenced;
+  const embedded = embeddedFor(node, walk);
+  if (embedded !== null) return embedded;
+  const label = node.getAttribute('aria-label');
+  if (nonEmpty(label)) return label;
+  const own = yield* nativeOrContent(node, walk);
+  return own ?? tooltip(node);
+}
+
+/**
+ * Runs the name computation for `request` on an explicit stack of
+ * generators. Each yielded request pushes a new computation; each finished
+ * computation hands its string to the one that asked for it.
+ */
+function resolveName(request: NameRequest): string {
+  const stack: NameStep<string>[] = [nameOf(request.node, request.walk)];
+  let delivered = '';
+  for (let step = 0; stack.length > 0 && step < NAME_STEP_LIMIT; step++) {
+    const computation = stack.at(-1);
+    if (computation === undefined) {
+      throw new Error('expected a name computation to be present');
+    }
+    const state = computation.next(delivered);
+    if (state.done === true) {
+      stack.pop();
+      delivered = state.value;
+    } else {
+      stack.push(nameOf(state.value.node, state.value.walk));
+      delivered = '';
+    }
   }
-  return tooltip(node);
+  if (stack.length > 0) {
+    throw new RangeError(
+      `accessible name needs more than ${NAME_STEP_LIMIT} steps`
+    );
+  }
+  return delivered;
 }
 
 export function accessibleName(element: Element): string {
   return normalizeName(
-    nameOf(element, {
-      root: element,
-      inLabelledBy: false,
-      includeHidden: false,
-      recursing: false,
+    resolveName({
+      node: element,
+      walk: {
+        root: element,
+        inLabelledBy: false,
+        includeHidden: false,
+        recursing: false,
+      },
     })
   );
 }

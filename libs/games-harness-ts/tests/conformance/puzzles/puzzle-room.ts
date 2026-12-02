@@ -39,7 +39,16 @@ export function idleSession(): RoomState {
   return session.initialState?.() ?? {};
 }
 
-let commandIds = 0;
+// The id is derived from everything the command is applied to, so the same
+// command in the same state gets the same id and distinct states never share one.
+function commandIdOf(
+  state: RoomState,
+  payload: RoomCommandPayload,
+  identity: string,
+  ts: number
+): string {
+  return `cmd-${Bun.hash(JSON.stringify([state, payload, identity, ts])).toString(16)}`;
+}
 
 export function send(
   state: RoomState,
@@ -47,8 +56,11 @@ export function send(
   identity = HOST,
   ts = 1
 ): HandleResult {
-  commandIds += 1;
-  return sendAs(state, payload, { identity, ts, id: `cmd-${commandIds}` });
+  return sendAs(state, payload, {
+    identity,
+    ts,
+    id: commandIdOf(state, payload, identity, ts),
+  });
 }
 
 export function sendAs(

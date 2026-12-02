@@ -247,56 +247,74 @@ function AgreedRows(props: Props): JSX.Element {
             />
           )}
         </Show>
-        <Show when={options()?.clock}>
-          {(clock) => (
-            <MenuRow
-              leading={<ClockIcon size="lg" />}
-              title={<Trans>Clock and sides</Trans>}
-              value={
-                <FrameClockWords
-                  minutes={clock().minutes}
-                  increment={clock().increment}
-                />
-              }
-              onClick={() => props.onOpen({ screen: 'clock' })}
-              dataSet={{ testid: 'play-bots-options' }}
-            />
-          )}
-        </Show>
-        <Show when={props.setup.privateSetup}>
-          {(own) => (
-            <MenuRow
-              leading={<LockIcon size="lg" />}
-              title={<Trans>Your private setup</Trans>}
-              caption={<Trans>Only you see it</Trans>}
-              value={
-                <Text
-                  variant="inherit"
-                  role="status"
-                  dataSet={{ testid: 'play-bots-setup-status' }}
-                >
-                  <Show
-                    when={own().complete}
-                    fallback={
-                      <Trans>
-                        <VisuallyHidden>Your private setup is </VisuallyHidden>
-                        incomplete<VisuallyHidden>.</VisuallyHidden>
-                      </Trans>
-                    }
-                  >
-                    <Trans>
-                      <VisuallyHidden>Your private setup is </VisuallyHidden>
-                      complete<VisuallyHidden>.</VisuallyHidden>
-                    </Trans>
-                  </Show>
-                </Text>
-              }
-              onClick={() => props.onOpen({ screen: 'private-setup' })}
-              dataSet={{ testid: 'play-bots-setup-open' }}
-            />
-          )}
-        </Show>
+        <ClockRow {...props} />
+        <PrivateSetupRow {...props} />
       </MenuSection>
+    </Show>
+  );
+}
+
+function ClockRow(props: Props): JSX.Element {
+  return (
+    <Show when={props.setup.options?.clock}>
+      {(clock) => (
+        <MenuRow
+          leading={<ClockIcon size="lg" />}
+          title={<Trans>Clock and sides</Trans>}
+          value={
+            <FrameClockWords
+              minutes={clock().minutes}
+              increment={clock().increment}
+            />
+          }
+          onClick={() => props.onOpen({ screen: 'clock' })}
+          dataSet={{ testid: 'play-bots-options' }}
+        />
+      )}
+    </Show>
+  );
+}
+
+function PrivateSetupStatus(props: {
+  readonly complete: boolean;
+}): JSX.Element {
+  return (
+    <Text
+      variant="inherit"
+      role="status"
+      dataSet={{ testid: 'play-bots-setup-status' }}
+    >
+      <Show
+        when={props.complete}
+        fallback={
+          <Trans>
+            <VisuallyHidden>Your private setup is </VisuallyHidden>
+            incomplete<VisuallyHidden>.</VisuallyHidden>
+          </Trans>
+        }
+      >
+        <Trans>
+          <VisuallyHidden>Your private setup is </VisuallyHidden>
+          complete<VisuallyHidden>.</VisuallyHidden>
+        </Trans>
+      </Show>
+    </Text>
+  );
+}
+
+function PrivateSetupRow(props: Props): JSX.Element {
+  return (
+    <Show when={props.setup.privateSetup}>
+      {(own) => (
+        <MenuRow
+          leading={<LockIcon size="lg" />}
+          title={<Trans>Your private setup</Trans>}
+          caption={<Trans>Only you see it</Trans>}
+          value={<PrivateSetupStatus complete={own().complete} />}
+          onClick={() => props.onOpen({ screen: 'private-setup' })}
+          dataSet={{ testid: 'play-bots-setup-open' }}
+        />
+      )}
     </Show>
   );
 }
@@ -312,45 +330,53 @@ function aloneWithBots(setup: FrameSetup): boolean {
  * Alone with bots, Start is the one command: nobody else's readiness is
  * waited for, so the creator's own goes with it.
  */
+function BotStartDock(props: Props): JSX.Element {
+  return (
+    <FrameStartView
+      start={props.setup.start}
+      watching={props.setup.start.readiness === null}
+      onChoose={props.onChoose}
+      onReady={props.onReady}
+      onStart={aloneWithBots(props.setup) ? props.onStartBots : undefined}
+      offline={props.connection === 'needed'}
+      onArrange={
+        props.setup.privateSetup === null
+          ? undefined
+          : () => props.onOpen({ screen: 'private-setup' })
+      }
+    />
+  );
+}
+
+function BotModeEyebrow(props: Props): JSX.Element {
+  return (
+    <>
+      <Trans>Play against bots</Trans>
+      {'\u00a0· '}
+      <Text variant="inherit" testId="play-bots-unrated">
+        <Trans>Unrated</Trans>
+      </Text>
+      <Show when={props.setup.options?.clock == null}>
+        {'\u00a0· '}
+        <FrameClockWords
+          minutes={props.status?.minutes ?? 0}
+          increment={props.status?.increment ?? 0}
+        />
+      </Show>
+    </>
+  );
+}
+
 export function PlayBotsSetupPlace(props: Props): JSX.Element {
   return (
     <FrameLobbyPage
       {...props}
       screenId="vs-bot-setup"
-      dock={
-        <FrameStartView
-          start={props.setup.start}
-          watching={props.setup.start.readiness === null}
-          onChoose={props.onChoose}
-          onReady={props.onReady}
-          onStart={aloneWithBots(props.setup) ? props.onStartBots : undefined}
-          offline={props.connection === 'needed'}
-          onArrange={
-            props.setup.privateSetup === null
-              ? undefined
-              : () => props.onOpen({ screen: 'private-setup' })
-          }
-        />
-      }
+      dock={<BotStartDock {...props} />}
     >
       {props.otherGame}
       <GameModeCard
-        eyebrow={
-          <>
-            <Trans>Play against bots</Trans>
-            {'\u00a0· '}
-            <Text variant="inherit" testId="play-bots-unrated">
-              <Trans>Unrated</Trans>
-            </Text>
-            <Show when={props.setup.options?.clock == null}>
-              {'\u00a0· '}
-              <FrameClockWords
-                minutes={props.status?.minutes ?? 0}
-                increment={props.status?.increment ?? 0}
-              />
-            </Show>
-          </>
-        }
+        eyebrow={<BotModeEyebrow {...props} />}
         title={props.title}
         summary={props.goal}
         dataSet={{ testid: 'play-bots-mode' }}

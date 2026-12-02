@@ -98,20 +98,27 @@ function WatchedHeader(props: {
       </StackHorizontal>
       <Show when={props.canControl ? props.entry.syntheticUserId : null}>
         {(id) => (
-          <StackHorizontal>
-            <Button
-              title={t`Control panel`}
-              intent="neutral"
-              variant="outline"
-              size="sm"
-              icon={SlidersHorizontalIcon}
-              onClick={() => props.onControlPanel(id())}
-              dataSet={{ testid: 'live-watch-control-panel' }}
-            />
-          </StackHorizontal>
+          <ControlPanelButton onPress={() => props.onControlPanel(id())} />
         )}
       </Show>
     </Surface>
+  );
+}
+
+function ControlPanelButton(props: { onPress: () => void }): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StackHorizontal>
+      <Button
+        title={t`Control panel`}
+        intent="neutral"
+        variant="outline"
+        size="sm"
+        icon={SlidersHorizontalIcon}
+        onClick={() => props.onPress()}
+        dataSet={{ testid: 'live-watch-control-panel' }}
+      />
+    </StackHorizontal>
   );
 }
 

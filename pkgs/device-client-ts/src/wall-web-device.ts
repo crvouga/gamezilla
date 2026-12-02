@@ -11,25 +11,116 @@ import { createWebNetworkStatePort } from '@pkgs/device-shared-ts/web-network-st
 import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 
 type BrowserGlobals = {
-  navigator?: {
-    onLine?: boolean;
-    connection?: { type?: string };
-    userAgent?: string;
-    vibrate?: (pattern: number | readonly number[]) => boolean;
-    clipboard?: { writeText(text: string): Promise<void> };
-  };
-  window?: {
-    addEventListener(type: string, listener: () => void): void;
-    removeEventListener(type: string, listener: () => void): void;
-  };
-  document?: {
-    visibilityState: string;
-    addEventListener(type: string, listener: () => void): void;
-  };
+  navigator?: BrowserNavigator | undefined;
+  window?: BrowserWindow | undefined;
+  document?: BrowserDocument | undefined;
 };
 
+type BrowserNavigator = {
+  onLine?: boolean;
+  connection?: { type?: string };
+  userAgent?: string;
+  vibrate?: (pattern: number | readonly number[]) => boolean;
+  clipboard?: { writeText(text: string): Promise<void> };
+};
+
+type BrowserWindow = {
+  addEventListener(type: string, listener: () => void): void;
+  removeEventListener(type: string, listener: () => void): void;
+};
+
+type BrowserDocument = {
+  visibilityState: string;
+  addEventListener(type: string, listener: () => void): void;
+};
+
+function isObjectValue(value: unknown): value is object {
+  return typeof value === 'object' && value !== null;
+}
+
+function isBooleanValue(value: unknown): boolean {
+  return typeof value === 'boolean';
+}
+
+function isStringValue(value: unknown): boolean {
+  return typeof value === 'string';
+}
+
+function isFunctionValue(value: unknown): boolean {
+  return typeof value === 'function';
+}
+
+function optionalMember(
+  target: object,
+  key: string,
+  check: (value: unknown) => boolean
+): boolean {
+  const member: unknown = Reflect.get(target, key);
+  return member === undefined || check(member);
+}
+
+function requiredMember(
+  target: object,
+  key: string,
+  check: (value: unknown) => boolean
+): boolean {
+  return check(Reflect.get(target, key));
+}
+
+function isConnectionValue(value: unknown): boolean {
+  return isObjectValue(value) && optionalMember(value, 'type', isStringValue);
+}
+
+function isClipboardValue(value: unknown): boolean {
+  return (
+    isObjectValue(value) && requiredMember(value, 'writeText', isFunctionValue)
+  );
+}
+
+function isNavigatorValue(value: unknown): value is BrowserNavigator {
+  return (
+    isObjectValue(value) &&
+    optionalMember(value, 'onLine', isBooleanValue) &&
+    optionalMember(value, 'connection', isConnectionValue) &&
+    optionalMember(value, 'userAgent', isStringValue) &&
+    optionalMember(value, 'vibrate', isFunctionValue) &&
+    optionalMember(value, 'clipboard', isClipboardValue)
+  );
+}
+
+function isWindowValue(value: unknown): value is BrowserWindow {
+  return (
+    isObjectValue(value) &&
+    requiredMember(value, 'addEventListener', isFunctionValue) &&
+    requiredMember(value, 'removeEventListener', isFunctionValue)
+  );
+}
+
+function isDocumentValue(value: unknown): value is BrowserDocument {
+  return (
+    isObjectValue(value) &&
+    requiredMember(value, 'visibilityState', isStringValue) &&
+    requiredMember(value, 'addEventListener', isFunctionValue)
+  );
+}
+
+// Reads a live browser global by name, keeping the object reference so that
+// later reads (navigator.onLine, document.visibilityState) stay current. The
+// value is only exposed when it has the shape this module relies on.
+function readGlobal<T>(
+  key: string,
+  isType: (value: unknown) => value is T
+): T | undefined {
+  const value: unknown = Reflect.get(globalThis, key);
+  return isType(value) ? value : undefined;
+}
+
 function browser(): BrowserGlobals {
-  return globalThis as unknown as BrowserGlobals;
+  return {
+    navigator: readGlobal('navigator', isNavigatorValue),
+    window: readGlobal('window', isWindowValue),
+    document: readGlobal('document', isDocumentValue),
+  };
 }
 
 export function wallWebHaptics(): HapticsPort {

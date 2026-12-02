@@ -1,5 +1,5 @@
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
-import { createSignal, flush } from 'solid-js';
+import { type Accessor, createSignal, flush, type Setter } from 'solid-js';
 import type { ExampleConfig } from './example-config';
 import {
   createBoardInputs,
@@ -14,6 +14,8 @@ import type { RecordingAudio } from './recording-audio';
 import { createRecordingAudio } from './recording-audio';
 import type { EarlierCompletionSlot } from './recording-motion';
 import { createRecordingMotion } from './recording-motion';
+
+type ExampleEvidence = ReturnType<typeof createExampleEvidence>;
 
 function attachLifecycle(
   session: Session,
@@ -30,6 +32,57 @@ function attachLifecycle(
   session.onDispose(close);
   return { close, closed: () => closed };
 }
+
+function createExampleMotion(
+  session: Session,
+  config: Accessor<ExampleConfig>,
+  initialConfig: ExampleConfig,
+  earlierCompletion?: EarlierCompletionSlot
+) {
+  const capabilities = initialConfig.motionCapabilities;
+  return createRecordingMotion({
+    clock: session.ports.clock,
+    timers: session.ports.timers,
+    orientation: () => config().orientation ?? 'white',
+    reducedMotion: capabilities?.reducedMotion ?? false,
+    lowEnd: capabilities?.lowEnd ?? false,
+    webAnimations: capabilities?.webAnimations ?? true,
+    ...(earlierCompletion === undefined ? {} : { earlierCompletion }),
+  });
+}
+
+function exampleControls(
+  setConfig: Setter<ExampleConfig>,
+  evidence: ExampleEvidence
+) {
+  return {
+    configure(patch: Partial<ExampleConfig>): void {
+      setConfig((prev) => ({ ...prev, ...patch }));
+      flush();
+    },
+    reset(next: ExampleConfig) {
+      evidence.clearMoves();
+      setConfig({ fen: INITIAL, size: 320, ...next });
+      flush();
+    },
+  };
+}
+
+function evidenceSurface(evidence: ExampleEvidence) {
+  return {
+    userArrowChanges: () =>
+      evidence.userArrowChanges.map((arrows) => [...arrows]),
+    userArrowSnapshot: evidence.userArrowSnapshot,
+    beginArrowObservation: evidence.beginArrowObservation,
+    arrowOffers: evidence.arrowOffers,
+    keyboardInput: evidence.keyboardInput,
+    recordKeyboardInput: evidence.recordKeyboardInput,
+    moves: evidence.moves,
+    feedbackReadyAt: evidence.feedbackReadyAt,
+    clearEvidence: evidence.clearEvidence,
+  };
+}
+
 export function createExampleApp(
   session: Session,
   initialConfig: ExampleConfig = {},
@@ -44,15 +97,12 @@ export function createExampleApp(
     ...initialConfig,
   });
   const audio = suppliedAudio ?? createRecordingAudio();
-  const motion = createRecordingMotion({
-    clock: session.ports.clock,
-    timers: session.ports.timers,
-    orientation: () => config().orientation ?? 'white',
-    reducedMotion: initialConfig.motionCapabilities?.reducedMotion ?? false,
-    lowEnd: initialConfig.motionCapabilities?.lowEnd ?? false,
-    webAnimations: initialConfig.motionCapabilities?.webAnimations ?? true,
-    ...(earlierCompletion === undefined ? {} : { earlierCompletion }),
-  });
+  const motion = createExampleMotion(
+    session,
+    config,
+    initialConfig,
+    earlierCompletion
+  );
   const evidence = createExampleEvidence(session.ports.clock, audio);
   const dispose = mountExample({
     root,
@@ -72,18 +122,9 @@ export function createExampleApp(
     host,
     root,
     ...layout,
-    userArrowChanges: () =>
-      evidence.userArrowChanges.map((arrows) => [...arrows]),
-    userArrowSnapshot: evidence.userArrowSnapshot,
-    beginArrowObservation: evidence.beginArrowObservation,
-    arrowOffers: evidence.arrowOffers,
-    keyboardInput: evidence.keyboardInput,
-    recordKeyboardInput: evidence.recordKeyboardInput,
-    moves: evidence.moves,
+    ...evidenceSurface(evidence),
     audio,
     motion,
-    feedbackReadyAt: evidence.feedbackReadyAt,
-    clearEvidence: evidence.clearEvidence,
     ...createBoardInputs({
       host,
       config,
@@ -96,14 +137,6 @@ export function createExampleApp(
       active: motion.active,
       sounds: audio.played,
     }),
-    configure(patch: Partial<ExampleConfig>): void {
-      setConfig((prev) => ({ ...prev, ...patch }));
-      flush();
-    },
-    reset(next: ExampleConfig) {
-      evidence.clearMoves();
-      setConfig({ fen: INITIAL, size: 320, ...next });
-      flush();
-    },
+    ...exampleControls(setConfig, evidence),
   };
 }

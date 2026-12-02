@@ -1,17 +1,13 @@
 import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 
-type RnResponse = Response & { _bodyInit?: BodyInit | null };
-
-async function bodyInitToText(
-  init: BodyInit | null | undefined
-): Promise<string | null> {
+async function bodyInitToText(init: unknown): Promise<string | null> {
   if (init == null) return null;
   if (typeof init === 'string') return init;
   if (typeof ArrayBuffer !== 'undefined' && init instanceof ArrayBuffer) {
     return new TextDecoder().decode(init);
   }
   if (typeof Uint8Array !== 'undefined' && ArrayBuffer.isView(init)) {
-    return new TextDecoder().decode(init as ArrayBufferView);
+    return new TextDecoder().decode(init);
   }
   if (typeof Blob !== 'undefined' && init instanceof Blob) {
     return init.text();
@@ -20,8 +16,8 @@ async function bodyInitToText(
 }
 
 async function materializeResponse(res: Response): Promise<Response> {
-  const rn = res as RnResponse;
-  let text = await bodyInitToText(rn._bodyInit);
+  const bodyInit: unknown = '_bodyInit' in res ? res._bodyInit : undefined;
+  let text = await bodyInitToText(bodyInit);
   if (text === null) {
     try {
       text = await res.clone().text();

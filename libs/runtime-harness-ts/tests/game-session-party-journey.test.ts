@@ -1,9 +1,7 @@
 import { expect, test } from 'bun:test';
 import { QUORIDOR_HILL_PLAYABLE } from '@libs/quoridor-harness-ts/quoridor-playable';
-import {
-  completeGameSessionParty,
-  type PublicGameSession,
-} from '@libs/runtime-harness-ts/game-session-party-journey';
+import { completeGameSessionParty } from '@libs/runtime-harness-ts/game-session-party-journey';
+import { requirePresent } from '@libs/runtime-harness-ts/present-value';
 import { delayedPartyHost } from './game-session-party-fixture';
 
 // regression: party-journey-replays-stale-peer-turn
@@ -43,7 +41,8 @@ test('the recorded Hill position chooses a legal move past the occupied f5', () 
   const position = game.turnGame.rules.replay(actions, actions.length);
   const action = game.automation.turns.choose(position, () => 0.25, null);
   expect(action).not.toBe('f5');
-  expect(game.turnGame.rules.legal(position)).toContain(action!);
+  if (action === null) throw new Error('the Hill position has no bot move');
+  expect(game.turnGame.rules.legal(position)).toContain(action);
 });
 
 test('the party returns from review15 to live16 before choosing a human move', async () => {
@@ -92,7 +91,10 @@ test('both provisional g6 and authoritative f5 are real bot choices', () => {
   const position = game.turnGame.rules.replay(actions, actions.length);
   expect(game.automation.turns.choose(position, () => 0.25, null)).toBe('g6');
   expect(game.automation.turns.choose(position, () => 0.75, null)).toBe('f5');
-  const provisional = game.turnGame.rules.play(position, 'g6', '', actions)!;
+  const provisional = requirePresent(
+    game.turnGame.rules.play(position, 'g6', '', actions),
+    'the provisional g6 move'
+  );
   expect(
     game.automation.turns.choose(provisional.position, () => 0.25, null)
   ).toBe('f5');
@@ -173,28 +175,36 @@ test('a failed party gesture retains its cause and bounded public board context'
             if (id !== 'game-session-public') return node;
             return {
               ...node,
-              attribute: async (attribute: string) =>
-                JSON.stringify({
-                  ...(JSON.parse(
-                    (await node.attribute(attribute))!
-                  ) as PublicGameSession),
+              attribute: async (attribute: string) => {
+                const view: unknown = JSON.parse(
+                  requirePresent(
+                    await node.attribute(attribute),
+                    'the public session'
+                  )
+                );
+                if (typeof view !== 'object' || view === null)
+                  throw new Error('the public session is not an object');
+                return JSON.stringify({
+                  ...view,
                   outcome: 'outcome'.repeat(1000),
                   extra: 'EXTRA_SENTINEL'.repeat(1000),
-                }),
+                });
+              },
             };
           },
         })
       ),
   };
-  let failure: unknown;
-  try {
-    await completeGameSessionParty(host, QUORIDOR_HILL_PLAYABLE);
-  } catch (caught) {
-    failure = caught;
-  }
+  const failure = await completeGameSessionParty(
+    host,
+    QUORIDOR_HILL_PLAYABLE
+  ).then(
+    () => undefined,
+    (caught: unknown) => (caught instanceof Error ? caught : undefined)
+  );
   expect(failure).toBeInstanceOf(Error);
-  expect((failure as Error).cause).toBe(cause);
-  const message = (failure as Error).message;
+  expect(failure?.cause).toBe(cause);
+  const message = failure?.message ?? '';
   expect(message).toContain('Party action e2; chosen');
   expect(message).toContain('; latest');
   expect(message).not.toContain('EXTRA_SENTINEL');

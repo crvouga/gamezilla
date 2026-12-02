@@ -98,10 +98,17 @@ function renderInbox(size: { width: number; height: number }): HTMLElement {
   return container;
 }
 
-function insetsBetween(heading: HTMLElement, body: Element): string[] {
+/** No inbox is nested anywhere near this deep; the bound only ends a runaway walk. */
+const MAX_ANCESTORS = 1000;
+
+function insetsBetween(heading: HTMLElement, body: Element | null): string[] {
   const insets: string[] = [];
   let node: HTMLElement | null = heading;
-  while (node !== null && node !== body) {
+  for (
+    let depth = 0;
+    depth < MAX_ANCESTORS && node !== null && node !== body;
+    depth++
+  ) {
     for (const name of node.classList) {
       if (/^p[xl]-ui-/.test(name) && !name.endsWith('-none')) insets.push(name);
     }
@@ -134,7 +141,7 @@ test('on a phone every heading starts on the list edge, like the title and chips
   expect(body).not.toBe(null);
   for (const name of [/Needs you/, 'Activity', 'Today']) {
     const heading = screen.getByRole('heading', { name });
-    expect(insetsBetween(heading, body as Element)).toEqual([]);
+    expect(insetsBetween(heading, body)).toEqual([]);
   }
 });
 

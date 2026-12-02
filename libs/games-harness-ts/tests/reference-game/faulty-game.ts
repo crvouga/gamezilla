@@ -70,10 +70,19 @@ function lawsOf(game: TurnHarnessGame): readonly GameLaw[] {
   ];
 }
 
+const CAUSE_CHAIN_LIMIT = 32;
+
 function reasonOf(error: unknown): string {
   const parts: string[] = [];
-  for (let at: unknown = error; at instanceof Error; at = at.cause)
+  let at: unknown = error;
+  for (
+    let depth = 0;
+    depth < CAUSE_CHAIN_LIMIT && at instanceof Error;
+    depth++
+  ) {
     parts.push(at.message);
+    at = at.cause;
+  }
   return parts.join('\n');
 }
 

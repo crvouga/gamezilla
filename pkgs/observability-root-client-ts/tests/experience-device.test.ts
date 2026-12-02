@@ -29,6 +29,8 @@ function emitter() {
   };
 }
 
+const MAX_FIRINGS_PER_ADVANCE = 1_000_000;
+
 function virtualClock() {
   let now = 0;
   let next = 0;
@@ -55,25 +57,51 @@ function virtualClock() {
         return next;
       },
       clearInterval: (handle: unknown) => {
-        intervals.delete(handle as number);
+        if (typeof handle === 'number') intervals.delete(handle);
       },
     },
     block(ms: number) {
       now += ms;
     },
     advanceTo(to: number) {
-      for (
-        let soonest = earliest();
-        soonest !== null && soonest.due <= to;
-        soonest = earliest()
-      ) {
+      for (let fired = 0; fired < MAX_FIRINGS_PER_ADVANCE; fired++) {
+        const soonest = earliest();
+        if (soonest === null || soonest.due > to) {
+          now = Math.max(now, to);
+          return;
+        }
         now = Math.max(now, soonest.due);
         soonest.due = now + soonest.ms;
         soonest.run();
       }
-      now = Math.max(now, to);
+      throw new Error(`virtual clock advanced past ${to} without settling`);
     },
   };
+}
+
+// Every member the experience code reads from a window; a fake missing one of
+// these would fail at the first read, so the check fails fast instead.
+const FAKE_WINDOW_MEMBERS = [
+  'addEventListener',
+  'removeEventListener',
+  'document',
+  'PerformanceObserver',
+  'performance',
+  'localStorage',
+  'location',
+  'crossOriginIsolated',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+] as const;
+
+function isBrowserWindowShape(candidate: object): candidate is BrowserWindow {
+  return FAKE_WINDOW_MEMBERS.every((member) => member in candidate);
+}
+
+function asBrowserWindow(candidate: object): BrowserWindow {
+  if (!isBrowserWindowShape(candidate))
+    throw new Error('test window fake lacks a member the code reads');
+  return candidate;
 }
 
 function fakeWindow(supportedEntryTypes: readonly string[]) {
@@ -102,7 +130,7 @@ function fakeWindow(supportedEntryTypes: readonly string[]) {
     cancelAnimationFrame: () => undefined,
   };
   return {
-    window: window as unknown as BrowserWindow,
+    window: asBrowserWindow(window),
     fire: events.fire,
     hide() {
       document.visibilityState = 'hidden';

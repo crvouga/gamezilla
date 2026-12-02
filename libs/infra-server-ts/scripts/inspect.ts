@@ -108,7 +108,9 @@ function registerCleanup(tmpDir: string): void {
   const cleanup = (): void => {
     try {
       removeTree(tmpDir);
-    } catch {}
+    } catch (error) {
+      console.error(`[inspect] could not remove ${tmpDir}: ${String(error)}`);
+    }
   };
   process.on('exit', cleanup);
   process.on('SIGINT', () => {

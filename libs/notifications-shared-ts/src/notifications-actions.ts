@@ -1,3 +1,5 @@
+import { parseJsonObject } from './payload-schema';
+
 export type InboxApiFetch = (
   path: string,
   init?: RequestInit
@@ -19,20 +21,15 @@ export class InboxRefusal extends Error {
 }
 
 function explainedRefusal(body: string): string {
-  try {
-    const parsed = JSON.parse(body) as { error?: unknown };
-    if (typeof parsed.error === 'string' && parsed.error.length > 0) {
-      return parsed.error;
-    }
-  } catch {}
-  return '';
+  const refusal = parseJsonObject(body)['error'];
+  return typeof refusal === 'string' ? refusal : '';
 }
 
-async function inboxApiJson<T>(opts: {
+async function inboxApiJson(opts: {
   deps: NotificationsClientDeps;
   path: string;
   init?: RequestInit;
-}): Promise<T> {
+}): Promise<void> {
   const url = `${opts.deps.apiBaseUrl}/api/notifications${opts.path}`;
   const response = await opts.deps.fetchFn(url, {
     ...opts.init,
@@ -53,7 +50,7 @@ async function inboxApiJson<T>(opts: {
       }`
     );
   }
-  return (await response.json()) as T;
+  await response.json();
 }
 
 export async function markInteractionReadRemote(

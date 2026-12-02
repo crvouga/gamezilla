@@ -51,6 +51,17 @@ export function resizedNumberlinkBoard(
     : null;
 }
 
+/**
+ * The lowest label no pair carries. Pairs hold at most `pairs.length` distinct
+ * labels, so one of the first `pairs.length + 1` candidates is always free.
+ */
+function firstFreeLabel(pairs: readonly EndpointPair[]): number {
+  const taken = new Set(pairs.map((pair) => pair.label));
+  for (let label = 1; label <= pairs.length; label++)
+    if (!taken.has(String(label))) return label;
+  return pairs.length + 1;
+}
+
 export function withNewNumberlinkPair(
   board: NumberlinkDefinition,
   id: string
@@ -69,15 +80,11 @@ export function withNewNumberlinkPair(
   const first = open[0];
   const second = open[1];
   if (first === undefined || second === undefined) return null;
-  let label = 1;
-  while (board.pairs.some((pair) => pair.label === String(label))) label++;
+  const label = String(firstFreeLabel(board.pairs));
   const color = PAIR_COLORS[board.pairs.length % PAIR_COLORS.length] ?? 'red';
   return {
     ...board,
-    pairs: [
-      ...board.pairs,
-      { id, label: String(label), color, endpoints: [first, second] },
-    ],
+    pairs: [...board.pairs, { id, label, color, endpoints: [first, second] }],
   };
 }
 

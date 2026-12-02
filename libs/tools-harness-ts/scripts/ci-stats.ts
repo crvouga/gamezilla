@@ -7,6 +7,15 @@ import { parseArgs } from 'node:util';
 import { buildHistory, type HistoryStats, type Window } from './ci-stats-build';
 import type { JobRecord, RunRecord } from './ci-stats-history';
 import {
+  isRawJob,
+  isRawRun,
+  isRawRunner,
+  isRawVariable,
+  parseJsonArray,
+  parseJsonLines,
+  type RawJob,
+} from './ci-stats-raw';
+import {
   type FleetRunner,
   type HostFacts,
   renderStats,
@@ -24,32 +33,6 @@ const BYTES_PER_GIB = 1024 ** 3;
 const JOB_FIELDS =
   '{name,conclusion,created_at,started_at,completed_at,runner_name,steps:[.steps[]|{name,conclusion,started_at,completed_at}]}';
 
-type RawJob = {
-  name: string;
-  conclusion: string | null;
-  created_at: string;
-  started_at: string | null;
-  completed_at: string | null;
-  runner_name: string | null;
-  steps: {
-    name: string;
-    conclusion: string | null;
-    started_at: string | null;
-    completed_at: string | null;
-  }[];
-};
-
-type RawRun = {
-  databaseId: number;
-  event: string;
-  status: string;
-  conclusion: string;
-  createdAt: string;
-  startedAt: string;
-  updatedAt: string;
-  headBranch: string;
-};
-
 const RETRIES = 4;
 const BACKOFF_MS = 1500;
 const TRANSIENT = /HTTP 5\d\d|timed? ?out|connection|EOF|temporar/i;
@@ -66,22 +49,16 @@ async function ghOnce(args: readonly string[]): Promise<string> {
 }
 
 async function gh(args: readonly string[]): Promise<string> {
-  for (let attempt = 1; ; attempt++) {
+  for (let attempt = 1; attempt < RETRIES; attempt++) {
     try {
       return await ghOnce(args);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (attempt >= RETRIES || !TRANSIENT.test(message)) throw error;
+      if (!TRANSIENT.test(message)) throw error;
       await Bun.sleep(BACKOFF_MS * attempt);
     }
   }
-}
-
-function lines<T>(text: string): T[] {
-  return text
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .map((line) => JSON.parse(line) as T);
+  return ghOnce(args);
 }
 
 async function listRuns(
@@ -89,7 +66,7 @@ async function listRuns(
   workflow: WorkflowDefinition,
   since: string
 ): Promise<RunRecord[]> {
-  const raw = JSON.parse(
+  const raw = parseJsonArray(
     await gh([
       'run',
       'list',
@@ -103,8 +80,10 @@ async function listRuns(
       String(MAX_RUNS_PER_WORKFLOW),
       '--json',
       'databaseId,event,status,conclusion,createdAt,startedAt,updatedAt,headBranch',
-    ])
-  ) as RawRun[];
+    ]),
+    isRawRun,
+    'workflow run'
+  );
   return raw
     .filter(
       (run) =>
@@ -129,7 +108,7 @@ async function runJobs(
 ): Promise<JobRecord[]> {
   const cached = join(CACHE_DIR, 'jobs', `${String(run.id)}.json`);
   const raw = existsSync(cached)
-    ? (JSON.parse(readFileSync(cached, 'utf8')) as RawJob[])
+    ? parseJsonArray(readFileSync(cached, 'utf8'), isRawJob, 'job')
     : await fetchJobs(repository, run.id, cached);
   return raw.map((job) => ({
     workflow: run.workflow,
@@ -154,14 +133,16 @@ async function fetchJobs(
   id: number,
   cached: string
 ): Promise<RawJob[]> {
-  const jobs = lines<RawJob>(
+  const jobs = parseJsonLines(
     await gh([
       'api',
       '--paginate',
       `repos/${repository}/actions/runs/${String(id)}/jobs?per_page=100`,
       '--jq',
       `.jobs[] | ${JOB_FIELDS}`,
-    ])
+    ]),
+    isRawJob,
+    'job'
   );
   mkdirSync(dirname(cached), { recursive: true });
   writeFileSync(cached, JSON.stringify(jobs));
@@ -174,12 +155,10 @@ async function pool<T, R>(
   task: (item: T) => Promise<R>
 ): Promise<R[]> {
   const results = new Array<R>(items.length);
-  let next = 0;
+  // One shared iterator: each worker claims the next unclaimed item.
+  const queue = items.entries();
   const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await task(items[index] as T);
-    }
+    for (const [index, item] of queue) results[index] = await task(item);
   };
   await Promise.all(Array.from({ length: limit }, worker));
   return results;
@@ -220,20 +199,16 @@ async function collectHistory(
 
 async function fleet(repository: string): Promise<FleetRunner[] | undefined> {
   try {
-    const raw = lines<{
-      name: string;
-      os: string;
-      status: string;
-      busy: boolean;
-      labels: string[];
-    }>(
+    const raw = parseJsonLines(
       await gh([
         'api',
         '--paginate',
         `repos/${repository}/actions/runners?per_page=100`,
         '--jq',
         '.runners[] | {name,os,status,busy,labels:[.labels[].name]}',
-      ])
+      ]),
+      isRawRunner,
+      'runner'
     );
     return raw;
   } catch {
@@ -245,7 +220,7 @@ async function verifyVariables(
   repository: string
 ): Promise<Record<string, string>> {
   try {
-    const raw = JSON.parse(
+    const raw = parseJsonArray(
       await gh([
         'variable',
         'list',
@@ -253,8 +228,10 @@ async function verifyVariables(
         repository,
         '--json',
         'name,value',
-      ])
-    ) as { name: string; value: string }[];
+      ]),
+      isRawVariable,
+      'variable'
+    );
     return Object.fromEntries(
       raw
         .filter((entry) => entry.name.startsWith('VERIFY_'))

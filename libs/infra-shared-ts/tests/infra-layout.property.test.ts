@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type {
-  LayoutEdge,
-  LayoutNode,
-} from '@libs/infra-shared-ts/infra-layout';
+import type { LayoutNode } from '@libs/infra-shared-ts/infra-layout';
 import { layoutLayered } from '@libs/infra-shared-ts/infra-layout';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
@@ -36,7 +33,7 @@ describe('layered layout', () => {
     assertProperty(
       'places every node once, inside the canvas, without overlap',
       fc.property(graph, ({ nodes, edges }) => {
-        const layout = layoutLayered(nodes, edges as LayoutEdge[], OPTIONS);
+        const layout = layoutLayered(nodes, edges, OPTIONS);
         expect(layout.nodes.map((n) => n.id).sort()).toEqual(
           nodes.map((n) => n.id).sort()
         );
@@ -69,7 +66,7 @@ describe('layered layout', () => {
             .filter((e) => ids.has(e.from) && ids.has(e.to) && e.from !== e.to)
             .map((e) => `${e.from}>${e.to}`)
         );
-        const layout = layoutLayered(nodes, edges as LayoutEdge[], OPTIONS);
+        const layout = layoutLayered(nodes, edges, OPTIONS);
         expect(new Set(layout.routes.map((r) => `${r.from}>${r.to}`))).toEqual(
           expected
         );

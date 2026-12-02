@@ -93,55 +93,86 @@ function createElementBackend(
   };
 }
 
-function createWebPlayer(
-  engine: () => BufferAudioEngine | null,
-  source: unknown
-): WebPlayer {
-  const listeners = new Set<StatusListener>();
-  let didJustFinish = false;
-  let volume = 1;
-  let element: ElementBackend | null = null;
+type WebPlayerState = {
+  readonly listeners: Set<StatusListener>;
+  didJustFinish: boolean;
+  volumeLevel: number;
+  element: ElementBackend | null;
+};
 
+function createStatusEmitter(
+  state: WebPlayerState,
+  backend: () => PlayerBackend
+): {
+  readonly status: () => AudioPlayerStatus;
+  readonly emit: () => void;
+  readonly events: PlayerBackendEvents;
+} {
   const status = (): AudioPlayerStatus => ({
-    ...backend.status(),
-    didJustFinish,
+    ...backend().status(),
+    didJustFinish: state.didJustFinish,
   });
   const emit = (): void => {
     const current = status();
-    for (const listener of [...listeners]) listener(current);
+    for (const listener of [...state.listeners]) listener(current);
   };
   const events: PlayerBackendEvents = {
     changed: emit,
     ended() {
-      didJustFinish = true;
+      state.didJustFinish = true;
       emit();
-      didJustFinish = false;
+      state.didJustFinish = false;
     },
   };
+  return { status, emit, events };
+}
 
-  const open = (next: unknown): PlayerBackend => {
-    const url = resolveWebAudioSource(next);
-    const buffers = url === null || isOwnClip(url) ? null : engine();
-    if (url !== null && buffers !== null) {
-      element = null;
-      return createBufferBackend({ engine: buffers, url, volume, events });
-    }
-    if (element === null) element = createElementBackend(url, volume, events);
-    else element.replace(url);
-    return element;
+function openWebBackend(
+  state: WebPlayerState,
+  engine: () => BufferAudioEngine | null,
+  events: PlayerBackendEvents,
+  next: unknown
+): PlayerBackend {
+  const url = resolveWebAudioSource(next);
+  const buffers = url === null || isOwnClip(url) ? null : engine();
+  if (url !== null && buffers !== null) {
+    state.element = null;
+    return createBufferBackend({
+      engine: buffers,
+      url,
+      volume: state.volumeLevel,
+      events,
+    });
+  }
+  if (state.element === null) {
+    state.element = createElementBackend(url, state.volumeLevel, events);
+  } else state.element.replace(url);
+  return state.element;
+}
+
+function createWebPlayer(
+  engine: () => BufferAudioEngine | null,
+  source: unknown
+): WebPlayer {
+  const state: WebPlayerState = {
+    listeners: new Set<StatusListener>(),
+    didJustFinish: false,
+    volumeLevel: 1,
+    element: null,
   };
-  let backend = open(source);
+  const { status, emit, events } = createStatusEmitter(state, () => backend);
+  let backend = openWebBackend(state, engine, events, source);
 
   return {
     get volume() {
-      return volume;
+      return state.volumeLevel;
     },
     set volume(value: number) {
-      volume = Math.min(1, Math.max(0, value));
-      backend.setVolume(volume);
+      state.volumeLevel = Math.min(1, Math.max(0, value));
+      backend.setVolume(state.volumeLevel);
     },
     play() {
-      didJustFinish = false;
+      state.didJustFinish = false;
       return backend.play();
     },
     pause() {
@@ -152,31 +183,54 @@ function createWebPlayer(
       return Promise.resolve();
     },
     replace(next: unknown) {
-      didJustFinish = false;
+      state.didJustFinish = false;
       const previous = backend;
-      backend = open(next);
+      backend = openWebBackend(state, engine, events, next);
       if (previous === backend) return;
       previous.dispose();
       emit();
     },
     remove() {
       backend.dispose();
-      listeners.clear();
+      state.listeners.clear();
     },
     __status: status,
-    __listeners: listeners,
+    __listeners: state.listeners,
   };
 }
 
-type AudioContextCtor = new () => unknown;
+const AUDIO_CONTEXT_METHODS = [
+  'resume',
+  'createBufferSource',
+  'createGain',
+  'decodeAudioData',
+] as const;
+
+function hasMethods(value: object, names: readonly string[]): boolean {
+  return names.every(
+    (name) => name in value && typeof Reflect.get(value, name) === 'function'
+  );
+}
+
+function isAudioContextLike(value: unknown): value is AudioContextLike {
+  if (typeof value !== 'object' || value === null) return false;
+  return (
+    'state' in value &&
+    'currentTime' in value &&
+    'destination' in value &&
+    hasMethods(value, AUDIO_CONTEXT_METHODS)
+  );
+}
 
 function createPageContext(): AudioContextLike | null {
-  const scope = globalThis as {
-    AudioContext?: AudioContextCtor;
-    webkitAudioContext?: AudioContextCtor;
-  };
+  const scope: {
+    readonly AudioContext?: unknown;
+    readonly webkitAudioContext?: unknown;
+  } = globalThis;
   const Ctor = scope.AudioContext ?? scope.webkitAudioContext;
-  return Ctor === undefined ? null : (new Ctor() as AudioContextLike);
+  if (typeof Ctor !== 'function') return null;
+  const instance: unknown = Reflect.construct(Ctor, []);
+  return isAudioContextLike(instance) ? instance : null;
 }
 
 export type WebAudioPlaybackOptions = {
@@ -185,11 +239,11 @@ export type WebAudioPlaybackOptions = {
   readonly context?: AudioContextLike | null;
 };
 
-export function createWebAudioPlaybackPort(
+function createEngineAccessor(
   options: WebAudioPlaybackOptions
-): AudioPlaybackPort {
+): () => BufferAudioEngine | null {
   let context = options.context;
-  const engine = (): BufferAudioEngine | null => {
+  return () => {
     if (context === undefined) context = createPageContext();
     if (context === null) return null;
     return {
@@ -202,11 +256,33 @@ export function createWebAudioPlaybackPort(
       now: options.now,
     };
   };
+}
+
+function webPlayerOf(
+  players: WeakMap<AudioPlayerHandle, WebPlayer>,
+  player: AudioPlayerHandle
+): WebPlayer {
+  const found = players.get(player);
+  if (found === undefined) {
+    throw new Error('expected web audio player to be present');
+  }
+  return found;
+}
+
+export function createWebAudioPlaybackPort(
+  options: WebAudioPlaybackOptions
+): AudioPlaybackPort {
+  const engine = createEngineAccessor(options);
+  const players = new WeakMap<AudioPlayerHandle, WebPlayer>();
   return {
-    createPlayer: (source) => createWebPlayer(engine, source),
-    getStatus: (player) => (player as WebPlayer).__status(),
+    createPlayer: (source) => {
+      const player = createWebPlayer(engine, source);
+      players.set(player, player);
+      return player;
+    },
+    getStatus: (player) => webPlayerOf(players, player).__status(),
     subscribeStatus(player, listener) {
-      const listeners = (player as WebPlayer).__listeners;
+      const listeners = webPlayerOf(players, player).__listeners;
       listeners.add(listener);
       return () => {
         listeners.delete(listener);

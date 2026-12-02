@@ -151,27 +151,80 @@ function PeopleAccessRow(props: {
   );
 }
 
+function AccessCaption(props: { readonly canManage: boolean }): JSX.Element {
+  return (
+    <P variant="caption">
+      <Show
+        when={props.canManage}
+        fallback={
+          <Trans>
+            People the host adds find this space in Spaces, under Shared with
+            you.
+          </Trans>
+        }
+      >
+        <Trans>
+          People you add find this space in Spaces, under Shared with you.
+        </Trans>
+      </Show>
+    </P>
+  );
+}
+
+function AccessList(props: SpaceSharingPanelProps): JSX.Element {
+  return (
+    <Show when={props.people.length > 0}>
+      <List>
+        <For each={props.people}>
+          {(person) => (
+            <PeopleAccessRow
+              person={person}
+              you={props.viewerId === person.id}
+              isHost={props.hostId === person.id}
+              canManage={props.canManage}
+              onRemove={() => props.onRemovePerson(person)}
+            />
+          )}
+        </For>
+      </List>
+    </Show>
+  );
+}
+
+function NoOneAddedState(props: SpaceSharingPanelProps): JSX.Element {
+  return (
+    <Show
+      when={
+        props.peopleStatus === 'ready' &&
+        props.people.every((person) => person.id === props.hostId)
+      }
+    >
+      <EmptyState
+        icon={FriendsArt}
+        variant="compact"
+        title={<Trans>No one added yet</Trans>}
+        body={
+          <Show
+            when={props.canManage}
+            fallback={<Trans>Copy the link above to invite people.</Trans>}
+          >
+            <Trans>
+              Search above to add people, or copy the link to invite anyone.
+            </Trans>
+          </Show>
+        }
+      />
+    </Show>
+  );
+}
+
 function SpaceSharePeopleList(props: SpaceSharingPanelProps): JSX.Element {
   return (
     <StackVertical gap="sm">
       <H3 size="label">
         <Trans>People with access</Trans>
       </H3>
-      <P variant="caption">
-        <Show
-          when={props.canManage}
-          fallback={
-            <Trans>
-              People the host adds find this space in Spaces, under Shared with
-              you.
-            </Trans>
-          }
-        >
-          <Trans>
-            People you add find this space in Spaces, under Shared with you.
-          </Trans>
-        </Show>
-      </P>
+      <AccessCaption canManage={props.canManage} />
       <Show when={props.peopleStatus === 'loading'}>
         <LoadingState
           variant="compact"
@@ -179,43 +232,8 @@ function SpaceSharePeopleList(props: SpaceSharingPanelProps): JSX.Element {
           caption={<Trans>Loading people…</Trans>}
         />
       </Show>
-      <Show when={props.people.length > 0}>
-        <List>
-          <For each={props.people}>
-            {(person) => (
-              <PeopleAccessRow
-                person={person}
-                you={props.viewerId === person.id}
-                isHost={props.hostId === person.id}
-                canManage={props.canManage}
-                onRemove={() => props.onRemovePerson(person)}
-              />
-            )}
-          </For>
-        </List>
-      </Show>
-      <Show
-        when={
-          props.peopleStatus === 'ready' &&
-          props.people.every((person) => person.id === props.hostId)
-        }
-      >
-        <EmptyState
-          icon={FriendsArt}
-          variant="compact"
-          title={<Trans>No one added yet</Trans>}
-          body={
-            <Show
-              when={props.canManage}
-              fallback={<Trans>Copy the link above to invite people.</Trans>}
-            >
-              <Trans>
-                Search above to add people, or copy the link to invite anyone.
-              </Trans>
-            </Show>
-          }
-        />
-      </Show>
+      <AccessList {...props} />
+      <NoOneAddedState {...props} />
     </StackVertical>
   );
 }

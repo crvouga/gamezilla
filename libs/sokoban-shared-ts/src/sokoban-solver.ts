@@ -34,13 +34,45 @@ function positionKey(board: SokobanBoard, position: SokobanPosition): string {
 function witness(visits: ReadonlyMap<string, Visit>, key: string): string[] {
   const actions: string[] = [];
   let at: string | null = key;
-  while (at !== null) {
+  // Each visit records an earlier parent, so the chain has at most visits.size links.
+  for (let link = 0; at !== null && link < visits.size; link += 1) {
     const visit = visits.get(at);
     if (visit === undefined || visit.parent === null) break;
     actions.push(visit.action);
     at = visit.parent;
   }
   return actions.reverse();
+}
+
+type Entry = { readonly key: string; readonly position: SokobanPosition };
+
+type Search = {
+  readonly board: SokobanBoard;
+  readonly visits: Map<string, Visit>;
+  readonly queue: Entry[];
+  readonly maxStates: number;
+};
+
+function expandEntry(
+  search: Search,
+  current: Entry
+): SokobanSolution | undefined {
+  const { board, visits, queue, maxStates } = search;
+  for (const direction of SOKOBAN_DIRECTIONS) {
+    const next = applySokobanMove(board, current.position, direction);
+    if (!next.valid) continue;
+    const key = positionKey(board, next.value);
+    if (visits.has(key)) continue;
+    visits.set(key, {
+      parent: current.key,
+      action: SOKOBAN_ACTIONS[direction],
+    });
+    if (sokobanComplete(board, next.value))
+      return { status: 'solved', actions: witness(visits, key) };
+    if (visits.size > maxStates) return { status: 'inconclusive' };
+    queue.push({ key, position: next.value });
+  }
+  return undefined;
 }
 
 export function solveSokoban(
@@ -56,25 +88,15 @@ export function solveSokoban(
   const visits = new Map<string, Visit>([
     [startKey, { parent: null, action: '' }],
   ]);
-  const queue: { readonly key: string; readonly position: SokobanPosition }[] =
-    [{ key: startKey, position: start.value }];
+  const queue: Entry[] = [{ key: startKey, position: start.value }];
   for (let head = 0; head < queue.length; head += 1) {
     const current = queue[head];
     if (current === undefined) break;
-    for (const direction of SOKOBAN_DIRECTIONS) {
-      const next = applySokobanMove(board, current.position, direction);
-      if (!next.valid) continue;
-      const key = positionKey(board, next.value);
-      if (visits.has(key)) continue;
-      visits.set(key, {
-        parent: current.key,
-        action: SOKOBAN_ACTIONS[direction],
-      });
-      if (sokobanComplete(board, next.value))
-        return { status: 'solved', actions: witness(visits, key) };
-      if (visits.size > options.maxStates) return { status: 'inconclusive' };
-      queue.push({ key, position: next.value });
-    }
+    const outcome = expandEntry(
+      { board, visits, queue, maxStates: options.maxStates },
+      current
+    );
+    if (outcome !== undefined) return outcome;
   }
   return { status: 'unsolvable' };
 }

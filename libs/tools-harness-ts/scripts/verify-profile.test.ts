@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NIGHTLY_REPLAY_SCALE } from '@libs/harness-ts/spec-parts';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   flattenVerifyAggregators,
   MAIN_VERIFY_TASKS,
@@ -20,6 +21,7 @@ import {
   scopeNotes,
   tracksNightlyIssue,
 } from './verify-nightly-verdict';
+import { isRecord } from './verify-plan-shape';
 import {
   activeProfile,
   applyProfileEnv,
@@ -66,18 +68,52 @@ type Job = {
   steps?: Step[];
 };
 type Workflow = {
-  on: Record<string, unknown>;
+  on: {
+    workflow_dispatch?: { inputs: Record<string, { default: string }> };
+    [event: string]: unknown;
+  };
   permissions: Record<string, string>;
   env: Record<string, string>;
   concurrency: { group: string; 'cancel-in-progress': boolean | string };
   jobs: Record<string, Job>;
 };
 
-function workflow(file: string): Workflow {
-  return Bun.YAML.parse(
-    readFileSync(join(ROOT, '.github/workflows', file), 'utf8')
-  ) as Workflow;
+function isWorkflowShape(value: unknown): value is Workflow {
+  return isRecord(value) && isRecord(value['on']) && isRecord(value['jobs']);
 }
+
+function workflow(file: string): Workflow {
+  const parsed: unknown = Bun.YAML.parse(
+    readFileSync(join(ROOT, '.github/workflows', file), 'utf8')
+  );
+  if (!isWorkflowShape(parsed)) throw new Error(`${file} is not a workflow`);
+  return parsed;
+}
+
+function isNumberArray(value: unknown): value is number[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === 'number')
+  );
+}
+
+function scriptsOf(text: string): Record<string, string> {
+  const parsed: unknown = JSON.parse(text);
+  const scripts =
+    typeof parsed === 'object' && parsed !== null && 'scripts' in parsed
+      ? parsed.scripts
+      : undefined;
+  if (typeof scripts !== 'object' || scripts === null)
+    throw new Error('package.json declares no scripts');
+  const out: Record<string, string> = {};
+  for (const [name, command] of Object.entries(scripts)) {
+    if (typeof command !== 'string')
+      throw new Error(`script ${name} is not a string`);
+    out[name] = command;
+  }
+  return out;
+}
+
+type SuiteShape = { readonly shards: number; readonly deadlineSeconds: number };
 
 describe('verification profiles', () => {
   test('an unnamed profile is the whole gate, and an unknown one is refused', () => {
@@ -116,8 +152,11 @@ describe('verification profiles', () => {
       profile: 'nightly',
       env: {
         QUINT_REPLAY_TRACES: 'all',
-        PBT_NUM_RUNS: env['PBT_NUM_RUNS']!,
-        HARNESS_FUZZ_SEEDS: env['HARNESS_FUZZ_SEEDS']!,
+        PBT_NUM_RUNS: present(env['PBT_NUM_RUNS'], "env['PBT_NUM_RUNS']"),
+        HARNESS_FUZZ_SEEDS: present(
+          env['HARNESS_FUZZ_SEEDS'],
+          "env['HARNESS_FUZZ_SEEDS']"
+        ),
       },
       reproduce: `QUINT_REPLAY_TRACES=all PBT_NUM_RUNS=${env['PBT_NUM_RUNS']} HARNESS_FUZZ_SEEDS=${env['HARNESS_FUZZ_SEEDS']} bun verify-nightly`,
     });
@@ -129,12 +168,17 @@ describe('verification profiles', () => {
     expect(env['PBT_NUM_RUNS']).toBe('1000');
     expect(env['QUINT_REPLAY_TRACES']).toBe('all');
   });
+});
 
+describe('verification commands', () => {
   test('both profiles run the one gate task list; nightly only adds suites', () => {
     expect(verifyAggregatorTasks('verify', MAIN_VERIFY_TASKS)).toEqual(
       MAIN_VERIFY_TASKS
     );
-    const nightly = verifyAggregatorTasks('verify-nightly', MAIN_VERIFY_TASKS)!;
+    const nightly = present(
+      verifyAggregatorTasks('verify-nightly', MAIN_VERIFY_TASKS),
+      "verifyAggregatorTasks('verify-nightly', MAIN_VERIFY_TASKS)"
+    );
     expect(nightly.slice(0, MAIN_VERIFY_TASKS.length)).toEqual([
       ...MAIN_VERIFY_TASKS,
     ]);
@@ -191,10 +235,69 @@ describe('verification profiles', () => {
   });
 });
 
-describe('Verify Nightly workflow', () => {
-  const nightly = workflow('verify-nightly.yml');
-  const gate = workflow('verify-full.yml');
+const nightly = workflow('verify-nightly.yml');
+const gate = workflow('verify-full.yml');
 
+// regression: nightly-visual-sibling-cancelled
+const FAIL_FAST: Readonly<Record<string, boolean | string>> = {
+  browser: "${{ inputs.browser-journey != 'game-table' }}",
+  visual: false,
+};
+
+function shardList(job: Job): number[] {
+  const shard = job.strategy?.matrix?.shard ?? [1];
+  if (Array.isArray(shard)) return shard;
+  const all = /\|\| '(\[[\d,\s]+\])'\) \}\}$/.exec(shard);
+  expect(all, shard).not.toBeNull();
+  // regression: focused-browser-spec-profile-check
+  expect(shard).toContain(
+    "inputs.group == 'browser' && (inputs.browser-journey != '' || inputs.browser-partition != '' || inputs.browser-spec != '') && '[1]'"
+  );
+  const parsed: unknown = JSON.parse(
+    present(present(all, 'all')[1], 'all![1]')
+  );
+  if (!isNumberArray(parsed)) throw new Error('shard list is not numbers');
+  return parsed;
+}
+
+function expectSuiteJob(suite: string, config: SuiteShape): void {
+  const job = present(
+    nightly.jobs[`verify-nightly-${suite}`],
+    'nightly.jobs[`verify-nightly-${suite}`]'
+  );
+  const run = present(
+    present(job.steps, 'job.steps').find(
+      (step) => step.name === `verify-nightly:${suite}`
+    ),
+    'job.steps!.find( (step) => step.name === `verify-nightly:${suite}` )'
+  );
+  expect(run.run).toContain(
+    `libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:${suite}`
+  );
+  expect(Number(run['timeout-minutes']) * 60).toBeGreaterThan(
+    config.deadlineSeconds
+  );
+  expect(
+    present(job['timeout-minutes'], "job['timeout-minutes']") * 60
+  ).toBeGreaterThan(Number(run['timeout-minutes']) * 60);
+  const upload = present(
+    present(job.steps, 'job.steps').find((step) =>
+      step.uses?.startsWith('actions/upload-artifact@')
+    ),
+    "job.steps!.find((step) => step.uses?.startsWith('actions/upload-artifact@') )"
+  );
+  expect(upload.if).toBe('always() && !cancelled()');
+  expect(upload.with?.['name']).toBe(
+    config.shards > 1
+      ? `verify-nightly-${suite}-\${{ github.run_id }}-\${{ matrix.shard }}`
+      : `verify-nightly-${suite}-\${{ github.run_id }}`
+  );
+  expect(
+    present(job.steps, 'job.steps').some((step) => 'continue-on-error' in step)
+  ).toBe(false);
+}
+
+describe('Verify Nightly workflow', () => {
   // regression: ci-nightly-diagnostic-claims-full-verdict
   test('a successful diagnostic labels its log and report as partial verification', () => {
     const groups = nightlyGroups(
@@ -225,17 +328,25 @@ describe('Verify Nightly workflow', () => {
     };
     expect(failedGroups(nightlyGroups(needs, 'random'))).toEqual([]);
     expect(failedGroups(nightlyGroups(needs))).toHaveLength(5);
-    expect(failedGroups(nightlyGroups({}, 'random'))[0]!.result).toBe(
-      'missing'
-    );
-    expect(nightly.jobs['verify-nightly-end']!.name).toContain(
-      'verify-nightly:diagnostic'
-    );
+    expect(
+      present(
+        failedGroups(nightlyGroups({}, 'random'))[0],
+        "failedGroups(nightlyGroups({}, 'random'))[0]"
+      ).result
+    ).toBe('missing');
+    expect(
+      present(
+        nightly.jobs['verify-nightly-end'],
+        "nightly.jobs['verify-nightly-end']"
+      ).name
+    ).toContain('verify-nightly:diagnostic');
     expect(tracksNightlyIssue('random', 'refs/heads/main')).toBe(false);
     expect(tracksNightlyIssue('all', 'refs/heads/main')).toBe(true);
     expect(tracksNightlyIssue('all', 'refs/heads/branch')).toBe(false);
   });
+});
 
+describe('Verify Nightly triggers', () => {
   test('runs every night on main and by hand, and never on a pull request', () => {
     expect(Object.keys(nightly.on).sort()).toEqual([
       'schedule',
@@ -261,22 +372,15 @@ describe('Verify Nightly workflow', () => {
       with: { profile: 'nightly' },
     });
   });
+});
 
-  function shardList(job: Job): number[] {
-    const shard = job.strategy?.matrix?.shard ?? [1];
-    if (Array.isArray(shard)) return shard;
-    const all = /\|\| '(\[[\d,\s]+\])'\) \}\}$/.exec(shard);
-    expect(all, shard).not.toBeNull();
-    // regression: focused-browser-spec-profile-check
-    expect(shard).toContain(
-      "inputs.group == 'browser' && (inputs.browser-journey != '' || inputs.browser-partition != '' || inputs.browser-spec != '') && '[1]'"
-    );
-    return JSON.parse(all![1]!) as number[];
-  }
-
+describe('Verify Nightly browser runner', () => {
   // regression: nightly-browser-day-contract
   test('a browser runner takes the night of its run, or the partition a person names', () => {
-    const browser = nightly.jobs['verify-nightly-browser']!;
+    const browser = present(
+      nightly.jobs['verify-nightly-browser'],
+      "nightly.jobs['verify-nightly-browser']"
+    );
     const run = browser.steps?.find(
       (step) => step.name === 'verify-nightly:browser'
     );
@@ -285,20 +389,15 @@ describe('Verify Nightly workflow', () => {
       NIGHTLY_NIGHT: '${{ steps.budget.outputs.utc_day }}',
       BROWSER_PARTITION: '${{ inputs.browser-partition }}',
     });
-    const inputs = (
-      nightly.on['workflow_dispatch'] as {
-        inputs: Record<string, { default: string }>;
-      }
+    const inputs = present(
+      nightly.on['workflow_dispatch'],
+      "nightly.on['workflow_dispatch']"
     ).inputs;
     expect(inputs['browser-partition']?.default).toBe('');
   });
+});
 
-  // regression: nightly-visual-sibling-cancelled
-  const FAIL_FAST: Readonly<Record<string, boolean | string>> = {
-    browser: "${{ inputs.browser-journey != 'game-table' }}",
-    visual: false,
-  };
-
+describe('Verify Nightly shard spread', () => {
   // regression: nightly-visual-single-runner-timeout
   test('a suite spreads over as many shards as its profile names, each taking its share', () => {
     for (const [suite, config] of Object.entries(NIGHTLY_SUITES)) {
@@ -334,11 +433,13 @@ describe('Verify Nightly workflow', () => {
               }
             : { NIGHTLY_SHARD: place }
         );
-        expect(job.steps).toEqual(jobs[0]!.steps);
+        expect(job.steps).toEqual(present(jobs[0], 'jobs[0]').steps);
       }
     }
   });
+});
 
+describe('Verify Nightly budgets', () => {
   test('no nightly job or step outlives the nightly time limit', () => {
     for (const [id, job] of Object.entries(nightly.jobs)) {
       if (job.uses !== undefined) continue;
@@ -348,7 +449,7 @@ describe('Verify Nightly workflow', () => {
       for (const step of job.steps ?? [])
         if (typeof step['timeout-minutes'] === 'number')
           expect(step['timeout-minutes'], step.name).toBeLessThan(
-            job['timeout-minutes']!
+            present(job['timeout-minutes'], "job['timeout-minutes']")
           );
     }
   });
@@ -362,7 +463,9 @@ describe('Verify Nightly workflow', () => {
       else expect(job.steps?.[0]?.env?.['SHARED_CREATED_AT'], id).toBe(source);
     }
   });
+});
 
+describe('Verify Nightly suite jobs', () => {
   test('only the declared suites and diagnostics run after shared admission', () => {
     const groups = [
       'gate',
@@ -377,35 +480,12 @@ describe('Verify Nightly workflow', () => {
       ...NIGHTLY_VISUAL_JOBS,
     ]);
     expect(Object.keys(nightly.jobs).sort()).toEqual([...jobIds].sort());
-    for (const [suite, config] of Object.entries(NIGHTLY_SUITES)) {
-      const job = nightly.jobs[`verify-nightly-${suite}`]!;
-      const run = job.steps!.find(
-        (step) => step.name === `verify-nightly:${suite}`
-      )!;
-      expect(run.run).toContain(
-        `libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:${suite}`
-      );
-      expect(Number(run['timeout-minutes']) * 60).toBeGreaterThan(
-        config.deadlineSeconds
-      );
-      expect(job['timeout-minutes']! * 60).toBeGreaterThan(
-        Number(run['timeout-minutes']) * 60
-      );
-      const upload = job.steps!.find((step) =>
-        step.uses?.startsWith('actions/upload-artifact@')
-      )!;
-      expect(upload.if).toBe('always() && !cancelled()');
-      expect(upload.with?.['name']).toBe(
-        config.shards > 1
-          ? `verify-nightly-${suite}-\${{ github.run_id }}-\${{ matrix.shard }}`
-          : `verify-nightly-${suite}-\${{ github.run_id }}`
-      );
-      expect(job.steps!.some((step) => 'continue-on-error' in step)).toBe(
-        false
-      );
-    }
+    for (const [suite, config] of Object.entries(NIGHTLY_SUITES))
+      expectSuiteJob(suite, config);
   });
+});
 
+describe('Verify Nightly verdict', () => {
   test('a green night says which groups verified only their turn of partitions', () => {
     const green = Object.fromEntries(
       Object.keys(nightly.jobs)
@@ -432,31 +512,44 @@ describe('Verify Nightly workflow', () => {
     const [note] = scopeNotes(groups);
     expect(note).toContain('verify-nightly:browser');
     expect(note).toContain('not its whole suite');
-    expect(formatNightlyTable(groups)).toContain(note!);
+    expect(formatNightlyTable(groups)).toContain(present(note, 'note'));
     expect(
       formatNightlyMarkdown(groups, { url: 'run', sha: 'head' })
-    ).toContain(note!);
+    ).toContain(present(note, 'note'));
     const red = nightlyGroups({
       ...green,
       'verify-nightly-browser': { result: 'failure' },
     });
     expect(failedGroups(red).map((group) => group.name)).toEqual(['browser']);
-    expect(red.find((group) => group.name === 'browser')!.reproduce).toContain(
-      '-f browser-partition='
-    );
+    expect(
+      present(
+        red.find((group) => group.name === 'browser'),
+        "red.find((group) => group.name === 'browser')"
+      ).reproduce
+    ).toContain('-f browser-partition=');
     expect(scopeNotes(nightlyGroups(green, 'random'))).toEqual([]);
   });
+});
 
+describe('Verify Nightly ending', () => {
   test('the ending word reads every group and fails on any red one', () => {
-    const end = nightly.jobs['verify-nightly-end']!;
-    expect([...end.needs!].sort()).toEqual(
+    const end = present(
+      nightly.jobs['verify-nightly-end'],
+      "nightly.jobs['verify-nightly-end']"
+    );
+    expect([...present(end.needs, 'end.needs')].sort()).toEqual(
       Object.keys(nightly.jobs)
         .filter((job) => job !== 'verify-nightly-end')
         .sort()
     );
     expect(end.if).toBe('always() && !cancelled()');
     expect(
-      end.steps!.find((step) => step.name === 'verify-nightly:end')!.run
+      present(
+        present(end.steps, 'end.steps').find(
+          (step) => step.name === 'verify-nightly:end'
+        ),
+        "end.steps!.find((step) => step.name === 'verify-nightly:end')"
+      ).run
     ).toContain('verify-nightly-verdict.ts');
     const needs = {
       'verify-nightly-gate': { result: 'success' },
@@ -492,17 +585,26 @@ describe('Verify Nightly workflow', () => {
       )
     ).toEqual([]);
   });
+});
 
+describe('Verify Nightly deadline', () => {
   test('the nightly shard deadline fires before its step timeout', () => {
-    const step = gate.jobs['verify-shards']!.steps!.find(
-      (candidate) => candidate.name === 'verify'
-    )!;
+    const step = present(
+      present(
+        present(gate.jobs['verify-shards'], "gate.jobs['verify-shards']").steps,
+        "gate.jobs['verify-shards']!.steps"
+      ).find((candidate) => candidate.name === 'verify'),
+      "gate.jobs['verify-shards']!.steps!.find( (candidate) => candidate.name === 'veri"
+    );
     const minutes = /inputs\.profile == 'nightly' && (\d+) \|\|/.exec(
       String(step['timeout-minutes'])
     );
     expect(minutes).not.toBeNull();
-    expect(Number(minutes![1]) * 60).toBeGreaterThan(
-      profileDeadlineSeconds(NIGHTLY, true)!
+    expect(Number(present(minutes, 'minutes')[1]) * 60).toBeGreaterThan(
+      present(
+        profileDeadlineSeconds(NIGHTLY, true),
+        'profileDeadlineSeconds(NIGHTLY, true)'
+      )
     );
   });
 });
@@ -523,15 +625,15 @@ describe('the gate', () => {
 });
 
 test('the release journeys are split into parts that the scripts, turbo and the gate agree on', () => {
-  const product = JSON.parse(
+  const scripts = scriptsOf(
     readFileSync(join(ROOT, 'apps/product-ts/package.json'), 'utf8')
-  ) as { scripts: Record<string, string> };
+  );
   const tasks = readTurboTasks(ROOT);
   expect(RELEASE_JOURNEY_TASKS).toHaveLength(RELEASE_JOURNEY_PARTS);
   for (const [part, task] of RELEASE_JOURNEY_TASKS.entries()) {
     expect(MAIN_VERIFY_TASKS).toContain(task);
     expect(tasks[task]).toBeDefined();
-    expect(product.scripts[`test:release-journeys:${String(part)}`]).toBe(
+    expect(scripts[`test:release-journeys:${String(part)}`]).toBe(
       `bun run scripts/test-release-journeys.ts --part=${String(part)}/${String(RELEASE_JOURNEY_PARTS)}`
     );
   }

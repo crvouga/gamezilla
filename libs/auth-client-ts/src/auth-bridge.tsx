@@ -24,8 +24,10 @@ import {
 import { useLogger } from '@pkgs/logger-client-ts/solid';
 import {
   createSecureStorageItem,
+  type SecureStorageItem,
   useSecureStorageStore,
 } from '@pkgs/secure-storage-root-client-ts/solid';
+import type { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { writeSecureStorageItem } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
@@ -56,7 +58,9 @@ function useClearStaleAccountOnExternalUserChange(args: {
   authState: Accessor<AuthSessionState>;
   deps: Accessor<AuthBridgeRefreshDeps>;
 }): void {
-  const previousExternalUserIdRef = { current: null as string | null };
+  const previousExternalUserIdRef: { current: string | null } = {
+    current: null,
+  };
 
   createEffect(
     () => ({ authState: args.authState(), deps: args.deps() }),
@@ -321,85 +325,148 @@ function useRevalidateSessionWhenOriginReturns(args: {
  * refresh. IdP `useSession` is a ceremony/reconcile trigger only —
  * chrome reads secure storage.
  */
-export function AuthBridge(
-  props: ParentProps<{
-    /** See {@link AuthBridgeRefreshDeps.countUnshared}. */
-    readonly countUnshared?: (accountId: string) => Promise<number | null>;
-  }>
-): JSX.Element {
-  const apiUrl = useConfigService().getApiUrl();
-  const port = useAuthClientPort();
-  const authState = createSubscriptionSignal(port.session);
-  const store = useSecureStorageStore();
-  const deviceId = useDeviceId();
-  const { fetch: fetchFn } = useHttpClient();
-  const originAvailability = useOptionalOriginAvailability();
-  const authToken = useFreshAuthToken();
-  const tokenItem = createSecureStorageItem(SESSION_TOKEN_KEY);
-  const accountItem = createSecureStorageItem(LAST_LOCAL_ACCOUNT_ID_KEY);
-  const expiresItem = createSecureStorageItem(SESSION_EXPIRES_AT_KEY);
-  const log = useLogger('auth-bridge');
-  const timers = useTimers();
-  const createId = useCreateId();
-  const lastSyncedTokenRef = { current: null as string | null };
-  const inFlightRef = { current: false };
-  const pendingTokenRef = { current: null as string | null };
-  const signingInTokenRef = { current: null as string | null };
-  const signOutIntentRef = { current: false };
+type CountUnshared = (accountId: string) => Promise<number | null>;
 
+type BridgeRefs = Pick<
+  AuthBridgeRefreshDeps,
+  | 'lastSyncedTokenRef'
+  | 'inFlightRef'
+  | 'pendingTokenRef'
+  | 'signingInTokenRef'
+  | 'signOutIntentRef'
+>;
+
+function createBridgeRefs(): BridgeRefs {
+  return {
+    lastSyncedTokenRef: { current: null },
+    inFlightRef: { current: false },
+    pendingTokenRef: { current: null },
+    signingInTokenRef: { current: null },
+    signOutIntentRef: { current: false },
+  };
+}
+
+function useBridgeEnvironment() {
+  return {
+    apiUrl: useConfigService().getApiUrl(),
+    port: useAuthClientPort(),
+    store: useSecureStorageStore(),
+    deviceId: useDeviceId(),
+    fetchFn: useHttpClient().fetch,
+    originAvailability: useOptionalOriginAvailability(),
+    authToken: useFreshAuthToken(),
+    tokenItem: createSecureStorageItem(SESSION_TOKEN_KEY),
+    accountItem: createSecureStorageItem(LAST_LOCAL_ACCOUNT_ID_KEY),
+    expiresItem: createSecureStorageItem(SESSION_EXPIRES_AT_KEY),
+    log: useLogger('auth-bridge'),
+    timers: useTimers(),
+    createId: useCreateId(),
+  };
+}
+
+type BridgeEnvironment = ReturnType<typeof useBridgeEnvironment>;
+
+function useSessionFacts(args: {
+  authState: Accessor<AuthSessionState>;
+  store: SecureStorageStore;
+  expiresItem: SecureStorageItem;
+}): {
+  readonly expiresAt: Accessor<string | null>;
+  readonly externalUserId: Accessor<string | null>;
+} {
   const expiresAt = createMemo(
     () =>
-      normalizeExpiresAt(authState().session?.expiresAt ?? null) ??
-      (typeof expiresItem.value() === 'string' ? expiresItem.value() : null)
+      normalizeExpiresAt(args.authState().session?.expiresAt ?? null) ??
+      (typeof args.expiresItem.value() === 'string'
+        ? args.expiresItem.value()
+        : null)
   );
   const externalUserId = createMemo(
     () =>
-      authState().session?.externalUserId ??
-      new SessionCapabilityStore(store).readExternalUserId()
+      args.authState().session?.externalUserId ??
+      new SessionCapabilityStore(args.store).readExternalUserId()
   );
-  const deps = createMemo<AuthBridgeRefreshDeps>(() => ({
-    apiUrl,
-    deviceId: deviceId(),
-    fetchFn,
-    store,
-    log,
-    timers,
-    createId,
-    lastSyncedTokenRef,
-    inFlightRef,
-    pendingTokenRef,
-    signingInTokenRef,
-    signOutIntentRef,
+  return { expiresAt, externalUserId };
+}
+
+function createBridgeDeps(args: {
+  env: BridgeEnvironment;
+  refs: BridgeRefs;
+  props: { readonly countUnshared?: CountUnshared | undefined };
+}): Accessor<AuthBridgeRefreshDeps> {
+  const { env, refs, props } = args;
+  const origin = env.originAvailability;
+  return createMemo<AuthBridgeRefreshDeps>(() => ({
+    apiUrl: env.apiUrl,
+    deviceId: env.deviceId(),
+    fetchFn: env.fetchFn,
+    store: env.store,
+    log: env.log,
+    timers: env.timers,
+    createId: env.createId,
+    ...refs,
     countUnshared: props.countUnshared,
-    ...(originAvailability?.kind === 'health'
+    ...(origin?.kind === 'health'
       ? {
           waitUntilAvailable: (signal?: AbortSignal | null) =>
-            originAvailability.waitUntilAvailable(signal),
+            origin.waitUntilAvailable(signal),
         }
       : {}),
   }));
+}
 
+function useBridgeLifecycles(args: {
+  env: BridgeEnvironment;
+  authState: Accessor<AuthSessionState>;
+  deps: Accessor<AuthBridgeRefreshDeps>;
+  expiresAt: Accessor<string | null>;
+  externalUserId: Accessor<string | null>;
+}): void {
+  const { env, authState, deps } = args;
   useStorageFirstBoot({
     deps,
-    tokenHydrated: tokenItem.isHydrated,
-    accountIdHydrated: accountItem.isHydrated,
+    tokenHydrated: env.tokenItem.isHydrated,
+    accountIdHydrated: env.accountItem.isHydrated,
   });
   useClearStaleAccountOnExternalUserChange({ authState, deps });
-  useReconcileAuthSession({ authState, port, deps });
-  const refreshEnabled = createMemo(() => authToken() !== null);
+  useReconcileAuthSession({ authState, port: env.port, deps });
+  const refreshEnabled = createMemo(() => env.authToken() !== null);
   useRefreshOnAppForeground({
     enabled: refreshEnabled,
-    port,
-    expiresAt,
-    externalUserId,
+    port: env.port,
+    expiresAt: args.expiresAt,
+    externalUserId: args.externalUserId,
     deps,
   });
-  useRevalidateSession({ enabled: refreshEnabled, port });
+  useRevalidateSession({ enabled: refreshEnabled, port: env.port });
   useRevalidateSessionWhenOriginReturns({
     enabled: refreshEnabled,
-    port,
-    origin: originAvailability,
+    port: env.port,
+    origin: env.originAvailability,
   });
+}
+
+/**
+ * Reconciles local session capability (`sessionToken` + meta) with identity
+ * refresh. IdP `useSession` is a ceremony/reconcile trigger only —
+ * chrome reads secure storage.
+ */
+export function AuthBridge(
+  props: ParentProps<{
+    /** See {@link AuthBridgeRefreshDeps.countUnshared}. */
+    readonly countUnshared?: CountUnshared;
+  }>
+): JSX.Element {
+  const env = useBridgeEnvironment();
+  const authState = createSubscriptionSignal(env.port.session);
+  const refs = createBridgeRefs();
+  const { expiresAt, externalUserId } = useSessionFacts({
+    authState,
+    store: env.store,
+    expiresItem: env.expiresItem,
+  });
+  const deps = createBridgeDeps({ env, refs, props });
+  useBridgeLifecycles({ env, authState, deps, expiresAt, externalUserId });
 
   return (
     <SignOutIntentContext value={signOutIntentOf(deps)}>

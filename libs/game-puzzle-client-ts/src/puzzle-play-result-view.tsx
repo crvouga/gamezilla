@@ -156,6 +156,59 @@ function ResultCommandLayout(props: {
   );
 }
 
+function ResultGlyphs(
+  props: PuzzleStageScreenViewProps & {
+    readonly retryLeads: boolean;
+    readonly offersRetry: boolean;
+    readonly offersNext: boolean;
+  }
+): JSX.Element {
+  return (
+    <>
+      <>
+        <Show
+          when={props.retryLeads}
+          fallback={
+            <Show when={props.offersRetry}>
+              <LabeledGlyph
+                label={<Trans>Retry</Trans>}
+                icon={RotateCcwIcon}
+                onPress={() => props.onRetry()}
+                testid={Handles.chessPuzzleActionRetry}
+              />
+            </Show>
+          }
+        >
+          <Show when={props.offersNext}>
+            <LabeledGlyph
+              label={<Trans>Next</Trans>}
+              icon={ChevronsRightIcon}
+              onPress={() => props.onNext()}
+              testid={Handles.chessPuzzleSummaryNext}
+            />
+          </Show>
+        </Show>
+        <LabeledGlyph
+          label={<Trans>Moves</Trans>}
+          icon={ListOrderedIcon}
+          onPress={() => props.onOpen({ screen: 'line' })}
+          testid={Handles.chessPuzzleSummaryClose}
+        />
+        <Show when={props.share} keyed>
+          {(link) => (
+            <LabeledGlyph
+              label={<PuzzleShareLabel state={link.state} short />}
+              icon={ShareIcon}
+              onPress={() => link.onShare()}
+              testid={Handles.chessPuzzleShareLink}
+            />
+          )}
+        </Show>
+      </>
+    </>
+  );
+}
+
 function ResultCommands(props: PuzzleStageScreenViewProps): JSX.Element {
   const slots = createMemo(() =>
     buildPuzzleActionBarPlan({
@@ -168,51 +221,16 @@ function ResultCommands(props: PuzzleStageScreenViewProps): JSX.Element {
     slots().some((slot) => slot.id === id);
   const retryLeads = (): boolean =>
     offers('retry') && finishedAfterFailing(props);
-  const glyphs = (): JSX.Element => (
-    <>
-      <Show
-        when={retryLeads()}
-        fallback={
-          <Show when={offers('retry')}>
-            <LabeledGlyph
-              label={<Trans>Retry</Trans>}
-              icon={RotateCcwIcon}
-              onPress={() => props.onRetry()}
-              testid={Handles.chessPuzzleActionRetry}
-            />
-          </Show>
-        }
-      >
-        <Show when={offers('next')}>
-          <LabeledGlyph
-            label={<Trans>Next</Trans>}
-            icon={ChevronsRightIcon}
-            onPress={() => props.onNext()}
-            testid={Handles.chessPuzzleSummaryNext}
-          />
-        </Show>
-      </Show>
-      <LabeledGlyph
-        label={<Trans>Moves</Trans>}
-        icon={ListOrderedIcon}
-        onPress={() => props.onOpen({ screen: 'line' })}
-        testid={Handles.chessPuzzleSummaryClose}
-      />
-      <Show when={props.share} keyed>
-        {(link) => (
-          <LabeledGlyph
-            label={<PuzzleShareLabel state={link.state} short />}
-            icon={ShareIcon}
-            onPress={() => link.onShare()}
-            testid={Handles.chessPuzzleShareLink}
-          />
-        )}
-      </Show>
-    </>
-  );
   return (
     <ResultCommandLayout
-      glyphs={glyphs()}
+      glyphs={
+        <ResultGlyphs
+          {...props}
+          retryLeads={retryLeads()}
+          offersRetry={offers('retry')}
+          offersNext={offers('next')}
+        />
+      }
       wide={
         <WideResultCommand
           {...props}

@@ -30,35 +30,56 @@ const actionSchema = z
   })
   .strict();
 
-let lastBoard:
-  | { definition: string; checked: Validation<NumberlinkDefinition> }
-  | undefined;
-
-function readBoard(definition: string): Validation<NumberlinkDefinition> {
-  if (lastBoard?.definition === definition) return lastBoard.checked;
-  const checked = decodeNumberlinkDefinition(definition);
-  lastBoard = { definition, checked };
-  return checked;
+function createBoardReader(): (
+  definition: string
+) => Validation<NumberlinkDefinition> {
+  let last:
+    | { definition: string; checked: Validation<NumberlinkDefinition> }
+    | undefined;
+  return (definition) => {
+    if (last?.definition === definition) return last.checked;
+    const checked = decodeNumberlinkDefinition(definition);
+    last = { definition, checked };
+    return checked;
+  };
 }
 
-let lastProgress:
-  | {
-      board: NumberlinkDefinition;
-      state: string;
-      checked: Validation<NumberlinkState>;
-    }
-  | undefined;
+type ProgressMemo = {
+  readonly read: (
+    board: NumberlinkDefinition,
+    state: string
+  ) => Validation<NumberlinkState>;
+  readonly remember: (
+    board: NumberlinkDefinition,
+    state: string,
+    checked: Validation<NumberlinkState>
+  ) => void;
+};
 
-function readProgress(
-  board: NumberlinkDefinition,
-  state: string
-): Validation<NumberlinkState> {
-  if (lastProgress?.board === board && lastProgress.state === state)
-    return lastProgress.checked;
-  const checked = decodeNumberlinkState(board, state);
-  lastProgress = { board, state, checked };
-  return checked;
+function createProgressMemo(): ProgressMemo {
+  let last:
+    | {
+        board: NumberlinkDefinition;
+        state: string;
+        checked: Validation<NumberlinkState>;
+      }
+    | undefined;
+  return {
+    read: (board, state) => {
+      if (last?.board === board && last.state === state) return last.checked;
+      const checked = decodeNumberlinkState(board, state);
+      last = { board, state, checked };
+      return checked;
+    },
+    remember: (board, state, checked) => {
+      last = { board, state, checked };
+    },
+  };
 }
+
+const readBoard = createBoardReader();
+const progressMemo = createProgressMemo();
+const readProgress = progressMemo.read;
 
 function validation<T>(result: Validation<T>): PuzzleValidation {
   return result.valid ? { valid: true } : result;
@@ -70,8 +91,33 @@ function stateChange(
 ): PuzzleChange {
   if (!result.valid) return { accepted: false, issues: result.issues };
   const state = encodeNumberlinkState(definition, result.value);
-  lastProgress = { board: definition, state, checked: result };
+  progressMemo.remember(definition, state, result);
   return { accepted: true, state };
+}
+
+function invalidAction(): PuzzleChange {
+  return {
+    accepted: false,
+    issues: [
+      {
+        code: 'invalid_action',
+        message: 'This path cannot be read. Draw the path again.',
+      },
+    ],
+  };
+}
+
+function applyReadAction(
+  board: NumberlinkDefinition,
+  progress: NumberlinkState,
+  action: string
+): PuzzleChange | undefined {
+  const parsed = actionSchema.safeParse(JSON.parse(action));
+  if (!parsed.success) return undefined;
+  return stateChange(
+    board,
+    applyNumberlinkAction(board, progress, parsed.data)
+  );
 }
 
 function apply(
@@ -84,22 +130,12 @@ function apply(
   const progress = readProgress(board.value, state);
   if (!progress.valid) return { accepted: false, issues: progress.issues };
   try {
-    const parsed = actionSchema.safeParse(JSON.parse(action));
-    if (parsed.success)
-      return stateChange(
-        board.value,
-        applyNumberlinkAction(board.value, progress.value, parsed.data)
-      );
-  } catch {}
-  return {
-    accepted: false,
-    issues: [
-      {
-        code: 'invalid_action',
-        message: 'This path cannot be read. Draw the path again.',
-      },
-    ],
-  };
+    return (
+      applyReadAction(board.value, progress.value, action) ?? invalidAction()
+    );
+  } catch {
+    return invalidAction();
+  }
 }
 
 function solve(definition: string): PuzzleSolution {

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { balanceShards, type VerifyTask } from './verify-shards';
@@ -163,9 +164,10 @@ test('staged shared spec preparation leaves all 181 game parts independently sch
     task('@libs/harness-ts#test', [generator.taskId]),
   ];
   const plan = balanceShards(tasks, 64, 720);
-  const prerequisites = plan.shards.find(
-    (shard) => shard.stage === 'prerequisites'
-  )!;
+  const prerequisites = present(
+    plan.shards.find((shard) => shard.stage === 'prerequisites'),
+    "plan.shards.find( (shard) => shard.stage === 'prerequisites' )"
+  );
   expect(prerequisites.tasks.map((task) => task.taskId).sort()).toEqual(
     [generator.taskId, prepare.taskId].sort()
   );

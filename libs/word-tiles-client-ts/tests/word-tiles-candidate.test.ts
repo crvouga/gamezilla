@@ -17,16 +17,17 @@ import {
   encodePosition,
   newPosition,
 } from '@libs/word-tiles-shared-ts/word-tiles-position';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const START = encodePosition(newPosition(2, 'enable1.90ef7a729517'));
 const HAND = '11,0,82,98,25,77,69';
-const h8 = parseCell('h8')!;
-const i8 = parseCell('i8')!;
+const h8 = present(parseCell('h8'), "parseCell('h8')");
+const i8 = present(parseCell('i8'), "parseCell('i8')");
 
 function placeOn(cells: readonly number[], tiles: readonly number[]) {
   let c = newCandidate(START, HAND);
   cells.forEach((cell, n) => {
-    c = pressCell(pressTile(c, tiles[n]!), cell);
+    c = pressCell(pressTile(c, present(tiles[n], 'tiles[n]')), cell);
   });
   return c;
 }

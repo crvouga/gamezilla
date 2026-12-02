@@ -106,26 +106,35 @@ export type GamePlayerChipProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
+function ChipAvatar(props: {
+  avatar: GamePlayerChipProps['avatar'];
+  out: boolean;
+}): JSX.Element {
+  return (
+    <span
+      class={[
+        `box shrink-0 ${styles['chipAvatar']}`,
+        { 'opacity-disabled': props.out },
+      ]}
+      aria-hidden="true"
+    >
+      <Show
+        when={props.avatar}
+        fallback={<Avatar size={GAME_PLAYER_CHIP_AVATAR_SIZE} />}
+      >
+        {props.avatar}
+      </Show>
+    </span>
+  );
+}
+
 function ChipFace(props: GamePlayerChipProps): JSX.Element {
   const out = (): boolean => props.state?.kind === 'out';
   const tags = createScreenSlot(() => props.tags);
   const nameTag = createScreenSlot(() => props.nameTag);
   return (
     <>
-      <span
-        class={[
-          `box shrink-0 ${styles['chipAvatar']}`,
-          { 'opacity-disabled': out() },
-        ]}
-        aria-hidden="true"
-      >
-        <Show
-          when={props.avatar}
-          fallback={<Avatar size={GAME_PLAYER_CHIP_AVATAR_SIZE} />}
-        >
-          {props.avatar}
-        </Show>
-      </span>
+      <ChipAvatar avatar={props.avatar} out={out()} />
       <span class="box flex-1 min-w-0 items-start gap-1">
         <span
           class={`box flex-row items-center gap-1 min-w-0 max-w-full ${styles['chipNameLine']}`}

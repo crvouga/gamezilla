@@ -2,6 +2,7 @@ import { gameSessionSeatName } from '@libs/game-session-harness-ts/game-session-
 import { readGameSessionScreen } from '@libs/game-session-harness-ts/game-session-screen';
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   LIGHT_CYCLES_RIDER_NAMES,
   type LightCyclesRiderName,
@@ -28,7 +29,10 @@ export async function steeringShown(
 ): Promise<{ readonly offered: boolean; readonly status: string }> {
   const board = await lightCyclesBoard(s, actor);
   if (board === null) return { offered: false, status: 'none' };
-  const seat = SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)]!;
+  const seat = present(
+    SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)],
+    'SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)]'
+  );
   const pad = (await actorUi(s, actor)).get(`${board.board}-${seat}-pad-up`);
   const offered =
     (await pad.isVisible()) && (await pad.attribute('disabled')) === null;
@@ -42,7 +46,12 @@ export async function seatShown(
 ): Promise<{ readonly kind: string; readonly person: string } | null> {
   const game = (await readGameSessionScreen(s, actor))?.current;
   if (game == null) return null;
-  return game[SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)]!];
+  return game[
+    present(
+      SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)],
+      'SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)]'
+    )
+  ];
 }
 
 export async function gameSessionStatusShown(
@@ -98,7 +107,10 @@ export async function botShown(
   actor: string,
   rider: LightCyclesRiderName
 ): Promise<{ readonly bot: boolean; readonly level: string | null }> {
-  const side = SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)]!;
+  const side = present(
+    SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)],
+    'SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)]'
+  );
   const text = (await gameSessionSeatName(s, actor, side)) ?? '';
   const level = text.match(/\((easy|medium|hard)\)/)?.[1] ?? null;
   return { bot: text.startsWith('Bot'), level };

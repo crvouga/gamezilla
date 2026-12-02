@@ -1,6 +1,8 @@
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
+import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import { SqlClientImplMockingbirdPostgres } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { pendingNote } from '@pkgs/sync-engine-harness-ts/mutations';
@@ -35,49 +37,72 @@ export function noteRow(body: string, seq: number): MutationRow {
   };
 }
 
-export async function openFinalSavepoint(
-  driver: 'sqlite' | 'postgres' = 'sqlite'
-) {
-  const raw =
-    driver === 'sqlite'
-      ? SqlClientImplBunSqlite.open(':memory:')
-      : SqlClientImplMockingbirdPostgres.open({ seed: 1 });
-  await raw.connect();
+async function reconcileFinalSavepointSchemas(raw: SqlClient): Promise<void> {
   for (const schema of [syncEngineServerSchema, exampleAppSchema]) {
     if (raw instanceof SqlClientImplMockingbirdPostgres)
       await reconcilePostgresSchema(raw, schema, raw.dbScope);
     else await reconcileSqliteSchema(raw, schema);
   }
-  const observed = observeFinalSavepointSql(raw);
+}
+
+function recordingPubSub(publications: unknown[]): PubSub {
+  return {
+    publish: async (_topic, payload) => {
+      publications.push(payload);
+    },
+    subscribe: () => () => undefined,
+    status: () => 'connected',
+    onStatus: () => () => undefined,
+    close: () => undefined,
+  };
+}
+
+function createSavepointApp(db: SqlClient, publications: unknown[]) {
   let id = 0;
-  const publications: unknown[] = [];
   const app = createSyncApp({
     resolveAuth: async () => AUTH,
-    getSql: () => observed.db,
+    getSql: () => db,
     queries: {},
     mutations: mutationRegistry([pendingNote]),
     now: () => NOW,
     createId: () => `id-${++id}`,
-    pubsub: {
-      publish: async (_topic: string, payload: unknown) => {
-        publications.push(payload);
-      },
-    } as never,
+    pubsub: recordingPubSub(publications),
     topicMap: { notes: { topics: () => ['user:alice'] } },
   });
   app.onError(() => new Response('Transaction failed', { status: 503 }));
+  return app;
+}
+
+function sendMutations(
+  app: ReturnType<typeof createSavepointApp>,
+  mutations: readonly MutationRow[]
+) {
+  return app.request('http://test/mutations', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
+    },
+    body: JSON.stringify({ mutations }),
+  });
+}
+
+export async function openFinalSavepoint(
+  driver: 'sqlite' | 'postgres' = 'sqlite'
+) {
+  const raw: SqlClient =
+    driver === 'sqlite'
+      ? SqlClientImplBunSqlite.open(':memory:')
+      : SqlClientImplMockingbirdPostgres.open({ seed: 1 });
+  await raw.connect();
+  await reconcileFinalSavepointSchemas(raw);
+  const observed = observeFinalSavepointSql(raw);
+  const publications: unknown[] = [];
+  const app = createSavepointApp(observed.db, publications);
   return {
     ...observed,
     publications,
-    send: (mutations: readonly MutationRow[]) =>
-      app.request('http://test/mutations', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
-        },
-        body: JSON.stringify({ mutations }),
-      }),
+    send: (mutations: readonly MutationRow[]) => sendMutations(app, mutations),
     notes: () =>
       raw.query(
         sql<{

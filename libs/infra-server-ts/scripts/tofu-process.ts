@@ -35,27 +35,41 @@ export function pinnedTool(bin: string): string[] {
   return [...cmd];
 }
 
+function toolOperation(bin: string, args: readonly string[]): string {
+  return args.find((arg) => !arg.startsWith('-')) ?? bin;
+}
+
+function deadlineNote(timeout: number | undefined): string {
+  return timeout === undefined ? '' : ` (deadline ${timeout}ms)`;
+}
+
+function stdinOption(stdin: string | undefined): 'ignore' | Buffer {
+  return stdin === undefined ? 'ignore' : Buffer.from(stdin);
+}
+
+function decodeOutput(output: Buffer | undefined): string {
+  return output?.toString() ?? '';
+}
+
 export function spawnTool(
   bin: string,
   args: readonly string[],
   options: { env: Record<string, string>; stdin?: string; capture?: boolean }
 ): ToolResult {
-  const operation = args.find((arg) => !arg.startsWith('-')) ?? bin;
+  const operation = toolOperation(bin, args);
   const label = `${bin} ${operation}`;
   const timeout = operation === 'apply' ? undefined : 180_000;
-  console.log(
-    `[infra] ${label}: started${timeout === undefined ? '' : ` (deadline ${timeout}ms)`}`
-  );
+  console.log(`[infra] ${label}: started${deadlineNote(timeout)}`);
   const env = { ...process.env, ...options.env };
   const result = Bun.spawnSync([...pinnedTool(bin), ...args], {
     env,
     ...toolDeadline(operation),
-    stdin: options.stdin === undefined ? 'ignore' : Buffer.from(options.stdin),
+    stdin: stdinOption(options.stdin),
     stdout: 'pipe',
     stderr: 'pipe',
   });
-  const stdout = result.stdout?.toString() ?? '';
-  const stderr = result.stderr?.toString() ?? '';
+  const stdout = decodeOutput(result.stdout);
+  const stderr = decodeOutput(result.stderr);
   const safe = (text: string) => redactInfraOutput(text, env);
   if (options.capture !== true) {
     if (mayPrintToolStdout(operation, false))
@@ -90,17 +104,17 @@ export async function tofuInit(
   args: readonly string[],
   env: Record<string, string>
 ): Promise<number> {
-  for (let attempt = 1; ; attempt += 1) {
+  for (let attempt = 1; attempt < INIT_ATTEMPTS; attempt += 1) {
     const result = spawnTool('tofu', args, { env });
     if (result.status === 0) return 0;
     const output = `${result.stdout}${result.stderr}`;
-    if (attempt >= INIT_ATTEMPTS || !providerInstallIsTransient(output))
-      return result.status;
+    if (!providerInstallIsTransient(output)) return result.status;
     console.error(
       `[infra] tofu init: provider download failed, retrying (${String(attempt)})`
     );
     await Bun.sleep(INIT_RETRY_WAIT_MS * attempt);
   }
+  return spawnTool('tofu', args, { env }).status;
 }
 
 export const conftest: ConftestRunner = ({ args, stdin }) =>

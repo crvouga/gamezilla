@@ -21,7 +21,10 @@ import type { FrameStatus } from './game-frame-view-types';
 import { gameSessionCanMove } from './game-session-can-move';
 import { useSeatNames } from './game-session-status';
 import type { GameSessionReview } from './use-game-session-review';
-import type { GameSessionScreenModel } from './use-game-session-screen';
+import type {
+  GameSessionFrameModel,
+  GameSessionScreenModel,
+} from './use-game-session-screen';
 
 export const BOARD_TEST_ID = 'game-session-board';
 
@@ -37,9 +40,7 @@ function gestureChoice(
     : { operation: 'move', uci: action, ply };
 }
 
-export function gameSessionDrawToAnswer(
-  model: GameSessionScreenModel
-): boolean {
+export function gameSessionDrawToAnswer(model: GameSessionFrameModel): boolean {
   const game = model.current();
   if (game === null || model.mySide() === null || !model.canPlay())
     return false;
@@ -65,6 +66,21 @@ type BoardState = {
   readonly syncKey: Accessor<number>;
   readonly onAction: (action: string) => void;
 };
+
+function boardSeats(
+  model: GameSessionScreenModel,
+  presentation: ReturnType<typeof useGamePresentation>,
+  names: ReturnType<typeof useSeatNames>
+) {
+  const game = model.current();
+  if (game === null) return [];
+  const frame = presentation(game.fen).frame;
+  return game.sides.map((side) => ({
+    side,
+    look: frame.seats.look(side),
+    name: names[side](),
+  }));
+}
 
 function useFrameBoardProps(
   model: GameSessionScreenModel,
@@ -119,14 +135,7 @@ function useFrameBoardProps(
       return model.mySide();
     },
     get seats() {
-      const game = model.current();
-      if (game === null) return [];
-      const frame = presentation(game.fen).frame;
-      return game.sides.map((side) => ({
-        side,
-        look: frame.seats.look(side),
-        name: names[side](),
-      }));
+      return boardSeats(model, presentation, names);
     },
   };
 }

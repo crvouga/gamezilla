@@ -2,12 +2,12 @@
 
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Value } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { bulk, ident, join, unsafe } from '@pkgs/sql-root-shared-ts/sql';
 
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { sqliteWireValue } from '@pkgs/sync-engine-shared-ts/sqlite-wire-value';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
+import { chunkItems } from './sqlite-chunks';
 
 const MAX_SQLITE_VARS = 999;
 
@@ -63,7 +63,7 @@ function withManagedDefaults(
   if (localCols.includes('updated_at') && filled['updated_at'] == null) {
     filled['updated_at'] = nowIso;
   }
-  return filled as QueryRow;
+  return filled;
 }
 
 function intersectCols(
@@ -95,11 +95,8 @@ async function upsertRowsSameCols(args: {
     .map((c) => sql`${ident(c)} = excluded.${ident(c)}`);
 
   const maxRows = Math.max(1, Math.floor(MAX_SQLITE_VARS / cols.length));
-  for (let offset = 0; offset < filledRows.length; offset += maxRows) {
-    const chunk = filledRows.slice(offset, offset + maxRows);
-    const data = chunk.map((row) =>
-      cols.map((c) => sqliteWireValue(row[c]) as Value)
-    );
+  for (const chunk of chunkItems(filledRows, maxRows)) {
+    const data = chunk.map((row) => cols.map((c) => sqliteWireValue(row[c])));
 
     if (assignments.length === 0) {
       await tx.run(sql`
@@ -171,6 +168,11 @@ export class IncompleteRowImageError extends Error {
   override readonly name = 'IncompleteRowImageError';
 }
 
+function validRowIdsOf(row: QueryRow): string[] {
+  const id = row['id'];
+  return isValidRowId(id) ? [id] : [];
+}
+
 export async function assertCompleteNewRowImages(
   tx: SqlClient,
   table: string,
@@ -186,11 +188,10 @@ export async function assertCompleteNewRowImages(
         (column) => !Object.prototype.hasOwnProperty.call(row, column)
       )
   );
-  const ids = [...new Set(partial.map((row) => row['id'] as string))];
+  const ids = [...new Set(partial.flatMap(validRowIdsOf))];
   if (ids.length === 0) return;
   const held = new Set<string>();
-  for (let offset = 0; offset < ids.length; offset += MAX_SQLITE_VARS) {
-    const chunk = ids.slice(offset, offset + MAX_SQLITE_VARS);
+  for (const chunk of chunkItems(ids, MAX_SQLITE_VARS)) {
     const found = await tx.query(sql<{ id: string }>`
       SELECT id FROM ${ident(table)}
       WHERE id IN (${join(chunk.map((id) => sql`${id}`))})

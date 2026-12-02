@@ -77,6 +77,58 @@ function usePuzzleLinkRefusal(): (
   };
 }
 
+type LinkHold = (handle: { unsubscribe: () => void }) => void;
+
+type LinkOpenPorts = {
+  readonly gameId: string;
+  readonly router: ReturnType<typeof useRouter>;
+  readonly hosted: ReturnType<typeof useHostedSpaceId>;
+  readonly attempts: ReturnType<typeof usePuzzleInteractions>;
+  readonly refusal: ReturnType<typeof usePuzzleLinkRefusal>;
+  readonly ownSpace: () => Promise<string | PuzzleLinkOpening>;
+  readonly setOpening: (opening: PuzzleLinkOpening) => void;
+};
+
+async function openPuzzleLink(
+  ports: LinkOpenPorts,
+  id: string,
+  live: () => boolean,
+  hold: LinkHold
+): Promise<void> {
+  const { gameId, router, hosted, attempts, setOpening } = ports;
+  setOpening({ kind: 'opening' });
+  const spaceOnBoard = untrack(hosted.id);
+  if (spaceOnBoard !== null && hasPendingPlay(untrack(attempts.rows), id)) {
+    router.replace(linkedSpaceHref(spaceOnBoard, gameId, id));
+    return;
+  }
+  const refused = await ports.refusal(id, hold);
+  if (!live()) return;
+  if (refused !== null) {
+    setOpening(refused);
+    return;
+  }
+  const space = await ports.ownSpace();
+  if (!live()) return;
+  if (typeof space === 'string')
+    router.replace(linkedSpaceHref(space, gameId, id));
+  else setOpening(space);
+}
+
+function useOwnSpace(
+  hosted: ReturnType<typeof useHostedSpaceId>
+): () => Promise<string | PuzzleLinkOpening> {
+  const createSpace = useCreateSpace();
+  return async () => {
+    const hostedId = hosted.id();
+    if (hostedId !== null) return hostedId;
+    const created = await createSpace();
+    return created.kind === 'limited'
+      ? { kind: 'spaceLimited', decision: created.decision }
+      : created.spaceId;
+  };
+}
+
 export function usePuzzleLinkOpening(
   puzzleId: Accessor<string>,
   gameId: string
@@ -86,45 +138,20 @@ export function usePuzzleLinkOpening(
 } {
   const myId = useMyId();
   const router = useRouter();
-  const refusal = usePuzzleLinkRefusal();
-  const createSpace = useCreateSpace();
   const hosted = useHostedSpaceId(myId);
   const attempts = usePuzzleInteractions(puzzleId);
   const [opening, setOpening] = createSignal<PuzzleLinkOpening>({
     kind: 'opening',
   });
   const [tries, setTries] = createSignal(0);
-  const ownSpace = async (): Promise<string | PuzzleLinkOpening> => {
-    const hostedId = hosted.id();
-    if (hostedId !== null) return hostedId;
-    const created = await createSpace();
-    return created.kind === 'limited'
-      ? { kind: 'spaceLimited', decision: created.decision }
-      : created.spaceId;
-  };
-
-  const open = async (
-    id: string,
-    live: () => boolean,
-    hold: (handle: { unsubscribe: () => void }) => void
-  ): Promise<void> => {
-    setOpening({ kind: 'opening' });
-    const spaceOnBoard = untrack(hosted.id);
-    if (spaceOnBoard !== null && hasPendingPlay(untrack(attempts.rows), id)) {
-      router.replace(linkedSpaceHref(spaceOnBoard, gameId, id));
-      return;
-    }
-    const refused = await refusal(id, hold);
-    if (!live()) return;
-    if (refused !== null) {
-      setOpening(refused);
-      return;
-    }
-    const space = await ownSpace();
-    if (!live()) return;
-    if (typeof space === 'string')
-      router.replace(linkedSpaceHref(space, gameId, id));
-    else setOpening(space);
+  const ports: LinkOpenPorts = {
+    gameId,
+    router,
+    hosted,
+    attempts,
+    refusal: usePuzzleLinkRefusal(),
+    ownSpace: useOwnSpace(hosted),
+    setOpening,
   };
 
   const localReady = createMemo<boolean>(
@@ -141,7 +168,8 @@ export function usePuzzleLinkOpening(
       let live = true;
       const held: { unsubscribe: () => void }[] = [];
       void untrack(() =>
-        open(
+        openPuzzleLink(
+          ports,
           id,
           () => live,
           (handle) => held.push(handle)

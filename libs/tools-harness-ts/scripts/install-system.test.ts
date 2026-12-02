@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { optionalOf, requireRecord, requireString } from './checked-json';
 import {
   AGENT_SKILLS,
   BREW_ENV,
@@ -34,23 +35,28 @@ test('upgrades do not ask for confirmation the terminal UI cannot deliver', () =
 
 // regression: mise-infisical-asset-pinned-to-one-platform
 test('the Infisical CLI names its release asset per platform', () => {
-  const { tools } = Bun.TOML.parse(
-    readFileSync(join(import.meta.dirname, '../../../mise.toml'), 'utf8')
-  ) as {
-    tools: {
-      infisical: {
-        asset_pattern?: string;
-        platforms?: Record<string, { asset_pattern: string }>;
-      };
-    };
-  };
-  const { infisical } = tools;
-  expect(infisical.asset_pattern).toBeUndefined();
+  const tools = requireRecord(
+    requireRecord(
+      Bun.TOML.parse(
+        readFileSync(join(import.meta.dirname, '../../../mise.toml'), 'utf8')
+      ),
+      'mise.toml'
+    )['tools'],
+    'mise.toml tools'
+  );
+  const infisical = requireRecord(tools['infisical'], 'mise.toml infisical');
+  expect(infisical['asset_pattern']).toBeUndefined();
+  const platforms = optionalOf(infisical['platforms'], (value) =>
+    requireRecord(value, 'mise.toml infisical platforms')
+  );
   expect(
     Object.fromEntries(
-      Object.entries(infisical.platforms ?? {}).map(([platform, entry]) => [
+      Object.entries(platforms ?? {}).map(([platform, entry]) => [
         platform,
-        entry.asset_pattern,
+        requireString(
+          requireRecord(entry, `infisical ${platform}`)['asset_pattern'],
+          `infisical ${platform} asset_pattern`
+        ),
       ])
     )
   ).toEqual({

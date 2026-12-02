@@ -1,7 +1,12 @@
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
-import { type Accessor, createEffect, createSignal } from 'solid-js';
+import {
+  type Accessor,
+  createEffect,
+  createSignal,
+  type Setter,
+} from 'solid-js';
 import type { SqlNotebookDoc } from './notebook-doc';
 import { createEmptyNotebook } from './notebook-doc';
 import type { NotebookStore } from './notebook-store';
@@ -40,32 +45,16 @@ export function useNotebookDoc(args: {
     () => (active() ? { id: nodeId(), dialectValue: dialect() } : null),
     (wanted) => {
       if (wanted === null) return;
-      const { id, dialectValue } = wanted;
       let cancelled = false;
       setState({ status: 'loading' });
-      void (async () => {
-        try {
-          const loaded = await store.load(id);
-          if (cancelled) return;
-          if (loaded !== null) {
-            setState({ status: 'ready', doc: loaded });
-            return;
-          }
-          const doc = createEmptyNotebook({
-            nodeId: id,
-            cellId: createId(),
-            starterSql: starterSqlForDialect(dialectValue),
-          });
-          setState({ status: 'ready', doc });
-          await store.save(doc);
-        } catch (err) {
-          if (cancelled) return;
-          setState({
-            status: 'error',
-            message: err instanceof Error ? err.message : String(err),
-          });
-        }
-      })();
+      void loadOrCreateNotebook({
+        store,
+        createId,
+        setState,
+        id: wanted.id,
+        dialectValue: wanted.dialectValue,
+        isCancelled: () => cancelled,
+      });
       return () => {
         cancelled = true;
       };
@@ -91,6 +80,38 @@ export function useNotebookDoc(args: {
   };
 
   return { state, setDoc, resetDoc };
+}
+
+async function loadOrCreateNotebook(args: {
+  readonly store: NotebookStore;
+  readonly createId: () => string;
+  readonly setState: Setter<NotebookDocState>;
+  readonly id: string;
+  readonly dialectValue: SqlDialect;
+  readonly isCancelled: () => boolean;
+}): Promise<void> {
+  const { store, createId, setState, id, dialectValue, isCancelled } = args;
+  try {
+    const loaded = await store.load(id);
+    if (isCancelled()) return;
+    if (loaded !== null) {
+      setState({ status: 'ready', doc: loaded });
+      return;
+    }
+    const doc = createEmptyNotebook({
+      nodeId: id,
+      cellId: createId(),
+      starterSql: starterSqlForDialect(dialectValue),
+    });
+    setState({ status: 'ready', doc });
+    await store.save(doc);
+  } catch (err) {
+    if (isCancelled()) return;
+    setState({
+      status: 'error',
+      message: err instanceof Error ? err.message : String(err),
+    });
+  }
 }
 
 function scheduleSave(

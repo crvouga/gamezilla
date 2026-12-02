@@ -1,5 +1,6 @@
 import { gameSessionCancelRefusal } from '@libs/game-session-shared-ts/game-session-refusal';
 import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   useGamePresentation,
   useTurnGames,
@@ -23,9 +24,12 @@ import type {
 import { useRefusalText } from './game-session-error';
 import { frameViewerHeld, usePersonName } from './game-session-status';
 import type { GameSessionReview } from './use-game-session-review';
-import type { GameSessionScreenModel } from './use-game-session-screen';
+import type {
+  GameSessionFrameModel,
+  GameSessionScreenModel,
+} from './use-game-session-screen';
 
-function awayOpponent(model: GameSessionScreenModel): string | null {
+function awayOpponent(model: GameSessionFrameModel): string | null {
   const game = model.current();
   const side = model.mySide();
   if (game === null || side === null) return null;
@@ -44,7 +48,7 @@ const allPeople = (game: GameSession): boolean =>
   game.sides.every((side) => game[side].kind === 'person');
 
 function drawFacts(
-  model: GameSessionScreenModel,
+  model: GameSessionFrameModel,
   game: GameSession,
   drawOffers: boolean
 ) {
@@ -61,8 +65,51 @@ function drawFacts(
   };
 }
 
+function offerDrawer(
+  offerer: Accessor<string | null>,
+  offererName: Accessor<string>
+): { readonly person: string; readonly plainName: string } | null {
+  const by = offerer();
+  return by === null ? null : { person: by, plainName: offererName() };
+}
+
+function awayFacts(
+  model: GameSessionFrameModel,
+  game: GameSession,
+  person: string | null,
+  plainName: Accessor<string>
+) {
+  const twoSided = game.sides.length === 2;
+  return {
+    away: person === null ? null : { person, plainName: plainName(), twoSided },
+    canClaimWin: person !== null && model.canPlay() && twoSided,
+  };
+}
+
+function resignable(model: GameSessionFrameModel, game: GameSession): boolean {
+  return game.status === 'active' && model.mySide() !== null && model.canPlay();
+}
+
+function cancellable(model: GameSessionFrameModel, game: GameSession): boolean {
+  const unfinished = game.status === 'configuring' || game.status === 'active';
+  return (
+    unfinished &&
+    model.canCancel() &&
+    gameSessionCancelRefusal(game, model.myId()) === ''
+  );
+}
+
+function seatActionFacts(model: GameSessionFrameModel, game: GameSession) {
+  const resigns = resignable(model, game);
+  return {
+    canResign: resigns && !frameViewerHeld(model),
+    heldResign: resigns && frameViewerHeld(model),
+    canCancel: cancellable(model, game),
+  };
+}
+
 export function useFramePlay(
-  model: GameSessionScreenModel,
+  model: GameSessionFrameModel,
   board: FrameBoard
 ): Accessor<FramePlay> {
   const away = createMemo(() =>
@@ -76,33 +123,17 @@ export function useFramePlay(
   const offererName = usePersonName(() => offerer() ?? '');
   const presentation = useGamePresentation();
   return createMemo((): FramePlay => {
-    const game = model.current();
     const actions = frameActionItems(
       board.session()?.actions() ?? [],
       BOARD_TEST_ID
     );
+    const game = model.current();
     if (game === null) return { ...FRAME_NO_PLAY, ...actions };
-    const person = away();
-    const twoSided = game.sides.length === 2;
-    const unfinished =
-      game.status === 'configuring' || game.status === 'active';
-    const resigns =
-      game.status === 'active' && model.mySide() !== null && model.canPlay();
     return {
       ...drawFacts(model, game, presentation(game.fen).frame.drawOffers),
-      drawOfferer: ((by) =>
-        by === null ? null : { person: by, plainName: offererName() })(
-        offerer()
-      ),
-      away:
-        person === null ? null : { person, plainName: awayName(), twoSided },
-      canClaimWin: person !== null && model.canPlay() && twoSided,
-      canResign: resigns && !frameViewerHeld(model),
-      heldResign: resigns && frameViewerHeld(model),
-      canCancel:
-        unfinished &&
-        model.canCancel() &&
-        gameSessionCancelRefusal(game, model.myId()) === '',
+      drawOfferer: offerDrawer(offerer, offererName),
+      ...awayFacts(model, game, away(), awayName),
+      ...seatActionFacts(model, game),
       ...actions,
     };
   });
@@ -145,7 +176,9 @@ function useRecordMovers(review: GameSessionReview) {
     }));
     return {
       perTurn: seats.length,
-      movers: game.moves.map((_, index) => seats[index % seats.length]!),
+      movers: game.moves.map((_, index) =>
+        present(seats[index % seats.length], 'seats[index % seats.length]')
+      ),
     };
   });
 }

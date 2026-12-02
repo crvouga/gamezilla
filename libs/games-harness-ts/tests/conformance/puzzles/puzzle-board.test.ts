@@ -10,42 +10,49 @@ import {
 } from './puzzle-board-mount';
 import { puzzleCase } from './puzzle-room';
 
-let mounted: SolidDomDriver | null = null;
+function boardMounts() {
+  let mounted: SolidDomDriver | null = null;
 
-afterEach(async () => {
-  await mounted?.close();
-  mounted = null;
-});
+  async function close(): Promise<void> {
+    await mounted?.close();
+    mounted = null;
+  }
 
-async function mount(
-  game: TurnHarnessGame,
-  props: MountedBoardProps,
-  played: string[] = []
-): Promise<SolidDomDriver> {
-  await mounted?.close();
-  mounted = puzzleBoardDriver(game, props, played);
-  await mounted.launch();
-  return mounted;
+  async function mount(
+    game: TurnHarnessGame,
+    props: MountedBoardProps,
+    played: string[] = []
+  ): Promise<SolidDomDriver> {
+    await close();
+    mounted = puzzleBoardDriver(game, props, played);
+    await mounted.launch();
+    return mounted;
+  }
+
+  async function drawn(
+    game: TurnHarnessGame,
+    props: MountedBoardProps
+  ): Promise<string> {
+    return (await (await mount(game, props)).snapshotHtml()) ?? '';
+  }
+
+  return { close, mount, drawn };
 }
 
-async function drawn(
-  game: TurnHarnessGame,
-  props: MountedBoardProps
-): Promise<string> {
-  return (await (await mount(game, props)).snapshotHtml()) ?? '';
-}
+type BoardMounts = ReturnType<typeof boardMounts>;
 
-forEveryTurnGame(import.meta.path, (game) => {
+function playsEverySolutionMove(
+  game: TurnHarnessGame,
+  boards: BoardMounts
+): void {
   const c = puzzleCase(game);
   const { layout } = c;
-
-  // regression: chess-automation-keys-before-deferred-board
   test('the automated participant plays each solution move on the puzzle board', async () => {
     for (const fixture of c.known) {
       const trail = c.trail(fixture);
       for (const [index, action] of fixture.solution.entries()) {
         const played: string[] = [];
-        const driver = await mount(
+        const driver = await boards.mount(
           game,
           { position: trail[layout.start + layout.solverStep * index] ?? '' },
           played
@@ -58,13 +65,20 @@ forEveryTurnGame(import.meta.path, (game) => {
       }
     }
   });
+}
 
+function showsMarksAgainstPlainBoard(
+  game: TurnHarnessGame,
+  boards: BoardMounts
+): void {
+  const c = puzzleCase(game);
+  const { layout } = c;
   test('the board shows a wrong move, a hint and the shown solution', async () => {
     const fixture = c.long;
     const position = c.trail(fixture)[layout.start] ?? '';
     const solution = c.puzzles.marks(position, fixture.solution[0] ?? '');
     if (solution === null) throw new Error('the solution move names no cells');
-    const plain = await drawn(game, { position });
+    const plain = await boards.drawn(game, { position });
     for (const marks of [
       { ...UNMARKED, wrong: solution.to },
       { ...UNMARKED, hint: solution.from ?? solution.to },
@@ -72,17 +86,24 @@ forEveryTurnGame(import.meta.path, (game) => {
     ])
       expect({
         marks,
-        same: (await drawn(game, { position, marks })) === plain,
+        same: (await boards.drawn(game, { position, marks })) === plain,
       }).toEqual({
         marks,
         same: false,
       });
   });
+}
 
+function reviewBoardTakesNoMove(
+  game: TurnHarnessGame,
+  boards: BoardMounts
+): void {
+  const c = puzzleCase(game);
+  const { layout } = c;
   test('a review board takes no move', async () => {
     const fixture = c.long;
     const played: string[] = [];
-    const driver = await mount(
+    const driver = await boards.mount(
       game,
       {
         position: c.trail(fixture)[layout.start] ?? '',
@@ -96,7 +117,10 @@ forEveryTurnGame(import.meta.path, (game) => {
       .catch(() => undefined);
     expect(played).toEqual([]);
   });
+}
 
+function everyNotationHasWords(game: TurnHarnessGame): void {
+  const c = puzzleCase(game);
   test('every move of a known line has words in each of its notations', () => {
     const notation = game.client.puzzles?.notation;
     for (const fixture of c.known)
@@ -106,4 +130,13 @@ forEveryTurnGame(import.meta.path, (game) => {
           expect(notation?.format(label, choice).trim()).not.toBe('');
       }
   });
+}
+
+forEveryTurnGame(import.meta.path, (game) => {
+  const boards = boardMounts();
+  afterEach(boards.close);
+  playsEverySolutionMove(game, boards);
+  showsMarksAgainstPlainBoard(game, boards);
+  reviewBoardTakesNoMove(game, boards);
+  everyNotationHasWords(game);
 });

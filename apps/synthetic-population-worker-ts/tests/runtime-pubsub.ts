@@ -7,6 +7,7 @@ import {
 import { createHubPublisher } from '@pkgs/pubsub-websocket-server-ts/hub-publisher';
 
 export const PUBSUB_UPGRADE_HEADER = 'x-harness-pubsub-upgrade';
+const MAX_DRAIN_ROUNDS = 1_000;
 
 export type PubSubSocket = { readonly pubsub: HubSocketData };
 
@@ -21,7 +22,7 @@ export function runtimePubSub(
   });
   const publisher = createHubPublisher(host.namespace);
   const pending = new Set<Promise<void>>();
-  const publish = async (
+  const admitPublish = async (
     ...args: Parameters<typeof publisher.publish>
   ): Promise<void> => {
     await options.beforePublish?.();
@@ -32,7 +33,7 @@ export function runtimePubSub(
     events: {
       ...publisher,
       async publish(...args: Parameters<typeof publisher.publish>) {
-        const work = publish(...args);
+        const work = admitPublish(...args);
         pending.add(work);
         try {
           await work;
@@ -42,7 +43,12 @@ export function runtimePubSub(
       },
     },
     async close() {
-      while (pending.size > 0) await Promise.allSettled([...pending]);
+      for (
+        let round = 0;
+        round < MAX_DRAIN_ROUNDS && pending.size > 0;
+        round += 1
+      )
+        await Promise.allSettled([...pending]);
       publisher.close();
     },
   };

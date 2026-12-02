@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isRecord, isString } from '@libs/observability-server-ts/json-shape';
 import {
   checkOfFeature,
   checkResults,
@@ -12,10 +13,14 @@ import { isSyntheticFeatureSource } from '@pkgs/gherkin-shared-ts/tags';
 import { REPO_ROOT } from './specs';
 
 function liveFeatures(): readonly string[] {
-  const manifest = JSON.parse(
+  const manifest: unknown = JSON.parse(
     readFileSync(join(REPO_ROOT, 'apps/product-ts/package.json'), 'utf8')
-  ) as { readonly liveDomains?: readonly string[] };
-  const liveDomains = new Set(manifest.liveDomains ?? []);
+  );
+  const declared =
+    isRecord(manifest) && Array.isArray(manifest['liveDomains'])
+      ? manifest['liveDomains']
+      : [];
+  const liveDomains = new Set(declared.filter(isString));
   const specs = join(REPO_ROOT, 'specs');
   return readdirSync(specs, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -108,7 +113,20 @@ describe("a run's results", () => {
       ])
     ).toThrow('add it to SYNTHETIC_CHECKS');
   });
+});
 
+function gaugePoint(check: string, value: number) {
+  return {
+    attributes: [
+      { key: 'app.synthetic.check', value: { stringValue: check } },
+      { key: 'deployment.environment.name', value: { stringValue: 'prd' } },
+    ],
+    timeUnixNano: '1790000000123000000',
+    asDouble: value,
+  };
+}
+
+describe('a run reports its results as gauge points', () => {
   test('become one gauge point per check, stamped with the environment', () => {
     const request = checkResultsRequest({
       results: [
@@ -118,45 +136,28 @@ describe("a run's results", () => {
       environment: 'prd',
       atMs: 1_790_000_000_123,
       version: 'abc',
-    }) as {
-      resourceMetrics: {
-        scopeMetrics: {
-          metrics: {
-            name: string;
-            gauge: {
-              dataPoints: {
-                attributes: { key: string; value: { stringValue: string } }[];
-                timeUnixNano: string;
-                asDouble: number;
-              }[];
-            };
-          }[];
-        }[];
-      }[];
-    };
-    const metric = request.resourceMetrics[0]?.scopeMetrics[0]?.metrics[0];
-    expect(metric?.name).toBe('synthetic.check.result');
-    expect(
-      metric?.gauge.dataPoints.map((p) => [
-        p.attributes.map((a) => `${a.key}=${a.value.stringValue}`),
-        p.timeUnixNano,
-        p.asDouble,
-      ])
-    ).toEqual([
-      [
-        ['app.synthetic.check=auth.sign-in', 'deployment.environment.name=prd'],
-        '1790000000123000000',
-        1,
+    });
+    expect(request).toMatchObject({
+      resourceMetrics: [
+        {
+          scopeMetrics: [
+            {
+              metrics: [
+                {
+                  name: 'synthetic.check.result',
+                  gauge: {
+                    dataPoints: [
+                      gaugePoint('auth.sign-in', 1),
+                      gaugePoint('spaces.spaces', 0),
+                    ],
+                  },
+                },
+              ],
+            },
+          ],
+        },
       ],
-      [
-        [
-          'app.synthetic.check=spaces.spaces',
-          'deployment.environment.name=prd',
-        ],
-        '1790000000123000000',
-        0,
-      ],
-    ]);
+    });
   });
 
   test('go to the collector metrics endpoint beside its traces one', () => {

@@ -28,6 +28,22 @@ const FIXTURE_CSVS = [
 const HEADER =
   'PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags';
 const FEN = '6k1/5p1p/1p4p1/p1bN1p2/2Pq1P2/1P5P/1P1Q2P1/7K w - - 1 32';
+
+type ValidationSummary = { readonly checked: number; readonly invalid: number };
+
+function parseValidationSummary(value: unknown): ValidationSummary {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('checked' in value) ||
+    typeof value.checked !== 'number' ||
+    !('invalid' in value) ||
+    typeof value.invalid !== 'number'
+  ) {
+    throw new Error('validate:puzzles printed no summary line');
+  }
+  return { checked: value.checked, invalid: value.invalid };
+}
 const BAD_CSV = [
   HEADER,
   `ok1,${FEN},d2c3 d4g1,1275,112,100,43,mate,,`,
@@ -92,10 +108,8 @@ describe('§35 validation job', () => {
       proc.exited,
     ]);
     const lastLine = stdout.trim().split('\n').at(-1) ?? '';
-    const summary = JSON.parse(lastLine) as {
-      checked: number;
-      invalid: number;
-    };
+    const parsed: unknown = JSON.parse(lastLine);
+    const summary = parseValidationSummary(parsed);
     expect(summary.invalid).toBe(0);
     expect(summary.checked).toBeGreaterThan(2000);
     expect(exitCode).toBe(0);

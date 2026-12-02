@@ -48,10 +48,11 @@ export function planGeneratedConflicts(
     if (rule) generated.push({ path, rule });
     else manual.push(path);
   }
-  const rebuilds = rules
-    .filter((rule) => rule.rebuild !== null)
-    .filter((rule) => generated.some((entry) => entry.rule === rule))
-    .map((rule) => rule.rebuild as readonly string[]);
+  const rebuilds = rules.flatMap((rule) =>
+    rule.rebuild !== null && generated.some((entry) => entry.rule === rule)
+      ? [rule.rebuild]
+      : []
+  );
   return { generated, manual, rebuilds };
 }
 

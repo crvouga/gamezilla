@@ -3,6 +3,7 @@ import { chessBoardSquareTestId } from '@pkgs/chess-board-core-shared-ts/probe';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { Chess } from 'chess.js';
 import { OWN_BLACK_SEAT, takeBlack } from './game-session-readiness-wait';
+import { attemptSucceeds } from './journey-attempt';
 import { check, expectVisible, JOURNEY_WAIT_MS, tap } from './journey-gestures';
 
 async function openConnectedGameSession(ui: Driver): Promise<void> {
@@ -61,12 +62,14 @@ export async function playGameSessionE4(ui: Driver): Promise<void> {
     await board.layout();
     await board.tapAt({ xRatio: 4.5 / 8, yRatio: 6.5 / 8 });
     await board.tapAt({ xRatio: 4.5 / 8, yRatio: 4.5 / 8 });
-    try {
-      await ui
-        .get('game-session-review-move-1')
-        .expect.text('e4', { exact: true, timeoutMs: MOVE_SETTLE_MS });
+    if (
+      await attemptSucceeds(() =>
+        ui
+          .get('game-session-review-move-1')
+          .expect.text('e4', { exact: true, timeoutMs: MOVE_SETTLE_MS })
+      )
+    )
       return;
-    } catch {}
   }
   await ui
     .get('game-session-review-move-1')
@@ -113,9 +116,9 @@ const SCREEN_SETTLE_MS = JOURNEY_WAIT_MS / SCREEN_POLLS;
 
 async function tapIfShown(ui: Driver, testId: string): Promise<void> {
   if (!(await ui.get(testId).isVisible())) return;
-  try {
-    await ui.get(testId).tap({ timeoutMs: SCREEN_SETTLE_MS });
-  } catch {}
+  await attemptSucceeds(() =>
+    ui.get(testId).tap({ timeoutMs: SCREEN_SETTLE_MS })
+  );
 }
 
 async function openGameSessionJourney(ui: Driver): Promise<void> {
@@ -123,11 +126,11 @@ async function openGameSessionJourney(ui: Driver): Promise<void> {
     if (await ui.get('game-session-content').isVisible()) break;
     await tapIfShown(ui, Handles.gameMenu('chess'));
     await tapIfShown(ui, 'game-choice-vs-human');
-    try {
-      await ui
+    await attemptSucceeds(() =>
+      ui
         .get('game-session-content')
-        .expect.visible({ timeoutMs: SCREEN_SETTLE_MS });
-    } catch {}
+        .expect.visible({ timeoutMs: SCREEN_SETTLE_MS })
+    );
   }
   await expectVisible(ui, 'game-session-content');
   await ui.get('game-session-connection-needed').expect.hidden({

@@ -31,26 +31,39 @@ function takeHostile(args: HostileArgs): HarnessHttpFault | undefined {
   return undefined;
 }
 
+type CaptivePortalReply = {
+  readonly kind: Route;
+  readonly correlationId: string;
+  readonly ok: true;
+  readonly body: string;
+};
+
+function hostileReply(
+  args: HostileArgs,
+  fault: HarnessHttpFault
+): HarnessHttpResponse | CaptivePortalReply {
+  if (fault.kind === 'captivePortal') {
+    return {
+      kind: args.route,
+      correlationId: args.correlationId,
+      ok: true,
+      body: CAPTIVE_PORTAL_HTML,
+    };
+  }
+  return {
+    kind: 'error',
+    correlationId: args.correlationId,
+    ok: false,
+    message: `/api/${args.route} failed (403): Forbidden`,
+  };
+}
+
 export function applyHostileNetworkFaults(
   args: HostileArgs
 ): 'continue' | 'done' {
   const fault = takeHostile(args);
   if (fault === undefined) return 'continue';
   if (fault.kind === 'dropRequest') return 'done';
-  const reply: HarnessHttpResponse =
-    fault.kind === 'captivePortal'
-      ? ({
-          kind: args.route,
-          correlationId: args.correlationId,
-          ok: true,
-          body: CAPTIVE_PORTAL_HTML,
-        } as unknown as HarnessHttpResponse)
-      : {
-          kind: 'error',
-          correlationId: args.correlationId,
-          ok: false,
-          message: `/api/${args.route} failed (403): Forbidden`,
-        };
-  args.network.send(args.serverId, args.replyTo, reply);
+  args.network.send(args.serverId, args.replyTo, hostileReply(args, fault));
   return 'done';
 }

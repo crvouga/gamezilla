@@ -1,8 +1,17 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { WatchSubscription } from './sync-engine-port';
+import { isRecord } from './unknown-record';
 
 function watchQueryKey(sql: string, paramsKey: string): string {
   return `${sql}\0${paramsKey}`;
+}
+
+// The registry is shared by query text and params, so its rows are erased to
+// records; this boundary checks each row is an object before handing it out.
+function isRowsOf<T extends Record<string, unknown>>(
+  rows: readonly Record<string, unknown>[]
+): rows is readonly T[] {
+  return rows.every((row) => isRecord(row));
 }
 
 export type WatchSqlHandle<
@@ -61,7 +70,10 @@ function createWatchSubscription<T extends Record<string, unknown>>(
   const syncCacheFromEntry = (): void => {
     const entry = entries.get(key);
     if (entry === undefined) return;
-    cachedSnapshot = entry.handle.getSnapshot() as readonly T[];
+    const rows = entry.handle.getSnapshot();
+    if (!isRowsOf<T>(rows))
+      throw new TypeError('[sync] watch snapshot holds a non-object row');
+    cachedSnapshot = rows;
     cachedHydrated = entry.handle.getHydrated();
   };
 

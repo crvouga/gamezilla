@@ -3,32 +3,40 @@ import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { z } from 'zod';
 
 import type { SyncHarness } from './scenario-system';
 import { clientIds, deviceId, rows as rowsObs } from './sync-observations';
 
-async function rows<T extends Record<string, JsonValue>>(
-  s: SyncHarness,
-  label: string,
-  nodeId: string,
-  statement: Parameters<SqlClient['query']>[0]
-): Promise<T[]> {
-  return (await rowsObs(s, label, nodeId, statement)) as T[];
+function rowsOf<Schema extends z.ZodType>(schema: Schema) {
+  return async (
+    s: SyncHarness,
+    label: string,
+    nodeId: string,
+    statement: Parameters<SqlClient['query']>[0]
+  ): Promise<z.output<Schema>[]> =>
+    z.array(schema).parse(await rowsObs(s, label, nodeId, statement));
 }
 
-export type LiveNoteRow = {
-  readonly body: string;
-  readonly title: string;
-  readonly ownerId: string;
-  readonly deletedAt: string | null;
-};
+const nameRowSchema = z.object({ name: z.string() });
+const colorRowSchema = z.object({ color: z.string().nullable() });
+const usernameRowSchema = z.object({ username: z.string().nullable() });
+
+const liveNoteRowSchema = z.object({
+  body: z.string(),
+  title: z.string(),
+  ownerId: z.string(),
+  deletedAt: z.string().nullable(),
+});
+
+export type LiveNoteRow = z.infer<typeof liveNoteRowSchema>;
 
 export async function liveNote(
   s: SyncHarness,
   nodeId: string,
   id: string
 ): Promise<LiveNoteRow | null> {
-  const found = await rows<LiveNoteRow>(
+  const found = await rowsOf(liveNoteRowSchema)(
     s,
     'liveNote',
     nodeId,
@@ -41,18 +49,20 @@ export async function liveNote(
   return found[0] ?? null;
 }
 
-export type LiveSpaceRow = {
-  readonly title: string;
-  readonly ownerId: string;
-  readonly deletedAt: string | null;
-};
+const liveSpaceRowSchema = z.object({
+  title: z.string(),
+  ownerId: z.string(),
+  deletedAt: z.string().nullable(),
+});
+
+export type LiveSpaceRow = z.infer<typeof liveSpaceRowSchema>;
 
 export async function liveSpace(
   s: SyncHarness,
   nodeId: string,
   id: string
 ): Promise<LiveSpaceRow | null> {
-  const found = await rows<LiveSpaceRow>(
+  const found = await rowsOf(liveSpaceRowSchema)(
     s,
     'liveSpace',
     nodeId,
@@ -65,31 +75,35 @@ export async function liveSpace(
   return found[0] ?? null;
 }
 
-export type NoteRow = {
-  readonly id: string;
-  readonly folderId: string | null;
-  readonly title: string;
-  readonly body: string;
-  readonly ownerId: string;
-};
+const noteRowSchema = z.object({
+  id: z.string(),
+  folderId: z.string().nullable(),
+  title: z.string(),
+  body: z.string(),
+  ownerId: z.string(),
+});
 
-export type FolderRow = {
-  readonly id: string;
-  readonly title: string;
-  readonly ownerId: string;
-};
+const folderRowSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  ownerId: z.string(),
+});
 
-export type OpenSessionRow = {
-  readonly id: string;
-  readonly spaceId: string;
-  readonly deviceId: string;
-};
+const openSessionRowSchema = z.object({
+  id: z.string(),
+  spaceId: z.string(),
+  deviceId: z.string(),
+});
+
+export type NoteRow = z.infer<typeof noteRowSchema>;
+export type FolderRow = z.infer<typeof folderRowSchema>;
+export type OpenSessionRow = z.infer<typeof openSessionRowSchema>;
 
 export async function liveNotes(
   s: SyncHarness,
   nodeId: string
 ): Promise<NoteRow[]> {
-  return rows<NoteRow>(
+  return rowsOf(noteRowSchema)(
     s,
     'liveNotes',
     nodeId,
@@ -106,7 +120,7 @@ export async function liveFolders(
   s: SyncHarness,
   nodeId: string
 ): Promise<FolderRow[]> {
-  return rows<FolderRow>(
+  return rowsOf(folderRowSchema)(
     s,
     'liveFolders',
     nodeId,
@@ -119,16 +133,18 @@ export async function liveFolders(
   );
 }
 
-export type SpaceMemberRow = {
-  readonly spaceId: string;
-  readonly userId: string | null;
-};
+const spaceMemberRowSchema = z.object({
+  spaceId: z.string(),
+  userId: z.string().nullable(),
+});
+
+export type SpaceMemberRow = z.infer<typeof spaceMemberRowSchema>;
 
 export async function spaceMembers(
   s: SyncHarness,
   nodeId: string
 ): Promise<SpaceMemberRow[]> {
-  return rows<SpaceMemberRow>(
+  return rowsOf(spaceMemberRowSchema)(
     s,
     'spaceMembers',
     nodeId,
@@ -143,16 +159,15 @@ export async function spaceMembers(
   );
 }
 
-export type TagRow = {
-  readonly id: string;
-  readonly label: string;
-};
+const tagRowSchema = z.object({ id: z.string(), label: z.string() });
+
+export type TagRow = z.infer<typeof tagRowSchema>;
 
 export async function liveTags(
   s: SyncHarness,
   nodeId: string
 ): Promise<TagRow[]> {
-  return rows<TagRow>(
+  return rowsOf(tagRowSchema)(
     s,
     'liveTags',
     nodeId,
@@ -166,7 +181,7 @@ export async function liveOpenSessions(
   s: SyncHarness,
   nodeId: string
 ): Promise<OpenSessionRow[]> {
-  return rows<OpenSessionRow>(
+  return rowsOf(openSessionRowSchema)(
     s,
     'liveOpenSessions',
     nodeId,
@@ -183,7 +198,7 @@ export async function noteColumns(
   s: SyncHarness,
   nodeId: string
 ): Promise<{ readonly name: string }[]> {
-  return rows<{ readonly name: string }>(
+  return rowsOf(nameRowSchema)(
     s,
     'noteColumns',
     nodeId,
@@ -196,7 +211,7 @@ export async function noteColor(
   nodeId: string,
   id: string
 ): Promise<{ readonly color: string | null }[]> {
-  return rows<{ readonly color: string | null }>(
+  return rowsOf(colorRowSchema)(
     s,
     `noteColor:${id}`,
     nodeId,
@@ -211,7 +226,7 @@ export async function localTable(
   nodeId: string,
   name: string
 ): Promise<{ readonly name: string }[]> {
-  return rows<{ readonly name: string }>(
+  return rowsOf(nameRowSchema)(
     s,
     `localTable:${name}`,
     nodeId,
@@ -394,7 +409,7 @@ export async function profileUsername(
   nodeId: string,
   profileId: string
 ): Promise<{ readonly username: string | null }[]> {
-  return rows<{ readonly username: string | null }>(
+  return rowsOf(usernameRowSchema)(
     s,
     `profileUsername:${profileId}`,
     nodeId,

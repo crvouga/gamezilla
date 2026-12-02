@@ -1,4 +1,6 @@
 import {
+  type Checkpoint,
+  checkpointSchema,
   DEFAULT_SYNTHETIC_POPULATION_CONFIG,
   type SyntheticPopulationConfig,
   syntheticPopulationConfigSchema,
@@ -114,32 +116,46 @@ export class SyntheticPopulationRepository {
     return rows.map((row) => ({ ...row, context: jsonValue(row.context) }));
   }
 
-  async event(input: {
-    userId?: string;
-    workerId?: string;
-    generation?: number;
-    version?: string;
-    name: string;
-    context?: Record<string, unknown>;
-    correlationId?: string;
-  }): Promise<void> {
+  async event(input: EventInput): Promise<void> {
     const now = isoAt(this.ports.clock.now());
+    const id = this.ports.createId();
+    const correlationId =
+      input.correlationId ?? input.userId ?? this.ports.createId();
     await this.tx.run(
-      sql`INSERT INTO population_events (id, created_at, updated_at, user_id, worker_id, generation, application_version, correlation_id, event, context) VALUES (${this.ports.createId()}, ${now}, ${now}, ${input.userId ?? null}, ${input.workerId ?? null}, ${input.generation ?? 0}, ${input.version ?? null}, ${input.correlationId ?? input.userId ?? this.ports.createId()}, ${input.name}, ${JSON.stringify(input.context ?? {})})`
+      sql`INSERT INTO population_events (id, created_at, updated_at, user_id, worker_id, generation, application_version, correlation_id, event, context) VALUES (${id}, ${now}, ${now}, ${input.userId ?? null}, ${input.workerId ?? null}, ${input.generation ?? 0}, ${input.version ?? null}, ${correlationId}, ${input.name}, ${JSON.stringify(input.context ?? {})})`
     );
-    createLogger({
-      name: 'synthetic-population',
-      now: this.ports.clock.now,
-    }).info(input.name, {
-      userId: input.userId ?? null,
-      workerId: input.workerId ?? null,
-      generation: input.generation ?? 0,
-      version: input.version ?? null,
-      correlationId: input.correlationId ?? input.userId ?? null,
-      action: input.context?.['action'] ?? null,
-      outcome: input.context?.['outcome'] ?? null,
-    });
+    logEvent(this.ports, input);
   }
+}
+
+type EventInput = {
+  userId?: string;
+  workerId?: string;
+  generation?: number;
+  version?: string;
+  name: string;
+  context?: Record<string, unknown>;
+  correlationId?: string;
+};
+
+function logEvent(ports: SyntheticPopulationPorts, input: EventInput): void {
+  createLogger({
+    name: 'synthetic-population',
+    now: ports.clock.now,
+  }).info(input.name, {
+    userId: input.userId ?? null,
+    workerId: input.workerId ?? null,
+    generation: input.generation ?? 0,
+    version: input.version ?? null,
+    correlationId: input.correlationId ?? input.userId ?? null,
+    action: input.context?.['action'] ?? null,
+    outcome: input.context?.['outcome'] ?? null,
+  });
+}
+
+function checkpointOf(value: unknown): Checkpoint | null {
+  const parsed = checkpointSchema.nullable().safeParse(jsonValue(value));
+  return parsed.success ? parsed.data : null;
 }
 
 export function normalizeUser(stored: StoredUserRecord): UserRecord {
@@ -148,7 +164,7 @@ export function normalizeUser(stored: StoredUserRecord): UserRecord {
     ...row,
     persona: personaOf(personality),
     paused: Boolean(row.paused),
-    checkpoint: jsonValue(row.checkpoint) as UserRecord['checkpoint'],
+    checkpoint: checkpointOf(row.checkpoint),
     inspection: jsonValue(row.inspection),
   };
 }

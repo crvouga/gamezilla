@@ -25,7 +25,9 @@ export async function* streamParallelIndexed<T>(
       .catch((error: unknown) => ({ index, ok: false as const, error }));
     pending.set(index, p);
   }
-  while (pending.size > 0) {
+  // Each pass settles exactly one pending attempt, and `pending` starts with
+  // one entry per index below `count`, so this bound is exact.
+  for (let settled = 0; settled < count; settled++) {
     const winner = await Promise.race(pending.values());
     pending.delete(winner.index);
     if (!winner.ok) {

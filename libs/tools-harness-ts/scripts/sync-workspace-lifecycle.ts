@@ -131,9 +131,11 @@ function renderConfig(config: unknown): string {
 export function renderConfigs(
   orchestrators: Orchestrator[] = ORCHESTRATORS
 ): GeneratedFile[] {
-  const commands = Object.fromEntries(
-    HOOKS.map((hook) => [hook, hookCommand(hook)])
-  ) as Record<Hook, string>;
+  const commands: Record<Hook, string> = {
+    setup: hookCommand('setup'),
+    teardown: hookCommand('teardown'),
+    run: hookCommand('run'),
+  };
   return orchestrators.map((orchestrator) => ({
     path: orchestrator.configPath,
     content: renderConfig(orchestrator.render(commands)),

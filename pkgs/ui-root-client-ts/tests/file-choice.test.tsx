@@ -5,15 +5,14 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent, render } from '@solidjs/testing-library';
 import { createAgent } from '@ui-sdk/solid/agent';
 
-test('both file controls forward the chosen file for the caller to validate', () => {
-  const chosen: File[] = [];
+function renderFileControls(chosen: File[]) {
   const capture = (file: File | null) => {
     if (file) chosen.push(file);
   };
   const captureAll = (files: readonly File[]) => {
     for (const file of files) capture(file);
   };
-  const view = render(() => (
+  return render(() => (
     <ThemeProvider fixedLayout={{ width: 1000, height: 600 }}>
       <FilePicker
         label="Choose an image"
@@ -39,6 +38,11 @@ test('both file controls forward the chosen file for the caller to validate', ()
       </FileDropZone>
     </ThemeProvider>
   ));
+}
+
+test('both file controls forward the chosen file for the caller to validate', () => {
+  const chosen: File[] = [];
+  const view = renderFileControls(chosen);
   // regression: file-picker-selected-ambiguous-label
   const trigger = view.getByRole('button', {
     name: 'Choose an image',

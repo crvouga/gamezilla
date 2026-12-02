@@ -13,10 +13,22 @@ import { subscribeTables } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type { PushMessage, QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import type { MergeApplierDeps } from './merge';
 import type { SubscriptionRuntime } from './subscription-runtime';
+import { isRecord } from './unknown-record';
+
+export type PushRuntime = Pick<
+  SubscriptionRuntime,
+  | 'listActive'
+  | 'onSubscriptionsChange'
+  | 'setAfterSweep'
+  | 'sourcesOf'
+  | 'wakeAll'
+  | 'wakeScope'
+  | 'wakeScopes'
+>;
 
 export type AttachPushOptions = {
   readonly pubsub: PubSub;
-  readonly runtime: SubscriptionRuntime;
+  readonly runtime: PushRuntime;
   readonly queryRegistry: QueryRegistry;
   readonly getChannelsCtx: () => QueryChannelsCtx;
   readonly remakePubSub: () => PubSub;
@@ -94,47 +106,43 @@ function parsePushTables(value: unknown): readonly string[] | undefined {
   return tables.length > 0 ? tables : undefined;
 }
 
+function isPlainRow(row: unknown): row is QueryRow {
+  return isRecord(row) && !Array.isArray(row);
+}
+
+function parsePushRowList(rows: unknown): QueryRow[] {
+  return Array.isArray(rows) ? rows.filter(isPlainRow) : [];
+}
+
 function parsePushRows(
   value: unknown
 ): Readonly<Record<string, readonly QueryRow[]>> | undefined {
-  if (value === undefined || value === null || typeof value !== 'object') {
-    return undefined;
-  }
-  if (Array.isArray(value)) return undefined;
+  if (!isRecord(value) || Array.isArray(value)) return undefined;
   const out: Record<string, QueryRow[]> = {};
-  for (const [table, rows] of Object.entries(
-    value as Record<string, unknown>
-  )) {
-    if (!Array.isArray(rows)) continue;
-    const parsed: QueryRow[] = [];
-    for (const row of rows) {
-      if (row !== null && typeof row === 'object' && !Array.isArray(row)) {
-        parsed.push(row as QueryRow);
-      }
-    }
+  for (const [table, rows] of Object.entries(value)) {
+    const parsed = parsePushRowList(rows);
     if (parsed.length > 0) out[table] = parsed;
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+function parseCheckpoint(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
 export function parsePush(data: unknown): PushMessage | null {
-  if (data === null || typeof data !== 'object') return null;
-  const record = data as Record<string, unknown>;
-  const pushSeq = record['pushSeq'];
+  if (!isRecord(data)) return null;
+  const pushSeq = data['pushSeq'];
   if (typeof pushSeq !== 'string' || pushSeq.length === 0) return null;
-  const tables = parsePushTables(record['tables']);
-  const rows = parsePushRows(record['rows']);
-  const optimistic =
-    record['optimistic'] === true ? (true as const) : undefined;
-  const checkpoint = record['checkpoint'];
+  const tables = parsePushTables(data['tables']);
+  const rows = parsePushRows(data['rows']);
+  const checkpoint = parseCheckpoint(data['checkpoint']);
   return {
     pushSeq,
-    ...(optimistic !== undefined ? { optimistic } : {}),
+    ...(data['optimistic'] === true ? { optimistic: true as const } : {}),
     ...(tables !== undefined ? { tables } : {}),
     ...(rows !== undefined ? { rows } : {}),
-    ...(typeof checkpoint === 'string' && checkpoint.length > 0
-      ? { checkpoint }
-      : {}),
+    ...(checkpoint !== undefined ? { checkpoint } : {}),
   };
 }
 

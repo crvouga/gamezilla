@@ -1,10 +1,7 @@
 import type { ConfigService } from '@libs/auth-shared-ts/config-service-types';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
-import type {
-  MutationUploadResult,
-  MutationUploadRow,
-} from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
-import type { QueryRequest } from '@pkgs/sync-engine-client-ts/subscription-runtime';
+import type { MutationUploadRow } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
+import type { QueryRequest } from '@pkgs/sync-engine-client-ts/subscription-runtime-types';
 import type {
   GetFreshAuthToken,
   SyncClientAuth,
@@ -52,6 +49,6 @@ export async function postMutationBatch(args: {
   readonly clock: Clock;
   readonly timers: Timers;
   readonly mutations: readonly MutationUploadRow[];
-}): Promise<MutationUploadResult> {
+}): Promise<unknown> {
   return httpClient(args).postMutations(args.mutations);
 }

@@ -1,4 +1,5 @@
 import type { Database } from 'bun:sqlite';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { sortByName } from '@pkgs/db-indexes-root-shared-ts/compare';
 import type { Config } from '@pkgs/db-indexes-root-shared-ts/config';
@@ -124,6 +125,44 @@ function metaTableExists(db: Database): boolean {
   );
 }
 
+type MetaFields = {
+  readonly deprecatedAt: number | null;
+  readonly usageAtDeprecation: number | null;
+};
+
+const EMPTY_META_FIELDS: MetaFields = {
+  deprecatedAt: null,
+  usageAtDeprecation: null,
+};
+
+function isNumberOrAbsent(v: unknown): v is number | null | undefined {
+  return v === undefined || v === null || typeof v === 'number';
+}
+
+function parseMetaFields(payload: string): MetaFields {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(payload);
+  } catch {
+    return EMPTY_META_FIELDS;
+  }
+  if (typeof parsed !== 'object' || parsed === null) return EMPTY_META_FIELDS;
+  const deprecatedAt =
+    'deprecatedAt' in parsed ? parsed.deprecatedAt : undefined;
+  const usageAtDeprecation =
+    'usageAtDeprecation' in parsed ? parsed.usageAtDeprecation : undefined;
+  if (
+    !isNumberOrAbsent(deprecatedAt) ||
+    !isNumberOrAbsent(usageAtDeprecation)
+  ) {
+    return EMPTY_META_FIELDS;
+  }
+  return {
+    deprecatedAt: deprecatedAt ?? null,
+    usageAtDeprecation: usageAtDeprecation ?? null,
+  };
+}
+
 async function readOwnedMeta(db: Database): Promise<OwnedMeta[]> {
   if (!metaTableExists(db)) return [];
   const rows = db
@@ -133,27 +172,15 @@ async function readOwnedMeta(db: Database): Promise<OwnedMeta[]> {
     .all();
   const out: OwnedMeta[] = [];
   for (let i = 0; i < rows.length; i++) {
-    const r = rows[i]!;
+    const r = present(rows[i], 'rows[i]');
     if (!isOwnedName(r.name)) continue;
-    try {
-      const parsed = JSON.parse(r.payload) as {
-        deprecatedAt?: number | null;
-        usageAtDeprecation?: number | null;
-      };
-      out.push({
-        name: asOwnedIndexName(r.name),
-        deprecatedAt: parsed.deprecatedAt ?? null,
-        usageAtDeprecation: parsed.usageAtDeprecation ?? null,
-        payload: r.payload,
-      });
-    } catch {
-      out.push({
-        name: asOwnedIndexName(r.name),
-        deprecatedAt: null,
-        usageAtDeprecation: null,
-        payload: r.payload,
-      });
-    }
+    const fields = parseMetaFields(r.payload);
+    out.push({
+      name: asOwnedIndexName(r.name),
+      deprecatedAt: fields.deprecatedAt,
+      usageAtDeprecation: fields.usageAtDeprecation,
+      payload: r.payload,
+    });
   }
   return sortByName(out);
 }
@@ -182,7 +209,7 @@ async function evaluateCandidates(
 ): Promise<Eval[]> {
   const out: Eval[] = [];
   for (let i = 0; i < cands.length; i++) {
-    const cand = cands[i]!;
+    const cand = present(cands[i], 'cands[i]');
     const explain = db
       .query(
         `EXPLAIN QUERY PLAN SELECT * FROM "${cand.definition.table}" WHERE "${cand.definition.columns[0]?.name ?? 'id'}" = ?`

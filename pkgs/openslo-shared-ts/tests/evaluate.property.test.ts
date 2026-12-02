@@ -111,7 +111,9 @@ describe('evaluation', () => {
       )
     );
   });
+});
 
+describe('evaluation', () => {
   test('a threshold objective agrees with the ratio of samples it would call good', () => {
     assertProperty(
       'threshold is a ratio of good samples',

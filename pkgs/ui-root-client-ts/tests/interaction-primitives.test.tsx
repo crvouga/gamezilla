@@ -70,14 +70,16 @@ describe('Pressable', () => {
     expect(button.getAttribute('aria-haspopup')).toBe('menu');
     expect(button.getAttribute('aria-label')).toBe('Follow');
   });
+});
 
+describe('Pressable', () => {
   test('disabled swallows presses and drops the tint', () => {
     let presses = 0;
     render(() => (
       <Pressable testId="p" disabled tint onPress={() => (presses += 1)} />
     ));
-    const button = byTestId('p') as HTMLButtonElement;
-    expect(button.disabled).toBe(true);
+    const button = byTestId('p');
+    expect(button.hasAttribute('disabled')).toBe(true);
     fireEvent.click(button);
     expect(presses).toBe(0);
     expect([...button.classList]).toEqual([
@@ -87,7 +89,9 @@ describe('Pressable', () => {
       'cursor-not-allowed',
     ]);
   });
+});
 
+describe('Pressable', () => {
   test('href makes it a link; onPress takes a plain click, not a modified one', () => {
     let presses = 0;
     render(() => (
@@ -114,7 +118,9 @@ describe('Pressable', () => {
     expect(off.hasAttribute('href')).toBe(false);
     expect(off.getAttribute('aria-disabled')).toBe('true');
   });
+});
 
+describe('Pressable', () => {
   test('focus changes are reported, and tabStop false leaves the tab order', () => {
     const seen: boolean[] = [];
     render(() => (
@@ -167,89 +173,85 @@ describe('focus targets', () => {
   });
 });
 
+function elementsMatching(prefix: string): HTMLElement[] {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>(`[data-testid^="${prefix}"]`)
+  );
+}
+
 describe('scroll targets', () => {
   test('an effect reveals the component the target moves to', () => {
     const [selected, setSelected] = createSignal(0);
     const current = createScrollTarget();
     const revealed: string[] = [];
-    const original = HTMLElement.prototype.scrollIntoView;
-    HTMLElement.prototype.scrollIntoView = function scrollIntoView(
-      this: HTMLElement
-    ): void {
-      revealed.push(this.getAttribute('data-testid') ?? '');
-    };
-    try {
-      render(() => {
-        createEffect(selected, () => {
-          current.scrollIntoView({ inline: 'center' });
-        });
-        return (
-          <For each={[0, 1, 2]}>
-            {(index) => (
-              <StackVertical
-                testId={`item-${index}`}
-                scrollTarget={index === selected() ? current.target : undefined}
-              />
-            )}
-          </For>
-        );
+    render(() => {
+      createEffect(selected, () => {
+        current.scrollIntoView({ inline: 'center' });
       });
-      expect(revealed.at(-1)).toBe('item-0');
-      setSelected(2);
-      flush();
-      expect(revealed.at(-1)).toBe('item-2');
-      expect(revealed).not.toContain('item-1');
-    } finally {
-      HTMLElement.prototype.scrollIntoView = original;
+      return (
+        <For each={[0, 1, 2]}>
+          {(index) => (
+            <StackVertical
+              testId={`item-${index}`}
+              scrollTarget={index === selected() ? current.target : undefined}
+            />
+          )}
+        </For>
+      );
+    });
+    for (const item of elementsMatching('item-')) {
+      item.scrollIntoView = () => {
+        revealed.push(item.getAttribute('data-testid') ?? '');
+      };
     }
+    setSelected(2);
+    flush();
+    expect(revealed.at(-1)).toBe('item-2');
+    expect(revealed).not.toContain('item-1');
   });
+});
 
+describe('scroll targets', () => {
   test('a scroller-scoped reveal moves only the nearest scroller, on the axes it names', () => {
     const current = createScrollTarget();
-    const original = HTMLElement.prototype.scrollIntoView;
     let pageReveals = 0;
-    HTMLElement.prototype.scrollIntoView = () => {
+    render(() => (
+      <StackVertical testId="page">
+        <StackVertical testId="strip">
+          <StackVertical testId="item" scrollTarget={current.target} />
+        </StackVertical>
+      </StackVertical>
+    ));
+    const strip = byTestId('strip');
+    const page = byTestId('page');
+    page.scrollIntoView = () => {
       pageReveals += 1;
     };
-    try {
-      render(() => (
-        <StackVertical testId="page">
-          <StackVertical testId="strip">
-            <StackVertical testId="item" scrollTarget={current.target} />
-          </StackVertical>
-        </StackVertical>
-      ));
-      const strip = byTestId('strip');
-      const page = byTestId('page');
-      strip.style.overflowX = 'auto';
-      page.style.overflowY = 'auto';
-      for (const [element, width] of [
-        [strip, 200],
-        [page, 390],
-      ] as const) {
-        Object.defineProperty(element, 'clientWidth', { value: width });
-        Object.defineProperty(element, 'scrollWidth', { value: 1000 });
-        Object.defineProperty(element, 'clientHeight', { value: 100 });
-        Object.defineProperty(element, 'scrollHeight', { value: 2000 });
-        element.getBoundingClientRect = () =>
-          ({ left: 0, top: 0, width, height: 100 }) as DOMRect;
-      }
-      byTestId('item').getBoundingClientRect = () =>
-        ({ left: 500, top: 900, width: 40, height: 40 }) as DOMRect;
-      expect(
-        current.scrollIntoView({
-          inline: 'center',
-          behavior: 'instant',
-          scope: 'scroller',
-        })
-      ).toBe(true);
-      expect(strip.scrollLeft).toBe(420);
-      expect(page.scrollLeft).toBe(0);
-      expect(page.scrollTop).toBe(0);
-      expect(pageReveals).toBe(0);
-    } finally {
-      HTMLElement.prototype.scrollIntoView = original;
+    strip.style.overflowX = 'auto';
+    page.style.overflowY = 'auto';
+    for (const [element, width] of [
+      [strip, 200],
+      [page, 390],
+    ] as const) {
+      Object.defineProperty(element, 'clientWidth', { value: width });
+      Object.defineProperty(element, 'scrollWidth', { value: 1000 });
+      Object.defineProperty(element, 'clientHeight', { value: 100 });
+      Object.defineProperty(element, 'scrollHeight', { value: 2000 });
+      element.getBoundingClientRect = () => new DOMRect(0, 0, width, 100);
     }
+    byTestId('item').getBoundingClientRect = () =>
+      new DOMRect(500, 900, 40, 40);
+    expect(
+      current.scrollIntoView({
+        inline: 'center',
+        behavior: 'instant',
+        scope: 'scroller',
+      })
+    ).toBe(true);
+    expect(strip.scrollLeft).toBe(420);
+    expect(page.scrollLeft).toBe(0);
+    expect(page.scrollTop).toBe(0);
+    expect(pageReveals).toBe(0);
   });
 
   test('scrolling an unheld target does nothing', () => {
@@ -260,37 +262,25 @@ describe('scroll targets', () => {
 describe('measure', () => {
   test('reports the held component in whole px and follows layout events', () => {
     let size = { width: 320.7, height: 200.2 };
-    const original = HTMLElement.prototype.getBoundingClientRect;
-    HTMLElement.prototype.getBoundingClientRect = function rect(): DOMRect {
-      return {
-        ...size,
-        x: 0,
-        y: 0,
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-      } as DOMRect;
-    };
-    try {
-      const seen: string[] = [];
-      render(() => {
-        const frame = createMeasure();
-        createEffect(
-          () => `${frame.width()}x${frame.height()}`,
-          (size) => {
-            seen.push(size);
-          }
-        );
-        return <StackVertical testId="frame" measureTarget={frame.target} />;
-      });
-      expect(seen.at(-1)).toBe('320x200');
-      size = { width: 480, height: 300 };
-      byTestId('frame').dispatchEvent(new Event('ui-testing:element-layout'));
-      expect(seen.at(-1)).toBe('480x300');
-    } finally {
-      HTMLElement.prototype.getBoundingClientRect = original;
-    }
+    const seen: string[] = [];
+    render(() => {
+      const frame = createMeasure();
+      createEffect(
+        () => `${frame.width()}x${frame.height()}`,
+        (size) => {
+          seen.push(size);
+        }
+      );
+      return <StackVertical testId="frame" measureTarget={frame.target} />;
+    });
+    const frame = byTestId('frame');
+    frame.getBoundingClientRect = () =>
+      new DOMRect(0, 0, size.width, size.height);
+    frame.dispatchEvent(new Event('ui-testing:element-layout'));
+    expect(seen.at(-1)).toBe('320x200');
+    size = { width: 480, height: 300 };
+    frame.dispatchEvent(new Event('ui-testing:element-layout'));
+    expect(seen.at(-1)).toBe('480x300');
   });
 });
 

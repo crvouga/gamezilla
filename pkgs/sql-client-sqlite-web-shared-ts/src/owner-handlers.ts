@@ -6,8 +6,68 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Value } from '@pkgs/sql-root-shared-ts/sql';
 import type { RpcRequest, RpcResponse, SqlWire } from './rpc';
-import { RPC_ERROR_TX_ABORTED, serializeError } from './rpc';
+import { RPC_ERROR_TX_ABORTED, serializeError, withErrorCode } from './rpc';
 import { sqlFromWire } from './sql-wire';
+
+type StmtPayload = {
+  readonly stmtId: string;
+  readonly params: readonly Value[];
+};
+
+function hasField<K extends string>(
+  value: unknown,
+  key: K
+): value is Record<K, unknown> {
+  return typeof value === 'object' && value !== null && key in value;
+}
+
+function isSqlWire(value: unknown): value is SqlWire {
+  return (
+    hasField(value, 'sql') &&
+    typeof value.sql === 'string' &&
+    hasField(value, 'values') &&
+    Array.isArray(value.values)
+  );
+}
+
+function isStmtPayload(value: unknown): value is StmtPayload {
+  return (
+    hasField(value, 'stmtId') &&
+    typeof value.stmtId === 'string' &&
+    hasField(value, 'params') &&
+    Array.isArray(value.params)
+  );
+}
+
+function isStmtIdPayload(value: unknown): value is { readonly stmtId: string } {
+  return hasField(value, 'stmtId') && typeof value.stmtId === 'string';
+}
+
+function isTxIdPayload(value: unknown): value is { readonly txId: string } {
+  return hasField(value, 'txId') && typeof value.txId === 'string';
+}
+
+function isTxSqlPayload(
+  value: unknown
+): value is { readonly txId: string; readonly sql: SqlWire } {
+  return isTxIdPayload(value) && hasField(value, 'sql') && isSqlWire(value.sql);
+}
+
+function isBytesPayload(
+  value: unknown
+): value is { readonly bytes: Uint8Array } {
+  return hasField(value, 'bytes') && value.bytes instanceof Uint8Array;
+}
+
+// Wire payloads arrive untyped from the broker, so each op's payload is
+// checked against its shape before any handler reads it.
+function checkedPayload<T>(
+  request: RpcRequest,
+  guard: (value: unknown) => value is T
+): T {
+  if (guard(request.payload)) return request.payload;
+  throw new Error(`Malformed ${request.op} payload`);
+}
 
 export type ActiveTx = {
   readonly txId: string;
@@ -61,11 +121,21 @@ function requireTx(deps: OwnerHandlerDeps, txId: string): ActiveTx {
   if (activeTx === null || activeTx.txId !== txId) {
     const error = new Error(`Transaction ${txId} is not active`);
     error.name = 'TxAbortedError';
-    (error as Error & { code?: string }).code = RPC_ERROR_TX_ABORTED;
-    throw error;
+    throw withErrorCode(error, RPC_ERROR_TX_ABORTED);
   }
   deps.touchTxIdle(activeTx);
   return activeTx;
+}
+
+function lookupStmt(
+  deps: OwnerHandlerDeps,
+  stmtId: string
+): PreparedStatement<Record<string, unknown>> {
+  const stmt = deps.stmts.get(stmtId);
+  if (stmt === undefined) {
+    throw new Error(`Unknown statement ${stmtId}`);
+  }
+  return stmt;
 }
 
 async function handleBeginTx(
@@ -79,21 +149,15 @@ async function handleBeginTx(
         try {
           const c = await deps.ensureOpen();
           const id = deps.nextTxId();
-          let resolveGate!: () => void;
-          let rejectGate!: (error: unknown) => void;
-          deps.setTxGate(
-            new Promise<void>((resolve, reject) => {
-              resolveGate = resolve;
-              rejectGate = reject;
-            })
-          );
+          const gate = Promise.withResolvers<void>();
+          deps.setTxGate(gate.promise);
           await c.run(sqlFromWire({ sql: 'BEGIN', values: [] }));
           const activeTx: ActiveTx = {
             txId: id,
             client: deps.createBypassClient(c),
             idleTimerId: null,
-            resolveGate,
-            rejectGate,
+            resolveGate: gate.resolve,
+            rejectGate: gate.reject,
           };
           deps.setActiveTx(activeTx);
           deps.touchTxIdle(activeTx);
@@ -110,23 +174,92 @@ async function handleBeginTx(
   return { id: request.id, ok: true, result: { txId } };
 }
 
-async function handleStmtOp(
+async function handleQuery(
   deps: OwnerHandlerDeps,
-  request: RpcRequest,
-  kind: 'query' | 'run'
+  request: RpcRequest
 ): Promise<RpcResponse> {
-  const payload = request.payload as { stmtId: string; params: Value[] };
+  const rows = await deps.runExclusive(() =>
+    querySql(deps, checkedPayload(request, isSqlWire))
+  );
+  return { id: request.id, ok: true, result: rows };
+}
+
+async function handleRun(
+  deps: OwnerHandlerDeps,
+  request: RpcRequest
+): Promise<RpcResponse> {
   const result = await deps.runExclusive(async () => {
-    const stmt = deps.stmts.get(payload.stmtId);
-    if (stmt === undefined) {
-      throw new Error(`Unknown statement ${payload.stmtId}`);
-    }
-    if (kind === 'query') return stmt.query(payload.params);
-    const out = await stmt.run(payload.params);
+    const out = await runSql(deps, checkedPayload(request, isSqlWire));
     deps.emitChanged();
     return out;
   });
-  return { id: request.id, ok: true, result: result as never };
+  return { id: request.id, ok: true, result };
+}
+
+async function handlePrepare(
+  deps: OwnerHandlerDeps,
+  request: RpcRequest
+): Promise<RpcResponse> {
+  const stmtId = await deps.runExclusive(async () => {
+    const c = await deps.ensureOpen();
+    const stmt = c.prepare(sqlFromWire(checkedPayload(request, isSqlWire)));
+    const id = deps.nextStmtId();
+    deps.stmts.set(id, stmt);
+    return id;
+  });
+  return { id: request.id, ok: true, result: { stmtId } };
+}
+
+async function handleStmtQuery(
+  deps: OwnerHandlerDeps,
+  request: RpcRequest
+): Promise<RpcResponse> {
+  const payload = checkedPayload(request, isStmtPayload);
+  const rows = await deps.runExclusive(async () => {
+    const stmt = lookupStmt(deps, payload.stmtId);
+    return stmt.query([...payload.params]);
+  });
+  return { id: request.id, ok: true, result: rows };
+}
+
+async function handleStmtRun(
+  deps: OwnerHandlerDeps,
+  request: RpcRequest
+): Promise<RpcResponse> {
+  const payload = checkedPayload(request, isStmtPayload);
+  const result = await deps.runExclusive(async () => {
+    const stmt = lookupStmt(deps, payload.stmtId);
+    const out = await stmt.run([...payload.params]);
+    deps.emitChanged();
+    return out;
+  });
+  return { id: request.id, ok: true, result };
+}
+
+async function handleTxQuery(
+  deps: OwnerHandlerDeps,
+  request: RpcRequest
+): Promise<RpcResponse> {
+  const payload = checkedPayload(request, isTxSqlPayload);
+  const rows = await querySql(
+    deps,
+    payload.sql,
+    requireTx(deps, payload.txId).client
+  );
+  return { id: request.id, ok: true, result: rows };
+}
+
+async function handleTxRun(
+  deps: OwnerHandlerDeps,
+  request: RpcRequest
+): Promise<RpcResponse> {
+  const payload = checkedPayload(request, isTxSqlPayload);
+  const result = await runSql(
+    deps,
+    payload.sql,
+    requireTx(deps, payload.txId).client
+  );
+  return { id: request.id, ok: true, result };
 }
 
 export async function handleOwnerRequest(
@@ -149,77 +282,95 @@ async function dispatchOwnerRequest(
   request: RpcRequest
 ): Promise<RpcResponse> {
   switch (request.op) {
-    case 'query': {
-      const rows = await deps.runExclusive(() =>
-        querySql(deps, request.payload as SqlWire)
-      );
-      return { id: request.id, ok: true, result: rows };
-    }
-    case 'run': {
-      const result = await deps.runExclusive(async () => {
-        const out = await runSql(deps, request.payload as SqlWire);
-        deps.emitChanged();
-        return out;
-      });
-      return { id: request.id, ok: true, result };
-    }
-    case 'prepare': {
-      const stmtId = await deps.runExclusive(async () => {
-        const c = await deps.ensureOpen();
-        const stmt = c.prepare(sqlFromWire(request.payload as SqlWire));
-        const id = deps.nextStmtId();
-        deps.stmts.set(id, stmt);
-        return id;
-      });
-      return { id: request.id, ok: true, result: { stmtId } };
-    }
+    case 'query':
+    case 'run':
+    case 'prepare':
     case 'stmtQuery':
-      return handleStmtOp(deps, request, 'query');
     case 'stmtRun':
-      return handleStmtOp(deps, request, 'run');
-    case 'finalize': {
-      const payload = request.payload as { stmtId: string };
-      deps.stmts.delete(payload.stmtId);
+    case 'finalize':
+      return dispatchStatementRequest(deps, request);
+    default:
+      return dispatchNonStatementRequest(deps, request);
+  }
+}
+
+async function dispatchNonStatementRequest(
+  deps: OwnerHandlerDeps,
+  request: RpcRequest
+): Promise<RpcResponse> {
+  switch (request.op) {
+    case 'beginTx':
+    case 'txQuery':
+    case 'txRun':
+    case 'commitTx':
+    case 'rollbackTx':
+      return dispatchTxRequest(deps, request);
+    default:
+      return dispatchDatabaseRequest(deps, request);
+  }
+}
+
+async function dispatchStatementRequest(
+  deps: OwnerHandlerDeps,
+  request: RpcRequest
+): Promise<RpcResponse> {
+  switch (request.op) {
+    case 'query':
+      return handleQuery(deps, request);
+    case 'run':
+      return handleRun(deps, request);
+    case 'prepare':
+      return handlePrepare(deps, request);
+    case 'stmtQuery':
+      return handleStmtQuery(deps, request);
+    case 'stmtRun':
+      return handleStmtRun(deps, request);
+    case 'finalize':
+      deps.stmts.delete(checkedPayload(request, isStmtIdPayload).stmtId);
       return { id: request.id, ok: true, result: null };
-    }
+    default:
+      throw new Error(`Unsupported op ${request.op}`);
+  }
+}
+
+async function dispatchTxRequest(
+  deps: OwnerHandlerDeps,
+  request: RpcRequest
+): Promise<RpcResponse> {
+  switch (request.op) {
     case 'beginTx':
       return handleBeginTx(deps, request);
-    case 'txQuery': {
-      const payload = request.payload as { txId: string; sql: SqlWire };
-      const rows = await querySql(
-        deps,
-        payload.sql,
-        requireTx(deps, payload.txId).client
-      );
-      return { id: request.id, ok: true, result: rows };
-    }
-    case 'txRun': {
-      const payload = request.payload as { txId: string; sql: SqlWire };
-      const result = await runSql(
-        deps,
-        payload.sql,
-        requireTx(deps, payload.txId).client
-      );
-      return { id: request.id, ok: true, result };
-    }
+    case 'txQuery':
+      return handleTxQuery(deps, request);
+    case 'txRun':
+      return handleTxRun(deps, request);
     case 'commitTx':
       return finishTx(deps, request, 'COMMIT', true);
     case 'rollbackTx':
       return finishTx(deps, request, 'ROLLBACK', false);
-    case 'resetDatabase': {
+    default:
+      throw new Error(`Unsupported op ${request.op}`);
+  }
+}
+
+async function dispatchDatabaseRequest(
+  deps: OwnerHandlerDeps,
+  request: RpcRequest
+): Promise<RpcResponse> {
+  const op: string = request.op;
+  switch (request.op) {
+    case 'resetDatabase':
       await deps.resetDatabase();
       return { id: request.id, ok: true, result: null };
-    }
     case 'exportBytes': {
       const bytes = await deps.runExclusive(() => deps.exportBytes());
       return { id: request.id, ok: true, result: bytes };
     }
-    case 'importBytes': {
-      const payload = request.payload as { bytes: Uint8Array };
-      await deps.runExclusive(() => deps.importBytes(payload.bytes));
+    case 'importBytes':
+      const { bytes } = checkedPayload(request, isBytesPayload);
+      await deps.runExclusive(() => deps.importBytes(bytes));
       deps.emitChanged();
       return { id: request.id, ok: true, result: null };
-    }
     case 'becomeOwner':
     case 'releaseOwner':
     case 'connect':
@@ -227,7 +378,7 @@ async function dispatchOwnerRequest(
     case 'heartbeat':
       return { id: request.id, ok: true, result: null };
     default:
-      throw new Error(`Unsupported op ${(request as RpcRequest).op}`);
+      throw new Error(`Unsupported op ${op}`);
   }
 }
 
@@ -237,8 +388,8 @@ async function finishTx(
   sql: 'COMMIT' | 'ROLLBACK',
   emit: boolean
 ): Promise<RpcResponse> {
-  const payload = request.payload as { txId: string };
-  const tx = requireTx(deps, payload.txId);
+  const { txId } = checkedPayload(request, isTxIdPayload);
+  const tx = requireTx(deps, txId);
   if (tx.idleTimerId !== null) {
     deps.timers.clearTimeout(tx.idleTimerId);
   }
@@ -249,6 +400,6 @@ async function finishTx(
     tx.resolveGate();
     deps.setTxGate(null);
   }
-  if (emit) deps.emitChanged(payload.txId);
+  if (emit) deps.emitChanged(txId);
   return { id: request.id, ok: true, result: null };
 }

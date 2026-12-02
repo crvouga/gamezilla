@@ -159,7 +159,9 @@ describe('deriveQueryState', () => {
       expect(state).toMatchObject({ availability: 'available', value });
     }
   });
+});
 
+describe('deriveQueryState denial and absence', () => {
   test('no stored snapshot or an unreadable value is not downloaded, never zero', () => {
     expect(deriveQueryState(inputs({ snapshot: null }))).toEqual({
       availability: 'not_downloaded',
@@ -186,7 +188,9 @@ describe('deriveQueryState', () => {
       })
     );
   });
+});
 
+describe('deriveQueryState narrowing', () => {
   test('states are exhaustively narrowable on availability', () => {
     const describeState = (state: QueryState<number>): string => {
       switch (state.availability) {

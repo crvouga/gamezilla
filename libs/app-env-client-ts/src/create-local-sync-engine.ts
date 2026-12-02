@@ -201,7 +201,7 @@ function buildEngine(
     userId: args.userId,
   });
   const pubsubUrlHolder = pubsubUrlHolderFor(args.databaseName);
-  const webDb = db as Partial<WebSqlClient>;
+  const webDb = db;
   return createLocalSyncEngine({
     db,
     localSchema: {

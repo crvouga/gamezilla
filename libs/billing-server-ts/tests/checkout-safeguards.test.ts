@@ -17,6 +17,7 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
+import { z } from 'zod';
 
 const ACCOUNT = '11111111-1111-4111-8111-111111111201';
 const RETURN = { returnUrl: 'https://app.test/more/billing' };
@@ -99,51 +100,56 @@ async function linkCustomer(db: SqlClient, customerId: string) {
   );
 }
 
+function racingFirstCheckouts() {
+  let minted = 0;
+  let release: () => void = () => {};
+  const bothMinted = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const calls: (string | null)[] = [];
+  const provider = stubProvider({
+    startCheckout: async (
+      input: StartCheckoutInput
+    ): Promise<StartCheckoutResult> => {
+      calls.push(input.customerId);
+      if (input.customerId !== null) {
+        return {
+          kind: 'checkout',
+          customerId: input.customerId,
+          url: `https://pay.test/${input.customerId}`,
+        };
+      }
+      minted += 1;
+      const customerId = `cus_${String(minted)}`;
+      if (minted === 2) release();
+      await bothMinted;
+      return {
+        kind: 'checkout',
+        customerId,
+        url: `https://pay.test/${customerId}`,
+      };
+    },
+  });
+  return { provider, calls };
+}
+
+async function checkoutUrl(response: Response): Promise<string> {
+  return z.object({ url: z.string() }).parse(await response.json()).url;
+}
+
 describe('two first checkouts at once', () => {
   test('the second reuses the customer the first linked', async () => {
     // regression: billing-concurrent-first-checkout-500
     const db = await openDb();
     try {
-      let minted = 0;
-      let release: () => void = () => {};
-      const bothMinted = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      const calls: (string | null)[] = [];
-      const provider = stubProvider({
-        startCheckout: async (
-          input: StartCheckoutInput
-        ): Promise<StartCheckoutResult> => {
-          calls.push(input.customerId);
-          if (input.customerId !== null) {
-            return {
-              kind: 'checkout',
-              customerId: input.customerId,
-              url: `https://pay.test/${input.customerId}`,
-            };
-          }
-          minted += 1;
-          const customerId = `cus_${String(minted)}`;
-          if (minted === 2) release();
-          await bothMinted;
-          return {
-            kind: 'checkout',
-            customerId,
-            url: `https://pay.test/${customerId}`,
-          };
-        },
-      });
+      const { provider, calls } = racingFirstCheckouts();
       const app = appFor(db, provider);
       const [first, second] = await Promise.all([
         post(app, '/billing/checkout'),
         post(app, '/billing/checkout'),
       ]);
       expect([first.status, second.status]).toEqual([200, 200]);
-      const urls = [
-        ((await first.json()) as { url: string }).url,
-        ((await second.json()) as { url: string }).url,
-      ];
-      expect(urls).toEqual([
+      expect([await checkoutUrl(first), await checkoutUrl(second)]).toEqual([
         'https://pay.test/cus_1',
         'https://pay.test/cus_1',
       ]);
@@ -201,9 +207,9 @@ describe('a payment the provider has not confirmed to the app yet', () => {
   });
 });
 
-describe('a provider outage', () => {
-  const down = () => Promise.reject(new Error('connect ECONNREFUSED'));
+const down = () => Promise.reject(new Error('connect ECONNREFUSED'));
 
+describe('a provider outage', () => {
   test('checkout answers 503 provider_unavailable and records it', async () => {
     // regression: billing-provider-outage-500
     const db = await openDb();
@@ -233,7 +239,9 @@ describe('a provider outage', () => {
       await db.disconnect();
     }
   });
+});
 
+describe('a provider outage', () => {
   test('the portal answers 503 provider_unavailable and records it', async () => {
     // regression: billing-provider-outage-500
     const db = await openDb();

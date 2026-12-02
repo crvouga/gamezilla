@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { EndpointId } from '@pkgs/harness-root-shared-ts/network-state';
 import type { Scheduler as VirtualScheduler } from '@pkgs/harness-root-shared-ts/scheduler';
 import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error';
@@ -6,7 +7,7 @@ import type {
   MutationUploadRow,
 } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
 import { validateWireQueryBatch } from '@pkgs/sync-engine-client-ts/query-wire-validation';
-import type { QueryRequest } from '@pkgs/sync-engine-client-ts/subscription-runtime';
+import type { QueryRequest } from '@pkgs/sync-engine-client-ts/subscription-runtime-types';
 import { SyncApiAuthError } from '@pkgs/sync-engine-client-ts/sync-http-client';
 import { SyncHttpRateLimitError } from '@pkgs/sync-engine-client-ts/sync-http-rate-limit-error';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
@@ -24,18 +25,23 @@ import { classifyEndpoint } from './traffic';
 
 function isHttpRequest(value: unknown): value is HarnessHttpRequest {
   if (value === null || typeof value !== 'object') return false;
-  const r = value as Record<string, unknown>;
   return (
-    typeof r['kind'] === 'string' &&
-    typeof r['correlationId'] === 'string' &&
-    typeof r['replyTo'] === 'string'
+    'kind' in value &&
+    typeof value.kind === 'string' &&
+    'correlationId' in value &&
+    typeof value.correlationId === 'string' &&
+    'replyTo' in value &&
+    typeof value.replyTo === 'string'
   );
 }
 
 function isHttpResponse(value: unknown): value is HarnessHttpResponse {
   if (value === null || typeof value !== 'object') return false;
-  const r = value as Record<string, unknown>;
-  return typeof r['correlationId'] === 'string' && 'ok' in r;
+  return (
+    'correlationId' in value &&
+    typeof value.correlationId === 'string' &&
+    'ok' in value
+  );
 }
 
 export function bindHarnessHttpServer(args: {
@@ -76,7 +82,10 @@ export function bindHarnessHttpLoadBalancer(args: {
   let nextNode = 0;
   args.network.register(args.balancerId, async (payload) => {
     if (!isHttpRequest(payload)) return;
-    const node = args.nodes[nextNode % args.nodes.length]!;
+    const node = present(
+      args.nodes[nextNode % args.nodes.length],
+      'args.nodes[nextNode % args.nodes.length]'
+    );
     nextNode += 1;
     await dispatchHarnessHttpRequest({
       payload,
@@ -105,10 +114,12 @@ export type HarnessHttpClient = {
 
 const DEFAULT_RPC_TIMEOUT_MS = 5_000;
 
-function unwrapOk(
-  res: HarnessHttpResponse,
-  kind: 'query' | 'mutations'
-): unknown {
+type OkHarnessHttpResponse = Extract<
+  HarnessHttpResponse,
+  { readonly ok: true }
+>;
+
+function unwrapOk(res: HarnessHttpResponse): OkHarnessHttpResponse {
   if (!res.ok) {
     if (res.message.startsWith('rate_limited:')) {
       const ms =
@@ -120,8 +131,34 @@ function unwrapOk(
     }
     throw new Error(res.message);
   }
-  if (res.kind !== kind) throw new Error('harness http: unexpected response');
-  return res.body;
+  return res;
+}
+
+function unexpectedResponse(): never {
+  throw new Error('harness http: unexpected response');
+}
+
+type ClientResponseArgs = {
+  readonly network: SyncNetwork;
+  readonly clientId: EndpointId;
+  readonly onSyncResponseDelivered?: () => void | Promise<void>;
+};
+
+function routeResponsesToWaiters(
+  args: ClientResponseArgs,
+  pending: HarnessHttpPending,
+  nodeId: string | undefined
+): void {
+  args.network.register(args.clientId, (payload) => {
+    if (!isHttpResponse(payload)) return;
+    const waiter = pending.get(payload.correlationId);
+    if (waiter === undefined) return;
+    pending.delete(payload.correlationId);
+    waiter.resolve(payload);
+    if (args.onSyncResponseDelivered !== undefined && nodeId !== undefined) {
+      void Promise.resolve(args.onSyncResponseDelivered());
+    }
+  });
 }
 
 export function createHarnessHttpClient(args: {
@@ -138,17 +175,7 @@ export function createHarnessHttpClient(args: {
   let disposed = false;
   const nodeId = classifyEndpoint(args.clientId)?.nodeId;
 
-  args.network.register(args.clientId, (payload) => {
-    if (!isHttpResponse(payload)) return;
-    const waiter = pending.get(payload.correlationId);
-    if (waiter === undefined) return;
-    pending.delete(payload.correlationId);
-    const finish = () => waiter.resolve(payload);
-    finish();
-    if (args.onSyncResponseDelivered !== undefined && nodeId !== undefined) {
-      void Promise.resolve(args.onSyncResponseDelivered());
-    }
-  });
+  routeResponsesToWaiters(args, pending, nodeId);
 
   const rpc = createHarnessHttpRpc({
     network: args.network,
@@ -167,7 +194,9 @@ export function createHarnessHttpClient(args: {
         correlationId: args.createId(),
         requests,
       });
-      return validateWireQueryBatch(unwrapOk(res, 'query'), requests.length);
+      const ok = unwrapOk(res);
+      if (ok.kind !== 'query') unexpectedResponse();
+      return validateWireQueryBatch(ok.body, requests.length);
     },
     async postMutations(mutations) {
       if (disposed) throw new HttpNetworkError('harness http client disposed');
@@ -176,7 +205,9 @@ export function createHarnessHttpClient(args: {
         correlationId: args.createId(),
         mutations,
       });
-      return unwrapOk(res, 'mutations') as MutationUploadResult;
+      const ok = unwrapOk(res);
+      if (ok.kind !== 'mutations') unexpectedResponse();
+      return ok.body;
     },
     abortPending: () => {
       abortAllPending(pending, 'harness http client disconnected');

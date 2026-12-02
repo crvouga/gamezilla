@@ -136,10 +136,14 @@ export function detachPush(state: PushAttachState): void {
 function abandonPushAttach(state: PushAttachState): void {
   try {
     state.disposePush?.();
-  } catch {}
+  } catch (error: unknown) {
+    warnPush('[push] dispose failed while abandoning attach', error);
+  }
   try {
     state.pushPubSub?.close();
-  } catch {}
+  } catch (error: unknown) {
+    warnPush('[push] pubsub close failed while abandoning attach', error);
+  }
   state.disposePush = null;
   state.pushPubSub = null;
 }

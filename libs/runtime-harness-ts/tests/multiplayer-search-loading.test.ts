@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { endActiveSpace } from '@libs/runtime-harness-ts/journey-gestures';
+import type { JourneyHost } from '@libs/runtime-harness-ts/journey-types';
 import {
   establishMultiplayerSearch,
   expectSharedMultiplayerGame,
@@ -20,79 +21,157 @@ import type {
 
 const CLOCK_CHOICE = 'multiplayer-time-control-';
 
+type AbortView = { commands: boolean; started: boolean; outcome: string };
+
+function abortRefusedVisible(id: string, view: AbortView): boolean {
+  if (id === 'multiplayer-game') return true;
+  if (id === 'multiplayer-open-commands') return view.outcome === 'ongoing';
+  if (id === 'multiplayer-abort') return view.commands && !view.started;
+  if (id === 'multiplayer-resign') return view.commands && view.started;
+  if (id === 'multiplayer-dismiss') return view.outcome !== 'ongoing';
+  return false;
+}
+
+function unfinishedSetupHost(
+  clock: { elapsed: number },
+  act: JourneyHost['act']
+): JourneyHost {
+  return {
+    runId: 'recovery-setup',
+    now: async () => clock.elapsed,
+    elapse: async (milliseconds) => {
+      clock.elapsed += milliseconds;
+    },
+    browser: null,
+    showsPuzzleAnswers: false,
+    open: async () => {},
+    openAndChooseSettings: async () => {
+      throw new Error('Unexpected app opening');
+    },
+    reopenEachScreen: async () => {
+      throw new Error('Unexpected screen opening');
+    },
+    openPeer: async () => {},
+    peerDevice: {
+      spaceLink: async () => '',
+      reopen: async () => {},
+      offline: async () => {},
+      online: async () => {},
+      anotherSignedInDevice: async () => {},
+    },
+    act,
+    actAsGuest: act,
+    spaceLink: async () => '',
+    openLink: async () => {},
+    openGuest: async () => {},
+    offline: async () => {},
+    online: async () => {},
+    reopen: async () => {},
+    defer: () => {},
+    settle: () => {},
+  };
+}
+
+type LoadingState = {
+  ongoing: boolean;
+  commands: boolean;
+  hub: boolean;
+  selected: string;
+  readonly taps: string[];
+};
+
+const loadingUnused = (): never => {
+  throw new Error('unexpected gesture');
+};
+
+function loadingAlwaysVisible(id: string): boolean {
+  return (
+    id === Handles.statusCurrentUser ||
+    id === 'multiplayer-game' ||
+    id === 'multiplayer-access-denial'
+  );
+}
+
+function loadingVisible(state: LoadingState, id: string): boolean {
+  if (loadingAlwaysVisible(id)) return true;
+  if (id === 'multiplayer-dismiss') return !state.ongoing;
+  if (id === 'multiplayer-open-commands') return state.ongoing;
+  if (id === 'multiplayer-abort') return state.ongoing && state.commands;
+  if (id === 'multiplayer-open-find') return !state.ongoing && !state.hub;
+  if (id === 'multiplayer-find') return state.hub;
+  return false;
+}
+
+function loadingTap(state: LoadingState, id: string): void {
+  state.taps.push(id);
+  if (id === 'multiplayer-open-commands') state.commands = true;
+  if (id === 'multiplayer-open-find') state.hub = true;
+  if (id === 'multiplayer-confirm') {
+    state.ongoing = false;
+    state.commands = false;
+  }
+}
+
+function loadingNode(state: LoadingState, id: string): DriverNode {
+  return {
+    get: loadingUnused,
+    attribute: async (name) => {
+      if (name === 'data-time-control') return state.selected;
+      return state.ongoing ? 'ongoing' : null;
+    },
+    tapAt: loadingUnused,
+    drag: loadingUnused,
+    layout: loadingUnused,
+    selectFile: loadingUnused,
+    input: loadingUnused,
+    clear: loadingUnused,
+    key: async (key) => {
+      expect(key).toBe('enter');
+      if (state.ongoing)
+        throw new Error('the previous game still owns the account');
+      state.selected = id.slice(CLOCK_CHOICE.length).replace('-', '+');
+      state.taps.push(id);
+    },
+    scroll: loadingUnused,
+    wait: async (waitState, options) => {
+      expect(waitState).toBe('visible');
+      if (id === 'multiplayer-dismiss') return;
+      expect(options?.visibleOr).toEqual([
+        'multiplayer-open-find',
+        'game-result-overlay-details',
+      ]);
+      expect(state.hub || !state.ongoing).toBe(true);
+    },
+    text: loadingUnused,
+    isVisible: async () => loadingVisible(state, id),
+    tap: async () => loadingTap(state, id),
+    expect: {
+      hidden: async () => {},
+      text: loadingUnused,
+      visible: async () => {
+        if (id === 'multiplayer-waiting') state.taps.push('waiting-row-shown');
+      },
+    },
+  };
+}
+
 function loadingScreen(leftover = false): { ui: Driver; taps: string[] } {
-  let ongoing = leftover;
-  let commands = false;
-  let hub = false;
-  let selected = '2+1';
-  const taps: string[] = [];
-  const unused = (): never => {
-    throw new Error('unexpected gesture');
+  const state: LoadingState = {
+    ongoing: leftover,
+    commands: false,
+    hub: false,
+    selected: '2+1',
+    taps: [],
   };
   const ui: Driver = {
     kind: 'loading-permission',
-    launch: unused,
-    close: unused,
-    key: unused,
+    launch: loadingUnused,
+    close: loadingUnused,
+    key: loadingUnused,
     snapshotHtml: async () => '',
-    get: (id): DriverNode => ({
-      get: unused,
-      attribute: async (name) => {
-        if (name === 'data-time-control') return selected;
-        return ongoing ? 'ongoing' : null;
-      },
-      tapAt: unused,
-      drag: unused,
-      layout: unused,
-      selectFile: unused,
-      input: unused,
-      clear: unused,
-      key: async (key) => {
-        expect(key).toBe('enter');
-        if (ongoing)
-          throw new Error('the previous game still owns the account');
-        selected = id.slice(CLOCK_CHOICE.length).replace('-', '+');
-        taps.push(id);
-      },
-      scroll: unused,
-      wait: async (state, options) => {
-        expect(state).toBe('visible');
-        if (id === 'multiplayer-dismiss') return;
-        expect(options?.visibleOr).toEqual([
-          'multiplayer-open-find',
-          'game-result-overlay-details',
-        ]);
-        expect(hub || !ongoing).toBe(true);
-      },
-      text: unused,
-      isVisible: async () =>
-        id === Handles.statusCurrentUser ||
-        id === 'multiplayer-game' ||
-        (id === 'multiplayer-dismiss' && !ongoing) ||
-        (id === 'multiplayer-open-commands' && ongoing) ||
-        (id === 'multiplayer-abort' && ongoing && commands) ||
-        (id === 'multiplayer-open-find' && !ongoing && !hub) ||
-        (id === 'multiplayer-find' && hub) ||
-        id === 'multiplayer-access-denial',
-      tap: async () => {
-        taps.push(id);
-        if (id === 'multiplayer-open-commands') commands = true;
-        if (id === 'multiplayer-open-find') hub = true;
-        if (id === 'multiplayer-confirm') {
-          ongoing = false;
-          commands = false;
-        }
-      },
-      expect: {
-        hidden: async () => {},
-        text: unused,
-        visible: async () => {
-          if (id === 'multiplayer-waiting') taps.push('waiting-row-shown');
-        },
-      },
-    }),
+    get: (id) => loadingNode(state, id),
   };
-  return { ui, taps };
+  return { ui, taps: state.taps };
 }
 
 test('a loading permission surface does not count as a completed search', async () => {
@@ -232,43 +311,40 @@ test('an ongoing rematch can reach its score target as cleanup opens commands', 
 // regression: pong-rematch-abort-refused-after-play-began
 test('cleanup resigns a game whose Abort was refused because play began', async () => {
   const taps: string[] = [];
-  let started = false;
-  let commands = false;
+  const view: AbortView = {
+    started: false,
+    commands: false,
+    outcome: 'ongoing',
+  };
   let dialog: string | null = null;
-  let outcome = 'ongoing';
   const { ui } = loadingScreen(true);
   const get = ui.get.bind(ui);
   ui.get = (id) => ({
     ...get(id),
-    attribute: async () => outcome,
-    isVisible: async () =>
-      id === 'multiplayer-game' ||
-      (id === 'multiplayer-open-commands' && outcome === 'ongoing') ||
-      (id === 'multiplayer-abort' && commands && !started) ||
-      (id === 'multiplayer-resign' && commands && started) ||
-      (id === 'multiplayer-dismiss' && outcome !== 'ongoing'),
+    attribute: async () => view.outcome,
+    isVisible: async () => abortRefusedVisible(id, view),
     expect: {
       ...get(id).expect,
       visible: async () => {
-        if (!(id === 'multiplayer-abort' && commands && !started))
+        if (!(id === 'multiplayer-abort' && view.commands && !view.started))
           throw new Error(`${id} is not visible`);
       },
     },
     wait: async () => {},
     tap: async () => {
       taps.push(id);
-      if (id === 'multiplayer-open-commands') commands = true;
+      if (id === 'multiplayer-open-commands') view.commands = true;
       if (id === 'multiplayer-abort' || id === 'multiplayer-resign')
         dialog = id;
       if (id === 'multiplayer-cancel') dialog = null;
       if (id === 'multiplayer-confirm') {
-        started = true;
-        if (dialog === 'multiplayer-resign') outcome = 'white';
+        view.started = true;
+        if (dialog === 'multiplayer-resign') view.outcome = 'white';
       }
     },
   });
   await retirePreviousMultiplayer(ui);
-  expect(outcome).toBe('white');
+  expect(view.outcome).toBe('white');
   expect(taps).toEqual([
     'multiplayer-open-commands',
     'multiplayer-abort',
@@ -302,50 +378,14 @@ test('recovery setup can establish its unfinished game beyond the separate timed
       },
     };
   };
-  let elapsed = 0;
-  const act = async (
-    name: string,
-    gestures: (driver: Driver) => Promise<void>
-  ) => {
+  const clock = { elapsed: 0 };
+  const act: JourneyHost['act'] = async (name, gestures) => {
     await gestures(ui);
-    if (name === 'observeMultiplayerGame') elapsed += 6000;
+    if (name === 'observeMultiplayerGame') clock.elapsed += 6000;
   };
-  await prepareUnfinishedMultiplayerGame({
-    runId: 'recovery-setup',
-    now: async () => elapsed,
-    elapse: async (milliseconds) => {
-      elapsed += milliseconds;
-    },
-    browser: null,
-    showsPuzzleAnswers: false,
-    open: async () => {},
-    openAndChooseSettings: async () => {
-      throw new Error('Unexpected app opening');
-    },
-    reopenEachScreen: async () => {
-      throw new Error('Unexpected screen opening');
-    },
-    openPeer: async () => {},
-    peerDevice: {
-      spaceLink: async () => '',
-      reopen: async () => {},
-      offline: async () => {},
-      online: async () => {},
-      anotherSignedInDevice: async () => {},
-    },
-    act,
-    actAsGuest: act,
-    spaceLink: async () => '',
-    openLink: async () => {},
-    openGuest: async () => {},
-    offline: async () => {},
-    online: async () => {},
-    reopen: async () => {},
-    defer: () => {},
-    settle: () => {},
-  });
+  await prepareUnfinishedMultiplayerGame(unfinishedSetupHost(clock, act));
   expect(moves).toEqual(['e4', 'e4', 'e5']);
-  expect(elapsed).toBe(12000);
+  expect(clock.elapsed).toBe(12000);
 });
 
 // regression: failed-multiplayer-journey-leaves-search

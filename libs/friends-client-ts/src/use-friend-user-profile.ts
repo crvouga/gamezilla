@@ -19,6 +19,45 @@ export function readRouteParam(value: string | string[] | undefined): string {
   return '';
 }
 
+/** Whether the first sync for the shown profile id has answered. */
+function useFirstSyncAnswer(
+  userId: Accessor<string>,
+  engine: ReturnType<typeof useSyncEngine>
+): () => boolean {
+  const [answeredId, setAnsweredId] = createSignal<string | null>(null);
+  createEffect(
+    () => userId(),
+    (id) => {
+      if (!id) return;
+      const subscription = engine.subscribeQuery('profilesByIds', {
+        ids: [id],
+      });
+      let active = true;
+      void subscription.waitForFirstSync().then(() => {
+        if (active) setAnsweredId(id);
+      });
+      return () => {
+        active = false;
+        subscription.unsubscribe();
+      };
+    }
+  );
+  return () => answeredId() === userId();
+}
+
+function useRedirectFromOwnProfile(
+  userId: Accessor<string>,
+  router: ReturnType<typeof useRouter>,
+  myProfileId: ReturnType<typeof useMyProfileId>
+): void {
+  createEffect(
+    () => myProfileId() !== null && userId() === myProfileId(),
+    (isMine) => {
+      if (isMine) router.replace('/profile');
+    }
+  );
+}
+
 export function useFriendUserProfile(userId: Accessor<string>): {
   readonly profile: Accessor<FriendProfile>;
   readonly refreshProfile: () => void;
@@ -44,37 +83,13 @@ export function useFriendUserProfile(userId: Accessor<string>): {
     return row?.deleted_at == null ? (row ?? null) : null;
   });
   const local = { row: localRow, isLoading: query.isLoading };
-  const [answeredId, setAnsweredId] = createSignal<string | null>(null);
-  const answered = () => answeredId() === userId();
-  createEffect(
-    () => userId(),
-    (id) => {
-      if (!id) return;
-      const subscription = engine.subscribeQuery('profilesByIds', {
-        ids: [id],
-      });
-      let active = true;
-      void subscription.waitForFirstSync().then(() => {
-        if (active) setAnsweredId(id);
-      });
-      return () => {
-        active = false;
-        subscription.unsubscribe();
-      };
-    }
-  );
+  const answered = useFirstSyncAnswer(userId, engine);
   const profile = createMemo<FriendProfile>(() => ({
     userId: userId(),
     username: local.row()?.username ?? '',
     avatarConfig: local.row()?.avatar_config ?? null,
   }));
-
-  createEffect(
-    () => myProfileId() !== null && userId() === myProfileId(),
-    (isMine) => {
-      if (isMine) router.replace('/profile');
-    }
-  );
+  useRedirectFromOwnProfile(userId, router, myProfileId);
 
   const refreshProfile = () => {
     void engine.refreshQueries();

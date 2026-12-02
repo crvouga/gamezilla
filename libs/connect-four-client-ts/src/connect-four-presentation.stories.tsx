@@ -98,16 +98,28 @@ export const Watching: Story = {
   },
 };
 
+const MAX_DOM_DEPTH = 10_000;
+
+/** The element and its ancestors up to, not including, `stop`. */
+function ancestorsUpTo(start: Element, stop: Element | null): Element[] {
+  const chain: Element[] = [];
+  let element: Element | null = start;
+  for (let depth = 0; depth < MAX_DOM_DEPTH; depth++) {
+    if (!element || element === stop) return chain;
+    chain.push(element);
+    element = element.parentElement;
+  }
+  throw new RangeError(`DOM ancestry exceeds ${MAX_DOM_DEPTH} elements`);
+}
+
 async function assertReadableFinish(canvasElement: HTMLElement): Promise<void> {
   const canvas = within(canvasElement);
   const board = canvas.getByTestId('game-session-board');
   for (const disc of board.querySelectorAll(
     '[data-cell]:not([data-disc="0"]) > span'
   )) {
-    let element: Element | null = disc;
-    while (element && element !== board.parentElement) {
+    for (const element of ancestorsUpTo(disc, board.parentElement)) {
       await expect(Number(getComputedStyle(element).opacity)).toBe(1);
-      element = element.parentElement;
     }
   }
   for (const column of board.querySelectorAll('[data-column]')) {

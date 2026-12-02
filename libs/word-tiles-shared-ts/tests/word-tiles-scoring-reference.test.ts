@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import {
@@ -23,7 +24,12 @@ const columnOf = (cell: number) => cell % BOARD_SIZE;
 function shownAt(cells: readonly string[], row: number, column: number) {
   const outside =
     row < 0 || column < 0 || row >= BOARD_SIZE || column >= BOARD_SIZE;
-  return outside ? '.' : cells[row * BOARD_SIZE + column]!;
+  return outside
+    ? '.'
+    : present(
+        cells[row * BOARD_SIZE + column],
+        'cells[row * BOARD_SIZE + column]'
+      );
 }
 
 function inOneLine(next: readonly string[], cells: readonly number[]) {
@@ -31,9 +37,12 @@ function inOneLine(next: readonly string[], cells: readonly number[]) {
   const columns = new Set(cells.map(columnOf));
   if (rows.size > 1 && columns.size > 1) return false;
   const sorted = [...cells].sort((a, b) => a - b);
+  const first = present(sorted[0], 'sorted[0]');
+  const last = present(sorted.at(-1), 'sorted.at(-1)');
   const step = rows.size === 1 ? 1 : BOARD_SIZE;
-  for (let cell = sorted[0]!; cell <= sorted.at(-1)!; cell += step)
-    if (next[cell] === '.') return false;
+  const gaps = Math.floor((last - first) / step);
+  for (let k = 0; k <= gaps; k++)
+    if (next[first + k * step] === '.') return false;
   return true;
 }
 
@@ -47,7 +56,11 @@ function touchesBoard(board: string, cells: ReadonlySet<number>) {
       [0, 1],
     ].some(
       ([dr, dc]) =>
-        shownAt(old, rowOf(cell) + dr!, columnOf(cell) + dc!) !== '.'
+        shownAt(
+          old,
+          rowOf(cell) + present(dr, 'dr'),
+          columnOf(cell) + present(dc, 'dc')
+        ) !== '.'
     )
   );
 }
@@ -81,12 +94,12 @@ function scoredRun(
   let letters = 0;
   let multiplier = 1;
   let touched = false;
-  for (
-    let [r, c] = start;
-    shownAt(next, r, c) !== '.';
-    r += step[0], c += step[1]
-  ) {
+  // A run lies within one row or column, so it spans at most BOARD_SIZE cells.
+  for (let k = 0; k < BOARD_SIZE; k++) {
+    const r = start[0] + k * step[0];
+    const c = start[1] + k * step[1];
     const shown = shownAt(next, r, c);
+    if (shown === '.') break;
     const cell = r * BOARD_SIZE + c;
     const square = fresh.has(cell) ? (bonusSquareAt(cell) ?? '') : '';
     touched ||= fresh.has(cell);
@@ -176,7 +189,7 @@ function placements(board: string): fc.Arbitrary<readonly Placed[]> {
       return cells
         .filter((cell) => board[cell] === '.')
         .slice(0, RULESET.rackSize)
-        .map((cell, at) => ({ cell, ...tiles[at]! }));
+        .map((cell, at) => ({ cell, ...present(tiles[at], 'tiles[at]') }));
     });
   const scattered = fc
     .array(

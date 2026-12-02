@@ -111,6 +111,25 @@ function createWallProposal(props: BoardViewProps) {
   };
 }
 
+function createPreviewCells(
+  props: BoardViewProps,
+  previewAction: Accessor<string | null>
+) {
+  const targets = createMemo(() =>
+    quoridorBoardCells(
+      props.state.game(),
+      props.state.tool(),
+      props.interactive
+    )
+  );
+  return createMemo(() => {
+    const action = previewAction();
+    const refused =
+      action !== null && wallRefusal(props.state.game(), action) !== null;
+    return withWallPreview(targets(), action, refused);
+  });
+}
+
 export function createBoardSelection(props: BoardViewProps) {
   const game = () => props.state.game();
   const tool = () => props.state.tool();
@@ -122,17 +141,7 @@ export function createBoardSelection(props: BoardViewProps) {
     setChosen,
     cancel,
   } = createWallProposal(props);
-  const targets = createMemo(() =>
-    quoridorBoardCells(game(), tool(), props.interactive)
-  );
-  const cells = createMemo(() => {
-    const action = previewAction();
-    return withWallPreview(
-      targets(),
-      action,
-      action !== null && wallRefusal(game(), action) !== null
-    );
-  });
+  const cells = createPreviewCells(props, previewAction);
   const message = () => boardMessage(props, previewAction);
   const activate = (cell: string): void => {
     const action = tool() === 'move' ? cell : `${cell}${tool()}`;

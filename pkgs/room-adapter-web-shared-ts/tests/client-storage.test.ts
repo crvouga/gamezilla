@@ -1,4 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import {
+  acceptUnknownPayload,
+  createMessageNamespace,
+} from '@pkgs/message-shared-ts/message';
 import { WebClientStorage } from '@pkgs/room-adapter-web-shared-ts/client-storage';
 import { COMMITTED_LOG_SEGMENT_SIZE } from '@pkgs/room-root-shared-ts/segmented-committed-log';
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
@@ -16,10 +21,16 @@ class MapStorage {
   }
 }
 
+const movedEvent = createMessageNamespace('evt')('moved', acceptUnknownPayload);
+const commandQueued = createMessageNamespace('cmd')(
+  'queued',
+  acceptUnknownPayload
+);
+
 function entry(seq: number): LogEntry {
   return {
     seq,
-    event: { type: 'evt/moved' as never, payload: { seq } },
+    event: movedEvent({ seq }),
     ts: seq,
   };
 }
@@ -43,7 +54,10 @@ describe('WebClientStorage (segmented localStorage)', () => {
       'room:t:committed.0',
       'room:t:committed.1',
     ]);
-    const seg0 = backing.map.get('room:t:committed.0')!;
+    const seg0 = present(
+      backing.map.get('room:t:committed.0'),
+      "backing.map.get('room:t:committed.0')"
+    );
     await storage.appendCommitted(
       range(COMMITTED_LOG_SEGMENT_SIZE + 2, COMMITTED_LOG_SEGMENT_SIZE + 2)
     );
@@ -78,9 +92,7 @@ describe('WebClientStorage (segmented localStorage)', () => {
     const backing = new MapStorage();
     const storage = new WebClientStorage('room:t', backing);
     expect(await storage.loadQueued()).toEqual([]);
-    const queue = [
-      { id: 'a', ts: 1, payload: { type: 'cmd/x' as never, payload: 1 } },
-    ];
+    const queue = [{ id: 'a', ts: 1, payload: commandQueued(1) }];
     await storage.saveQueued(queue);
     expect(await storage.loadQueued()).toEqual(queue);
   });

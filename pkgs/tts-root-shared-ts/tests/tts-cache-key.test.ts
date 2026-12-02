@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { TtsCacheKeyInput } from '@pkgs/tts-root-shared-ts/tts-cache-key';
 import { ttsCacheKey } from '@pkgs/tts-root-shared-ts/tts-cache-key';
-import type { Voice } from '@pkgs/tts-root-shared-ts/tts-voice';
 import { Voices } from '@pkgs/tts-root-shared-ts/tts-voice';
 
 const baseInput: TtsCacheKeyInput = {
@@ -64,12 +63,9 @@ describe('ttsCacheKey', () => {
   });
 
   test('renaming a Voice (same voiceId/model, different name) → different key', async () => {
-    const renamedDavid: Voice = {
-      ...Voices.David,
-      name: 'Sam',
-    } as unknown as Voice;
-    const a = await ttsCacheKey({ ...baseInput, voice: Voices.David });
-    const b = await ttsCacheKey({ ...baseInput, voice: renamedDavid });
+    // Olivia and Mark share voiceId and model and differ only in name.
+    const a = await ttsCacheKey({ ...baseInput, voice: Voices.Olivia });
+    const b = await ttsCacheKey({ ...baseInput, voice: Voices.Mark });
     expect(a).not.toBe(b);
   });
 });

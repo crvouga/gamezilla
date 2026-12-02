@@ -51,6 +51,17 @@ export function renderCreateTable(
   return raw(`CREATE TABLE ${table.name} (${cols.join(', ')})`);
 }
 
+function isBindablePrimitive(v: unknown): v is Value {
+  return (
+    v === null ||
+    v === undefined ||
+    typeof v === 'string' ||
+    typeof v === 'number' ||
+    typeof v === 'boolean' ||
+    v instanceof Uint8Array
+  );
+}
+
 function bindColumnValue(table: LogicalTable, name: string, v: unknown): Value {
   const col = table.columns.find((c) => c.name === name);
   if (col?.type === 'json') {
@@ -59,7 +70,10 @@ function bindColumnValue(table: LogicalTable, name: string, v: unknown): Value {
   if (v !== null && typeof v === 'object' && !(v instanceof Uint8Array)) {
     return JSON.stringify(v);
   }
-  return v as Value;
+  if (isBindablePrimitive(v)) return v;
+  throw new TypeError(
+    `renderInsert: column ${name} cannot bind a ${typeof v} value`
+  );
 }
 
 export function renderInsert(table: LogicalTable, row: RowValues): Sql<void> {

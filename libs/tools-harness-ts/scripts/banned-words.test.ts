@@ -39,8 +39,6 @@ describe('bannedWordViolations', () => {
       paths: [],
       files: [{ path: 'a.md', text: 'fine\nan e2e test\nfine' }],
     });
-    expect(out).toEqual([
-      expect.stringContaining('a.md:2:'),
-    ] as unknown as string[]);
+    expect(out).toEqual([expect.stringContaining('a.md:2:')]);
   });
 });

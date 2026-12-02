@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { canonicalJson } from '@pkgs/sync-engine-shared-ts/canonical';
@@ -355,7 +356,7 @@ export async function applySweepResponses(args: {
   }
   const newlyClean: string[] = [];
   for (let i = 0; i < args.active.length; i += 1) {
-    const entry = args.active[i]!;
+    const entry = present(args.active[i], 'args.active[i]');
     const response = args.responses[i];
     if (response === undefined) continue;
     if (args.gens.get(entry.scope) !== entry.generation) continue;

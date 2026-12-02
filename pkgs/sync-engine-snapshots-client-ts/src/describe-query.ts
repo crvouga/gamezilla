@@ -28,9 +28,7 @@ export function describeQuery(def: ObservableQuery): QueryDescription {
       read: null,
     };
   }
-  const read = def.read as
-    | ((params: unknown) => Sql<Record<string, unknown>>)
-    | undefined;
+  const read = def.read;
   return {
     name: def.name,
     storage: 'entities',

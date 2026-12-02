@@ -80,7 +80,7 @@ export function timeControlOf(
     ? {
         ...found,
         id,
-        speed: `${id.split('/')[0]}:${found.speed}` as MultiplayerRatingPool,
+        speed: `${id.split('/')[0]}:${found.speed}`,
       }
     : found;
 }
@@ -91,7 +91,7 @@ export function gameSpeed(
 ): MultiplayerRatingPool {
   return controlPrefix === ''
     ? speed
-    : (`${controlPrefix.slice(0, -1)}:${speed}` as MultiplayerRatingPool);
+    : `${controlPrefix.slice(0, -1)}:${speed}`;
 }
 
 export function startingMs(id: string | null | undefined): number {

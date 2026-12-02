@@ -5,6 +5,11 @@ import fc from 'fast-check';
 
 const thrown = fc.oneof(fc.string(), fc.constant(null), fc.constant(undefined));
 
+function aggregateOf(value: unknown): AggregateError {
+  if (value instanceof AggregateError) return value;
+  throw new Error(`expected an AggregateError, got ${String(value)}`);
+}
+
 test('all failing phases survive nested scenario, disposal and report cleanup', async () => {
   await assertProperty(
     'scenario-cleanup-keeps-every-failure',
@@ -32,13 +37,10 @@ test('all failing phases survive nested scenario, disposal and report cleanup', 
       } catch (error) {
         caught = error;
       }
-      expect(caught).toBeInstanceOf(AggregateError);
-      const outer = caught as AggregateError;
+      const outer = aggregateOf(caught);
       expect(outer.errors[0]).toBe(failures[0]);
-      expect(outer.errors[1]).toBeInstanceOf(AggregateError);
-      expect((outer.errors[1] as AggregateError).errors).toEqual(
-        failures.slice(1)
-      );
+      const nested = aggregateOf(outer.errors[1]);
+      expect(nested.errors).toEqual(failures.slice(1));
       expect(calls).toEqual(['scenario', 'dispose', 'report']);
     })
   );

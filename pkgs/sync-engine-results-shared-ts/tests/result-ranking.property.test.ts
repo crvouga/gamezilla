@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import {
   rankEntries,
@@ -14,7 +15,12 @@ const arbEntries = fc
         minLength: ids.length,
         maxLength: ids.length,
       })
-      .map((scores) => ids.map((id, index) => ({ id, score: scores[index]! })))
+      .map((scores) =>
+        ids.map((id, index) => ({
+          id,
+          score: present(scores[index], 'generated score'),
+        }))
+      )
   );
 
 describe('rankEntries', () => {
@@ -28,8 +34,8 @@ describe('rankEntries', () => {
         expect(rankEntries(shuffled)).toEqual(rankEntries(entries));
         const ranked = rankEntries(entries);
         for (let i = 1; i < ranked.length; i += 1) {
-          const prev = ranked[i - 1]!;
-          const next = ranked[i]!;
+          const prev = present(ranked[i - 1], 'previous ranked entry');
+          const next = present(ranked[i], 'next ranked entry');
           expect(prev.score >= next.score).toBe(true);
           if (prev.score === next.score) expect(prev.id < next.id).toBe(true);
         }
@@ -55,9 +61,10 @@ describe('rankEntries', () => {
       fc.property(arbEntries, (entries) => {
         const ranked = rankEntries(entries);
         for (let i = 1; i < ranked.length; i += 1) {
-          expect(ranked[i]!.rank >= ranked[i - 1]!.rank).toBe(true);
-          if (ranked[i]!.score === ranked[i - 1]!.score)
-            expect(ranked[i]!.rank).toBe(ranked[i - 1]!.rank);
+          const prev = present(ranked[i - 1], 'previous ranked entry');
+          const next = present(ranked[i], 'next ranked entry');
+          expect(next.rank >= prev.rank).toBe(true);
+          if (next.score === prev.score) expect(next.rank).toBe(prev.rank);
         }
       })
     );

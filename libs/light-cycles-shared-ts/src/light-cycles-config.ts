@@ -25,28 +25,55 @@ export type LightCyclesConfigOverrides = Partial<
   >
 >;
 
+function requireRange(
+  value: number,
+  minimum: number,
+  maximum: number,
+  message: string
+): void {
+  if (!Number.isSafeInteger(value) || value < minimum || value > maximum)
+    throw new Error(message);
+}
+
 export function lightCyclesConfig(
   overrides: LightCyclesConfigOverrides = {}
 ): LightCyclesConfig {
   const targetScore = overrides.targetScore ?? LIGHT_CYCLES_CONFIG.targetScore;
   const maxRounds = overrides.maxRounds ?? LIGHT_CYCLES_CONFIG.maxRounds;
-  if (!Number.isSafeInteger(targetScore) || targetScore < 1 || targetScore > 9)
-    throw new Error('Light Cycles score target must be an integer from 1 to 9');
-  if (!Number.isSafeInteger(maxRounds) || maxRounds < 1 || maxRounds > 99)
-    throw new Error('Light Cycles round limit must be an integer from 1 to 99');
+  requireRange(
+    targetScore,
+    1,
+    9,
+    'Light Cycles score target must be an integer from 1 to 9'
+  );
+  requireRange(
+    maxRounds,
+    1,
+    99,
+    'Light Cycles round limit must be an integer from 1 to 99'
+  );
   const width = overrides.width ?? LIGHT_CYCLES_CONFIG.width;
   const height = overrides.height ?? LIGHT_CYCLES_CONFIG.height;
-  for (const size of [width, height])
-    if (!Number.isSafeInteger(size) || size < 3 || size > 64)
-      throw new Error('Light Cycles arena sides must be integers from 3 to 64');
+  requireRange(
+    width,
+    3,
+    64,
+    'Light Cycles arena sides must be integers from 3 to 64'
+  );
+  requireRange(
+    height,
+    3,
+    64,
+    'Light Cycles arena sides must be integers from 3 to 64'
+  );
   const movementTicks =
     overrides.movementTicks ?? LIGHT_CYCLES_CONFIG.movementTicks;
-  if (
-    !Number.isSafeInteger(movementTicks) ||
-    movementTicks < 1 ||
-    movementTicks > 30
-  )
-    throw new Error('Light Cycles movement must take 1 to 30 ticks a step');
+  requireRange(
+    movementTicks,
+    1,
+    30,
+    'Light Cycles movement must take 1 to 30 ticks a step'
+  );
   return Object.freeze({
     ...LIGHT_CYCLES_CONFIG,
     targetScore,
@@ -77,7 +104,7 @@ export const LIGHT_CYCLES_SEATS = Object.freeze({
 export function isLightCyclesSeat(value: unknown): value is LightCyclesSeat {
   return (
     typeof value === 'string' &&
-    (LIGHT_CYCLES_SEAT_ORDER as readonly string[]).includes(value)
+    LIGHT_CYCLES_SEAT_ORDER.some((seat) => seat === value)
   );
 }
 

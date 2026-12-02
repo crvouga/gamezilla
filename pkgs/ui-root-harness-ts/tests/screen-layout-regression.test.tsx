@@ -10,7 +10,13 @@ import { ScreenIntro } from '@pkgs/ui-root-client-ts/screen-intro';
 import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-measure';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush, Show } from 'solid-js';
-import { mustQuery, renderUi } from './render';
+import { renderUi } from './render';
+
+function mustHtmlElement(selector: string): HTMLElement {
+  const element = document.querySelector<HTMLElement>(selector);
+  if (element === null) throw new Error(`No element matches ${selector}`);
+  return element;
+}
 
 // regression: ui-menu-helper-nested-paragraph
 test('menu helpers accept block content without nesting paragraphs', () => {
@@ -113,8 +119,7 @@ test('a review with an empty reactive rail keeps the menu measure', () => {
       <input aria-label="Board" />
     </GameReviewScreen>
   ));
-  const content = () =>
-    mustQuery('[data-component="ScrollViewContent"]') as HTMLElement;
+  const content = () => mustHtmlElement('[data-component="ScrollViewContent"]');
   expect(content().style.maxWidth).toBe(SCREEN_MAX_WIDTH.menu);
   setVisible(true);
   flush();
@@ -146,13 +151,11 @@ test('native form submission and save clicks share one operation and stay on the
       <input aria-label="Name" />
     </FormScreen>
   ));
-  const input = view.getByRole('textbox') as HTMLInputElement;
+  const input = view.getByRole<HTMLInputElement>('textbox');
   expect(input.form).not.toBeNull();
   const form = input.form;
   if (form === null) throw new Error('Editor is not associated with a form');
-  const button = view.getByRole('button', {
-    name: 'Save',
-  }) as HTMLButtonElement;
+  const button = view.getByRole<HTMLButtonElement>('button', { name: 'Save' });
   expect(button.form === form).toBe(true);
   fireEvent.submit(form);
   fireEvent.submit(form);
@@ -202,9 +205,9 @@ test('replacing form actions updates labels, disabled state and operation', asyn
   ).toBe(true);
   setEnabled(true);
   flush();
-  const button = view.getByRole('button', {
+  const button = view.getByRole<HTMLButtonElement>('button', {
     name: 'Publish',
-  }) as HTMLButtonElement;
+  });
   expect(button.disabled).toBe(false);
   fireEvent.click(button);
   await Promise.resolve();

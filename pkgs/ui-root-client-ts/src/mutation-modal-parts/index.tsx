@@ -143,6 +143,58 @@ function MutationFormError(props: {
   );
 }
 
+function MutationBandOutcome(props: {
+  ids: MutationModalIds;
+  labels: MutationModalLabels;
+  error: Error | null;
+  unknown: boolean;
+  onRetry: () => void;
+  onClose: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <StateArea>
+        <ErrorState
+          variant="band"
+          dataSet={props.ids.errorDataSet}
+          title={
+            props.unknown
+              ? t`Not confirmed yet`
+              : (props.labels.errorTitle ?? t`Something went wrong`)
+          }
+          body={
+            props.unknown
+              ? t`You can close this and keep using the app. Check again to learn the outcome of this choice.`
+              : props.error?.message
+          }
+          retry={{
+            dataSet: props.ids.submitDataSet,
+            agentConfirm:
+              typeof props.labels.submitLabel === 'string'
+                ? props.labels.submitLabel
+                : t`Confirm this action`,
+            label: props.unknown
+              ? t`Check again`
+              : (props.labels.retryLabel ?? t`Try again`),
+            onClick: () => props.onRetry(),
+          }}
+        />
+      </StateArea>
+      <FooterSlot>
+        <ModalButton
+          label={
+            props.unknown ? t`Close` : (props.labels.cancelLabel ?? t`Cancel`)
+          }
+          variant="cancel"
+          onClick={() => props.onClose()}
+          dataSet={{ action: 'cancel', ...props.ids.cancelDataSet }}
+        />
+      </FooterSlot>
+    </>
+  );
+}
+
 export function MutationError(props: {
   ids: MutationModalIds;
   labels: MutationModalLabels;
@@ -152,7 +204,6 @@ export function MutationError(props: {
   onRetry: () => void;
   onClose: () => void;
 }): JSX.Element {
-  const { t } = useLingui();
   const unknown = (): boolean =>
     props.error instanceof MutationOutcomeUnknownError;
   return (
@@ -169,41 +220,14 @@ export function MutationError(props: {
         />
       }
     >
-      <StateArea>
-        <ErrorState
-          variant="band"
-          dataSet={props.ids.errorDataSet}
-          title={
-            unknown()
-              ? t`Not confirmed yet`
-              : (props.labels.errorTitle ?? t`Something went wrong`)
-          }
-          body={
-            unknown()
-              ? t`You can close this and keep using the app. Check again to learn the outcome of this choice.`
-              : props.error?.message
-          }
-          retry={{
-            dataSet: props.ids.submitDataSet,
-            agentConfirm:
-              typeof props.labels.submitLabel === 'string'
-                ? props.labels.submitLabel
-                : t`Confirm this action`,
-            label: unknown()
-              ? t`Check again`
-              : (props.labels.retryLabel ?? t`Try again`),
-            onClick: () => props.onRetry(),
-          }}
-        />
-      </StateArea>
-      <FooterSlot>
-        <ModalButton
-          label={unknown() ? t`Close` : (props.labels.cancelLabel ?? t`Cancel`)}
-          variant="cancel"
-          onClick={() => props.onClose()}
-          dataSet={{ action: 'cancel', ...props.ids.cancelDataSet }}
-        />
-      </FooterSlot>
+      <MutationBandOutcome
+        ids={props.ids}
+        labels={props.labels}
+        error={props.error}
+        unknown={unknown()}
+        onRetry={props.onRetry}
+        onClose={props.onClose}
+      />
     </Show>
   );
 }

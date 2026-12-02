@@ -8,31 +8,19 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 
-// regression: oauth-form-action-blocks-client-callback
-test('the cross-origin OAuth return loads a document before navigating to the local app', async () => {
-  const db = SqlClientImplMockingbirdSqlite.open({ seed: 41 });
-  await reconcileIdpSqlite(db);
-  const { clock } = createHarnessClock();
-  const { createId } = createHarnessIds(41);
-  const secret = 'handoff-test-secret-0123456789abcdef';
-  const callbackUrl = 'http://127.0.0.1:5428/sso-callback';
-  const state = await new IdpRepository(
-    db,
-    clock,
-    createId,
-    secret
-  ).createOauthState({
-    provider: 'google',
-    callbackUrl,
-    intent: 'sign_in',
-    linkUserId: null,
-    pendingLinkId: null,
-  });
-  const app = createAuthApp({
+const HANDOFF_SECRET = 'handoff-test-secret-0123456789abcdef';
+const HANDOFF_CALLBACK_URL = 'http://127.0.0.1:5428/sso-callback';
+
+function handoffApp(
+  db: SqlClientImplMockingbirdSqlite,
+  clock: ReturnType<typeof createHarnessClock>['clock'],
+  createId: ReturnType<typeof createHarnessIds>['createId']
+) {
+  return createAuthApp({
     getSql: () => db,
     clock,
     createId,
-    secret,
+    secret: HANDOFF_SECRET,
     baseURL: 'http://127.0.0.1:53434',
     trustedOrigins: ['http://127.0.0.1:5428'],
     providers: {
@@ -47,6 +35,26 @@ test('the cross-origin OAuth return loads a document before navigating to the lo
         Promise.reject(new Error('A refusal needs no provider exchange')),
     },
   });
+}
+
+async function crossOriginReturnLoadsDocumentFirst(): Promise<void> {
+  const db = SqlClientImplMockingbirdSqlite.open({ seed: 41 });
+  await reconcileIdpSqlite(db);
+  const { clock } = createHarnessClock();
+  const { createId } = createHarnessIds(41);
+  const state = await new IdpRepository(
+    db,
+    clock,
+    createId,
+    HANDOFF_SECRET
+  ).createOauthState({
+    provider: 'google',
+    callbackUrl: HANDOFF_CALLBACK_URL,
+    intent: 'sign_in',
+    linkUserId: null,
+    pendingLinkId: null,
+  });
+  const app = handoffApp(db, clock, createId);
   try {
     const response = await app.request(
       'http://127.0.0.1:53434/auth/callback/google',
@@ -62,7 +70,7 @@ test('the cross-origin OAuth return loads a document before navigating to the lo
     expect(response.status).toBe(200);
     expect(response.headers.get('location')).toBeNull();
     expect(response.headers.get('refresh')).toBe(
-      `0;url=${callbackUrl}?error=cancelled`
+      `0;url=${HANDOFF_CALLBACK_URL}?error=cancelled`
     );
     expect(response.headers.get('referrer-policy')).toBe('no-referrer');
     expect(response.headers.get('cache-control')).toBe('no-store');
@@ -73,7 +81,13 @@ test('the cross-origin OAuth return loads a document before navigating to the lo
   } finally {
     await db.disconnect();
   }
-});
+}
+
+// regression: oauth-form-action-blocks-client-callback
+test(
+  'the cross-origin OAuth return loads a document before navigating to the local app',
+  crossOriginReturnLoadsDocumentFirst
+);
 
 // regression: oauth-form-action-blocks-client-callback
 test('a successful cross-origin code handoff is isolated and its fallback link is escaped', async () => {

@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { writeHostKey } from './package-hosts';
 import { SECRETS_RANGE_ENV } from './secrets-scan-range';
 import { turboChildEnv, writePlatformCacheKey } from './turbo-ci-run';
@@ -16,6 +17,11 @@ import { readLatestRunSummary, SLOW_RUNNER_MULTIPLIER } from './verify-budget';
 import { packShardEvidence } from './verify-evidence-pack';
 import { preserveInterruptedModels } from './verify-interrupted-models';
 import { copyModelEvidence } from './verify-model-evidence';
+import {
+  readPlanContext,
+  readPlatformKey,
+  readVerifyPlan,
+} from './verify-plan-shape';
 import { packPlan } from './verify-plan-transfer';
 import { activeProfile } from './verify-profile';
 import type { Diagnosis } from './verify-shard-diagnosis';
@@ -42,21 +48,32 @@ const NOTHING_TO_EXECUTE: ShardExecution = {
 const describeTask = (task: { taskId: string; hash: string }): string =>
   `${task.taskId} (${task.hash})`;
 
-export async function runShard(
-  index: number,
-  transfer = true
-): Promise<number> {
-  const start = process.hrtime.bigint();
-  const plan = JSON.parse(
+function readPlan(): VerifyPlan {
+  const plan = readVerifyPlan(
     readFileSync(join(DIRECTORY, 'plan.json'), 'utf8')
-  ) as VerifyPlan;
+  );
   validatePlan(plan);
-  const shard = plan.shards[index];
-  if (!shard) throw new Error(`Unknown shard ${index}`);
-  const env = turboChildEnv();
-  applyPlanContext(env, ROOT);
-  env[VERIFY_TIME_SCALE_ENV] ??= String(SLOW_RUNNER_MULTIPLIER);
-  const misses = shard.tasks.filter((task) => !task.hit);
+  return plan;
+}
+
+type Shard = VerifyPlan['shards'][number];
+
+type Staged = {
+  readonly missing: Awaited<ReturnType<typeof prepareStage>>['missing'];
+  readonly dependencies: Awaited<
+    ReturnType<typeof prepareStage>
+  >['dependencies'];
+  readonly needed: ReadonlySet<string>;
+  readonly execute: readonly string[];
+  readonly blockedCount: number;
+  readonly prefetchMs: number;
+};
+
+async function stageShard(
+  plan: VerifyPlan,
+  shard: Shard,
+  env: NodeJS.ProcessEnv
+): Promise<Staged> {
   const prefetchStart = process.hrtime.bigint();
   const { roots, dependencies, missing, blocked } = await prepareStage(
     plan,
@@ -68,24 +85,92 @@ export async function runShard(
     console.error(
       `Missing prerequisite artifact: ${describeTask(task)}; dependent tasks fail without duplicate execution`
     );
-  const needed = new Set(dependencies.map((task) => task.taskId));
-  const execute = roots
-    .filter((task) => !blocked.has(task.taskId))
-    .map((task) => task.taskId);
-  const prefetchMs = Number(process.hrtime.bigint() - prefetchStart) / 1e6;
+  return {
+    missing,
+    dependencies,
+    needed: new Set(dependencies.map((task) => task.taskId)),
+    execute: roots
+      .filter((task) => !blocked.has(task.taskId))
+      .map((task) => task.taskId),
+    blockedCount: blocked.size,
+    prefetchMs: Number(process.hrtime.bigint() - prefetchStart) / 1e6,
+  };
+}
+
+async function runStaged(
+  staged: Staged,
+  shard: Shard,
+  env: NodeJS.ProcessEnv
+): Promise<{ execution: ShardExecution; executionMs: number }> {
   const executionStart = process.hrtime.bigint();
-  const execution = execute.length
-    ? await executeShard(execute, env, [...shard.tasks, ...dependencies])
+  const execution = staged.execute.length
+    ? await executeShard(staged.execute, env, [
+        ...shard.tasks,
+        ...staged.dependencies,
+      ])
     : NOTHING_TO_EXECUTE;
-  const { status } = execution;
   const executionMs = Number(process.hrtime.bigint() - executionStart) / 1e6;
-  const summary = execute.length ? readLatestRunSummary(ROOT) : null;
+  return { execution, executionMs };
+}
+
+function diagnose(args: {
+  index: number;
+  shard: Shard;
+  execution: ShardExecution;
+  results: readonly Result[];
+  missing: Staged['missing'];
+  budgetOverruns: Parameters<typeof diagnoseShard>[0]['budgetOverruns'];
+  actualMs: number;
+}): Diagnosis | null {
+  const { index, shard, execution, results, missing, budgetOverruns } = args;
+  return diagnoseShard({
+    index,
+    stop: execution.stop,
+    planned: shard.tasks,
+    estimatedSeconds: shard.seconds,
+    actualSeconds: args.actualMs / 1000,
+    stream: execution.stream,
+    summaryFailures: failedVerdicts(results),
+    missingPrerequisites: missing.map(describeTask),
+    budgetOverruns,
+  });
+}
+
+function logShardSummary(args: {
+  index: number;
+  shard: Shard;
+  actualMs: number;
+  prefetchMs: number;
+  hits: number;
+  plannedMisses: number;
+}): void {
+  const { index, shard, actualMs, prefetchMs, hits, plannedMisses } = args;
+  console.log(
+    `shard ${index}: ${shard.tasks.length} tasks; estimated ${shard.seconds.toFixed(1)} task-seconds; actual ${(actualMs / 1000).toFixed(3)}s; ${hits} hits; ${plannedMisses} planned misses; prefetch ${prefetchMs.toFixed(0)}ms`
+  );
+}
+
+export async function runShard(
+  index: number,
+  transfer = true
+): Promise<number> {
+  const start = process.hrtime.bigint();
+  const plan = readPlan();
+  const shard = plan.shards[index];
+  if (!shard) throw new Error(`Unknown shard ${index}`);
+  const env = turboChildEnv();
+  applyPlanContext(env, ROOT);
+  env[VERIFY_TIME_SCALE_ENV] ??= String(SLOW_RUNNER_MULTIPLIER);
+  const plannedMisses = shard.tasks.filter((task) => !task.hit).length;
+  const staged = await stageShard(plan, shard, env);
+  const { execution, executionMs } = await runStaged(staged, shard, env);
+  const summary = staged.execute.length ? readLatestRunSummary(ROOT) : null;
   const { results, verdict, budgetOverruns } = collectResults({
     plan,
     shard,
     summary,
-    needed,
-    status: status || (blocked.size > 0 ? 1 : 0),
+    needed: staged.needed,
+    status: execution.status || (staged.blockedCount > 0 ? 1 : 0),
     env,
     running: execution.stream.running,
   });
@@ -93,16 +178,14 @@ export async function runShard(
   const diagnosis =
     verdict === 0
       ? null
-      : diagnoseShard({
+      : diagnose({
           index,
-          stop: execution.stop,
-          planned: shard.tasks,
-          estimatedSeconds: shard.seconds,
-          actualSeconds: actualMs / 1000,
-          stream: execution.stream,
-          summaryFailures: failedVerdicts(results),
-          missingPrerequisites: missing.map(describeTask),
+          shard,
+          execution,
+          results,
+          missing: staged.missing,
           budgetOverruns,
+          actualMs,
         });
   const hits = writeResult({
     index,
@@ -110,12 +193,17 @@ export async function runShard(
     results,
     verdict,
     diagnosis,
-    timings: { actualMs, prefetchMs, executionMs },
+    timings: { actualMs, prefetchMs: staged.prefetchMs, executionMs },
   });
   if (transfer) transferEvidence(index, results, env, verdict !== 0);
-  console.log(
-    `shard ${index}: ${shard.tasks.length} tasks; estimated ${shard.seconds.toFixed(1)} task-seconds; actual ${(actualMs / 1000).toFixed(3)}s; ${hits} hits; ${misses.length} planned misses; prefetch ${prefetchMs.toFixed(0)}ms`
-  );
+  logShardSummary({
+    index,
+    shard,
+    actualMs,
+    prefetchMs: staged.prefetchMs,
+    hits,
+    plannedMisses,
+  });
   if (diagnosis) announceFailure(index, diagnosis, env);
   return verdict;
 }
@@ -192,11 +280,18 @@ function transferEvidence(
 
 function packEvidence(index: number, failed: boolean): void {
   const paths = [`.cache/verify-ci/results/shard-${index}.json`];
-  const plan = JSON.parse(
-    readFileSync(join(DIRECTORY, 'plan.json'), 'utf8')
-  ) as VerifyPlan;
-  paths.push(...stageCachePaths(plan, plan.shards[index]!, ROOT, failed));
-  if (plan.shards[index]!.stage === 'prerequisites') {
+  const plan = readPlan();
+  paths.push(
+    ...stageCachePaths(
+      plan,
+      present(plan.shards[index], 'plan.shards[index]'),
+      ROOT,
+      failed
+    )
+  );
+  if (
+    present(plan.shards[index], 'plan.shards[index]').stage === 'prerequisites'
+  ) {
     writeFileSync(join(DIRECTORY, 'plan.payload'), packPlan());
     paths.push('.cache/verify-ci/plan.payload');
   }
@@ -252,15 +347,11 @@ function specBucket(taskId: string): string | null {
 if (import.meta.main) process.exit(await runShard(Number(process.argv[2])));
 
 export function applyPlanContext(env: NodeJS.ProcessEnv, root: string): void {
-  const context = JSON.parse(
+  const context = readPlanContext(
     readFileSync(join(root, '.cache/verify-ci/context.json'), 'utf8')
-  ) as { secretsRange: string; platformKey: string };
+  );
   env[SECRETS_RANGE_ENV] = context.secretsRange;
-  const platform = JSON.parse(context.platformKey) as {
-    platform: string;
-    arch: string;
-    bun: string;
-  };
+  const platform = readPlatformKey(context.platformKey);
   if (
     platform.platform !== process.platform ||
     platform.arch !== process.arch ||

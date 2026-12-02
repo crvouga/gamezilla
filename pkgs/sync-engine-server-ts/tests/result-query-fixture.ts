@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql, { unsafe } from '@pkgs/sql-root-shared-ts/sql';
@@ -12,6 +13,7 @@ import {
   SYNC_PROTOCOL_HEADER,
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import { readQueryBatchResponse } from './wire-responses';
 
 export async function openGamesDb(): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
@@ -85,8 +87,11 @@ export function openResultApp(args: {
       if (res.status !== 200) {
         return { status: res.status, response: { status: 'denied' } };
       }
-      const body = (await res.json()) as { responses: QueryResponse[] };
-      return { status: res.status, response: body.responses[0]! };
+      const body = await readQueryBatchResponse(res);
+      return {
+        status: res.status,
+        response: present(body.responses[0], 'body.responses[0]'),
+      };
     },
   };
 }

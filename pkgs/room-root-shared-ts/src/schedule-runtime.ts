@@ -144,20 +144,19 @@ export async function fireDueSchedules(args: {
   readonly ctx: RoomEffectContext;
 }): Promise<void> {
   const due = args.runtime.takeDue(args.ctx.now);
-  let index = 0;
+  let injected = 0;
   try {
     await args.runtime.rearm();
-    for (; index < due.length; index++) {
-      const entry = due[index]!;
+    for (const entry of due) {
       await args.ctx.injectCommand({
         id: `schedule:${args.createId()}`,
         payload: entry.payload,
         identity: ROOM_SCHEDULER_IDENTITY,
       });
+      injected += 1;
     }
   } catch (error) {
-    for (; index < due.length; index++) {
-      const entry = due[index]!;
+    for (const entry of due.slice(injected)) {
       if (args.runtime.get(entry.id) === undefined)
         await args.runtime.upsert(entry);
     }

@@ -28,14 +28,10 @@ const STEP_MS = 5;
 
 type Sample = { readonly atMs: number; readonly value: number };
 
-async function readTransition(s: OpenHarness, from: string) {
-  const text = await s.read(nodeText, SOLVER, [PUZZLE_READINESS_PROBE]);
-  if (!text) return null;
-  const raw: unknown = JSON.parse(text);
-  if (raw === null) return null;
-  if (!isPlainRecord(raw)) throw new Error(`Invalid puzzle timing: ${text}`);
-  const { from: previous, to, shownMs, readyMs } = raw;
-  if (previous !== from || to === from) return null;
+const MAX_POLLS = Math.ceil(GIVE_UP_MS / STEP_MS) + 1;
+
+function validTransition(record: Record<string, unknown>, text: string) {
+  const { to, shownMs, readyMs } = record;
   if (
     !isNonEmptyString(to) ||
     !isNonNegativeInteger(shownMs) ||
@@ -44,6 +40,17 @@ async function readTransition(s: OpenHarness, from: string) {
   )
     throw new Error(`Invalid puzzle timing: ${text}`);
   return { to, shownMs, readyMs };
+}
+
+async function readTransition(s: OpenHarness, from: string) {
+  const text = await s.read(nodeText, SOLVER, [PUZZLE_READINESS_PROBE]);
+  if (!text) return null;
+  const raw: unknown = JSON.parse(text);
+  if (raw === null) return null;
+  if (!isPlainRecord(raw)) throw new Error(`Invalid puzzle timing: ${text}`);
+  const { from: previous, to } = raw;
+  if (previous !== from || to === from) return null;
+  return validTransition(raw, text);
 }
 
 async function measureTransition(s: OpenHarness) {
@@ -55,19 +62,20 @@ async function measureTransition(s: OpenHarness) {
   const atMs = await now();
   await s.apply(moveOnWithoutWaiting, SOLVER);
   const deadline = (await now()) + GIVE_UP_MS;
-  for (;;) {
-    const reading = await readTransition(s, from);
+  let reading: Awaited<ReturnType<typeof readTransition>> = null;
+  for (let poll = 0; poll < MAX_POLLS; poll += 1) {
+    reading = await readTransition(s, from);
     if (reading && reading.readyMs !== null) return { atMs, from, ...reading };
-    if ((await now()) >= deadline)
-      return {
-        atMs,
-        from,
-        to: reading?.to ?? null,
-        shownMs: reading?.shownMs ?? null,
-        readyMs: null,
-      };
+    if ((await now()) >= deadline) break;
     await s.advanceTime(STEP_MS);
   }
+  return {
+    atMs,
+    from,
+    to: reading?.to ?? null,
+    shownMs: reading?.shownMs ?? null,
+    readyMs: null,
+  };
 }
 
 async function nextPuzzleReadyTimes(

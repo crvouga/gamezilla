@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { classifyDelta } from '@pkgs/db-schema-root-shared-ts/compatibility';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import {
@@ -139,7 +140,9 @@ describe('planClient — fresh create and additive columns', () => {
     expect(clientCreate.columns.map((c) => String(c.name))).toEqual(
       expectedOrder
     );
-    expect(clientCreate.columns[0]!.isPrimaryKey).toBe(true);
+    expect(
+      present(clientCreate.columns[0], 'clientCreate.columns[0]').isPrimaryKey
+    ).toBe(true);
     expect(clientCreate.columns.slice(1).every((c) => !c.isPrimaryKey)).toBe(
       true
     );
@@ -153,9 +156,13 @@ describe('planClient — fresh create and additive columns', () => {
     expect(serverCreate.columns.map((c) => String(c.name))).toEqual(
       expectedOrder
     );
-    expect(serverCreate.columns[0]!.isPrimaryKey).toBe(true);
+    expect(
+      present(serverCreate.columns[0], 'serverCreate.columns[0]').isPrimaryKey
+    ).toBe(true);
   });
+});
 
+describe('planClient — fresh create and additive columns', () => {
   test('additive columns emit add_column plus a backfill for a lifecycle source', () => {
     const schema = declared([
       defineTable({
@@ -235,7 +242,9 @@ describe('planServer — fail-closed drift on extra and retired columns', () => 
       true
     );
   });
+});
 
+describe('planServer — fail-closed drift on extra and retired columns', () => {
   test('a tombstone whose column changed shape is drift', () => {
     const schema = declared([
       defineTable({
@@ -267,7 +276,9 @@ describe('planServer — fail-closed drift on extra and retired columns', () => 
       )
     ).toBe(true);
   });
+});
 
+describe('planServer — fail-closed drift on extra and retired columns', () => {
   test('a tombstone absent from the catalog is materialized, not drift', () => {
     const schema = declared([
       defineTable({
@@ -295,6 +306,9 @@ describe('planServer — fail-closed drift on extra and retired columns', () => 
       })
     );
   });
+});
+
+describe('planServer — fail-closed drift on extra and retired columns', () => {
   test('operations filter splits table DDL from index DDL', () => {
     const schema = declared([
       defineTable({
@@ -332,7 +346,9 @@ describe('planServer — fail-closed drift on extra and retired columns', () => 
       allPlan.operations.filter((op) => op.kind === 'create_index')
     ).toHaveLength(2);
   });
+});
 
+describe('planServer — fail-closed drift on extra and retired columns', () => {
   test('a unique index is created only together with its new table', () => {
     // regression: db-schema-unique-index-on-existing-table
     const schema = declared([
@@ -391,7 +407,9 @@ describe('planClient — tolerant cache behaviour', () => {
       { table: 'alpha', column: 'mystery' },
     ]);
   });
+});
 
+describe('planClient — tolerant cache behaviour', () => {
   test('a tombstoned column present locally is kept with its data', () => {
     const schema = declared([
       defineTable({
@@ -507,7 +525,9 @@ describe('planServer — lossless repairs', () => {
       true
     );
   });
+});
 
+describe('planServer — lossless repairs', () => {
   test('sqlite still rejects a NOT NULL non-PK column', () => {
     const schema = declared([
       defineTable({

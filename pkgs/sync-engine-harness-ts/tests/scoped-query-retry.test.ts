@@ -36,18 +36,16 @@ const CACHED = { id: 'cached', title: 'Already saved' };
 const SIBLING = { id: 'sibling', title: 'Arrived while lookup waits' };
 const LOOKUP = { id: 'lookup', title: 'Lookup recovered' };
 
-async function open() {
-  const db = SqlClientImplBunSqlite.openMemory();
-  const time = createHarnessClock();
-  let attempts = 0;
-  let siblingAttempts = 0;
+type RetryCounts = { attempts: number; siblingAttempts: number };
+
+function retryFixtureQueries(counts: RetryCounts) {
   const lookup = defineQuery({
     name: 'lookup',
     params: z.object({}),
     sampleParams: {},
     run: async () => {
-      attempts += 1;
-      if (attempts === 1)
+      counts.attempts += 1;
+      if (counts.attempts === 1)
         throw new RetryableQueryError('lookup_busy', 1000, 'Please wait');
       return { notes: [note(LOOKUP.id, LOOKUP.title)] };
     },
@@ -57,13 +55,21 @@ async function open() {
     params: z.object({}),
     sampleParams: {},
     run: async () => {
-      siblingAttempts += 1;
+      counts.siblingAttempts += 1;
       return { notes: [note(SIBLING.id, SIBLING.title)] };
     },
   });
+  return [lookup, notes] as const;
+}
+
+function retryFixtureApp(
+  db: SqlClientImplBunSqlite,
+  time: ReturnType<typeof createHarnessClock>,
+  queries: ReturnType<typeof retryFixtureQueries>
+) {
   const app = createSyncApp({
     getSql: () => db,
-    queries: queryRegistry([lookup, notes]),
+    queries: queryRegistry([...queries]),
     mutations: {},
     resolveAuth: async () => ({
       actorId: 'alice',
@@ -75,7 +81,15 @@ async function open() {
     createId: () => 'id',
     nextCheckpoint: () => '1',
   });
-  const http = createSyncHttpClient({
+  app.onError(() => Response.json({ error: 'unexpected' }, { status: 500 }));
+  return app;
+}
+
+function retryFixtureHttp(
+  app: ReturnType<typeof retryFixtureApp>,
+  time: ReturnType<typeof createHarnessClock>
+) {
+  return createSyncHttpClient({
     getBaseUrl: () => 'https://test',
     paths: { query: '/query', mutations: '/mutations' },
     auth: {
@@ -87,7 +101,14 @@ async function open() {
     now: time.clock.now,
     timers: time.timers,
   });
-  const engine = await createLocalSyncEngine({
+}
+
+function openRetryEngine(
+  db: SqlClientImplBunSqlite,
+  time: ReturnType<typeof createHarnessClock>,
+  postQueries: ReturnType<typeof createSyncHttpClient>['postQueries']
+) {
+  return createLocalSyncEngine({
     db,
     localSchema: exampleLocalSchema,
     mutationRegistry: {},
@@ -101,7 +122,7 @@ async function open() {
     }),
     getClientId: () => 'phone',
     sessionQueries: [{ name: 'notes', params: {} }],
-    postQueries: http.postQueries,
+    postQueries,
     postMutations: async () => ({
       ok: true,
       serverTimeMs: 0,
@@ -116,6 +137,15 @@ async function open() {
     reconcileIntervalMs: 0,
     enableMutationUpload: false,
   });
+}
+
+async function open() {
+  const db = SqlClientImplBunSqlite.openMemory();
+  const time = createHarnessClock();
+  const counts: RetryCounts = { attempts: 0, siblingAttempts: 0 };
+  const app = retryFixtureApp(db, time, retryFixtureQueries(counts));
+  const http = retryFixtureHttp(app, time);
+  const engine = await openRetryEngine(db, time, http.postQueries);
   await db.run(sql`INSERT INTO notes (id, title, body, owner_id, folder_id, space_id, created_at, updated_at, deleted_at)
     VALUES (${CACHED.id}, ${CACHED.title}, ${''}, ${'alice'}, ${''}, ${''}, ${'2026-01-01T00:00:00.000Z'}, ${'2026-01-01T00:00:00.000Z'}, ${null})`);
   const notices: Array<QueryRetryNotice | null> = [];
@@ -128,7 +158,6 @@ async function open() {
   void sub.waitForFirstSync().then(() => {
     answered = true;
   });
-  app.onError(() => Response.json({ error: 'unexpected' }, { status: 500 }));
   return {
     app,
     engine,
@@ -136,8 +165,8 @@ async function open() {
     time,
     notices,
     answered: () => answered,
-    attempts: () => attempts,
-    siblingAttempts: () => siblingAttempts,
+    attempts: () => counts.attempts,
+    siblingAttempts: () => counts.siblingAttempts,
     rows: () =>
       db.query(
         sql<{

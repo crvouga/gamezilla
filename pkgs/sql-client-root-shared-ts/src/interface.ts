@@ -36,15 +36,11 @@ export interface PostgresSqlClient extends SqlClient {
   readonly dbScope: PostgresDbScope;
 }
 
-export function assertQuery(
-  query: Sql<unknown>,
+export function assertQuery<T extends Record<string, unknown>>(
+  query: Sql<T>,
   sqlClient: SqlClient
-): asserts query is Sql<unknown> {
-  assert.notThrows(
-    () => sqlClient.prepare(query as Sql<Record<string, unknown>>),
-    'Invalid SQL query',
-    {
-      sql: query.sql,
-    }
-  );
+): asserts query is Sql<T> {
+  assert.notThrows(() => sqlClient.prepare(query), 'Invalid SQL query', {
+    sql: query.sql,
+  });
 }

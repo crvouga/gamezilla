@@ -76,7 +76,9 @@ describe('guarding a pull request', () => {
     expect(problems).toContain(AUTHORIZATION_LABEL);
     expect(problems).toContain('exceeds the mandated 300s');
   });
+});
 
+describe('guarding a pull request: label and ruleset edits', () => {
   test('editing the enforcement code needs the label', () => {
     const problems = check({
       changedFiles: ['libs/tools-harness-ts/scripts/ci-watchdog.ts'],
@@ -141,14 +143,14 @@ function signed(
   };
 }
 
-describe('who may authorize', () => {
-  const admins = new Set(['owner']);
-  const label = (event: string, actor: string, at: string): LabelEvent => ({
-    event,
-    actor,
-    at,
-  });
+const admins = new Set(['owner']);
+const label = (event: string, actor: string, at: string): LabelEvent => ({
+  event,
+  actor,
+  at,
+});
 
+describe('who may authorize', () => {
   test('an administrator labeling after the head commit authorizes', () => {
     expect(
       authorizedByAdmin({
@@ -191,7 +193,9 @@ describe('who may authorize', () => {
       })
     ).toBe(false);
   });
+});
 
+describe('who may authorize: lapses and revocation', () => {
   test.each([
     ['an unsigned head commit', { verified: false, reason: 'unsigned' }],
     [

@@ -13,6 +13,7 @@ import {
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
 import { numberlinkSeedPacks } from '@libs/numberlink-shared-ts/numberlink-seed-packs';
 import { numberlinkSymmetryKey } from '@libs/numberlink-shared-ts/numberlink-symmetry';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertPuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { z } from 'zod';
 
@@ -101,7 +102,7 @@ test('no shipped board repeats another under reflection, rotation or relettering
 
 test('packs progress from four-square beginner boards to fifteen-square master boards', () => {
   const ranks = numberlinkCatalogPacks.map((pack) =>
-    DIFFICULTIES.indexOf(pack.puzzles[0]!.difficulty)
+    DIFFICULTIES.indexOf(present(pack.puzzles[0], 'pack.puzzles[0]').difficulty)
   );
   expect(ranks).toEqual(ranks.toSorted((a, b) => a - b));
   expect(ranks[0]).toBe(0);
@@ -117,8 +118,8 @@ test('packs progress from four-square beginner boards to fifteen-square master b
       return shape.width * shape.height;
     })
   );
-  expect(Math.max(...areas[0]!)).toBeLessThanOrEqual(25);
-  expect(Math.min(...areas.at(-1)!)).toBe(225);
+  expect(Math.max(...present(areas[0], 'areas[0]'))).toBeLessThanOrEqual(25);
+  expect(Math.min(...present(areas.at(-1), 'areas.at(-1)'))).toBe(225);
   expect(
     shapes.filter((shape) => shape.records.length > 0).length
   ).toBeGreaterThanOrEqual(24);
@@ -126,6 +127,53 @@ test('packs progress from four-square beginner boards to fifteen-square master b
     32
   );
 });
+
+const FIRST_THREADS_NINE_WITNESS = [
+  {
+    pairId: 'A',
+    cells: [0, 1, 2, 3, 4].map((x) => ({ x, y: 0 })),
+  },
+  {
+    pairId: 'B',
+    cells: [
+      { x: 1, y: 1 },
+      { x: 0, y: 1 },
+      { x: 0, y: 2 },
+      { x: 0, y: 3 },
+      { x: 1, y: 3 },
+    ],
+  },
+  {
+    pairId: 'C',
+    cells: [
+      { x: 2, y: 1 },
+      { x: 3, y: 1 },
+      { x: 3, y: 2 },
+    ],
+  },
+  {
+    pairId: 'D',
+    cells: [
+      { x: 4, y: 1 },
+      { x: 4, y: 2 },
+      { x: 4, y: 3 },
+      { x: 4, y: 4 },
+      { x: 3, y: 4 },
+      { x: 2, y: 4 },
+      { x: 1, y: 4 },
+      { x: 0, y: 4 },
+    ],
+  },
+  {
+    pairId: 'E',
+    cells: [
+      { x: 1, y: 2 },
+      { x: 2, y: 2 },
+      { x: 2, y: 3 },
+      { x: 3, y: 3 },
+    ],
+  },
+];
 
 test('a shipped entry reads as its ASCII board, solved board and edition', () => {
   const entry = puzzles.find(
@@ -138,59 +186,16 @@ test('a shipped entry reads as its ASCII board, solved board and edition', () =>
       '5 by 5 board with 5 pairs. Join every pair and fill every cell.',
     definition: 'NL1:A3A/1BC1D/1E1C1/1B1E1/D4',
   });
-  expect(numberlinkAsciiBoard(notationOf(entry!.definition))).toBe(
-    ['A...A', '.BC.D', '.E.C.', '.B.E.', 'D....'].join('\n')
-  );
+  expect(
+    numberlinkAsciiBoard(notationOf(present(entry, 'entry').definition))
+  ).toBe(['A...A', '.BC.D', '.E.C.', '.B.E.', 'D....'].join('\n'));
   expect(catalog.packs[0]?.puzzles[8]).toEqual({
     id: '09',
     board: 'NL1:A3A/1BC1D/1E1C1/1B1E1/D4',
     solution: 'AAAAA/BBCCD/BEECD/BBEED/DDDDD',
   });
-  expect(entry!.witness.map((action) => JSON.parse(action))).toEqual([
-    {
-      pairId: 'A',
-      cells: [0, 1, 2, 3, 4].map((x) => ({ x, y: 0 })),
-    },
-    {
-      pairId: 'B',
-      cells: [
-        { x: 1, y: 1 },
-        { x: 0, y: 1 },
-        { x: 0, y: 2 },
-        { x: 0, y: 3 },
-        { x: 1, y: 3 },
-      ],
-    },
-    {
-      pairId: 'C',
-      cells: [
-        { x: 2, y: 1 },
-        { x: 3, y: 1 },
-        { x: 3, y: 2 },
-      ],
-    },
-    {
-      pairId: 'D',
-      cells: [
-        { x: 4, y: 1 },
-        { x: 4, y: 2 },
-        { x: 4, y: 3 },
-        { x: 4, y: 4 },
-        { x: 3, y: 4 },
-        { x: 2, y: 4 },
-        { x: 1, y: 4 },
-        { x: 0, y: 4 },
-      ],
-    },
-    {
-      pairId: 'E',
-      cells: [
-        { x: 1, y: 2 },
-        { x: 2, y: 2 },
-        { x: 2, y: 3 },
-        { x: 3, y: 3 },
-      ],
-    },
-  ]);
+  expect(
+    present(entry, 'entry').witness.map((action) => JSON.parse(action))
+  ).toEqual(FIRST_THREADS_NINE_WITNESS);
   expect(JSON.stringify(entry)).not.toContain('AAAAA/BBCCD/BEECD/BBEED/DDDDD');
 });

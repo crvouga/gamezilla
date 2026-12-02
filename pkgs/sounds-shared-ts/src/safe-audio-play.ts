@@ -25,11 +25,8 @@ export function playAudioOrIgnoreAutoplayBlock(
 ): void {
   try {
     const result = play();
-    if (
-      result !== undefined &&
-      typeof (result as Promise<void>).then === 'function'
-    ) {
-      void (result as Promise<void>).catch((error: unknown) => {
+    if (result !== undefined && typeof result.then === 'function') {
+      void result.catch((error: unknown) => {
         if (isIgnorableAudioPlayError(error)) {
           if (isAutoplayBlockedError(error)) onBlocked();
           return;

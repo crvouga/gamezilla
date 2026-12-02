@@ -44,11 +44,8 @@ describe('hashResultSnapshot', () => {
           sources: [...snapshot.sources].reverse(),
         };
         expect(hashResultSnapshot(shuffled)).toBe(hashResultSnapshot(snapshot));
-        expect(
-          hashResultSnapshot(
-            JSON.parse(JSON.stringify(snapshot)) as typeof snapshot
-          )
-        ).toBe(hashResultSnapshot(snapshot));
+        const cloned = structuredClone(snapshot);
+        expect(hashResultSnapshot(cloned)).toBe(hashResultSnapshot(snapshot));
       })
     );
   });

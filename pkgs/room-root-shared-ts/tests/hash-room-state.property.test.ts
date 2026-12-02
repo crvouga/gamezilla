@@ -10,44 +10,85 @@ import {
   fnv1a64Hex,
   hashRoomState,
 } from '@pkgs/room-root-shared-ts/hash-room-state';
-import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import fc from 'fast-check';
 
+const SHUFFLE_MODULUS = 104_729;
+const WALK_STEP_LIMIT = 1_000_000;
+
+function isRecordValue(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function shuffleMembers(value: unknown, seed: number): unknown {
+  if (!isRecordValue(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .map((entry, index) => ({
+        entry,
+        rank: (index * 7919 + seed) % SHUFFLE_MODULUS,
+      }))
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ entry }) => entry)
+  );
+}
+
 function reorderKeys(value: unknown, seed: number): unknown {
-  if (value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return value.map((v) => reorderKeys(v, seed));
-  const entries = Object.entries(value as Record<string, unknown>);
-  const shuffled = entries
-    .map((e, i) => ({ e, k: (i * 7919 + seed) % 104_729 }))
-    .sort((a, b) => a.k - b.k)
-    .map((x) => x.e);
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of shuffled) {
-    Object.defineProperty(out, k, {
-      value: reorderKeys(v, seed + 1),
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    });
+  const text = JSON.stringify(value, (_key, nested: unknown) =>
+    shuffleMembers(nested, seed)
+  );
+  return JSON.parse(text);
+}
+
+type UndefinedWalk = {
+  readonly holder: object;
+  readonly key: string;
+  readonly source: unknown;
+};
+
+function placeUndefinedWalk(
+  walk: UndefinedWalk,
+  extra: string,
+  pending: UndefinedWalk[]
+): void {
+  const { holder, key, source } = walk;
+  if (source === null || typeof source !== 'object') {
+    defineMember(holder, key, source);
+    return;
   }
-  return out;
+  if (Array.isArray(source)) {
+    const out: unknown[] = [];
+    defineMember(holder, key, out);
+    for (const [index, entry] of source.entries())
+      pending.push({ holder: out, key: String(index), source: entry });
+    return;
+  }
+  const out: Record<string, unknown> = {};
+  defineMember(holder, key, out);
+  if (!Object.keys(source).includes(extra)) defineMember(out, extra, undefined);
+  for (const [member, entry] of Object.entries(source))
+    pending.push({ holder: out, key: member, source: entry });
+}
+
+function defineMember(holder: object, key: string, value: unknown): void {
+  Object.defineProperty(holder, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
 }
 
 function withUndefinedKeys(value: unknown, extra: string): unknown {
-  if (value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value))
-    return value.map((v) => withUndefinedKeys(v, extra));
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    Object.defineProperty(out, k, {
-      value: withUndefinedKeys(v, extra),
-      enumerable: true,
-      writable: true,
-      configurable: true,
-    });
+  const root: Record<string, unknown> = {};
+  const pending: UndefinedWalk[] = [
+    { holder: root, key: 'root', source: value },
+  ];
+  for (let step = 0; step < WALK_STEP_LIMIT; step++) {
+    const walk = pending.pop();
+    if (walk === undefined) return root['root'];
+    placeUndefinedWalk(walk, extra, pending);
   }
-  if (!Object.hasOwn(out, extra)) out[extra] = undefined;
-  return out;
+  throw new RangeError('undefined-key walk exceeded its step limit');
 }
 
 describe('canonicalRoomJson / hashRoomState properties', () => {
@@ -55,9 +96,11 @@ describe('canonicalRoomJson / hashRoomState properties', () => {
     assertProperty(
       'key-order independence',
       fc.property(arbJsonObject(), fc.nat(), (obj, seed) => {
-        const reordered = reorderKeys(obj, seed) as RoomState;
+        const reordered = reorderKeys(obj, seed);
         expect(canonicalRoomJson(reordered)).toBe(canonicalRoomJson(obj));
-        expect(hashRoomState(reordered)).toBe(hashRoomState(obj as RoomState));
+        expect(fnv1a64Hex(canonicalRoomJson(reordered))).toBe(
+          hashRoomState(obj)
+        );
       })
     );
   });
@@ -102,18 +145,22 @@ describe('canonicalRoomJson / hashRoomState properties', () => {
       })
     );
   });
+});
 
+describe('canonicalRoomJson / hashRoomState hashing', () => {
   test('hash is a 16-hex-digit FNV-1a digest of the canonical form', () => {
     assertProperty(
       'hash shape',
       fc.property(arbJsonObject(), (obj) => {
-        const h = hashRoomState(obj as RoomState);
+        const h = hashRoomState(obj);
         expect(h).toMatch(/^[0-9a-f]{16}$/);
         expect(h).toBe(fnv1a64Hex(canonicalRoomJson(obj)));
       })
     );
   });
+});
 
+describe('canonicalRoomJson / hashRoomState specs', () => {
   test('spec: FNV-1a 64 reference vectors', () => {
     expect(fnv1a64Hex('')).toBe('cbf29ce484222325');
     expect(fnv1a64Hex('a')).toBe('af63dc4c8601ec8c');
@@ -121,7 +168,7 @@ describe('canonicalRoomJson / hashRoomState properties', () => {
   });
 
   test('spec: a `__proto__` key is hashed as data, not as [[Prototype]]', () => {
-    const state = JSON.parse('{"__proto__":{"x":1},"a":2}') as RoomState;
+    const state = JSON.parse('{"__proto__":{"x":1},"a":2}');
     expect(canonicalRoomJson(state)).toBe('{"__proto__":{"x":1},"a":2}');
   });
 });

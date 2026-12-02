@@ -19,6 +19,16 @@ import type {
   Validation,
 } from './sokoban-types';
 
+type Located = {
+  readonly board: SokobanBoard;
+  readonly position: SokobanPosition;
+};
+
+type Reader = {
+  readonly board: (definition: string) => Validation<SokobanBoard>;
+  readonly position: (definition: string, state: string) => Validation<Located>;
+};
+
 function validation<T>(result: Validation<T>): PuzzleValidation {
   return result.valid ? { valid: true } : result;
 }
@@ -29,41 +39,41 @@ function change(result: Validation<SokobanPosition>): PuzzleChange {
     : { accepted: false, issues: result.issues };
 }
 
-let lastBoard:
-  | { definition: string; checked: { valid: true; value: SokobanBoard } }
-  | undefined;
+// The reader keeps the last checked board in its own closure, never at module level.
+function readersFor(): Reader {
+  let lastBoard:
+    | { definition: string; checked: { valid: true; value: SokobanBoard } }
+    | undefined;
 
-function readBoard(definition: string): Validation<SokobanBoard> {
-  if (lastBoard && lastBoard.definition === definition)
-    return lastBoard.checked;
-  const checked = validateSokobanDefinition(definition);
-  if (checked.valid) lastBoard = { definition, checked };
-  return checked;
-}
-
-function readPosition(
-  definition: string,
-  state: string
-): Validation<{
-  readonly board: SokobanBoard;
-  readonly position: SokobanPosition;
-}> {
-  const board = readBoard(definition);
-  if (!board.valid) return board;
-  const position = decodeSokobanPosition(board.value, state);
-  if (!position.valid) return position;
-  return {
-    valid: true,
-    value: { board: board.value, position: position.value },
+  const board = (definition: string): Validation<SokobanBoard> => {
+    if (lastBoard && lastBoard.definition === definition)
+      return lastBoard.checked;
+    const checked = validateSokobanDefinition(definition);
+    if (checked.valid) lastBoard = { definition, checked };
+    return checked;
   };
+
+  const position = (definition: string, state: string): Validation<Located> => {
+    const read = board(definition);
+    if (!read.valid) return read;
+    const decoded = decodeSokobanPosition(read.value, state);
+    if (!decoded.valid) return decoded;
+    return {
+      valid: true,
+      value: { board: read.value, position: decoded.value },
+    };
+  };
+
+  return { board, position };
 }
 
 function apply(
+  reader: Reader,
   definition: string,
   state: string,
   action: string
 ): PuzzleChange {
-  const read = readPosition(definition, state);
+  const read = reader.position(definition, state);
   if (!read.valid) return { accepted: false, issues: read.issues };
   const direction = decodeSokobanAction(action);
   if (!direction.valid) return { accepted: false, issues: direction.issues };
@@ -72,18 +82,36 @@ function apply(
   );
 }
 
-function complete(definition: string, state: string): boolean {
-  const read = readPosition(definition, state);
+function complete(reader: Reader, definition: string, state: string): boolean {
+  const read = reader.position(definition, state);
   return read.valid && sokobanComplete(read.value.board, read.value.position);
 }
 
+function rulesFor(reader: Reader): PuzzleContent['rules'] {
+  return {
+    validateDefinition: (definition) => validation(reader.board(definition)),
+    initial: (definition) => {
+      const board = reader.board(definition);
+      return board.valid
+        ? change(initialSokobanPosition(board.value))
+        : { accepted: false, issues: board.issues };
+    },
+    validateState: (definition, state) =>
+      validation(reader.position(definition, state)),
+    apply: (definition, state, action) =>
+      apply(reader, definition, state, action),
+    complete: (definition, state) => complete(reader, definition, state),
+  };
+}
+
 function validatePublication(
+  reader: Reader,
   definition: string,
   evidence?: PuzzleEvidence
 ): PuzzleValidation {
-  const board = readBoard(definition);
+  const board = reader.board(definition);
   if (!board.valid) return board;
-  if (evidence !== undefined && complete(definition, evidence.state))
+  if (evidence !== undefined && complete(reader, definition, evidence.state))
     return { valid: true };
   return {
     valid: false,
@@ -96,27 +124,27 @@ function validatePublication(
   };
 }
 
-export const sokobanPuzzleContent: PuzzleContent = {
-  rulesVersion: 1,
-  history: 'snapshots',
-  rules: {
-    validateDefinition: (definition) => validation(readBoard(definition)),
-    initial: (definition) => {
-      const board = readBoard(definition);
-      return board.valid
-        ? change(initialSokobanPosition(board.value))
-        : { accepted: false, issues: board.issues };
-    },
-    validateState: (definition, state) =>
-      validation(readPosition(definition, state)),
-    apply,
-    complete,
-  },
-  validatePublication,
-  statistics: (definition, state) => {
-    const read = readPosition(definition, state);
-    return read.valid
-      ? { moves: read.value.position.moves, pushes: read.value.position.pushes }
-      : {};
-  },
-};
+function statisticsOf(
+  reader: Reader,
+  definition: string,
+  state: string
+): ReturnType<NonNullable<PuzzleContent['statistics']>> {
+  const read = reader.position(definition, state);
+  return read.valid
+    ? { moves: read.value.position.moves, pushes: read.value.position.pushes }
+    : {};
+}
+
+function createSokobanPuzzleContent(): PuzzleContent {
+  const reader = readersFor();
+  return {
+    rulesVersion: 1,
+    history: 'snapshots',
+    rules: rulesFor(reader),
+    validatePublication: (definition, evidence) =>
+      validatePublication(reader, definition, evidence),
+    statistics: (definition, state) => statisticsOf(reader, definition, state),
+  };
+}
+
+export const sokobanPuzzleContent: PuzzleContent = createSokobanPuzzleContent();

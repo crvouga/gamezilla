@@ -1,10 +1,12 @@
 import { DEFAULT_BOT_DIFFICULTY } from '@libs/game-session-shared-ts/game-session-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   type AssertPropertyParams,
   assertProperty,
 } from '@pkgs/property-shared-ts/assert-property';
 import type {
   BotDifficulty,
+  GameBots,
   GameRules,
   GameSide,
   GameWinner,
@@ -34,6 +36,8 @@ type Step = {
   readonly reason: string | null;
 };
 
+type PlayedMove = NonNullable<ReturnType<GameRules['play']>>;
+
 export function law(
   game: Pick<HarnessGame, 'label'>,
   name: string,
@@ -55,6 +59,11 @@ export function must(holds: boolean, problem: string): void {
   if (!holds) throw new Error(problem);
 }
 
+function mustBe<Value>(value: Value | null, problem: string): Value {
+  if (value === null) throw new Error(problem);
+  return value;
+}
+
 function committingAt(game: TurnHarnessGame, position: string): boolean {
   const commit = game.shared.turnGame.rules.hands?.commit;
   return (
@@ -73,20 +82,13 @@ function offered(
   if (hands === undefined)
     return played.rules.legal(played.position).includes(action);
   const at = splitDealtPosition(played.position);
-  const committing = hands.commit?.sides(at.position) ?? [];
-  if (committing.length > 0) {
-    const side = committing[0]!;
-    return (
-      'commitment' in
-      hands.commit!.accept(
-        at.position,
-        side,
-        hands.hand(at.hidden, side),
-        action
-      )
-    );
-  }
-  return accepted();
+  const commit = hands.commit;
+  const side = commit?.sides(at.position)[0];
+  if (commit === undefined || side === undefined) return accepted();
+  return (
+    'commitment' in
+    commit.accept(at.position, side, hands.hand(at.hidden, side), action)
+  );
 }
 
 function seat(
@@ -100,6 +102,15 @@ function seat(
   return { position: at.position, hand: hands.hand(at.hidden, side) };
 }
 
+function allCommitted(commitments: readonly (string | null)[]): string | null {
+  const settled: string[] = [];
+  for (const commitment of commitments) {
+    if (commitment === null) return null;
+    settled.push(commitment);
+  }
+  return committedProposal(settled);
+}
+
 function seatsProposal(
   game: TurnHarnessGame,
   position: string,
@@ -111,12 +122,9 @@ function seatsProposal(
   const committing = hands.commit?.sides(at.position) ?? [];
   if (committing.length === 0)
     return choose(at.position, hands.hand(at.hidden, at.turn));
-  const commitments = committing.map((side) =>
-    choose(at.position, hands.hand(at.hidden, side))
+  return allCommitted(
+    committing.map((side) => choose(at.position, hands.hand(at.hidden, side)))
   );
-  return commitments.some((commitment) => commitment === null)
-    ? null
-    : committedProposal(commitments as string[]);
 }
 
 const same = (a: unknown, b: unknown) =>
@@ -130,23 +138,22 @@ export function walk(rules: GameRules, picks: readonly number[]) {
   for (const pick of picks) {
     const legal = rules.legal(position);
     if (legal.length === 0) break;
-    const action = legal[pick % legal.length]!;
-    const played = rules.play(position, action, history, actions);
-    must(
-      played !== null,
+    const action = present(legal[pick % legal.length], 'a legal action');
+    const played = mustBe(
+      rules.play(position, action, history, actions),
       `the legal action ${action} was refused at ${position}`
     );
     actions.push(action);
-    position = played!.position;
-    history = played!.history;
+    position = played.position;
+    history = played.history;
     steps.push({
       position,
-      turn: played!.turn,
-      label: played!.label,
-      winner: played!.winner,
-      reason: played!.reason,
+      turn: played.turn,
+      label: played.label,
+      winner: played.winner,
+      reason: played.reason,
     });
-    if (played!.winner !== null) break;
+    if (played.winner !== null) break;
   }
   return { actions, steps, position, history };
 }
@@ -194,16 +201,18 @@ function knownVictory(game: TurnHarnessGame): void {
   let history = '';
   const actions: string[] = [];
   for (const [index, action] of victory.entries()) {
-    const played = rules.play(position, action, history, actions);
-    must(played !== null, `the known move ${action} was refused`);
+    const played = mustBe(
+      rules.play(position, action, history, actions),
+      `the known move ${action} was refused`
+    );
     const last = index === victory.length - 1;
     must(
-      played!.winner === (last ? 'white' : null),
+      played.winner === (last ? 'white' : null),
       last ? 'the known victory did not win' : `${action} ended the game early`
     );
     actions.push(action);
-    position = played!.position;
-    history = played!.history;
+    position = played.position;
+    history = played.history;
   }
   for (const action of [
     ...rules.legal(position),
@@ -220,6 +229,13 @@ function knownVictory(game: TurnHarnessGame): void {
   );
 }
 
+function sideAfter(sides: readonly GameSide[], mover: GameSide): GameSide {
+  return present(
+    sides[(sides.indexOf(mover) + 1) % sides.length],
+    'the side after the mover'
+  );
+}
+
 function takesTurns(game: TurnHarnessGame): void {
   const rules = playedRulesOf(game);
   assertProperty(
@@ -229,9 +245,7 @@ function takesTurns(game: TurnHarnessGame): void {
       let mover: GameSide = 'white';
       for (const [ply, step] of played.steps.entries()) {
         if (step.winner !== null) return;
-        const sides = gameSides(rules);
-        const other: GameSide =
-          sides[(sides.indexOf(mover) + 1) % sides.length]!;
+        const other = sideAfter(gameSides(rules), mover);
         must(
           step.turn === other,
           `after ${mover}'s ${String(played.actions[ply])} at ply ${String(ply + 1)} it is ${String(step.turn)}'s turn, not ${other}'s`
@@ -376,7 +390,7 @@ function walkLine(
 
 function cycling(draws: readonly number[]): () => number {
   let next = 0;
-  return () => draws[next++ % draws.length]!;
+  return () => present(draws[next++ % draws.length], 'a drawn number');
 }
 const draws = fc.array(draw, { minLength: 1, maxLength: 12 });
 
@@ -494,57 +508,69 @@ function dealtHandsLaws(game: TurnHarnessGame): readonly GameLaw[] {
   ];
 }
 
-export function gameRulesLaws(
-  game: TurnHarnessGame,
-  others: readonly HarnessGame[]
-): readonly GameLaw[] {
-  const rules = playedRulesOf(game);
+function refusedOpeningsLaw(game: TurnHarnessGame, rules: GameRules): GameLaw {
+  return law(game, 'the known refused openings are refused', () => {
+    for (const action of game.fixtures.refusedOpenings) {
+      must(
+        rules.play(rules.initial(), action, '', []) === null,
+        `the opening ${action} was accepted`
+      );
+      must(
+        !rules.legal(rules.initial()).includes(action),
+        `the opening ${action} is offered as legal`
+      );
+    }
+  });
+}
+
+function victoryLaws(game: TurnHarnessGame, rules: GameRules): GameLaw[] {
   return [
     law(
       game,
       'the known victory finishes the game for the first side and nothing follows it',
       () => knownVictory(game)
     ),
-    law(game, 'the known refused openings are refused', () => {
-      for (const action of game.fixtures.refusedOpenings) {
-        must(
-          rules.play(rules.initial(), action, '', []) === null,
-          `the opening ${action} was accepted`
-        );
-        must(
-          !rules.legal(rules.initial()).includes(action),
-          `the opening ${action} is offered as legal`
-        );
-      }
-    }),
-    law(
-      game,
-      'every position a game reaches is recognized as this game alone',
-      () => {
-        for (const other of others)
-          for (const position of knownGamePositions(other))
-            must(
-              !rules.recognizes(position),
-              `it claims ${other.label}'s ${position}`
-            );
-        assertProperty(
-          `${game.label}: positions name one game`,
-          fc.property(picks, (drawn) => {
-            for (const position of [
-              rules.initial(),
-              ...walk(rules, drawn).steps.map((step) => step.position),
-            ]) {
-              must(rules.recognizes(position), `${position} is not recognized`);
-              for (const other of others)
-                must(
-                  !other.shared.registration.rules.recognizes(position),
-                  `${other.label} claims ${position}`
-                );
-            }
-          })
-        );
-      }
-    ),
+    refusedOpeningsLaw(game, rules),
+  ];
+}
+
+function recognitionLaw(
+  game: TurnHarnessGame,
+  rules: GameRules,
+  others: readonly HarnessGame[]
+): GameLaw {
+  return law(
+    game,
+    'every position a game reaches is recognized as this game alone',
+    () => {
+      for (const other of others)
+        for (const position of knownGamePositions(other))
+          must(
+            !rules.recognizes(position),
+            `it claims ${other.label}'s ${position}`
+          );
+      assertProperty(
+        `${game.label}: positions name one game`,
+        fc.property(picks, (drawn) => {
+          for (const position of [
+            rules.initial(),
+            ...walk(rules, drawn).steps.map((step) => step.position),
+          ]) {
+            must(rules.recognizes(position), `${position} is not recognized`);
+            for (const other of others)
+              must(
+                !other.shared.registration.rules.recognizes(position),
+                `${other.label} claims ${position}`
+              );
+          }
+        })
+      );
+    }
+  );
+}
+
+function replayLaws(game: TurnHarnessGame, rules: GameRules): GameLaw[] {
+  return [
     law(
       game,
       'replaying the accepted actions reproduces every position, deterministically',
@@ -592,87 +618,179 @@ export function gameRulesLaws(
           })
         )
     ),
-    law(
-      game,
-      'only a legal action is accepted, and a finished game accepts none',
-      () =>
-        assertProperty(
-          `${game.label}: authority`,
-          fc.property(
-            picks,
-            fc.array(strangers, { maxLength: 8 }),
-            (drawn, sent) => {
-              const played = walk(rules, drawn);
-              const legal = rules.legal(played.position);
-              const finished = played.steps.at(-1)?.winner != null;
-              const near =
-                game.shared.turnGame.rules.hands === undefined
-                  ? misspellings(legal)
-                  : [];
-              for (const action of [
-                ...sent,
-                ...near,
-                ...(finished ? legal : []),
-              ])
-                must(
-                  (rules.play(
-                    played.position,
-                    action,
-                    played.history,
-                    played.actions
-                  ) !==
-                    null) ===
-                    (!finished && legal.includes(action)),
-                  `${action} was ${finished ? 'accepted after the game finished' : 'accepted against its legality'} at ${played.position}`
-                );
-            }
-          )
+  ];
+}
+
+function authorityLaw(game: TurnHarnessGame, rules: GameRules): GameLaw {
+  return law(
+    game,
+    'only a legal action is accepted, and a finished game accepts none',
+    () =>
+      assertProperty(
+        `${game.label}: authority`,
+        fc.property(
+          picks,
+          fc.array(strangers, { maxLength: 8 }),
+          (drawn, sent) => {
+            const played = walk(rules, drawn);
+            const legal = rules.legal(played.position);
+            const finished = played.steps.at(-1)?.winner != null;
+            const near =
+              game.shared.turnGame.rules.hands === undefined
+                ? misspellings(legal)
+                : [];
+            for (const action of [...sent, ...near, ...(finished ? legal : [])])
+              must(
+                (rules.play(
+                  played.position,
+                  action,
+                  played.history,
+                  played.actions
+                ) !==
+                  null) ===
+                  (!finished && legal.includes(action)),
+                `${action} was ${finished ? 'accepted after the game finished' : 'accepted against its legality'} at ${played.position}`
+              );
+          }
         )
-    ),
+      )
+  );
+}
+
+function automationLaw(game: TurnHarnessGame, rules: GameRules): GameLaw {
+  return law(
+    game,
+    'the automated participant only ever chooses a legal action',
+    () =>
+      assertProperty(
+        `${game.label}: automation`,
+        fc.property(picks, draw, (drawn, r) => {
+          const { position, steps } = walk(rules, drawn);
+          if (steps.at(-1)?.winner != null) return;
+          const legal = rules.legal(position);
+          const own = seat(game, position);
+          const chosen = game.shared.automation.turns.choose(
+            own.position,
+            () => r,
+            own.hand
+          );
+          must(
+            legal.length === 0
+              ? chosen === null
+              : chosen !== null &&
+                  offered(
+                    game,
+                    { rules, position },
+                    chosen,
+                    () =>
+                      rules.play(
+                        position,
+                        chosen,
+                        '',
+                        walk(rules, drawn).actions
+                      ) !== null
+                  ),
+            `the automated participant chose ${String(chosen)} at ${position}`
+          );
+        })
+      )
+  );
+}
+
+export function gameRulesLaws(
+  game: TurnHarnessGame,
+  others: readonly HarnessGame[]
+): readonly GameLaw[] {
+  const rules = playedRulesOf(game);
+  return [
+    ...victoryLaws(game, rules),
+    recognitionLaw(game, rules, others),
+    ...replayLaws(game, rules),
+    authorityLaw(game, rules),
     ...duelRulesLaws(game),
     ...privateSetupLaws(game),
     ...dealtHandsLaws(game),
     law(game, 'its rules draw it only where the game names a line to it', () =>
       drawnOnlyWhereKnown(game)
     ),
-    law(
-      game,
-      'the automated participant only ever chooses a legal action',
-      () =>
-        assertProperty(
-          `${game.label}: automation`,
-          fc.property(picks, draw, (drawn, r) => {
-            const { position, steps } = walk(rules, drawn);
-            if (steps.at(-1)?.winner != null) return;
-            const legal = rules.legal(position);
-            const own = seat(game, position);
-            const chosen = game.shared.automation.turns.choose(
-              own.position,
-              () => r,
-              own.hand
-            );
-            must(
-              legal.length === 0
-                ? chosen === null
-                : chosen !== null &&
-                    offered(
-                      game,
-                      { rules, position },
-                      chosen,
-                      () =>
-                        rules.play(
-                          position,
-                          chosen,
-                          '',
-                          walk(rules, drawn).actions
-                        ) !== null
-                    ),
-              `the automated participant chose ${String(chosen)} at ${position}`
-            );
-          })
-        )
-    ),
+    automationLaw(game, rules),
   ];
+}
+
+type BotChoose = GameBots['choose'];
+
+type BotSeating = {
+  readonly game: TurnHarnessGame;
+  readonly rules: GameRules;
+  readonly choose: BotChoose;
+};
+
+type PlayState = {
+  position: string;
+  history: string;
+  readonly actions: string[];
+};
+
+function botAccepted(
+  seating: BotSeating,
+  state: PlayState,
+  action: string
+): PlayedMove {
+  const { game, rules } = seating;
+  const played = rules.play(
+    state.position,
+    action,
+    state.history,
+    state.actions
+  );
+  must(
+    committingAt(game, state.position) ||
+      offered(
+        game,
+        { rules, position: state.position },
+        action,
+        () => played !== null
+      ),
+    `a bot chose ${action} at ${state.position}`
+  );
+  return mustBe(played, `the bot's ${action} was refused`);
+}
+
+function botPlayout(
+  seating: BotSeating,
+  difficulties: readonly BotDifficulty[],
+  draws: readonly number[]
+): void {
+  const { game, rules, choose } = seating;
+  const state: PlayState = {
+    position: rules.initial(),
+    history: '',
+    actions: [],
+  };
+  for (let ply = 0; ply < BOT_PLIES; ply++) {
+    const legal = rules.legal(state.position);
+    const chosen = seatsProposal(game, state.position, (at, hand) =>
+      choose(
+        at,
+        present(difficulties[ply % difficulties.length], 'a bot difficulty'),
+        () => present(draws[ply % draws.length], 'a bot draw'),
+        hand
+      )
+    );
+    if (legal.length === 0) {
+      must(chosen === null, 'a bot moved in a finished game');
+      return;
+    }
+    const action = mustBe(
+      chosen,
+      `a bot chose ${String(chosen)} at ${state.position}`
+    );
+    const played = botAccepted(seating, state, action);
+    state.actions.push(action);
+    state.position = played.position;
+    state.history = played.history;
+    if (played.winner !== null) return;
+  }
 }
 
 export function gameBotLaws(
@@ -690,6 +808,7 @@ export function gameBotLaws(
     bots.difficulties.length === 0
       ? [DEFAULT_BOT_DIFFICULTY]
       : bots.difficulties;
+  const seats = gameSides(rules).length;
   return [
     law(game, 'each strength is offered once', () =>
       must(
@@ -705,53 +824,12 @@ export function gameBotLaws(
           `${game.label}: bots`,
           fc.property(
             fc.array(fc.constantFrom(...strengths), {
-              minLength: gameSides(rules).length,
-              maxLength: gameSides(rules).length,
+              minLength: seats,
+              maxLength: seats,
             }),
             fc.array(draw, { minLength: 1, maxLength: 8 }),
-            (difficulties, draws) => {
-              let position = rules.initial();
-              let history = '';
-              const actions: string[] = [];
-              for (let ply = 0; ply < BOT_PLIES; ply++) {
-                const legal = rules.legal(position);
-                const chosen = seatsProposal(game, position, (at, hand) =>
-                  choose(
-                    at,
-                    difficulties[ply % difficulties.length]!,
-                    () => draws[ply % draws.length]!,
-                    hand
-                  )
-                );
-                if (legal.length === 0) {
-                  must(chosen === null, 'a bot moved in a finished game');
-                  return;
-                }
-                const played =
-                  chosen === null
-                    ? null
-                    : rules.play(position, chosen, history, actions);
-                must(
-                  chosen !== null &&
-                    (committingAt(game, position) ||
-                      offered(
-                        game,
-                        { rules, position },
-                        chosen,
-                        () => played !== null
-                      )),
-                  `a bot chose ${String(chosen)} at ${position}`
-                );
-                must(
-                  played !== null,
-                  `the bot's ${String(chosen)} was refused`
-                );
-                actions.push(chosen!);
-                position = played!.position;
-                history = played!.history;
-                if (played!.winner !== null) return;
-              }
-            }
+            (difficulties, draws) =>
+              botPlayout({ game, rules, choose }, difficulties, draws)
           ),
           params
         )

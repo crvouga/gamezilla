@@ -60,23 +60,25 @@ export class HttpResponseBarrier {
     if (signal?.aborted) return Promise.reject(new HttpAbortError());
     if (this.phase !== phase) return Promise.resolve();
     return new Promise((resolve, reject) => {
-      const finish = (): void => {
-        this.waiters.delete(waiter);
-        signal?.removeEventListener('abort', abort);
-      };
-      const abort = (): void => {
-        finish();
-        reject(new HttpAbortError());
-      };
+      const detached = new AbortController();
       const waiter: Waiter = {
         phase,
         release: () => {
-          finish();
+          this.waiters.delete(waiter);
+          detached.abort();
           resolve();
         },
       };
       this.waiters.add(waiter);
-      signal?.addEventListener('abort', abort, { once: true });
+      signal?.addEventListener(
+        'abort',
+        () => {
+          this.waiters.delete(waiter);
+          detached.abort();
+          reject(new HttpAbortError());
+        },
+        { once: true, signal: detached.signal }
+      );
     });
   }
 

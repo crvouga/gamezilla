@@ -10,13 +10,31 @@ const API_PORT = 8788;
 const INSPECTOR_PORT = 0;
 
 const children: ChildProcess[] = [];
-let shuttingDown = false;
+
+function createShutdownLatch() {
+  let started = false;
+  return {
+    begin(): boolean {
+      if (started) return false;
+      started = true;
+      return true;
+    },
+  };
+}
+
+const shutdownLatch = createShutdownLatch();
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 function killChild(child: ChildProcess, signal: NodeJS.Signals): void {
   if (child.exitCode !== null || child.killed) return;
   try {
     child.kill(signal);
-  } catch {}
+  } catch (error) {
+    process.stderr.write(`[dev] could not signal child: ${messageOf(error)}\n`);
+  }
 }
 
 function killChildren(): void {
@@ -31,8 +49,7 @@ function killChildren(): void {
 }
 
 function shutdown(exitCode: number): void {
-  if (shuttingDown) return;
-  shuttingDown = true;
+  if (!shutdownLatch.begin()) return;
   killChildren();
   process.exit(exitCode);
 }

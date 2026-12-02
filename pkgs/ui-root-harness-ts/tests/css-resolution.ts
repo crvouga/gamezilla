@@ -25,7 +25,7 @@ export const DESIGN_SYSTEM_PACKAGES = [
 
 function stylesheets(pkg: string): string[] {
   const root = join(PACKAGES_ROOT, pkg);
-  return (readdirSync(root, { recursive: true }) as string[])
+  return readdirSync(root, { recursive: true })
     .map(String)
     .filter(
       (file) =>
@@ -87,22 +87,42 @@ export function rootVariables(): Map<string, string> {
   return variables;
 }
 
-export function resolve(
+const MAX_SUBSTITUTION_PASSES = 25;
+
+type SubstitutionPass = { text: string; substituted: boolean };
+
+function substitutePass(
   value: string,
-  variables: ReadonlyMap<string, string>,
-  depth = 0
-): string {
-  if (depth > 24) throw new Error(`circular custom property in ${value}`);
-  return value.replace(
+  variables: ReadonlyMap<string, string>
+): SubstitutionPass {
+  let substituted = false;
+  const text = value.replace(
     /var\(\s*(--[\w-]+)\s*(?:,\s*((?:[^()]|\([^()]*\))*))?\)/g,
     (whole, name: string, fallback: string | undefined) => {
       const found = variables.get(name);
-      if (found !== undefined) return resolve(found, variables, depth + 1);
-      return fallback === undefined
-        ? whole
-        : resolve(fallback.trim(), variables, depth + 1);
+      if (found !== undefined) {
+        substituted = true;
+        return found;
+      }
+      if (fallback === undefined) return whole;
+      substituted = true;
+      return fallback.trim();
     }
   );
+  return { text, substituted };
+}
+
+export function resolve(
+  value: string,
+  variables: ReadonlyMap<string, string>
+): string {
+  let current = value;
+  for (let pass = 0; pass < MAX_SUBSTITUTION_PASSES; pass++) {
+    const step = substitutePass(current, variables);
+    if (!step.substituted) return step.text;
+    current = step.text;
+  }
+  throw new Error(`circular custom property in ${value}`);
 }
 
 export function shadowLayers(value: string): string[] {

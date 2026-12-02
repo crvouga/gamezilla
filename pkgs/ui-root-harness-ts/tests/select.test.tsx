@@ -150,6 +150,9 @@ describe('Select', () => {
   });
 
   // regression: select-trigger-heavy-fill
+});
+
+describe('Select', () => {
   test('trigger reads as a field: the TextInput host, body value, icon chevron', () => {
     renderUi(() => <Harness />);
     const trigger = screen.getByRole('button', { name: 'Fruit' });
@@ -194,7 +197,9 @@ describe('Select', () => {
       'Date'
     );
   });
+});
 
+describe('Select', () => {
   test('user-event click picks a portaled option', async () => {
     const user = userEvent.setup({ delay: null });
     const onChange = mock();
@@ -238,7 +243,9 @@ describe('Select', () => {
     await user.keyboard('d');
     expect(screen.getByRole('option', { name: 'Date' })).toHaveFocus();
   });
+});
 
+describe('Select', () => {
   test('searchable select filters the listbox from the search field', async () => {
     const user = userEvent.setup();
     renderUi(() => <Harness searchable />, { width: 1200 });
@@ -274,6 +281,9 @@ describe('Select', () => {
     fireEvent.click(trigger);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+});
+
+describe('Select', () => {
   test('tags its root as Select and picks a value', () => {
     const onChange = mock();
     renderUi(

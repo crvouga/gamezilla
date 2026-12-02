@@ -251,17 +251,16 @@ Then(
 Then(
   "{actor}'s stats show their puzzle rating after each of those {int} puzzles",
   async (w, actor: Actor, count: number) => {
-    const results = (w.memo.get(resultsKey(actor)) ?? []) as readonly (
-      | 'raised'
-      | 'lowered'
-    )[];
+    const results: unknown = w.memo.get(resultsKey(actor)) ?? [];
     expect(results).toHaveLength(count);
     await focusRatingTrend(w, actor);
     const history = await w.s.until(
       (surf) => readStatsRatingHistory(surf, actor),
       { maxMs: SETTLE_MS, pred: (ratings) => ratings.length === count }
     );
-    expect(await w.s.read(readStatsRatingDirections, actor)).toEqual(results);
+    expect(await w.s.read(readStatsRatingDirections, actor)).toEqual<unknown>(
+      results
+    );
     expect(history.at(-1)).toBe(await ratingOf(w, actor));
   }
 );

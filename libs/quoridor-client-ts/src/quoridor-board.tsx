@@ -98,10 +98,12 @@ function PlayingSurface(
   );
 }
 
-function QuoridorBoardView(props: BoardViewProps): JSX.Element {
-  const game = (): Quoridor => props.state.game();
-  const tool = (): QuoridorTool => props.state.tool();
-  const selection = createBoardSelection(props);
+type BoardSelection = ReturnType<typeof createBoardSelection>;
+
+function createCoordinateMode(
+  props: BoardViewProps,
+  selection: BoardSelection
+) {
   const [precise, setPrecise] = createSignal(false);
   const toolFocus = createFocusTarget();
   const [refocus, setRefocus] = createSignal(false);
@@ -111,6 +113,74 @@ function QuoridorBoardView(props: BoardViewProps): JSX.Element {
       if (ready && toolFocus.focus({ preventScroll: true })) setRefocus(false);
     }
   );
+  const refocusTools = () => setRefocus(true);
+  return {
+    precise,
+    toolFocus,
+    refocusTools,
+    open() {
+      selection.cancel();
+      setPrecise(true);
+      refocusTools();
+    },
+    close() {
+      selection.cancel();
+      props.state.setTool('move');
+      setPrecise(false);
+      refocusTools();
+    },
+  };
+}
+
+type CoordinateMode = ReturnType<typeof createCoordinateMode>;
+
+function CoordinateControls(
+  props: BoardViewProps & {
+    selection: BoardSelection;
+    coordinates: CoordinateMode;
+  }
+): JSX.Element {
+  const game = (): Quoridor => props.state.game();
+  return (
+    <Show
+      when={
+        props.interactive && game().winner === null && !quoridorMustPass(game())
+      }
+    >
+      <Show
+        when={props.coordinates.precise()}
+        fallback={
+          <Button
+            title={t`Coordinates`}
+            variant="ghost"
+            focusTarget={props.coordinates.toolFocus.target}
+            dataSet={{ testid: `${props.testId}-coordinates` }}
+            onClick={props.coordinates.open}
+          />
+        }
+      >
+        <QuoridorBoardTools
+          testId={props.testId}
+          actions={props.state.actions()}
+          focusTarget={props.coordinates.toolFocus.target}
+        />
+        <QuoridorTargetPicker
+          testId={props.testId}
+          tool={props.state.tool()}
+          cells={props.selection.cells()}
+          selected={props.selection.selected()?.slice(0, 2) ?? null}
+          onActivate={props.selection.activate}
+          onClose={props.coordinates.close}
+        />
+      </Show>
+    </Show>
+  );
+}
+
+function QuoridorBoardView(props: BoardViewProps): JSX.Element {
+  const game = (): Quoridor => props.state.game();
+  const selection = createBoardSelection(props);
+  const coordinates = createCoordinateMode(props, selection);
   return (
     <StackVertical gap="xs" dataSet={{ 'quoridor-mode': game().mode }}>
       <Show when={game().winner === null && quoridorMustPass(game())}>
@@ -119,62 +189,28 @@ function QuoridorBoardView(props: BoardViewProps): JSX.Element {
           actions={props.state.actions()}
         />
       </Show>
-      <PlayingSurface {...props} selection={selection} precise={precise()} />
-      <Show
-        when={
-          props.interactive &&
-          game().winner === null &&
-          !quoridorMustPass(game())
-        }
-      >
-        <Show
-          when={precise()}
-          fallback={
-            <Button
-              title={t`Coordinates`}
-              variant="ghost"
-              focusTarget={toolFocus.target}
-              dataSet={{ testid: `${props.testId}-coordinates` }}
-              onClick={() => {
-                selection.cancel();
-                setPrecise(true);
-                setRefocus(true);
-              }}
-            />
-          }
-        >
-          <QuoridorBoardTools
-            testId={props.testId}
-            actions={props.state.actions()}
-            focusTarget={toolFocus.target}
-          />
-          <QuoridorTargetPicker
-            testId={props.testId}
-            tool={tool()}
-            cells={selection.cells()}
-            selected={selection.selected()?.slice(0, 2) ?? null}
-            onActivate={selection.activate}
-            onClose={() => {
-              selection.cancel();
-              props.state.setTool('move');
-              setPrecise(false);
-              setRefocus(true);
-            }}
-          />
-        </Show>
-      </Show>
+      <PlayingSurface
+        {...props}
+        selection={selection}
+        precise={coordinates.precise()}
+      />
+      <CoordinateControls
+        {...props}
+        selection={selection}
+        coordinates={coordinates}
+      />
       <Show when={selection.selected() !== null && props.interactive}>
         <WallConfirmation
           testId={props.testId}
           enabled={wallRefusal(game(), selection.selected() ?? '') === null}
-          reveal={precise()}
+          reveal={coordinates.precise()}
           cancel={() => {
             selection.cancel();
-            setRefocus(true);
+            coordinates.refocusTools();
           }}
           commit={() => {
             selection.commit();
-            setRefocus(true);
+            coordinates.refocusTools();
           }}
         />
       </Show>
@@ -188,8 +224,8 @@ function QuoridorBoardView(props: BoardViewProps): JSX.Element {
         dataSet={{ testid: `${props.testId}-wall-status` }}
       >
         {selection.message() ||
-          (precise()
-            ? toolGuidance(tool())
+          (coordinates.precise()
+            ? toolGuidance(props.state.tool())
             : t`Tap a marked square to move or a gap to place a wall.`)}
       </P>
     </StackVertical>

@@ -4,6 +4,16 @@ import { noteBodies } from '@pkgs/sync-engine-harness-ts/reads';
 import './steps/index';
 import type { SyncWorld } from './steps/world';
 
+function isSyncWorld(value: unknown): value is SyncWorld {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    's' in value &&
+    'devices' in value &&
+    'spaceOf' in value
+  );
+}
+
 async function existingStep(world: SyncWorld, text: string): Promise<void> {
   const matched = matchStep(text);
   if (matched.kind !== 'match') throw new Error(`Expected one step: ${text}`);
@@ -23,7 +33,10 @@ test('seed 1 retains writing observations when both peers finish delivery before
     testId: 'note-observation-fast-delivery',
   };
   const lifecycle = worldLifecycle(context);
-  const world = (await lifecycle.create(context)) as SyncWorld;
+  const created = await lifecycle.create(context);
+  if (!isSyncWorld(created))
+    throw new Error('worldLifecycle did not create a sync world');
+  const world = created;
   try {
     await existingStep(world, 'Alice and Bob are in the shared space "Trip"');
     await existingStep(

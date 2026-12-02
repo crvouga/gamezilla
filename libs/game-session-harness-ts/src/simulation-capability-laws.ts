@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type {
   GameRecordMetadata,
@@ -15,7 +16,10 @@ export function simulationEndingReasons(game: HarnessGame): readonly string[] {
     game.simulationFixtures !== undefined,
     'simulation examples are missing'
   );
-  return game.simulationFixtures!.examples.flatMap((example) => {
+  return present(
+    game.simulationFixtures,
+    'game.simulationFixtures'
+  ).examples.flatMap((example) => {
     const state = simulation.codec.decode(example.expectedPosition);
     must(state !== null, 'a simulation expected position cannot be decoded');
     const result = simulation.result(state);
@@ -46,7 +50,7 @@ export function simulationRecordLaws(game: HarnessGame): readonly GameLaw[] {
           fc.property(
             fc.tuple(name, name).filter(([first, second]) => first !== second),
             fc.constantFrom<GameSide | 'draw'>('white', 'black', 'draw'),
-            fc.constantFrom(...examples!),
+            fc.constantFrom(...present(examples, 'examples')),
             ([first, second], outcome, example) => {
               const metadata: GameRecordMetadata = {
                 participants: [

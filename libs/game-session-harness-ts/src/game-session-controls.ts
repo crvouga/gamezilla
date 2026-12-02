@@ -117,21 +117,43 @@ function confirmUnavailable(
   );
 }
 
+function ownSeatReady(probe: GameSessionProbe): boolean {
+  return (
+    probe.mySide !== null &&
+    probe.current?.ready.includes(probe.mySide) === true
+  );
+}
+
+function roomStateNeedsDevice(
+  probe: GameSessionProbe,
+  input: GameSessionInput
+): boolean {
+  return (
+    (probe.current === null && input.operation !== 'create') ||
+    (input.operation === 'start' &&
+      (probe.current === null || !gameSessionStartable(probe.current)))
+  );
+}
+
+function operationNeedsDevice(
+  input: GameSessionInput,
+  ready: boolean
+): boolean {
+  return (
+    input.operation === 'invite' ||
+    input.operation === 'move' ||
+    (input.operation === 'ready' && ready) ||
+    (input.operation === 'unready' && !ready)
+  );
+}
+
 function needsModifiedDevice(
   probe: GameSessionProbe,
   input: GameSessionInput
 ): boolean {
-  const ready =
-    probe.mySide !== null &&
-    probe.current?.ready.includes(probe.mySide) === true;
   return (
-    (probe.current === null && input.operation !== 'create') ||
-    input.operation === 'invite' ||
-    input.operation === 'move' ||
-    (input.operation === 'ready' && ready) ||
-    (input.operation === 'unready' && !ready) ||
-    (input.operation === 'start' &&
-      (probe.current === null || !gameSessionStartable(probe.current))) ||
+    roomStateNeedsDevice(probe, input) ||
+    operationNeedsDevice(input, ownSeatReady(probe)) ||
     confirmUnavailable(probe, input)
   );
 }
@@ -178,6 +200,30 @@ async function arrangeSetup(
   await arrange(await actorUi(s, actor), 'game-session-setup', setup);
 }
 
+function isCancelOrResign(input: GameSessionInput): boolean {
+  return input.operation === 'cancel' || input.operation === 'resign';
+}
+
+async function tapAndSettle(
+  s: ProductHarness,
+  actor: string,
+  input: GameSessionInput,
+  probe: GameSessionProbe
+): Promise<void> {
+  const target = gameSessionControl(input);
+  const ui = await actorUi(s, actor);
+  await ui.get(target).tap();
+  if (isCancelOrResign(input)) await ui.get(`${target}-confirm`).tap();
+  const refusal = await waitGameSessionSettled(s, actor, probe.settled);
+  if (input.operation === 'offer' && refusal === '') {
+    await ui.get('game-session-resume').expect.hidden();
+    return;
+  }
+  if (isCancelOrResign(input) && (await ui.get(`${target}-done`).isVisible()))
+    await ui.get(`${target}-done`).tap();
+  await showGameSessionHome(s, actor);
+}
+
 export async function operateGameSessionControls(
   s: ProductHarness,
   actor: string,
@@ -198,21 +244,7 @@ export async function operateGameSessionControls(
   }
   await arrangeSetup(s, actor, input, probe);
   await dealKnownHandsOnStart(s, actor, input.operation);
-  const ui = await actorUi(s, actor);
-  await ui.get(target).tap();
-  if (input.operation === 'cancel' || input.operation === 'resign')
-    await ui.get(`${target}-confirm`).tap();
-  const refusal = await waitGameSessionSettled(s, actor, probe.settled);
-  if (input.operation === 'offer' && refusal === '') {
-    await ui.get('game-session-resume').expect.hidden();
-    return;
-  }
-  if (
-    (input.operation === 'cancel' || input.operation === 'resign') &&
-    (await ui.get(`${target}-done`).isVisible())
-  )
-    await ui.get(`${target}-done`).tap();
-  await showGameSessionHome(s, actor);
+  await tapAndSettle(s, actor, input, probe);
 }
 
 export const operateGameSession = scenarioAction({

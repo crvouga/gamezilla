@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { jsonField } from './json-fields';
 import {
   assertEvidenceFits,
   assertEvidencePath,
@@ -10,26 +11,32 @@ import {
   validateEvidenceManifest,
 } from './storybook-evidence-log';
 
-// regression: retained-storybook-evidence-inaccessible
-test('retained Word Tiles browser evidence can be exported without local secrets', () => {
-  const workflow = Bun.YAML.parse(
+function verifyNightlyWorkflow(): unknown {
+  return Bun.YAML.parse(
     readFileSync(
       new URL('../../../.github/workflows/verify-nightly.yml', import.meta.url),
       'utf8'
     )
-  ) as { on: { workflow_dispatch: { inputs: Record<string, unknown> } } };
-  expect(workflow.on.workflow_dispatch.inputs).toHaveProperty(
-    'storybook-evidence-run'
   );
+}
+
+// regression: retained-storybook-evidence-inaccessible
+test('retained Word Tiles browser evidence can be exported without local secrets', () => {
+  const inputs = jsonField(
+    jsonField(jsonField(verifyNightlyWorkflow(), 'on'), 'workflow_dispatch'),
+    'inputs'
+  );
+  expect(inputs).toHaveProperty('storybook-evidence-run');
 });
 
 test('evidence export cannot execute browser builds or browser checks', () => {
-  const workflow = Bun.YAML.parse(
-    readFileSync(
-      new URL('../../../.github/workflows/verify-nightly.yml', import.meta.url),
-      'utf8'
-    )
-  ) as { jobs: Record<string, { steps: { name: string; if?: string }[] }> };
+  const steps = jsonField(
+    jsonField(
+      jsonField(verifyNightlyWorkflow(), 'jobs'),
+      'verify-nightly-storybook'
+    ),
+    'steps'
+  );
   for (const name of [
     'Prepare Storybook renderer',
     'Build canonical Storybook',
@@ -37,9 +44,12 @@ test('evidence export cannot execute browser builds or browser checks', () => {
     'Check selected Storybook states',
   ])
     expect(
-      workflow.jobs['verify-nightly-storybook']?.steps.find(
-        (step) => step.name === name
-      )?.if
+      Array.isArray(steps)
+        ? jsonField(
+            steps.find((step) => jsonField(step, 'name') === name),
+            'if'
+          )
+        : undefined
     ).toContain('!inputs.storybook-evidence-run');
 });
 

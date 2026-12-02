@@ -8,7 +8,7 @@ import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/i
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { createLocalSyncEngine } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
-import type { QuerySubscriptionSpec } from '@pkgs/sync-engine-client-ts/subscription-runtime';
+import type { QuerySubscriptionSpec } from '@pkgs/sync-engine-client-ts/subscription-runtime-types';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import type {
   MutateResult,
@@ -219,17 +219,18 @@ type WorldInternals = {
   readonly fabric: ReturnType<typeof createPushFabric>;
 };
 
-async function createWorldClient(args: {
-  readonly world: WorldInternals;
-  readonly db: SqlClient;
-  readonly deviceId: string;
-  readonly clientArgs: Parameters<ResultWorld['openClient']>[0];
-}): Promise<WorldClient> {
-  const { world, db, deviceId, clientArgs } = args;
-  let mode: 'online' | 'offline' | 'hold' =
-    clientArgs.startOffline === true ? 'offline' : 'online';
+type DeliveryMode = 'online' | 'offline' | 'hold';
+
+type DeliveryGate = {
+  readonly mode: () => DeliveryMode;
+  readonly setMode: (next: DeliveryMode) => void;
+  readonly held: HeldDelivery[];
+  readonly through: <T>(compute: () => Promise<T>) => Promise<T>;
+};
+
+function createDeliveryGate(startOffline: boolean): DeliveryGate {
+  let mode: DeliveryMode = startOffline ? 'offline' : 'online';
   const held: HeldDelivery[] = [];
-  const queryLog: string[] = [];
   const through = async <T>(compute: () => Promise<T>): Promise<T> => {
     if (mode === 'offline') throw new HttpNetworkError('net::ERR_FAILED');
     const result = await compute();
@@ -238,15 +239,64 @@ async function createWorldClient(args: {
       held.push({ deliver: () => resolve(result) });
     });
   };
-  const env = () => ({
-    actorId: clientArgs.actorId,
+  return {
+    mode: () => mode,
+    setMode: (next) => {
+      mode = next;
+    },
+    held,
+    through,
+  };
+}
+
+function worldMutationEnv(
+  world: WorldInternals,
+  actorId: string,
+  deviceId: string
+): () => {
+  readonly actorId: string;
+  readonly deviceId: string;
+  readonly accountId: string;
+  readonly isAnon: boolean;
+  readonly now: () => Date;
+  readonly createId: () => string;
+} {
+  return () => ({
+    actorId,
     deviceId,
-    accountId: clientArgs.actorId,
+    accountId: actorId,
     isAnon: false,
     now: () => new Date(world.time.clock.now()),
     createId: createSeededCreateId(createSeededRng(11n).fork(deviceId).random),
   });
-  const engine = await createLocalSyncEngine({
+}
+
+function recordQueryRequests(
+  queryLog: string[],
+  requests: readonly { readonly name: string; readonly lastHash?: unknown }[]
+): void {
+  for (const request of requests) {
+    queryLog.push(
+      request.lastHash === undefined
+        ? request.name
+        : `${request.name}:conditional`
+    );
+  }
+}
+
+type WorldEngineArgs = {
+  readonly world: WorldInternals;
+  readonly db: SqlClient;
+  readonly deviceId: string;
+  readonly clientArgs: Parameters<ResultWorld['openClient']>[0];
+  readonly gate: DeliveryGate;
+  readonly queryLog: string[];
+  readonly env: ReturnType<typeof worldMutationEnv>;
+};
+
+function openWorldEngine(args: WorldEngineArgs): Promise<SyncEngine> {
+  const { world, db, deviceId, clientArgs, gate, queryLog, env } = args;
+  return createLocalSyncEngine({
     db,
     localSchema: exampleLocalSchema,
     mutationRegistry: exampleMutationRegistry,
@@ -254,18 +304,13 @@ async function createWorldClient(args: {
     getClientId: () => deviceId,
     sessionQueries: clientArgs.sessionQueries ?? [],
     postQueries: (requests) => {
-      for (const request of requests)
-        queryLog.push(
-          request.lastHash === undefined
-            ? request.name
-            : `${request.name}:conditional`
-        );
-      return through(() =>
+      recordQueryRequests(queryLog, requests);
+      return gate.through(() =>
         world.server.handlers.handleQuery(requests, deviceId)
       );
     },
     postMutations: (mutations) =>
-      through(() => world.server.handlers.handleMutations(mutations)),
+      gate.through(() => world.server.handlers.handleMutations(mutations)),
     isAuthRevoked: () => false,
     deleteDatabase: async () => undefined,
     now: world.time.clock.now,
@@ -285,30 +330,14 @@ async function createWorldClient(args: {
       defaultEntryChannel: exampleDefaultEntryChannel,
     },
   });
-  await engine.connect();
-  const mutations = createMutationClient({
-    db: engine.db,
-    registry: exampleMutationRegistry,
-    env: env(),
-    ids: { clientId: deviceId },
-    connectivity: { isOnline: () => mode !== 'offline' },
-    createId: env().createId,
-    onQueued: ({ mutation, args: mutationArgs, capture }) => {
-      engine.wakeUploads();
-      engine.notifyLocalMutation(mutation, mutationArgs, capture);
-    },
-  });
-  engine.registerMutationDrain(() => mutations.drain());
-  const link: WorldLink = {
-    online: () => {
-      mode = 'online';
-    },
-    offline: () => {
-      mode = 'offline';
-    },
-    hold: () => {
-      mode = 'hold';
-    },
+}
+
+function createWorldLink(gate: DeliveryGate, queryLog: string[]): WorldLink {
+  const { held } = gate;
+  return {
+    online: () => gate.setMode('online'),
+    offline: () => gate.setMode('offline'),
+    hold: () => gate.setMode('hold'),
     heldCount: () => held.length,
     release: async (order) => {
       const chosen = order ?? held.map((_, index) => index);
@@ -321,24 +350,65 @@ async function createWorldClient(args: {
     },
     queryLog: () => queryLog,
   };
+}
+
+function observeWith<D extends ObservableQuery>(
+  engine: SyncEngine,
+  def: D,
+  params: QueryParams<D>
+): ObservedState<QueryValue<D>> {
+  const watch = engine.openQuery(def, params);
+  const history: QueryState<QueryValue<D>>[] = [];
+  const stop = watch.subscribe(() => {
+    history.push(watch.getSnapshot());
+  });
+  return {
+    state: () => watch.getSnapshot(),
+    history: () => history,
+    stop,
+  };
+}
+
+async function createWorldClient(args: {
+  readonly world: WorldInternals;
+  readonly db: SqlClient;
+  readonly deviceId: string;
+  readonly clientArgs: Parameters<ResultWorld['openClient']>[0];
+}): Promise<WorldClient> {
+  const { world, db, deviceId, clientArgs } = args;
+  const gate = createDeliveryGate(clientArgs.startOffline === true);
+  const queryLog: string[] = [];
+  const env = worldMutationEnv(world, clientArgs.actorId, deviceId);
+  const engine = await openWorldEngine({
+    world,
+    db,
+    deviceId,
+    clientArgs,
+    gate,
+    queryLog,
+    env,
+  });
+  await engine.connect();
+  const mutations = createMutationClient({
+    db: engine.db,
+    registry: exampleMutationRegistry,
+    env: env(),
+    ids: { clientId: deviceId },
+    connectivity: { isOnline: () => gate.mode() !== 'offline' },
+    createId: env().createId,
+    onQueued: ({ mutation, args: mutationArgs, capture }) => {
+      engine.wakeUploads();
+      engine.notifyLocalMutation(mutation, mutationArgs, capture);
+    },
+  });
+  engine.registerMutationDrain(() => mutations.drain());
   return {
     engine,
     db,
-    link,
+    link: createWorldLink(gate, queryLog),
     mutate: (mutation, mutationArgs) =>
       mutations.mutate(mutation, mutationArgs),
-    observe: (def, params) => {
-      const watch = engine.openQuery(def, params);
-      const history: QueryState<never>[] = [];
-      const stop = watch.subscribe(() =>
-        history.push(watch.getSnapshot() as QueryState<never>)
-      );
-      return {
-        state: () => watch.getSnapshot() as never,
-        history: () => history as never,
-        stop,
-      };
-    },
+    observe: (def, params) => observeWith(engine, def, params),
     settle: settleTurns,
     suspend: async () => {
       await engine.disconnect();

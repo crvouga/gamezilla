@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { canonicalizeRows, stableJson } from './canonical-dump';
@@ -19,7 +20,7 @@ describe('roundtrip.pbt', () => {
       'roundtrip insert/select',
       fc.asyncProperty(
         arbLogicalSchema().chain((schema) => {
-          const table = schema.tables[0]!;
+          const table = present(schema.tables[0], 'schema.tables[0]');
           return arbRowForTable(table).map((row) => ({ schema, table, row }));
         }),
         async ({ schema, table, row }) => {

@@ -38,11 +38,8 @@ describe('AsyncLocalStorage', () => {
   });
 
   test('native ALS isolates overlapping concurrent runs after install', async () => {
-    const g = globalThis as typeof globalThis & {
-      AsyncLocalStorage?: typeof NodeAsyncLocalStorage;
-    };
-    const previous = g.AsyncLocalStorage;
-    g.AsyncLocalStorage = NodeAsyncLocalStorage;
+    const previous: unknown = Reflect.get(globalThis, 'AsyncLocalStorage');
+    Reflect.set(globalThis, 'AsyncLocalStorage', NodeAsyncLocalStorage);
     resetAsyncLocalNativeCtorCacheForTests();
     try {
       const als = new AsyncLocalStorage<string>();
@@ -63,9 +60,9 @@ describe('AsyncLocalStorage', () => {
       expect(seen).toEqual(['B', 'A', 'B']);
     } finally {
       if (previous === undefined) {
-        Reflect.deleteProperty(g, 'AsyncLocalStorage');
+        Reflect.deleteProperty(globalThis, 'AsyncLocalStorage');
       } else {
-        g.AsyncLocalStorage = previous;
+        Reflect.set(globalThis, 'AsyncLocalStorage', previous);
       }
       resetAsyncLocalNativeCtorCacheForTests();
     }

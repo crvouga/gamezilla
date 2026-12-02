@@ -18,7 +18,7 @@ import type {
   SubscribeQueriesHandle,
   SyncEngineQuerySubscriptionSpec,
 } from './subscribe-queries-types';
-import type { QuerySubscription } from './subscription-runtime';
+import type { QuerySubscription } from './subscription-runtime-types';
 import type { SyncStatusSubscription } from './sync-status';
 import type { WriteRefusal } from './write-outcome-reads';
 

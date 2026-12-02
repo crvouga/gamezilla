@@ -5,11 +5,12 @@ import type {
 } from '@pkgs/ui-root-shared-ts/combobox-types';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createUniqueId, Show } from 'solid-js';
+import { createUniqueId, Show, untrack } from 'solid-js';
 import { ComboboxBody } from '../combobox-body/index';
 import { ComboboxLabel, ComboboxTrigger } from '../combobox-trigger/index';
 import { ComboboxParts, pickerItems } from '../picker-parts';
 import { ResponsiveSurface } from '../responsive-surface/index';
+import type { ComboboxController } from '../use-combobox-controller';
 import { useComboboxController } from '../use-combobox-controller';
 
 function resolveSurfaceTitle(
@@ -28,6 +29,53 @@ function accessibleName(
 ): string | undefined {
   if (override !== undefined) return override;
   return typeof label === 'string' ? label : undefined;
+}
+
+function ComboboxSurface<T extends ComboboxValue>(props: {
+  c: ComboboxController<T>;
+  source: ComboboxProps<T>;
+  listboxId: string;
+  name: string | undefined;
+}): JSX.Element {
+  const { t } = useLingui();
+  const c = untrack(() => props.c);
+  return (
+    <ResponsiveSurface
+      visible={c.open()}
+      onClose={c.handleClose}
+      title={resolveSurfaceTitle(
+        props.source.surfaceTitle,
+        props.source.label,
+        t`Choose`
+      )}
+      label={props.name}
+      presentation="modal"
+      scroll={false}
+    >
+      <ComboboxBody
+        query={c.query()}
+        setQuery={c.setQuery}
+        searchPlaceholder={props.source.searchPlaceholder ?? t`Search…`}
+        options={c.filtered()}
+        value={c.singleValue()}
+        values={c.selectedSet()}
+        highlightedIndex={c.highlightedIndex()}
+        listboxId={props.listboxId}
+        listboxLabel={props.name}
+        multiple={c.multiple()}
+        onPick={c.handlePick}
+        onDone={c.handleClose}
+        onSearchKeyDown={c.onKey}
+        searchDataSet={props.source.searchDataSet}
+        doneDataSet={props.source.doneDataSet}
+        renderOption={props.source.renderOption}
+        loading={props.source.loading === true}
+        error={props.source.error}
+        emptyMessage={props.source.emptyMessage}
+        viewport={props.source.listViewport}
+      />
+    </ResponsiveSurface>
+  );
 }
 
 /**
@@ -79,41 +127,12 @@ export function Combobox<T extends ComboboxValue = string>(
           aria-label={name()}
           dataSet={props.triggerDataSet}
         />
-        <ResponsiveSurface
-          visible={c.open()}
-          onClose={c.handleClose}
-          title={resolveSurfaceTitle(
-            props.surfaceTitle,
-            props.label,
-            t`Choose`
-          )}
-          label={name()}
-          presentation="modal"
-          scroll={false}
-        >
-          <ComboboxBody
-            query={c.query()}
-            setQuery={c.setQuery}
-            searchPlaceholder={props.searchPlaceholder ?? t`Search…`}
-            options={c.filtered()}
-            value={c.singleValue()}
-            values={c.selectedSet()}
-            highlightedIndex={c.highlightedIndex()}
-            listboxId={listboxId}
-            listboxLabel={name()}
-            multiple={c.multiple()}
-            onPick={c.handlePick}
-            onDone={c.handleClose}
-            onSearchKeyDown={c.onKey}
-            searchDataSet={props.searchDataSet}
-            doneDataSet={props.doneDataSet}
-            renderOption={props.renderOption}
-            loading={props.loading === true}
-            error={props.error}
-            emptyMessage={props.emptyMessage}
-            viewport={props.listViewport}
-          />
-        </ResponsiveSurface>
+        <ComboboxSurface
+          c={c}
+          source={props}
+          listboxId={listboxId}
+          name={name()}
+        />
       </div>
     </ComboboxParts.Root>
   );

@@ -1,6 +1,0 @@
-{
-  "P10-7-TYPE-ASSERTION": {
-    "libs/account-privacy-harness-ts/src/exports.steps.ts": 2,
-    "libs/account-privacy-harness-ts/src/privacy.steps.ts": 1
-  }
-}

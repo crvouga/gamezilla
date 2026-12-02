@@ -62,20 +62,48 @@ export function gameSettingsHandle(
   return `${gameId}-${group.screen.split('/').at(-1) ?? ''}-${key}`;
 }
 
+const MAX_SETTINGS_SCREENS = 10_000;
+
+function childNodes(node: GameSettingsNode): readonly GameSettingsNode[] {
+  return node.opens.rows.map((row) => ({
+    place: gameSettingsChild(node.place, row.key),
+    parent: node.place,
+    row,
+    opens: row.opens,
+  }));
+}
+
+/** Depth-first, in declaration order, over at most MAX_SETTINGS_SCREENS nodes; false when the limit stops it first. */
+function walkSettings<Node>(
+  roots: readonly Node[],
+  children: (node: Node) => readonly Node[],
+  visit: (node: Node) => void
+): boolean {
+  const pending = [...roots].reverse();
+  for (
+    let visited = 0;
+    visited < MAX_SETTINGS_SCREENS && pending.length > 0;
+    visited += 1
+  ) {
+    const next = pending.pop();
+    if (next !== undefined) {
+      visit(next);
+      pending.push(...[...children(next)].reverse());
+    }
+  }
+  return pending.length === 0;
+}
+
 function collect(
   node: GameSettingsNode,
   nodes: Map<string, GameSettingsNode>
 ): void {
-  nodes.set(node.place.screen, node);
-  for (const row of node.opens.rows)
-    collect(
-      {
-        place: gameSettingsChild(node.place, row.key),
-        parent: node.place,
-        row,
-        opens: row.opens,
-      },
-      nodes
+  const complete = walkSettings([node], childNodes, (visited) => {
+    nodes.set(visited.place.screen, visited);
+  });
+  if (!complete)
+    throw new RangeError(
+      `game settings declare more than ${String(MAX_SETTINGS_SCREENS)} screens`
     );
 }
 
@@ -92,6 +120,12 @@ export function gameSettingsTree(settings: GameSettings): GameSettingsTree {
     home: { open: root.place },
     screens: { open: [...nodes.keys()] },
     parent: (place) => nodes.get(place.screen)?.parent ?? null,
+    isPlace: (value): value is GameSettingsPlace =>
+      typeof value === 'object' &&
+      value !== null &&
+      'screen' in value &&
+      typeof value.screen === 'string' &&
+      nodes.has(value.screen),
   });
   return { root, nodes, places };
 }
@@ -110,17 +144,26 @@ export function gameSettingsRows(
   return node.opens.rows.filter((row) => rowShown(row, can));
 }
 
+function gameSettingsChain(
+  tree: GameSettingsTree,
+  place: GameSettingsPlace
+): GameSettingsNode[] {
+  const chain: GameSettingsNode[] = [];
+  let at = tree.nodes.get(place.screen) ?? tree.root;
+  // A chain of parents never has more nodes than the tree, so the bound is exact.
+  for (let hops = 0; at.parent !== null && hops < tree.nodes.size; hops += 1) {
+    chain.unshift(at);
+    at = tree.nodes.get(at.parent.screen) ?? tree.root;
+  }
+  return chain;
+}
+
 export function gameSettingsNodeShown(
   tree: GameSettingsTree,
   place: GameSettingsPlace,
   can: (permission: AppGrantKey) => boolean
 ): GameSettingsNode {
-  const chain: GameSettingsNode[] = [];
-  let at = tree.nodes.get(place.screen) ?? tree.root;
-  while (at.parent !== null) {
-    chain.unshift(at);
-    at = tree.nodes.get(at.parent.screen) ?? tree.root;
-  }
+  const chain = gameSettingsChain(tree, place);
   let shown = tree.root;
   for (const node of chain) {
     if (node.row !== null && !rowShown(node.row, can)) break;
@@ -145,34 +188,61 @@ export function gameSettingsPermissions(
   return [...seen];
 }
 
-function assertRows(
-  gameId: string,
+/** A settings row being checked, with the rows declared before it in its group. */
+type RowCheck = {
+  readonly group: GameSettingsPlace;
+  readonly row: GameSettingsRow;
+  readonly earlier: readonly GameSettingsRow[];
+};
+
+function rowChecks(
   group: GameSettingsPlace,
-  rows: readonly GameSettingsRow[],
-  handles: Set<string>
-): void {
-  const keys = new Set<string>();
-  for (const row of rows) {
-    const where = `${gameId}: settings row "${group.screen}/${row.key}"`;
-    if (!KEY.test(row.key))
-      throw new Error(`${where} needs a lowercase slug for its key`);
-    if (keys.has(row.key)) throw new Error(`${where} is declared twice`);
-    keys.add(row.key);
-    const handle = gameSettingsHandle(gameId, group, row.key);
-    if (handles.has(handle))
-      throw new Error(
-        `${where} shares its control "${handle}" with another row: rename one`
-      );
-    handles.add(handle);
-    if (typeof row.title !== 'function')
-      throw new Error(`${where} needs a title`);
-    assertRows(
-      gameId,
-      gameSettingsChild(group, row.key),
-      row.opens.rows,
-      handles
+  rows: readonly GameSettingsRow[]
+): readonly RowCheck[] {
+  return rows.map((row, index) => ({
+    group,
+    row,
+    earlier: rows.slice(0, index),
+  }));
+}
+
+function checkRow(gameId: string, check: RowCheck, handles: Set<string>): void {
+  const { group, row, earlier } = check;
+  const where = `${gameId}: settings row "${group.screen}/${row.key}"`;
+  if (!KEY.test(row.key))
+    throw new Error(`${where} needs a lowercase slug for its key`);
+  if (earlier.some((other) => other.key === row.key))
+    throw new Error(`${where} is declared twice`);
+  const handle = gameSettingsHandle(gameId, group, row.key);
+  if (handles.has(handle))
+    throw new Error(
+      `${where} shares its control "${handle}" with another row: rename one`
     );
-  }
+  handles.add(handle);
+  if (typeof row.title !== 'function')
+    throw new Error(`${where} needs a title`);
+}
+
+function opened(check: RowCheck): readonly RowCheck[] {
+  return rowChecks(
+    gameSettingsChild(check.group, check.row.key),
+    check.row.opens.rows
+  );
+}
+
+function assertRows(gameId: string, rows: readonly GameSettingsRow[]): void {
+  const handles = new Set<string>();
+  const complete = walkSettings(
+    rowChecks({ screen: GAME_SETTINGS_ROOT }, rows),
+    opened,
+    (check) => {
+      checkRow(gameId, check, handles);
+    }
+  );
+  if (!complete)
+    throw new RangeError(
+      `${gameId}: settings declare more than ${String(MAX_SETTINGS_SCREENS)} screens`
+    );
 }
 
 export function assertGameSettings(
@@ -189,10 +259,5 @@ export function assertGameSettings(
     throw new Error(
       `${gameId}: settings declares no rows — leave settings out, or declare one`
     );
-  assertRows(
-    gameId,
-    { screen: GAME_SETTINGS_ROOT },
-    settings.rows,
-    new Set<string>()
-  );
+  assertRows(gameId, settings.rows);
 }

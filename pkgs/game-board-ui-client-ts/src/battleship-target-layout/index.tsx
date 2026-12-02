@@ -193,6 +193,58 @@ function stageRoom(
   return fixed.trim() === '1' ? { region, content } : undefined;
 }
 
+type WholeBoardRoom = { region: HTMLElement; content: HTMLElement };
+
+function watchRoomTargets(
+  room: WholeBoardRoom,
+  observe: (target: Element) => void,
+  watched: Set<Element>
+): void {
+  for (const target of [room.region, room.content]) {
+    if (watched.has(target)) continue;
+    watched.add(target);
+    observe(target);
+  }
+}
+
+function cellWidthOf(whole: HTMLElement): number {
+  return whole.querySelector('[data-cell]')?.getBoundingClientRect().width ?? 0;
+}
+
+function fitInput(
+  whole: HTMLElement,
+  room: WholeBoardRoom,
+  width: number
+): Parameters<typeof wholeBoardFit>[0] {
+  return {
+    boardWidth: width,
+    contentHeight: Math.max(
+      room.content.getBoundingClientRect().height,
+      room.content.scrollHeight
+    ),
+    roomHeight: Math.min(
+      room.region.clientHeight,
+      room.region.getBoundingClientRect().height
+    ),
+    smallest: smallestWholeBoard({
+      boardWidth: width,
+      cellWidth: cellWidthOf(whole),
+    }),
+  };
+}
+
+function stabilizeFit(
+  last: number | undefined,
+  next: number | undefined
+): number | undefined {
+  const settled =
+    last !== undefined &&
+    next !== undefined &&
+    next >= last &&
+    next - last <= 1;
+  return settled ? last : next;
+}
+
 export function createWholeBoardFit(
   board: Accessor<HTMLElement | undefined>
 ): Accessor<number | undefined> {
@@ -211,38 +263,11 @@ export function createWholeBoardFit(
           setFit(undefined);
           return;
         }
-        for (const target of [room.region, room.content])
-          if (!watched.has(target)) {
-            watched.add(target);
-            observer?.observe(target);
-          }
+        watchRoomTargets(room, (target) => observer?.observe(target), watched);
         const width = whole.getBoundingClientRect().width;
         if (width <= 0) return;
-        const next = wholeBoardFit({
-          boardWidth: width,
-          contentHeight: Math.max(
-            room.content.getBoundingClientRect().height,
-            room.content.scrollHeight
-          ),
-          roomHeight: Math.min(
-            room.region.clientHeight,
-            room.region.getBoundingClientRect().height
-          ),
-          smallest: smallestWholeBoard({
-            boardWidth: width,
-            cellWidth:
-              whole.querySelector('[data-cell]')?.getBoundingClientRect()
-                .width ?? 0,
-          }),
-        });
-        setFit((last) =>
-          last !== undefined &&
-          next !== undefined &&
-          next >= last &&
-          next - last <= 1
-            ? last
-            : next
-        );
+        const next = wholeBoardFit(fitInput(whole, room, width));
+        setFit((last) => stabilizeFit(last, next));
       };
       read();
       view.addEventListener('resize', read);

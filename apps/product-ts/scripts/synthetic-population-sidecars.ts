@@ -4,18 +4,21 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnOwned as spawn } from '@pkgs/dev-owner-server-ts/dev-owner-spawn';
 import { plannedPort, reservePort, waitForHttp } from './free-port';
+import { isJsonRecord } from './json-shape';
 import { localProcessEnv } from './local-process-env';
+
+function storedWorkerToken(stored: unknown): string | undefined {
+  if (!isJsonRecord(stored)) return undefined;
+  const token = stored['POPULATION_WORKER_TOKEN'];
+  return typeof token === 'string' ? token : undefined;
+}
 
 export function syntheticPopulationStackSecrets(
   dataDir: string
 ): Record<string, string> {
   const file = join(dataDir, 'synthetic-population-secrets.json');
   if (existsSync(file)) {
-    const stored = JSON.parse(readFileSync(file, 'utf8')) as Record<
-      string,
-      string
-    >;
-    const token = stored['POPULATION_WORKER_TOKEN'];
+    const token = storedWorkerToken(JSON.parse(readFileSync(file, 'utf8')));
     if (token !== undefined) return { POPULATION_WORKER_TOKEN: token };
   }
   const values = {

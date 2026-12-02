@@ -97,12 +97,13 @@ export type EdgeFaultController = {
   readonly duplicatePublishCount: () => number;
 };
 
-export function createBoundaryFaultController(): EdgeFaultController {
-  const crashes = new Map<string, Set<HarnessCrashEvent>>();
-  const httpFaults = new Map<string, HarnessHttpFault[]>();
-  let publishRemaining = 0;
-  const pubsub = createPubsubFaultArms();
+type CrashArms = Pick<
+  EdgeFaultController,
+  'armCrash' | 'clearCrashArms' | 'takeCrash'
+>;
 
+function createCrashArms(): CrashArms {
+  const crashes = new Map<string, Set<HarnessCrashEvent>>();
   return {
     armCrash(nodeId, event) {
       let set = crashes.get(nodeId);
@@ -126,6 +127,17 @@ export function createBoundaryFaultController(): EdgeFaultController {
       if (set.size === 0) crashes.delete(nodeId);
       return true;
     },
+  };
+}
+
+type HttpFaultArms = Pick<
+  EdgeFaultController,
+  'armHttpFault' | 'clearHttpFaults' | 'takeHttpFault' | 'peekHttpFault'
+>;
+
+function createHttpFaultArms(): HttpFaultArms {
+  const httpFaults = new Map<string, HarnessHttpFault[]>();
+  return {
     armHttpFault(nodeId, fault) {
       const list = httpFaults.get(nodeId) ?? [];
       list.push(fault);
@@ -152,6 +164,17 @@ export function createBoundaryFaultController(): EdgeFaultController {
       if (list === undefined) return undefined;
       return list.find((f) => f.kind === kind);
     },
+  };
+}
+
+type PublishFaultArms = Pick<
+  EdgeFaultController,
+  'armPublishFault' | 'clearPublishFault' | 'takePublishFault'
+>;
+
+function createPublishFaultArms(): PublishFaultArms {
+  let publishRemaining = 0;
+  return {
     armPublishFault(count) {
       publishRemaining = count === 'next' ? 1 : Math.max(0, count);
     },
@@ -163,6 +186,15 @@ export function createBoundaryFaultController(): EdgeFaultController {
       publishRemaining -= 1;
       return true;
     },
+  };
+}
+
+export function createBoundaryFaultController(): EdgeFaultController {
+  const pubsub = createPubsubFaultArms();
+  return {
+    ...createCrashArms(),
+    ...createHttpFaultArms(),
+    ...createPublishFaultArms(),
     armPubsubFault(fault) {
       pubsub.arm(fault);
     },

@@ -2,9 +2,16 @@ import { expect, test } from 'bun:test';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { fanoutRowsForCapture } from '@pkgs/sync-engine-shared-ts/select-fanout-rows';
 
-const noDb = {
+const noDb: SqlClient = {
+  connect: () => Promise.reject(new Error('no connection expected')),
+  disconnect: () => Promise.reject(new Error('no disconnect expected')),
   query: () => Promise.reject(new Error('no read expected')),
-} as unknown as SqlClient;
+  run: () => Promise.reject(new Error('no write expected')),
+  transaction: () => Promise.reject(new Error('no transaction expected')),
+  prepare: () => {
+    throw new Error('no prepare expected');
+  },
+};
 
 const game = { id: 'g1', fen: 'battleship', setup_ready: 'red' };
 

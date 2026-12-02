@@ -21,60 +21,88 @@ function mermaidNodeId(shortName: string): string {
   return /^\d/.test(id) ? `pkg_${id}` : id;
 }
 
-function buildMermaidSource(graph: PackageEdges): {
-  source: string;
-  omitted: number;
-} {
+type PackageNames = readonly string[];
+type NodeIds = ReadonlyMap<string, string>;
+
+const TIERS = [
+  ['apps', 'tierApps'],
+  ['libs', 'tierLibs'],
+  ['pkgs', 'tierPkgs'],
+] as const;
+
+const TIER_CLASS_DEFS = [
+  '  classDef tierApps fill:#238636,stroke:#3fb950,color:#e6edf3',
+  '  classDef tierLibs fill:#1f6feb,stroke:#58a6ff,color:#e6edf3',
+  '  classDef tierPkgs fill:#8957e5,stroke:#d2a8ff,color:#e6edf3',
+] as const;
+
+function connectedNames(graph: PackageEdges): PackageNames {
   const connected = new Set<string>();
   for (const [name, targets] of graph) {
     if (targets.length > 0) connected.add(name);
     for (const target of targets) connected.add(target);
   }
-  const names = [...connected].sort();
-  const omitted = graph.size - names.length;
-  const idFor = new Map(names.map((name) => [name, mermaidNodeId(name)]));
-  const lines: string[] = ['flowchart TD'];
-  for (const name of names) {
+  return [...connected].sort();
+}
+
+function nodeLines(names: PackageNames, idFor: NodeIds): string[] {
+  return names.flatMap((name) => {
     const id = idFor.get(name);
-    if (!id) continue;
+    if (!id) return [];
     const label = name.replace(/"/g, '#quot;');
-    lines.push(`  ${id}["${label}"]`);
-  }
+    return [`  ${id}["${label}"]`];
+  });
+}
 
-  for (const from of names)
-    for (const to of graph.get(from) ?? [])
-      lines.push(`  ${idFor.get(from)} --> ${idFor.get(to)}`);
-
-  lines.push(
-    '',
-    '  classDef tierApps fill:#238636,stroke:#3fb950,color:#e6edf3',
-    '  classDef tierLibs fill:#1f6feb,stroke:#58a6ff,color:#e6edf3',
-    '  classDef tierPkgs fill:#8957e5,stroke:#d2a8ff,color:#e6edf3'
+function edgeLines(
+  names: PackageNames,
+  graph: PackageEdges,
+  idFor: NodeIds
+): string[] {
+  return names.flatMap((from) =>
+    (graph.get(from) ?? []).map(
+      (to) => `  ${idFor.get(from)} --> ${idFor.get(to)}`
+    )
   );
+}
 
-  for (const [scope, theme] of [
-    ['apps', 'tierApps'],
-    ['libs', 'tierLibs'],
-    ['pkgs', 'tierPkgs'],
-  ] as const) {
+function tierLines(names: PackageNames, idFor: NodeIds): string[] {
+  return TIERS.flatMap(([scope, theme]) => {
     const ids = names
       .filter((name) => name.startsWith(`@${scope}/`))
       .map((name) => idFor.get(name));
-    if (ids.length) lines.push(`  class ${ids.join(',')} ${theme}`);
-  }
+    return ids.length ? [`  class ${ids.join(',')} ${theme}`] : [];
+  });
+}
 
+function buildMermaidSource(graph: PackageEdges): {
+  source: string;
+  omitted: number;
+} {
+  const names = connectedNames(graph);
+  const omitted = graph.size - names.length;
+  const idFor = new Map(names.map((name) => [name, mermaidNodeId(name)]));
+  const lines: string[] = [
+    'flowchart TD',
+    ...nodeLines(names, idFor),
+    ...edgeLines(names, graph, idFor),
+    '',
+    ...TIER_CLASS_DEFS,
+    ...tierLines(names, idFor),
+  ];
   return { source: lines.join('\n'), omitted };
 }
 
-function buildHtml(mermaidBody: string): string {
-  return `<!DOCTYPE html>
+const HTML_HEAD_OPEN = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>workspace package import graph</title>
   <style>
-    html, body {
+`;
+
+const HTML_STYLES = `    html, body {
       margin: 0;
       min-height: 100%;
       background: #0d1117;
@@ -141,7 +169,9 @@ function buildHtml(mermaidBody: string): string {
       align-items: flex-start;
     }
   </style>
-</head>
+`;
+
+const HTML_BODY_OPEN = `</head>
 <body>
   <header>
     <div class="title-block">
@@ -159,8 +189,9 @@ function buildHtml(mermaidBody: string): string {
   </header>
   <div class="wrap">
     <div class="mermaid">
-${mermaidBody}
-    </div>
+`;
+
+const HTML_CLOSE = `    </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11.6.0/dist/mermaid.min.js"></script>
   <script>
@@ -196,6 +227,10 @@ ${mermaidBody}
 </body>
 </html>
 `;
+
+function buildHtml(mermaidBody: string): string {
+  return `${HTML_HEAD_OPEN}${HTML_STYLES}${HTML_BODY_OPEN}${mermaidBody}
+${HTML_CLOSE}`;
 }
 
 function tryOpen(path: string): void {
@@ -206,6 +241,50 @@ function tryOpen(path: string): void {
   } else {
     console.log(`Wrote ${path}`);
   }
+}
+
+type CliValues = {
+  readonly json?: boolean;
+  readonly all?: boolean;
+  readonly output?: string;
+  readonly summary?: boolean;
+  readonly declared?: boolean;
+  readonly package?: string;
+};
+
+function isDataReport(values: CliValues): boolean {
+  return Boolean(
+    values.package !== undefined ||
+      values.all ||
+      values.output ||
+      values.summary ||
+      values.json ||
+      values.declared
+  );
+}
+
+function writeDataReport(values: CliValues, graph: PackageEdges): void {
+  const data =
+    values.json && !values.package && !values.summary
+      ? Object.fromEntries(graph)
+      : packageReport(graph, values.package);
+  const json = JSON.stringify(data, null, 2);
+  if (values.output) {
+    mkdirSync(dirname(values.output), { recursive: true });
+    writeFileSync(values.output, json + '\n');
+  } else console.log(json);
+}
+
+function writeHtmlGraph(graph: PackageEdges): void {
+  mkdirSync(OUT_DIR, { recursive: true });
+  const { source, omitted } = buildMermaidSource(graph);
+  writeFileSync(OUT_HTML, buildHtml(source), 'utf8');
+  const omittedNote =
+    omitted > 0
+      ? ` (${omitted} isolated package${omitted === 1 ? '' : 's'} omitted)`
+      : '';
+  console.log(`Wrote ${OUT_HTML}${omittedNote}`);
+  tryOpen(OUT_HTML);
 }
 
 function main(): void {
@@ -225,34 +304,8 @@ function main(): void {
     REPO_ROOT,
     values.declared ? 'declared' : values.all ? 'all' : 'src'
   );
-  if (
-    values.package !== undefined ||
-    values.all ||
-    values.output ||
-    values.summary ||
-    values.json ||
-    values.declared
-  ) {
-    const data =
-      values.json && !values.package && !values.summary
-        ? Object.fromEntries(graph)
-        : packageReport(graph, values.package);
-    const json = JSON.stringify(data, null, 2);
-    if (values.output) {
-      mkdirSync(dirname(values.output), { recursive: true });
-      writeFileSync(values.output, json + '\n');
-    } else console.log(json);
-    return;
-  }
-  mkdirSync(OUT_DIR, { recursive: true });
-  const { source, omitted } = buildMermaidSource(graph);
-  writeFileSync(OUT_HTML, buildHtml(source), 'utf8');
-  const omittedNote =
-    omitted > 0
-      ? ` (${omitted} isolated package${omitted === 1 ? '' : 's'} omitted)`
-      : '';
-  console.log(`Wrote ${OUT_HTML}${omittedNote}`);
-  tryOpen(OUT_HTML);
+  if (isDataReport(values)) writeDataReport(values, graph);
+  else writeHtmlGraph(graph);
 }
 
 main();

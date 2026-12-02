@@ -1,3 +1,4 @@
+import { parsePlanJson } from '@libs/infra-server-ts/plan-json';
 import {
   grafanaRetirementArgs,
   grafanaRetirementDenials,
@@ -38,7 +39,7 @@ export async function planGrafanaScope(input: {
     capture: true,
   });
   if (shown.status !== 0) fail('Grafana scope: tofu show failed');
-  return JSON.parse(shown.stdout) as PlanJson;
+  return parsePlanJson(shown.stdout, 'Grafana scope: plan');
 }
 
 export async function retireArchivedGrafana(input: {

@@ -1,5 +1,12 @@
-import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import {
+  Chess,
+  type Color,
+  type Move,
+  type PieceSymbol,
+  type Square,
+} from 'chess.js';
 import { parseFen } from './fen';
+import { isSquare } from './squares';
 
 export type HangingPiece = {
   readonly piece: PieceSymbol;
@@ -31,6 +38,23 @@ function position(fen: string): Chess | null {
   return chess;
 }
 
+const PIECE_VALUES: Record<PieceSymbol, number> = {
+  k: 0,
+  q: 9,
+  r: 5,
+  b: 3,
+  n: 3,
+  p: 1,
+};
+
+// The square a captured piece stood on: the destination, except for en passant
+// where the captured pawn sits on the origin rank.
+function capturedSquare(move: Move): Square | null {
+  if (!move.isEnPassant()) return move.to;
+  const victim = `${move.to[0]}${move.from[1]}`;
+  return isSquare(victim) ? victim : null;
+}
+
 export function hangingPieces(fen: string): readonly HangingPiece[] {
   const chess = position(fen);
   if (chess === null) return [];
@@ -44,27 +68,17 @@ export function hangingPieces(fen: string): readonly HangingPiece[] {
       .some((reply) => reply.includes(`x${move.to}`));
     chess.undo();
     if (defended || move.captured === undefined) continue;
-    const square = move.isEnPassant()
-      ? (`${move.to[0]}${move.from[1]}` as Square)
-      : move.to;
-    if (!found.has(square))
+    const square = capturedSquare(move);
+    if (square !== null && !found.has(square))
       found.set(square, {
         piece: move.captured,
         square,
         capture: move.lan,
       });
   }
-  const values: Record<PieceSymbol, number> = {
-    k: 0,
-    q: 9,
-    r: 5,
-    b: 3,
-    n: 3,
-    p: 1,
-  };
   return [...found.values()].sort(
     (a, b) =>
-      values[b.piece] - values[a.piece] ||
+      PIECE_VALUES[b.piece] - PIECE_VALUES[a.piece] ||
       (a.square < b.square ? -1 : a.square > b.square ? 1 : 0)
   );
 }

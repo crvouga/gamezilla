@@ -3,6 +3,16 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  arrayOf,
+  isNumber,
+  isRecord,
+  isString,
+  nullable,
+  optional,
+  parseJson,
+  recordOf,
+} from './json-narrow';
 
 const MAXIMUM_JOBS = 256;
 const REVISION_JOB = /^verify-nightly:pr-load \(([0-9a-f]{40})\)$/;
@@ -38,6 +48,69 @@ export type Run = {
   readonly run_attempt: number;
   readonly status: string;
 };
+
+type Step = Job['steps'][number];
+type StepEntry = { readonly job: Job; readonly step: Step };
+
+const isNumberRecord = recordOf(isNumber);
+const isOptionalNumber = optional(isNumber);
+const isNullableString = nullable(isString);
+const isOptionalRunnerId = optional(nullable(isNumber));
+
+function isMetrics(value: unknown): value is Metrics {
+  return (
+    isRecord(value) &&
+    isString(value['revision']) &&
+    isNumber(value['exitCode']) &&
+    isNumberRecord(value['phases']) &&
+    isNumber(value['maxProcessRssKiB']) &&
+    isOptionalNumber(value['tasks']) &&
+    isOptionalNumber(value['hits']) &&
+    isOptionalNumber(value['cpuFraction']) &&
+    isOptionalNumber(value['peakHostMemoryFraction'])
+  );
+}
+
+function isStep(value: unknown): value is Step {
+  return (
+    isRecord(value) &&
+    isString(value['name']) &&
+    isNullableString(value['conclusion']) &&
+    isString(value['started_at']) &&
+    isString(value['completed_at'])
+  );
+}
+
+const isSteps = arrayOf(isStep);
+
+function isJob(value: unknown): value is Job {
+  return (
+    isRecord(value) &&
+    isString(value['name']) &&
+    isNullableString(value['conclusion']) &&
+    isString(value['created_at']) &&
+    isString(value['started_at']) &&
+    isString(value['completed_at']) &&
+    isOptionalRunnerId(value['runner_id']) &&
+    isSteps(value['steps'])
+  );
+}
+
+function isRun(value: unknown): value is Run & { readonly created_at: string } {
+  return (
+    isRecord(value) &&
+    isString(value['html_url']) &&
+    isNumber(value['run_attempt']) &&
+    isString(value['status']) &&
+    isString(value['created_at'])
+  );
+}
+
+function isJobPage(value: unknown): value is { readonly jobs: readonly Job[] } {
+  return isRecord(value) && arrayOf(isJob)(value['jobs']);
+}
+
+const isJobPages = arrayOf(isJobPage);
 
 const seconds = (value: string) => Date.parse(value) / 1000;
 
@@ -96,6 +169,47 @@ function measuredSummary(good: readonly Metrics[]) {
   };
 }
 
+function stepEntries(jobs: readonly Job[]): StepEntry[] {
+  return jobs.flatMap((job) => job.steps.map((step) => ({ job, step })));
+}
+
+function setupSeconds(entries: readonly StepEntry[]) {
+  return distribution(
+    entries
+      .filter(
+        ({ step }) =>
+          step.name === 'Set up job' && step.conclusion === 'success'
+      )
+      .map(({ step }) => seconds(step.completed_at) - seconds(step.started_at))
+  );
+}
+
+function checkoutSeconds(entries: readonly StepEntry[]) {
+  return distribution(
+    entries
+      .filter(
+        ({ step }) =>
+          step.name === 'Execute PR checks' &&
+          (step.conclusion === 'success' || step.conclusion === 'failure')
+      )
+      .map(
+        ({ job, step }) => seconds(step.started_at) - seconds(job.started_at)
+      )
+  );
+}
+
+function workerMinutesPerPass(
+  ran: readonly Job[],
+  passedCount: number
+): number | null {
+  if (passedCount === 0) return null;
+  const workerSeconds = ran.reduce(
+    (sum, job) => sum + seconds(job.completed_at) - seconds(job.started_at),
+    0
+  );
+  return workerSeconds / (60 * passedCount);
+}
+
 export function summarize(
   run: Run & { readonly created_at: string },
   jobs: readonly Job[],
@@ -115,7 +229,7 @@ export function summarize(
         measured.exitCode === 0
     )
     .map(([, measured]) => measured);
-  const steps = jobs.flatMap((job) => job.steps.map((step) => ({ job, step })));
+  const steps = stepEntries(jobs);
   const ran = jobs.filter((job) => job.runner_id);
   return {
     run: run.html_url,
@@ -131,40 +245,13 @@ export function summarize(
     queueSeconds: distribution(
       ran.map((job) => seconds(job.started_at) - seconds(job.created_at))
     ),
-    runnerSetupSeconds: distribution(
-      steps
-        .filter(
-          ({ step }) =>
-            step.name === 'Set up job' && step.conclusion === 'success'
-        )
-        .map(
-          ({ step }) => seconds(step.completed_at) - seconds(step.started_at)
-        )
-    ),
-    checkoutAndSetupSeconds: distribution(
-      steps
-        .filter(
-          ({ step }) =>
-            step.name === 'Execute PR checks' &&
-            (step.conclusion === 'success' || step.conclusion === 'failure')
-        )
-        .map(
-          ({ job, step }) => seconds(step.started_at) - seconds(job.started_at)
-        )
-    ),
+    runnerSetupSeconds: setupSeconds(steps),
+    checkoutAndSetupSeconds: checkoutSeconds(steps),
     successfulValidationSeconds: distribution(
       passed.map((job) => seconds(job.completed_at) - creation)
     ),
     ...measuredSummary(good),
-    workerMinutesPerPass:
-      passed.length > 0
-        ? ran.reduce(
-            (sum, job) =>
-              sum + seconds(job.completed_at) - seconds(job.started_at),
-            0
-          ) /
-          (60 * passed.length)
-        : null,
+    workerMinutesPerPass: workerMinutesPerPass(ran, passed.length),
   };
 }
 
@@ -227,9 +314,11 @@ function readMetrics(root: string): Map<string, Metrics> {
   const metrics = new Map<string, Metrics>();
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory() || !entry.name.startsWith('pr-load-')) continue;
-    const data = JSON.parse(
-      readFileSync(join(root, entry.name, 'metrics.json'), 'utf8')
-    ) as Metrics;
+    const data = parseJson(
+      readFileSync(join(root, entry.name, 'metrics.json'), 'utf8'),
+      isMetrics,
+      `${entry.name}/metrics.json`
+    );
     if (entry.name !== `pr-load-${data.revision}`)
       throw new Error(`Artifact revision mismatch in ${entry.name}`);
     metrics.set(data.revision, data);
@@ -241,19 +330,19 @@ function report(runId: number, expected: number): void {
   if (runId < 1 || expected < 1)
     throw new Error('Run ID and expected job count must be positive');
   const api = `repos/{owner}/{repo}/actions/runs/${String(runId)}`;
-  const run = JSON.parse(output('gh', ['api', api])) as Run & {
-    created_at: string;
-  };
+  const run = parseJson(output('gh', ['api', api]), isRun, 'workflow run');
   if (run.status !== 'completed')
     throw new Error(`Run ${String(runId)} is still ${run.status}`);
-  const pages = JSON.parse(
+  const pages = parseJson(
     output('gh', [
       'api',
       '--paginate',
       '--slurp',
       `${api}/attempts/${String(run.run_attempt)}/jobs?per_page=100`,
-    ])
-  ) as readonly { jobs: readonly Job[] }[];
+    ]),
+    isJobPages,
+    'workflow job pages'
+  );
   const jobs = pages
     .flatMap((page) => page.jobs)
     .filter((job) => job.name.startsWith('verify-nightly:pr-load ('));

@@ -5,10 +5,9 @@ import type { CatalogAction, CatalogProperty, SYSTEM_TAG } from './effect';
 import type { Gen } from './gen';
 import type { Ports, Runtime, Session } from './runtime-types';
 
-export type SystemCreate<S, Args = void> = (
-  session: Session,
-  args: Args
-) => Awaitable<S>;
+export type SystemCreate<S, Args = void> = {
+  bivarianceHack(session: Session, args: Args): Awaitable<S>;
+}['bivarianceHack'];
 
 export type SystemRuntimeEntry = {
   readonly name: string;
@@ -31,23 +30,39 @@ export type SystemCore<S, Args = void> = {
   readonly sample: (() => Gen<Args>) | undefined;
 };
 
-const registries = new WeakMap<object, SystemRegistry<unknown>>();
+const registries = new WeakMap<object, unknown>();
 
-export function attachSystemRegistry<S>(
-  system: SystemCore<S, unknown>,
-  registry: SystemRegistry<S>
-): void {
-  registries.set(system as object, registry as SystemRegistry<unknown>);
+// Checks the registry's top-level shape at runtime. The element type S is the
+// caller's contract, set when the system was defined with its registry.
+function isSystemRegistry<S>(value: unknown): value is SystemRegistry<S> {
+  if (typeof value !== 'object' || value === null) return false;
+  return (
+    'actions' in value &&
+    Array.isArray(value.actions) &&
+    'properties' in value &&
+    Array.isArray(value.properties) &&
+    'runtimeEntries' in value &&
+    Array.isArray(value.runtimeEntries) &&
+    'defaultRuntimeName' in value &&
+    typeof value.defaultRuntimeName === 'string'
+  );
 }
 
-export function getSystemRegistry<S>(
-  system: SystemCore<S, unknown>
+export function attachSystemRegistry<S, Args>(
+  system: SystemCore<S, Args>,
+  registry: SystemRegistry<S>
+): void {
+  registries.set(system, registry);
+}
+
+export function getSystemRegistry<S, Args>(
+  system: SystemCore<S, Args>
 ): SystemRegistry<S> {
-  const reg = registries.get(system as object);
-  if (reg === undefined) {
+  const reg: unknown = registries.get(system);
+  if (!isSystemRegistry<S>(reg)) {
     throw new Error('getSystemRegistry: system is not registered');
   }
-  return reg as SystemRegistry<S>;
+  return reg;
 }
 
 export function poolActions<S>(

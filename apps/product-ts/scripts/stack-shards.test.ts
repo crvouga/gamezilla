@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { SpecUnit } from '@libs/harness-ts/spec-parts';
 import { partsOf } from '@libs/harness-ts/spec-parts';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { StackPackage, StackRun } from './stack-shards';
 import {
   choosePartition,
@@ -43,11 +44,17 @@ function unitsRun(
   runs: readonly StackRun[]
 ): string[] {
   return runs.flatMap((run) => {
-    const pkg = packages.find((candidate) => candidate.dir === run.dir)!;
+    const pkg = present(
+      packages.find((candidate) => candidate.dir === run.dir),
+      `package ${run.dir}`
+    );
     const units =
       run.part === null
-        ? pkg.partsAt(1)[0]!
-        : pkg.partsAt(run.part.count)[run.part.index]!;
+        ? present(pkg.partsAt(1)[0], `whole suite of ${run.dir}`)
+        : present(
+            pkg.partsAt(run.part.count)[run.part.index],
+            `part of ${run.dir}`
+          );
     return units.map((unit) => `${run.dir}:${unit.path}`);
   });
 }
@@ -71,17 +78,20 @@ describe('the browser partitions', () => {
     expect(packageRuns(light)).toEqual([
       { dir: 'pkgs/light', part: null, seconds: RUN_OVERHEAD_SECONDS + 4 },
     ]);
-    expect(runArgs(packageRuns(light)[0]!)).toEqual([]);
+    expect(runArgs(present(packageRuns(light)[0], 'the light run'))).toEqual(
+      []
+    );
   });
 
   test('a heavy suite splits into the parts test-spec runs, each within a shard', () => {
     const runs = packageRuns(heavy);
     expect(runs.length).toBeGreaterThan(1);
     for (const run of runs) {
+      const part = present(run.part, 'a heavy suite part');
       expect(run.seconds).toBeLessThanOrEqual(SHARD_SECONDS);
       expect(runArgs(run)).toEqual([
         '--part',
-        `${String(run.part!.index)}/${String(run.part!.count)}`,
+        `${String(part.index)}/${String(part.count)}`,
       ]);
     }
   });
@@ -92,11 +102,15 @@ describe('the browser partitions', () => {
     for (const run of runs)
       expect(unitsRun(PACKAGES, [run]).length, run.dir).toBeGreaterThan(0);
     const expected = PACKAGES.flatMap((pkg) =>
-      pkg.partsAt(1)[0]!.map((unit) => `${pkg.dir}:${unit.path}`)
+      present(pkg.partsAt(1)[0], `whole suite of ${pkg.dir}`).map(
+        (unit) => `${pkg.dir}:${unit.path}`
+      )
     );
     expect(unitsRun(PACKAGES, runs).toSorted()).toEqual(expected.toSorted());
   });
+});
 
+describe('the browser partitions: planning', () => {
   test('part 0 keeps the code tests even when it holds no spec', () => {
     const units = features('coded', [6, 6, 6]);
     const coded = spec('libs/coded', units, 300, {
@@ -133,7 +147,7 @@ describe('the browser partitions', () => {
       expect(plan.loads[index]).toBe(
         shard.reduce((sum, run) => sum + run.seconds, 0)
       );
-      expect(plan.loads[index]!).toBeLessThanOrEqual(mean + longest);
+      expect(plan.loads[index]).toBeLessThanOrEqual(mean + longest);
     }
     expect(() => planStackShards(runs, 0)).toThrow('at least one partition');
   });

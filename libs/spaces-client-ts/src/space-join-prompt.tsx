@@ -1,4 +1,5 @@
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import type { SpaceJoinSnapshot } from '@libs/spaces-shared-ts/resolve-space-join-snapshot';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useOptionalSoundEngine } from '@pkgs/sounds-client-ts/solid';
 import { Sounds } from '@pkgs/sounds-shared-ts/sound-id';
@@ -6,7 +7,7 @@ import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-fe
 import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
 import { useBreadcrumbNav } from '@pkgs/ui-root-client-ts/use-breadcrumb-nav';
 import type { JSX } from '@solidjs/web';
-import { createSignal, Show, untrack } from 'solid-js';
+import { createMemo, createSignal, Show, untrack } from 'solid-js';
 import { useRequestLeaveSpace } from './leave-space-modal-provider';
 import { SpaceEndedScreen } from './space-ended-screen';
 import type { SpaceJoinStatus } from './space-join-screen-view';
@@ -63,6 +64,12 @@ function useRetryConnection(): () => Promise<void> {
   };
 }
 
+function nonEndedStatus(
+  status: SpaceJoinSnapshot['status']
+): SpaceJoinStatus | null {
+  return status === 'ended' ? null : status;
+}
+
 /** `/space/:id` for a space the viewer is not in: wires `SpaceJoinScreenView`. */
 export function SpaceJoinPrompt(props: SpaceJoinPromptProps): JSX.Element {
   const nav = useBreadcrumbNav();
@@ -82,29 +89,34 @@ export function SpaceJoinPrompt(props: SpaceJoinPromptProps): JSX.Element {
     () => setJoinOffline(true)
   );
 
+  const visibleStatus = createMemo(() => nonEndedStatus(snapshot().status));
   return (
     <Show
-      when={snapshot().status !== 'ended'}
+      when={visibleStatus()}
       fallback={<SpaceEndedScreen spaceId={props.spaceId} />}
     >
-      <SpaceProbe testId="space-join-snapshot">
-        {JSON.stringify(snapshot())}
-      </SpaceProbe>
-      <SpaceJoinScreenView
-        title={title()}
-        status={snapshot().status as SpaceJoinStatus}
-        connection={connection()}
-        needsConnection={joinOffline() || connection() === 'offline'}
-        space={space().loading ? null : space()}
-        canLeave={canLeave()}
-        joinPending={join.pending()}
-        joinDisabled={props.spaceId.length === 0}
-        onJoin={join.join}
-        onJoinPhaseChange={join.onPhaseChange}
-        onLeave={() => requestLeave(props.spaceId)}
-        onBackToSpaces={nav('/')}
-        onRetry={retry}
-      />
+      {(status) => (
+        <>
+          <SpaceProbe testId="space-join-snapshot">
+            {JSON.stringify(snapshot())}
+          </SpaceProbe>
+          <SpaceJoinScreenView
+            title={title()}
+            status={status()}
+            connection={connection()}
+            needsConnection={joinOffline() || connection() === 'offline'}
+            space={space().loading ? null : space()}
+            canLeave={canLeave()}
+            joinPending={join.pending()}
+            joinDisabled={props.spaceId.length === 0}
+            onJoin={join.join}
+            onJoinPhaseChange={join.onPhaseChange}
+            onLeave={() => requestLeave(props.spaceId)}
+            onBackToSpaces={nav('/')}
+            onRetry={retry}
+          />
+        </>
+      )}
     </Show>
   );
 }

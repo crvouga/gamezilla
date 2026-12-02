@@ -1,4 +1,10 @@
 import type { Loc, QuintEx } from '@informalsystems/quint';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import {
+  collectTree,
+  isRecordFieldOf,
+  unshadowedChildren,
+} from './expression-tree';
 
 export type SourceEdit = {
   readonly start: number;
@@ -31,14 +37,18 @@ export function cacheRecordFields(input: {
       input.sourceMap.get(expression.id)
     );
     if (locations.some((location) => location?.end === undefined)) continue;
-    const first = locations[0]!;
+    const first = present(locations[0], 'locations[0]');
     const name = input.freshName();
-    const field = input.source.slice(first.start.index, first.end!.index + 1);
+    const field = input.source.slice(
+      first.start.index,
+      present(first.end, 'first.end').index + 1
+    );
     bindings.push(`${input.qualifier} ${name} = ${field};`);
     for (const location of locations)
       input.edits.push({
-        start: location!.start.index,
-        end: location!.end!.index + 1,
+        start: present(location, 'location').start.index,
+        end:
+          present(present(location, 'location').end, 'location!.end').index + 1,
         text: name,
       });
   }
@@ -46,23 +56,12 @@ export function cacheRecordFields(input: {
 }
 
 function recordFields(expression: QuintEx, name: string): readonly QuintEx[] {
-  if (expression.kind === 'app' && expression.opcode === 'prime') return [];
-  if (expression.kind === 'app')
-    return expression.opcode === 'field' &&
-      expression.args[0]?.kind === 'name' &&
-      expression.args[0].name === name
-      ? [expression]
-      : expression.args.flatMap((argument) => recordFields(argument, name));
-  if (expression.kind === 'lambda')
-    return expression.params.some((parameter) => parameter.name === name)
-      ? []
-      : recordFields(expression.expr, name);
-  if (expression.kind === 'let')
-    return [
-      ...recordFields(expression.opdef.expr, name),
-      ...(expression.opdef.name === name
+  return collectTree(
+    expression,
+    (node) =>
+      node.kind === 'app' && node.opcode === 'prime'
         ? []
-        : recordFields(expression.expr, name)),
-    ];
-  return [];
+        : unshadowedChildren(node, name),
+    (node) => (isRecordFieldOf(node, name) ? node : undefined)
+  );
 }

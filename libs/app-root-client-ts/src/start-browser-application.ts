@@ -48,13 +48,73 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-export function showBrowserStartupFailure(args: {
+type StartupFailureArgs = {
   readonly document: Document;
   readonly reload: () => void;
   readonly development: boolean;
   readonly reference: string;
   readonly error?: unknown;
-}): void {
+};
+
+function startupErrorDetail(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : String(error ?? 'Unknown startup error');
+}
+
+function startupFailureParts(args: StartupFailureArgs): HTMLElement[] {
+  const { document, development } = args;
+  const mark = element(document, 'span', 'startup-shell-mark', '!');
+  mark.setAttribute('aria-hidden', 'true');
+  const title = element(
+    document,
+    'strong',
+    '',
+    development
+      ? `${PRODUCT_NAME} could not start`
+      : `${PRODUCT_NAME} couldn’t open`
+  );
+  const guidance = element(
+    document,
+    'span',
+    'startup-shell-guidance',
+    development
+      ? 'Vite may still be preparing the page.'
+      : 'Something stopped the app from loading. Check your connection, then reload. Anything already saved on this device is kept.'
+  );
+  const parts: HTMLElement[] = [mark, title, guidance];
+  if (development) {
+    parts.push(
+      element(
+        document,
+        'code',
+        'startup-shell-detail',
+        startupErrorDetail(args.error)
+      )
+    );
+  }
+  parts.push(
+    element(
+      document,
+      'code',
+      'startup-shell-detail',
+      `Reference: ${args.reference}`
+    )
+  );
+  return parts;
+}
+
+function startupReloadButton(
+  document: Document,
+  reload: () => void
+): HTMLButtonElement {
+  const button = element(document, 'button', 'startup-shell-reload', 'Reload');
+  button.type = 'button';
+  button.addEventListener('click', reload);
+  return button;
+}
+
+export function showBrowserStartupFailure(args: StartupFailureArgs): void {
   args.document.dispatchEvent(
     new CustomEvent('product-crash', {
       detail: `App startup failed. Reference: ${args.reference}`,
@@ -68,55 +128,8 @@ export function showBrowserStartupFailure(args: {
   shell.setAttribute('role', 'alert');
   shell.setAttribute('aria-label', `${PRODUCT_NAME} failed to start`);
   shell.classList.add('startup-shell-failed');
-
-  const mark = element(args.document, 'span', 'startup-shell-mark', '!');
-  mark.setAttribute('aria-hidden', 'true');
-  const title = element(
-    args.document,
-    'strong',
-    '',
-    args.development
-      ? `${PRODUCT_NAME} could not start`
-      : `${PRODUCT_NAME} couldn’t open`
+  shell.replaceChildren(
+    ...startupFailureParts(args),
+    startupReloadButton(args.document, args.reload)
   );
-  const guidance = element(
-    args.document,
-    'span',
-    'startup-shell-guidance',
-    args.development
-      ? 'Vite may still be preparing the page.'
-      : 'Something stopped the app from loading. Check your connection, then reload. Anything already saved on this device is kept.'
-  );
-  const parts: HTMLElement[] = [mark, title, guidance];
-  if (args.development) {
-    parts.push(
-      element(
-        args.document,
-        'code',
-        'startup-shell-detail',
-        args.error instanceof Error
-          ? args.error.message
-          : String(args.error ?? 'Unknown startup error')
-      )
-    );
-  }
-  parts.push(
-    element(
-      args.document,
-      'code',
-      'startup-shell-detail',
-      `Reference: ${args.reference}`
-    )
-  );
-  const reload = element(
-    args.document,
-    'button',
-    'startup-shell-reload',
-    'Reload'
-  );
-  reload.type = 'button';
-  reload.addEventListener('click', args.reload);
-  parts.push(reload);
-
-  shell.replaceChildren(...parts);
 }

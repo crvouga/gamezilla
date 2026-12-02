@@ -406,9 +406,7 @@ Then(
     await focusPuzzle(w, actor);
     const watch = await w.s.read(readPuzzleWatch, actor);
     expect(watch?.statusKind).toBe('solved');
-    expect(watch?.clockMs).toBe(
-      w.memo.get(clockAtSolveKey(actor)) as number | null
-    );
+    expect(watch?.clockMs).toBe<unknown>(w.memo.get(clockAtSolveKey(actor)));
   }
 );
 

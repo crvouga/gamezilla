@@ -84,9 +84,79 @@ function NavButton(props: {
   );
 }
 
-function PageSlot(props: {
-  readonly item: PaginationWindowItem;
-  readonly pageIndex: number;
+function LeadingNavs(props: {
+  readonly size: number;
+  readonly navDisabled: boolean;
+  readonly atStart: boolean;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <NavButton
+        label={t`Start`}
+        size={props.size}
+        disabled={props.navDisabled || props.atStart}
+        step={PaginationFirst}
+        icon={ChevronsLeftIcon}
+      />
+      <NavButton
+        label={t`Previous`}
+        size={props.size}
+        disabled={props.navDisabled || props.atStart}
+        step={PaginationPrevious}
+        icon={ChevronLeftIcon}
+      />
+    </>
+  );
+}
+
+function TrailingNavs(props: {
+  readonly size: number;
+  readonly navDisabled: boolean;
+  readonly atEnd: boolean;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <NavButton
+        label={t`Next`}
+        size={props.size}
+        disabled={props.navDisabled || props.atEnd}
+        step={PaginationNext}
+        icon={ChevronRightIcon}
+      />
+      <NavButton
+        label={t`End`}
+        size={props.size}
+        disabled={props.navDisabled || props.atEnd}
+        step={PaginationLast}
+        icon={ChevronsRightIcon}
+      />
+    </>
+  );
+}
+
+type PaginationPageItem = Extract<PaginationWindowItem, { type: 'page' }>;
+
+function PageGap(props: { readonly size: number }): JSX.Element {
+  return (
+    <div
+      class="box rounded-full"
+      style={{
+        ...HIT_STYLE,
+        width: `${props.size}px`,
+        height: `${props.size}px`,
+      }}
+      aria-hidden="true"
+    >
+      <p class="text textFootnote">…</p>
+    </div>
+  );
+}
+
+function PageLink(props: {
+  readonly page: PaginationPageItem;
+  readonly current: number;
   readonly size: number;
   readonly disabled: boolean;
 }): JSX.Element {
@@ -95,56 +165,53 @@ function PageSlot(props: {
     const label = String(pageIndex + 1);
     return t`Page ${label}`;
   };
+  const active = () => props.page.pageIndex === props.current;
+  const label = () => String(props.page.pageIndex + 1);
+  return (
+    <PaginationLink
+      page={props.page.pageIndex + 1}
+      render={(attrs) => <button {...attrs} disabled={props.disabled} />}
+      class={[
+        'clickable clickableTint rounded-full',
+        { 'opacity-disabled cursor-not-allowed': props.disabled },
+      ]}
+      style={HIT_STYLE}
+      aria-label={pageLabel(props.page.pageIndex)}
+    >
+      <div class="box rounded-full" style={circleStyle(props.size, active())}>
+        <p
+          class="text textFootnote"
+          style={{
+            color: active() ? colorVar('tint') : colorVar('textSecondary'),
+            'font-weight': active() ? '600' : '400',
+          }}
+        >
+          {label()}
+        </p>
+      </div>
+    </PaginationLink>
+  );
+}
+
+function PageSlot(props: {
+  readonly item: PaginationWindowItem;
+  readonly pageIndex: number;
+  readonly size: number;
+  readonly disabled: boolean;
+}): JSX.Element {
   return (
     <Show
       when={props.item.type === 'page' ? props.item : undefined}
-      fallback={
-        <div
-          class="box rounded-full"
-          style={{
-            ...HIT_STYLE,
-            width: `${props.size}px`,
-            height: `${props.size}px`,
-          }}
-          aria-hidden="true"
-        >
-          <p class="text textFootnote">…</p>
-        </div>
-      }
+      fallback={<PageGap size={props.size} />}
     >
-      {(page) => {
-        const active = () => page().pageIndex === props.pageIndex;
-        const label = () => String(page().pageIndex + 1);
-        return (
-          <PaginationLink
-            page={page().pageIndex + 1}
-            render={(attrs) => <button {...attrs} disabled={props.disabled} />}
-            class={[
-              'clickable clickableTint rounded-full',
-              { 'opacity-disabled cursor-not-allowed': props.disabled },
-            ]}
-            style={HIT_STYLE}
-            aria-label={pageLabel(page().pageIndex)}
-          >
-            <div
-              class="box rounded-full"
-              style={circleStyle(props.size, active())}
-            >
-              <p
-                class="text textFootnote"
-                style={{
-                  color: active()
-                    ? colorVar('tint')
-                    : colorVar('textSecondary'),
-                  'font-weight': active() ? '600' : '400',
-                }}
-              >
-                {label()}
-              </p>
-            </div>
-          </PaginationLink>
-        );
-      }}
+      {(page) => (
+        <PageLink
+          page={page()}
+          current={props.pageIndex}
+          size={props.size}
+          disabled={props.disabled}
+        />
+      )}
     </Show>
   );
 }
@@ -190,19 +257,10 @@ export function PaginationControls(
       {...dataAttrs({ component: 'PaginationControls', ...props.dataSet })}
       aria-label={t`Pagination`}
     >
-      <NavButton
-        label={t`Start`}
+      <LeadingNavs
         size={size()}
-        disabled={navDisabled() || atStart()}
-        step={PaginationFirst}
-        icon={ChevronsLeftIcon}
-      />
-      <NavButton
-        label={t`Previous`}
-        size={size()}
-        disabled={navDisabled() || atStart()}
-        step={PaginationPrevious}
-        icon={ChevronLeftIcon}
+        navDisabled={navDisabled()}
+        atStart={atStart()}
       />
       <For each={items()}>
         {(item) => (
@@ -214,20 +272,7 @@ export function PaginationControls(
           />
         )}
       </For>
-      <NavButton
-        label={t`Next`}
-        size={size()}
-        disabled={navDisabled() || atEnd()}
-        step={PaginationNext}
-        icon={ChevronRightIcon}
-      />
-      <NavButton
-        label={t`End`}
-        size={size()}
-        disabled={navDisabled() || atEnd()}
-        step={PaginationLast}
-        icon={ChevronsRightIcon}
-      />
+      <TrailingNavs size={size()} navDisabled={navDisabled()} atEnd={atEnd()} />
     </Pagination>
   );
 }

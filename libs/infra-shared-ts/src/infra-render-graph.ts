@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { LayoutEdge } from './infra-layout';
 import { layoutLayered } from './infra-layout';
 import { logoSvg } from './infra-render-logo';
@@ -74,7 +75,7 @@ export function renderGraph(
     .join('');
   const nodes = layout.nodes
     .map((n) => {
-      const card = byId.get(n.id) as Card;
+      const card = present(byId.get(n.id), `graph card ${n.id}`);
       return cardSvg(card, n.x, n.y, size);
     })
     .join('');

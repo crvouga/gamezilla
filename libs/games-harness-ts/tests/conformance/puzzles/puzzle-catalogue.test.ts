@@ -17,7 +17,8 @@ import {
   openConformanceDb,
 } from '@libs/permissions-shared-ts/world';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import type { QueryDef } from '@pkgs/sync-engine-shared-ts/queries-types';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import type { PuzzleRecord } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -54,9 +55,18 @@ async function catalogue(): Promise<SqlClient> {
   return db;
 }
 
+function isRowQuery(query: Sql<unknown>): query is Sql<QueryRow> {
+  return query instanceof Sql;
+}
+
+function rowQueryOrThrow(query: Sql<unknown>): Sql<QueryRow> {
+  if (isRowQuery(query)) return query;
+  throw new Error('the catalogue query is not a SQL statement');
+}
+
 async function idsOf(
   db: SqlClient,
-  query: typeof chessPuzzlePool | typeof chessPuzzleNearest,
+  query: QueryDef<unknown>,
   params: Readonly<Record<string, unknown>>
 ): Promise<string[]> {
   const parsed = await query.params?.['~standard'].validate(params);
@@ -64,10 +74,12 @@ async function idsOf(
     throw new Error(`invalid params: ${JSON.stringify(params)}`);
   const tables = await query.run(
     {
-      db: { query: (q) => db.query(q as Sql<QueryRow>) },
+      db: {
+        query: (q) => db.query(rowQueryOrThrow(q)),
+      },
       env: mutationEnvFor('free account', CASE_NOW_MS),
     },
-    parsed.value as never
+    parsed.value
   );
   return (tables['chess_puzzles'] ?? []).map((row) => String(row['id'])).sort();
 }

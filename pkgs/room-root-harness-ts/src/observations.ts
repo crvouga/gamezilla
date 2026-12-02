@@ -1,10 +1,12 @@
 import { defineProperty } from '@pkgs/harness-root-shared-ts/define-property';
 import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
+import { assertJsonValue } from '@pkgs/harness-root-shared-ts/json';
 import { canonicalRoomJson } from '@pkgs/room-root-shared-ts/hash-room-state';
 import type { RoomHarness } from './harness';
 
 export function asJson(value: unknown): JsonValue {
-  return JSON.parse(canonicalRoomJson(value)) as JsonValue;
+  const parsed: unknown = JSON.parse(canonicalRoomJson(value));
+  return assertJsonValue(parsed);
 }
 
 export function clientIds(s: RoomHarness): string[] {

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { DialectCaps } from './dialect-caps';
 import { fingerprintForIndexDef } from './index-fingerprint';
 import { normalizePgPhysical, PG_TYPE_SQL, sqlitePhysicalOf } from './type-map';
@@ -65,7 +66,9 @@ export function desiredColumns(
   for (const name of MANAGED_IMPLICIT_COLUMN_NAMES) {
     cols.set(name, { type: MANAGED_IMPLICIT_COLUMNS[name] });
   }
-  for (const [name, col] of Object.entries(declared.tables[table]!)) {
+  for (const [name, col] of Object.entries(
+    present(declared.tables[table], 'declared.tables[table]')
+  )) {
     cols.set(name, col);
   }
   return cols;
@@ -324,7 +327,7 @@ function classifyExistingColumns(args: {
       });
       continue;
     }
-    const expected = desired.get(col.name)!;
+    const expected = present(desired.get(col.name), 'desired.get(col.name)');
     if (!logicalTypeMatch(expected.type, col.physical, mode, expected)) {
       classifyTypeMismatch({ tableName, col, expected, mode, out });
     }

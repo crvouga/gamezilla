@@ -15,6 +15,8 @@ export type WaitUntilOptions = {
 
 const DEFAULT_TIMEOUT_MS = 5_000;
 const DEFAULT_INTERVAL_MS = 50;
+/** Hard cap on polls; the deadline normally ends the wait long before this. */
+const MAX_POLLS = 10_000_000;
 
 export async function waitUntil<T>(
   fn: () => T | Promise<T>,
@@ -29,20 +31,16 @@ export async function waitUntil<T>(
   const deadline = now() + timeoutMs;
   let lastError: unknown;
 
-  while (now() <= deadline) {
+  for (let poll = 0; poll < MAX_POLLS && now() <= deadline; poll++) {
     try {
       const value = await fn();
       if (value) {
-        return value as NonNullable<T>;
+        return value;
       }
     } catch (error) {
       lastError = error;
     }
-    if (pump !== undefined) {
-      await pump();
-    } else {
-      await sleep(intervalMs, timers);
-    }
+    await betweenPolls(pump, intervalMs, timers);
   }
 
   throw new TimeoutError(
@@ -50,6 +48,18 @@ export async function waitUntil<T>(
     timeoutMs,
     { cause: lastError }
   );
+}
+
+async function betweenPolls(
+  pump: WaitPump | undefined,
+  intervalMs: number,
+  timers: Timers
+): Promise<void> {
+  if (pump !== undefined) {
+    await pump();
+    return;
+  }
+  await sleep(intervalMs, timers);
 }
 
 function sleep(ms: number, timers: Timers): Promise<void> {

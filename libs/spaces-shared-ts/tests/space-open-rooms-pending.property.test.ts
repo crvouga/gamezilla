@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import type { SpaceOpenRoomsPending } from '@libs/spaces-shared-ts/space-open-rooms-pending';
 import { createSpaceOpenRoomsPending } from '@libs/spaces-shared-ts/space-open-rooms-pending';
+import {
+  acceptUnknownPayload,
+  createMessageNamespace,
+} from '@pkgs/message-shared-ts/message';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { RoomCommandPayload } from '@pkgs/room-root-shared-ts/types';
 import fc from 'fast-check';
@@ -10,8 +14,10 @@ type Real = { readonly pending: SpaceOpenRoomsPending };
 
 const arbSpace = fc.constantFrom('s1', 's2', 's3');
 
+const testCommand = createMessageNamespace('test')('cmd', acceptUnknownPayload);
+
 function payload(n: number): RoomCommandPayload {
-  return { type: 'test/cmd', payload: n } as RoomCommandPayload;
+  return testCommand(n);
 }
 
 type Step = fc.Command<Model, Real>;

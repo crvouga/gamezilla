@@ -52,27 +52,51 @@ export const OBSERVATORY_EVENT_PROTOCOL = 1;
 export const LIVE_PRESENCE_CHANGED = 'live-presence-changed';
 export const LIVE_FRAME_CHANGED = 'live-frame';
 
+type RouteRule = {
+  readonly exact?: readonly string[];
+  readonly prefix?: readonly string[];
+  readonly place: LivePlace;
+};
+
+// Order matters: the first matching rule wins, so the narrower
+// '/more/account' rules must precede the broader '/more/' settings rule.
+const ROUTE_RULES: readonly RouteRule[] = [
+  { exact: ['/', ''], place: 'spaces' },
+  { prefix: ['/space/'], place: 'space' },
+  { exact: ['/search'], prefix: ['/search/'], place: 'people-search' },
+  {
+    exact: ['/more/account', '/more/account/providers'],
+    place: 'sign-in-methods',
+  },
+  { exact: ['/more'], prefix: ['/more/'], place: 'settings' },
+  { exact: ['/profile'], prefix: ['/profile/'], place: 'profile' },
+  { prefix: ['/notifications'], place: 'notifications' },
+  { prefix: ['/admin/'], place: 'observatory' },
+];
+
+function routeMatches(route: string, rule: RouteRule): boolean {
+  return (
+    (rule.exact ?? []).includes(route) ||
+    (rule.prefix ?? []).some((prefix) => route.startsWith(prefix))
+  );
+}
+
 export function placeOfRoute(path: string): LivePlace {
   const route = path.split(/[?#]/)[0] ?? '';
-  if (route === '/' || route === '') return 'spaces';
-  if (route.startsWith('/space/')) return 'space';
-  if (route === '/search' || route.startsWith('/search/'))
-    return 'people-search';
-  if (route === '/more/account' || route === '/more/account/providers')
-    return 'sign-in-methods';
-  if (route === '/more' || route.startsWith('/more/')) return 'settings';
-  if (route === '/profile' || route.startsWith('/profile/')) return 'profile';
-  if (route.startsWith('/notifications')) return 'notifications';
-  if (route.startsWith('/admin/')) return 'observatory';
-  return 'other';
+  return (
+    ROUTE_RULES.find((rule) => routeMatches(route, rule))?.place ?? 'other'
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }
 
 export function liveNotice(
   data: unknown
 ): { type: string; sessionId: string | null } | null {
-  if (typeof data !== 'object' || data === null) return null;
-  const type = (data as { type?: unknown }).type;
-  const sessionId = (data as { sessionId?: unknown }).sessionId;
+  if (!isRecord(data)) return null;
+  const { type, sessionId } = data;
   return typeof type === 'string'
     ? { type, sessionId: typeof sessionId === 'string' ? sessionId : null }
     : null;

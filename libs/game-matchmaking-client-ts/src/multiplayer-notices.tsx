@@ -9,6 +9,53 @@ import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
+function RefusalNotice(props: {
+  readonly searching: boolean;
+  readonly error: string;
+}): JSX.Element {
+  return (
+    <Show
+      when={props.searching}
+      fallback={
+        <ErrorState
+          variant="compact"
+          title={<Trans>That didn't go through</Trans>}
+          body={props.error}
+          dataSet={{ testid: 'multiplayer-error' }}
+        />
+      }
+    >
+      <ErrorState
+        variant="compact"
+        title={<Trans>Couldn't stop the search</Trans>}
+        body={
+          <Trans>
+            You're still looking for an opponent. Press Stop to try again.
+          </Trans>
+        }
+        dataSet={{ testid: 'multiplayer-error' }}
+      />
+    </Show>
+  );
+}
+
+function OfflineNotice(): JSX.Element {
+  return (
+    <Notice
+      tone="warning"
+      icon={WifiOffIcon}
+      dataSet={{ testid: 'multiplayer-offline' }}
+    >
+      <Text variant="inherit" role="status">
+        <Trans>
+          You're offline. Matchmaking picks up where it was when the connection
+          returns.
+        </Trans>
+      </Text>
+    </Notice>
+  );
+}
+
 /**
  * Above the game: a command the person may not give (finishing the current
  * game first, signing in), a refused command, and being offline.
@@ -38,29 +85,10 @@ export function MultiplayerNotices(props: {
       <ToastStack>
         <Show when={props.error}>
           {(error) => (
-            <Show
-              when={props.searching === true}
-              fallback={
-                <ErrorState
-                  variant="compact"
-                  title={<Trans>That didn't go through</Trans>}
-                  body={error()}
-                  dataSet={{ testid: 'multiplayer-error' }}
-                />
-              }
-            >
-              <ErrorState
-                variant="compact"
-                title={<Trans>Couldn't stop the search</Trans>}
-                body={
-                  <Trans>
-                    You're still looking for an opponent. Press Stop to try
-                    again.
-                  </Trans>
-                }
-                dataSet={{ testid: 'multiplayer-error' }}
-              />
-            </Show>
+            <RefusalNotice
+              searching={props.searching === true}
+              error={error()}
+            />
           )}
         </Show>
         <Show
@@ -71,18 +99,7 @@ export function MultiplayerNotices(props: {
             props.docked !== true
           }
         >
-          <Notice
-            tone="warning"
-            icon={WifiOffIcon}
-            dataSet={{ testid: 'multiplayer-offline' }}
-          >
-            <Text variant="inherit" role="status">
-              <Trans>
-                You're offline. Matchmaking picks up where it was when the
-                connection returns.
-              </Trans>
-            </Text>
-          </Notice>
+          <OfflineNotice />
         </Show>
       </ToastStack>
     </>

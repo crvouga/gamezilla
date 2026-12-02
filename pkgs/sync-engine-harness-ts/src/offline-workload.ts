@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import fc from 'fast-check';
@@ -49,7 +50,10 @@ export async function performWorkloadStep(
     await s.advanceTime(step.ms);
     return;
   }
-  const clientId = devices[step.device % devices.length]!;
+  const clientId = present(
+    devices[step.device % devices.length],
+    'devices[step.device % devices.length]'
+  );
   const piece = `<${clientId}#${out.n}>`;
   const refusable = step.kind === 'refused';
   const noteId = refusable ? `refused-${out.n}` : `shared-${step.note}`;
@@ -73,7 +77,8 @@ export function seededWorkload(
 ): WorkloadStep[] {
   const rng = createSeededRng(seed).fork('workload');
   const steps: WorkloadStep[] = [];
-  for (let i = 0, n = 1 + rng.int(maxSteps); i < n; i += 1) {
+  const stepCount = 1 + rng.int(maxSteps);
+  for (let i = 0; i < stepCount; i += 1) {
     const roll = rng.int(9);
     if (roll < 6) {
       steps.push({

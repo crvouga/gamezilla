@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   QueryState,
   SyncState,
@@ -65,6 +66,13 @@ function noticeFor(
 
 type Available<V> = Extract<QueryState<V>, { availability: 'available' }>;
 
+function availableOf<V>(read: QueryState<V>): Available<V> {
+  return present(
+    read.availability === 'available' ? read : null,
+    'an available query read'
+  );
+}
+
 function pendingRegion(reads: Reads): QueryRegion<never> | null {
   if (reads.some((read) => read.availability === 'reading'))
     return { kind: 'reading' };
@@ -82,7 +90,7 @@ export function queryRegion<A, T>(
 ): QueryRegion<T> {
   const pending = pendingRegion([read]);
   if (pending !== null) return pending;
-  const available = read as Available<A>;
+  const available = availableOf(read);
   return {
     kind: 'ready',
     values: project(available.value),
@@ -97,8 +105,8 @@ export function queryRegionPair<A, B, T>(
 ): QueryRegion<T> {
   const pending = pendingRegion([first, second]);
   if (pending !== null) return pending;
-  const a = first as Available<A>;
-  const b = second as Available<B>;
+  const a = availableOf(first);
+  const b = availableOf(second);
   return {
     kind: 'ready',
     values: project(a.value, b.value),

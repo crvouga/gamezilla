@@ -5,6 +5,7 @@ import {
   newQuoridor,
   playQuoridor,
 } from '@libs/quoridor-shared-ts/quoridor';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -50,7 +51,10 @@ function mountBoard(mode: 'classic' | 'hill') {
     anchor,
     actions,
     setSyncKey,
-    advance: () => setGame(playQuoridor(game(), 'e2')!),
+    advance: () =>
+      setGame(
+        present(playQuoridor(game(), 'e2'), "playQuoridor(game(), 'e2')")
+      ),
   };
 }
 

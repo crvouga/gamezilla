@@ -40,15 +40,23 @@ export function attemptHistoryStates(args: {
   return states;
 }
 
+function snapshotIndexAtOrBefore(
+  history: AttemptHistory,
+  index: number
+): number {
+  for (let start = index; start > 0; start -= 1) {
+    if (history.entries[start]?.state !== undefined) return start;
+  }
+  return 0;
+}
+
 function attemptStateAt(args: {
   readonly game: PuzzleContent;
   readonly definition: string;
   readonly history: AttemptHistory;
   readonly index: number;
 }): string | null {
-  let start = args.index;
-  while (start > 0 && args.history.entries[start]?.state === undefined)
-    start -= 1;
+  const start = snapshotIndexAtOrBefore(args.history, args.index);
   let state = args.history.entries[start]?.state;
   for (let index = start + 1; index <= args.index; index += 1) {
     const action = args.history.entries[index]?.action;

@@ -9,6 +9,9 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import { isJsonRecord } from './json-fields';
+import { parseJsonAs } from './parse-json-as';
 import type { VerifySchedule } from './verify-plan-schedule';
 import { verifySchedule } from './verify-plan-schedule';
 import { restorePlan } from './verify-plan-transfer';
@@ -30,7 +33,7 @@ export function shardFailureLines(
   return [...shards]
     .filter((shard) => shard.failure)
     .sort((a, b) => a.index - b.index)
-    .map((shard) => shard.failure!.headline);
+    .map((shard) => present(shard.failure, 'shard.failure').headline);
 }
 
 export type FailedTask = {
@@ -72,7 +75,10 @@ const SUITES: readonly (readonly [string, RegExp])[] = [
 
 export function suiteOf(taskId: string): string {
   const task = taskId.slice(taskId.indexOf('#') + 1);
-  return SUITES.find(([, pattern]) => pattern.test(task))![0];
+  return present(
+    SUITES.find(([, pattern]) => pattern.test(task)),
+    'SUITES.find(([, pattern]) => pattern.test(task))'
+  )[0];
 }
 
 const PASSING_JOB_RESULTS = new Set(['success', 'cached']);
@@ -236,6 +242,41 @@ export function formatJunit(verdict: Verdict): string {
 const ROOT = join(import.meta.dirname, '../../..');
 const DIRECTORY = join(ROOT, '.cache/verify-ci');
 
+function isResultRecord(value: unknown): boolean {
+  return (
+    isJsonRecord(value) &&
+    typeof value['taskId'] === 'string' &&
+    typeof value['hash'] === 'string' &&
+    typeof value['passed'] === 'boolean' &&
+    typeof value['cache'] === 'string' &&
+    typeof value['milliseconds'] === 'number' &&
+    typeof value['exitCode'] === 'number'
+  );
+}
+
+export function isShardResult(value: unknown): value is ShardResult {
+  return (
+    isJsonRecord(value) &&
+    typeof value['index'] === 'number' &&
+    typeof value['verdict'] === 'number' &&
+    Array.isArray(value['tasks']) &&
+    value['tasks'].every(isResultRecord)
+  );
+}
+
+function isPlannedTaskRecord(value: unknown): boolean {
+  return isJsonRecord(value) && typeof value['taskId'] === 'string';
+}
+
+function isVerifyPlan(value: unknown): value is VerifyPlan {
+  return (
+    isJsonRecord(value) &&
+    Array.isArray(value['tasks']) &&
+    value['tasks'].every(isPlannedTaskRecord) &&
+    Array.isArray(value['shards'])
+  );
+}
+
 function readEvidence(): {
   plan: VerifyPlan | null;
   shards: ShardResult[];
@@ -244,18 +285,62 @@ function readEvidence(): {
   if (existsSync(payload)) restorePlan(readFileSync(payload, 'utf8'));
   const planPath = join(DIRECTORY, 'plan.json');
   const plan = existsSync(planPath)
-    ? (JSON.parse(readFileSync(planPath, 'utf8')) as VerifyPlan)
+    ? parseJsonAs(readFileSync(planPath, 'utf8'), isVerifyPlan)
     : null;
   const results = join(DIRECTORY, 'results');
   const shards = existsSync(results)
     ? readdirSync(results)
         .filter((file) => /^shard-\d+\.json$/.test(file))
-        .map(
-          (file) =>
-            JSON.parse(readFileSync(join(results, file), 'utf8')) as ShardResult
+        .map((file) =>
+          parseJsonAs(readFileSync(join(results, file), 'utf8'), isShardResult)
         )
     : [];
   return { plan, shards };
+}
+
+function runUrlOf(env: NodeJS.ProcessEnv): string {
+  return `${env['GITHUB_SERVER_URL'] ?? 'https://github.com'}/${env['GITHUB_REPOSITORY'] ?? ''}/actions/runs/${env['GITHUB_RUN_ID'] ?? ''}`;
+}
+
+function writeReports(
+  verdict: Verdict,
+  markdown: string,
+  reports: boolean
+): void {
+  writeFileSync(join(DIRECTORY, 'verdict.json'), JSON.stringify(verdict));
+  if (!reports) return;
+  writeFileSync(join(DIRECTORY, 'verdict.md'), markdown);
+  writeFileSync(join(DIRECTORY, 'verdict.junit.xml'), formatJunit(verdict));
+}
+
+function writeMeasuredCosts(
+  plan: VerifyPlan | null,
+  shards: readonly ShardResult[]
+): void {
+  if (!plan) return;
+  writeFileSync(
+    MEASURED_COSTS_PATH,
+    `${JSON.stringify(
+      measuredCosts(
+        plan.tasks,
+        shards.flatMap((shard) => shard.tasks)
+      ),
+      null,
+      2
+    )}\n`
+  );
+}
+
+function printOutcome(verdict: Verdict, why: readonly string[]): void {
+  if (why.length)
+    console.log(
+      `\n${'!'.repeat(78)}\nWHY THIS RUN IS RED\n${why.map((line) => `  - ${line}`).join('\n')}\n${'!'.repeat(78)}\n`
+    );
+  for (const line of why) console.log(`::error title=Verify::${line}`);
+  console.log(formatTable(verdict));
+  for (const suite of verdict.suites)
+    for (const task of suite.failed)
+      console.log(`::error title=${suite.name}::${task.taskId} ${task.reason}`);
 }
 
 function main(env: NodeJS.ProcessEnv): number {
@@ -271,39 +356,15 @@ function main(env: NodeJS.ProcessEnv): number {
       plan && verifySchedule(plan)
     ),
   });
-  const runUrl = `${env['GITHUB_SERVER_URL'] ?? 'https://github.com'}/${env['GITHUB_REPOSITORY'] ?? ''}/actions/runs/${env['GITHUB_RUN_ID'] ?? ''}`;
   const reports = activeProfile(env).reports;
   const why = shardFailureLines(shards);
-  const markdown = `${why.length ? `## Why shards failed\n\n${why.map((line) => `- ${line}`).join('\n')}\n\n` : ''}${formatMarkdown(verdict, runUrl, reports)}`;
+  const markdown = `${why.length ? `## Why shards failed\n\n${why.map((line) => `- ${line}`).join('\n')}\n\n` : ''}${formatMarkdown(verdict, runUrlOf(env), reports)}`;
   mkdirSync(DIRECTORY, { recursive: true });
-  writeFileSync(join(DIRECTORY, 'verdict.json'), JSON.stringify(verdict));
-  if (reports) {
-    writeFileSync(join(DIRECTORY, 'verdict.md'), markdown);
-    writeFileSync(join(DIRECTORY, 'verdict.junit.xml'), formatJunit(verdict));
-  }
-  if (plan)
-    writeFileSync(
-      MEASURED_COSTS_PATH,
-      `${JSON.stringify(
-        measuredCosts(
-          plan.tasks,
-          shards.flatMap((shard) => shard.tasks)
-        ),
-        null,
-        2
-      )}\n`
-    );
+  writeReports(verdict, markdown, reports);
+  writeMeasuredCosts(plan, shards);
   if (env['GITHUB_STEP_SUMMARY'])
     appendFileSync(env['GITHUB_STEP_SUMMARY'], markdown);
-  if (why.length)
-    console.log(
-      `\n${'!'.repeat(78)}\nWHY THIS RUN IS RED\n${why.map((line) => `  - ${line}`).join('\n')}\n${'!'.repeat(78)}\n`
-    );
-  for (const line of why) console.log(`::error title=Verify::${line}`);
-  console.log(formatTable(verdict));
-  for (const suite of verdict.suites)
-    for (const task of suite.failed)
-      console.log(`::error title=${suite.name}::${task.taskId} ${task.reason}`);
+  printOutcome(verdict, why);
   return verdict.passed ? 0 : 1;
 }
 

@@ -61,17 +61,8 @@ function lazyRequestContext() {
   };
 }
 
-let notificationsApp: NotificationsApp | null = null;
-
-function getNotificationsApp(): NotificationsApp {
-  if (notificationsApp === null) {
-    notificationsApp = new NotificationsApp();
-  }
-  return notificationsApp;
-}
-
 export function createNotificationsSubApp(now: () => number) {
-  const shell = getNotificationsApp();
+  const shell = new NotificationsApp();
   const app = shell.app({
     requireAuth,
     requestContext: lazyRequestContext,

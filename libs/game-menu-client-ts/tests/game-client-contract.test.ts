@@ -15,6 +15,7 @@ import { defineGame } from '@libs/game-session-shared-ts/game-definition';
 import {
   boardOnly,
   fixedPlayers,
+  type GameSeatLook,
   lookOnlySeats,
   standingsFromWinner,
 } from '@pkgs/turn-game-shared-ts/game-frame';
@@ -284,9 +285,9 @@ test('a timed matchmaking presentation needs its timeout description', () => {
       },
     },
   });
-  expect(() =>
-    defineGameClient({ ...parts, shared, presentation } as GameClient)
-  ).toThrow('clock choices need presentation.timeoutDrawDescription');
+  expect(() => defineGameClient({ ...parts, shared, presentation })).toThrow(
+    'clock choices need presentation.timeoutDrawDescription'
+  );
 });
 
 test('a presentation without turn clocks has no timeout-copy obligation', () => {
@@ -389,7 +390,7 @@ const withFrame = (change: Partial<typeof frame> | Record<string, unknown>) =>
     ...parts,
     shared: plain,
     presentation: { ...parts.presentation, frame: { ...frame, ...change } },
-  } as GameClient);
+  });
 
 test('a frame seats exactly as many as its rules', () => {
   expect(() => withFrame({ players: fixedPlayers(3) })).toThrow(
@@ -511,11 +512,13 @@ test("a frame's seats may take a board's own paint, never an unknown one", () =>
       })),
     })
   ).not.toThrow();
+  const unknownPaint: GameSeatLook = { color: 'disc-one' };
+  Reflect.set(unknownPaint, 'color', 'disc-three');
   expect(() =>
     withFrame({
-      seats: lookOnlySeats((side) => ({
-        color: (side === 'white' ? 'disc-one' : 'disc-three') as 'disc-one',
-      })),
+      seats: lookOnlySeats((side) =>
+        side === 'white' ? { color: 'disc-one' } : unknownPaint
+      ),
     })
   ).toThrow("race: the black seat's color is player1 to player8");
 });

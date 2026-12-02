@@ -16,6 +16,48 @@ const arbIdent = fc
   .stringMatching(/^[a-z][a-z0-9_]{0,11}$/)
   .filter((s) => s !== 'id' && s.length > 0);
 
+// At most 12 tables are generated, so 64 suffixes always find a free name.
+const MAX_NAME_SUFFIX = 64;
+
+function uniqueTableName(base: string, seen: ReadonlySet<string>): string {
+  if (!seen.has(base)) return base;
+  for (let n = 0; n < MAX_NAME_SUFFIX; n++) {
+    const candidate = `${base}_${String(n)}`;
+    if (!seen.has(candidate)) return candidate;
+  }
+  throw new Error(`no free table name for ${base}`);
+}
+
+type RawTable = {
+  readonly name: string;
+  readonly colCount: number;
+  readonly estimatedRows: number;
+};
+
+function genTable(raw: RawTable, name: string): GenTable {
+  const cols = new Set<string>(['id']);
+  const extra = Math.min(raw.colCount, 23);
+  for (let c = 0; c < extra; c++) {
+    cols.add(`c${String(c)}`);
+  }
+  return {
+    name,
+    columns: [...cols],
+    estimatedRows: raw.estimatedRows,
+  };
+}
+
+function buildTables(raw: readonly RawTable[]): GenSchema {
+  const seen = new Set<string>();
+  const tables: GenTable[] = [];
+  for (const entry of raw) {
+    const name = uniqueTableName(entry.name, seen);
+    seen.add(name);
+    tables.push(genTable(entry, name));
+  }
+  return { tables };
+}
+
 export const genSchema: fc.Arbitrary<GenSchema> = fc
   .integer({ min: 1, max: 12 })
   .chain((tableCount) =>
@@ -28,26 +70,4 @@ export const genSchema: fc.Arbitrary<GenSchema> = fc
       { minLength: tableCount, maxLength: tableCount }
     )
   )
-  .map((raw) => {
-    const seen = new Set<string>();
-    const tables: GenTable[] = [];
-    for (let i = 0; i < raw.length; i++) {
-      let name = raw[i]!.name;
-      let n = 0;
-      while (seen.has(name)) {
-        name = `${raw[i]!.name}_${String(n++)}`;
-      }
-      seen.add(name);
-      const cols = new Set<string>(['id']);
-      const extra = Math.min(raw[i]!.colCount, 23);
-      for (let c = 0; c < extra; c++) {
-        cols.add(`c${String(c)}`);
-      }
-      tables.push({
-        name,
-        columns: [...cols],
-        estimatedRows: raw[i]!.estimatedRows,
-      });
-    }
-    return { tables };
-  });
+  .map(buildTables);

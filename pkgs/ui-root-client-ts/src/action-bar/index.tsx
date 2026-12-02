@@ -172,10 +172,13 @@ function ActionBarMenu(props: {
  * />
  * ```
  */
-export function ActionBar(props: ActionBarProps): JSX.Element {
-  const hasEndSlot = (): boolean =>
-    props.endSlot !== undefined && props.endSlot !== null;
-  const bar = useActionBarController({
+type ActionBarControllerInput = Parameters<typeof useActionBarController>[0];
+
+function actionBarControllerInput(
+  props: ActionBarProps,
+  hasEndSlot: () => boolean
+): ActionBarControllerInput {
+  return {
     get items() {
       return props.items;
     },
@@ -206,28 +209,40 @@ export function ActionBar(props: ActionBarProps): JSX.Element {
     get holdPinned() {
       return props.holdPinned;
     },
-  });
+  };
+}
+
+function actionBarContainerStyle(bar: ActionBarController): JSX.CSSProperties {
+  return {
+    ...(bar.measures()
+      ? {
+          width: cssPx(bar.naturalWidth()),
+          'max-width': '100%',
+          'min-width': cssPx(bar.minWidth()),
+          'flex-grow': 0,
+          'flex-shrink': ACTION_BAR_SHRINK,
+          'align-self': 'stretch',
+        }
+      : {}),
+    'justify-content':
+      bar.resolved().align === 'start' ? 'flex-start' : 'flex-end',
+    gap: `${(bar.resolved().gap / 4) * 4}px`,
+  };
+}
+
+export function ActionBar(props: ActionBarProps): JSX.Element {
+  const hasEndSlot = (): boolean =>
+    props.endSlot !== undefined && props.endSlot !== null;
+  const bar = useActionBarController(
+    actionBarControllerInput(props, hasEndSlot)
+  );
 
   return (
     <Show when={bar.hasContent()}>
       <div
         class="box flex-row items-center"
         {...dataAttrs({ component: 'ActionBar', ...props.dataSet })}
-        style={{
-          ...(bar.measures()
-            ? {
-                width: cssPx(bar.naturalWidth()),
-                'max-width': '100%',
-                'min-width': cssPx(bar.minWidth()),
-                'flex-grow': 0,
-                'flex-shrink': ACTION_BAR_SHRINK,
-                'align-self': 'stretch',
-              }
-            : {}),
-          'justify-content':
-            bar.resolved().align === 'start' ? 'flex-start' : 'flex-end',
-          gap: `${(bar.resolved().gap / 4) * 4}px`,
-        }}
+        style={actionBarContainerStyle(bar)}
         ref={bar.setContainer}
       >
         <ActionBarItemsRow

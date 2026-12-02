@@ -3,7 +3,7 @@ import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-sc
 import { AuthClaimAttr } from '@libs/auth-shared-ts/auth-context';
 import { billingCustomerLinkProvider } from '@libs/auth-shared-ts/external-account-providers';
 import { ExternalAccountRepository } from '@libs/auth-shared-ts/external-account-repository';
-import type { SessionAuth } from '@libs/auth-shared-ts/session-middleware';
+import { SessionAuth } from '@libs/auth-shared-ts/session-middleware';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
 import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
 import { createBillingSubApp } from '@libs/billing-server-ts/sub-server';
@@ -58,6 +58,32 @@ function providersFor(c: ServerCase): MembershipProviders | null {
     : null;
 }
 
+function unusedMember(member: string): never {
+  throw new Error(`${member} is outside this fixture`);
+}
+
+function unusedAuthServer(): ConstructorParameters<typeof SessionAuth>[0] {
+  return {
+    provider: PROVIDER,
+    verifySessionToken: () => unusedMember('authServer.verifySessionToken'),
+    getUser: () => unusedMember('authServer.getUser'),
+    deleteUser: () => unusedMember('authServer.deleteUser'),
+  };
+}
+
+class ClaimsSessionAuth extends SessionAuth {
+  constructor(
+    private readonly claims: Readonly<Record<string, unknown>>,
+    time: ConstructorParameters<typeof SessionAuth>[1]
+  ) {
+    super(unusedAuthServer(), time);
+  }
+
+  override resolveAuthContext(): Promise<Readonly<Record<string, unknown>>> {
+    return Promise.resolve(this.claims);
+  }
+}
+
 function sessionFor(c: ServerCase): SessionAuth {
   const claims = {
     ...AuthClaimAttr.deviceId(c.env.deviceId),
@@ -65,18 +91,61 @@ function sessionFor(c: ServerCase): SessionAuth {
     ...AuthClaimAttr.myId(c.env.actorId),
     ...AuthClaimAttr.isAnon(c.env.isAnon),
   };
+  return new ClaimsSessionAuth(claims, {
+    clock: { now: () => c.nowMs },
+    createId: c.env.createId,
+  });
+}
+
+function unusedObjectStore(): ApiRequestAsyncStore['objectStore'] {
   return {
-    resolveAuthContext: () => Promise.resolve(claims),
-  } as unknown as SessionAuth;
+    get: () => unusedMember('objectStore.get'),
+    put: () => unusedMember('objectStore.put'),
+    head: () => unusedMember('objectStore.head'),
+    delete: () => unusedMember('objectStore.delete'),
+    deleteMany: () => unusedMember('objectStore.deleteMany'),
+    getUri: () => unusedMember('objectStore.getUri'),
+    listKeys: () => unusedMember('objectStore.listKeys'),
+    withPrefix: () => unusedMember('objectStore.withPrefix'),
+  };
+}
+
+function unusedKv(): ApiRequestAsyncStore['kv'] {
+  return {
+    get: () => unusedMember('kv.get'),
+    put: () => unusedMember('kv.put'),
+    zap: () => unusedMember('kv.zap'),
+    tx: () => unusedMember('kv.tx'),
+  };
+}
+
+function unusedSecretStore(): ApiRequestAsyncStore['secretStore'] {
+  return {
+    getRequired: () => unusedMember('secretStore.getRequired'),
+    getOptional: () => unusedMember('secretStore.getOptional'),
+    getRequiredMany: () => unusedMember('secretStore.getRequiredMany'),
+    getOptionalMany: () => unusedMember('secretStore.getOptionalMany'),
+    setSecret: () => unusedMember('secretStore.setSecret'),
+  };
 }
 
 function requestStore(c: ServerCase): ApiRequestAsyncStore {
   return {
     sqlClient: c.db,
+    objectStore: unusedObjectStore(),
     sessionAuth: sessionFor(c),
+    kv: unusedKv(),
+    secretStore: unusedSecretStore(),
     clock: { now: () => c.nowMs },
+    timers: {
+      setTimeout: () => unusedMember('timers.setTimeout'),
+      clearTimeout: () => unusedMember('timers.clearTimeout'),
+      setInterval: () => unusedMember('timers.setInterval'),
+      clearInterval: () => unusedMember('timers.clearInterval'),
+    },
+    http: { fetch: () => unusedMember('http.fetch') },
     createId: c.env.createId,
-  } as unknown as ApiRequestAsyncStore;
+  };
 }
 
 function billingApp(c: ServerCase): Hono {

@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
-import { letTimePass, partition } from '@libs/harness-ts/actions';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import { letTimePassOn, partition } from '@libs/harness-ts/actions';
 import { cutConnection } from '@libs/harness-ts/platform';
 import { isHostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { ActionNotEnabled } from '@pkgs/harness-root-shared-ts/probe';
@@ -18,7 +17,7 @@ function runOn(caps: readonly string[], outcome: 'enabled' | 'refused') {
     },
     read: () => Promise.resolve([...caps]),
   };
-  return { w: { s } as never, applied };
+  return { w: { s }, applied };
 }
 
 // regression: browser-cut-connection-host-limit
@@ -66,8 +65,8 @@ test('letting days pass on the wall clock is a host limit, not a failed sleep', 
       },
       advanceTime: () => Promise.resolve(),
     },
-  } as unknown as ProductHarness;
-  const thrown = await Promise.resolve(letTimePass.act(s, 86_400_000)).then(
+  };
+  const thrown = await letTimePassOn(s, 86_400_000).then(
     () => null,
     (error: unknown) => error
   );

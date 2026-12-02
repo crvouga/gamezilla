@@ -48,31 +48,52 @@ export function sharedScreens(
   navigation: VisitedGameScreen
 ): readonly SharedScreen[] {
   const back = navigation.showChoices;
-  const id = game.shared.id;
-  const content = game.shared.puzzleContent;
-  const contentClient = game.puzzleContent;
-  const hub = historyHub(game, offers);
   const toHub = () => navigation.show(SHARED_GAME_SCREEN.historyHome);
+  return [
+    ...playScreens(game, offers, navigation),
+    ...contentSharedScreens(game, offers, back),
+    ...(game.puzzles === undefined
+      ? []
+      : puzzleScreens(historyHub(game, offers), toHub)),
+    ...historyScreens(game, offers, navigation),
+    ...settingsScreen(game, back),
+  ];
+}
+
+function matchmakingScreen(
+  game: GameClient,
+  navigation: VisitedGameScreen
+): SharedScreen {
+  const back = navigation.showChoices;
+  return {
+    screen: SHARED_GAME_SCREEN.matchmakingHome,
+    Screen: () => (
+      <MultiplayerScreen
+        motif={game.tile}
+        gameId={game.shared.id}
+        title={game.title}
+        onBack={back}
+        onBackFromBoard={navigation.backFromBoard}
+      />
+    ),
+  };
+}
+
+function playScreens(
+  game: GameClient,
+  offers: Offers,
+  navigation: VisitedGameScreen
+): readonly SharedScreen[] {
+  const back = navigation.showChoices;
+  const id = game.shared.id;
   const history = offers('history')
-    ? { onHistory: () => navigation.show(gameHistoryScreen(hub)) }
+    ? {
+        onHistory: () =>
+          navigation.show(gameHistoryScreen(historyHub(game, offers))),
+      }
     : {};
   return [
-    ...(offers('matchmaking')
-      ? [
-          {
-            screen: SHARED_GAME_SCREEN.matchmakingHome,
-            Screen: () => (
-              <MultiplayerScreen
-                motif={game.tile}
-                gameId={id}
-                title={game.title}
-                onBack={back}
-                onBackFromBoard={navigation.backFromBoard}
-              />
-            ),
-          },
-        ]
-      : []),
+    ...(offers('matchmaking') ? [matchmakingScreen(game, navigation)] : []),
     ...(offers('vs-human')
       ? [
           {
@@ -105,25 +126,31 @@ export function sharedScreens(
           },
         ]
       : []),
-    ...(contentClient === undefined || content === undefined
-      ? []
-      : contentScreens(game, offers).map(({ screen, section }) => ({
-          screen,
-          Screen: () => (
-            <ContentExperience
-              gameId={id}
-              title={game.title}
-              content={content}
-              client={contentClient}
-              section={section}
-              onBack={back}
-            />
-          ),
-        }))),
-    ...(game.puzzles === undefined ? [] : puzzleScreens(hub, toHub)),
-    ...historyScreens(game, offers, navigation),
-    ...settingsScreen(game, back),
   ];
+}
+
+function contentSharedScreens(
+  game: GameClient,
+  offers: Offers,
+  back: () => void
+): readonly SharedScreen[] {
+  const content = game.shared.puzzleContent;
+  const contentClient = game.puzzleContent;
+  if (contentClient === undefined || content === undefined) return [];
+  const id = game.shared.id;
+  return contentScreens(game, offers).map(({ screen, section }) => ({
+    screen,
+    Screen: () => (
+      <ContentExperience
+        gameId={id}
+        title={game.title}
+        content={content}
+        client={contentClient}
+        section={section}
+        onBack={back}
+      />
+    ),
+  }));
 }
 
 function contentScreens(
@@ -267,38 +294,41 @@ function historyChoice(game: GameClient, offers: Offers): GameChoiceItem[] {
   return [];
 }
 
-function sharedChoices(game: GameClient, offers: Offers): GameChoiceItem[] {
+function matchmakingChoice(game: GameClient, offers: Offers): GameChoiceItem[] {
+  if (!offers('matchmaking')) return [];
   const name = game.title;
   const playerCount =
     game.shared.registration === undefined
       ? 1
       : gameSides(game.shared.registration.rules).length;
   return [
-    ...(offers('matchmaking')
-      ? [
-          {
-            screen: SHARED_GAME_SCREEN.matchmakingHome,
-            title: () => <Trans>Find opponents</Trans>,
-            caption: () => (
-              <FindOpponentOffer>
-                <Show
-                  when={game.mode === undefined}
-                  fallback={<Trans>Find players for your chosen mode</Trans>}
-                >
-                  <Show
-                    when={playerCount > 2}
-                    fallback={<Trans>Meet another {name} player</Trans>}
-                  >
-                    <Trans>
-                      Meet {playerCount - 1} other {name} players
-                    </Trans>
-                  </Show>
-                </Show>
-              </FindOpponentOffer>
-            ),
-          },
-        ]
-      : []),
+    {
+      screen: SHARED_GAME_SCREEN.matchmakingHome,
+      title: () => <Trans>Find opponents</Trans>,
+      caption: () => (
+        <FindOpponentOffer>
+          <Show
+            when={game.mode === undefined}
+            fallback={<Trans>Find players for your chosen mode</Trans>}
+          >
+            <Show
+              when={playerCount > 2}
+              fallback={<Trans>Meet another {name} player</Trans>}
+            >
+              <Trans>
+                Meet {playerCount - 1} other {name} players
+              </Trans>
+            </Show>
+          </Show>
+        </FindOpponentOffer>
+      ),
+    },
+  ];
+}
+
+function playChoices(game: GameClient, offers: Offers): GameChoiceItem[] {
+  return [
+    ...matchmakingChoice(game, offers),
     ...(offers('vs-human')
       ? [
           {
@@ -317,6 +347,11 @@ function sharedChoices(game: GameClient, offers: Offers): GameChoiceItem[] {
           },
         ]
       : []),
+  ];
+}
+
+function puzzleChoices(game: GameClient): GameChoiceItem[] {
+  return [
     ...(game.puzzleContent === undefined
       ? []
       : [
@@ -342,6 +377,13 @@ function sharedChoices(game: GameClient, offers: Offers): GameChoiceItem[] {
             ),
           },
         ]),
+  ];
+}
+
+function sharedChoices(game: GameClient, offers: Offers): GameChoiceItem[] {
+  return [
+    ...playChoices(game, offers),
+    ...puzzleChoices(game),
     ...historyChoice(game, offers),
   ];
 }

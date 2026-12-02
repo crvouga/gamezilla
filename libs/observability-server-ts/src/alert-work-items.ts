@@ -4,6 +4,13 @@ import type {
 } from '@pkgs/openslo-shared-ts/failure';
 import { failureId } from '@pkgs/openslo-shared-ts/failure';
 import { failingSpanSite, type SiteSpan } from './failing-span-site';
+import {
+  isNumber,
+  isOptional,
+  isRecord,
+  isString,
+  parseJson,
+} from './json-shape';
 
 export type TraceRef = {
   readonly traceId: string;
@@ -111,12 +118,18 @@ export function workItemId(failure: ObjectiveFailure): string {
   return `${failure.environment ?? 'unknown'}:${failure.slo}`;
 }
 
+const SECONDS_PER_UNIT: ReadonlyMap<string, number> = new Map([
+  ['s', 1],
+  ['m', 60],
+  ['h', 3600],
+  ['d', 86_400],
+  ['w', 604_800],
+]);
+
 function sinceMs(command: string): number {
   const match = /--since\s+(\d+)([smhdw])/.exec(command);
   if (match === null) return 0;
-  const unit = { s: 1, m: 60, h: 3600, d: 86_400, w: 604_800 }[
-    match[2] as 's' | 'm' | 'h' | 'd' | 'w'
-  ];
+  const unit = SECONDS_PER_UNIT.get(match[2] ?? '') ?? 0;
   return Number(match[1]) * unit * 1000;
 }
 
@@ -142,18 +155,23 @@ export function evidenceArgs(command: string | null): readonly string[] | null {
   return args.includes('--json') ? args : [...args, '--json'];
 }
 
+const SCOPE_FLAGS: ReadonlySet<string> = new Set(['--source', '--env']);
+
 export function traceArgs(
   searchArgs: readonly string[],
   traceId: string
 ): readonly string[] {
   const kept: string[] = [];
-  for (let i = 0; i < searchArgs.length; i++) {
-    const arg = searchArgs[i] ?? '';
-    if (arg === '--source' || arg === '--env') {
-      kept.push(arg, searchArgs[i + 1] ?? '');
-      i++;
+  let awaitingValueOf: string | null = null;
+  for (const arg of searchArgs) {
+    if (awaitingValueOf !== null) {
+      kept.push(awaitingValueOf, arg);
+      awaitingValueOf = null;
+    } else if (SCOPE_FLAGS.has(arg)) {
+      awaitingValueOf = arg;
     }
   }
+  if (awaitingValueOf !== null) kept.push(awaitingValueOf, '');
   return ['trace', traceId, ...kept, '--json'];
 }
 
@@ -181,31 +199,56 @@ function clip(text: string): string {
   return one.length > MESSAGE_CHARS ? `${one.slice(0, MESSAGE_CHARS)}…` : one;
 }
 
-type ObsJson<T> = { readonly data?: T };
-type SearchData = {
-  readonly traces?: readonly TraceRef[];
-  readonly truncations?: readonly string[];
-};
-type TraceData = { readonly spans?: readonly ObsSpan[] };
+function isEventList(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every((event: unknown) => isRecord(event) && isString(event['name']))
+  );
+}
 
-function parseJson<T>(text: string): T | null {
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    return null;
-  }
+function isObsSpan(value: unknown): value is ObsSpan {
+  return (
+    isRecord(value) &&
+    isString(value['name']) &&
+    isString(value['status']) &&
+    isOptional(value['spanId'], isString) &&
+    isOptional(value['parentSpanId'], isString) &&
+    isOptional(value['statusMessage'], isString) &&
+    isOptional(value['attributes'], isRecord) &&
+    isOptional(value['events'], isEventList)
+  );
+}
+
+function isTraceRef(value: unknown): value is TraceRef {
+  return (
+    isRecord(value) &&
+    isString(value['traceId']) &&
+    isNumber(value['startedAtMs']) &&
+    isNumber(value['durationMs']) &&
+    isNumber(value['errorCount']) &&
+    isString(value['rootName'])
+  );
+}
+
+function listOf(value: unknown): readonly unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+/** The `data` member of an `obs/v1` answer, or undefined when the answer has none. */
+function dataOf(stdout: string): unknown {
+  const parsed = parseJson(stdout);
+  return isRecord(parsed) ? parsed['data'] : undefined;
 }
 
 export function searchTraces(stdout: string): {
   readonly traces: readonly TraceRef[];
   readonly truncated: readonly string[];
 } | null {
-  const parsed = parseJson<ObsJson<SearchData>>(stdout);
-  if (parsed?.data === undefined || !Array.isArray(parsed.data.traces))
-    return null;
+  const data = dataOf(stdout);
+  if (!isRecord(data) || !Array.isArray(data['traces'])) return null;
   return {
-    traces: parsed.data.traces,
-    truncated: (parsed.data.truncations ?? []).map(clip),
+    traces: listOf(data['traces']).filter(isTraceRef),
+    truncated: listOf(data['truncations']).filter(isString).map(clip),
   };
 }
 
@@ -231,9 +274,14 @@ function spanMessage(span: ObsSpan): string {
   return `${span.name} failed`;
 }
 
+function spansOf(stdout: string): readonly ObsSpan[] {
+  const data = dataOf(stdout);
+  return isRecord(data) ? listOf(data['spans']).filter(isObsSpan) : [];
+}
+
 export function traceMessages(traceOutputs: readonly string[]): string[] {
   return traceOutputs.flatMap((stdout) => {
-    const spans = parseJson<ObsJson<TraceData>>(stdout)?.data?.spans ?? [];
+    const spans = spansOf(stdout);
     return spans
       .filter((s) => s.status === 'error')
       .map((s) => `${spanMessage(s)} — at ${failingSpanSite(s, spans)}`);

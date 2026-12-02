@@ -125,7 +125,9 @@ describe('buildNotificationSections', () => {
     );
     expect(sections.map((section) => section.key)).toEqual(['today']);
   });
+});
 
+describe('buildNotificationSections', () => {
   // regression: inbox-needs-you-out-of-order
   test('Needs you lists the most urgent first, then the newest', () => {
     const waiting = (

@@ -21,9 +21,11 @@ export type TextInputProps = Omit<
   | 'aria-label'
   | 'value'
   | 'onInput'
+  | 'onKeyDown'
   | 'children'
 > & {
   value: string;
+  onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
   /** Fires on every keystroke with the new value. */
   onChangeText: (next: string) => void;
   /** Fires on Enter (single line) / Cmd+Enter (multiline). */
@@ -116,10 +118,7 @@ function Field(props: {
   rest: Record<string, unknown>;
 }): JSX.Element {
   const onKeyDown = (event: KeyboardEvent): void => {
-    const handler = props.input.onKeyDown;
-    if (typeof handler === 'function') {
-      (handler as (e: KeyboardEvent) => void)(event);
-    }
+    props.input.onKeyDown?.(event);
     const submit = props.input.onSubmitEditing;
     if (event.key !== 'Enter' || submit === undefined) return;
     event.preventDefault();

@@ -137,6 +137,42 @@ function StableFloatingMenuRow(props: {
   );
 }
 
+function FloatingMenuRows(props: {
+  content: FloatingMenuContent;
+  onClose: () => void;
+}): JSX.Element {
+  return (
+    <>
+      <Show when={props.content.header}>
+        {(header) => <FloatingMenuHeader header={header()} />}
+      </Show>
+      <For each={props.content.rows.map((row) => row.id)}>
+        {(id) => (
+          <StableFloatingMenuRow
+            id={id}
+            rows={props.content.rows}
+            onSelect={(row) => {
+              row.onClick?.();
+              props.onClose();
+            }}
+          />
+        )}
+      </For>
+    </>
+  );
+}
+
+function FloatingMenuNotice(props: { notice: string }): JSX.Element {
+  return (
+    <p
+      class="text textCaption text-text-secondary mt-2 px-4 py-3 rounded-card border border-border bg-surface-overlay shadow-float"
+      data-component="FloatingMenuNotice"
+    >
+      {props.notice}
+    </p>
+  );
+}
+
 function FloatingMenuPanel(props: {
   position: FloatingMenuPosition;
   width: number;
@@ -185,34 +221,51 @@ function FloatingMenuPanel(props: {
             tabindex={-1}
             onKeyDown={(ev) => onMenuKeyDown(ev.currentTarget, ev)}
           >
-            <Show when={props.content.header}>
-              {(header) => <FloatingMenuHeader header={header()} />}
-            </Show>
-            <For each={props.content.rows.map((row) => row.id)}>
-              {(id) => (
-                <StableFloatingMenuRow
-                  id={id}
-                  rows={props.content.rows}
-                  onSelect={(row) => {
-                    row.onClick?.();
-                    props.onClose();
-                  }}
-                />
-              )}
-            </For>
+            <FloatingMenuRows content={props.content} onClose={props.onClose} />
           </PopoverContent>
         </Popover>
         <Show when={props.notice}>
-          {(notice) => (
-            <p
-              class="text textCaption text-text-secondary mt-2 px-4 py-3 rounded-card border border-border bg-surface-overlay shadow-float"
-              data-component="FloatingMenuNotice"
-            >
-              {notice()}
-            </p>
-          )}
+          {(notice) => <FloatingMenuNotice notice={notice()} />}
         </Show>
       </OnColorReset>
+    </div>
+  );
+}
+
+function FloatingMenuLayer(props: {
+  presence: ReturnType<typeof createPresence>;
+  position: FloatingMenuPosition;
+  width: number;
+  content: FloatingMenuContent;
+  label: string | undefined;
+  notice: string | undefined;
+  active: boolean;
+  dataSet: ComponentDataSet | undefined;
+  onClose: () => void;
+}): JSX.Element {
+  return (
+    <div
+      class="box absolute inset-0 flex-1"
+      {...dataAttrs({ component: 'FloatingMenu', ...props.dataSet })}
+      ref={props.presence.ref}
+      data-ending-style={endingStyleAttr(props.presence.ending())}
+      inert={props.presence.ending()}
+    >
+      <div
+        class="box absolute inset-0 bg-transparent"
+        data-component="FloatingMenuBackdrop"
+        aria-hidden="true"
+        onClick={() => props.onClose()}
+      />
+      <FloatingMenuPanel
+        position={props.position}
+        width={props.width}
+        content={props.content}
+        label={props.label}
+        notice={props.notice}
+        active={props.active}
+        onClose={props.onClose}
+      />
     </div>
   );
 }
@@ -238,17 +291,12 @@ function FloatingMenuPanel(props: {
  * Home / End rove between enabled items, Escape (topmost surface only),
  * outside click, and item selection all close the menu.
  */
-export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
-  const generatedId = createUniqueId();
-  const surfaceId = (): string => props.stackId ?? `menu-${generatedId}`;
-  const isTop = useIsTopSurface(surfaceId);
-  const hostFrame = useSurfaceStackHostFrame();
-  const layout = useThemeLayout();
+type ViewportSize = { readonly width: number; readonly height: number };
+
+function useAnchorLayoutEpoch(
+  openAnchor: () => Element | undefined
+): () => number {
   const [layoutEpoch, setLayoutEpoch] = createSignal(0);
-  const openAnchor = (): Element | undefined => {
-    const anchor = props.anchor;
-    return props.open && anchor instanceof Element ? anchor : undefined;
-  };
   createEffect(openAnchor, (anchor) => {
     if (anchor === undefined) return undefined;
     const bump = (): void => {
@@ -257,6 +305,43 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
     anchor.addEventListener(ELEMENT_LAYOUT_EVENT, bump);
     return () => anchor.removeEventListener(ELEMENT_LAYOUT_EVENT, bump);
   });
+  return layoutEpoch;
+}
+
+function floatingMenuPosition(args: {
+  anchor: LayoutRect;
+  content: FloatingMenuContent;
+  width: number;
+  insets: FloatingMenuInsets | undefined;
+  placement: FloatingMenuPlacement | undefined;
+  host: ViewportSize;
+  screen: () => ViewportSize;
+}): FloatingMenuPosition {
+  const { host } = args;
+  return computeFloatingMenuPosition({
+    anchor: args.anchor,
+    menuHeight: estimateFloatingMenuHeight(args.content),
+    menuWidth: args.width,
+    insets: args.insets ?? NO_INSETS,
+    placement: args.placement ?? 'bottom-end',
+    viewport: {
+      width: host.width > 0 ? host.width : args.screen().width,
+      height: host.height > 0 ? host.height : args.screen().height,
+    },
+  });
+}
+
+export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
+  const generatedId = createUniqueId();
+  const surfaceId = (): string => props.stackId ?? `menu-${generatedId}`;
+  const isTop = useIsTopSurface(surfaceId);
+  const hostFrame = useSurfaceStackHostFrame();
+  const layout = useThemeLayout();
+  const openAnchor = (): Element | undefined => {
+    const anchor = props.anchor;
+    return props.open && anchor instanceof Element ? anchor : undefined;
+  };
+  const layoutEpoch = useAnchorLayoutEpoch(openAnchor);
   const localAnchor = createMemo((): LayoutRect | null => {
     layoutEpoch();
     if (!props.open) return null;
@@ -271,47 +356,31 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
   const shownAnchor = (): LayoutRect | null =>
     presence.mounted() ? heldAnchor() : null;
   const width = (): number => props.width ?? FLOATING_MENU_DEFAULT_WIDTH;
-  const position = (anchor: LayoutRect): FloatingMenuPosition => {
-    const host = hostFrame();
-    return computeFloatingMenuPosition({
+  const position = (anchor: LayoutRect): FloatingMenuPosition =>
+    floatingMenuPosition({
       anchor,
-      menuHeight: estimateFloatingMenuHeight(props.content),
-      menuWidth: width(),
-      insets: props.insets ?? NO_INSETS,
-      placement: props.placement ?? 'bottom-end',
-      viewport: {
-        width: host.width > 0 ? host.width : layout.layout().width,
-        height: host.height > 0 ? host.height : layout.layout().height,
-      },
+      content: props.content,
+      width: width(),
+      insets: props.insets,
+      placement: props.placement,
+      host: hostFrame(),
+      screen: () => layout.layout(),
     });
-  };
   return (
     <Show when={shownAnchor()}>
       {(anchor) => (
         <SurfaceStackSlot id={surfaceId()} visible>
-          <div
-            class="box absolute inset-0 flex-1"
-            {...dataAttrs({ component: 'FloatingMenu', ...props.dataSet })}
-            ref={presence.ref}
-            data-ending-style={endingStyleAttr(presence.ending())}
-            inert={presence.ending()}
-          >
-            <div
-              class="box absolute inset-0 bg-transparent"
-              data-component="FloatingMenuBackdrop"
-              aria-hidden="true"
-              onClick={() => props.onClose()}
-            />
-            <FloatingMenuPanel
-              position={position(anchor())}
-              width={width()}
-              content={props.content}
-              label={props.label}
-              notice={props.notice}
-              active={isTop() && !presence.ending()}
-              onClose={props.onClose}
-            />
-          </div>
+          <FloatingMenuLayer
+            presence={presence}
+            position={position(anchor())}
+            width={width()}
+            content={props.content}
+            label={props.label}
+            notice={props.notice}
+            active={isTop() && !presence.ending()}
+            dataSet={props.dataSet}
+            onClose={props.onClose}
+          />
         </SurfaceStackSlot>
       )}
     </Show>

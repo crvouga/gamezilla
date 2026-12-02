@@ -2,67 +2,54 @@ import { createBoardArrival } from '@pkgs/game-ui-client-ts/game-board-stage/boa
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo, createProjection, For, Show } from 'solid-js';
-import type { WordTileBoardCell, WordTileBoardProps } from './index';
+import type {
+  WordTileBoardCell,
+  WordTileBoardProps,
+  WordTileCellState,
+  WordTileSquare,
+} from './index';
 import styles from './word-tile-board.module.css';
 
-function BoardCell(props: {
-  board: WordTileBoardProps;
-  cells: () => readonly WordTileBoardCell[];
-  index: number;
-  focusable: boolean;
-  enlarged: boolean;
-  onFocusIndex: (index: number) => void;
-  onKey: (event: KeyboardEvent, index: number) => void;
+function isArrivalState(state: WordTileCellState | undefined): boolean {
+  return state === 'committed' || state === 'recent';
+}
+
+function CellFace(props: {
+  cell: () => WordTileBoardCell | undefined;
+  squareText: (square: WordTileSquare) => string;
 }): JSX.Element {
-  const cell = createMemo(() => props.cells()[props.index]);
-  const arrived = createBoardArrival(
-    () => cell()?.state === 'committed' || cell()?.state === 'recent'
-  );
   return (
-    <span class={styles['tile']}>
-      <SdkButton
-        type="button"
-        class={styles['cell']}
-        data-index={props.index}
-        data-cell={cell()?.id}
-        data-testid={`${props.board.testId}-cell-${cell()?.id ?? ''}`}
-        data-arrived={arrived() || undefined}
-        data-state={cell()?.state ?? 'empty'}
-        data-square={cell()?.square ?? 'none'}
-        aria-label={cell()?.label}
-        aria-disabled={cell()?.enabled === true ? 'false' : 'true'}
-        tabindex={props.focusable ? 0 : -1}
-        onFocus={() => props.onFocusIndex(props.index)}
-        onKeyDown={(event) => props.onKey(event, props.index)}
-        onClick={() => {
-          props.onFocusIndex(props.index);
-          const id = cell()?.id;
-          if (id !== undefined && cell()?.enabled === true)
-            props.board.onActivate?.(id);
-        }}
+    <Show
+      when={props.cell()?.letter}
+      fallback={
+        <span class={styles['square']} aria-hidden="true">
+          <Show when={props.cell()?.square}>
+            {(square) => <>{props.squareText(square())}</>}
+          </Show>
+        </span>
+      }
+    >
+      <span
+        data-blank={props.cell()?.points === 0 ? 'true' : undefined}
+        class={styles['letter']}
+        aria-hidden="true"
       >
-        <Show
-          when={cell()?.letter}
-          fallback={
-            <span class={styles['square']} aria-hidden="true">
-              <Show when={cell()?.square}>
-                {(square) => <>{props.board.squareText(square())}</>}
-              </Show>
-            </span>
-          }
-        >
-          <span
-            data-blank={cell()?.points === 0 ? 'true' : undefined}
-            class={styles['letter']}
-            aria-hidden="true"
-          >
-            {cell()?.letter}
-          </span>{' '}
-          <span class={styles['points']} aria-hidden="true">
-            {cell()?.points ?? ''}
-          </span>
-        </Show>
-      </SdkButton>
+        {props.cell()?.letter}
+      </span>{' '}
+      <span class={styles['points']} aria-hidden="true">
+        {props.cell()?.points ?? ''}
+      </span>
+    </Show>
+  );
+}
+
+function CellCoordinates(props: {
+  board: WordTileBoardProps;
+  index: number;
+  enlarged: boolean;
+}): JSX.Element {
+  return (
+    <>
       <Show
         when={
           !props.enlarged && props.index % props.board.columnLabels.length === 0
@@ -87,6 +74,51 @@ function BoardCell(props: {
           {props.board.columnLabels[props.index]}
         </span>
       </Show>
+    </>
+  );
+}
+
+function BoardCell(props: {
+  board: WordTileBoardProps;
+  cells: () => readonly WordTileBoardCell[];
+  index: number;
+  focusable: boolean;
+  enlarged: boolean;
+  onFocusIndex: (index: number) => void;
+  onKey: (event: KeyboardEvent, index: number) => void;
+}): JSX.Element {
+  const cell = createMemo(() => props.cells()[props.index]);
+  const arrived = createBoardArrival(() => isArrivalState(cell()?.state));
+  return (
+    <span class={styles['tile']}>
+      <SdkButton
+        type="button"
+        class={styles['cell']}
+        data-index={props.index}
+        data-cell={cell()?.id}
+        data-testid={`${props.board.testId}-cell-${cell()?.id ?? ''}`}
+        data-arrived={arrived() || undefined}
+        data-state={cell()?.state ?? 'empty'}
+        data-square={cell()?.square ?? 'none'}
+        aria-label={cell()?.label}
+        aria-disabled={cell()?.enabled === true ? 'false' : 'true'}
+        tabindex={props.focusable ? 0 : -1}
+        onFocus={() => props.onFocusIndex(props.index)}
+        onKeyDown={(event) => props.onKey(event, props.index)}
+        onClick={() => {
+          props.onFocusIndex(props.index);
+          const id = cell()?.id;
+          if (id !== undefined && cell()?.enabled === true)
+            props.board.onActivate?.(id);
+        }}
+      >
+        <CellFace cell={cell} squareText={props.board.squareText} />
+      </SdkButton>
+      <CellCoordinates
+        board={props.board}
+        index={props.index}
+        enlarged={props.enlarged}
+      />
     </span>
   );
 }

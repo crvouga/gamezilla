@@ -65,7 +65,9 @@ describe('catalog resolution under the shipped policy', () => {
       }
     }
   });
+});
 
+describe('catalog resolution under the shipped policy', () => {
   test('property: raw inputs → facts → exactly one plan-shaped role, quota always defined', () => {
     const snapshot = fc.option(
       fc.record({

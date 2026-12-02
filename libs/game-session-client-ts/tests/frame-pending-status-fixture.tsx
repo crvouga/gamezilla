@@ -1,4 +1,4 @@
-import type { GameSessionScreenModel } from '@libs/game-session-client-ts/use-game-session-screen';
+import type { GameSessionFrameModel } from '@libs/game-session-client-ts/use-game-session-screen';
 import {
   type GameSession,
   type GameSessionSide,
@@ -13,13 +13,20 @@ import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { TurnGamesProvider } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { boardOnly, fixedPlayers } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
-import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import type {
+  GamePositionRules,
+  TurnGames,
+} from '@pkgs/turn-game-shared-ts/game-rules';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
-import { createSignal, flush } from 'solid-js';
+import { type Accessor, createSignal, flush } from 'solid-js';
 
-export function pendingFrameModel() {
-  const initial: GameSession = {
+function notUsedByPendingFrame(): never {
+  throw new Error('not used by the pending frame fixture');
+}
+
+function pendingGame(): GameSession {
+  return {
     ...newGameSession({
       id: 'pending-frame',
       creator: 'alice',
@@ -28,6 +35,29 @@ export function pendingFrameModel() {
     status: 'active',
     black: { kind: 'local', person: '' },
   };
+}
+
+function pendingModel(
+  state: Pick<
+    GameSessionFrameModel,
+    'current' | 'submitting' | 'mySide' | 'connected' | 'waiting' | 'canSubmit'
+  >,
+  error: Accessor<string>
+) {
+  return {
+    ...state,
+    error,
+    canPlay: () => true,
+    movesWait: () => false,
+    myId: () => 'alice',
+    sharedAvailable: () => false,
+    canCancel: () => false,
+    awaySince: () => null,
+  };
+}
+
+export function pendingFrameModel() {
+  const initial = pendingGame();
   const [current, setCurrent] = createSignal(initial);
   const [submitting, setSubmitting] = createSignal(false);
   const [mySide, setMySide] = createSignal<GameSessionSide | null>('white');
@@ -35,21 +65,17 @@ export function pendingFrameModel() {
   const [connected, setConnected] = createSignal(true);
   const [waiting, setWaiting] = createSignal(false);
   const [canSubmit, setCanSubmit] = createSignal(true);
-  const model = {
-    current,
-    submitting,
-    mySide,
-    error,
-    connected,
-    waiting,
-    canSubmit,
-    canPlay: () => true,
-    movesWait: () => false,
-    myId: () => 'alice',
-    sharedAvailable: () => false,
-    canCancel: () => false,
-    awaySince: () => null,
-  } as unknown as GameSessionScreenModel;
+  const model = pendingModel(
+    {
+      current,
+      submitting,
+      mySide,
+      connected,
+      waiting,
+      canSubmit,
+    },
+    error
+  );
   const setConnection = (
     state: 'online' | 'waiting' | 'offline-local' | 'needed'
   ) => {
@@ -87,21 +113,57 @@ export function pendingFrameModel() {
   };
 }
 
-const engine = {
+const engine: SyncEngine = {
+  db: {
+    connect: notUsedByPendingFrame,
+    disconnect: notUsedByPendingFrame,
+    query: notUsedByPendingFrame,
+    run: notUsedByPendingFrame,
+    transaction: notUsedByPendingFrame,
+    prepare: notUsedByPendingFrame,
+  },
   watch: () => ({
     getSnapshot: () => [],
     getHydrated: () => true,
     subscribe: () => () => undefined,
   }),
+  openQuery: notUsedByPendingFrame,
+  connect: async () => undefined,
+  disconnect: async () => undefined,
+  clearLocalData: async () => undefined,
+  waitForFirstSync: async () => undefined,
+  refreshQueries: async () => undefined,
+  subscribeQuery: notUsedByPendingFrame,
+  subscribeQueries: notUsedByPendingFrame,
   status: {
     getSnapshot: () => INITIAL_SYNC_STATUS,
     subscribe: () => () => undefined,
   },
-} as unknown as SyncEngine;
-const rules = {
-  forPosition: () => ({ id: 'fixture' }),
+  mutationOutcome: notUsedByPendingFrame,
+  mutationFeedback: notUsedByPendingFrame,
+  listRejections: async () => [],
+  unheardRefusals: notUsedByPendingFrame,
+  pendingMutationCount: async () => 0,
+  wakeUploads: () => undefined,
+  notifyLocalMutation: () => undefined,
+  ensurePush: () => undefined,
+  registerMutationDrain: notUsedByPendingFrame,
+};
+const pendingPosition: GamePositionRules = {
+  id: 'fixture',
+  initial: notUsedByPendingFrame,
+  recognizes: notUsedByPendingFrame,
+};
+const rules: TurnGames = {
+  games: [],
+  forPosition: () => pendingPosition,
+  byId: notUsedByPendingFrame,
+  turnsForPosition: () => undefined,
+  simulation: () => undefined,
+  forControl: notUsedByPendingFrame,
+  offers: () => false,
   capability: () => undefined,
-} as unknown as TurnGames;
+};
 const presentation: GamePresentation<JSX.Element> = {
   id: 'fixture',
   name: () => 'Reference game',

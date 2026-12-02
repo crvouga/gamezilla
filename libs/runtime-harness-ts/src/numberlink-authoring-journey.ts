@@ -75,6 +75,7 @@ export async function authorNumberlinkJourney(
   });
   if (published === undefined)
     throw new Error('The Numberlink pack was not published');
+  const { revisionId } = published;
   await host.openPeer(peerAccess);
   let peerLink = '';
   host.defer('numberlink-guest-space', async () => {
@@ -88,7 +89,7 @@ export async function authorNumberlinkJourney(
     await openNumberlinkLibrary(ui, 'play');
     await discoverJourneyContent(
       { ui, timeoutMs: JOURNEY_WAIT_MS },
-      published!.revisionId
+      revisionId
     );
   });
   return published;

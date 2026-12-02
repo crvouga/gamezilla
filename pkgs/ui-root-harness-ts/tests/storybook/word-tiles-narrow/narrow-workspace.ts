@@ -31,13 +31,13 @@ async function reachable(target: Locator, scroll = true): Promise<void> {
         top: node.scrollTop,
         left: node.scrollLeft,
       }));
-    const active = doc.activeElement as HTMLElement | null;
+    const active = doc.activeElement;
     return {
       clear,
       rect: { top: rect.top, bottom: rect.bottom, left: rect.left },
       scrolled,
       focus: active
-        ? `${active.tagName} ${active.dataset['testid'] ?? ''} ${active.getAttribute('aria-label') ?? ''}`
+        ? `${active.tagName} ${active.getAttribute('data-testid') ?? ''} ${active.getAttribute('aria-label') ?? ''}`
         : null,
     };
   });

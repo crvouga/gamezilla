@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { SqlClientImplMockingbirdPostgres } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -14,6 +15,16 @@ import {
   SYNC_PROTOCOL_HEADER,
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import { z } from 'zod';
+
+const queryBatchBodySchema = z.object({
+  responses: z.array(
+    z.custom<QueryResponse>(
+      (value) =>
+        typeof value === 'object' && value !== null && 'status' in value
+    )
+  ),
+});
 
 export async function openPostgresWorld(): Promise<SqlClient> {
   const client = SqlClientImplMockingbirdPostgres.open({ seed: 1 });
@@ -79,8 +90,8 @@ export function resultApp(db: SqlClient, actorId: string, nowMs: number) {
       },
       body: JSON.stringify({ queries: [{ name, params }] }),
     });
-    const body = (await res.json()) as { responses: QueryResponse[] };
-    return body.responses[0]!;
+    const body = queryBatchBodySchema.parse(await res.json());
+    return present(body.responses[0], 'body.responses[0]');
   };
 }
 

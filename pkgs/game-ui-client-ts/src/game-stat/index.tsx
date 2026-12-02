@@ -11,7 +11,7 @@ import styles from '../game-ui.module.css';
  * (with an optional tag beside it that qualifies it), and an optional
  * footnote.
  */
-export function GameStat(props: {
+export type GameStatProps = {
   label: JSX.Element;
   value: JSX.Element;
   /** Beside the number: one `Badge` that qualifies it ("Provisional"). */
@@ -31,7 +31,9 @@ export function GameStat(props: {
    */
   size?: 'regular' | 'compact' | undefined;
   dataSet?: ComponentDataSet;
-}): JSX.Element {
+};
+
+export function GameStat(props: GameStatProps): JSX.Element {
   const tag = createScreenSlot(() => props.tag);
   return (
     <div

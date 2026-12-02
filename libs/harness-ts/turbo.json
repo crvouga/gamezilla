@@ -56,6 +56,7 @@
         "@pkgs/llm-openai-shared-ts#src",
         "@pkgs/logger-shared-ts#src",
         "@pkgs/matchmaking-sql-shared-ts#src",
+        "@pkgs/message-shared-ts#src",
         "@pkgs/object-store-node-fs-server-ts#src",
         "@pkgs/object-store-root-shared-ts#src",
         "@pkgs/object-store-s3-server-ts#src",

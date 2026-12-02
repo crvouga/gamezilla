@@ -23,18 +23,25 @@ import {
   type TaskInputs,
   type Violation,
 } from './cache-hygiene';
+import { parsePolicy } from './cache-policy-json';
+import { isJsonRecord, jsonField } from './json-fields';
 import { srcEdgeDrift, syncSrcEdges } from './src-task-edges';
 import { readRootTurbo, readTurboTasks } from './turbo-config';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const POLICY_FILE = 'libs/tools-harness-ts/cache-hygiene.json';
 
-function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as T;
+function readJson(path: string): unknown {
+  return JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
 }
 
 export function readPolicy(): Policy {
-  return readJson<Policy>(POLICY_FILE);
+  return parsePolicy(readJson(POLICY_FILE));
+}
+
+function declaresPathAliases(tsconfig: unknown): boolean {
+  const options = jsonField(tsconfig, 'compilerOptions');
+  return isJsonRecord(options) && jsonField(options, 'paths') !== undefined;
 }
 
 function taskInputs(): TaskInputs[] {
@@ -85,9 +92,7 @@ export function cacheHygieneViolations(policy = readPolicy()): Violation[] {
     fileReachWithin(imports, file, maximum)?.packages ?? null;
   const turbo = readRootTurbo(ROOT);
   const tasks = taskInputs();
-  const base = readJson<{ compilerOptions?: { paths?: unknown } }>(
-    'tsconfig.base.json'
-  );
+  const base = readJson('tsconfig.base.json');
   return [
     ...hubViolations({ packages, blast, policy }, (pkg) =>
       lightFiles(reach, pkg, blast.get(pkg.name)?.packages.size ?? 0, policy)
@@ -98,7 +103,7 @@ export function cacheHygieneViolations(policy = readPolicy()): Violation[] {
       {
         globalDependencies: [...(turbo.globalDependencies ?? [])],
         globalEnv: [...(turbo.globalEnv ?? [])],
-        baseHasAliases: base.compilerOptions?.paths !== undefined,
+        baseHasAliases: declaresPathAliases(base),
       },
       policy
     ),

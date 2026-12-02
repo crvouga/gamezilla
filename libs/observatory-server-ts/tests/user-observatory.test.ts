@@ -4,6 +4,7 @@ import {
   LIVE_ONLINE_WINDOW_MS,
   LIVE_WATCH_LEASE_MS,
 } from '@libs/observatory-shared-ts/live-session';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { observatoryFixture } from './observatory-fixture';
 
 const BROWSING = { place: 'spaces', activity: 'browsing', game: null } as const;
@@ -79,17 +80,17 @@ test('an app sends its screen only while watched, and each watch is recorded onc
     expect(await live.frame(person, frame)).toBe(false);
     const [entry] = await live.onlineNow('everyone');
     const watcher = f.createId();
-    const first = await live.watch(entry!.sessionId, watcher);
+    const first = await live.watch(present(entry, 'entry').sessionId, watcher);
     expect(first).toMatchObject({ online: true, frame: null });
     expect(f.notices()).toContain(`wake:${person.accountId}`);
     expect(await live.heartbeat(person, BROWSING)).toEqual({ watched: true });
     expect(await live.frame(person, frame)).toBe(true);
-    const second = await live.watch(entry!.sessionId, watcher);
+    const second = await live.watch(present(entry, 'entry').sessionId, watcher);
     expect(second.online && second.frame?.html).toBe(frame.html);
     expect(f.watchesStarted()).toEqual([
       {
         actorId: watcher,
-        sessionId: entry!.sessionId,
+        sessionId: present(entry, 'entry').sessionId,
         watchedAccountId: person.accountId,
       },
     ]);
@@ -106,7 +107,9 @@ test('watching someone who is no longer online now says so', async () => {
     await live.heartbeat(person, BROWSING);
     const [entry] = await live.onlineNow('everyone');
     await live.end(person);
-    expect(await live.watch(entry!.sessionId, f.createId())).toEqual({
+    expect(
+      await live.watch(present(entry, 'entry').sessionId, f.createId())
+    ).toEqual({
       online: false,
     });
   } finally {

@@ -17,8 +17,8 @@ import { bunWebviewRuntime } from './bun-webview';
 import type { HarnessComposition } from './composition';
 import { type CreateHarnessOptions, createHarness } from './create-harness';
 import { expectShellShown, shellShown } from './driver-gestures';
-import type { ProductHarness } from './harness';
-import { createProductHarness, productExtra } from './harness';
+import type { HarnessActor, ProductHarness, ProductSession } from './harness';
+import { createProductHarness, productSessionOf } from './harness';
 import { inProcessRuntime } from './in-process';
 import { anyActor } from './observations';
 import type { ProductExtra, ProductUi } from './ports';
@@ -28,8 +28,21 @@ import { productServerActions } from './server-actions';
 import { SHELL_SCENARIO_ACTIONS } from './shell-scenario-actions';
 import { wireProductRuntime } from './wire-product-runtime';
 
-function extraOf(session: { readonly ports: object }): ProductExtra {
-  return session.ports as ProductExtra;
+const PRODUCT_EXTRA_KEYS = ['sql', 'ui', 'http', 'drainServerHttp'] as const;
+
+function isProductExtra(value: unknown): value is ProductExtra {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    PRODUCT_EXTRA_KEYS.every((key) => key in value)
+  );
+}
+
+function extraOf(session: { readonly ports: unknown }): ProductExtra {
+  const ports = session.ports;
+  if (!isProductExtra(ports))
+    throw new Error('product session is missing its product ports');
+  return ports;
 }
 
 export const noErrorBoundaryAnyActor = defineProperty(
@@ -49,10 +62,40 @@ async function chromeVisible(
   );
 }
 
+type ChromeHarness = {
+  readonly actors: ReadonlyMap<string, Pick<HarnessActor, 'browser' | 'ui'>>;
+  readonly session: { readonly ports: Pick<ProductExtra, 'http' | 'ui'> };
+};
+
+async function isActorChromeVisible(
+  handle: Pick<HarnessActor, 'browser' | 'ui'>,
+  extra: Pick<ProductExtra, 'http' | 'ui'>
+): Promise<boolean> {
+  const handoff = () => atConfiguredGoogleHandoff(handle.browser, extra.http);
+  if (await handoff()) return true;
+  const controls =
+    handle.browser?.documentControls(() => WALL_TIME_SETTLE_MS) ?? handle.ui;
+  return (await chromeVisible(controls, extra.ui.kind)) || (await handoff());
+}
+
+async function describeActorPlace(
+  handle: Pick<HarnessActor, 'browser' | 'ui'>,
+  extra: Pick<ProductExtra, 'http'>
+): Promise<string> {
+  return describeWhereabouts({
+    browser: handle.browser,
+    appOrigin:
+      extra.http.kind === 'in-process'
+        ? null
+        : new URL(extra.http.origin).origin,
+    html: () => handle.ui.snapshotHtml(),
+  });
+}
+
 export const globalActionMenuAlwaysVisible = defineProperty({
   name: 'globalActionMenuAlwaysVisible',
-  check: async (s: ProductHarness) => {
-    const extra = productExtra(s);
+  check: async (s: ChromeHarness) => {
+    const extra = s.session.ports;
     const activeId =
       extra.ui.kind === 'solid-dom'
         ? extra.ui.session?.activeActorId()
@@ -61,28 +104,9 @@ export const globalActionMenuAlwaysVisible = defineProperty({
     const places: string[] = [];
     for (const [id, handle] of s.actors) {
       if (activeId !== undefined && id !== activeId) continue;
-      const handoff = () =>
-        atConfiguredGoogleHandoff(handle.browser, extra.http);
-      if (await handoff()) continue;
-      const controls =
-        handle.browser?.documentControls(() => WALL_TIME_SETTLE_MS) ??
-        handle.ui;
-      if (
-        !(await chromeVisible(controls, extra.ui.kind)) &&
-        !(await handoff())
-      ) {
-        missing.push(id);
-        places.push(
-          `${id} at ${await describeWhereabouts({
-            browser: handle.browser,
-            appOrigin:
-              extra.http.kind === 'in-process'
-                ? null
-                : new URL(extra.http.origin).origin,
-            html: () => handle.ui.snapshotHtml(),
-          })}`
-        );
-      }
+      if (await isActorChromeVisible(handle, extra)) continue;
+      missing.push(id);
+      places.push(`${id} at ${await describeActorPlace(handle, extra)}`);
     }
     if (missing.length > 0) {
       throw new Error(
@@ -91,6 +115,34 @@ export const globalActionMenuAlwaysVisible = defineProperty({
     }
   },
 });
+
+async function createProductSurface(
+  session: ProductSession,
+  composition: HarnessComposition,
+  options: Pick<CreateHarnessOptions, 'secretValues' | 'sharedDataStore'>
+): Promise<ProductHarness> {
+  const extra = extraOf(session);
+  const harness = await createHarness(session, {
+    ...options,
+    composition,
+    serverSql: extra.sql,
+    clientConfigOwner: extra.http.kind === 'stack' ? 'external' : 'this-server',
+    ...(extra.serverRooms === undefined
+      ? {}
+      : { serverRooms: extra.serverRooms }),
+    ...(extra.serverEvents === undefined
+      ? {}
+      : { serverEvents: extra.serverEvents }),
+  });
+  extra.drainServerHttp.current = () => harness.drainServerFetch();
+  await harness.spawnServer();
+  await composition.seedServer?.(harness.serverSql.sqlClient);
+  const surface = createProductHarness(session, harness);
+  await composition.beforeScenario?.(surface);
+  wireProductRuntime(surface);
+  surface.session.onDispose(() => surface.runtime.disposeResources());
+  return surface;
+}
 
 export function defineProductSystem(
   composition: HarnessComposition,
@@ -127,30 +179,8 @@ export function defineProductSystem(
       ...SHELL_SCENARIO_ACTIONS,
       ...(composition.actions ?? []),
     ],
-    async create(session) {
-      const extra = extraOf(session);
-      const harness = await createHarness(session, {
-        ...options,
-        composition,
-        serverSql: extra.sql,
-        clientConfigOwner:
-          extra.http.kind === 'stack' ? 'external' : 'this-server',
-        ...(extra.serverRooms === undefined
-          ? {}
-          : { serverRooms: extra.serverRooms }),
-        ...(extra.serverEvents === undefined
-          ? {}
-          : { serverEvents: extra.serverEvents }),
-      });
-      extra.drainServerHttp.current = () => harness.drainServerFetch();
-      await harness.spawnServer();
-      await composition.seedServer?.(harness.serverSql.sqlClient);
-      const surface = createProductHarness(session, harness);
-      await composition.beforeScenario?.(surface);
-      wireProductRuntime(surface);
-      surface.session.onDispose(() => surface.runtime.disposeResources());
-      return surface;
-    },
+    create: (session) =>
+      createProductSurface(productSessionOf(session), composition, options),
   });
 }
 

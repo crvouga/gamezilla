@@ -43,7 +43,7 @@ export type ClientToServerWire =
       kind: typeof ROOM_WIRE_KIND.command;
       id: string;
       ts: number;
-      payload: RoomCommandPayload;
+      payload: unknown;
     }
   | {
       v: typeof WIRE_VERSION;
@@ -156,28 +156,42 @@ function parseClientSync(
   };
 }
 
-function parseClientCommand(
+function parseCommandEnvelope(
   raw: Record<string, unknown>
-): ClientToServerWire | null {
+): { id: string; ts: number; payload: unknown } | null {
   const id = raw['id'];
   const ts = raw['ts'];
   if (!isNonEmptyString(id) || !isFiniteNumber(ts)) return null;
   if (!('payload' in raw)) return null;
-  const kind =
-    raw['kind'] === ROOM_WIRE_KIND.signal
-      ? ROOM_WIRE_KIND.signal
-      : ROOM_WIRE_KIND.command;
-  const admissible =
-    kind === ROOM_WIRE_KIND.signal
-      ? id.length <= MAX_WIRE_ID_LENGTH
-      : isClientCommandId(id);
-  if (!admissible) return null;
+  return { id, ts, payload: raw['payload'] };
+}
+
+function parseClientCommand(
+  raw: Record<string, unknown>
+): ClientToServerWire | null {
+  const envelope = parseCommandEnvelope(raw);
+  if (envelope === null || !isClientCommandId(envelope.id)) return null;
   return {
     v: WIRE_VERSION,
-    kind,
-    id,
-    ts,
-    payload: raw['payload'] as RoomCommandPayload,
+    kind: ROOM_WIRE_KIND.command,
+    id: envelope.id,
+    ts: envelope.ts,
+    payload: envelope.payload,
+  };
+}
+
+function parseClientSignal(
+  raw: Record<string, unknown>
+): ClientToServerWire | null {
+  const envelope = parseCommandEnvelope(raw);
+  if (envelope === null || envelope.id.length > MAX_WIRE_ID_LENGTH) return null;
+  if (!isMessageEnvelope(envelope.payload)) return null;
+  return {
+    v: WIRE_VERSION,
+    kind: ROOM_WIRE_KIND.signal,
+    id: envelope.id,
+    ts: envelope.ts,
+    payload: envelope.payload,
   };
 }
 
@@ -193,18 +207,23 @@ export function parseClientToServerWire(
     case ROOM_WIRE_KIND.command:
       return parseClientCommand(raw);
     case ROOM_WIRE_KIND.signal:
-      return isMessageEnvelope(raw['payload']) ? parseClientCommand(raw) : null;
+      return parseClientSignal(raw);
     default:
       return null;
   }
 }
 
-function parseEntriesWire(raw: unknown): LogEntry[] | null {
+function parseWireArray<T>(
+  raw: unknown,
+  isItem: (value: unknown) => value is T
+): T[] | null {
   if (!Array.isArray(raw)) return null;
-  for (let i = 0; i < raw.length; i++) {
-    if (!isLogEntryWire(raw[i])) return null;
+  const items: T[] = [];
+  for (const item of raw) {
+    if (!isItem(item)) return null;
+    items.push(item);
   }
-  return raw as LogEntry[];
+  return items;
 }
 
 function parseWelcomeWire(
@@ -213,7 +232,7 @@ function parseWelcomeWire(
   const fromSeq = raw['fromSeq'];
   const lastSeq = raw['lastSeq'];
   if (!isFiniteNumber(fromSeq) || !isFiniteNumber(lastSeq)) return null;
-  const entries = parseEntriesWire(raw['entries']);
+  const entries = parseWireArray(raw['entries'], isLogEntryWire);
   if (entries === null) return null;
   return {
     v: WIRE_VERSION,
@@ -227,7 +246,7 @@ function parseWelcomeWire(
 function parseCommittedWire(
   raw: Record<string, unknown>
 ): ServerToClientWire | null {
-  const entries = parseEntriesWire(raw['entries']);
+  const entries = parseWireArray(raw['entries'], isLogEntryWire);
   if (entries === null) return null;
   const commandId = raw['commandId'];
   if (commandId !== undefined && typeof commandId !== 'string') return null;
@@ -254,15 +273,12 @@ function parseRejectedWire(
 function parseRosterWire(
   raw: Record<string, unknown>
 ): ServerToClientWire | null {
-  const clients = raw['clients'];
-  if (!Array.isArray(clients)) return null;
-  for (let i = 0; i < clients.length; i++) {
-    if (!isRoomActorWire(clients[i])) return null;
-  }
+  const clients = parseWireArray(raw['clients'], isRoomActorWire);
+  if (clients === null) return null;
   return {
     v: WIRE_VERSION,
     kind: ROOM_WIRE_KIND.roster,
-    clients: clients as RoomActor[],
+    clients,
   };
 }
 

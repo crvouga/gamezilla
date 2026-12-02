@@ -210,13 +210,17 @@ class TwoProviders {
       provider === 'stripe'
         ? await this.stripe.stripe.subscriptions
             .retrieve(id)
-            .then((s) => s.customer as string)
+            .then((s) => customerIdOf(s.customer))
         : this.paddle.subscription(id)?.customerId;
     if (customer === undefined) throw new Error(`no ${provider} ${id}`);
     await this.set(provider, id, customer, 'ended');
     const ended = await this.delivery(provider, id, 'ended');
     expect(await this.deliver(provider, ended)).toBe(200);
   }
+}
+
+function customerIdOf(customer: string | { readonly id: string }): string {
+  return typeof customer === 'string' ? customer : customer.id;
 }
 
 async function openTwoProviders(): Promise<TwoProviders> {

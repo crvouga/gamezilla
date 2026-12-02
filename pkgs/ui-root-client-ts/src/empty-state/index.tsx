@@ -84,6 +84,43 @@ export function emptyStateActionDataSet(
  * />
  * ```
  */
+function EmptyStateActions(
+  props: Pick<
+    EmptyStateProps,
+    'action' | 'secondaryAction' | 'align' | 'dataSet'
+  > & {
+    fill: boolean;
+  }
+): JSX.Element {
+  return (
+    <Show when={props.action}>
+      {(action) => (
+        <StateBlockActions align={props.align}>
+          <Button
+            title={action().label}
+            intent="primary"
+            size={props.fill ? 'md' : 'sm'}
+            onClick={() => action().onClick()}
+            dataSet={emptyStateActionDataSet(props.dataSet)}
+          />
+          <Show when={props.secondaryAction}>
+            {(secondary) => (
+              <Button
+                title={secondary().label}
+                intent="neutral"
+                variant="outline"
+                size={props.fill ? 'md' : 'sm'}
+                onClick={() => secondary().onClick()}
+                dataSet={suffixedDataSet(props.dataSet, 'secondary')}
+              />
+            )}
+          </Show>
+        </StateBlockActions>
+      )}
+    </Show>
+  );
+}
+
 export function EmptyState(props: EmptyStateProps): JSX.Element {
   const variant = (): StateBlockVariant => props.variant ?? 'fill';
   const isFill = (): boolean => variant() === 'fill';
@@ -122,31 +159,13 @@ export function EmptyState(props: EmptyStateProps): JSX.Element {
       >
         {props.body}
       </p>
-      <Show when={props.action}>
-        {(action) => (
-          <StateBlockActions align={props.align}>
-            <Button
-              title={action().label}
-              intent="primary"
-              size={isFill() ? 'md' : 'sm'}
-              onClick={() => action().onClick()}
-              dataSet={emptyStateActionDataSet(props.dataSet)}
-            />
-            <Show when={props.secondaryAction}>
-              {(secondary) => (
-                <Button
-                  title={secondary().label}
-                  intent="neutral"
-                  variant="outline"
-                  size={isFill() ? 'md' : 'sm'}
-                  onClick={() => secondary().onClick()}
-                  dataSet={suffixedDataSet(props.dataSet, 'secondary')}
-                />
-              )}
-            </Show>
-          </StateBlockActions>
-        )}
-      </Show>
+      <EmptyStateActions
+        action={props.action}
+        secondaryAction={props.secondaryAction}
+        align={props.align}
+        dataSet={props.dataSet}
+        fill={isFill()}
+      />
     </StateBlock>
   );
 }

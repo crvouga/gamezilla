@@ -1,5 +1,6 @@
 import { requireInMutation } from '@libs/permissions-shared-ts/mutation-permission';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { SearchCommands } from '@pkgs/matchmaking-sql-shared-ts/search-commands';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
@@ -27,7 +28,8 @@ export const stopFindingOpponentMutation = defineMutation({
         );
       return;
     }
-    const now = () => ctx.env.serverNow!().getTime();
+    const now = () =>
+      present(ctx.env.serverNow, 'ctx.env.serverNow')().getTime();
     const result = await new SearchCommands(ctx.tx, {
       now,
       schema: OPPONENT_SEARCH_SCHEMA,

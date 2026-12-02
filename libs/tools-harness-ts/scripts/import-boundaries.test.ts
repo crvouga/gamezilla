@@ -10,21 +10,43 @@ const REPO_ROOT = join(import.meta.dirname, '../../..');
 
 const PROBE_ROOT = mkdtempSync(join(tmpdir(), 'import-boundary-probe-'));
 
+type BiomePlugin = string | { readonly path: string };
+
 type BiomeConfig = {
-  readonly plugins: readonly (string | { readonly path: string })[];
+  readonly plugins: readonly BiomePlugin[];
   readonly [key: string]: unknown;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isBiomePlugin(value: unknown): value is BiomePlugin {
+  return (
+    typeof value === 'string' ||
+    (isRecord(value) && typeof value['path'] === 'string')
+  );
+}
+
+function isBiomeConfig(value: unknown): value is BiomeConfig {
+  return (
+    isRecord(value) &&
+    Array.isArray(value['plugins']) &&
+    value['plugins'].every(isBiomePlugin)
+  );
+}
+
 function probeBiomeConfig(): BiomeConfig {
-  const config = JSON.parse(
+  const parsed: unknown = JSON.parse(
     readFileSync(join(REPO_ROOT, 'biome.json'), 'utf8')
-  ) as BiomeConfig;
+  );
+  if (!isBiomeConfig(parsed)) throw new Error('biome.json has no plugin list');
   const absolute = (path: string): string => slashPath(join(REPO_ROOT, path));
   return {
-    ...config,
+    ...parsed,
     vcs: { enabled: false },
     files: { includes: ['**'] },
-    plugins: config.plugins.map((plugin) =>
+    plugins: parsed.plugins.map((plugin) =>
       typeof plugin === 'string'
         ? absolute(plugin)
         : { ...plugin, path: absolute(plugin.path) }
@@ -512,9 +534,24 @@ type Diagnostic = {
   readonly location: { readonly path: string };
 };
 
-let diagnostics: readonly Diagnostic[] = [];
+function isDiagnostic(value: unknown): value is Diagnostic {
+  return (
+    isRecord(value) &&
+    typeof value['category'] === 'string' &&
+    typeof value['message'] === 'string' &&
+    isRecord(value['location']) &&
+    typeof value['location']['path'] === 'string'
+  );
+}
 
-beforeAll(() => {
+function parseBiomeReport(stdout: string): readonly Diagnostic[] {
+  const report: unknown = JSON.parse(stdout);
+  if (!isRecord(report) || !Array.isArray(report['diagnostics']))
+    throw new Error('biome lint report has no diagnostics list');
+  return report['diagnostics'].filter(isDiagnostic);
+}
+
+function writeProbeFiles(): void {
   writeFileSync(
     join(PROBE_ROOT, 'biome.json'),
     JSON.stringify(probeBiomeConfig())
@@ -524,27 +561,34 @@ beforeAll(() => {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, `${probe.source}\n`);
   }
+}
+
+function lintProbes(): readonly Diagnostic[] {
   const result = spawnSync(
     join(REPO_ROOT, 'node_modules/.bin/biome'),
     ['lint', '--reporter=json', '--max-diagnostics=none', '.'],
     { cwd: PROBE_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
   );
-  const report = JSON.parse(result.stdout) as {
-    readonly diagnostics: readonly Diagnostic[];
-  };
-  diagnostics = report.diagnostics
+  return parseBiomeReport(result.stdout)
     .filter((d) => d.category === 'plugin')
     .map((d) => ({
       ...d,
       location: { ...d.location, path: slashPath(d.location.path) },
     }));
-}, 60_000);
-
-afterAll(() => {
-  removeTree(PROBE_ROOT, { whenLocked: 'leave' });
-});
+}
 
 describe('import-boundary Grit rules', () => {
+  let diagnostics: readonly Diagnostic[] = [];
+
+  beforeAll(() => {
+    writeProbeFiles();
+    diagnostics = lintProbes();
+  }, 60_000);
+
+  afterAll(() => {
+    removeTree(PROBE_ROOT, { whenLocked: 'leave' });
+  });
+
   for (const probe of PROBES) {
     const verdict = probe.message === null ? 'allows' : 'reports';
     test(`${verdict} ${probe.path}: ${probe.source}`, () => {
@@ -558,7 +602,7 @@ describe('import-boundary Grit rules', () => {
       const reported = hits.map((d) => d.message).join('\n');
       expect(
         reported === ''
-          ? `nothing at ${probe.path}; plugin diagnostics at: ${reportedPaths().join(', ')}`
+          ? `nothing at ${probe.path}; plugin diagnostics at: ${reportedPaths(diagnostics).join(', ')}`
           : reported
       ).toContain(probe.message);
     });
@@ -567,10 +611,12 @@ describe('import-boundary Grit rules', () => {
   test('every plugin diagnostic lands on a probe path', () => {
     // regression: import-boundary-probes-miss-windows-paths
     const probePaths = new Set(PROBES.map((probe) => probe.path));
-    expect(reportedPaths().filter((path) => !probePaths.has(path))).toEqual([]);
+    expect(
+      reportedPaths(diagnostics).filter((path) => !probePaths.has(path))
+    ).toEqual([]);
   });
 });
 
-function reportedPaths(): readonly string[] {
+function reportedPaths(diagnostics: readonly Diagnostic[]): readonly string[] {
   return [...new Set(diagnostics.map((d) => d.location.path))].sort();
 }

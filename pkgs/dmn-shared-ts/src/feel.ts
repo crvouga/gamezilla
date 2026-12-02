@@ -24,6 +24,7 @@ type Scanner = { readonly text: string; pos: number };
 
 class FeelSyntaxError extends Error {}
 
+const SPACE_RUN = /\s*/y;
 const NUMBER = /-?[0-9]+(\.[0-9]+)?/y;
 const KEYWORD = /(true|false|null)(?![A-Za-z0-9_.])/y;
 
@@ -56,58 +57,33 @@ export function parseLiteral(text: string): FeelResult<FeelValue> {
 }
 
 export function matches(test: UnaryTest, value: FeelValue): boolean {
-  switch (test.kind) {
-    case 'any':
-      return true;
-    case 'equal':
-      return test.value === value;
-    case 'compare':
-      return typeof value === 'number' && compare(value, test.op, test.value);
-    case 'interval':
-      return typeof value === 'number' && inInterval(test, value);
-    case 'or':
-      return test.tests.some((t) => matches(t, value));
-    case 'not':
-      return !test.tests.some((t) => matches(t, value));
-    default:
-      return false;
-  }
+  return foldTree(test, testChildren, (node, outcomes) =>
+    matchOutcome(node, value, outcomes)
+  );
+}
+
+export function leafTests(test: UnaryTest): UnaryTest[] {
+  const leaves: UnaryTest[] = [];
+  walkTree([test], testChildren, (node) => {
+    if (!isCombinator(node)) leaves.push(node);
+  });
+  return leaves;
 }
 
 export function numericEndpoints(test: UnaryTest): number[] {
-  switch (test.kind) {
-    case 'equal':
-      return typeof test.value === 'number' ? [test.value] : [];
-    case 'compare':
-      return [test.value];
-    case 'interval':
-      return [test.low, test.high];
-    case 'or':
-    case 'not':
-      return test.tests.flatMap(numericEndpoints);
-    default:
-      return [];
-  }
+  return leafTests(test).flatMap(leafEndpoints);
 }
 
 export function equalityLiterals(test: UnaryTest): FeelValue[] {
-  switch (test.kind) {
-    case 'equal':
-      return [test.value];
-    case 'or':
-    case 'not':
-      return test.tests.flatMap(equalityLiterals);
-    default:
-      return [];
-  }
+  return leafTests(test).flatMap((leaf) =>
+    leaf.kind === 'equal' ? [leaf.value] : []
+  );
 }
 
 export function usesOrder(test: UnaryTest): boolean {
-  if (test.kind === 'compare' || test.kind === 'interval') return true;
-  if (test.kind === 'or' || test.kind === 'not') {
-    return test.tests.some(usesOrder);
-  }
-  return false;
+  return leafTests(test).some(
+    (leaf) => leaf.kind === 'compare' || leaf.kind === 'interval'
+  );
 }
 
 export function renderFeelValue(value: FeelValue): string {
@@ -132,6 +108,50 @@ function attempt<T>(text: string, read: (s: Scanner) => T): FeelResult<T> {
   }
 }
 
+function testChildren(test: UnaryTest): readonly UnaryTest[] {
+  return test.kind === 'or' || test.kind === 'not' ? test.tests : [];
+}
+
+function isCombinator(test: UnaryTest): boolean {
+  return test.kind === 'or' || test.kind === 'not';
+}
+
+function matchOutcome(
+  test: UnaryTest,
+  value: FeelValue,
+  outcomes: readonly boolean[]
+): boolean {
+  switch (test.kind) {
+    case 'any':
+      return true;
+    case 'equal':
+      return test.value === value;
+    case 'compare':
+      return typeof value === 'number' && compare(value, test.op, test.value);
+    case 'interval':
+      return typeof value === 'number' && inInterval(test, value);
+    case 'or':
+      return outcomes.some((outcome) => outcome);
+    case 'not':
+      return !outcomes.some((outcome) => outcome);
+    default:
+      return false;
+  }
+}
+
+function leafEndpoints(test: UnaryTest): number[] {
+  switch (test.kind) {
+    case 'equal':
+      return typeof test.value === 'number' ? [test.value] : [];
+    case 'compare':
+      return [test.value];
+    case 'interval':
+      return [test.low, test.high];
+    default:
+      return [];
+  }
+}
+
 function compare(a: number, op: CompareOp, b: number): boolean {
   if (op === '<') return a < b;
   if (op === '<=') return a <= b;
@@ -149,7 +169,8 @@ function inInterval(
 }
 
 function skipSpace(s: Scanner): void {
-  while (s.pos < s.text.length && /\s/.test(s.text[s.pos] ?? '')) s.pos += 1;
+  SPACE_RUN.lastIndex = s.pos;
+  s.pos += SPACE_RUN.exec(s.text)?.[0].length ?? 0;
 }
 
 function expectChar(s: Scanner, ch: string): void {
@@ -161,12 +182,19 @@ function expectChar(s: Scanner, ch: string): void {
 
 function readDisjunction(s: Scanner): UnaryTest[] {
   const tests = [readSimple(s)];
-  for (;;) {
-    skipSpace(s);
-    if (s.text[s.pos] !== ',') return tests;
-    s.pos += 1;
-    tests.push(readSimple(s));
+  for (let alternatives = 0; alternatives < s.text.length; alternatives += 1) {
+    const next = readAlternative(s);
+    if (next === null) return tests;
+    tests.push(next);
   }
+  throw new FeelSyntaxError('the list of tests does not end');
+}
+
+function readAlternative(s: Scanner): UnaryTest | null {
+  skipSpace(s);
+  if (s.text[s.pos] !== ',') return null;
+  s.pos += 1;
+  return readSimple(s);
 }
 
 function readSimple(s: Scanner): UnaryTest {
@@ -174,8 +202,7 @@ function readSimple(s: Scanner): UnaryTest {
   const ch = s.text[s.pos];
   if (ch === '[' || ch === '(' || ch === ']') return readInterval(s);
   if (ch === '<' || ch === '>') {
-    const op: CompareOp =
-      s.text[s.pos + 1] === '=' ? (`${ch}=` as CompareOp) : ch;
+    const op: CompareOp = s.text[s.pos + 1] === '=' ? `${ch}=` : ch;
     s.pos += op.length;
     skipSpace(s);
     return { kind: 'compare', op, value: readNumber(s) };
@@ -253,20 +280,85 @@ const ESCAPES: Readonly<Record<string, string>> = {
 
 function readString(s: Scanner): string {
   let out = '';
+  let escaping = false;
   for (let i = s.pos + 1; i < s.text.length; i += 1) {
     const ch = s.text[i] ?? '';
-    if (ch === '"') {
+    if (escaping) {
+      out += readEscape(ch, i);
+      escaping = false;
+    } else if (ch === '"') {
       s.pos = i + 1;
       return out;
-    }
-    if (ch === '\\') {
-      const escaped = ESCAPES[s.text[i + 1] ?? ''];
-      if (escaped === undefined) {
-        throw new FeelSyntaxError(`unknown escape at ${String(i + 1)}`);
-      }
-      out += escaped;
-      i += 1;
-    } else out += ch;
+    } else if (ch === '\\') escaping = true;
+    else out += ch;
+  }
+  if (escaping) {
+    throw new FeelSyntaxError(`unknown escape at ${String(s.text.length)}`);
   }
   throw new FeelSyntaxError('the string is not closed');
+}
+
+function readEscape(ch: string, at: number): string {
+  const escaped = ESCAPES[ch];
+  if (escaped === undefined) {
+    throw new FeelSyntaxError(`unknown escape at ${String(at)}`);
+  }
+  return escaped;
+}
+
+const TREE_NODE_LIMIT = 10_000_000;
+
+export function walkTree<Node>(
+  roots: readonly Node[],
+  childrenOf: (node: Node) => readonly Node[],
+  visit: (node: Node) => void
+): void {
+  const pending: Node[] = [...roots].reverse();
+  for (
+    let visited = 0;
+    visited < TREE_NODE_LIMIT && pending.length > 0;
+    visited += 1
+  ) {
+    const next = pending.pop();
+    if (next === undefined) {
+      throw new Error('expected a pending tree node to be present');
+    }
+    visit(next);
+    for (const child of [...childrenOf(next)].reverse()) pending.push(child);
+  }
+  if (pending.length > 0) {
+    throw new RangeError(
+      `the tree has more than ${String(TREE_NODE_LIMIT)} nodes`
+    );
+  }
+}
+
+function foldedResult<Node, Result>(
+  results: ReadonlyMap<Node, Result>,
+  node: Node
+): Result {
+  const result = results.get(node);
+  if (result === undefined) {
+    throw new Error('expected a folded tree result to be present');
+  }
+  return result;
+}
+
+export function foldTree<Node, Result>(
+  root: Node,
+  childrenOf: (node: Node) => readonly Node[],
+  combine: (node: Node, childResults: readonly Result[]) => Result
+): Result {
+  const preorder: Node[] = [];
+  walkTree([root], childrenOf, (node) => {
+    preorder.push(node);
+  });
+  const results = new Map<Node, Result>();
+  for (const node of preorder.reverse()) {
+    const childResults = childrenOf(node).map((child) =>
+      foldedResult(results, child)
+    );
+    results.set(node, combine(node, childResults));
+  }
+  return foldedResult(results, root);
 }

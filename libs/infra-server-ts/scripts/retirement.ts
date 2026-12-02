@@ -1,7 +1,7 @@
 // @io-wall-ok filesystem process environment
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PlanJson } from '@libs/infra-shared-ts/plan-policy';
+import { parsePlanJson } from '@libs/infra-server-ts/plan-json';
 import { evaluatePlanPolicy } from '@libs/infra-shared-ts/plan-policy';
 import { redactInfraOutput } from '@libs/infra-shared-ts/redact-output';
 import {
@@ -56,7 +56,7 @@ export async function applyRetirements(input: {
     capture: true,
   });
   if (shown.status !== 0) fail('retirement: tofu show failed');
-  const plan = JSON.parse(shown.stdout) as PlanJson;
+  const plan = parsePlanJson(shown.stdout, 'retirement: plan');
   if (!hasRetirement(plan)) return 'retired';
   const denials = [
     ...retirementDenials(plan),

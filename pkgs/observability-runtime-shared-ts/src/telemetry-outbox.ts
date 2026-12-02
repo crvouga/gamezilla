@@ -3,6 +3,8 @@ import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { deliverTelemetry, TelemetryBatchRefused } from './telemetry-delivery';
 
+const MAX_DRAIN_PASSES = 10_000;
+
 type Signal = 'traces' | 'logs';
 type Batch = {
   readonly signal: Signal;
@@ -23,9 +25,16 @@ export class TelemetryOutbox {
   private pending: Promise<void> | undefined;
   private retry: unknown;
   private stopped = false;
+  // The retry timer's continuation is built once here. Timers call it outside
+  // the stack that scheduled it, so a retry never nests inside a flush.
+  private readonly resumeAfterRetry: () => void;
 
   constructor(private readonly options: Options) {
     this.http = { fetch: (input, init) => this.enqueue(input, init) };
+    this.resumeAfterRetry = () => {
+      this.retry = undefined;
+      this.start();
+    };
   }
 
   start(): void {
@@ -89,7 +98,8 @@ export class TelemetryOutbox {
   }
 
   private async drain(): Promise<void> {
-    while (!this.stopped) {
+    for (let pass = 0; pass < MAX_DRAIN_PASSES; pass++) {
+      if (this.stopped) return;
       const keys = await this.options.store.listKeys();
       if (keys.length === 0) return;
       for (const key of keys) {
@@ -97,12 +107,14 @@ export class TelemetryOutbox {
         await this.deliver(key);
       }
     }
+    // Leftover batches fail this flush, so the retry timer resumes the drain.
+    throw new Error('Telemetry outbox drain pass limit reached');
   }
 
   private async deliver(key: string): Promise<void> {
     const stored = await this.options.store.get(key);
     if (stored === null) return;
-    const batch = JSON.parse(await new Response(stored.body).text()) as Batch;
+    const batch = parseBatch(await new Response(stored.body).text());
     if (
       this.options.clock.now() - batch.recordedAtMs >=
       30 * 24 * 60 * 60 * 1000
@@ -125,9 +137,29 @@ export class TelemetryOutbox {
 
   private scheduleRetry(): void {
     if (this.stopped || this.retry !== undefined) return;
-    this.retry = this.options.timers.setTimeout(() => {
-      this.retry = undefined;
-      this.start();
-    }, 5000);
+    this.retry = this.options.timers.setTimeout(this.resumeAfterRetry, 5000);
   }
+}
+
+function parseBatch(text: string): Batch {
+  const value: unknown = JSON.parse(text);
+  if (!isBatch(value)) throw new Error('Stored telemetry batch is malformed');
+  return value;
+}
+
+function isBatch(value: unknown): value is Batch {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'signal' in value &&
+    isSignal(value.signal) &&
+    'body' in value &&
+    typeof value.body === 'string' &&
+    'recordedAtMs' in value &&
+    typeof value.recordedAtMs === 'number'
+  );
+}
+
+function isSignal(value: unknown): value is Signal {
+  return value === 'traces' || value === 'logs';
 }

@@ -9,7 +9,7 @@ function wrapped() {
   const tx: MutationDb = {
     query: async <T>(query: Sql<T>) => {
       statements.push(query.sql);
-      return [] as unknown as T[];
+      return new Array<T>();
     },
     run: async (query) => {
       statements.push(query.sql);

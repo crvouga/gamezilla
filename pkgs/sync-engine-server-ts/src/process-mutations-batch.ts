@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -66,7 +67,7 @@ export async function processMutationsBatch(
   let ackSeq = 0;
 
   for (let index = 0; index < sorted.length; index += 1) {
-    const row = sorted[index]!;
+    const row = present(sorted[index], 'sorted[index]');
     const outcome: ReplayOutcome = await replayMutation(
       {
         serverDb: replaySavepoint(

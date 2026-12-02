@@ -1,7 +1,33 @@
 // @io-wall-ok clock timers
-import type { Page } from '@playwright/test';
+interface Point {
+  x: number;
+  y: number;
+}
 
-export type TimedStep = (page: Page, index: number) => Promise<number>;
+export interface SokobanHandle {
+  focus(): Promise<unknown>;
+  dispose(): Promise<unknown>;
+  evaluate(
+    fn: (element: Element, expected: number) => Promise<string | null>,
+    expected: number
+  ): Promise<string | null>;
+}
+
+// The subset of a Playwright Page that the timed-input helpers drive. A real
+// Page satisfies it structurally, and tests can provide a plain fake.
+export interface SokobanPage {
+  keyboard: { press(key: string): Promise<unknown> };
+  mouse: { click(x: number, y: number): Promise<unknown> };
+  getByRole(
+    role: 'button',
+    options: { name: string; exact: boolean }
+  ): { evaluate(fn: (button: HTMLElement) => Point): Promise<Point> };
+  getByTestId(id: string): {
+    elementHandle(): Promise<SokobanHandle | null>;
+  };
+}
+
+export type TimedStep = (page: SokobanPage, index: number) => Promise<number>;
 
 export function walking(startingMoves: number): TimedStep {
   return async (page, index) => {
@@ -11,7 +37,7 @@ export function walking(startingMoves: number): TimedStep {
 }
 
 export async function withPushAndUndo(
-  page: Page,
+  page: SokobanPage,
   measure: (step: TimedStep) => Promise<void>
 ) {
   const point = await page
@@ -44,7 +70,7 @@ export async function withPushAndUndo(
 }
 
 export async function runSokobanMoves(
-  page: Page,
+  page: SokobanPage,
   step: TimedStep,
   readAfterFrame: (expected: number) => Promise<string | null>
 ): Promise<void> {
@@ -62,17 +88,22 @@ export async function runSokobanMoves(
 export function readSokobanMoveFrame(element: Element, expected: number) {
   const deadline = performance.now() + 5000;
   return new Promise<string | null>((resolve) => {
-    const read = () => {
+    const frameReadings = Array.from({ length: 10_000 }, (_, frame) => () => {
       const actual = element.getAttribute('data-moves');
-      if (actual === String(expected) || performance.now() >= deadline) {
+      const next = frameReadings[frame + 1];
+      if (
+        actual === String(expected) ||
+        performance.now() >= deadline ||
+        next === undefined
+      )
         resolve(actual);
-      } else requestAnimationFrame(read);
-    };
-    requestAnimationFrame(read);
+      else requestAnimationFrame(next);
+    });
+    requestAnimationFrame(() => frameReadings[0]?.());
   });
 }
 
-export async function prepareSokobanMoves(page: Page) {
+export async function prepareSokobanMoves(page: SokobanPage) {
   const count = await page.getByTestId('sokoban-counts').elementHandle();
   if (!count) throw new Error('Missing move count');
   return {

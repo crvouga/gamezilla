@@ -3,7 +3,14 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import {
+  jsonObjectFromText,
+  optionalNumber,
+  optionalString,
+  requiredString,
+} from './json-shape';
 import {
   readPins,
   resolveDeveloperDir,
@@ -18,11 +25,38 @@ import { spawnInherit } from './swift-task';
 type Command = 'build' | 'test';
 
 type TestSummary = {
-  readonly result?: string;
-  readonly totalTestCount?: number;
-  readonly passedTests?: number;
-  readonly failedTests?: number;
+  readonly result?: string | undefined;
+  readonly totalTestCount?: number | undefined;
+  readonly passedTests?: number | undefined;
+  readonly failedTests?: number | undefined;
 };
+
+type TestArgs = {
+  readonly common: readonly string[];
+  readonly env: NodeJS.ProcessEnv;
+  readonly scheme: string;
+  readonly developerDir: string;
+  readonly pins: ReturnType<typeof readPins>;
+};
+
+function parseTestSummary(text: string): TestSummary {
+  const summary = jsonObjectFromText(text, 'xcresulttool test summary');
+  return {
+    result: optionalString(summary['result'], 'test summary result'),
+    totalTestCount: optionalNumber(
+      summary['totalTestCount'],
+      'test summary totalTestCount'
+    ),
+    passedTests: optionalNumber(
+      summary['passedTests'],
+      'test summary passedTests'
+    ),
+    failedTests: optionalNumber(
+      summary['failedTests'],
+      'test summary failedTests'
+    ),
+  };
+}
 
 export function summaryProblem(summary: TestSummary): string | null {
   if ((summary.failedTests ?? 0) > 0)
@@ -40,7 +74,7 @@ function project(dir: string): string {
     throw new ToolchainError(
       `an Xcode app package holds exactly one .xcodeproj; ${dir} has ${projects.length}`
     );
-  return projects[0]!;
+  return present(projects[0], 'projects[0]');
 }
 
 function xcrun(
@@ -57,13 +91,14 @@ function xcrun(
 
 async function main(command: Command): Promise<number> {
   const dir = process.cwd();
-  const manifest = JSON.parse(
-    readFileSync(join(dir, 'package.json'), 'utf8')
-  ) as { readonly name: string; readonly platforms?: unknown };
+  const manifest = jsonObjectFromText(
+    readFileSync(join(dir, 'package.json'), 'utf8'),
+    'package.json'
+  );
   const pins = readPins();
   if (currentHost() !== 'macos')
     throw new ToolchainError(
-      `${manifest.name} is an Apple app: building it needs macOS with Xcode ${pins.xcode}, and this host is ${process.platform}. Nothing was verified here, and CI does not check it: verify it with \`bun verify\` on a Mac (docs/POLYGLOT.md#ci).`
+      `${requiredString(manifest['name'], 'package.json name')} is an Apple app: building it needs macOS with Xcode ${pins.xcode}, and this host is ${process.platform}. Nothing was verified here, and CI does not check it: verify it with \`bun verify\` on a Mac (docs/POLYGLOT.md#ci).`
     );
   const developerDir = resolveDeveloperDir(pins);
   resolveSwift(pins);
@@ -94,30 +129,12 @@ async function main(command: Command): Promise<number> {
   return test({ common, env, scheme, developerDir, pins });
 }
 
-async function test(args: {
-  readonly common: readonly string[];
-  readonly env: NodeJS.ProcessEnv;
-  readonly scheme: string;
-  readonly developerDir: string;
-  readonly pins: ReturnType<typeof readPins>;
-}): Promise<number> {
+async function test(args: TestArgs): Promise<number> {
   const { runtime, deviceType } = resolveSimulator(
     args.developerDir,
     args.pins
   );
-  const created = xcrun(
-    [
-      'simctl',
-      'create',
-      `${args.scheme}-verify-${process.pid}`,
-      deviceType,
-      runtime,
-    ],
-    args.env
-  );
-  if (created.status !== 0)
-    throw new ToolchainError(`cannot create a simulator:\n${created.stderr}`);
-  const udid = created.stdout.trim();
+  const udid = createSimulator(args, deviceType, runtime);
   const results = join('.cache', 'test-results', `${args.scheme}.xcresult`);
   removeTree(results);
   const release = () => {
@@ -139,26 +156,53 @@ async function test(args: {
       args.env
     );
     if (status !== 0) return status;
-    const summary = xcrun(
-      ['xcresulttool', 'get', 'test-results', 'summary', '--path', results],
-      args.env
-    );
-    if (summary.status !== 0)
-      throw new ToolchainError(`cannot read ${results}:\n${summary.stderr}`);
-    const parsed = JSON.parse(summary.stdout) as TestSummary;
-    const problem = summaryProblem(parsed);
-    if (problem !== null) {
-      console.error(`xcode-task: ${problem} (${results})`);
-      return 1;
-    }
-    console.log(
-      `xcode-task: ${parsed.passedTests} test(s) passed on ${args.pins.simulatorDevice}, iOS ${args.pins.simulatorRuntime}`
-    );
-    return 0;
+    return reportTestSummary(args, results);
   } finally {
     release();
     process.off('exit', release);
   }
+}
+
+function createSimulator(
+  args: TestArgs,
+  deviceType: string,
+  runtime: string
+): string {
+  const created = xcrun(
+    [
+      'simctl',
+      'create',
+      `${args.scheme}-verify-${process.pid}`,
+      deviceType,
+      runtime,
+    ],
+    args.env
+  );
+  if (created.status !== 0)
+    throw new ToolchainError(`cannot create a simulator:\n${created.stderr}`);
+  return created.stdout.trim();
+}
+
+function reportTestSummary(
+  args: Pick<TestArgs, 'env' | 'pins'>,
+  results: string
+): number {
+  const summary = xcrun(
+    ['xcresulttool', 'get', 'test-results', 'summary', '--path', results],
+    args.env
+  );
+  if (summary.status !== 0)
+    throw new ToolchainError(`cannot read ${results}:\n${summary.stderr}`);
+  const parsed = parseTestSummary(summary.stdout);
+  const problem = summaryProblem(parsed);
+  if (problem !== null) {
+    console.error(`xcode-task: ${problem} (${results})`);
+    return 1;
+  }
+  console.log(
+    `xcode-task: ${parsed.passedTests} test(s) passed on ${args.pins.simulatorDevice}, iOS ${args.pins.simulatorRuntime}`
+  );
+  return 0;
 }
 
 if (import.meta.main) {

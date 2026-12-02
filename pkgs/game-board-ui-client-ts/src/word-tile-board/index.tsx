@@ -206,7 +206,7 @@ function BoardOverview(props: {
         ) : undefined
       }
       locator={(onChoose) => (
-        <WordTileBoard
+        <LocatorBoard
           {...props.board}
           purpose="locator"
           testId={`${props.board.testId}-map`}
@@ -254,6 +254,44 @@ function BoardViewMenu(props: {
   );
 }
 
+function createBoardNavigation(
+  props: WordTileBoardProps,
+  viewport: () => HTMLDivElement | undefined,
+  root: () => HTMLDivElement | undefined,
+  changed: (custom: boolean) => void
+): { reset: () => void } {
+  let navigation: ReturnType<typeof bindWordNavigation> | undefined;
+  createEffect(viewport, (clip) => {
+    const element = root();
+    if (!clip || !element || props.purpose === 'locator') return undefined;
+    const bound = bindWordNavigation(clip, element, changed);
+    navigation = bound;
+    return () => bound.dispose();
+  });
+  return { reset: () => navigation?.reset() };
+}
+
+type Showing = {
+  viewing: () => boolean;
+  setViewing: (viewing: boolean) => void;
+  show: (index: number) => void;
+};
+
+function locateCell(
+  cells: () => readonly WordTileBoardCell[],
+  id: string,
+  showing: Showing
+): void {
+  const index = cells().findIndex((cell) => cell.id === id);
+  if (index < 0) return;
+  if (!showing.viewing()) {
+    showing.show(index);
+    return;
+  }
+  showing.setViewing(false);
+  onSettled(() => showing.show(index));
+}
+
 function createBoardView(props: WordTileBoardProps) {
   const [selectedIndex, setFocusIndex] = createSignal<number>();
   const focusIndex = () => selectedIndex() ?? centreIndex(props);
@@ -269,13 +307,12 @@ function createBoardView(props: WordTileBoardProps) {
   };
   const [viewport, setViewport] = createSignal<HTMLDivElement>();
   const [customZoom, setCustomZoom] = createSignal(false);
-  let navigation: ReturnType<typeof bindWordNavigation> | undefined;
-  createEffect(viewport, (clip) => {
-    if (!clip || !element || props.purpose === 'locator') return undefined;
-    const bound = bindWordNavigation(clip, element, setCustomZoom);
-    navigation = bound;
-    return () => bound.dispose();
-  });
+  const navigation = createBoardNavigation(
+    props,
+    viewport,
+    root,
+    setCustomZoom
+  );
   const center = createPrecisionCenter(viewport, root, enlarged, focusIndex);
   const show = (index: number): void => {
     setFocusIndex(index);
@@ -291,25 +328,16 @@ function createBoardView(props: WordTileBoardProps) {
     label: () => cells()[focusIndex()]?.label ?? '',
     detail: () => cells()[focusIndex()]?.detail,
     resize: (value) => {
-      navigation?.reset();
+      navigation.reset();
       setViewing(false);
       setEnlarged(value);
       focusCellWhenSettled(root, focusIndex());
     },
-    locate: (id) => {
-      const index = cells().findIndex((cell) => cell.id === id);
-      if (index < 0) return;
-      if (!viewing()) {
-        show(index);
-        return;
-      }
-      setViewing(false);
-      onSettled(() => show(index));
-    },
+    locate: (id) => locateCell(cells, id, { viewing, setViewing, show }),
   };
   const onKey = boardKeyboard(props, (next) => {
     setFocusIndex(next);
-    focusCell(element, next);
+    focusCell(root(), next);
   });
   return {
     view,
@@ -321,6 +349,62 @@ function createBoardView(props: WordTileBoardProps) {
     setViewing,
     onKey,
   };
+}
+
+type BoardState = ReturnType<typeof createBoardView>;
+
+function BoardViewport(props: {
+  board: WordTileBoardProps;
+  state: BoardState;
+  placement: boolean;
+}): JSX.Element {
+  const measure = () => props.board.measure ?? 'full';
+  return (
+    <div
+      data-navigable={String(props.placement)}
+      ref={props.state.setViewport}
+      class={styles['viewport']}
+      data-enlarged={String(props.state.view.enlarged())}
+      data-measure={measure()}
+      role="region"
+      aria-label={t`Scrollable word board`}
+    >
+      <div
+        data-drop-board={props.placement ? props.board.dropBoardId : undefined}
+        ref={props.state.setRoot}
+        class={styles['board']}
+        data-measure={measure()}
+        data-enlarged={String(props.state.view.enlarged())}
+        role="group"
+        aria-label={props.board.label}
+        aria-describedby={props.board.describedBy}
+        data-testid={props.board.testId}
+        {...dataAttrs({ component: 'WordTileBoard' })}
+        style={{ '--word-tile-columns': props.board.columnLabels.length }}
+      >
+        <BoardRows
+          board={props.board}
+          enlarged={props.state.view.enlarged()}
+          cells={props.state.view.cells}
+          focusIndex={props.state.focusIndex}
+          onFocusIndex={props.state.setFocusIndex}
+          onKey={props.state.onKey}
+        />
+      </div>
+    </div>
+  );
+}
+
+function LocatorBoard(props: WordTileBoardProps): JSX.Element {
+  const state = createBoardView(props);
+  return (
+    <StackVertical gap="none">
+      <P role="status">{state.view.label()}</P>
+      <div class={styles['precision']} data-view-menu="false">
+        <BoardViewport board={props} state={state} placement={false} />
+      </div>
+    </StackVertical>
+  );
 }
 
 /**
@@ -338,7 +422,6 @@ export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
   const state = createBoardView(props);
   const { view } = state;
   const placement = () => props.purpose !== 'locator';
-  const measure = () => props.measure ?? 'full';
   return (
     <StackVertical gap="none">
       <Show when={placement() && !view.compact()}>
@@ -351,38 +434,7 @@ export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
         class={styles['precision']}
         data-view-menu={String(placement() && view.compact())}
       >
-        <div
-          data-navigable={String(placement())}
-          ref={state.setViewport}
-          class={styles['viewport']}
-          data-enlarged={String(view.enlarged())}
-          data-measure={measure()}
-          role="region"
-          aria-label={t`Scrollable word board`}
-        >
-          <div
-            data-drop-board={placement() ? props.dropBoardId : undefined}
-            ref={state.setRoot}
-            class={styles['board']}
-            data-measure={measure()}
-            data-enlarged={String(view.enlarged())}
-            role="group"
-            aria-label={props.label}
-            aria-describedby={props.describedBy}
-            data-testid={props.testId}
-            {...dataAttrs({ component: 'WordTileBoard' })}
-            style={{ '--word-tile-columns': props.columnLabels.length }}
-          >
-            <BoardRows
-              board={props}
-              enlarged={view.enlarged()}
-              cells={view.cells}
-              focusIndex={state.focusIndex}
-              onFocusIndex={state.setFocusIndex}
-              onKey={state.onKey}
-            />
-          </div>
-        </div>
+        <BoardViewport board={props} state={state} placement={placement()} />
         <Show when={view.enlarged() && !view.compact()}>
           <BoardOverview board={props} view={view} details />
         </Show>

@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { killProcessTree } from './kill-process-tree';
 import { createRunnerResourceDiagnostics } from './runner-resource-io';
 import { dryRunPlan, resolveTurboCacheDir } from './turbo-preflight';
@@ -15,10 +16,32 @@ import type { VerifyPlan } from './verify-shards';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
+// Bounds on the scans of one shard: a shard has a few hundred tasks at most,
+// so exceeding either bound means the plan is malformed or runaway.
+const MAX_DEPENDENCY_NODES = 100_000;
+const MAX_EXECUTION_PASSES = 1000;
+
 export type ShardExecution = {
   readonly status: number;
   readonly stop: StopReason | null;
   readonly stream: StreamSnapshot;
+};
+
+type Deadline = { readonly remaining: number; readonly total: number };
+type TurboShutdown = ReturnType<typeof createTurboShutdown>;
+type Resources = ReturnType<typeof createRunnerResourceDiagnostics>;
+type TaskStream = ReturnType<typeof taskStream>;
+
+type PassState = { timedOut: boolean; stopReason: StopReason | null };
+
+type PassContext = {
+  readonly env: NodeJS.ProcessEnv;
+  readonly child: ChildProcess;
+  readonly output: TaskStream;
+  readonly resources: Resources;
+  readonly shutdown: TurboShutdown;
+  readonly deadline: Deadline;
+  readonly pass: PassState;
 };
 
 function alarm(title: string, running: StreamSnapshot['running']): string {
@@ -95,20 +118,12 @@ function announceDeadline(
   );
 }
 
-function executePass(
-  ids: readonly string[],
-  env: NodeJS.ProcessEnv,
+function startStreams(
+  child: ChildProcess,
   tasks: VerifyPlan['tasks'],
-  deadline: { readonly remaining: number; readonly total: number }
-): Promise<ShardExecution> {
-  const cacheDir = resolveTurboCacheDir(ROOT, env);
-  const cold = env['VERIFY_CACHE_MODE'] === 'cold';
-  verifyExecution(ids, tasks, env);
-  const resources = createRunnerResourceDiagnostics((line) =>
-    console.log(redactSecrets(line, env))
-  );
-  resources('start');
-  const child = spawnTurbo(ids, env, cold);
+  env: NodeJS.ProcessEnv,
+  cacheDir: string
+): TaskStream {
   const output = taskStream(
     tasks,
     (line) => console.log(redactSecrets(line, env)),
@@ -119,48 +134,103 @@ function executePass(
         existsSync(join(cacheDir, `${task.hash}.tar.zst`)),
     }
   );
-  createInterface({ input: child.stdout! }).on('line', output);
-  createInterface({ input: child.stderr! }).on('line', (line) =>
-    console.error(redactSecrets(line, env))
+  createInterface({
+    input: present(child.stdout, 'turbo stdout'),
+  }).on('line', output);
+  createInterface({
+    input: present(child.stderr, 'turbo stderr'),
+  }).on('line', (line) => console.error(redactSecrets(line, env)));
+  return output;
+}
+
+function onDeadline(ctx: PassContext): void {
+  ctx.pass.timedOut = true;
+  ctx.pass.stopReason = {
+    kind: 'shard-deadline',
+    deadlineSeconds: ctx.deadline.total,
+  };
+  announceDeadline(ctx.deadline.total, ctx.output.snapshot().running);
+  ctx.resources('shard-timeout');
+  ctx.shutdown.request();
+}
+
+function watchBudget(ctx: PassContext): void {
+  if (ctx.shutdown.stopping()) return;
+  const overBudget = ctx.output.tick();
+  if (overBudget.length === 0) return;
+  ctx.pass.timedOut = true;
+  ctx.pass.stopReason ??= { kind: 'task-budget' };
+  console.error(
+    alarm(
+      `TASK TIME BUDGET EXCEEDED: ${overBudget.join(', ')}. STOPPING TASKS; ALLOWING CACHE UPLOADS TO FLUSH.`,
+      ctx.output.snapshot().running
+    )
   );
-  let timedOut = false;
-  let stopReason: StopReason | null = null;
-  const shutdown = createTurboShutdown(child);
-  const stop = shutdown.request;
-  process.on('SIGINT', shutdown.cancel);
-  process.on('SIGTERM', shutdown.cancel);
-  const timer = setTimeout(() => {
-    timedOut = true;
-    stopReason = { kind: 'shard-deadline', deadlineSeconds: deadline.total };
-    announceDeadline(deadline.total, output.snapshot().running);
-    resources('shard-timeout');
-    stop();
-  }, deadline.remaining * 1000);
-  const monitor = setInterval(() => {
-    if (shutdown.stopping()) return;
-    const overBudget = output.tick();
-    if (overBudget.length) {
-      timedOut = true;
-      stopReason ??= { kind: 'task-budget' };
-      console.error(
-        alarm(
-          `TASK TIME BUDGET EXCEEDED: ${overBudget.join(', ')}. STOPPING TASKS; ALLOWING CACHE UPLOADS TO FLUSH.`,
-          output.snapshot().running
-        )
-      );
-      resources('task-timeout');
-      stop();
-    }
-  }, 1000);
+  ctx.resources('task-timeout');
+  ctx.shutdown.request();
+}
+
+function startTimers(ctx: PassContext): () => void {
+  const timer = setTimeout(
+    () => onDeadline(ctx),
+    ctx.deadline.remaining * 1000
+  );
+  const monitor = setInterval(() => watchBudget(ctx), 1000);
   const heartbeat = setInterval(() => {
-    output.heartbeat();
-    resources('heartbeat');
+    ctx.output.heartbeat();
+    ctx.resources('heartbeat');
   }, 30_000);
-  const cleanup = () => {
-    shutdown.dispose();
+  return () => {
     clearTimeout(timer);
     clearInterval(monitor);
     clearInterval(heartbeat);
+  };
+}
+
+function finishPass(ctx: PassContext, code: number | null): ShardExecution {
+  const status = ctx.shutdown.cancelled()
+    ? 130
+    : ctx.pass.timedOut
+      ? 124
+      : (code ?? 1);
+  return {
+    status,
+    stop: ctx.pass.stopReason,
+    stream: ctx.output.snapshot(),
+  };
+}
+
+function executePass(
+  ids: readonly string[],
+  env: NodeJS.ProcessEnv,
+  tasks: VerifyPlan['tasks'],
+  deadline: Deadline
+): Promise<ShardExecution> {
+  const cacheDir = resolveTurboCacheDir(ROOT, env);
+  const cold = env['VERIFY_CACHE_MODE'] === 'cold';
+  verifyExecution(ids, tasks, env);
+  const resources = createRunnerResourceDiagnostics((line) =>
+    console.log(redactSecrets(line, env))
+  );
+  resources('start');
+  const child = spawnTurbo(ids, env, cold);
+  const output = startStreams(child, tasks, env, cacheDir);
+  const shutdown = createTurboShutdown(child);
+  const ctx: PassContext = {
+    env,
+    child,
+    output,
+    resources,
+    shutdown,
+    deadline,
+    pass: { timedOut: false, stopReason: null },
+  };
+  process.on('SIGINT', shutdown.cancel);
+  process.on('SIGTERM', shutdown.cancel);
+  const clearTimers = startTimers(ctx);
+  const cleanup = () => {
+    shutdown.dispose();
+    clearTimers();
     process.off('SIGINT', shutdown.cancel);
     process.off('SIGTERM', shutdown.cancel);
     output.tick();
@@ -169,17 +239,36 @@ function executePass(
     child.on('error', (error) => {
       console.error(error);
       cleanup();
-      resolve({ status: 1, stop: stopReason, stream: output.snapshot() });
-    });
-    child.on('close', (code) => {
-      cleanup();
       resolve({
-        status: shutdown.cancelled() ? 130 : timedOut ? 124 : (code ?? 1),
-        stop: stopReason,
+        status: 1,
+        stop: ctx.pass.stopReason,
         stream: output.snapshot(),
       });
     });
+    child.on('close', (code) => {
+      cleanup();
+      resolve(finishPass(ctx, code));
+    });
   });
+}
+
+function reachesKilled(
+  start: string,
+  dependencies: ReadonlyMap<string, readonly string[]>,
+  killed: ReadonlySet<string>
+): boolean {
+  const pending = [start];
+  const seen = new Set<string>();
+  for (let step = 0; step < MAX_DEPENDENCY_NODES; step++) {
+    const id = pending.pop();
+    if (id === undefined) return false;
+    if (killed.has(id)) return true;
+    if (!seen.has(id)) {
+      seen.add(id);
+      pending.push(...(dependencies.get(id) ?? []));
+    }
+  }
+  throw new RangeError('task dependency graph exceeds its node limit');
 }
 
 export function tasksAfterSettled(
@@ -191,79 +280,103 @@ export function tasksAfterSettled(
     tasks.map((task) => [task.taskId, task.dependencies])
   );
   const killed = new Set(settled);
-  const reaches = new Map<string, boolean>();
-  const needsKilled = (id: string, path: ReadonlySet<string>): boolean => {
-    const known = reaches.get(id);
-    if (known !== undefined) return known;
-    if (killed.has(id)) return true;
-    if (path.has(id)) return false;
-    const next = new Set(path).add(id);
-    const result = (dependencies.get(id) ?? []).some((dependency) =>
-      needsKilled(dependency, next)
-    );
-    reaches.set(id, result);
-    return result;
-  };
-  return ids.filter((id) => !needsKilled(id, new Set()));
+  return ids.filter((id) => !reachesKilled(id, dependencies, killed));
 }
 
 const LEFTOVER_PASS_MIN_SECONDS = 30;
+
+type Accumulated = {
+  readonly finished: Map<string, StreamSnapshot['finished'][number]>;
+  readonly failed: Map<string, StreamSnapshot['failed'][number]>;
+  readonly overBudget: Map<string, StreamSnapshot['overBudget'][number]>;
+};
+
+function accumulate(into: Accumulated, stream: StreamSnapshot): void {
+  for (const task of stream.finished) into.finished.set(task.taskId, task);
+  for (const task of stream.failed) into.failed.set(task.taskId, task);
+  for (const task of stream.overBudget) into.overBudget.set(task.taskId, task);
+}
+
+function nextPending(
+  pending: readonly string[],
+  tasks: VerifyPlan['tasks'],
+  pass: ShardExecution,
+  acc: Accumulated
+): string[] {
+  if (pass.stop?.kind !== 'task-budget' || pass.status === 130) return [];
+  return tasksAfterSettled(pending, tasks, [
+    ...acc.overBudget.keys(),
+    ...acc.failed.keys(),
+  ]);
+}
+
+function finalShard(
+  pass: ShardExecution,
+  acc: Accumulated,
+  budgetKilled: boolean
+): ShardExecution {
+  return {
+    status: budgetKilled && pass.status === 0 ? 124 : pass.status,
+    stop: pass.stop ?? (budgetKilled ? { kind: 'task-budget' } : null),
+    stream: {
+      running: pass.stream.running,
+      finished: [...acc.finished.values()],
+      failed: [...acc.failed.values()],
+      overBudget: [...acc.overBudget.values()],
+    },
+  };
+}
+
+function removeColdArtifacts(
+  ids: readonly string[],
+  tasks: VerifyPlan['tasks'],
+  cacheDir: string
+): void {
+  for (const task of tasks.filter((task) => ids.includes(task.taskId)))
+    for (const suffix of ['.tar.zst', '-meta.json'])
+      rmSync(join(cacheDir, `${task.hash}${suffix}`), { force: true });
+}
 
 export async function executeShard(
   ids: readonly string[],
   env: NodeJS.ProcessEnv,
   tasks: VerifyPlan['tasks']
 ): Promise<ShardExecution> {
-  const cacheDir = resolveTurboCacheDir(ROOT, env);
   if (env['VERIFY_CACHE_MODE'] === 'cold')
-    for (const task of tasks.filter((task) => ids.includes(task.taskId)))
-      for (const suffix of ['.tar.zst', '-meta.json'])
-        rmSync(join(cacheDir, `${task.hash}${suffix}`), { force: true });
+    removeColdArtifacts(ids, tasks, resolveTurboCacheDir(ROOT, env));
   const deadline = resolveRunDeadlineSeconds(env, {
     slowRunner: true,
   });
   const started = process.hrtime.bigint();
   const elapsed = () => Number(process.hrtime.bigint() - started) / 1e9;
-  const finished = new Map<string, StreamSnapshot['finished'][number]>();
-  const failed = new Map<string, StreamSnapshot['failed'][number]>();
-  const overBudget = new Map<string, StreamSnapshot['overBudget'][number]>();
+  const acc: Accumulated = {
+    finished: new Map(),
+    failed: new Map(),
+    overBudget: new Map(),
+  };
   let pending = [...ids];
   let budgetKilled = false;
-  for (;;) {
+  for (let turn = 0; turn < MAX_EXECUTION_PASSES; turn++) {
     const pass = await executePass(pending, env, tasks, {
       remaining: deadline - elapsed(),
       total: deadline,
     });
-    for (const task of pass.stream.finished) finished.set(task.taskId, task);
-    for (const task of pass.stream.failed) failed.set(task.taskId, task);
-    for (const task of pass.stream.overBudget)
-      overBudget.set(task.taskId, task);
+    accumulate(acc, pass.stream);
     budgetKilled ||= pass.stop?.kind === 'task-budget';
     const next =
-      env['GITHUB_WORKFLOW'] !== 'Release' &&
-      pass.stop?.kind === 'task-budget' &&
-      pass.status !== 130
-        ? tasksAfterSettled(pending, tasks, [
-            ...overBudget.keys(),
-            ...failed.keys(),
-          ])
-        : [];
+      env['GITHUB_WORKFLOW'] === 'Release'
+        ? []
+        : nextPending(pending, tasks, pass, acc);
     if (next.length === 0 || deadline - elapsed() < LEFTOVER_PASS_MIN_SECONDS)
-      return {
-        status: budgetKilled && pass.status === 0 ? 124 : pass.status,
-        stop: pass.stop ?? (budgetKilled ? { kind: 'task-budget' } : null),
-        stream: {
-          running: pass.stream.running,
-          finished: [...finished.values()],
-          failed: [...failed.values()],
-          overBudget: [...overBudget.values()],
-        },
-      };
+      return finalShard(pass, acc, budgetKilled);
     console.error(
-      `Continuing the shard past ${[...overBudget.keys()].join(', ')}: ${next.length} task(s) can still pass and be cached. The shard stays red.`
+      `Continuing the shard past ${[...acc.overBudget.keys()].join(', ')}: ${next.length} task(s) can still pass and be cached. The shard stays red.`
     );
     pending = next;
   }
+  throw new RangeError(
+    `shard exceeds ${MAX_EXECUTION_PASSES} execution passes`
+  );
 }
 
 function verifyExecution(

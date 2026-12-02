@@ -236,6 +236,33 @@ function skippedNote(skippedRuns: number): string[] {
   ];
 }
 
+function measureRow(
+  label: string,
+  measure: Distribution,
+  target: string
+): string[] {
+  return [
+    label,
+    String(measure.count),
+    measure.count ? duration(measure.p95) : 'n/a',
+    target,
+  ];
+}
+
+function pullRequestMeasureTable(history: HistoryStats): string {
+  return table(
+    ['Pull request measure', 'Samples', 'P95', 'Target'],
+    [
+      measureRow(
+        'Time to required verdict',
+        history.prValidationSeconds,
+        '90s'
+      ),
+      measureRow('Job queue wait', history.prJobQueueSeconds, '5s'),
+    ]
+  );
+}
+
 function observedHistory(history: HistoryStats, skippedRuns: number): string {
   return [
     '## Observed history (GitHub Actions)',
@@ -243,27 +270,7 @@ function observedHistory(history: HistoryStats, skippedRuns: number): string {
     ...skippedNote(skippedRuns),
     `${String(history.runs)} runs and ${String(history.jobs)} jobs, ${history.from.slice(0, 16)} to ${history.to.slice(0, 16)} UTC (${num(history.days)} days). Percentile columns use the units in their headings.`,
     '',
-    table(
-      ['Pull request measure', 'Samples', 'P95', 'Target'],
-      [
-        [
-          'Time to required verdict',
-          String(history.prValidationSeconds.count),
-          history.prValidationSeconds.count
-            ? duration(history.prValidationSeconds.p95)
-            : 'n/a',
-          '90s',
-        ],
-        [
-          'Job queue wait',
-          String(history.prJobQueueSeconds.count),
-          history.prJobQueueSeconds.count
-            ? duration(history.prJobQueueSeconds.p95)
-            : 'n/a',
-          '5s',
-        ],
-      ]
-    ),
+    pullRequestMeasureTable(history),
     '',
     'Per-run and per-job tables count every job that ran on a runner, and name the runner kind where hardware matters. **Self-hosted** is the fleet being replaced or grown; **GitHub-hosted** is a 2-core VM the workflows used before (and sometimes beside) it, so its durations differ from any self-hosted hardware, and account quotas can queue jobs across workflows. A run no runner took never executed and is left out of its per-run measures. Job durations are for jobs that succeeded: a failed job may have stopped early or hit a timeout.',
     '',

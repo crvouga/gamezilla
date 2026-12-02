@@ -13,14 +13,14 @@ export function enforceEntitySql(
 ): Sql<QueryRow> {
   const classified = classify(query);
   if (classified.kind !== 'read') {
-    return query as Sql<QueryRow>;
+    return sql<QueryRow>`${query}`;
   }
   if (classified.hasDeletedAtPredicate) {
     assert.fail(
       'defineQuery.run must not filter on deleted_at (tombstones must sync)'
     );
   }
-  let next: Sql<QueryRow> = query as Sql<QueryRow>;
+  let next: Sql<QueryRow> = sql<QueryRow>`${query}`;
   if (!classified.hasDeletedAtColumn && !classified.selectsStar) {
     next = sql<QueryRow>`SELECT *, deleted_at FROM (${query}) AS _sync_q`;
   }
@@ -54,7 +54,7 @@ export function enforceResultSql(
     `Result query ${queryName}: cannot infer source tables from this statement; declare sources on the query`
   );
   return {
-    query: query as Sql<QueryRow>,
+    query: sql<QueryRow>`${query}`,
     sources: [...(inferred ?? [])],
   };
 }

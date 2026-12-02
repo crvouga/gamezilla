@@ -1,7 +1,12 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   PreparedStatement,
   SqlClient,
 } from '@pkgs/sql-client-root-shared-ts/interface';
+import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import type { HarnessClientDbBundle } from './client';
+import type { TransactionWrap } from './nested-transaction-wrap';
+import { wrapNestedTransactions } from './nested-transaction-wrap';
 
 export type CrashMoment = 'beforeCommit' | 'afterCommit';
 
@@ -36,8 +41,12 @@ export type DurableCrashPointController = {
   readonly boundaries: (clientId: string) => readonly DurableBoundary[];
   readonly crashes: () => readonly DurableCrash[];
   readonly onKill: (listener: (clientId: string) => void) => void;
-  readonly wrap: <B>(clientId: string, raw: SqlClient, storage: B) => SqlClient;
-  readonly storage: <B>(clientId: string) => B | undefined;
+  readonly wrap: (
+    clientId: string,
+    raw: SqlClient,
+    storage: HarnessClientDbBundle
+  ) => SqlClient;
+  readonly storage: (clientId: string) => HarnessClientDbBundle | undefined;
 };
 
 const WRITE_RE =
@@ -46,7 +55,10 @@ const WRITE_RE =
 export function classifyWrite(text: string): string | null {
   const match = WRITE_RE.exec(text);
   if (match === null) return null;
-  const verb = (match[1] ?? '').trim().split(/\s+/)[0]!.toLowerCase();
+  const verb = present(
+    (match[1] ?? '').trim().split(/\s+/)[0],
+    "(match[1] ?? '').trim().split(/\\s+/)[0]"
+  ).toLowerCase();
   if (verb === 'pragma') return 'pragma user_version';
   return `${verb} ${match[2] ?? ''}`.trim();
 }
@@ -81,29 +93,47 @@ function noteWrite(writes: string[], text: string): boolean {
   return true;
 }
 
-function wrapTx(gen: Generation, tx: SqlClient, writes: string[]): SqlClient {
-  const guard = <T>(text: string, call: () => Promise<T>): Promise<T> => {
-    alive(gen);
-    noteWrite(writes, text);
-    return call();
-  };
+function guardedCall<T>(
+  gen: Generation,
+  writes: string[],
+  text: string,
+  call: () => Promise<T>
+): Promise<T> {
+  alive(gen);
+  noteWrite(writes, text);
+  return call();
+}
+
+function txLevel(
+  gen: Generation,
+  writes: string[],
+  tx: SqlClient,
+  inner: TransactionWrap
+): SqlClient {
   return {
     connect: () => tx.connect(),
     disconnect: () => tx.disconnect(),
-    query: (q) => guard(q.sql, () => tx.query(q)),
-    run: (q) => guard(q.sql, () => tx.run(q)),
+    query: (q) => guardedCall(gen, writes, q.sql, () => tx.query(q)),
+    run: (q) => guardedCall(gen, writes, q.sql, () => tx.run(q)),
     prepare: <T extends Record<string, unknown>>(
-      q: Parameters<SqlClient['prepare']>[0]
+      q: Sql<T>
     ): PreparedStatement<T> => {
-      const prepared = tx.prepare(q) as PreparedStatement<T>;
+      const prepared = tx.prepare(q);
       return {
-        query: (params) => guard(q.sql, () => prepared.query(params)),
-        run: (params) => guard(q.sql, () => prepared.run(params)),
+        query: (params) =>
+          guardedCall(gen, writes, q.sql, () => prepared.query(params)),
+        run: (params) =>
+          guardedCall(gen, writes, q.sql, () => prepared.run(params)),
       };
     },
-    transaction: (fn) =>
-      tx.transaction((inner) => fn(wrapTx(gen, inner, writes))),
+    transaction: (fn) => tx.transaction((nested) => fn(inner(nested))),
   };
+}
+
+function wrapTx(gen: Generation, tx: SqlClient, writes: string[]): SqlClient {
+  return wrapNestedTransactions((level, inner) =>
+    txLevel(gen, writes, level, inner)
+  )(tx);
 }
 
 async function durableTransaction<T>(
@@ -177,15 +207,15 @@ function wrapClient(ctx: Ctx, gen: Generation, inner: SqlClient): SqlClient {
         (tx) => tx.run(q)
       ),
     prepare: <T extends Record<string, unknown>>(
-      q: Parameters<SqlClient['prepare']>[0]
+      q: Sql<T>
     ): PreparedStatement<T> => {
-      const prepared = inner.prepare(q) as PreparedStatement<T>;
+      const prepared = inner.prepare(q);
       return {
         query: (params) =>
           single(
             q.sql,
             () => prepared.query(params),
-            (tx) => (tx.prepare(q) as PreparedStatement<T>).query(params)
+            (tx) => tx.prepare(q).query(params)
           ),
         run: (params) =>
           single(
@@ -202,7 +232,7 @@ function wrapClient(ctx: Ctx, gen: Generation, inner: SqlClient): SqlClient {
 export function createDurableCrashPointController(): DurableCrashPointController {
   const states = new Map<string, ClientState>();
   const tracked = new Set<string>();
-  const storages = new Map<string, unknown>();
+  const storages = new Map<string, HarnessClientDbBundle>();
   const crashes: DurableCrash[] = [];
   const listeners: ((clientId: string) => void)[] = [];
   const state = (clientId: string): ClientState => {
@@ -241,6 +271,6 @@ export function createDurableCrashPointController(): DurableCrashPointController
       storages.set(clientId, storage);
       return wrapClient(ctx, { clientId, dead: false }, raw);
     },
-    storage: <B>(clientId: string) => storages.get(clientId) as B | undefined,
+    storage: (clientId) => storages.get(clientId),
   };
 }

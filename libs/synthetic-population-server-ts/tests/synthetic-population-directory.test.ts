@@ -3,15 +3,16 @@ import {
   readSyntheticPopulationDirectory,
   syntheticPopulationDirectoryQuery,
 } from '@libs/synthetic-population-server-ts/synthetic-population-user-directory';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { syntheticPopulationFixture } from './synthetic-population-fixture';
 
 test('directory pages are bounded, searchable and independent of worker accounting', async () => {
   const f = await syntheticPopulationFixture(3);
   try {
-    await f.controller.claim(f.workers[0]!);
-    await f.controller.claim(f.workers[0]!);
-    await f.controller.claim(f.workers[1]!);
+    await f.controller.claim(present(f.workers[0], 'f.workers[0]'));
+    await f.controller.claim(present(f.workers[0], 'f.workers[0]'));
+    await f.controller.claim(present(f.workers[1], 'f.workers[1]'));
     const first = await readSyntheticPopulationDirectory(
       f.db,
       syntheticPopulationDirectoryQuery.parse({ limit: 1 })
@@ -25,10 +26,12 @@ test('directory pages are bounded, searchable and independent of worker accounti
     );
     expect(first.users).toHaveLength(1);
     expect(second.users).toHaveLength(1);
-    expect(second.users[0]!.id).not.toBe(first.users[0]!.id);
+    expect(present(second.users[0], 'second.users[0]').id).not.toBe(
+      present(first.users[0], 'first.users[0]').id
+    );
     expect(first.users[0]).not.toHaveProperty('email');
     expect(first.users[0]).not.toHaveProperty('inspection');
-    const user = second.users[0]!;
+    const user = present(second.users[0], 'second.users[0]');
     await f.db.run(
       sql`UPDATE population_users SET username = ${'Cedar_100%'} WHERE id = ${user.id}`
     );
@@ -46,11 +49,11 @@ test('directory pages are bounded, searchable and independent of worker accounti
     const overview = await f.admin.overview();
     expect(overview.online).toBe(3);
     expect(overview.workerAssignments).toContainEqual({
-      worker_id: f.workers[0]!,
+      worker_id: present(f.workers[0], 'f.workers[0]'),
       count: 2,
     });
     expect(overview.workerAssignments).toContainEqual({
-      worker_id: f.workers[1]!,
+      worker_id: present(f.workers[1], 'f.workers[1]'),
       count: 1,
     });
     expect(

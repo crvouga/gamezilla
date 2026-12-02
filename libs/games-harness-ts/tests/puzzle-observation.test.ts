@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test';
 import { readPuzzleStartsLeft } from '@libs/game-session-harness-ts/puzzle-screen';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
+import { fakeProductHarness } from './fake-product-harness';
 
-function allowanceSurface(text: () => Promise<string | null>): ProductHarness {
-  return {
+function allowanceSurface(text: () => Promise<string | null>) {
+  return fakeProductHarness({
     actors: new Map([
       ['alice', { ui: { get: () => ({ isVisible: async () => true, text }) } }],
     ]),
-  } as unknown as ProductHarness;
+  });
 }
 
 // regression: puzzle-reconnect-allowance-disappears

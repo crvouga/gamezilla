@@ -24,6 +24,7 @@ import {
   solvePuzzle,
 } from './chess-puzzle-ui';
 import { listenToTheApp, playPuzzleMoveWithKeyboard } from './puzzle-keyboard';
+import { squaresOfUci } from './uci-squares';
 
 export const playUntilSolved = scenarioAction({
   name: 'playUntilSolved',
@@ -143,12 +144,8 @@ export const suggestNonSolutionMove = scenarioAction({
     const fen = await readPuzzleBoardPosition(s, actorId);
     if (fen === null) throw new Error(`${actorId} sees no board`);
     const uci = pickWrongUci(fen, solution);
-    await dragSuggestedMove(
-      s,
-      actorId,
-      uci.slice(0, 2) as Square,
-      uci.slice(2, 4) as Square
-    );
+    const squares = squaresOfUci(uci);
+    await dragSuggestedMove(s, actorId, squares.from, squares.to);
   },
 });
 

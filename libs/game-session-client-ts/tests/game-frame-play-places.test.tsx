@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { FRAME_NO_PLAY } from '@libs/game-session-client-ts/game-frame-empty';
 import type { GameSessionPlace } from '@libs/game-session-client-ts/game-session-places';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { useGameTableSeat } from '@pkgs/game-ui-client-ts/game-table-seat';
 import { cleanup, fireEvent, screen, within } from '@solidjs/testing-library';
 import { createSignal, untrack } from 'solid-js';
@@ -59,7 +60,7 @@ test('White can see their turn in an offline local game against a bot', () => {
   expect(shown('game-session-connection-needed')).toBe(false);
 });
 
-describe('the play place', () => {
+function thePlacePart1(): void {
   // regression: replay-controls-heavy-live
   // regression: phone-replay-steps-compete
   // regression: game-rail-commands-detached
@@ -86,7 +87,9 @@ describe('the play place', () => {
         expect(shown(absent)).toBe(false);
     }
   );
+}
 
+function thePlacePart2(): void {
   test('offering a draw and resigning are one press from the board; resigning is confirmed', () => {
     const chosen: unknown[] = [];
     const view = mountFrame(() =>
@@ -121,7 +124,9 @@ describe('the play place', () => {
     fireEvent.click(done);
     expect(await screen.findByTestId('game-result-close')).toBeDefined();
   });
+}
 
+function thePlacePart3(): void {
   test('someone who may neither offer a draw nor resign is shown neither', () => {
     mountFrame(() => frameProps({ play: FRAME_NO_PLAY }));
     expect(shown('game-session-offer-draw')).toBe(false);
@@ -146,7 +151,7 @@ describe('the play place', () => {
       );
       const lines = screen.getAllByTestId('game-session-status');
       expect(lines).toHaveLength(1);
-      const line = lines[0] as HTMLElement;
+      const line = present(lines[0], 'the one status line');
       expect(precedes(screen.getByTestId('game-session-seat-near'), line)).toBe(
         true
       );
@@ -154,7 +159,9 @@ describe('the play place', () => {
       expect(line.textContent).toContain('Your turn.');
     }
   );
+}
 
+function thePlacePart4(): void {
   test('a choice being sent is said in the same line, not a second one', () => {
     mountFrame(() =>
       frameProps({ status: status({ sending: true, plainTurn: false }) })
@@ -194,7 +201,9 @@ describe('the play place', () => {
       screen.getByTestId('game-session-record').getAttribute('data-fill')
     ).toBe('false');
   });
+}
 
+function thePlacePart5(): void {
   // regression: phone-strip-empty-well
   // regression: unplayed-game-record-card
   test('before the first move the moves card says there are none yet', () => {
@@ -222,7 +231,9 @@ describe('the play place', () => {
     expect(outline.textContent).toContain('Pass right');
     expect(outline.textContent?.match(/Now/g)).toHaveLength(1);
   });
+}
 
+function thePlacePart6(): void {
   // regression: realtime-empty-game-record
   // regression: arena-rail-rows-misaligned
   // regression: arena-scores-loud
@@ -259,7 +270,9 @@ describe('the play place', () => {
         line.querySelector('[data-component="VisuallyHidden"]')
     ).not.toBeNull();
   });
+}
 
+function thePlacePart7(): void {
   // regression: pong-status-reads-as-button
   test('a real-time game says how play goes on as plain hint text, not a pill', () => {
     mountFrame(() =>
@@ -299,7 +312,9 @@ describe('the play place', () => {
     expect(chips).toHaveLength(3);
     expect(chips[0]?.textContent).toContain('You');
   });
+}
 
+function thePlacePart8(): void {
   // regression: pong-phone-players-named-thrice
   test('phone: a board that names its players draws no seat above or below it', () => {
     mountFrame(() =>
@@ -316,7 +331,9 @@ describe('the play place', () => {
     expect(shown('game-session-seat-near')).toBe(false);
     expect(shown('game-session-black')).toBe(false);
   });
+}
 
+function thePlacePart9(): void {
   // regression: hearts-seats-shown-twice
   test('a board that seats its players is lent each player and no seat is drawn around it', () => {
     const Seated = () => {
@@ -348,7 +365,9 @@ describe('the play place', () => {
     // regression: hearts-seat-dots-unexplained
     expect(lent.querySelector('[data-component="GameSeatSwatch"]')).toBeNull();
   });
+}
 
+function thePlacePart10(): void {
   test('an answer the game is waiting for is asked on the board, not behind the menu', () => {
     mountFrame(() =>
       frameProps({
@@ -378,7 +397,9 @@ describe('the play place', () => {
     fireEvent.click(screen.getByTestId('game-session-review-move-2'));
     expect(calls).toEqual(['seek 2', 'open moves']);
   });
+}
 
+function thePlacePart11(): void {
   test('a watcher with nothing to command is offered no game menu', () => {
     mountFrame(() =>
       frameProps({
@@ -390,6 +411,20 @@ describe('the play place', () => {
     expect(shown('game-session-commands')).toBe(false);
     expect(shown('game-session-watching')).toBe(true);
   });
+}
+
+describe('the play place', () => {
+  thePlacePart1();
+  thePlacePart2();
+  thePlacePart3();
+  thePlacePart4();
+  thePlacePart5();
+  thePlacePart6();
+  thePlacePart7();
+  thePlacePart8();
+  thePlacePart9();
+  thePlacePart10();
+  thePlacePart11();
 });
 
 describe('the game menu', () => {
@@ -479,7 +514,7 @@ describe('the moves place', () => {
   });
 });
 
-describe('the result place', () => {
+function resultPlacePart1(): void {
   // regression: shared-board-terminal-buried
   test.each([390, 1440] as const)(
     'at %ipx the outcome leads the commands beside the final board, with one real rematch',
@@ -490,7 +525,9 @@ describe('the result place', () => {
       expect(rematch).toHaveLength(1);
       expect(stage().contains(headline)).toBe(false);
       expect(precedes(stage(), headline)).toBe(true);
-      expect(precedes(headline, rematch[0] as HTMLElement)).toBe(true);
+      expect(
+        precedes(headline, present(rematch[0], 'the rematch control'))
+      ).toBe(true);
       expect(screen.getAllByTestId('game-session-history-stats')).toHaveLength(
         1
       );
@@ -511,7 +548,9 @@ describe('the result place', () => {
       'You resigned.'
     );
   });
+}
 
+function resultPlacePart2(): void {
   test('on a phone the ending is a dialog with the standings open in it', () => {
     mountFrame(() => over(), 390);
     const dialog = screen.getByRole('dialog', { name: 'Game over' });
@@ -541,7 +580,9 @@ describe('the result place', () => {
     expect(shown('game-session-back')).toBe(true);
     expect(shown('game-session-review-start')).toBe(true);
   });
+}
 
+function resultPlacePart3(): void {
   // regression: new-game-after-cancel
   test('New game after cancellation creates the next human table', () => {
     const choices: unknown[] = [];
@@ -563,4 +604,10 @@ describe('the result place', () => {
     fireEvent.click(screen.getByTestId('game-session-new'));
     expect(choices).toEqual([{ operation: 'create', mode: 'vs-human' }]);
   });
+}
+
+describe('the result place', () => {
+  resultPlacePart1();
+  resultPlacePart2();
+  resultPlacePart3();
 });

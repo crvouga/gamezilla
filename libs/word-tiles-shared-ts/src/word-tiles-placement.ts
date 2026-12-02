@@ -1,5 +1,7 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { PlacedLetter } from './word-tiles-action';
 import {
+  BOARD_SIZE,
   bonusSquareAt,
   CENTER_CELL,
   cellAt,
@@ -69,10 +71,13 @@ export function wordCells(
     const c = cellAt(cellRow(cell) + dr * n, cellColumn(cell) + dc * n);
     return c !== null && isOccupied(board, c) ? c : null;
   };
+  // A run lies within one row or column, so it spans at most BOARD_SIZE cells.
   let start = 0;
-  while (at(start - 1) !== null) start--;
+  for (let step = 0; step < BOARD_SIZE && at(start - 1) !== null; step++)
+    start--;
   const cells: number[] = [];
-  for (let n = start; at(n) !== null; n++) cells.push(at(n)!);
+  for (let n = start; n < start + BOARD_SIZE && at(n) !== null; n++)
+    cells.push(present(at(n), 'at(n)'));
   return cells;
 }
 
@@ -99,7 +104,7 @@ function spanIsContiguous(
   placed: readonly PlacedLetter[],
   direction: Direction
 ): boolean {
-  const run = wordCells(board, placed[0]!.cell, direction);
+  const run = wordCells(board, present(placed[0], 'placed[0]').cell, direction);
   return placed.every((p) => run.includes(p.cell));
 }
 
@@ -113,7 +118,7 @@ function scoreWord(
   let multiplier = 1;
   let word = '';
   for (const cell of cells) {
-    const shown = board[cell]!;
+    const shown = present(board[cell], 'board[cell]');
     const letter = shown.toUpperCase();
     const value = shown === letter ? letterPoints(letter) : 0;
     const square = fresh.has(cell) ? bonusSquareAt(cell) : null;
@@ -141,7 +146,11 @@ function formedWords(
   const directions: readonly Direction[] =
     placed.length === 1 ? ['across', 'down'] : [line];
   for (const direction of directions) {
-    const cells = wordCells(board, placed[0]!.cell, direction);
+    const cells = wordCells(
+      board,
+      present(placed[0], 'placed[0]').cell,
+      direction
+    );
     if (cells.length >= 2) spans.push([cells, direction]);
   }
   if (placed.length > 1)

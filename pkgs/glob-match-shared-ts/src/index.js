@@ -2,6 +2,23 @@ const picomatch = require('picomatch');
 
 /** @typedef {import('picomatch').PicomatchOptions & { lookbehinds?: boolean }} GlobOptions */
 
+/**
+ * @param {number} depth
+ * @param {string} character
+ * @returns {number}
+ */
+function nextNestingDepth(depth, character) {
+  if (character === '{' || character === '(' || character === '[') {
+    const opened = depth + 1;
+    if (opened > 64) throw new TypeError('Glob nesting exceeds 64 levels');
+    return opened;
+  }
+  if (character === '}' || character === ')' || character === ']') {
+    return Math.max(0, depth - 1);
+  }
+  return depth;
+}
+
 /** @param {string} pattern */
 function validatePattern(pattern) {
   let depth = 0;
@@ -12,12 +29,7 @@ function validatePattern(pattern) {
       continue;
     }
     if (character === '\\') escaped = true;
-    else if (character === '{' || character === '(' || character === '[') {
-      depth += 1;
-      if (depth > 64) throw new TypeError('Glob nesting exceeds 64 levels');
-    } else if (character === '}' || character === ')' || character === ']') {
-      depth = Math.max(0, depth - 1);
-    }
+    else depth = nextNestingDepth(depth, character);
   }
 }
 

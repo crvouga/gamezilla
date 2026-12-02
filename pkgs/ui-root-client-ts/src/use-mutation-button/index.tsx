@@ -130,34 +130,19 @@ function useButtonFace(args: {
   return face;
 }
 
-export function useMutationButton(
-  params: UseMutationButtonParams
-): UseMutationButtonResult {
-  const { t } = useLingui();
-  const envHoldMs = useMutationSuccessHoldMs();
-  const holdMs = (): number =>
-    params.successHoldMs ?? envHoldMs ?? DEFAULT_SUCCESS_HOLD_MS;
-  const lifecycle = useMutationLifecycle({
-    operation: (allowDeparture) => params.operation(allowDeparture),
-    onError: (error) => params.onError?.(error),
-    onPhaseChange: (transition) => params.onPhaseChange?.(transition),
-  });
-  const errorLabel = (): JSX.Element =>
-    lifecycle.error() instanceof MutationOutcomeUnknownError
-      ? t`Not confirmed. Check again`
-      : params.labels.error;
-  const face = useButtonFace({
-    lifecycle,
-    holdMs,
-    onSuccess: () => params.onSuccess?.(),
-  });
+type ButtonView = {
+  readonly face: Accessor<ButtonFeedback>;
+  readonly errorLabel: () => JSX.Element;
+  readonly click: () => void;
+  readonly disabled: () => boolean;
+};
 
-  const click = (): void => {
-    void lifecycle.run();
-  };
-  const disabled = (): boolean => params.disabled ?? false;
-
-  const buttonProps: MutationButtonProps = {
+function buttonPropsFor(
+  params: UseMutationButtonParams,
+  view: ButtonView
+): MutationButtonProps {
+  const { face, errorLabel, click, disabled } = view;
+  return {
     get title() {
       return params.labels.idle;
     },
@@ -179,8 +164,14 @@ export function useMutationButton(
       return disabled();
     },
   };
+}
 
-  const fabProps: MutationFabProps = {
+function fabPropsFor(
+  params: UseMutationButtonParams,
+  view: ButtonView
+): MutationFabProps {
+  const { face, errorLabel, click, disabled } = view;
+  return {
     get feedback() {
       return face();
     },
@@ -208,6 +199,38 @@ export function useMutationButton(
       });
     },
   };
+}
+
+export function useMutationButton(
+  params: UseMutationButtonParams
+): UseMutationButtonResult {
+  const { t } = useLingui();
+  const envHoldMs = useMutationSuccessHoldMs();
+  const holdMs = (): number =>
+    params.successHoldMs ?? envHoldMs ?? DEFAULT_SUCCESS_HOLD_MS;
+  const lifecycle = useMutationLifecycle({
+    operation: (allowDeparture) => params.operation(allowDeparture),
+    onError: (error) => params.onError?.(error),
+    onPhaseChange: (transition) => params.onPhaseChange?.(transition),
+  });
+  const errorLabel = (): JSX.Element =>
+    lifecycle.error() instanceof MutationOutcomeUnknownError
+      ? t`Not confirmed. Check again`
+      : params.labels.error;
+  const face = useButtonFace({
+    lifecycle,
+    holdMs,
+    onSuccess: () => params.onSuccess?.(),
+  });
+
+  const click = (): void => {
+    void lifecycle.run();
+  };
+  const disabled = (): boolean => params.disabled ?? false;
+
+  const view = { face, errorLabel, click, disabled };
+  const buttonProps = buttonPropsFor(params, view);
+  const fabProps = fabPropsFor(params, view);
 
   return {
     feedback: lifecycle.phase,

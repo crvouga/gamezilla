@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { specLocationProblems } from './spec-location';
 
 const domains = new Set(['specs/friends', 'specs/profile']);
@@ -50,7 +51,9 @@ describe('specLocationProblems', () => {
       )
     ).toEqual([]);
   });
+});
 
+describe('composed product models', () => {
   test('keeps composed product models and their helpers in a registered spec campaign', () => {
     const files = [
       {
@@ -70,7 +73,7 @@ describe('specLocationProblems', () => {
       specLocationProblems(
         [
           {
-            ...files[0]!,
+            ...present(files[0], 'files[0]'),
             path: 'apps/product-ts/tests/quint/system/whole-system.qnt',
           },
         ],
@@ -80,7 +83,9 @@ describe('specLocationProblems', () => {
       'apps/product-ts/tests/quint/system/whole-system.qnt: product Quint interpretations live in specs/<domain>/',
     ]);
   });
+});
 
+describe('product specs outside specs/', () => {
   test('rejects product specs and ambiguous exceptions outside specs', () => {
     expect(
       specLocationProblems(

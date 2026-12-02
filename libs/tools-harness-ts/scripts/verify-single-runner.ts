@@ -2,13 +2,14 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { verifyPlanOf } from './verify-plan-json';
 import { deploymentTools } from './verify-plan-transfer';
 import { runShard } from './verify-shard-run';
-import { type VerifyPlan, validatePlan } from './verify-shards';
+import { validatePlan } from './verify-shards';
 
 if (import.meta.main) {
   const path = join(import.meta.dirname, '../../../.cache/verify-ci/plan.json');
-  const plan = JSON.parse(readFileSync(path, 'utf8')) as VerifyPlan;
+  const plan = verifyPlanOf(JSON.parse(readFileSync(path, 'utf8')));
   validatePlan(plan);
   if (plan.shards.length !== 1)
     throw new Error(

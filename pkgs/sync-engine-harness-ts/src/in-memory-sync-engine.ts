@@ -18,8 +18,16 @@ import type {
 } from '@pkgs/sync-engine-client-ts/sync-status';
 import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import type { WriteRefusal } from '@pkgs/sync-engine-client-ts/write-outcome-reads';
+import type {
+  ObservableQuery,
+  QueryParams,
+  QueryValue,
+} from '@pkgs/sync-engine-shared-ts/queries-types';
 import { describeQuery } from '@pkgs/sync-engine-snapshots-client-ts/describe-query';
-import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
+import type {
+  QueryState,
+  QueryWatch,
+} from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 
 function createStatusStore(): {
   readonly status: SyncStatusSubscription;
@@ -140,63 +148,26 @@ function createImmediateQuerySubscription(): SyncEngine['subscribeQuery'] {
   });
 }
 
-export async function createInMemorySyncEngine(
-  options: InMemorySyncEngineOptions
-): Promise<SyncEngine> {
-  const sqliteDb = new Database(':memory:');
-  const rawDb = new SqlClientImplBunSqlite(sqliteDb);
-  await migrateTables(rawDb, options.schema);
-  const { status, setStatus, resetEverSynced } = createStatusStore();
-
-  const writeListeners = new Set<() => void>();
-  const notifyWrites = (): void => {
-    for (const listener of writeListeners) {
-      listener();
-    }
-  };
-  const db = wrapSqlClientWithWriteNotify(rawDb, notifyWrites);
-
-  const watchRegistry = createSharedWatchRegistry((query) =>
-    createEventDrivenWatchSql(db, query, (refresh) => {
-      writeListeners.add(refresh);
-      return () => {
-        writeListeners.delete(refresh);
-      };
-    })
-  );
-
+function createWriteNotifier(): {
+  readonly listeners: Set<() => void>;
+  readonly notify: () => void;
+} {
+  const listeners = new Set<() => void>();
   return {
-    db,
-    watch: <T extends Record<string, unknown>>(query: Sql<T>) =>
-      watchRegistry.watch(query),
-    openQuery: (def, params) => {
-      const read = describeQuery(def).read;
-      const absent: QueryState<never> = {
-        availability: 'not_downloaded',
-        sync: { kind: 'synced' },
-      };
-      if (read === null)
-        return { getSnapshot: () => absent, subscribe: () => () => undefined };
-      const rows = watchRegistry.watch(read(params));
-      return {
-        getSnapshot: () =>
-          rows.getHydrated()
-            ? {
-                availability: 'available',
-                value: rows.getSnapshot(),
-                freshness: {
-                  validatedAtMs: 0,
-                  ageMs: 0,
-                  sourceAsOfMs: null,
-                  status: 'fresh',
-                },
-                sync: { kind: 'synced' },
-                pendingWrites: 0,
-              }
-            : { availability: 'reading' },
-        subscribe: rows.subscribe,
-      } as never;
+    listeners,
+    notify: (): void => {
+      for (const listener of listeners) {
+        listener();
+      }
     },
+  };
+}
+
+function createInMemoryConnection(
+  db: SqlClient,
+  setStatus: ReturnType<typeof createStatusStore>['setStatus']
+): Pick<SyncEngine, 'connect' | 'disconnect' | 'waitForFirstSync'> {
+  return {
     connect: async () => {
       await db.connect();
       setStatus({
@@ -217,20 +188,6 @@ export async function createInMemorySyncEngine(
         upgradeRequired: INITIAL_SYNC_STATUS.upgradeRequired,
       });
     },
-    clearLocalData: async () => {
-      for (const name of options.schema.cacheTableNames) {
-        assertSqlIdentifier(name, 'Invalid sync table name', { name });
-        await db.run(sql<void>`DELETE FROM ${raw(name)}`);
-      }
-      resetEverSynced();
-      setStatus({
-        connection: 'connected',
-        online: true,
-        hasSynced: false,
-        lastError: null,
-        upgradeRequired: false,
-      });
-    },
     waitForFirstSync: async () => {
       setStatus({
         connection: 'connected',
@@ -240,6 +197,126 @@ export async function createInMemorySyncEngine(
         upgradeRequired: false,
       });
     },
+  };
+}
+
+function createInMemoryClearLocalData(args: {
+  readonly db: SqlClient;
+  readonly schema: LocalDomainSchema;
+  readonly setStatus: ReturnType<typeof createStatusStore>['setStatus'];
+  readonly resetEverSynced: () => void;
+}): SyncEngine['clearLocalData'] {
+  return async () => {
+    for (const name of args.schema.cacheTableNames) {
+      assertSqlIdentifier(name, 'Invalid sync table name', { name });
+      await args.db.run(sql<void>`DELETE FROM ${raw(name)}`);
+    }
+    args.resetEverSynced();
+    args.setStatus({
+      connection: 'connected',
+      online: true,
+      hasSynced: false,
+      lastError: null,
+      upgradeRequired: false,
+    });
+  };
+}
+
+function isQueryRows<D extends ObservableQuery>(
+  value: unknown
+): value is QueryValue<D> {
+  return (
+    Array.isArray(value) &&
+    value.every((row) => typeof row === 'object' && row !== null)
+  );
+}
+
+function openInMemoryQuery(
+  watchRegistry: ReturnType<typeof createSharedWatchRegistry>
+): SyncEngine['openQuery'] {
+  return <D extends ObservableQuery>(
+    def: D,
+    params: QueryParams<D>
+  ): QueryWatch<QueryValue<D>> => {
+    const read = describeQuery(def).read;
+    const absent: QueryState<never> = {
+      availability: 'not_downloaded',
+      sync: { kind: 'synced' },
+    };
+    if (read === null)
+      return { getSnapshot: () => absent, subscribe: () => () => undefined };
+    const rows = watchRegistry.watch(read(params));
+    return {
+      getSnapshot: (): QueryState<QueryValue<D>> => {
+        if (!rows.getHydrated()) return { availability: 'reading' };
+        const value: unknown = rows.getSnapshot();
+        if (!isQueryRows<D>(value)) return { availability: 'reading' };
+        return {
+          availability: 'available',
+          value,
+          freshness: {
+            validatedAtMs: 0,
+            ageMs: 0,
+            sourceAsOfMs: null,
+            status: 'fresh',
+          },
+          sync: { kind: 'synced' },
+          pendingWrites: 0,
+        };
+      },
+      subscribe: rows.subscribe,
+    };
+  };
+}
+
+function createInMemoryWatches(
+  watchRegistry: ReturnType<typeof createSharedWatchRegistry>
+): Pick<SyncEngine, 'openQuery' | 'mutationFeedback' | 'unheardRefusals'> {
+  return {
+    openQuery: openInMemoryQuery(watchRegistry),
+    mutationFeedback: () =>
+      watchRegistry.watch(
+        sql<MutationFeedback>`SELECT NULL AS "mutationId" WHERE false`
+      ),
+    unheardRefusals: () =>
+      watchRegistry.watch(
+        sql<WriteRefusal>`SELECT NULL AS "mutationId" WHERE false`
+      ),
+  };
+}
+
+export async function createInMemorySyncEngine(
+  options: InMemorySyncEngineOptions
+): Promise<SyncEngine> {
+  const sqliteDb = new Database(':memory:');
+  const rawDb = new SqlClientImplBunSqlite(sqliteDb);
+  await migrateTables(rawDb, options.schema);
+  const { status, setStatus, resetEverSynced } = createStatusStore();
+
+  const writes = createWriteNotifier();
+  const db = wrapSqlClientWithWriteNotify(rawDb, writes.notify);
+
+  const watchRegistry = createSharedWatchRegistry((query) =>
+    createEventDrivenWatchSql(db, query, (refresh) => {
+      writes.listeners.add(refresh);
+      return () => {
+        writes.listeners.delete(refresh);
+      };
+    })
+  );
+
+  return {
+    db,
+    watch: <T extends Record<string, unknown>>(query: Sql<T>) =>
+      watchRegistry.watch(query),
+    ...createInMemoryWatches(watchRegistry),
+    ...createInMemoryConnection(db, setStatus),
+    clearLocalData: createInMemoryClearLocalData({
+      db,
+      schema: options.schema,
+      setStatus,
+      resetEverSynced,
+    }),
     refreshQueries: async () => undefined,
     subscribeQuery: createImmediateQuerySubscription(),
     subscribeQueries: createSubscribeQueries(
@@ -247,15 +324,7 @@ export async function createInMemorySyncEngine(
     ),
     status,
     mutationOutcome: async () => 'confirmed',
-    mutationFeedback: () =>
-      watchRegistry.watch(
-        sql<MutationFeedback>`SELECT NULL AS "mutationId" WHERE false`
-      ),
     listRejections: async () => [],
-    unheardRefusals: () =>
-      watchRegistry.watch(
-        sql<WriteRefusal>`SELECT NULL AS "mutationId" WHERE false`
-      ),
     pendingMutationCount: async () => 0,
     wakeUploads: () => undefined,
     notifyLocalMutation: () => undefined,

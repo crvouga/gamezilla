@@ -2,7 +2,10 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
+import { isJsonRecord } from './json-fields';
+import { parseJsonAs } from './parse-json-as';
 import { archiveEntries } from './verify-evidence-archive';
 import { evidencePaths } from './verify-evidence-selection';
 import { planShards } from './verify-plan';
@@ -16,7 +19,7 @@ import {
 } from './verify-plan-schedule';
 import type { VerifyTask } from './verify-shards';
 import { balanceShards, validateShardResult } from './verify-shards';
-import { jobResults, summarize } from './verify-verdict';
+import { isShardResult, jobResults, summarize } from './verify-verdict';
 
 function task(
   id: string,
@@ -162,13 +165,27 @@ test('shards with work are numbered first, whatever shard the balance gave them'
   );
 });
 
+type MatrixEntry = Record<'-' | '+', string>;
+
+function isMatrixEntries(value: unknown): value is MatrixEntry[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (entry) =>
+        isJsonRecord(entry) &&
+        typeof entry['-'] === 'string' &&
+        typeof entry['+'] === 'string'
+    )
+  );
+}
+
 test('the matrix has one entry per shard with work and nothing a secret could match', () => {
   expect(shardMatrix({ shards: [] })).toBe('[]');
   for (const count of [1, 40, 64]) {
     const matrix = shardMatrix({
       shards: Array.from({ length: count }, (_, shard) => shard),
     });
-    const entries = JSON.parse(matrix) as Record<'-' | '+', string>[];
+    const entries = parseJsonAs(matrix, isMatrixEntries);
     expect(entries).toHaveLength(count);
     expect(new Set(entries.map((entry) => entry['+'])).size).toBe(count);
     expect(matrix).not.toMatch(/[0-9a-z]/i);
@@ -184,8 +201,8 @@ test('eight gates in a pool share six runner slots and small runs rotate their f
       { shards: Array.from({ length: 64 }, (_, i) => i) },
       run
     );
-    const entries = JSON.parse(matrix) as Record<'-', string>[];
-    first.add(entries[0]!['-']);
+    const entries = parseJsonAs(matrix, isMatrixEntries);
+    first.add(present(entries[0], 'entries[0]')['-']);
     for (const entry of entries) lanes.add(entry['-']);
   }
   expect(lanes.size).toBe(6);
@@ -213,15 +230,19 @@ test('a fully cached plan schedules nothing and still accounts for every task', 
           join(fixture, `.cache/verify-ci/cached/evidence-${index}.tar.gz`)
         )
       ).toEqual(entries);
-      return JSON.parse(
+      return parseJsonAs(
         readFileSync(
           join(fixture, `.cache/verify-ci/results/shard-${index}.json`),
           'utf8'
-        )
-      ) as ReturnType<typeof cachedShardResult>;
+        ),
+        isShardResult
+      );
     });
     for (const result of recorded)
-      validateShardResult(plan.shards[result.index]!, result.tasks);
+      validateShardResult(
+        present(plan.shards[result.index], 'plan.shards[result.index]'),
+        result.tasks
+      );
     const verdict = summarize({
       planned: plan.tasks.map((item) => item.taskId),
       shards: recorded,
@@ -239,9 +260,9 @@ test('a fully cached plan schedules nothing and still accounts for every task', 
 
 test('a shard with uncached work is never recorded from the cache', () => {
   const plan = balanceShards([...CACHED, task('leaf#test', false)], 4, 120);
-  expect(() => cachedShardResult(plan.shards[0]!)).toThrow(
-    'Shard 0 has uncached tasks'
-  );
+  expect(() =>
+    cachedShardResult(present(plan.shards[0], 'plan.shards[0]'))
+  ).toThrow('Shard 0 has uncached tasks');
   expect(verifySchedule(plan).cached).not.toContain(0);
 });
 
@@ -249,7 +270,7 @@ test('a scheduled stage that was skipped fails the verdict', () => {
   const plan = balanceShards([...CACHED, task('leaf#test', false)], 4, 120);
   const schedule = verifySchedule(plan);
   const cached = schedule.cached.map((index) =>
-    cachedShardResult(plan.shards[index]!)
+    cachedShardResult(present(plan.shards[index], 'plan.shards[index]'))
   );
   const verdict = summarize({
     planned: plan.tasks.map((item) => item.taskId),
@@ -261,7 +282,9 @@ test('a scheduled stage that was skipped fails the verdict', () => {
     name: 'verify:shards',
     result: 'skipped',
   });
-  expect(verdict.failures).toBe(plan.shards[0]!.tasks.length);
+  expect(verdict.failures).toBe(
+    present(plan.shards[0], 'plan.shards[0]').tasks.length
+  );
 });
 
 test('skipped never passes without a plan, and no job can claim to be cached', () => {

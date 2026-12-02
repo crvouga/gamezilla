@@ -161,7 +161,9 @@ describe('createPieceDrag', () => {
     drag.dispose();
     expect(document.querySelector('[data-drag-avatar]')).toBeNull();
   });
+});
 
+describe('createPieceDrag under a finger', () => {
   test('under a finger the avatar is grown, see-through and held by its base', () => {
     const drag = createPieceDrag(CLASSES);
     const el = pieceEl('wp');

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { printBackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
 import type {
   SealedPlan,
@@ -56,29 +57,44 @@ function planFor(
   return plan.plan;
 }
 
+// A backfill walks at most this many batches; reaching the cap is a refusal,
+// not a silent stop, so a table larger than the cap is never left half-filled.
+const MAX_BACKFILL_BATCHES = 1_000_000;
+
+async function fetchBackfillBatch(
+  client: SqlClient,
+  op: Extract<ServerOperation, { kind: 'backfill' }>,
+  cursor: string | null
+): Promise<readonly { id: string }[]> {
+  if (cursor === null) {
+    return client.query<{ id: string }>(
+      sql`SELECT id FROM ${ident(op.table)} WHERE ${ident(op.column)} IS NULL ORDER BY id LIMIT ${BACKFILL_BATCH_ROWS}`
+    );
+  }
+  return client.query<{ id: string }>(
+    sql`SELECT id FROM ${ident(op.table)} WHERE ${ident(op.column)} IS NULL AND id > ${cursor} ORDER BY id LIMIT ${BACKFILL_BATCH_ROWS}`
+  );
+}
+
 async function runBatchedBackfill(
   client: SqlClient,
   op: Extract<ServerOperation, { kind: 'backfill' }>
 ): Promise<void> {
   const expression = raw(printBackfillExpression(op.expression, 'postgres'));
   let cursor: string | null = null;
-  for (;;) {
-    const batch: readonly { id: string }[] =
-      cursor === null
-        ? await client.query<{ id: string }>(
-            sql`SELECT id FROM ${ident(op.table)} WHERE ${ident(op.column)} IS NULL ORDER BY id LIMIT ${BACKFILL_BATCH_ROWS}`
-          )
-        : await client.query<{ id: string }>(
-            sql`SELECT id FROM ${ident(op.table)} WHERE ${ident(op.column)} IS NULL AND id > ${cursor} ORDER BY id LIMIT ${BACKFILL_BATCH_ROWS}`
-          );
+  for (let batchIndex = 0; batchIndex < MAX_BACKFILL_BATCHES; batchIndex++) {
+    const batch = await fetchBackfillBatch(client, op, cursor);
     if (batch.length === 0) return;
-    const first = batch[0]!.id;
-    const last = batch[batch.length - 1]!.id;
+    const first = present(batch[0], 'batch[0]').id;
+    const last = present(batch[batch.length - 1], 'batch[batch.length - 1]').id;
     await client.run(
       sql`UPDATE ${ident(op.table)} SET ${ident(op.column)} = ${expression} WHERE id >= ${first} AND id <= ${last} AND ${ident(op.column)} IS NULL`
     );
     cursor = last;
   }
+  throw new Error(
+    `db-schema backfill of ${op.table}.${op.column} exceeded ${MAX_BACKFILL_BATCHES} batches`
+  );
 }
 
 async function runIndexOp(

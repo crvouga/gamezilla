@@ -1,10 +1,10 @@
 // @io-wall-ok process
 import { resolve } from 'node:path';
 import { bugReportTitle } from '@pkgs/feedback-shared-ts/bug-report';
-import type { BugReport } from '@pkgs/feedback-shared-ts/types';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
 import { readUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
+import { isRecord } from '../src/json-records';
 
 const store = createNodeFsObjectStore({
   rootDir: resolve(import.meta.dirname, '../../../.feedback'),
@@ -12,11 +12,35 @@ const store = createNodeFsObjectStore({
   fs: wallNodeFs(),
 });
 
-async function read(key: string): Promise<BugReport | null> {
+type StoredReport = {
+  readonly id: string;
+  readonly description: string;
+  readonly createdAt: string;
+  readonly screenshots: readonly unknown[];
+};
+
+function storedReport(value: unknown): StoredReport | null {
+  if (!isRecord(value)) return null;
+  const id = value['id'];
+  const description = value['description'];
+  const createdAt = value['createdAt'];
+  const screenshots = value['screenshots'];
+  if (
+    typeof id !== 'string' ||
+    typeof description !== 'string' ||
+    typeof createdAt !== 'string' ||
+    !Array.isArray(screenshots)
+  )
+    return null;
+  return { id, description, createdAt, screenshots };
+}
+
+async function read(key: string): Promise<unknown> {
   const text = await readUtf8(store, key);
   if (text === null) return null;
   try {
-    return JSON.parse(text) as BugReport;
+    const parsed: unknown = JSON.parse(text);
+    return parsed;
   } catch {
     return null;
   }
@@ -28,7 +52,7 @@ if (command === '--list') {
     key.endsWith('/report.json')
   );
   for (const key of keys) {
-    const report = await read(key);
+    const report = storedReport(await read(key));
     if (!report) {
       console.error(`Unreadable bug report: .feedback/${key}`);
       continue;
@@ -47,7 +71,7 @@ if (command === '--list') {
   if (!/^[a-zA-Z0-9-]{1,100}$/.test(id))
     throw new Error('Supply a bug report id from bun feedback --list');
   const report = await read(`reports/${id}/report.json`);
-  if (!report) throw new Error('Bug report not found');
+  if (!isRecord(report)) throw new Error('Bug report not found');
   console.log(JSON.stringify(report, null, 2));
 } else {
   throw new Error('Usage: bun feedback --list | --inspect <id>');

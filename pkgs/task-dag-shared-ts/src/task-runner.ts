@@ -1,11 +1,24 @@
 import type { ITask, ITaskRunner, TaskWrapper } from './interface';
-import type { Task } from './task';
 
 export interface TaskRunnerOptions {
   wrap?: TaskWrapper;
 }
 
 type TaskError = { id: string; error: unknown };
+
+type RunnableTask = ITask<unknown> & {
+  execute(wrap?: TaskWrapper): Promise<void>;
+};
+
+type TaskMap = Map<string, RunnableTask>;
+
+type Color = 'white' | 'gray' | 'black';
+
+type DfsFrame = {
+  readonly id: string;
+  readonly deps: ITask<unknown>[];
+  next: number;
+};
 
 export class TaskRunner implements ITaskRunner {
   private readonly wrap: TaskWrapper | undefined;
@@ -27,12 +40,7 @@ export class TaskRunner implements ITaskRunner {
       errors: [],
     };
 
-    while (state.remaining.size > 0 || state.running.size > 0) {
-      this.skipFailedDescendants(all, state);
-      this.launchReadyTasks(all, state);
-      if (state.running.size === 0) break;
-      await Promise.race(state.running.values());
-    }
+    await this.schedule(all, state);
 
     if (state.errors.length > 0) {
       await Promise.allSettled(state.running.values());
@@ -40,10 +48,21 @@ export class TaskRunner implements ITaskRunner {
     }
   }
 
-  private skipFailedDescendants(
-    all: Map<string, Task<unknown>>,
-    state: SchedulerState
-  ): void {
+  private async schedule(all: TaskMap, state: SchedulerState): Promise<void> {
+    // Every pass that does not return awaits a race that settles at least one
+    // running task, and each task runs once, so `all.size` awaits suffice.
+    const limit = all.size + 1;
+    for (let step = 0; step < limit; step++) {
+      if (state.remaining.size === 0 && state.running.size === 0) return;
+      this.skipFailedDescendants(all, state);
+      this.launchReadyTasks(all, state);
+      if (state.running.size === 0) return;
+      await Promise.race(state.running.values());
+    }
+    throw new Error('Task scheduler exceeded its progress bound');
+  }
+
+  private skipFailedDescendants(all: TaskMap, state: SchedulerState): void {
     const toSkip: string[] = [];
     for (const id of state.remaining) {
       if (hasFailedDep(all, id, state.failed)) toSkip.push(id);
@@ -54,21 +73,18 @@ export class TaskRunner implements ITaskRunner {
     }
   }
 
-  private launchReadyTasks(
-    all: Map<string, Task<unknown>>,
-    state: SchedulerState
-  ): void {
+  private launchReadyTasks(all: TaskMap, state: SchedulerState): void {
     const launched: string[] = [];
     for (const id of state.remaining) {
       if (!isReady(all, id, state.completed)) continue;
       launched.push(id);
-      state.running.set(id, this.executeTask(all.get(id)!, id, state));
+      state.running.set(id, this.executeTask(taskIn(all, id), id, state));
     }
     for (const id of launched) state.remaining.delete(id);
   }
 
   private executeTask(
-    task: Task<unknown>,
+    task: RunnableTask,
     id: string,
     state: SchedulerState
   ): Promise<void> {
@@ -86,7 +102,7 @@ export class TaskRunner implements ITaskRunner {
       });
   }
 
-  private validateDeps(all: Map<string, Task<unknown>>): void {
+  private validateDeps(all: TaskMap): void {
     for (const [id, task] of all) {
       for (const dep of task.deps) {
         if (!all.has(dep.id)) {
@@ -98,31 +114,13 @@ export class TaskRunner implements ITaskRunner {
     }
   }
 
-  private detectCycles(all: Map<string, Task<unknown>>): void {
-    const WHITE = 0;
-    const GRAY = 1;
-    const BLACK = 2;
-    const color = new Map<string, number>();
-    for (const id of all.keys()) color.set(id, WHITE);
-
-    const visit = (id: string, path: string[]): void => {
-      color.set(id, GRAY);
-      const task = all.get(id)!;
-      for (const dep of task.deps) {
-        const c = color.get(dep.id)!;
-        if (c === GRAY) {
-          const cycle = [...path.slice(path.indexOf(dep.id)), dep.id];
-          throw new Error(`Cycle detected: ${cycle.join(' → ')}`);
-        }
-        if (c === WHITE) {
-          visit(dep.id, [...path, dep.id]);
-        }
-      }
-      color.set(id, BLACK);
-    };
-
+  private detectCycles(all: TaskMap): void {
+    const color = new Map<string, Color>();
+    for (const id of all.keys()) color.set(id, 'white');
+    // Each push or pop is one step, and each dependency edge is examined once.
+    const limit = all.size + countEdges(all) + 1;
     for (const id of all.keys()) {
-      if (color.get(id) === WHITE) visit(id, [id]);
+      if (color.get(id) === 'white') walkFrom(all, color, id, limit);
     }
   }
 }
@@ -135,37 +133,102 @@ type SchedulerState = {
   errors: TaskError[];
 };
 
-function collectTasks(
-  tasks: Iterable<ITask<unknown>>
-): Map<string, Task<unknown>> {
-  const all = new Map<string, Task<unknown>>();
+function isRunnableTask(task: ITask<unknown>): task is RunnableTask {
+  return 'execute' in task && typeof task.execute === 'function';
+}
+
+function collectTasks(tasks: Iterable<ITask<unknown>>): TaskMap {
+  const all: TaskMap = new Map();
   for (const t of tasks) {
     if (all.has(t.id)) {
       throw new Error(`Duplicate task id: "${t.id}"`);
     }
-    all.set(t.id, t as Task<unknown>);
+    if (!isRunnableTask(t)) {
+      throw new Error(`Task "${t.id}" cannot be run by TaskRunner`);
+    }
+    all.set(t.id, t);
   }
   return all;
 }
 
-function isReady(
-  all: Map<string, Task<unknown>>,
+function taskIn(all: TaskMap, id: string): RunnableTask {
+  const task = all.get(id);
+  if (task === undefined) {
+    throw new Error(`Task "${id}" is missing from the task set`);
+  }
+  return task;
+}
+
+function countEdges(all: TaskMap): number {
+  let edges = 0;
+  for (const task of all.values()) edges += task.deps.size;
+  return edges;
+}
+
+function openFrame(
   id: string,
-  completed: Set<string>
-): boolean {
-  const task = all.get(id)!;
+  task: ITask<unknown>,
+  color: Map<string, Color>
+): DfsFrame {
+  color.set(id, 'gray');
+  return { id, deps: Array.from(task.deps), next: 0 };
+}
+
+function cyclePath(stack: readonly DfsFrame[], depId: string): string[] {
+  const ids = stack.map((frame) => frame.id);
+  return [...ids.slice(ids.indexOf(depId)), depId];
+}
+
+function enterDep(
+  all: TaskMap,
+  color: Map<string, Color>,
+  stack: DfsFrame[],
+  depId: string
+): void {
+  const c = color.get(depId);
+  if (c === undefined) throw new Error(`no color recorded for "${depId}"`);
+  if (c === 'gray') {
+    throw new Error(`Cycle detected: ${cyclePath(stack, depId).join(' → ')}`);
+  }
+  if (c === 'white') {
+    stack.push(openFrame(depId, taskIn(all, depId), color));
+  }
+}
+
+// Iterative depth-first search: the stack holds the current dependency path.
+function walkFrom(
+  all: TaskMap,
+  color: Map<string, Color>,
+  root: string,
+  limit: number
+): void {
+  const stack: DfsFrame[] = [openFrame(root, taskIn(all, root), color)];
+  for (let step = 0; step < limit; step++) {
+    const frame = stack.at(-1);
+    if (frame === undefined) return;
+    if (frame.next === frame.deps.length) {
+      color.set(frame.id, 'black');
+      stack.pop();
+    } else {
+      const dep = frame.deps[frame.next];
+      if (dep === undefined) throw new Error(`no dependency at ${frame.next}`);
+      frame.next++;
+      enterDep(all, color, stack, dep.id);
+    }
+  }
+  throw new Error(`Cycle detection exceeded its step bound at "${root}"`);
+}
+
+function isReady(all: TaskMap, id: string, completed: Set<string>): boolean {
+  const task = taskIn(all, id);
   for (const dep of task.deps) {
     if (!completed.has(dep.id)) return false;
   }
   return true;
 }
 
-function hasFailedDep(
-  all: Map<string, Task<unknown>>,
-  id: string,
-  failed: Set<string>
-): boolean {
-  const task = all.get(id)!;
+function hasFailedDep(all: TaskMap, id: string, failed: Set<string>): boolean {
+  const task = taskIn(all, id);
   for (const dep of task.deps) {
     if (failed.has(dep.id)) return true;
   }
@@ -173,8 +236,9 @@ function hasFailedDep(
 }
 
 function throwAggregateOrSingle(errors: TaskError[]): never {
-  if (errors.length === 1) {
-    const e = errors[0]!.error;
+  const [first, ...rest] = errors;
+  if (first !== undefined && rest.length === 0) {
+    const e = first.error;
     throw e instanceof Error ? e : new Error(String(e));
   }
   throw new AggregateError(

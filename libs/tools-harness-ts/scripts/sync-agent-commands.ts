@@ -15,6 +15,7 @@ import {
 import { dirname, join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
+import { asString } from './json-checks';
 import { syncAgentInstructions } from './sync-agent-instructions';
 import { syncAgentMcp } from './sync-agent-mcp';
 
@@ -137,7 +138,9 @@ export function parseDescription(markdown: string): string | undefined {
   if (frontmatter === undefined) return undefined;
   const value = /^description:\s*(.+)$/m.exec(frontmatter)?.[1]?.trim();
   if (!value) return undefined;
-  return value.startsWith('"') ? (JSON.parse(value) as string) : value;
+  return value.startsWith('"')
+    ? asString(JSON.parse(value), 'description')
+    : value;
 }
 
 function readCommands(errors: string[]): AgentCommand[] {

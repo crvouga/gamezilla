@@ -1,20 +1,8 @@
 import { expect, test } from 'bun:test';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { deriveScopeRowTopics } from '@pkgs/sync-engine-client-ts/attach-push-held-rows';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { defineTopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
-import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
-
-function databaseOf(tables: Readonly<Record<string, readonly QueryRow[]>>) {
-  return {
-    query: async (statement: Sql<unknown>) => {
-      const table = /FROM\s+(\w+)/.exec(statement.text)?.[1] ?? '';
-      return tables[table] ?? [];
-    },
-    run: async () => undefined,
-  } as unknown as SqlClient;
-}
+import { rowDatabase } from './row-database';
 
 const topicMap = defineTopicMap({
   spaces: {
@@ -34,11 +22,17 @@ const topicMap = defineTopicMap({
 
 // regression: mqtt-ended-space-rooms-never-granted
 test('a membership consults the held rows of other subscription tables', async () => {
-  const queryRegistry = {
-    mySpaceUsers: { name: 'mySpaceUsers', hydrates: ['spaces_users'] },
-  } as unknown as QueryRegistry;
+  const queryRegistry: QueryRegistry = {
+    mySpaceUsers: {
+      storage: 'entities',
+      authority: 'server',
+      name: 'mySpaceUsers',
+      hydrates: ['spaces_users'],
+      run: async () => ({}),
+    },
+  };
   const topics = await deriveScopeRowTopics({
-    db: databaseOf({
+    db: await rowDatabase({
       spaces: [
         { id: 'live', ended_at: null, deleted_at: null },
         { id: 'over', ended_at: '2026-10-19T00:00:00.000Z', deleted_at: null },

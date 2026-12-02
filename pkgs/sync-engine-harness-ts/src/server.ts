@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
@@ -85,7 +86,10 @@ function buildHandlerCtx(args: {
     rowImageFanout: args.rowImageFanout,
     ...(topicMap !== undefined ? { topicMap } : {}),
     ...(args.faults !== undefined
-      ? { shouldFailPublish: () => args.faults!.takePublishFault() }
+      ? {
+          shouldFailPublish: () =>
+            present(args.faults, 'args.faults').takePublishFault(),
+        }
       : {}),
   };
 }
@@ -104,38 +108,62 @@ function authForQuery(
   return ctx.getAuth();
 }
 
-export async function openHarnessServer(
+type ServerDbHandle = {
+  readonly db: SqlClient;
+  readonly closeDb: () => Promise<void>;
+};
+
+async function openServerDb(
   args: OpenHarnessServerArgs
-): Promise<HarnessServer> {
-  let closeDb: () => Promise<void>;
-  let db: SqlClient;
+): Promise<ServerDbHandle> {
   if (args.existingDb !== undefined) {
-    db = args.existingDb;
-    closeDb = args.onDisposeDb ?? (() => Promise.resolve());
-  } else {
-    const bundle = await openHarnessSqliteServer(args.localSchema);
-    db = bundle.sqlClient;
-    closeDb = () => bundle.close();
+    return {
+      db: args.existingDb,
+      closeDb: args.onDisposeDb ?? (() => Promise.resolve()),
+    };
   }
+  const bundle = await openHarnessSqliteServer(args.localSchema);
+  return { db: bundle.sqlClient, closeDb: () => bundle.close() };
+}
 
-  const mutations = withFrameworkMutations(args.mutationRegistry);
-  const queries = args.queryRegistry;
-  let stickyAuth: HarnessServerAuth = {
-    actorId: 'server',
-    deviceId: 'server',
-    accountId: null,
-    isAnon: true,
-  };
-
-  const checkpoints =
+function serverCheckpoints(args: OpenHarnessServerArgs): MonotonicCheckpoint {
+  return (
     args.checkpoint ??
     createMonotonicCheckpoint(
       args.now,
       args.checkpointFloor !== undefined
         ? { initialLast: args.checkpointFloor }
         : undefined
-    );
+    )
+  );
+}
 
+function serverHandlers(
+  ctx: HarnessServerHandlerCtx
+): HarnessHttpServerHandlers {
+  const handleOneQuery = createHandleQuery(ctx);
+  const handleMutations = createHandleMutations(ctx);
+  return {
+    handleQuery: (reqs, clientNode) => {
+      const auth = authForQuery(ctx, clientNode);
+      return Promise.all(reqs.map((r) => handleOneQuery(r, auth)));
+    },
+    handleMutations,
+  };
+}
+
+export async function openHarnessServer(
+  args: OpenHarnessServerArgs
+): Promise<HarnessServer> {
+  const { db, closeDb } = await openServerDb(args);
+  const mutations = withFrameworkMutations(args.mutationRegistry);
+  let stickyAuth: HarnessServerAuth = {
+    actorId: 'server',
+    deviceId: 'server',
+    accountId: null,
+    isAnon: true,
+  };
+  const checkpoints = serverCheckpoints(args);
   const ctx = buildHandlerCtx({
     db,
     now: args.now,
@@ -143,7 +171,7 @@ export async function openHarnessServer(
     pubsub: args.pubsub,
     resolveAuth: args.resolveAuth,
     mutations,
-    queries,
+    queries: args.queryRegistry,
     ...(args.queryRunners === undefined ? {} : { runners: args.queryRunners }),
     getAuth: () => stickyAuth,
     setAuth: (auth) => {
@@ -155,21 +183,12 @@ export async function openHarnessServer(
     ...(args.faults !== undefined ? { faults: args.faults } : {}),
   });
 
-  const handleOneQuery = createHandleQuery(ctx);
-  const handleMutations = createHandleMutations(ctx);
-
   return {
     db,
     setAuth: (auth) => {
       stickyAuth = auth;
     },
-    handlers: {
-      handleQuery: (reqs, clientNode) => {
-        const auth = authForQuery(ctx, clientNode);
-        return Promise.all(reqs.map((r) => handleOneQuery(r, auth)));
-      },
-      handleMutations,
-    },
+    handlers: serverHandlers(ctx),
     pruneArtifacts: (olderThanMs) =>
       pruneMutationArtifacts(db, olderThanMs, new Date(args.now())),
     notifyFanout: async ({ topics, tables, label }) => {

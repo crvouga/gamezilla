@@ -42,18 +42,24 @@ type Settle = () => Promise<void>;
 
 const settlers = new WeakMap<Session, Settle>();
 
+const PUMP_TURN_LIMIT = 100_000;
+
 async function pump(session: Session, ms: number): Promise<void> {
   const scheduler = session.scheduler.underlying;
   const settle = settlers.get(session) ?? (() => Promise.resolve());
   const end = scheduler.clock.now() + Math.max(0, ms);
-  for (;;) {
+  let quiet = false;
+  for (let turn = 0; turn < PUMP_TURN_LIMIT && !quiet; turn++) {
     await scheduler.runFor(0);
     await settle();
-    const now = scheduler.clock.now();
     const next = scheduler.nextDueAt();
-    if (next === null || next === undefined || next > end) break;
-    await scheduler.runFor(Math.max(0, next - now));
+    if (next === null || next === undefined || next > end) quiet = true;
+    else await scheduler.runFor(Math.max(0, next - scheduler.clock.now()));
   }
+  if (!quiet)
+    throw new Error(
+      `billing pump did not settle within ${String(PUMP_TURN_LIMIT)} turns`
+    );
   const left = end - scheduler.clock.now();
   if (left > 0) await scheduler.runFor(left);
 }

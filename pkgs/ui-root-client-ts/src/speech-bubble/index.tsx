@@ -96,6 +96,58 @@ function WholeMessageToggle(props: {
   );
 }
 
+function clampStyle(lines: number): Readonly<Record<string, string>> {
+  return {
+    display: '-webkit-box',
+    '-webkit-box-orient': 'vertical',
+    '-webkit-line-clamp': String(lines),
+    overflow: 'hidden',
+  };
+}
+
+function BubbleMessage(props: {
+  text: string;
+  open: boolean;
+  clamped: boolean;
+  lines: number;
+  cut: boolean;
+  fixed: boolean;
+  setWords: (element: HTMLElement) => void;
+  onToggle: () => void;
+}): JSX.Element {
+  return (
+    <div
+      class={
+        props.open
+          ? 'box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card bg-surface-muted px-4 pb-3'
+          : 'box flex-row items-center gap-2'
+      }
+    >
+      <p
+        ref={props.setWords}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        class="text text-text min-w-0 flex-1"
+        style={{
+          'line-height': `${BUBBLE_LINE_HEIGHT}px`,
+          'overflow-wrap': 'anywhere',
+          ...(props.clamped ? clampStyle(props.lines) : {}),
+        }}
+      >
+        {props.text}
+      </p>
+      <Show when={props.fixed}>
+        <WholeMessageToggle
+          cut={props.cut}
+          open={props.open}
+          onToggle={props.onToggle}
+        />
+      </Show>
+    </div>
+  );
+}
+
 /** Words stay readable while speech loads. The live region remains mounted
  * as messages change; its minimum height reserves space without truncating
  * words, and shorter words sit in its middle, level with the speaker. */
@@ -132,42 +184,16 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
           <Show
             when={props.loading === true && props.text.trim().length === 0}
             fallback={
-              <div
-                class={
-                  open()
-                    ? 'box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card bg-surface-muted px-4 pb-3'
-                    : 'box flex-row items-center gap-2'
-                }
-              >
-                <p
-                  ref={setWords}
-                  role="status"
-                  aria-live="polite"
-                  aria-atomic="true"
-                  class="text text-text min-w-0 flex-1"
-                  style={{
-                    'line-height': `${BUBBLE_LINE_HEIGHT}px`,
-                    'overflow-wrap': 'anywhere',
-                    ...(fixed() && !open()
-                      ? {
-                          display: '-webkit-box',
-                          '-webkit-box-orient': 'vertical',
-                          '-webkit-line-clamp': String(lines()),
-                          overflow: 'hidden',
-                        }
-                      : {}),
-                  }}
-                >
-                  {props.text}
-                </p>
-                <Show when={fixed()}>
-                  <WholeMessageToggle
-                    cut={cut()}
-                    open={open()}
-                    onToggle={() => setOpened((now) => !now)}
-                  />
-                </Show>
-              </div>
+              <BubbleMessage
+                text={props.text}
+                open={open()}
+                clamped={fixed() && !open()}
+                lines={lines()}
+                cut={cut()}
+                fixed={fixed()}
+                setWords={setWords}
+                onToggle={() => setOpened((now) => !now)}
+              />
             }
           >
             <TypingDots color="textSecondary" height={BUBBLE_LINE_HEIGHT} />

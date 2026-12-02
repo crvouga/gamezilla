@@ -1,4 +1,5 @@
 // @io-wall-ok environment
+import { parsePlanJson } from '@libs/infra-server-ts/plan-json';
 import type { GrafanaRestore } from '@libs/infra-shared-ts/grafana-restore';
 import {
   grafanaRestoreAccountArgs,
@@ -90,7 +91,7 @@ async function applyPass(
     capture: true,
   });
   if (shown.status !== 0) fail('Grafana restore: tofu show failed');
-  const plan = JSON.parse(shown.stdout) as PlanJson;
+  const plan = parsePlanJson(shown.stdout, `Grafana restore: ${label} plan`);
   const denials = [
     ...pass.denials(plan),
     ...evaluatePlanPolicy(plan, input.policyDir, conftest).denials,

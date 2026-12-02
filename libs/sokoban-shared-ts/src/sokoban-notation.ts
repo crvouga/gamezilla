@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import {
   boardFromRows,
   sokobanBoardRows,
@@ -24,14 +25,21 @@ const unknownBoard = { valid: false, issues: [UNREADABLE] } as const;
 function expandRow(text: string): string | null {
   let row = '';
   const cells = /([1-9][0-9]?)?([#@+$*.~-])/guy;
-  while (cells.lastIndex < text.length) {
+  // Every match consumes at least one character, so text.length steps reach the end.
+  for (
+    let step = 0;
+    step < text.length && cells.lastIndex < text.length;
+    step += 1
+  ) {
     const match = cells.exec(text);
     if (!match) return null;
     const count = Number(match[1] ?? 1);
     if (row.length + count > SOKOBAN_MAX_SIZE) return null;
-    row += (match[2] === '-' ? ' ' : match[2]!).repeat(count);
+    row += (match[2] === '-' ? ' ' : present(match[2], 'match[2]')).repeat(
+      count
+    );
   }
-  return row;
+  return cells.lastIndex < text.length ? null : row;
 }
 
 export function readSokobanNotation(text: string): Validation<SokobanNotation> {
@@ -43,7 +51,7 @@ export function readSokobanNotation(text: string): Validation<SokobanNotation> {
       'Open a board written in SK1 notation.'
     );
   const [layout, ...fields] = text.slice(4).split(';');
-  const encoded = layout!.split('/');
+  const encoded = present(layout, 'layout').split('/');
   if (encoded.length > SOKOBAN_MAX_SIZE)
     return { valid: false, issues: [TOO_LARGE] };
   const rows: string[] = [];
@@ -58,13 +66,16 @@ export function readSokobanNotation(text: string): Validation<SokobanNotation> {
   const keys = new Set<string>();
   for (const field of fields) {
     const match = layer.exec(field);
-    if (!match || keys.has(match[1]!))
+    if (!match || keys.has(present(match[1], 'match[1]')))
       return refuse(
         'invalid_extension',
         'Give each extension a distinct name and a value.'
       );
-    keys.add(match[1]!);
-    extensions.push([match[1]!, match[2]!]);
+    keys.add(present(match[1], 'match[1]'));
+    extensions.push([
+      present(match[1], 'match[1]'),
+      present(match[2], 'match[2]'),
+    ]);
   }
   return { valid: true, value: { board: board.value, extensions } };
 }

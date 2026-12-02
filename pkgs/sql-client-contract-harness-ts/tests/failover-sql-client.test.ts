@@ -10,6 +10,7 @@ import {
 } from '@pkgs/sql-client-root-shared-ts/storage-faults';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { disconnectAll, storageFaultNames } from './harness-helpers';
 
 type Row = { k: string; v: string };
 
@@ -35,7 +36,7 @@ function manualTimers() {
       return nextId;
     },
     clearTimeout: (handle: unknown): void => {
-      pending.delete(handle as number);
+      if (typeof handle === 'number') pending.delete(handle);
     },
     advance: (ms: number): void => {
       now += ms;
@@ -53,9 +54,7 @@ function manualTimers() {
 const opened: SqlClient[] = [];
 
 afterEach(async () => {
-  while (opened.length > 0) {
-    await opened.pop()?.disconnect();
-  }
+  await disconnectAll(opened);
 });
 
 type World = {
@@ -110,7 +109,12 @@ describe('a healthy database', () => {
 });
 
 describe('storage that fails', () => {
-  test.each(Object.keys(STORAGE_FAULTS) as (keyof typeof STORAGE_FAULTS)[])(
+  registerFaultReadTests();
+  registerFaultRecoveryTests();
+});
+
+function registerFaultReadTests(): void {
+  test.each(storageFaultNames())(
     'a read after %s is answered by a fresh database',
     async (name) => {
       const { client, faulty, failovers, fallbacksOpened } = await world();
@@ -160,7 +164,9 @@ describe('storage that fails', () => {
     expect(failovers).toEqual([]);
     expect(await client.query(READ_ALL)).toEqual([{ k: 'a', v: 'stored' }]);
   });
+}
 
+function registerFaultRecoveryTests(): void {
   test('many calls at once open exactly one replacement', async () => {
     const { client, faulty, fallbacksOpened, failovers } = await world();
     faulty.breakWith(STORAGE_FAULTS.corrupt);
@@ -195,7 +201,7 @@ describe('storage that fails', () => {
     ).rejects.toThrow(/no such table/);
     expect(client.failedOver()).toBe(true);
   });
-});
+}
 
 describe('what the database answers is reported as it would be', () => {
   test.each(Object.entries(STATEMENT_ERRORS))(
@@ -226,6 +232,11 @@ describe('what the database answers is reported as it would be', () => {
 });
 
 describe('transactions', () => {
+  registerCallerErrorTransactionTests();
+  registerBodyTransactionTests();
+});
+
+function registerCallerErrorTransactionTests(): void {
   test('an error from the caller rolls back and is not a failure', async () => {
     const { client, failovers } = await world();
     const refusal = new Error('NO_HARD_DELETE');
@@ -260,7 +271,9 @@ describe('transactions', () => {
     ).rejects.toThrow(/UNIQUE|constraint/i);
     expect(client.failedOver()).toBe(false);
   });
+}
 
+function registerBodyTransactionTests(): void {
   test('a body that handles a statement error carries on', async () => {
     const { client } = await world();
     const result = await client.transaction(async (tx) => {
@@ -311,7 +324,7 @@ describe('transactions', () => {
     );
     expect(rows).toHaveLength(2);
   });
-});
+}
 
 describe('a database that hangs', () => {
   test('a call outlasting the deadline is a failure', async () => {

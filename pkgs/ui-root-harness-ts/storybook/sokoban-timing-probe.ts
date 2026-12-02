@@ -1,6 +1,9 @@
 // @io-wall-ok clock timers
-import type { Page } from '@playwright/test';
 import { refuseTraceSnapshots } from './timing-trace';
+
+export type TimingPage = {
+  evaluate(callback: () => unknown): Promise<unknown>;
+};
 
 export type Samples = {
   inputToFrameMs: number[];
@@ -11,14 +14,15 @@ export type Samples = {
   longTasks: unknown[];
 };
 
-type TimingScope = {
-  sokobanSamples?: Samples;
-  stopSokobanTiming?: () => void;
+type TimingScope = Window & {
+  sokobanSamples?: Samples | undefined;
+  stopSokobanTiming?: (() => void) | undefined;
 };
 
 export function startSokobanTiming() {
   const counts = document.querySelector('[data-testid="sokoban-counts"]');
   if (!counts) throw new Error('Missing move count');
+  const scope: TimingScope = window;
   const previousKeydown = window.onkeydown;
   window.onkeydown = null;
   const samples: Samples = {
@@ -29,20 +33,14 @@ export function startSokobanTiming() {
     frames: [],
     longTasks: [],
   };
-  const scope = window as unknown as TimingScope;
   scope.sokobanSamples = samples;
   let inputAt: number | undefined;
+  const pendingFrames = new Set<number>();
   const mark = (event: Event) => {
     inputAt = performance.now();
-    samples.inputs.push({
-      startTime: inputAt,
-      type: event.type,
-      key: event instanceof KeyboardEvent ? event.key : null,
-    });
+    const key = event instanceof KeyboardEvent ? event.key : null;
+    samples.inputs.push({ startTime: inputAt, type: event.type, key });
   };
-  document.addEventListener('keydown', mark, { capture: true });
-  document.addEventListener('pointerdown', mark, { capture: true });
-  const pendingFrames = new Set<number>();
   const mutations = new MutationObserver(() => {
     if (inputAt === undefined) return;
     const start = inputAt;
@@ -56,20 +54,22 @@ export function startSokobanTiming() {
     });
     pendingFrames.add(frame);
   });
-  mutations.observe(counts, {
-    attributes: true,
-    attributeFilter: ['data-moves'],
-  });
   const tasks = new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
       samples.longTaskMs.push(entry.duration);
       samples.longTasks.push(entry.toJSON());
     }
   });
+  for (const type of ['keydown', 'pointerdown'])
+    document.addEventListener(type, mark, { capture: true });
+  mutations.observe(counts, {
+    attributes: true,
+    attributeFilter: ['data-moves'],
+  });
   tasks.observe({ type: 'longtask', buffered: false });
   scope.stopSokobanTiming = () => {
-    document.removeEventListener('keydown', mark, { capture: true });
-    document.removeEventListener('pointerdown', mark, { capture: true });
+    for (const type of ['keydown', 'pointerdown'])
+      document.removeEventListener(type, mark, { capture: true });
     mutations.disconnect();
     tasks.disconnect();
     for (const frame of pendingFrames) cancelAnimationFrame(frame);
@@ -81,11 +81,12 @@ export function startSokobanTiming() {
 }
 
 export function stopSokobanTiming() {
-  (window as unknown as TimingScope).stopSokobanTiming?.();
+  const scope: TimingScope = window;
+  scope.stopSokobanTiming?.();
 }
 
 export async function withSokobanTiming<T>(
-  page: Pick<Page, 'evaluate'>,
+  page: TimingPage,
   measure: () => Promise<T>
 ): Promise<T> {
   await page.evaluate(refuseTraceSnapshots);

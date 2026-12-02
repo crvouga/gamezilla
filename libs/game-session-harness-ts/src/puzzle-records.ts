@@ -13,6 +13,7 @@ import {
 } from '@libs/spaces-harness-ts/space-ui';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { DriverKey } from '@pkgs/ui-testing-root-shared-ts/keys';
 import { SHARED_SCREEN_MARK } from './game-navigation';
 import { PUZZLE_RATING_SCALE } from './puzzle-fixtures';
@@ -71,6 +72,91 @@ async function inSpaceSteeredByAnother(
 
 type StatsRoute = { space: boolean; ownSpace: boolean };
 
+type StatsRouteContext = {
+  readonly s: ProductHarness;
+  readonly actorId: string;
+  readonly gameId: string;
+  readonly entered: StatsRoute;
+  readonly ui: Driver;
+};
+
+type StatsRouteStep = {
+  readonly applies: (context: StatsRouteContext) => Promise<boolean>;
+  readonly act: (context: StatsRouteContext) => Promise<void>;
+};
+
+function tapWhenVisible(
+  handleOf: (context: StatsRouteContext) => string
+): StatsRouteStep {
+  return {
+    applies: (context) => context.ui.get(handleOf(context)).isVisible(),
+    act: async (context) => {
+      await context.ui.get(handleOf(context)).tap({ timeoutMs: WAIT_MS });
+    },
+  };
+}
+
+async function tapNavBack({ ui }: StatsRouteContext): Promise<void> {
+  await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
+}
+
+const STATS_ROUTE_STEPS: readonly StatsRouteStep[] = [
+  {
+    applies: ({ s, actorId, entered }) =>
+      entered.ownSpace
+        ? Promise.resolve(false)
+        : inSpaceSteeredByAnother(s, actorId),
+    act: async ({ s, actorId, ui, entered }) => {
+      entered.ownSpace = true;
+      entered.space = true;
+      await showSpacesTab(s, actorId);
+      await ui.get(Handles.spaceCreate).tap({ timeoutMs: WAIT_MS });
+      await waitActiveSpace(s, actorId);
+    },
+  },
+  tapWhenVisible(() => Handles.gameChoice('stats')),
+  tapWhenVisible(() => Handles.gameChoice('history')),
+  {
+    applies: async ({ ui, s, actorId }) =>
+      (await ui.get(Handles.chessPuzzlePlayScreen).isVisible()) ||
+      (await statsPlaceShown(s, actorId)),
+    act: tapNavBack,
+  },
+  {
+    applies: ({ s, actorId }) => sharedScreenShown(s, actorId),
+    act: tapNavBack,
+  },
+  tapWhenVisible(({ gameId }) => Handles.gameMenu(gameId)),
+  {
+    applies: ({ ui }) => spaceBarShown(ui),
+    act: () => Promise.resolve(),
+  },
+  {
+    applies: ({ s, actorId }) => liveSpacePillShown(s, actorId),
+    act: async ({ s, actorId, ui }) => {
+      const card = await ownSpaceCard(s, actorId);
+      if (card !== null) await ui.get(card).tap({ timeoutMs: WAIT_MS });
+    },
+  },
+  {
+    applies: ({ ui }) => ui.get(Handles.navBack).isVisible(),
+    act: tapNavBack,
+  },
+  {
+    applies: ({ entered }) => Promise.resolve(!entered.space),
+    act: async ({ s, actorId, ui, entered }) => {
+      entered.space = true;
+      const card = await ownSpaceCard(s, actorId);
+      if (card === null) {
+        await ui.get(Handles.spaceCreate).tap({ timeoutMs: WAIT_MS });
+        return;
+      }
+      await ui.get(card).tap({ timeoutMs: WAIT_MS });
+      await waitActiveSpace(s, actorId);
+    },
+  },
+];
+
 async function stepTowardStats(
   s: ProductHarness,
   actorId: string,
@@ -79,40 +165,11 @@ async function stepTowardStats(
 ): Promise<boolean> {
   const ui = await actorUi(s, actorId);
   if (await ui.get(Handles.chessStatsElo).isVisible()) return true;
-  if (!entered.ownSpace && (await inSpaceSteeredByAnother(s, actorId))) {
-    entered.ownSpace = true;
-    entered.space = true;
-    await showSpacesTab(s, actorId);
-    await ui.get(Handles.spaceCreate).tap({ timeoutMs: WAIT_MS });
-    await waitActiveSpace(s, actorId);
-  } else if (await ui.get(Handles.gameChoice('stats')).isVisible()) {
-    await ui.get(Handles.gameChoice('stats')).tap({ timeoutMs: WAIT_MS });
-  } else if (await ui.get(Handles.gameChoice('history')).isVisible()) {
-    await ui.get(Handles.gameChoice('history')).tap({ timeoutMs: WAIT_MS });
-  } else if (
-    (await ui.get(Handles.chessPuzzlePlayScreen).isVisible()) ||
-    (await statsPlaceShown(s, actorId))
-  ) {
-    await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
-  } else if (await sharedScreenShown(s, actorId)) {
-    await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
-  } else if (await ui.get(Handles.gameMenu(gameId)).isVisible()) {
-    await ui.get(Handles.gameMenu(gameId)).tap({ timeoutMs: WAIT_MS });
-  } else if (await spaceBarShown(ui)) {
-  } else if (await liveSpacePillShown(s, actorId)) {
-    const card = await ownSpaceCard(s, actorId);
-    if (card !== null) await ui.get(card).tap({ timeoutMs: WAIT_MS });
-  } else if (await ui.get(Handles.navBack).isVisible()) {
-    await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
-  } else if (!entered.space) {
-    entered.space = true;
-    const card = await ownSpaceCard(s, actorId);
-    if (card === null) {
-      await ui.get(Handles.spaceCreate).tap({ timeoutMs: WAIT_MS });
-    } else {
-      await ui.get(card).tap({ timeoutMs: WAIT_MS });
-      await waitActiveSpace(s, actorId);
-    }
+  const context: StatsRouteContext = { s, actorId, gameId, entered, ui };
+  for (const step of STATS_ROUTE_STEPS) {
+    if (!(await step.applies(context))) continue;
+    await step.act(context);
+    return false;
   }
   return false;
 }
@@ -217,18 +274,28 @@ export async function readStatsRatingLabel(
   }
 }
 
+const MAX_LISTED_ROWS = 1_000;
+
+async function readListedRows(
+  ui: Driver,
+  rowHandle: (index: number) => string
+): Promise<(string | null)[]> {
+  const texts: (string | null)[] = [];
+  for (let index = 0; index < MAX_LISTED_ROWS; index += 1) {
+    const row = ui.get(rowHandle(index));
+    if (!(await row.isVisible())) return texts;
+    texts.push(await row.text());
+  }
+  throw new Error(`more than ${String(MAX_LISTED_ROWS)} rows are listed`);
+}
+
 export async function readStatsRatingHistory(
   s: ProductHarness,
   actorId: string
 ): Promise<readonly number[]> {
   const ui = await actorUi(s, actorId);
-  const ratings: number[] = [];
-  for (let index = 0; ; index += 1) {
-    const point = ui.get(Handles.chessStatsRatingHistoryPoint(index));
-    if (!(await point.isVisible())) break;
-    ratings.push(Number.parseInt(stripProbe(await point.text()), 10));
-  }
-  return ratings;
+  const texts = await readListedRows(ui, Handles.chessStatsRatingHistoryPoint);
+  return texts.map((text) => Number.parseInt(stripProbe(text), 10));
 }
 
 export async function readStatsRatingDirections(
@@ -368,13 +435,8 @@ export async function readPuzzleReviewMoves(
   actorId: string
 ): Promise<readonly string[]> {
   const ui = await actorUi(s, actorId);
-  const moves: string[] = [];
-  for (let index = 0; ; index += 1) {
-    const node = ui.get(Handles.chessPuzzleMovePly(index));
-    if (!(await node.isVisible())) break;
-    moves.push(moveChipText(await node.text()));
-  }
-  return moves;
+  const texts = await readListedRows(ui, Handles.chessPuzzleMovePly);
+  return texts.map((text) => moveChipText(text));
 }
 
 export async function readPuzzleReviewHighlight(

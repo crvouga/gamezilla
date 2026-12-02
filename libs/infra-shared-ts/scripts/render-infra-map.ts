@@ -20,14 +20,40 @@ const INFRA_TASKS = 'libs/infra-server-ts/package.json';
 const SOURCE = /(\.tf|\.json|\.tftpl|\.hcl|\.rego)$/;
 const SKIP = new Set(['.terraform', 'node_modules', '.cache']);
 
+type TreeEntry = {
+  readonly path: string;
+  readonly name: string;
+  readonly directory: boolean;
+};
+
+const MAX_TREE_ENTRIES = 100_000;
+
+function entriesOf(dir: string): TreeEntry[] {
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => !SKIP.has(entry.name))
+    .map((entry) => ({
+      path: join(dir, entry.name),
+      name: entry.name,
+      directory: entry.isDirectory(),
+    }))
+    .reverse();
+}
+
 function collect(dir: string, into: Map<string, string>): void {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP.has(entry.name)) continue;
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) collect(path, into);
+  const pending = entriesOf(dir);
+  for (let visited = 0; visited < MAX_TREE_ENTRIES; visited += 1) {
+    const entry = pending.pop();
+    if (entry === undefined) return;
+    if (entry.directory) pending.push(...entriesOf(entry.path));
     else if (SOURCE.test(entry.name)) {
-      into.set(slashPath(relative(PKG_DIR, path)), readFileSync(path, 'utf8'));
+      into.set(
+        slashPath(relative(PKG_DIR, entry.path)),
+        readFileSync(entry.path, 'utf8')
+      );
     }
+  }
+  if (pending.length > 0) {
+    throw new RangeError(`${dir} exceeds ${String(MAX_TREE_ENTRIES)} entries`);
   }
 }
 

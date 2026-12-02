@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { type Component, type ParentProps, Show, untrack } from 'solid-js';
+import { type Component, type ParentProps, untrack } from 'solid-js';
 
 export type ProviderComponent = Component<ParentProps>;
 
@@ -7,28 +7,6 @@ export type ComposeProvidersProps = ParentProps<{
   /** Context providers to nest, listed outermost-first. */
   providers: readonly ProviderComponent[];
 }>;
-
-type NestProps = ParentProps<{
-  providers: readonly ProviderComponent[];
-  index: number;
-}>;
-
-function Nest(props: NestProps): JSX.Element {
-  const providers = untrack(() => props.providers);
-  const index = untrack(() => props.index);
-  const Provider = providers[index];
-  return (
-    <Show when={Provider} keyed fallback={props.children}>
-      {(Wrap) => (
-        <Wrap>
-          <Nest providers={providers} index={index + 1}>
-            {props.children}
-          </Nest>
-        </Wrap>
-      )}
-    </Show>
-  );
-}
 
 /**
  * `ComposeProviders` -- nests context providers without deep JSX indentation.
@@ -44,9 +22,15 @@ function Nest(props: NestProps): JSX.Element {
  * ```
  */
 export function ComposeProviders(props: ComposeProvidersProps): JSX.Element {
-  return (
-    <Nest providers={props.providers} index={0}>
-      {props.children}
-    </Nest>
+  const providers = untrack(() => props.providers);
+  const children = {
+    get nested() {
+      return props.children;
+    },
+  };
+  const renderOutermost = providers.reduceRight<() => JSX.Element>(
+    (renderInner, Provider) => () => <Provider>{renderInner()}</Provider>,
+    () => children.nested
   );
+  return renderOutermost();
 }

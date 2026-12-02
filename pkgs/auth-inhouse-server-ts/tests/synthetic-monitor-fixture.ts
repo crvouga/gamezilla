@@ -9,6 +9,7 @@ import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { Hono } from 'hono';
+import { stringFieldOf } from './json-body';
 
 export const API = 'https://api.example.test';
 export const WEB = 'https://web.example.test';
@@ -45,7 +46,7 @@ export async function boot(token: string | null): Promise<Booted> {
   return {
     sql,
     clock,
-    http: { fetch: async (input, init) => app.request(input as string, init) },
+    http: { fetch: async (input, init) => app.request(input, init) },
   };
 }
 
@@ -71,6 +72,18 @@ export async function exchange(booted: Booted, redirectUrl: string) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ code }),
   });
+}
+
+export type MonitorSignIn = {
+  readonly redirectUrl: string;
+  readonly continuationToken: string;
+};
+
+export function monitorSignInOf(body: unknown): MonitorSignIn {
+  return {
+    redirectUrl: stringFieldOf(body, 'redirectUrl'),
+    continuationToken: stringFieldOf(body, 'continuationToken'),
+  };
 }
 
 export async function monitorUserRows(booted: Booted): Promise<number> {

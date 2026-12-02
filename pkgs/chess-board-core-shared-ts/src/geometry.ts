@@ -1,13 +1,45 @@
-import type { BoardOrientation, Square } from './types';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import type { BoardOrientation, FileChar, RankChar, Square } from './types';
 
-const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
-const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
+const FILES: readonly FileChar[] = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+const RANKS: readonly RankChar[] = ['1', '2', '3', '4', '5', '6', '7', '8'];
+
+function isFileChar(c: string): c is FileChar {
+  return FILES.some((f) => f === c);
+}
+
+function isRankChar(c: string): c is RankChar {
+  return RANKS.some((r) => r === c);
+}
+
+export function squareOf(file: FileChar, rank: RankChar): Square {
+  return `${file}${rank}`;
+}
+
+export function fileAt(column: number): FileChar {
+  return present(FILES[column], `board file ${column}`);
+}
+
+export function rankAt(row: number): RankChar {
+  return present(RANKS[row], `board rank ${row}`);
+}
+
+export function fileOf(square: Square): FileChar {
+  return present(
+    FILES.find((f) => f === square.charAt(0)),
+    `file of ${square}`
+  );
+}
+
+export function rankOf(square: Square): RankChar {
+  return present(
+    RANKS.find((r) => r === square.charAt(1)),
+    `rank of ${square}`
+  );
+}
 
 export function isSquare(v: string): v is Square {
-  if (v.length !== 2) return false;
-  const f = v[0] as (typeof FILES)[number];
-  const r = v[1] as (typeof RANKS)[number];
-  return FILES.includes(f) && RANKS.includes(r);
+  return v.length === 2 && isFileChar(v.charAt(0)) && isRankChar(v.charAt(1));
 }
 
 export function clamp(n: number, min: number, max: number): number {
@@ -21,10 +53,8 @@ export function indexFromSquare(square: Square): number {
 }
 
 export function squareFromIndex(index: number): Square {
-  const i = clamp(index, 0, 63);
-  const file = String.fromCharCode(97 + (i % 8));
-  const rank = String.fromCharCode(49 + Math.floor(i / 8));
-  return `${file}${rank}` as Square;
+  const i = Math.floor(clamp(index, 0, 63));
+  return squareOf(fileAt(i % 8), rankAt(Math.floor(i / 8)));
 }
 
 export function toDisplayFileRank(
@@ -51,9 +81,7 @@ export function xyToSquare(
   const col = clamp(Math.floor(x / cell), 0, 7);
   const row = clamp(Math.floor(y / cell), 0, 7);
   const { file, rank } = toDisplayFileRank(orientation, row, col);
-  const f = String.fromCharCode(97 + file);
-  const r = String.fromCharCode(49 + rank);
-  return `${f}${r}` as Square;
+  return squareOf(fileAt(file), rankAt(rank));
 }
 
 export function squareToXY(

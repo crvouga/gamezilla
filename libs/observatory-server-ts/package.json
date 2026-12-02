@@ -25,6 +25,7 @@
     "@libs/profile-shared-ts": "workspace:*",
     "@libs/pubsub-server-ts": "workspace:*",
     "@libs/sub-shared-ts": "workspace:*",
+    "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",

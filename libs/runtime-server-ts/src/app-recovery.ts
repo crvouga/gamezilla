@@ -48,7 +48,8 @@ export class AppRecovery {
   async recover(key: string): Promise<void> {
     const text = await readUtf8(this.ports.objectStore, `recovery/${key}.json`);
     if (text === null) throw new Error('Recovery copy is unavailable');
-    const copy = JSON.parse(text) as RecoveryCopy;
+    const copy: unknown = JSON.parse(text);
+    if (!isRecoveryCopy(copy)) throw new Error('Recovery copy is malformed');
     const protection = new RecoverAccountData(this.db, {
       ...this.ports,
       contributions: APP.accountPrivacy,
@@ -61,6 +62,20 @@ export class AppRecovery {
     });
   }
 }
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+// Every JSON value is a `Value`, so a parsed row only needs to be an object.
+function isRecoveryCopy(value: unknown): value is RecoveryCopy {
+  return (
+    isRecord(value) &&
+    Object.values(value).every(
+      (rows) => Array.isArray(rows) && rows.every(isRecord)
+    )
+  );
+}
+
 async function restoreRow(
   tx: SqlTx,
   table: string,

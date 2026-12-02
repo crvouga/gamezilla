@@ -111,18 +111,53 @@ function normalizeIndexSpec(
   });
 }
 
-function defineReadonly<T extends object>(
-  target: T,
-  name: string,
-  value: unknown
-): void {
-  Object.defineProperty(target, name, {
-    value,
-    enumerable: false,
-    configurable: false,
-    writable: false,
-  });
+/**
+ * Installs the members of a tag onto its callable. `methods` stay enumerable
+ * and writable as before; every member of `readonlyMembers` becomes a
+ * non-enumerable, non-writable, non-configurable own property.
+ */
+function sealTag<F extends object, M extends object, R extends object>(
+  fn: F,
+  methods: M,
+  readonlyMembers: R
+): F & M & R {
+  const tag = Object.assign(fn, methods, readonlyMembers);
+  for (const name of Object.keys(readonlyMembers)) {
+    Object.defineProperty(tag, name, {
+      enumerable: false,
+      configurable: false,
+      writable: false,
+    });
+  }
+  return tag;
 }
+
+function isSingleKeyPatch<K extends string, T>(
+  patch: Readonly<Record<string, T>>,
+  key: K
+): patch is { readonly [P in K]: T } {
+  return Object.hasOwn(patch, key);
+}
+
+function singleKeyPatch<K extends string, T>(
+  key: K,
+  value: T
+): { readonly [P in K]: T } {
+  const patch = Object.fromEntries([[key, value]]);
+  assert.ok(
+    isSingleKeyPatch(patch, key),
+    'Tiger: single-key patch must carry its key'
+  );
+  return patch;
+}
+
+/**
+ * Builds tags through an explicit factory object. `indexed()` needs to create
+ * another tag, and calling `createAttributeTag` by name from inside it would
+ * make the builder reach itself. Going through this object hands the builder
+ * over as data instead, so each `indexed()` call stays a single construction.
+ */
+const attributeTagFactory = { create: createAttributeTag };
 
 function createAttributeTag<
   T,
@@ -141,30 +176,14 @@ function createAttributeTag<
   );
   assertNamespacedKeyword(assert, fullKey);
 
-  const brandedKey = fullKey as K & Keyword;
+  const brandedKey = fullKey;
   const enumValues = Object.freeze([...(opts.enumValues ?? [])]);
   const index: AttributeIndexSpec | null = opts.index ?? null;
 
-  function attr(value: unknown): { readonly [P in K & Keyword]: T } {
-    return { [fullKey]: parse(value) } as { readonly [P in K & Keyword]: T };
-  }
-  defineReadonly(attr, 'key', brandedKey);
-  defineReadonly(attr, 'dataType', opts.dataType);
-  defineReadonly(attr, 'nullable', opts.nullable);
-  defineReadonly(attr, 'enumValues', enumValues);
-  defineReadonly(attr, 'index', index);
-  defineReadonly(attr, 'parse', parse);
-  (attr as { from?: (state: AttributeState) => T }).from = (
-    state: AttributeState
-  ): T => parse(state[fullKey]);
-  (
-    attr as {
-      indexed?: (opts?: {
-        sortable?: boolean;
-        unique?: boolean;
-      }) => AttributeTag<T, K, D, N>;
-    }
-  ).indexed = (indexOpts?: {
+  const attr = (value: unknown): { readonly [P in K & Keyword]: T } =>
+    singleKeyPatch(brandedKey, parse(value));
+  const from = (state: AttributeState): T => parse(state[brandedKey]);
+  const indexed = (indexOpts?: {
     sortable?: boolean;
     unique?: boolean;
   }): AttributeTag<T, K, D, N> => {
@@ -173,12 +192,23 @@ function createAttributeTag<
       'Tiger: indexed() not allowed on json/array/binary tags (no scalar column form)',
       { key: fullKey, dataType: opts.dataType }
     );
-    return createAttributeTag(fullKey, parse, {
+    return attributeTagFactory.create(fullKey, parse, {
       ...opts,
       index: normalizeIndexSpec(indexOpts),
     });
   };
-  return attr as AttributeTag<T, K, D, N>;
+  return sealTag(
+    attr,
+    { from, indexed },
+    {
+      key: brandedKey,
+      dataType: opts.dataType,
+      nullable: opts.nullable,
+      enumValues,
+      index,
+      parse,
+    }
+  );
 }
 
 export interface AttributeNamespace<Prefix extends string = string> {
@@ -372,7 +402,7 @@ function defaultEnumParser<V extends readonly [string, ...string[]]>(
   const allowed = new Set<string>(values);
   const fallback = values[0];
   return (v: unknown): V[number] => {
-    if (typeof v === 'string' && allowed.has(v)) return v as V[number];
+    if (typeof v === 'string' && allowed.has(v)) return v;
     return fallback;
   };
 }
@@ -383,7 +413,7 @@ function defaultEnumOrNullParser<V extends readonly [string, ...string[]]>(
   const allowed = new Set<string>(values);
   return (v: unknown): V[number] | null => {
     if (v === null || v === undefined) return null;
-    if (typeof v === 'string' && allowed.has(v)) return v as V[number];
+    if (typeof v === 'string' && allowed.has(v)) return v;
     return null;
   };
 }
@@ -403,7 +433,7 @@ function fullKeyFor<Prefix extends string, Name extends string>(
   name: Name
 ): NamespacedKey<Prefix, Name> {
   assertLocalName(assert, name);
-  const fullKey = `${prefix}/${name}` as NamespacedKey<Prefix, Name>;
+  const fullKey: NamespacedKey<Prefix, Name> = `${prefix}/${name}`;
   assertNamespacedKeyword(assert, fullKey);
   return fullKey;
 }
@@ -510,6 +540,6 @@ export function createAttrNamespace<const Segments extends readonly string[]>(
     segments.length > 0,
     'createAttrNamespace requires at least one namespace segment'
   );
-  const prefix = joinKeywordSegments(...segments) as JoinDot<Segments>;
+  const prefix = joinKeywordSegments(...segments);
   return buildNamespace(prefix);
 }

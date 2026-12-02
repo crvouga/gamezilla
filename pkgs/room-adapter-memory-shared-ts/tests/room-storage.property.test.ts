@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
@@ -149,9 +150,9 @@ function copyTopic(from: string, to: string): Cmd {
       }
       expect(exported?.dedup).toEqual(Object.fromEntries(src.dedup));
       r.replaceTopic(to, {
-        liveCheckpoint: exported!.liveCheckpoint,
-        entries: exported!.entries,
-        dedup: exported!.dedup!,
+        liveCheckpoint: present(exported, 'exported').liveCheckpoint,
+        entries: present(exported, 'exported').entries,
+        dedup: present(present(exported, 'exported').dedup, 'exported!.dedup'),
       });
       m.set(to, { entries: [...src.entries], dedup: new Map(src.dedup) });
       await expectAgrees(m, r, from);

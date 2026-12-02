@@ -8,6 +8,7 @@ import {
   type CatalogueLoadScreenViewProps,
 } from '@libs/game-puzzle-client-ts/catalogue-load-screen-view';
 import type { CatalogueSourceView } from '@libs/game-puzzle-client-ts/catalogue-load-view';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -204,7 +205,9 @@ describe('the load hub', () => {
     expect(shown('puzzle-load-stop')).toBe(false);
     expect(shown('puzzle-load-error')).toBe(status === 'failed');
   });
+});
 
+describe('the load hub while offline or failing', () => {
   test('offline says so, keeps the last figures and disables the command', () => {
     loader({ stage: 'loading', link: 'offline', job: JOB });
     expect(shown('puzzle-load-offline')).toBe(true);
@@ -245,12 +248,14 @@ describe('the load hub', () => {
   });
 });
 
-describe('the source place', () => {
-  const source = (
-    view: CatalogueSourceView,
-    more: Partial<CatalogueLoadScreenViewProps> = {}
-  ) => loader({ place: { screen: 'source' }, source: view, ...more });
+function source(
+  view: CatalogueSourceView,
+  more: Partial<CatalogueLoadScreenViewProps> = {}
+): void {
+  loader({ place: { screen: 'source' }, source: view, ...more });
+}
 
+describe('the source place', () => {
   test('holds no hub control', () => {
     source(SAVED);
     expect(shown('puzzle-source-place')).toBe(true);
@@ -297,7 +302,9 @@ describe('the source place', () => {
     expect(shown('puzzle-source-missing')).toBe(false);
     expect(shown('puzzle-load-file')).toBe(false);
   });
+});
 
+describe('the source place choosing and uploading a file', () => {
   test('a missing file asks for one; uploading waits for a choice', () => {
     source(MISSING);
     expect(shown('puzzle-source-missing')).toBe(true);
@@ -319,7 +326,9 @@ describe('the source place', () => {
     await Promise.resolve();
     expect(onSave).toHaveBeenCalledTimes(1);
   });
+});
 
+describe('the source place uploading and saving', () => {
   test('an upload shows its progress and its stop, and offers nothing else', () => {
     source(UPLOADING, { stage: 'saving' });
     expect(shown('puzzle-source-saving')).toBe(true);
@@ -370,9 +379,10 @@ describe('the confirmed stop', () => {
     expect(modal()?.textContent).toContain('Stop loading puzzles?');
     expect(onStop).not.toHaveBeenCalled();
     fireEvent.click(
-      document.querySelector(
-        '[data-testid="puzzle-load-stop-confirm"]'
-      ) as HTMLElement
+      present(
+        document.querySelector('[data-testid="puzzle-load-stop-confirm"]'),
+        'the stop confirm button'
+      )
     );
     await Promise.resolve();
     expect(onStop).toHaveBeenCalledTimes(1);

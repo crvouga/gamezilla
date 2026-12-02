@@ -27,10 +27,10 @@ import {
   seated,
   sees,
   seesOnce,
+  setUpTable,
   shownOf,
   sideOf,
   sorted,
-  table,
   trick,
 } from './hearts-world';
 
@@ -64,7 +64,7 @@ Given('the first trick of the second deal has been played', (w) =>
 Given(
   '{actor} passed {heartsCards} before his/her phone went offline',
   async (w, actor: string, cards: string[]) => {
-    await table(w);
+    await setUpTable(w);
     await pass(w, actor, cards);
     await w.s.apply(partition, actor);
     await remember(w);
@@ -73,7 +73,7 @@ Given(
 Given(
   "{actor}'s phone was offline while {heartsSeat} and {heartsSeat} played their cards",
   async (w, actor: string, ...sides: GameSide[]) => {
-    await table(w);
+    await setUpTable(w);
     await w.s.apply(partition, actor);
     for (const side of sides)
       await w.s.apply(playFirstAllowedHeartsCard, seated(w)[side]);
@@ -82,7 +82,7 @@ Given(
 );
 
 When('{actor} watches the game session', async (w, actor: string) => {
-  await table(w);
+  await setUpTable(w);
   await w.s.apply(openGameSessions, actor, 'hearts');
 });
 

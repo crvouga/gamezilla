@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
-import type { OwnerRuntime } from '@pkgs/sql-client-sqlite-web-client-ts/owner-runtime';
+import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
+import type {
+  OwnerRuntime,
+  TransportOwnerRuntimeFactory,
+} from '@pkgs/sql-client-sqlite-web-client-ts/owner-runtime';
 import {
   createSharedWorkerTransport,
   type LivenessLocks,
+  type WebSqlTransport,
 } from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
 import {
   releaseOnFreeze,
@@ -24,7 +29,7 @@ const parkedTimers: Timers = {
   clearTimeout: () => undefined,
   setInterval: () => 0,
   clearInterval: () => undefined,
-} as unknown as Timers;
+};
 
 function installSharedWorker(
   options: {
@@ -68,8 +73,12 @@ function installSharedWorker(
       this.port = port;
     }
   }
-  (globalThis as { SharedWorker?: unknown }).SharedWorker = FakeSharedWorker;
+  Object.assign(globalThis, { SharedWorker: FakeSharedWorker });
   return broker;
+}
+
+function uninstallSharedWorker(): void {
+  Reflect.deleteProperty(globalThis, 'SharedWorker');
 }
 
 function fakeLocks(): LivenessLocks & {
@@ -80,12 +89,10 @@ function fakeLocks(): LivenessLocks & {
   const queues = new Map<string, (() => void)[]>();
   const grant = (name: string, callback: (lock: Lock | null) => unknown) => {
     held.add(name);
-    void Promise.resolve(callback({ name, mode: 'exclusive' } as Lock)).finally(
-      () => {
-        held.delete(name);
-        queues.get(name)?.shift()?.();
-      }
-    );
+    void Promise.resolve(callback({ name, mode: 'exclusive' })).finally(() => {
+      held.delete(name);
+      queues.get(name)?.shift()?.();
+    });
   };
   const request = (
     name: string,
@@ -105,7 +112,7 @@ function fakeLocks(): LivenessLocks & {
     return Promise.resolve();
   };
   return {
-    request: request as LivenessLocks['request'],
+    request: request,
     watch: (lock, gone) => {
       void request(lock, () => gone());
       return true;
@@ -134,17 +141,54 @@ function stubOwnerRuntime(dbName: string, onRelease: () => void): OwnerRuntime {
   };
 }
 
-function openPage() {
-  let storeReleased = false;
-  const transport = createSharedWorkerTransport({
+function createPage(
+  createOwnerRuntimeFn: TransportOwnerRuntimeFactory,
+  locks?: LivenessLocks
+): WebSqlTransport {
+  return createSharedWorkerTransport({
     dbName: 'app',
+    logger: createNoopLogger(),
     timers: parkedTimers,
     workerUrl: '/db-host-shared-worker.js',
-    createOwnerRuntimeFn: ({ dbName }) =>
-      stubOwnerRuntime(dbName, () => {
-        storeReleased = true;
-      }),
+    createOwnerRuntimeFn,
+    ...(locks !== undefined ? { locks } : {}),
   });
+}
+
+function gatedPage(
+  opening: Promise<void>,
+  entered: () => void,
+  promoted = false
+): WebSqlTransport {
+  return createPage(({ dbName }) => {
+    let changed: (notify: DbChangedNotify) => void = () => undefined;
+    return {
+      ...stubOwnerRuntime(dbName, () => undefined),
+      open: async () => {
+        if (!promoted) return;
+        entered();
+        await opening;
+      },
+      handleRequest: async (request) => {
+        if (promoted) await opening;
+        changed({ type: 'db-changed', dbName });
+        return { id: request.id, ok: true, result: [{ kept: 1 }] };
+      },
+      onChanged: (listener) => {
+        changed = listener;
+        return () => undefined;
+      },
+    };
+  });
+}
+
+function openPage() {
+  let storeReleased = false;
+  const transport = createPage(({ dbName }) =>
+    stubOwnerRuntime(dbName, () => {
+      storeReleased = true;
+    })
+  );
   const listeners = new Map<string, (event: { persisted: boolean }) => void>();
   let reloads = 0;
   releaseOnPageHide(
@@ -170,22 +214,15 @@ function openPage() {
 }
 
 describe('shared-worker transport across page loads', () => {
-  afterEach(() => {
-    delete (globalThis as { SharedWorker?: unknown }).SharedWorker;
-  });
+  afterEach(uninstallSharedWorker);
 
   // regression: sqlite-released-page-starts-new-owner
   test('a released page cannot reconnect or issue another database request', async () => {
     installSharedWorker();
     let created = 0;
-    const page = createSharedWorkerTransport({
-      dbName: 'app',
-      timers: parkedTimers,
-      workerUrl: '/db-host-shared-worker.js',
-      createOwnerRuntimeFn: ({ dbName }) => {
-        created++;
-        return stubOwnerRuntime(dbName, () => undefined);
-      },
+    const page = createPage(({ dbName }) => {
+      created++;
+      return stubOwnerRuntime(dbName, () => undefined);
     });
     await page.connect();
     page.leaveOnUnload();
@@ -198,36 +235,131 @@ describe('shared-worker transport across page loads', () => {
 
   test('an ordinary disconnect still permits an explicit reconnect', async () => {
     installSharedWorker();
-    const page = createSharedWorkerTransport({
-      dbName: 'app',
-      timers: parkedTimers,
-      workerUrl: '/db-host-shared-worker.js',
-      createOwnerRuntimeFn: ({ dbName }) =>
-        stubOwnerRuntime(dbName, () => undefined),
-    });
+    const page = createPage(({ dbName }) =>
+      stubOwnerRuntime(dbName, () => undefined)
+    );
     await page.connect();
     await page.disconnect();
     expect((await page.connect()).role).toBe('owner');
     page.leaveOnUnload();
   });
+});
+
+describe('shared-worker transport leaving a page', () => {
+  afterEach(uninstallSharedWorker);
+
+  // regression: sqlite-web-navigation-during-open
+  test('leaving while the database opens releases the pending owner', async () => {
+    installSharedWorker();
+    const opening = Promise.withResolvers<void>();
+    const entered = Promise.withResolvers<void>();
+    let released = false;
+    const first = createPage(({ dbName }) => ({
+      ...stubOwnerRuntime(dbName, () => {
+        released = true;
+      }),
+      open: () => {
+        entered.resolve();
+        return opening.promise;
+      },
+    }));
+    void first.connect();
+    await entered.promise;
+    first.leaveOnUnload();
+    expect(released).toBe(true);
+    expect((await openPage().connect()).role).toBe('owner');
+  });
+
+  // regression: sqlite-broker-connect-outlives-disconnect
+  test('a broker response arriving after unload cannot start an owner', async () => {
+    installSharedWorker();
+    let created = 0;
+    const first = createPage(({ dbName }) => {
+      created += 1;
+      return stubOwnerRuntime(dbName, () => undefined);
+    });
+    const opening = first.connect().catch(() => undefined);
+    first.leaveOnUnload();
+    await opening;
+    expect(created).toBe(0);
+    expect(first.isOwner()).toBe(false);
+    expect((await openPage().connect()).role).toBe('owner');
+  });
+});
+
+describe('shared-worker transport page visibility and handoff', () => {
+  afterEach(uninstallSharedWorker);
+
+  // regression: sqlite-web-navigation-dead-owner
+  test('the next page in the tab owns the database at once', async () => {
+    installSharedWorker();
+    const first = openPage();
+    expect((await first.connect()).role).toBe('owner');
+
+    first.pageHide();
+    const next = openPage();
+
+    expect((await next.connect()).role).toBe('owner');
+    expect(first.storeReleased()).toBe(true);
+  });
+
+  test('a frozen page leaves the database and reloads when resumed', async () => {
+    installSharedWorker();
+    let released = false;
+    const transport = createPage(({ dbName }) =>
+      stubOwnerRuntime(dbName, () => {
+        released = true;
+      })
+    );
+    const listeners = new Map<string, () => void>();
+    let reloads = 0;
+    releaseOnFreeze(
+      { addEventListener: (type, listener) => listeners.set(type, listener) },
+      { disconnect: () => new Promise<void>(() => undefined) },
+      transport,
+      () => {
+        reloads += 1;
+      }
+    );
+    expect((await transport.connect()).role).toBe('owner');
+
+    listeners.get('resume')?.();
+    expect(reloads).toBe(0);
+
+    listeners.get('freeze')?.();
+    expect(released).toBe(true);
+    expect((await openPage().connect()).role).toBe('owner');
+
+    listeners.get('resume')?.();
+    expect(reloads).toBe(1);
+  });
+
+  test('a page restored from the back/forward cache reloads', () => {
+    const page = openPage();
+
+    page.pageShow(false);
+    expect(page.reloads()).toBe(0);
+
+    page.pageShow(true);
+    expect(page.reloads()).toBe(1);
+  });
+});
+
+describe('shared-worker transport owner handoff', () => {
+  afterEach(uninstallSharedWorker);
 
   // regression: sqlite-proxy-request-arrives-after-promotion
   test('a request sent as a proxy completes after that page becomes the owner', async () => {
     installSharedWorker();
     const page = () =>
-      createSharedWorkerTransport({
-        dbName: 'app',
-        timers: parkedTimers,
-        workerUrl: '/db-host-shared-worker.js',
-        createOwnerRuntimeFn: ({ dbName }) => ({
-          ...stubOwnerRuntime(dbName, () => undefined),
-          handleRequest: async (request) => ({
-            id: request.id,
-            ok: true,
-            result: [{ kept: 1 }],
-          }),
+      createPage(({ dbName }) => ({
+        ...stubOwnerRuntime(dbName, () => undefined),
+        handleRequest: async (request) => ({
+          id: request.id,
+          ok: true,
+          result: [{ kept: 1 }],
         }),
-      });
+      }));
     const first = page();
     const next = page();
     try {
@@ -242,41 +374,19 @@ describe('shared-worker transport across page loads', () => {
       first.leaveOnUnload();
     }
   });
+});
+
+describe('shared-worker transport owner promotion', () => {
+  afterEach(uninstallSharedWorker);
 
   // regression: sqlite-promoted-owner-drops-requests-during-open
   test('requests during owner promotion wait for the opening database', async () => {
     installSharedWorker();
     const opening = Promise.withResolvers<void>();
     const entered = Promise.withResolvers<void>();
-    const page = (promoted = false) =>
-      createSharedWorkerTransport({
-        dbName: 'app',
-        timers: parkedTimers,
-        workerUrl: '/db-host-shared-worker.js',
-        createOwnerRuntimeFn: ({ dbName }) => {
-          let changed: (notify: DbChangedNotify) => void = () => undefined;
-          return {
-            ...stubOwnerRuntime(dbName, () => undefined),
-            open: async () => {
-              if (!promoted) return;
-              entered.resolve();
-              await opening.promise;
-            },
-            handleRequest: async (request) => {
-              if (promoted) await opening.promise;
-              changed({ type: 'db-changed', dbName });
-              return { id: request.id, ok: true, result: [{ kept: 1 }] };
-            },
-            onChanged: (listener) => {
-              changed = listener;
-              return () => undefined;
-            },
-          };
-        },
-      });
-    const first = page();
-    const next = page(true);
-    const reader = page();
+    const first = gatedPage(opening.promise, () => undefined);
+    const next = gatedPage(opening.promise, () => entered.resolve(), true);
+    const reader = gatedPage(opening.promise, () => undefined);
     const errors: unknown[] = [];
     const notifications: string[] = [];
     reader.onChanged((notify) => notifications.push(notify.dbName));
@@ -311,67 +421,10 @@ describe('shared-worker transport across page loads', () => {
       first.leaveOnUnload();
     }
   });
+});
 
-  test('leaving while the database opens releases the pending owner', async () => {
-    // regression: sqlite-web-navigation-during-open
-    installSharedWorker();
-    const opening = Promise.withResolvers<void>();
-    const entered = Promise.withResolvers<void>();
-    let released = false;
-    const first = createSharedWorkerTransport({
-      dbName: 'app',
-      timers: parkedTimers,
-      workerUrl: '/db-host-shared-worker.js',
-      createOwnerRuntimeFn: ({ dbName }) => ({
-        ...stubOwnerRuntime(dbName, () => {
-          released = true;
-        }),
-        open: () => {
-          entered.resolve();
-          return opening.promise;
-        },
-      }),
-    });
-    void first.connect();
-    await entered.promise;
-    first.leaveOnUnload();
-    expect(released).toBe(true);
-    expect((await openPage().connect()).role).toBe('owner');
-  });
-
-  // regression: sqlite-broker-connect-outlives-disconnect
-  test('a broker response arriving after unload cannot start an owner', async () => {
-    installSharedWorker();
-    let created = 0;
-    const first = createSharedWorkerTransport({
-      dbName: 'app',
-      timers: parkedTimers,
-      workerUrl: '/db-host-shared-worker.js',
-      createOwnerRuntimeFn: ({ dbName }) => {
-        created += 1;
-        return stubOwnerRuntime(dbName, () => undefined);
-      },
-    });
-    const opening = first.connect().catch(() => undefined);
-    first.leaveOnUnload();
-    await opening;
-    expect(created).toBe(0);
-    expect(first.isOwner()).toBe(false);
-    expect((await openPage().connect()).role).toBe('owner');
-  });
-
-  // regression: sqlite-web-navigation-dead-owner
-  test('the next page in the tab owns the database at once', async () => {
-    installSharedWorker();
-    const first = openPage();
-    expect((await first.connect()).role).toBe('owner');
-
-    first.pageHide();
-    const next = openPage();
-
-    expect((await next.connect()).role).toBe('owner');
-    expect(first.storeReleased()).toBe(true);
-  });
+describe('shared-worker transport owner liveness', () => {
+  afterEach(uninstallSharedWorker);
 
   // regression: sqlite-throttled-owner-reaped
   test('a background owner whose heartbeats stop keeps serving the next tab', async () => {
@@ -382,12 +435,8 @@ describe('shared-worker transport across page loads', () => {
       now: () => now,
     });
     const page = (name: string) =>
-      createSharedWorkerTransport({
-        dbName: 'app',
-        timers: parkedTimers,
-        workerUrl: '/db-host-shared-worker.js',
-        locks,
-        createOwnerRuntimeFn: ({ dbName }) => ({
+      createPage(
+        ({ dbName }) => ({
           ...stubOwnerRuntime(dbName, () => undefined),
           handleRequest: async (request) => ({
             id: request.id,
@@ -395,7 +444,8 @@ describe('shared-worker transport across page loads', () => {
             result: [{ servedBy: name }],
           }),
         }),
-      });
+        locks
+      );
     const background = page('background');
     const foreground = page('foreground');
     try {
@@ -417,50 +467,5 @@ describe('shared-worker transport across page loads', () => {
       foreground.leaveOnUnload();
       background.leaveOnUnload();
     }
-  });
-
-  test('a frozen page leaves the database and reloads when resumed', async () => {
-    installSharedWorker();
-    let released = false;
-    const transport = createSharedWorkerTransport({
-      dbName: 'app',
-      timers: parkedTimers,
-      workerUrl: '/db-host-shared-worker.js',
-      createOwnerRuntimeFn: ({ dbName }) =>
-        stubOwnerRuntime(dbName, () => {
-          released = true;
-        }),
-    });
-    const listeners = new Map<string, () => void>();
-    let reloads = 0;
-    releaseOnFreeze(
-      { addEventListener: (type, listener) => listeners.set(type, listener) },
-      { disconnect: () => new Promise<void>(() => undefined) },
-      transport,
-      () => {
-        reloads += 1;
-      }
-    );
-    expect((await transport.connect()).role).toBe('owner');
-
-    listeners.get('resume')?.();
-    expect(reloads).toBe(0);
-
-    listeners.get('freeze')?.();
-    expect(released).toBe(true);
-    expect((await openPage().connect()).role).toBe('owner');
-
-    listeners.get('resume')?.();
-    expect(reloads).toBe(1);
-  });
-
-  test('a page restored from the back/forward cache reloads', () => {
-    const page = openPage();
-
-    page.pageShow(false);
-    expect(page.reloads()).toBe(0);
-
-    page.pageShow(true);
-    expect(page.reloads()).toBe(1);
   });
 });

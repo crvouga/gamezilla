@@ -1,6 +1,7 @@
 import { findNondeterministicSql } from '@pkgs/sql-client-root-shared-ts/agnostic-sql';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import type { ClassifiedStatement } from './classify';
 import { classify, hasReturningClause } from './classify';
 import {
   FRAMEWORK_READ_ONLY_TABLE_NAMES,
@@ -30,11 +31,11 @@ export type WrappedMutationDb = {
   readonly getCapture: () => WriteCaptureSnapshot;
 };
 
-function withReturning(query: Sql<unknown>): Sql<QueryRow> {
-  if (hasReturningClause(query)) {
-    return query as Sql<QueryRow>;
-  }
-  return sql<QueryRow>`${query} RETURNING *`;
+function withReturning<T extends Record<string, unknown>>(
+  query: Sql<T>
+): Sql<T> {
+  if (hasReturningClause(query)) return query;
+  return sql<T>`${query} RETURNING *`;
 }
 
 function rejectReadOnlyTableWrite(table: string): void {
@@ -56,86 +57,82 @@ function rejectNondeterministicSql(query: Sql<unknown>): void {
   );
 }
 
+function rejectHardDelete(classified: ClassifiedStatement): void {
+  if (classified.kind !== 'delete') return;
+  if (FRAMEWORK_TABLE_SET.has(classified.table)) return;
+  throw new MutationError(
+    'NO_HARD_DELETE',
+    `Hard DELETE FROM ${classified.table} is forbidden; set deleted_at instead.`,
+    { table: classified.table }
+  );
+}
+
+function classifyGuardedStatement(query: Sql<unknown>): ClassifiedStatement {
+  rejectNondeterministicSql(query);
+  const classified = classify(query);
+  if (classified.kind === 'delete' || classified.kind === 'write') {
+    rejectReadOnlyTableWrite(classified.table);
+  }
+  rejectHardDelete(classified);
+  return classified;
+}
+
+function rejectUnclassifiableWrite(
+  classified: ClassifiedStatement,
+  query: Sql<unknown>
+): void {
+  if (classified.kind !== 'other') return;
+  if (!classified.reason.startsWith('parse_error')) return;
+  const head = query.sql.trimStart().slice(0, 6).toUpperCase();
+  if (!head.startsWith('INSERT') && !head.startsWith('UPDATE')) return;
+  throw new MutationError(
+    'UNCLASSIFIABLE_SQL',
+    `Mutation SQL could not be classified: ${classified.reason}`,
+    { reason: classified.reason }
+  );
+}
+
 export function wrapMutationDb(
   tx: MutationDb,
   env: MutationEnv
 ): WrappedMutationDb {
   const capture: WriteCaptureBag = createWriteCaptureBag();
 
-  async function execWrite(
-    query: Sql<unknown>,
+  async function execWrite<T extends Record<string, unknown>>(
+    query: Sql<T>,
     table: string,
     op: 'insert' | 'upsert' | 'update'
-  ): Promise<QueryRow[]> {
+  ): Promise<T[]> {
     capture.touch(table);
     const injected = NON_DOMAIN_WRITE_TABLES.has(table)
       ? query
       : injectManagedColumns(query, env, op);
-    const returning = withReturning(injected);
-    const rows = await tx.query(returning);
+    const rows = await tx.query(withReturning(injected));
     if (rows.length > 0) {
-      capture.addImages(table, rows as QueryRow[]);
+      capture.addImages(table, rows);
     }
-    return rows as QueryRow[];
+    return rows;
   }
 
   const wrapped: MutationDb = {
     query: async (query) => {
-      rejectNondeterministicSql(query);
-      const classified = classify(query);
-      if (classified.kind === 'delete' || classified.kind === 'write')
-        rejectReadOnlyTableWrite(classified.table);
-      if (classified.kind === 'delete') {
-        if (!FRAMEWORK_TABLE_SET.has(classified.table)) {
-          throw new MutationError(
-            'NO_HARD_DELETE',
-            `Hard DELETE FROM ${classified.table} is forbidden; set deleted_at instead.`,
-            { table: classified.table }
-          );
-        }
-        return tx.query(query);
-      }
+      const classified = classifyGuardedStatement(query);
       if (classified.kind === 'write') {
-        return (await execWrite(
-          query,
-          classified.table,
-          classified.op
-        )) as never;
+        return execWrite(query, classified.table, classified.op);
       }
       return tx.query(query);
     },
     run: async (query) => {
-      rejectNondeterministicSql(query);
-      const classified = classify(query);
-      if (classified.kind === 'delete' || classified.kind === 'write')
-        rejectReadOnlyTableWrite(classified.table);
-      if (classified.kind === 'delete') {
-        if (!FRAMEWORK_TABLE_SET.has(classified.table)) {
-          throw new MutationError(
-            'NO_HARD_DELETE',
-            `Hard DELETE FROM ${classified.table} is forbidden; set deleted_at instead.`,
-            { table: classified.table }
-          );
-        }
-        return tx.run(query);
-      }
+      const classified = classifyGuardedStatement(query);
       if (classified.kind === 'write') {
-        const rows = await execWrite(query, classified.table, classified.op);
+        const rows = await execWrite(
+          sql<QueryRow>`${query}`,
+          classified.table,
+          classified.op
+        );
         return { changes: rows.length, lastInsertRowid: 0 };
       }
-      if (
-        classified.kind === 'other' &&
-        classified.reason.startsWith('parse_error')
-      ) {
-        const head = query.sql.trimStart().slice(0, 6).toUpperCase();
-        if (head.startsWith('INSERT') || head.startsWith('UPDATE')) {
-          throw new MutationError(
-            'UNCLASSIFIABLE_SQL',
-            `Mutation SQL could not be classified: ${classified.reason}`,
-            { reason: classified.reason }
-          );
-        }
-      }
+      rejectUnclassifiableWrite(classified, query);
       return tx.run(query);
     },
   };

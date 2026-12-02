@@ -2,7 +2,15 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import type { VerifyPlan } from './verify-shards';
+import { present } from '@pkgs/assert-root-shared-ts/present';
+import {
+  arrayOf,
+  isBoolean,
+  isRecord,
+  isString,
+  parseJson,
+  recordOf,
+} from './json-narrow';
 
 const DIRECTORY = join(import.meta.dirname, '../../../.cache/verify-ci');
 const FILES = [
@@ -13,11 +21,53 @@ const FILES = [
   'audit.json',
 ] as const;
 
+type TaskRef = { readonly taskId: string };
+type ShardOfTasks = { readonly tasks: readonly TaskRef[] };
+type ShardOfIds = { readonly tasks: readonly string[] };
+type ShardedPlan = { readonly shards: readonly ShardOfTasks[] };
+type IdShardedPlan = {
+  readonly tasks: readonly TaskRef[];
+  readonly shards: readonly ShardOfIds[];
+};
+type DeployableTask = { readonly hit: boolean; readonly taskId: string };
+type DeployablePlan = {
+  readonly shards: readonly { readonly tasks: readonly DeployableTask[] }[];
+};
+
+function isTaskRef(value: unknown): value is TaskRef {
+  return isRecord(value) && isString(value['taskId']);
+}
+
+function isShardOfTasks(value: unknown): value is ShardOfTasks {
+  return isRecord(value) && arrayOf(isTaskRef)(value['tasks']);
+}
+
+function isShardOfIds(value: unknown): value is ShardOfIds {
+  return isRecord(value) && arrayOf(isString)(value['tasks']);
+}
+
+function isDeployableTask(value: unknown): value is DeployableTask {
+  return (
+    isRecord(value) && isBoolean(value['hit']) && isString(value['taskId'])
+  );
+}
+
+function isDeployableShard(
+  value: unknown
+): value is { readonly tasks: readonly DeployableTask[] } {
+  return isRecord(value) && arrayOf(isDeployableTask)(value['tasks']);
+}
+
+function isDeployablePlan(value: unknown): value is DeployablePlan {
+  return isRecord(value) && arrayOf(isDeployableShard)(value['shards']);
+}
+
 export function encodePlan(files: Readonly<Record<string, string>>): string {
   const compact = { ...files };
   if (compact['plan.json']) {
-    const plan = JSON.parse(compact['plan.json']) as VerifyPlan;
-    if (plan.shards)
+    const plan: unknown = JSON.parse(compact['plan.json']);
+    if (isRecord(plan) && plan['shards']) {
+      if (!isShardedPlan(plan)) throw new TypeError('Malformed plan shards');
       compact['plan.json'] = JSON.stringify({
         ...plan,
         shards: plan.shards.map((shard) => ({
@@ -25,40 +75,50 @@ export function encodePlan(files: Readonly<Record<string, string>>): string {
           tasks: shard.tasks.map((task) => task.taskId),
         })),
       });
+    }
   }
   return gzipSync(JSON.stringify(compact), { level: 9 }).toString('base64');
 }
 
+function isShardedPlan(value: unknown): value is ShardedPlan {
+  return isRecord(value) && arrayOf(isShardOfTasks)(value['shards']);
+}
+
+function isIdShardedPlan(value: unknown): value is IdShardedPlan {
+  return (
+    isRecord(value) &&
+    arrayOf(isTaskRef)(value['tasks']) &&
+    arrayOf(isShardOfIds)(value['shards'])
+  );
+}
+
+function restoreShards(plan: IdShardedPlan): readonly unknown[] {
+  const tasks = new Map(plan.tasks.map((task) => [task.taskId, task] as const));
+  return plan.shards.map((shard) => ({
+    ...shard,
+    tasks: shard.tasks.map((id) => {
+      const task = tasks.get(id);
+      if (!task) throw new Error(`Unknown transported task: ${id}`);
+      return task;
+    }),
+  }));
+}
+
 export function decodePlan(payload: string): Record<string, string> {
-  const files = JSON.parse(
-    gunzipSync(Buffer.from(payload, 'base64')).toString()
-  ) as Record<string, string>;
+  const decoded = parseJson(
+    gunzipSync(Buffer.from(payload, 'base64')).toString(),
+    recordOf(isString),
+    'transported plan files'
+  );
+  const files: Record<string, string> = { ...decoded };
   if (files['plan.json']) {
-    const plan = JSON.parse(files['plan.json']) as Omit<
-      VerifyPlan,
-      'shards'
-    > & {
-      shards: (Omit<VerifyPlan['shards'][number], 'tasks'> & {
-        tasks: string[];
-      })[];
-    };
-    if (plan.shards) {
-      const tasks = new Map(
-        plan.tasks.map((task: VerifyPlan['tasks'][number]) => [
-          task.taskId,
-          task,
-        ])
-      );
+    const plan: unknown = JSON.parse(files['plan.json']);
+    if (isRecord(plan) && plan['shards']) {
+      if (!isIdShardedPlan(plan))
+        throw new TypeError('Malformed transported plan shards');
       files['plan.json'] = JSON.stringify({
         ...plan,
-        shards: plan.shards.map((shard) => ({
-          ...shard,
-          tasks: shard.tasks.map((id) => {
-            const task = tasks.get(id);
-            if (!task) throw new Error(`Unknown transported task: ${id}`);
-            return task;
-          }),
-        })),
+        shards: restoreShards(plan),
       });
     }
   }
@@ -89,7 +149,11 @@ export function packPlan(): string {
     FILES.map((name) => [name, readFileSync(join(DIRECTORY, name), 'utf8')])
   );
   if (process.env['VERIFY_DEPLOYMENT'] === 'true') {
-    const plan = JSON.parse(files['plan.json']!) as VerifyPlan;
+    const plan = parseJson(
+      present(files['plan.json'], "files['plan.json']"),
+      isDeployablePlan,
+      'plan.json'
+    );
     files['deployment-tools'] = JSON.stringify(
       plan.shards.map((shard) => deploymentTools(shard.tasks))
     );
@@ -100,7 +164,8 @@ export function packPlan(): string {
 export function restorePlan(payload: string): void {
   const files = decodePlan(payload);
   mkdirSync(DIRECTORY, { recursive: true });
-  for (const name of FILES) writeFileSync(join(DIRECTORY, name), files[name]!);
+  for (const name of FILES)
+    writeFileSync(join(DIRECTORY, name), present(files[name], 'files[name]'));
 }
 
 if (import.meta.main) {

@@ -36,7 +36,7 @@ test('translated icon labels name their button without showing the tooltip', () 
   expect(screen.getByRole('button', { name: 'Close space' })).toBeEnabled();
 });
 
-describe('Button', () => {
+function registerButton17Part1(): void {
   // regression: feedback-template-submit
   test('defaults to a non-submitting button inside forms', () => {
     const onSubmit = mock((event: SubmitEvent) => event.preventDefault());
@@ -63,7 +63,9 @@ describe('Button', () => {
     fireEvent.click(el);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+}
 
+function registerButton17Part2(): void {
   test('variants change the surface: solid fills, outline borders', () => {
     renderUi(() => (
       <>
@@ -85,7 +87,9 @@ describe('Button', () => {
       'primary-ghost'
     );
   });
+}
 
+function registerButton17Part3(): void {
   test('disabled and loading block clicks; loading is aria-busy', () => {
     const onClick = mock();
     renderUi(() => (
@@ -105,7 +109,9 @@ describe('Button', () => {
     expect(onClick).not.toHaveBeenCalled();
     expect(busy).toBeDisabled();
   });
+}
 
+function registerButton17Part4(): void {
   test('keyboard focus reaches the primary button without hovering', async () => {
     const user = userEvent.setup();
     renderUi(() => (
@@ -132,7 +138,9 @@ describe('Button', () => {
     expect(el.className).toMatch(/w-full/);
     expect(el.querySelector('svg')).not.toBeNull();
   });
+}
 
+function registerButton17Part5(): void {
   test('endIcon stroke follows the button on-color (matches label)', () => {
     renderUi(() => (
       <Button
@@ -150,6 +158,14 @@ describe('Button', () => {
       'danger'
     );
   });
+}
+
+describe('Button', () => {
+  registerButton17Part1();
+  registerButton17Part2();
+  registerButton17Part3();
+  registerButton17Part4();
+  registerButton17Part5();
 });
 
 function MutationHarness(props: {
@@ -175,7 +191,7 @@ function MutationHarness(props: {
   return <Button {...m.buttonProps} />;
 }
 
-describe('useMutationButton', () => {
+function registerButton19Part1(): void {
   test('idle → loading → success → idle with the harness clock', async () => {
     let resolve: () => void = () => {};
     const operation = mock(
@@ -221,7 +237,9 @@ describe('useMutationButton', () => {
     );
     expect(phases).toEqual(['loading', 'success', 'idle']);
   });
+}
 
+function registerButton19Part2(): void {
   test('an instant action never flashes a spinner or a check', async () => {
     const onSuccess = mock();
     const phases: string[] = [];
@@ -246,7 +264,9 @@ describe('useMutationButton', () => {
     expect(faces.filter((face) => face !== 'idle')).toEqual([]);
     expect(join).toHaveAttribute('data-phase', 'idle');
   });
+}
 
+function registerButton19Part3(): void {
   test('error phase shows the error face and retries on click', async () => {
     const operation = mock<() => Promise<void>>()
       .mockRejectedValueOnce(new Error('nope'))
@@ -261,9 +281,15 @@ describe('useMutationButton', () => {
       await screen.findByRole('button', { name: 'Joined' })
     ).toBeInTheDocument();
   });
+}
+
+describe('useMutationButton', () => {
+  registerButton19Part1();
+  registerButton19Part2();
+  registerButton19Part3();
 });
 
-describe('IconButton family', () => {
+function registerButton20Part1(): void {
   test('IconButton is a ≥44px button named by its label with a tooltip', () => {
     const onClick = mock();
     renderUi(() => (
@@ -294,7 +320,9 @@ describe('IconButton family', () => {
     fireEvent.click(el);
     expect(onClick).not.toHaveBeenCalled();
   });
+}
 
+function registerButton20Part2(): void {
   test('avatar variant keeps the disc at `size` with ring padding', () => {
     renderUi(() => (
       <IconButton label="Me" variant="avatar" size="md" tooltip="none">
@@ -323,6 +351,11 @@ describe('IconButton family', () => {
     expect(back).toHaveBeenCalledTimes(1);
     expect(close).toHaveBeenCalledTimes(1);
   });
+}
+
+describe('IconButton family', () => {
+  registerButton20Part1();
+  registerButton20Part2();
 });
 
 describe('FloatingActionButton', () => {

@@ -27,6 +27,37 @@ export type FriendUserPresence =
   | 'deleted'
   | 'shown';
 
+function UnavailableProfileState(props: {
+  presence: FriendUserPresence;
+}): JSX.Element {
+  return (
+    <EmptyState
+      variant="compact"
+      icon={ProfileArt}
+      title={
+        props.presence === 'deleted' ? (
+          <Trans>Account deleted</Trans>
+        ) : (
+          <Trans>Profile unavailable</Trans>
+        )
+      }
+      body={
+        <>
+          {props.presence === 'deleted' ? (
+            <Trans>This account was deleted.</Trans>
+          ) : (
+            <Trans>This profile is no longer available.</Trans>
+          )}{' '}
+          <TextLink href="/profile/friends">
+            <Trans>Return to Friends</Trans>
+          </TextLink>
+        </>
+      }
+      dataSet={{ testid: 'friend-profile-unavailable' }}
+    />
+  );
+}
+
 /** The identity block of another person's profile, in every state it can be in. */
 export function FriendUserIdentity(props: {
   presence: FriendUserPresence;
@@ -61,30 +92,7 @@ export function FriendUserIdentity(props: {
       <Match
         when={props.presence === 'unavailable' || props.presence === 'deleted'}
       >
-        <EmptyState
-          variant="compact"
-          icon={ProfileArt}
-          title={
-            props.presence === 'deleted' ? (
-              <Trans>Account deleted</Trans>
-            ) : (
-              <Trans>Profile unavailable</Trans>
-            )
-          }
-          body={
-            <>
-              {props.presence === 'deleted' ? (
-                <Trans>This account was deleted.</Trans>
-              ) : (
-                <Trans>This profile is no longer available.</Trans>
-              )}{' '}
-              <TextLink href="/profile/friends">
-                <Trans>Return to Friends</Trans>
-              </TextLink>
-            </>
-          }
-          dataSet={{ testid: 'friend-profile-unavailable' }}
-        />
+        <UnavailableProfileState presence={props.presence} />
       </Match>
     </Switch>
   );

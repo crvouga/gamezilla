@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { canonicalJson } from '@pkgs/sync-engine-shared-ts/canonical';
 import type {
@@ -75,6 +76,8 @@ function createDefinedQuery<D extends ObservableQuery>(
   });
 }
 
+type SqlQueryAccessor = Accessor<Sql<Record<string, unknown>>>;
+
 export function createQuery<T extends Record<string, unknown>>(
   query: Accessor<Sql<T>>
 ): QueryResult<T>;
@@ -83,13 +86,12 @@ export function createQuery<D extends ObservableQuery>(
   params: Accessor<QueryParams<D>>
 ): Accessor<QueryState<QueryValue<D>>>;
 export function createQuery(
-  first: unknown,
+  first: SqlQueryAccessor | ObservableQuery,
   params?: Accessor<unknown>
 ): unknown {
   if (typeof first === 'function' && params === undefined)
-    return createSqlQuery(first as Accessor<Sql<Record<string, unknown>>>);
-  return createDefinedQuery(
-    first as ObservableQuery,
-    params as Accessor<never>
-  );
+    return createSqlQuery(first);
+  if (typeof first === 'function')
+    throw new TypeError('createQuery: a SQL query takes no params');
+  return createDefinedQuery(first, present(params, 'query params'));
 }

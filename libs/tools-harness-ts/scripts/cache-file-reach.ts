@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dirname, join as joinPosix, normalize } from 'node:path/posix';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const GRAPH_FILE = /\.(?:[cm]?[jt]sx?|css|svg|png|jpe?g|webp|woff2?|ttf)$/;
 const TEXT_FILE = /\.(?:[cm]?[jt]sx?|css)$/;
@@ -11,6 +12,8 @@ const SPECIFIER =
   /(?:from\s*|import\s*\(\s*|require\(\s*|import\s+|new\s+URL\s*\(\s*|@import\s+)['"]([^'"]+)['"]/g;
 const WORKSPACE_SPECIFIER = /^@(apps|libs|pkgs)\/([^/]+)\/(.+)$/;
 const TIERS = ['apps', 'libs', 'pkgs'] as const;
+const MAX_DIRECTORY_VISITS = Number.MAX_SAFE_INTEGER;
+const MAX_REACH_POPS = Number.MAX_SAFE_INTEGER;
 
 export type FileReach = {
   readonly file: string;
@@ -26,18 +29,30 @@ const SKIPPED_DIRECTORIES = new Set([
   '.build',
 ]);
 
+function collectDirectory(
+  root: string,
+  dir: string,
+  files: Set<string>,
+  pending: string[]
+): void {
+  for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (!SKIPPED_DIRECTORIES.has(entry.name))
+        pending.push(`${dir}/${entry.name}`);
+    } else if (entry.isFile() && GRAPH_FILE.test(entry.name))
+      files.add(`${dir}/${entry.name}`);
+  }
+}
+
 function sourceFiles(root: string): Set<string> {
   const files = new Set<string>();
-  const stack = TIERS.map((tier) => tier as string);
-  for (let dir = stack.pop(); dir !== undefined; dir = stack.pop())
-    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        if (!SKIPPED_DIRECTORIES.has(entry.name))
-          stack.push(`${dir}/${entry.name}`);
-      } else if (entry.isFile() && GRAPH_FILE.test(entry.name))
-        files.add(`${dir}/${entry.name}`);
-    }
-  return files;
+  const pending: string[] = [...TIERS];
+  for (let visit = 0; visit < MAX_DIRECTORY_VISITS; visit++) {
+    const dir = pending.pop();
+    if (dir === undefined) return files;
+    collectDirectory(root, dir, files, pending);
+  }
+  throw new Error('source tree walk exceeded its directory bound');
 }
 
 function resolveSpecifier(
@@ -60,30 +75,47 @@ export type ImportGraph = {
   readonly importersOf: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
+const MODULE_SUFFIXES = [
+  '',
+  '.ts',
+  '.tsx',
+  '.d.ts',
+  '.mts',
+  '.js',
+  '.cjs',
+  '/index.ts',
+  '/index.tsx',
+];
+
 function moduleResolver(files: ReadonlySet<string>) {
   const cache = new Map<string, string | undefined>();
-  const suffixes = [
-    '',
-    '.ts',
-    '.tsx',
-    '.d.ts',
-    '.mts',
-    '.js',
-    '.cjs',
-    '/index.ts',
-    '/index.tsx',
-  ];
   return (base: string): string | undefined => {
     if (cache.has(base)) return cache.get(base);
-    let resolved: string | undefined;
-    for (const suffix of suffixes)
-      if (files.has(base + suffix)) {
-        resolved = base + suffix;
-        break;
-      }
+    const resolved = MODULE_SUFFIXES.map((suffix) => base + suffix).find(
+      (candidate) => files.has(candidate)
+    );
     cache.set(base, resolved);
     return resolved;
   };
+}
+
+function importedTargets(
+  file: string,
+  content: string,
+  resolveBase: (base: string) => string | undefined
+): string[] {
+  const specifiers = [
+    ...content.matchAll(SPECIFIER),
+    ...(file.endsWith('.css') ? content.matchAll(CSS_URL) : []),
+  ];
+  return specifiers.flatMap(([, specifier]) => {
+    const target = resolveSpecifier(
+      file,
+      present(specifier, 'specifier'),
+      resolveBase
+    );
+    return target === undefined || target === file ? [] : [target];
+  });
 }
 
 export function buildImportGraph(
@@ -94,14 +126,7 @@ export function buildImportGraph(
   const importersOf = new Map<string, Set<string>>();
   for (const file of files) {
     if (!TEXT_FILE.test(file)) continue;
-    const content = read(file);
-    const specifiers = [
-      ...content.matchAll(SPECIFIER),
-      ...(file.endsWith('.css') ? content.matchAll(CSS_URL) : []),
-    ];
-    for (const [, specifier] of specifiers) {
-      const target = resolveSpecifier(file, specifier!, resolveBase);
-      if (target === undefined || target === file) continue;
+    for (const target of importedTargets(file, read(file), resolveBase)) {
       const importers = importersOf.get(target) ?? new Set<string>();
       importers.add(file);
       importersOf.set(target, importers);
@@ -121,7 +146,39 @@ function packageOf(file: string): string {
 }
 
 export function fileReach(graph: ImportGraph, file: string): FileReach {
-  return fileReachWithin(graph, file, Number.POSITIVE_INFINITY)!;
+  return present(
+    fileReachWithin(graph, file, Number.POSITIVE_INFINITY),
+    'fileReachWithin(graph, file, Number.POSITIVE_INFINITY)'
+  );
+}
+
+type Reach = {
+  readonly reached: Set<string>;
+  readonly packages: Set<string>;
+  readonly queue: string[];
+};
+
+function admitImporter(
+  reach: Reach,
+  importer: string,
+  maximum: number
+): boolean {
+  if (reach.reached.has(importer)) return true;
+  reach.reached.add(importer);
+  reach.packages.add(packageOf(importer));
+  if (reach.packages.size > maximum) return false;
+  if (!TEST_FILE.test(importer)) reach.queue.push(importer);
+  return true;
+}
+
+function admitImporters(
+  reach: Reach,
+  importers: ReadonlySet<string>,
+  maximum: number
+): boolean {
+  for (const importer of importers)
+    if (!admitImporter(reach, importer, maximum)) return false;
+  return true;
 }
 
 export function fileReachWithin(
@@ -129,17 +186,19 @@ export function fileReachWithin(
   file: string,
   maximum: number
 ): FileReach | null {
-  const reached = new Set([file]);
-  const packages = new Set([packageOf(file)]);
-  if (packages.size > maximum) return null;
-  const queue = [file];
-  for (let next = queue.pop(); next !== undefined; next = queue.pop())
-    for (const importer of graph.importersOf.get(next) ?? [])
-      if (!reached.has(importer)) {
-        reached.add(importer);
-        packages.add(packageOf(importer));
-        if (packages.size > maximum) return null;
-        if (!TEST_FILE.test(importer)) queue.push(importer);
-      }
-  return { file, packages: packages.size };
+  const reach: Reach = {
+    reached: new Set([file]),
+    packages: new Set([packageOf(file)]),
+    queue: [file],
+  };
+  if (reach.packages.size > maximum) return null;
+  for (let pop = 0; pop < MAX_REACH_POPS; pop++) {
+    const next = reach.queue.pop();
+    if (next === undefined) return { file, packages: reach.packages.size };
+    if (
+      !admitImporters(reach, graph.importersOf.get(next) ?? new Set(), maximum)
+    )
+      return null;
+  }
+  throw new Error(`reach from ${file} exceeded its pop bound`);
 }

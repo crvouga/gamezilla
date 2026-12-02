@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test';
-import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CodeEditor } from '@pkgs/ui-root-client-ts/code-editor';
 import { CODE_EDITOR_LINE_HEIGHT } from '@pkgs/ui-root-shared-ts/code-editor-highlight';
 import type { CodeToken } from '@pkgs/ui-root-shared-ts/code-editor-types';
@@ -8,7 +8,12 @@ import userEvent from '@testing-library/user-event';
 import { createSignal, flush } from 'solid-js';
 import { cssOf, mustQuery, renderUi } from './render';
 
-const label = 'Code' as unknown as LocalizedString;
+type EditorProps = Omit<Parameters<typeof CodeEditor>[0], 'aria-label'>;
+
+function LabeledCodeEditor(props: EditorProps) {
+  const { t } = useLingui();
+  return <CodeEditor {...props} aria-label={t`Code`} />;
+}
 
 function tokenize(src: string): readonly CodeToken[] {
   const out: CodeToken[] = [];
@@ -28,14 +33,13 @@ function textarea(): HTMLTextAreaElement {
   return screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Code' });
 }
 
-describe('CodeEditor', () => {
+function registerRenderingTests(): void {
   test('renders a monospace textarea over a tokenized mirror', () => {
     renderUi(() => (
-      <CodeEditor
+      <LabeledCodeEditor
         value="keep 42"
         onChangeText={() => {}}
         tokenize={tokenize}
-        aria-label={label}
       />
     ));
     const root = mustQuery('[data-component="CodeEditor"]');
@@ -57,12 +61,11 @@ describe('CodeEditor', () => {
   test('grows with line count and honours minLines', () => {
     const [value, setValue] = createSignal('');
     renderUi(() => (
-      <CodeEditor
+      <LabeledCodeEditor
         value={value()}
         onChangeText={setValue}
         tokenize={tokenize}
         minLines={2}
-        aria-label={label}
       />
     ));
     const frame = mustQuery(
@@ -78,14 +81,16 @@ describe('CodeEditor', () => {
       `height:${4 * CODE_EDITOR_LINE_HEIGHT + 20}px`
     );
   });
+}
 
+function registerInputTests(): void {
   test('reports text and selection changes from input/select events', async () => {
     const user = userEvent.setup();
     const onChangeText = mock();
     const onSelectionChange = mock();
     const [value, setValue] = createSignal('');
     renderUi(() => (
-      <CodeEditor
+      <LabeledCodeEditor
         value={value()}
         onChangeText={(next) => {
           onChangeText(next);
@@ -93,7 +98,6 @@ describe('CodeEditor', () => {
         }}
         onSelectionChange={onSelectionChange}
         tokenize={tokenize}
-        aria-label={label}
       />
     ));
     const field = textarea();
@@ -110,12 +114,11 @@ describe('CodeEditor', () => {
     const user = userEvent.setup();
     const onKeyDown = mock(() => true);
     renderUi(() => (
-      <CodeEditor
+      <LabeledCodeEditor
         value=""
         onChangeText={() => {}}
         tokenize={tokenize}
         onKeyDown={onKeyDown}
-        aria-label={label}
         trailing={<p class="text">{'hint'}</p>}
       />
     ));
@@ -126,17 +129,24 @@ describe('CodeEditor', () => {
     await user.keyboard('{Escape}');
     expect(onKeyDown).toHaveBeenCalledTimes(1);
   });
+}
 
+function registerReadOnlyTests(): void {
   test('editable={false} renders a read-only field', () => {
     renderUi(() => (
-      <CodeEditor
+      <LabeledCodeEditor
         value="x"
         onChangeText={() => {}}
         tokenize={tokenize}
         editable={false}
-        aria-label={label}
       />
     ));
     expect(textarea().readOnly).toBe(true);
   });
+}
+
+describe('CodeEditor', () => {
+  registerRenderingTests();
+  registerInputTests();
+  registerReadOnlyTests();
 });

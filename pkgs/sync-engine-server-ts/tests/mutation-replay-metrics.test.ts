@@ -10,6 +10,7 @@ import {
 } from '@opentelemetry/sdk-trace-base';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { createSyncApp } from '@pkgs/sync-engine-server-ts/create-sync-app';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
@@ -47,8 +48,7 @@ function upload(id: string, name: string) {
   };
 }
 
-// regression: mutation-replay-outcome-uncounted
-test('every replay is counted by what became of it, and a failure is the server own', async () => {
+function startReplayTelemetry() {
   const exporter = new InMemoryMetricExporter(
     AggregationTemporality.CUMULATIVE
   );
@@ -61,11 +61,63 @@ test('every replay is counted by what became of it, and a failure is the server 
     sampler: new AlwaysOffSampler(),
     metricExporter: exporter,
   });
+  return { exporter, runtime };
+}
+
+async function replayOutcomeCounts(
+  telemetry: ReturnType<typeof startReplayTelemetry>
+) {
+  await telemetry.runtime.forceFlush();
+  const counted = telemetry.exporter
+    .getMetrics()
+    .flatMap((r) => r.scopeMetrics.flatMap((s) => s.metrics))
+    .find((m) => m.descriptor.name === 'sync.mutation.replays');
+  return Object.fromEntries(
+    (counted?.dataPoints ?? []).map((p) => [
+      String(p.attributes['app.mutation.outcome']),
+      p.value,
+    ])
+  );
+}
+
+function replayApp(
+  db: SqlClient,
+  mutations: Parameters<typeof mutationRegistry>[0]
+) {
+  let ids = 0;
+  return createSyncApp({
+    resolveAuth: async () => ({
+      actorId: 'alice',
+      deviceId: 'alice-phone',
+      accountId: 'alice',
+      isAnon: false,
+    }),
+    getSql: () => db,
+    queries: {},
+    mutations: mutationRegistry(mutations),
+    now: () => 1_790_000_000_000,
+    createId: () => `id-${++ids}`,
+  });
+}
+
+function postMutations(app: ReturnType<typeof replayApp>, body: unknown) {
+  return app.request('http://example.test/mutations', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+// regression: mutation-replay-outcome-uncounted
+test('every replay is counted by what became of it, and a failure is the server own', async () => {
+  const telemetry = startReplayTelemetry();
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
     await reconcileSqliteSchema(db, syncEngineServerSchema);
-    let ids = 0;
     const save = defineMutation({
       name: 'save',
       args: z.object({}),
@@ -85,44 +137,14 @@ test('every replay is counted by what became of it, and a failure is the server 
         throw new Error('could not serialize access due to concurrent update');
       },
     });
-    const app = createSyncApp({
-      resolveAuth: async () => ({
-        actorId: 'alice',
-        deviceId: 'alice-phone',
-        accountId: 'alice',
-        isAnon: false,
-      }),
-      getSql: () => db,
-      queries: {},
-      mutations: mutationRegistry([save, deny, crash]),
-      now: () => 1_790_000_000_000,
-      createId: () => `id-${++ids}`,
-    });
-    const post = (body: unknown) =>
-      app.request('http://example.test/mutations', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
-        },
-        body: JSON.stringify(body),
-      });
-    await post(upload('m1', 'save'));
-    await post(upload('m1', 'save'));
-    await post(upload('m2', 'deny'));
-    await Promise.resolve(post(upload('m3', 'crash'))).catch(() => undefined);
-    await runtime.forceFlush();
-    const counted = exporter
-      .getMetrics()
-      .flatMap((r) => r.scopeMetrics.flatMap((s) => s.metrics))
-      .find((m) => m.descriptor.name === 'sync.mutation.replays');
-    const byOutcome = Object.fromEntries(
-      (counted?.dataPoints ?? []).map((p) => [
-        String(p.attributes['app.mutation.outcome']),
-        p.value,
-      ])
+    const app = replayApp(db, [save, deny, crash]);
+    await postMutations(app, upload('m1', 'save'));
+    await postMutations(app, upload('m1', 'save'));
+    await postMutations(app, upload('m2', 'deny'));
+    await Promise.resolve(postMutations(app, upload('m3', 'crash'))).catch(
+      () => undefined
     );
-    expect(byOutcome).toEqual({
+    expect(await replayOutcomeCounts(telemetry)).toEqual({
       applied: 1,
       duplicate: 1,
       rejected: 1,
@@ -130,29 +152,17 @@ test('every replay is counted by what became of it, and a failure is the server 
     });
   } finally {
     await db.disconnect();
-    await runtime.shutdown();
+    await telemetry.runtime.shutdown();
   }
 });
 
 // regression: mutation-replay-conflict-counted-failed
 test('a write saved after the server retried a lost race is counted once, as saved', async () => {
-  const exporter = new InMemoryMetricExporter(
-    AggregationTemporality.CUMULATIVE
-  );
-  const runtime = createWorkerTelemetry({
-    serviceName: 'replay-test',
-    serviceVersion: '1',
-    environment: 'test',
-    buildSha: 'abc',
-    exporter: new InMemorySpanExporter(),
-    sampler: new AlwaysOffSampler(),
-    metricExporter: exporter,
-  });
+  const telemetry = startReplayTelemetry();
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {
     await reconcileSqliteSchema(db, syncEngineServerSchema);
-    let ids = 0;
     let races = 0;
     const save = defineMutation({
       name: 'save',
@@ -171,48 +181,18 @@ test('a write saved after the server retried a lost race is counted once, as sav
           );
       },
     });
-    const app = createSyncApp({
-      resolveAuth: async () => ({
-        actorId: 'alice',
-        deviceId: 'alice-phone',
-        accountId: 'alice',
-        isAnon: false,
-      }),
-      getSql: () => db,
-      queries: {},
-      mutations: mutationRegistry([save, race]),
-      now: () => 1_790_000_000_000,
-      createId: () => `id-${++ids}`,
-    });
-    const response = await app.request('http://example.test/mutations', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        [SYNC_PROTOCOL_HEADER]: String(SYNC_PROTOCOL_VERSION),
-      },
-      body: JSON.stringify({
-        mutations: [
-          ...upload('m1', 'save').mutations,
-          ...upload('m2', 'race').mutations,
-        ],
-      }),
+    const app = replayApp(db, [save, race]);
+    const response = await postMutations(app, {
+      mutations: [
+        ...upload('m1', 'save').mutations,
+        ...upload('m2', 'race').mutations,
+      ],
     });
     expect(response.status).toBe(200);
     expect(races).toBe(2);
-    await runtime.forceFlush();
-    const counted = exporter
-      .getMetrics()
-      .flatMap((r) => r.scopeMetrics.flatMap((s) => s.metrics))
-      .find((m) => m.descriptor.name === 'sync.mutation.replays');
-    const byOutcome = Object.fromEntries(
-      (counted?.dataPoints ?? []).map((p) => [
-        String(p.attributes['app.mutation.outcome']),
-        p.value,
-      ])
-    );
-    expect(byOutcome).toEqual({ applied: 2 });
+    expect(await replayOutcomeCounts(telemetry)).toEqual({ applied: 2 });
   } finally {
     await db.disconnect();
-    await runtime.shutdown();
+    await telemetry.runtime.shutdown();
   }
 });

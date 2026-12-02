@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { needsBrowser } from './verify-browser-tasks';
@@ -110,25 +111,34 @@ test('producer chains share one shard without duplicating independent verificati
     [task('build', 10), task('offline', 1, ['build']), task('other', 11)],
     2
   );
-  expect(plan.shards[0]!.seconds).toBe(11);
-  expect(plan.shards[1]!.seconds).toBe(11);
+  expect(present(plan.shards[0], 'plan.shards[0]').seconds).toBe(11);
+  expect(present(plan.shards[1], 'plan.shards[1]').seconds).toBe(11);
   expect(
-    plan.shards.find((shard) =>
-      shard.tasks.some((task) => task.taskId === 'build')
-    )!.tasks
+    present(
+      plan.shards.find((shard) =>
+        shard.tasks.some((task) => task.taskId === 'build')
+      ),
+      "plan.shards.find((shard) => shard.tasks.some((task) => task.taskId === 'build') "
+    ).tasks
   ).toHaveLength(2);
 });
 
 test('verdict rejects omissions, duplicates, changed hashes, failed and cancelled tasks', () => {
   const plan = balanceShards([task('one'), task('two')], 1);
-  const shard = plan.shards[0]!;
+  const shard = present(plan.shards[0], 'plan.shards[0]');
   const passed = shard.tasks.map((task) => ({ ...task, passed: true }));
   expect(() => validateShardResult(shard, passed)).not.toThrow();
   for (const result of [
     passed.slice(1),
-    [...passed, passed[0]!],
-    [{ ...passed[0]!, hash: 'wrong' }, passed[1]!],
-    [{ ...passed[0]!, passed: false }, passed[1]!],
+    [...passed, present(passed[0], 'passed[0]')],
+    [
+      { ...present(passed[0], 'passed[0]'), hash: 'wrong' },
+      present(passed[1], 'passed[1]'),
+    ],
+    [
+      { ...present(passed[0], 'passed[0]'), passed: false },
+      present(passed[1], 'passed[1]'),
+    ],
   ])
     expect(() => validateShardResult(shard, result)).toThrow();
 });
@@ -183,12 +193,12 @@ test('shared builds and literal UI fan-in do not bind parallel tests to one owne
   ];
   const plan = balanceShards(tasks, 2);
   expect(plan.shards.slice(0, 2).map((s) => s.seconds)).toEqual([102, 100]);
-  expect(plan.shards[2]!.tasks.map((t) => t.taskId)).toEqual([
-    'ui-quality-check#build',
-  ]);
-  expect(plan.shards[3]!.tasks).toHaveLength(2);
   expect(
-    requiredTasks(plan, plan.shards[3]!.tasks)
+    present(plan.shards[2], 'plan.shards[2]').tasks.map((t) => t.taskId)
+  ).toEqual(['ui-quality-check#build']);
+  expect(present(plan.shards[3], 'plan.shards[3]').tasks).toHaveLength(2);
+  expect(
+    requiredTasks(plan, present(plan.shards[3], 'plan.shards[3]').tasks)
       .map((t) => t.taskId)
       .sort()
   ).toEqual(
@@ -197,9 +207,11 @@ test('shared builds and literal UI fan-in do not bind parallel tests to one owne
       .map((t) => t.taskId)
       .sort()
   );
-  expect(publishedTasks(plan, plan.shards[2]!).map((t) => t.taskId)).toEqual([
-    'ui-quality-check#build',
-  ]);
+  expect(
+    publishedTasks(plan, present(plan.shards[2], 'plan.shards[2]')).map(
+      (t) => t.taskId
+    )
+  ).toEqual(['ui-quality-check#build']);
   expect(planWarnings(plan)).toEqual([]);
   const wrong = {
     ...plan,
@@ -425,9 +437,9 @@ test('shared generated artifacts get a prerequisite owner instead of binding eve
       .slice(0, 16)
       .every((shard) => shard.seconds === 100 && shard.tasks.length === 1)
   ).toBe(true);
-  expect(plan.shards[16]!.tasks.map((task) => task.taskId)).toEqual([
-    'generate',
-  ]);
+  expect(
+    present(plan.shards[16], 'plan.shards[16]').tasks.map((task) => task.taskId)
+  ).toEqual(['generate']);
   expect(plan.shards).toEqual(balanceShards([...tasks].reverse(), 16).shards);
 });
 
@@ -504,7 +516,7 @@ test('a fully cached plan starts no shard, and a cold corpus uses every one', ()
     120
   );
   expect(cached.shards.filter(executes)).toEqual([]);
-  expect(cached.shards[0]!.tasks).toHaveLength(200);
+  expect(present(cached.shards[0], 'cached.shards[0]').tasks).toHaveLength(200);
   expect(planWarnings(cached)).toEqual([]);
   const cold = balanceShards(tasks, 32, 120);
   expect(cold.shards.slice(0, 32).every(executes)).toBe(true);

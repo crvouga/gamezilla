@@ -3,10 +3,36 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { ensureFrameworkSchema } from '@pkgs/sync-engine-client-ts/local-schema';
-import { MutationUploadQueue } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
+import {
+  MutationUploadQueue,
+  type MutationUploadResult,
+  type MutationUploadRow,
+} from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
 import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
 
 // regression: refused-write-refresh-blocks-fresh-mutations
+// The first choice is refused; every other mutation is applied.
+function settleBatch(
+  rows: readonly MutationUploadRow[],
+  serverTimeMs: number
+): MutationUploadResult {
+  return {
+    ok: true,
+    serverTimeMs,
+    ackSeq: rows.at(-1)?.seq ?? 0,
+    verdicts: rows.map((row) =>
+      row.id === 'first-choice'
+        ? {
+            mutationId: row.id,
+            status: 'rejected' as const,
+            code: 'REFUSED',
+            message: 'The first choice was refused.',
+          }
+        : { mutationId: row.id, status: 'applied' as const }
+    ),
+  };
+}
+
 test('a refused write refresh does not hold the next write behind a read', async () => {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
@@ -29,21 +55,7 @@ test('a refused write refresh does not hold the next write behind a read', async
     },
     postBatch: async (rows) => {
       sent.push(...rows.map((row) => row.id));
-      return {
-        ok: true,
-        serverTimeMs: clock.now(),
-        ackSeq: rows.at(-1)?.seq ?? 0,
-        verdicts: rows.map((row) =>
-          row.id === 'first-choice'
-            ? {
-                mutationId: row.id,
-                status: 'rejected' as const,
-                code: 'REFUSED',
-                message: 'The first choice was refused.',
-              }
-            : { mutationId: row.id, status: 'applied' as const }
-        ),
-      };
+      return settleBatch(rows, clock.now());
     },
   });
   const insert = (id: string, seq: number) =>

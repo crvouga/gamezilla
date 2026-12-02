@@ -1,59 +1,95 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 
-export function observeFinalSavepointSql(inner: SqlClient) {
-  const statements: string[] = [];
-  let depth = 0;
-  let maxDepth = 0;
-  let fault: 'none' | 'observability' | 'fanout' = 'none';
-  let faultAt = 1;
-  let calls = 0;
-  const before = (text: string) => {
-    statements.push(text);
-    const matches =
-      fault === 'observability'
-        ? text.includes('INSERT INTO sync_engine_observability_events')
-        : fault === 'fanout' &&
-          text.includes('INSERT INTO sync_engine_topic_seq');
-    if (matches && ++calls === faultAt)
-      throw new Error('Literal late transaction failure');
-  };
-  const after = (text: string) => {
-    if (text === 'SAVEPOINT sync_engine_mutation')
-      maxDepth = Math.max(maxDepth, ++depth);
-    if (text === 'RELEASE SAVEPOINT sync_engine_mutation') depth--;
-  };
-  const wrap = (db: SqlClient): SqlClient => ({
+type FaultStage = 'none' | 'observability' | 'fanout';
+
+type SavepointTracker = {
+  readonly statements: string[];
+  depth: number;
+  maxDepth: number;
+  fault: FaultStage;
+  faultAt: number;
+  calls: number;
+};
+
+function faultMatches(tracker: SavepointTracker, text: string): boolean {
+  if (tracker.fault === 'observability')
+    return text.includes('INSERT INTO sync_engine_observability_events');
+  return (
+    tracker.fault === 'fanout' &&
+    text.includes('INSERT INTO sync_engine_topic_seq')
+  );
+}
+
+function beforeStatement(tracker: SavepointTracker, text: string): void {
+  tracker.statements.push(text);
+  if (faultMatches(tracker, text) && ++tracker.calls === tracker.faultAt)
+    throw new Error('Literal late transaction failure');
+}
+
+function afterStatement(tracker: SavepointTracker, text: string): void {
+  if (text === 'SAVEPOINT sync_engine_mutation')
+    tracker.maxDepth = Math.max(tracker.maxDepth, ++tracker.depth);
+  if (text === 'RELEASE SAVEPOINT sync_engine_mutation') tracker.depth--;
+}
+
+function wrapStatements(
+  tracker: SavepointTracker,
+  db: SqlClient
+): Omit<SqlClient, 'transaction'> {
+  return {
     connect: () => db.connect(),
     disconnect: () => db.disconnect(),
     prepare: (q) => db.prepare(q),
     query: async (q) => {
-      before(q.sql);
+      beforeStatement(tracker, q.sql);
       const rows = await db.query(q);
-      after(q.sql);
+      afterStatement(tracker, q.sql);
       return rows;
     },
     run: async (q) => {
-      before(q.sql);
+      beforeStatement(tracker, q.sql);
       const result = await db.run(q);
-      after(q.sql);
+      afterStatement(tracker, q.sql);
       return result;
     },
+  };
+}
+
+function wrapClient(tracker: SavepointTracker, db: SqlClient): SqlClient {
+  return {
+    ...wrapStatements(tracker, db),
     transaction: async (body) => {
       try {
-        return await db.transaction((tx) => body(wrap(tx)));
+        return await db.transaction((tx) =>
+          body({
+            ...wrapStatements(tracker, tx),
+            transaction: (nested) => tx.transaction(nested),
+          })
+        );
       } finally {
-        depth = 0;
+        tracker.depth = 0;
       }
     },
-  });
+  };
+}
+
+export function observeFinalSavepointSql(inner: SqlClient) {
+  const tracker: SavepointTracker = {
+    statements: [],
+    depth: 0,
+    maxDepth: 0,
+    fault: 'none',
+    faultAt: 1,
+    calls: 0,
+  };
   return {
-    db: wrap(inner),
-    statements,
-    maxDepth: () => maxDepth,
-    arm: (stage: typeof fault, at = 1) => {
-      fault = stage;
-      faultAt = at;
-      calls = 0;
+    db: wrapClient(tracker, inner),
+    statements: tracker.statements,
+    maxDepth: () => tracker.maxDepth,
+    arm: (stage: FaultStage, at = 1) => {
+      tracker.fault = stage;
+      tracker.faultAt = at;
+      tracker.calls = 0;
     },
   };
 }

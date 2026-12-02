@@ -92,7 +92,7 @@ function drag(id: string, to: { readonly x: number; readonly y: number }) {
   };
 }
 
-describe('WindowManager', () => {
+describe('WindowManager windows and tabs', () => {
   test('windows are labelled groups with a tab bar and one visible panel each', () => {
     const { root } = mount({ direction: 'row', children: [['a', 'b'], ['c']] });
     const first = screen.getByRole('group', {
@@ -132,7 +132,9 @@ describe('WindowManager', () => {
     expect(panel('a')).toBe(before);
     expect(mounts).toEqual({ a: 1, b: 1, c: 1 });
   });
+});
 
+describe('WindowManager keyboard', () => {
   test('arrow keys switch, reorder, cross windows and move panels; focus follows', () => {
     const { layout } = mount({
       direction: 'row',
@@ -161,6 +163,7 @@ describe('WindowManager', () => {
   });
 
   // regression: reopened-window-loses-tab-focus
+
   test('Delete closes a panel, the open menu brings it back, unclosable panels stay', () => {
     const { layout, mounts } = mount(['a', 'b', 'd']);
     tab('a').focus();
@@ -184,7 +187,9 @@ describe('WindowManager', () => {
     expect(mounts['a']).toBe(2);
     expect(document.activeElement?.id).toBe(tab('a').id);
   });
+});
 
+describe('WindowManager menus and agent docking', () => {
   test('the window menu splits, moves, maximizes and restores', () => {
     const { layout } = mount(['a', 'b']);
     fireEvent.click(screen.getByRole('button', { name: 'Window actions' }));
@@ -235,7 +240,9 @@ describe('WindowManager', () => {
     expect((await move('placeTabBefore', 'unknown', 'Panel A')).ok).toBe(false);
     expect(tabsOf(layout())).toEqual([['a'], ['b'], ['c', 'd']]);
   });
+});
 
+describe('WindowManager agents and compact', () => {
   test('a compact workspace offers no agent docking controls', () => {
     mount({ direction: 'row', children: [['a'], ['b']] }, { compact: true });
     expect(
@@ -269,7 +276,9 @@ describe('WindowManager', () => {
       '65'
     );
   });
+});
 
+describe('WindowManager splitters and drops', () => {
   test('a divider is a window splitter the arrows resize', () => {
     const { commands } = mount({ direction: 'row', children: [['a'], ['b']] });
     const separator = screen.getByRole('separator');
@@ -319,7 +328,9 @@ describe('WindowManager', () => {
       'Panel A moved to a new window on the right'
     );
   });
+});
 
+describe('WindowManager pointer drags', () => {
   test('dragging a tab onto another tab bar or window body joins its tabs', () => {
     const { layout } = mount({
       direction: 'row',
@@ -363,7 +374,9 @@ describe('WindowManager', () => {
     fireEvent.click(tab('b'));
     expect(tab('b')).toHaveAttribute('aria-selected', 'true');
   });
+});
 
+describe('WindowManager focus and compact', () => {
   test('Down Arrow enters the panel and using a panel focuses its window', () => {
     const { layout } = mount({ direction: 'row', children: [['a'], ['c']] });
     fireEvent.keyDown(tab('a'), { key: 'ArrowDown' });

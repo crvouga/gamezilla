@@ -139,6 +139,33 @@ function rankSquares(rank: string): readonly string[] {
   );
 }
 
+function isHinted(square: string, marks: PuzzleBoardMarks): boolean {
+  return (
+    marks.hint === square ||
+    marks.solution?.from === square ||
+    marks.solution?.to === square
+  );
+}
+
+function cellLabel(
+  square: string,
+  pieceName: string,
+  wrong: boolean,
+  hinted: boolean
+): string {
+  const wrongNote = wrong ? ', wrong move' : '';
+  const hintNote = hinted ? ', hint' : '';
+  return `${square}, ${pieceName}${wrongNote}${hintNote}`;
+}
+
+function cellEmphasis(
+  wrong: boolean,
+  hinted: boolean
+): CellGridCell['emphasis'] {
+  if (wrong) return 'refused';
+  return hinted ? 'pending' : 'none';
+}
+
 function cellOf(
   square: string,
   symbol: string,
@@ -146,16 +173,13 @@ function cellOf(
 ): CellGridCell {
   const piece = PIECES[symbol];
   const wrong = marks.wrong === square;
-  const hinted =
-    marks.hint === square ||
-    marks.solution?.from === square ||
-    marks.solution?.to === square;
+  const hinted = isHinted(square, marks);
   return {
     id: square,
     glyph: piece?.glyph ?? '',
-    label: `${square}, ${piece?.name ?? 'empty'}${wrong ? ', wrong move' : ''}${hinted ? ', hint' : ''}`,
+    label: cellLabel(square, piece?.name ?? 'empty', wrong, hinted),
     tone: wrong ? 'critical' : piece === undefined ? 'open' : 'occupied',
-    emphasis: wrong ? 'refused' : hinted ? 'pending' : 'none',
+    emphasis: cellEmphasis(wrong, hinted),
     identity: piece?.side,
     enabled: false,
   };
@@ -214,6 +238,16 @@ export const STORY_SOLVED: PuzzleCompletion = {
   puzzleRating: 1702,
   rated: true,
 };
+
+function isPuzzleScene(value: unknown): value is PuzzleScene {
+  if (typeof value !== 'object' || value === null) return false;
+  return (
+    'fen' in value &&
+    typeof value.fen === 'string' &&
+    'plies' in value &&
+    typeof value.plies === 'number'
+  );
+}
 
 const SOLVING_SCENE: PuzzleScene = {
   fen: STORY_LINE.start,
@@ -348,8 +382,7 @@ export function renderPuzzlePlayScene(
   context: { readonly parameters: Record<string, unknown> },
   Board: (props: StoryPuzzleBoardProps) => JSX.Element
 ): JSX.Element {
-  const scene =
-    (context.parameters['puzzleScene'] as PuzzleScene | undefined) ??
-    SOLVING_SCENE;
+  const declared = context.parameters['puzzleScene'];
+  const scene = isPuzzleScene(declared) ? declared : SOLVING_SCENE;
   return <StoryPuzzlePlay args={args} scene={scene} Board={Board} />;
 }

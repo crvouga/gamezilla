@@ -1,4 +1,5 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { applyHardLimit } from '@pkgs/sync-engine-shared-ts/apply-hard-limit';
 import { hashQueryTables } from '@pkgs/sync-engine-shared-ts/canonical';
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
@@ -7,8 +8,15 @@ import type {
   QueryDef,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { DEFAULT_QUERY_LIMIT } from '@pkgs/sync-engine-shared-ts/queries-types';
-import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
+import {
+  paramsSchemaOf,
+  parseStandardSchema,
+} from '@pkgs/sync-engine-shared-ts/standard-schema';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
+
+function rowSql(query: Sql<unknown>): Sql<QueryRow> {
+  return new Sql<QueryRow>(query.strings, query.values);
+}
 
 export async function computeLocalScopeHash(args: {
   readonly db: SqlClient;
@@ -16,15 +24,16 @@ export async function computeLocalScopeHash(args: {
   readonly params: Readonly<Record<string, unknown>>;
   readonly env: MutationEnv;
 }): Promise<string | null> {
-  const paramsSchema = args.query.params;
-  if (paramsSchema === undefined) return null;
-  const parsedResult = await parseStandardSchema(paramsSchema, args.params);
+  const parsedResult = await parseStandardSchema(
+    paramsSchemaOf(args.query),
+    args.params
+  );
   if (!parsedResult.ok) return null;
   const parsed = parsedResult.value;
 
   const ctx: QueryCtx = {
     db: {
-      query: (query) => args.db.query(query as never) as Promise<QueryRow[]>,
+      query: (query) => args.db.query(rowSql(query)),
     },
     env: {
       actorId: args.env.actorId,

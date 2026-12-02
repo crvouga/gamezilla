@@ -1,4 +1,12 @@
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
+import { isRecord } from './unknown-record';
+
+// Each entry must be an object; the status union is checked by its consumers.
+function isQueryResponseList(
+  responses: readonly unknown[]
+): responses is readonly QueryResponse[] {
+  return responses.every((response) => isRecord(response));
+}
 
 export function validateWireQueryBatch(
   responses: unknown,
@@ -14,5 +22,8 @@ export function validateWireQueryBatch(
       `query batch response length mismatch: ${responses.length} responses for ${expectedLength} requests`
     );
   }
-  return responses as QueryResponse[];
+  if (!isQueryResponseList(responses)) {
+    throw new Error('query batch response holds a non-object entry');
+  }
+  return responses;
 }

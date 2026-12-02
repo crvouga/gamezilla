@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { z } from 'zod';
@@ -31,6 +32,7 @@ export async function readSyntheticPopulationDirectory(
       const { inspection: _inspection, ...row } = normalizeUser(stored);
       return row;
     }),
-    nextCursor: rows.length > input.limit ? page.at(-1)!.id : null,
+    nextCursor:
+      rows.length > input.limit ? present(page.at(-1), 'page.at(-1)').id : null,
   };
 }

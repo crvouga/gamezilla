@@ -13,6 +13,7 @@ import type {
   QueryParams,
   QueryValue,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { paramsSchemaOf } from '@pkgs/sync-engine-shared-ts/standard-schema';
 import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 
 type Equals<A, B> =
@@ -136,13 +137,15 @@ describe('query definition and consumer types', () => {
 
   test('definitions validate parameters at runtime through their schema', () => {
     expect(
-      folderSummary.params['~standard'].validate({ folderId: 'f' })
+      paramsSchemaOf(folderSummary)['~standard'].validate({ folderId: 'f' })
     ).toEqual({
       value: { folderId: 'f' },
     });
-    const bad = folderSummary.params['~standard'].validate({ folderId: 3 });
+    const bad = paramsSchemaOf(folderSummary)['~standard'].validate({
+      folderId: 3,
+    });
     expect(bad).toHaveProperty('issues');
-    const stripped = authorLeaderboard.params['~standard'].validate({
+    const stripped = paramsSchemaOf(authorLeaderboard)['~standard'].validate({
       top: 3,
       extra: true,
     });

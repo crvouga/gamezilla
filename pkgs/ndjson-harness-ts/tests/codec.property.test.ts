@@ -23,6 +23,19 @@ function decodeText(text: string, cuts: number[] = []): NdjsonFrame[] {
   return decodeChunks(splitBytes(new TextEncoder().encode(text), cuts));
 }
 
+function sseTextWithNoise(
+  frames: NdjsonFrame[],
+  noise: string[],
+  crlf: boolean
+): string {
+  const lines: string[] = [];
+  frames.forEach((frame, i) => {
+    lines.push(noise[i % Math.max(1, noise.length)] ?? '');
+    lines.push(`data: ${JSON.stringify(frame)}`, '');
+  });
+  return lines.join(crlf ? '\r\n' : '\n');
+}
+
 const arbFrames = fc.array(arbNdjsonFrame(), { maxLength: 6 });
 const arbCuts = fc.array(fc.nat({ max: 400 }), { maxLength: 8 });
 
@@ -65,18 +78,15 @@ describe('NdjsonStreamDecoder', () => {
         fc.boolean(),
         arbCuts,
         (frames, noise, crlf, cuts) => {
-          const lines: string[] = [];
-          frames.forEach((frame, i) => {
-            lines.push(noise[i % Math.max(1, noise.length)] ?? '');
-            lines.push(`data: ${JSON.stringify(frame)}`, '');
-          });
-          const text = lines.join(crlf ? '\r\n' : '\n');
+          const text = sseTextWithNoise(frames, noise, crlf);
           expect(decodeText(text, cuts)).toEqual(frames);
         }
       )
     );
   });
+});
 
+describe('NdjsonStreamDecoder', () => {
   test('bare JSON lines (no `data:` prefix) and an unterminated last line decode', () => {
     assertProperty(
       'NDJSON lines decode like SSE events',

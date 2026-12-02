@@ -9,6 +9,7 @@ import type { Actor } from '@libs/harness-ts/parameter-types';
 import { otherDevice } from '@libs/harness-ts/platform';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { turnGameOf } from './game-world';
+import { isStringRecord } from './memo-guards';
 import {
   currentPuzzle,
   focusPuzzle,
@@ -25,7 +26,10 @@ import {
 const RATED = 'puzzle-pool:by-rating';
 
 function ratedPuzzle(w: HarnessWorld, rating: number): string {
-  const ids = (w.memo.get(RATED) ?? {}) as Readonly<Record<string, string>>;
+  const remembered: unknown = w.memo.get(RATED) ?? {};
+  if (!isStringRecord(remembered))
+    throw new Error('The puzzle pool was not remembered by rating');
+  const ids = remembered;
   return required(ids[String(rating)], `a puzzle rated ${rating} in the pool`);
 }
 

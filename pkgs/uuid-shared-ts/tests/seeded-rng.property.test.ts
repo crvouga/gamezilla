@@ -45,7 +45,9 @@ describe('createSeededRng', () => {
       })
     );
   });
+});
 
+describe('createSeededRng draws and bounds', () => {
   test('draws stay in range', () => {
     assertProperty(
       'draws stay in range',
@@ -95,7 +97,9 @@ describe('createSeededRng', () => {
       )
     );
   });
+});
 
+describe('createSeededRng forks', () => {
   test('fork depends only on the root seed and label, not on draws taken', () => {
     assertProperty(
       'fork depends only on the root seed and label, not on draws taken',

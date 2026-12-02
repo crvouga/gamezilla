@@ -1,4 +1,5 @@
 import { SpanStatusCode, trace } from '@opentelemetry/api';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import {
   currentCorrelation,
@@ -205,115 +206,132 @@ async function applyReplayMutationInTxn(args: {
   return { status: 'applied' as const, capture: wrapped.getCapture() };
 }
 
+function rejectedOutcome(failure: MutationFailure): ReplayOutcome {
+  return {
+    status: 'rejected',
+    code: failure.code,
+    message: failure.message,
+    ...(failure.meta === undefined ? {} : { meta: failure.meta }),
+  };
+}
+
+async function rejectClaimedInTxn(args: {
+  readonly txc: Pick<SqlClient, 'query' | 'run'>;
+  readonly deps: ReplayMutationDeps;
+  readonly m: MutationRow;
+  readonly failure: MutationFailure;
+}): Promise<ReplayOutcome> {
+  await recordRejectedInTxn({
+    txc: args.txc,
+    m: args.m,
+    failure: args.failure,
+    deps: args.deps,
+    claimed: true,
+  });
+  return rejectedOutcome(args.failure);
+}
+
+type RawArgsParse =
+  | { readonly ok: true; readonly value: unknown }
+  | { readonly ok: false };
+
+function parseMutationArgsJson(text: string): RawArgsParse {
+  try {
+    return { ok: true, value: JSON.parse(text) as unknown };
+  } catch (e) {
+    if (e instanceof SyntaxError) return { ok: false };
+    throw e;
+  }
+}
+
+async function replayClaimedInTxn(
+  txc: Pick<SqlClient, 'query' | 'run'>,
+  deps: ReplayMutationDeps,
+  m: MutationRow
+): Promise<ReplayOutcome> {
+  const mutation = deps.registry[m.name];
+  if (mutation === undefined) {
+    return rejectClaimedInTxn({
+      txc,
+      deps,
+      m,
+      failure: {
+        rule: m.name,
+        code: 'UNKNOWN_MUTATION',
+        message: 'Unknown operation.',
+      },
+    });
+  }
+
+  const rawArgs = parseMutationArgsJson(m.args);
+  if (!rawArgs.ok) {
+    return rejectClaimedInTxn({
+      txc,
+      deps,
+      m,
+      failure: {
+        rule: m.name,
+        code: 'INVALID_ARGS',
+        message: 'Malformed mutation args.',
+      },
+    });
+  }
+
+  const parsed = await parseStandardSchema(mutation.args, rawArgs.value);
+  if (!parsed.ok) {
+    const failure = present(
+      schemaIssuesToFailures(parsed.issues, m.name)[0],
+      'schemaIssuesToFailures(parsed.issues, m.name)[0]'
+    );
+    return rejectClaimedInTxn({ txc, deps, m, failure });
+  }
+
+  return applyReplayMutationInTxn({
+    txc,
+    deps,
+    m,
+    mutation,
+    parsedValue: parsed.value,
+  });
+}
+
+async function replayInTxn(
+  txc: Pick<SqlClient, 'query' | 'run'>,
+  deps: ReplayMutationDeps,
+  m: MutationRow
+): Promise<ReplayOutcome> {
+  const claimed = await claimAppliedInTxn({ txc, deps, m });
+  if (!claimed) return storedReplayVerdict(txc, m.id);
+  return replayClaimedInTxn(txc, deps, m);
+}
+
+async function rejectionForThrown(
+  deps: ReplayMutationDeps,
+  m: MutationRow,
+  e: unknown
+): Promise<ReplayOutcome> {
+  const mutation = deps.registry[m.name];
+  const mapped = mapConstraintError(e, mutation?.constraintErrors);
+  if (mapped !== undefined) {
+    await recordMutationRejection(deps, m, mapped);
+    return rejectedOutcome(mapped);
+  }
+  if (isMutationError(e)) {
+    const failure = mutationErrorToFailure(e, m.name);
+    await recordMutationRejection(deps, m, failure);
+    return rejectedOutcome(failure);
+  }
+  throw e;
+}
+
 async function replayMutationCore(
   deps: ReplayMutationDeps,
   m: MutationRow
 ): Promise<ReplayOutcome> {
   try {
-    return await deps.serverDb.transaction(async (txc) => {
-      const claimed = await claimAppliedInTxn({
-        txc,
-        deps,
-        m,
-      });
-      if (!claimed) return storedReplayVerdict(txc, m.id);
-
-      const mutation = deps.registry[m.name];
-      if (mutation === undefined) {
-        const failure = {
-          rule: m.name,
-          code: 'UNKNOWN_MUTATION',
-          message: 'Unknown operation.',
-        };
-        await recordRejectedInTxn({
-          txc,
-          m,
-          failure,
-          deps,
-          claimed: true,
-        });
-        return {
-          status: 'rejected' as const,
-          code: failure.code,
-          message: failure.message,
-        };
-      }
-
-      let rawArgs: unknown;
-      try {
-        rawArgs = JSON.parse(m.args) as unknown;
-      } catch (e) {
-        if (e instanceof SyntaxError) {
-          const failure = {
-            rule: m.name,
-            code: 'INVALID_ARGS',
-            message: 'Malformed mutation args.',
-          };
-          await recordRejectedInTxn({
-            txc,
-            m,
-            failure,
-            deps,
-            claimed: true,
-          });
-          return {
-            status: 'rejected' as const,
-            code: failure.code,
-            message: failure.message,
-          };
-        }
-        throw e;
-      }
-
-      const parsed = await parseStandardSchema(mutation.args, rawArgs);
-      if (!parsed.ok) {
-        const failure = schemaIssuesToFailures(parsed.issues, m.name)[0]!;
-        await recordRejectedInTxn({
-          txc,
-          m,
-          failure,
-          deps,
-          claimed: true,
-        });
-        return {
-          status: 'rejected' as const,
-          code: failure.code,
-          message: failure.message,
-          ...(failure.meta === undefined ? {} : { meta: failure.meta }),
-        };
-      }
-
-      return applyReplayMutationInTxn({
-        txc,
-        deps,
-        m,
-        mutation,
-        parsedValue: parsed.value,
-      });
-    });
+    return await deps.serverDb.transaction((txc) => replayInTxn(txc, deps, m));
   } catch (e) {
-    const mutation = deps.registry[m.name];
-    const mapped = mapConstraintError(e, mutation?.constraintErrors);
-    if (mapped !== undefined) {
-      await recordMutationRejection(deps, m, mapped);
-      return {
-        status: 'rejected',
-        code: mapped.code,
-        message: mapped.message,
-        ...(mapped.meta === undefined ? {} : { meta: mapped.meta }),
-      };
-    }
-    if (isMutationError(e)) {
-      const failure = mutationErrorToFailure(e, m.name);
-      await recordMutationRejection(deps, m, failure);
-      return {
-        status: 'rejected',
-        code: failure.code,
-        message: failure.message,
-        ...(failure.meta === undefined ? {} : { meta: failure.meta }),
-      };
-    }
-    throw e;
+    return rejectionForThrown(deps, m, e);
   }
 }
 

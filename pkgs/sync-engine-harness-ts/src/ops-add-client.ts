@@ -76,24 +76,42 @@ function stickyFromSharedDb(
   return {};
 }
 
+function definedOrAbsent<K extends string, V>(
+  key: K,
+  value: V | undefined
+): { [P in K]?: V } {
+  const field: { [P in K]?: V } = {};
+  if (value !== undefined) field[key] = value;
+  return field;
+}
+
 function withSharedDbSticky(
   ctx: BootedHarnessKernel,
   clientArgs: AddClientArgs
 ): AddClientArgs {
   const sticky = stickyFromSharedDb(ctx, clientArgs.existingDb);
-  const localSchema = clientArgs.localSchema ?? sticky.localSchema;
-  const mutationRegistry =
-    clientArgs.mutationRegistry ?? sticky.mutationRegistry;
-  const queryRegistry = clientArgs.queryRegistry ?? sticky.queryRegistry;
-  const sessionQuery = clientArgs.sessionQuery ?? sticky.sessionQuery;
-  const schemaEpoch = clientArgs.schemaEpoch ?? sticky.schemaEpoch;
   return {
     ...clientArgs,
-    ...(localSchema !== undefined ? { localSchema } : {}),
-    ...(mutationRegistry !== undefined ? { mutationRegistry } : {}),
-    ...(queryRegistry !== undefined ? { queryRegistry } : {}),
-    ...(sessionQuery !== undefined ? { sessionQuery } : {}),
-    ...(schemaEpoch !== undefined ? { schemaEpoch } : {}),
+    ...definedOrAbsent(
+      'localSchema',
+      clientArgs.localSchema ?? sticky.localSchema
+    ),
+    ...definedOrAbsent(
+      'mutationRegistry',
+      clientArgs.mutationRegistry ?? sticky.mutationRegistry
+    ),
+    ...definedOrAbsent(
+      'queryRegistry',
+      clientArgs.queryRegistry ?? sticky.queryRegistry
+    ),
+    ...definedOrAbsent(
+      'sessionQuery',
+      clientArgs.sessionQuery ?? sticky.sessionQuery
+    ),
+    ...definedOrAbsent(
+      'schemaEpoch',
+      clientArgs.schemaEpoch ?? sticky.schemaEpoch
+    ),
   };
 }
 
@@ -157,14 +175,11 @@ function createPubSubFactory(
   };
 }
 
-function harnessClientBuildArgs(
+function createClientHttp(
   ctx: BootedHarnessKernel,
-  clientArgs: AddClientArgs,
-  ids: { readonly actorId: string; readonly deviceId: string }
-) {
-  const pubEndpoint = `pubsub:${clientArgs.id}`;
-  const clientRng = ctx.rng.fork(`client:${clientArgs.id}`);
-  const http = createHarnessHttpClient({
+  clientArgs: AddClientArgs
+): ReturnType<typeof createHarnessHttpClient> {
+  return createHarnessHttpClient({
     network: ctx.network,
     clientId: `http:${clientArgs.id}`,
     serverId: SERVER_HTTP,
@@ -178,7 +193,34 @@ function harnessClientBuildArgs(
       );
     },
   });
-  const pubsub = createPubSubFactory(ctx, pubEndpoint);
+}
+
+function harnessDomainFields(ctx: BootedHarnessKernel) {
+  return {
+    ...definedOrAbsent('createPushChannels', ctx.domain.createPushChannels),
+    ...definedOrAbsent('topicMap', ctx.domain.topicMap),
+    ...definedOrAbsent('defaultEntryChannel', ctx.domain.defaultEntryChannel),
+  };
+}
+
+function harnessAuthControl(ctx: BootedHarnessKernel, deviceId: string) {
+  return {
+    getStatus: () => ctx.authStatusByDevice.get(deviceId) ?? 'valid',
+    refreshExpired: () => {
+      if (ctx.authStatusByDevice.get(deviceId) === 'expired') {
+        ctx.authStatusByDevice.set(deviceId, 'valid');
+      }
+    },
+  };
+}
+
+function harnessClientBuildArgs(
+  ctx: BootedHarnessKernel,
+  clientArgs: AddClientArgs,
+  ids: { readonly actorId: string; readonly deviceId: string }
+) {
+  const clientRng = ctx.rng.fork(`client:${clientArgs.id}`);
+  const http = createClientHttp(ctx, clientArgs);
   return {
     id: clientArgs.id,
     actorId: ids.actorId,
@@ -195,7 +237,7 @@ function harnessClientBuildArgs(
       accountId: `acct:${ids.actorId}`,
       isAnon: false,
     },
-    ...pubsub,
+    ...createPubSubFactory(ctx, `pubsub:${clientArgs.id}`),
     rowImageFanout: ctx.clientOpts.rowImageFanout !== false,
     bufferOutboundLive: ctx.clientOpts.bufferOutboundLive === true,
     tableRegistry: clientArgs.localSchema ?? ctx.domain.localSchema,
@@ -203,30 +245,11 @@ function harnessClientBuildArgs(
       clientArgs.mutationRegistry ?? ctx.domain.mutationRegistry,
     queryRegistry: clientArgs.queryRegistry ?? ctx.domain.queryRegistry,
     sessionQuery: clientArgs.sessionQuery ?? ctx.domain.sessionQuery,
-    ...(ctx.domain.createPushChannels !== undefined
-      ? { createPushChannels: ctx.domain.createPushChannels }
-      : {}),
-    ...(ctx.domain.topicMap !== undefined
-      ? { topicMap: ctx.domain.topicMap }
-      : {}),
-    ...(ctx.domain.defaultEntryChannel !== undefined
-      ? { defaultEntryChannel: ctx.domain.defaultEntryChannel }
-      : {}),
+    ...harnessDomainFields(ctx),
     faults: ctx.faults,
-    ...(clientArgs.schemaEpoch !== undefined
-      ? { schemaEpoch: clientArgs.schemaEpoch }
-      : {}),
-    ...(clientArgs.existingDb !== undefined
-      ? { existingDb: clientArgs.existingDb }
-      : {}),
-    authControl: {
-      getStatus: () => ctx.authStatusByDevice.get(ids.deviceId) ?? 'valid',
-      refreshExpired: () => {
-        if (ctx.authStatusByDevice.get(ids.deviceId) === 'expired') {
-          ctx.authStatusByDevice.set(ids.deviceId, 'valid');
-        }
-      },
-    },
+    ...definedOrAbsent('schemaEpoch', clientArgs.schemaEpoch),
+    ...definedOrAbsent('existingDb', clientArgs.existingDb),
+    authControl: harnessAuthControl(ctx, ids.deviceId),
     storagePressure: ctx.storagePressure,
     durableCrashPoints: ctx.durableCrashPoints,
   };

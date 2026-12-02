@@ -1,16 +1,18 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
 import { resolveAuthForDevice } from './boot-parts';
-import type { HarnessClient } from './client';
+import type { HarnessClient, HarnessClientDbBundle } from './client';
 import { HARNESS_SERVER_NODE_ID } from './clock-skew';
 import { bindHarnessHttpLoadBalancer } from './http-bridge';
 import { isDbOpen } from './invariants';
 import type { RestartClientOpts } from './lifecycle';
 import { crashClientImpl, fireCrashIfArmed } from './lifecycle';
 import { addClientImpl } from './ops-add-client';
+import type { HarnessServerNode } from './server-cluster';
 import { openHarnessServerCluster } from './server-cluster';
 import { SERVER_HTTP } from './traffic';
 import type { AddClientArgs, BootedHarnessKernel, ClientMeta } from './types';
@@ -73,14 +75,14 @@ function finalizeRestartMeta(
   if (opts?.schemaEpoch === undefined) delete live.lastSchemaEpoch;
 }
 
-export async function restartClientImpl(
-  k: BootedHarnessKernel,
-  id: string,
-  opts?: RestartClientOpts
-): Promise<HarnessClient> {
-  const meta = k.metas.get(id);
-  if (meta === undefined) throw new Error(`unknown client meta ${id}`);
-  const existing = k.clients.get(id);
+async function resolveRestartDb(
+  meta: ClientMeta,
+  existing: HarnessClient | undefined,
+  opts: RestartClientOpts | undefined
+): Promise<{
+  readonly existingDb: HarnessClientDbBundle | undefined;
+  readonly preserve: boolean;
+}> {
   let preserve = opts?.preserveLocalDb === true;
   if (preserve && existing?.dbBundle !== undefined) {
     meta.lastDbBundle = existing.dbBundle;
@@ -93,6 +95,21 @@ export async function restartClientImpl(
     delete meta.lastDbBundle;
     preserve = false;
   }
+  return { existingDb, preserve };
+}
+
+export async function restartClientImpl(
+  k: BootedHarnessKernel,
+  id: string,
+  opts?: RestartClientOpts
+): Promise<HarnessClient> {
+  const meta = k.metas.get(id);
+  if (meta === undefined) throw new Error(`unknown client meta ${id}`);
+  const { existingDb, preserve } = await resolveRestartDb(
+    meta,
+    k.clients.get(id),
+    opts
+  );
   if (k.clients.has(id)) {
     await crashClientImpl(k, id, { keepDb: preserve });
   }
@@ -113,53 +130,47 @@ export async function restartClientImpl(
   return handle;
 }
 
-export async function restartServerImpl(
+function serverCheckpointFloor(
   k: BootedHarnessKernel,
-  opts?: RestartServerOpts
-): Promise<void> {
-  k.unbindHttp();
-  const preserve = opts?.preserveDb !== false;
-  const existingDb = preserve ? k.server.db : undefined;
-  const prevHw = k.server.checkpointHighWater();
+  opts: RestartServerOpts | undefined
+): bigint {
+  const previousHighWater = k.server.checkpointHighWater();
   const explicit = opts?.checkpointFloor ?? 0n;
-  const checkpointFloor = explicit > prevHw ? explicit : prevHw;
-  if (!preserve) {
-    await k.server.dispose();
-  }
+  return explicit > previousHighWater ? explicit : previousHighWater;
+}
 
+async function adoptRestartDomain(
+  k: BootedHarnessKernel,
+  opts: RestartServerOpts | undefined,
+  existingDb: SqlClient | undefined
+): Promise<{
+  readonly localSchema: LocalDomainSchema;
+  readonly mutationRegistry: MutationRegistry;
+  readonly queryRegistry: QueryRegistry;
+}> {
   const localSchema = opts?.localSchema ?? k.domain.localSchema;
   const mutationRegistry = opts?.mutationRegistry ?? k.domain.mutationRegistry;
   const queryRegistry = opts?.queryRegistry ?? k.domain.queryRegistry;
 
   if (existingDb !== undefined && opts?.localSchema !== undefined) {
     await reconcileSqliteSchema(existingDb, opts.localSchema.domainSchema);
-    (k as { domain: BootedHarnessKernel['domain'] }).domain = {
-      ...k.domain,
-      localSchema,
-      mutationRegistry,
-      queryRegistry,
-    };
+    Object.assign(k, {
+      domain: {
+        ...k.domain,
+        localSchema,
+        mutationRegistry,
+        queryRegistry,
+      },
+    });
   }
+  return { localSchema, mutationRegistry, queryRegistry };
+}
 
-  const serverNodes = await openHarnessServerCluster({
-    now: () => k.nowFor(HARNESS_SERVER_NODE_ID),
-    createId: k.nextId,
-    pubsub: k.serverPub,
-    resolveAuth: (clientId) => resolveAuthForDevice(k.authByDevice, clientId),
-    rowImageFanout: k.clientOpts.rowImageFanout !== false,
-    localSchema,
-    mutationRegistry,
-    queryRegistry,
-    faults: k.faults,
-    ...(k.domain.topicMap !== undefined ? { topicMap: k.domain.topicMap } : {}),
-    ...(existingDb !== undefined
-      ? { existingDb, onDisposeDb: () => Promise.resolve() }
-      : {}),
-    ...(checkpointFloor > 0n ? { checkpointFloor } : {}),
-  });
-  k.serverNodes = serverNodes;
-  k.server = serverNodes[0]!.server;
-  k.unbindHttp = bindHarnessHttpLoadBalancer({
+function bindServerHttp(
+  k: BootedHarnessKernel,
+  serverNodes: readonly HarnessServerNode[]
+): () => void {
+  return bindHarnessHttpLoadBalancer({
     network: k.network,
     balancerId: SERVER_HTTP,
     nodes: serverNodes.map((node) => ({
@@ -171,4 +182,37 @@ export async function restartServerImpl(
       await fireCrashIfArmed(k, clientNodeId, 'afterNextMutationsPostAccepted');
     },
   });
+}
+
+export async function restartServerImpl(
+  k: BootedHarnessKernel,
+  opts?: RestartServerOpts
+): Promise<void> {
+  k.unbindHttp();
+  const preserve = opts?.preserveDb !== false;
+  const existingDb = preserve ? k.server.db : undefined;
+  const checkpointFloor = serverCheckpointFloor(k, opts);
+  if (!preserve) {
+    await k.server.dispose();
+  }
+
+  const domain = await adoptRestartDomain(k, opts, existingDb);
+
+  const serverNodes = await openHarnessServerCluster({
+    now: () => k.nowFor(HARNESS_SERVER_NODE_ID),
+    createId: k.nextId,
+    pubsub: k.serverPub,
+    resolveAuth: (clientId) => resolveAuthForDevice(k.authByDevice, clientId),
+    rowImageFanout: k.clientOpts.rowImageFanout !== false,
+    ...domain,
+    faults: k.faults,
+    ...(k.domain.topicMap !== undefined ? { topicMap: k.domain.topicMap } : {}),
+    ...(existingDb !== undefined
+      ? { existingDb, onDisposeDb: () => Promise.resolve() }
+      : {}),
+    ...(checkpointFloor > 0n ? { checkpointFloor } : {}),
+  });
+  k.serverNodes = serverNodes;
+  k.server = present(serverNodes[0], 'serverNodes[0]').server;
+  k.unbindHttp = bindServerHttp(k, serverNodes);
 }

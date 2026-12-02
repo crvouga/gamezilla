@@ -26,33 +26,34 @@ export type RoomMigration = {
   }[];
 };
 
-export function roomMigrations(
+type RoomResolution = NonNullable<
+  EnvFile['worker']['room_namespace_resolution']
+>;
+
+function isResolvedLayout(
   env: EnvFile,
-  namespaces: readonly WorkerNamespace[]
-): readonly RoomMigration[] {
-  const source = namespaces.find(
-    (ns) =>
-      ns.script === env.worker.transfer_rooms_from && ns.class === ROOM_CLASS
-  );
-  const target = namespaces.find(
-    (ns) => ns.script === env.worker.name && ns.class === ROOM_CLASS
-  );
-  const archive = namespaces.find(
-    (ns) => ns.script === env.worker.name && ns.class === ROOM_ARCHIVE_CLASS
-  );
+  source: WorkerNamespace | undefined,
+  target: WorkerNamespace | undefined,
+  archive: WorkerNamespace | undefined
+): boolean {
   const resolution = env.worker.room_namespace_resolution;
   const pinnedTarget =
     target !== undefined &&
     (target.id === resolution?.source_id ||
       target.id === resolution?.target_id);
-  if (
+  return (
     archive !== undefined ||
     pinnedTarget ||
     (resolution !== undefined && source?.id === resolution.source_id) ||
-    (source && target && source.id !== target.id)
-  ) {
-    return resolvedRoomMigrations(env, source, target, archive);
-  }
+    (source !== undefined && target !== undefined && source.id !== target.id)
+  );
+}
+
+function unresolvedRoomMigrations(
+  env: EnvFile,
+  source: WorkerNamespace | undefined,
+  target: WorkerNamespace | undefined
+): readonly RoomMigration[] {
   if (target !== undefined) return [{ tag: ROOM_MIGRATION_TAG }];
   if (source !== undefined) {
     return [
@@ -75,6 +76,38 @@ export function roomMigrations(
   return [{ tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [ROOM_CLASS] }];
 }
 
+export function roomMigrations(
+  env: EnvFile,
+  namespaces: readonly WorkerNamespace[]
+): readonly RoomMigration[] {
+  const source = namespaces.find(
+    (ns) =>
+      ns.script === env.worker.transfer_rooms_from && ns.class === ROOM_CLASS
+  );
+  const target = namespaces.find(
+    (ns) => ns.script === env.worker.name && ns.class === ROOM_CLASS
+  );
+  const archive = namespaces.find(
+    (ns) => ns.script === env.worker.name && ns.class === ROOM_ARCHIVE_CLASS
+  );
+  if (isResolvedLayout(env, source, target, archive)) {
+    return resolvedRoomMigrations(env, source, target, archive);
+  }
+  return unresolvedRoomMigrations(env, source, target);
+}
+
+function resolutionMatches(
+  resolution: RoomResolution,
+  active: WorkerNamespace | undefined,
+  retained: WorkerNamespace | undefined
+): boolean {
+  return (
+    resolution.source_id !== resolution.target_id &&
+    active?.id === resolution.source_id &&
+    retained?.id === resolution.target_id
+  );
+}
+
 function resolvedRoomMigrations(
   env: EnvFile,
   source: WorkerNamespace | undefined,
@@ -90,12 +123,12 @@ function resolvedRoomMigrations(
   const fromScript = env.worker.transfer_rooms_from;
   const active = source ?? target;
   const retained = archive ?? target;
+  const bothKept =
+    archive !== undefined && source !== undefined && target !== undefined;
   if (
     fromScript === undefined ||
-    resolution.source_id === resolution.target_id ||
-    active?.id !== resolution.source_id ||
-    retained?.id !== resolution.target_id ||
-    (archive !== undefined && source !== undefined && target !== undefined)
+    bothKept ||
+    !resolutionMatches(resolution, active, retained)
   ) {
     throw new Error(
       'Room namespace resolution does not match the live namespace IDs'

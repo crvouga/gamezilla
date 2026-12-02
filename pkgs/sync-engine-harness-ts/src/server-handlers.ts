@@ -2,7 +2,7 @@ import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { MutationUploadResult } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
-import type { QueryRequest } from '@pkgs/sync-engine-client-ts/subscription-runtime';
+import type { QueryRequest } from '@pkgs/sync-engine-client-ts/subscription-runtime-types';
 import type { ResultRunnerRegistry } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import { publishPushMessages } from '@pkgs/sync-engine-server-ts/notify-channels';
 import { prepareMutationPush } from '@pkgs/sync-engine-server-ts/prepare-mutation-push';

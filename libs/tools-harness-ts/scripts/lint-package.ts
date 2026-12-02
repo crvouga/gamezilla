@@ -56,7 +56,6 @@ import { testScriptViolations } from './test-scripts';
 import {
   packageToolchainViolations,
   rootToolchainViolations,
-  type ToolchainManifest,
 } from './toolchain-policy';
 import { readTurboTasks } from './turbo-config';
 import { unsettledQueryViolations } from './unsettled-queries';
@@ -65,12 +64,140 @@ import { unusedWorkspaceDependencies } from './unused-dependencies';
 const REPO_ROOT = resolve(import.meta.dir, '../../..');
 const PACKAGE_TIER = /^(apps|libs|pkgs)\//;
 
+type PackageManifest = {
+  name?: string;
+  scripts?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+  engines?: Record<string, string>;
+  packageManager?: string;
+  catalog?: Record<string, string>;
+  specDomains?: readonly string[];
+  category?: string;
+  language?: string;
+  wallModules?: Record<string, string>;
+  externalDeclarations?: Record<
+    string,
+    { reads: readonly string[]; reason: string }
+  >;
+};
+
 type SolidScope = {
   readonly dirs: readonly string[];
   readonly files: readonly string[];
   readonly reactivityDirs?: readonly string[];
   readonly noDestructureDirs?: readonly string[];
 };
+
+type BiomeFile = {
+  readonly files?: { readonly includes?: readonly string[] };
+  readonly [key: string]: unknown;
+};
+
+type MiseFile = {
+  readonly tools?: Record<string, unknown>;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string';
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isString);
+}
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return isRecord(value) && Object.values(value).every(isString);
+}
+
+function isOptional(
+  value: unknown,
+  check: (value: unknown) => boolean
+): boolean {
+  return value === undefined || check(value);
+}
+
+function isExternalDeclaration(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isStringArray(value['reads']) &&
+    isString(value['reason'])
+  );
+}
+
+function isExternalDeclarations(value: unknown): boolean {
+  return isRecord(value) && Object.values(value).every(isExternalDeclaration);
+}
+
+function hasPackageIdentity(value: Record<string, unknown>): boolean {
+  return (
+    isOptional(value['name'], isString) &&
+    isOptional(value['category'], isString) &&
+    isOptional(value['language'], isString) &&
+    isOptional(value['packageManager'], isString)
+  );
+}
+
+function hasPackageDependencies(value: Record<string, unknown>): boolean {
+  return (
+    isOptional(value['scripts'], isStringRecord) &&
+    isOptional(value['dependencies'], isStringRecord) &&
+    isOptional(value['devDependencies'], isStringRecord) &&
+    isOptional(value['optionalDependencies'], isStringRecord) &&
+    isOptional(value['engines'], isStringRecord) &&
+    isOptional(value['catalog'], isStringRecord)
+  );
+}
+
+function hasPackageDeclarations(value: Record<string, unknown>): boolean {
+  return (
+    isOptional(value['specDomains'], isStringArray) &&
+    isOptional(value['wallModules'], isStringRecord) &&
+    isOptional(value['externalDeclarations'], isExternalDeclarations)
+  );
+}
+
+function isPackageManifest(value: unknown): value is PackageManifest {
+  return (
+    isRecord(value) &&
+    hasPackageIdentity(value) &&
+    hasPackageDependencies(value) &&
+    hasPackageDeclarations(value)
+  );
+}
+
+function isSolidScope(value: unknown): value is SolidScope {
+  return (
+    isRecord(value) &&
+    isStringArray(value['dirs']) &&
+    isStringArray(value['files']) &&
+    isOptional(value['reactivityDirs'], isStringArray) &&
+    isOptional(value['noDestructureDirs'], isStringArray)
+  );
+}
+
+function isBiomeFile(value: unknown): value is BiomeFile {
+  return (
+    isRecord(value) &&
+    isOptional(
+      value['files'],
+      (files) => isRecord(files) && isOptional(files['includes'], isStringArray)
+    )
+  );
+}
+
+function isMiseFile(value: unknown): value is MiseFile {
+  return isRecord(value) && isOptional(value['tools'], isRecord);
+}
+
+function schemaOf(value: unknown): string {
+  return isRecord(value) && isString(value['$schema']) ? value['$schema'] : '';
+}
 
 function listFiles(pathspec: readonly string[]): readonly string[] | null {
   const result = spawnSync(
@@ -113,12 +240,10 @@ function run(tool: string, args: readonly string[]): Promise<boolean> {
 }
 
 function solidTargets(pkg: string): readonly string[] {
-  const scope = JSON.parse(
-    readFileSync(
-      join(REPO_ROOT, 'libs/tools-harness-ts/port/solid-scope.json'),
-      'utf8'
-    )
-  ) as SolidScope;
+  const scope = readChecked(
+    'libs/tools-harness-ts/port/solid-scope.json',
+    isSolidScope
+  );
   return [
     ...scope.dirs,
     ...scope.files,
@@ -135,8 +260,21 @@ function readText(path: string): string | null {
   }
 }
 
-function readJson<T>(path: string): T {
-  return JSON.parse(readFileSync(join(REPO_ROOT, path), 'utf8')) as T;
+function readJsonValue(path: string): unknown {
+  const value: unknown = JSON.parse(
+    readFileSync(join(REPO_ROOT, path), 'utf8')
+  );
+  return value;
+}
+
+function readChecked<T>(
+  path: string,
+  check: (value: unknown) => value is T
+): T {
+  const value = readJsonValue(path);
+  if (!check(value))
+    throw new Error(`${path} does not have the expected shape`);
+  return value;
 }
 
 function clean(
@@ -239,11 +377,9 @@ function workspacePackages(): ReadonlyMap<string, WorkspacePackage> {
       const dir = `${tier}/${name}`;
       const manifest = readText(join(REPO_ROOT, dir, 'package.json'));
       if (manifest === null) continue;
-      const parsed = JSON.parse(manifest) as {
-        name?: string;
-        dependencies?: Record<string, string>;
-        devDependencies?: Record<string, string>;
-      };
+      const parsed: unknown = JSON.parse(manifest);
+      if (!isPackageManifest(parsed))
+        throw new Error(`${dir}/package.json does not have the expected shape`);
       if (parsed.name === undefined) continue;
       packages.set(parsed.name, { dir, deps: workspaceDeps(parsed) });
     }
@@ -261,7 +397,7 @@ async function biomeOk(
 ): Promise<boolean> {
   const packages = workspacePackages();
   const config = scopedBiomeConfig(
-    readJson('biome.json'),
+    readChecked('biome.json', isBiomeFile),
     [...packages.values()].map((p) => p.dir),
     keep(packages)
   );
@@ -315,9 +451,7 @@ async function oxlintOk(
   targets: readonly string[]
 ): Promise<boolean> {
   const dir = join(REPO_ROOT, pkg);
-  const manifest = readJson<{ scripts?: Record<string, string> }>(
-    `${pkg}/package.json`
-  );
+  const manifest = readChecked(`${pkg}/package.json`, isPackageManifest);
   const project = tcProject(manifest.scripts?.['tc']);
   const local =
     project === null || existsSync(join(dir, 'tsconfig.json'))
@@ -387,7 +521,7 @@ function tsconfigsOk(owner: string, files: readonly string[]): boolean {
 function engineeringStandardOk(
   pkg: string,
   files: readonly string[] | null,
-  modules: readonly { path: string; text: string }[]
+  modules: readonly SourceText[]
 ): boolean[] {
   return [powerOfTenOk(pkg, modules), tsconfigsOk(pkg, files ?? [])];
 }
@@ -403,7 +537,7 @@ function enforcementConfigOk(): boolean {
     '(root)',
     'the enforcement configuration must stay at full strength (libs/tools-harness-ts/scripts/p10-config-policy.ts)',
     [
-      ...biomeViolations(readJson('biome.json')),
+      ...biomeViolations(readJsonValue('biome.json')),
       ...oxlintViolations(
         readFileSync(join(REPO_ROOT, 'oxlint.config.mts'), 'utf8')
       ),
@@ -433,20 +567,6 @@ function determinismOk(
   );
 }
 
-type PackageManifest = {
-  scripts?: Record<string, string>;
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
-  specDomains?: readonly string[];
-  category?: string;
-  language?: string;
-  wallModules?: Record<string, string>;
-  externalDeclarations?: Record<
-    string,
-    { reads: readonly string[]; reason: string }
-  >;
-};
-
 function toolchainOk(
   pkg: string,
   files: readonly string[] | null,
@@ -456,7 +576,7 @@ function toolchainOk(
     pkg,
     'toolchain policy — one canonical tool per responsibility (libs/tools-harness-ts/scripts/toolchain-policy.ts)',
     packageToolchainViolations({
-      manifest: readJson<ToolchainManifest>(`${pkg}/package.json`),
+      manifest: readChecked(`${pkg}/package.json`, isPackageManifest),
       paths: files ?? [],
       sources: sources.map((source) => ({
         path: `${pkg}/${source.path}`,
@@ -466,24 +586,36 @@ function toolchainOk(
   );
 }
 
-async function lintPackage(pkg: string): Promise<boolean> {
-  const files = listFiles(['--', pkg]);
-  const manifest = readJson<PackageManifest>(`${pkg}/package.json`);
-  const language = manifest.language;
-  const tools = externalTools(pkg, language, files ?? []);
-  const pkgFiles = (files ?? []).map((path) => path.slice(pkg.length + 1));
-  const read = (path: string) => ({
+type SourceText = { readonly path: string; readonly text: string };
+
+function readSources(pkg: string, paths: readonly string[]): SourceText[] {
+  return paths.map((path) => ({
     path,
     text: readFileSync(join(REPO_ROOT, pkg, path), 'utf8'),
-  });
-  const modules = pkgFiles
-    .filter((path) => /\.[cm]?[jt]sx?$/.test(path))
-    .map(read);
-  const sources = modules.filter(({ path }) => /\.tsx?$/.test(path));
-  const stylesheets = pkgFiles.filter((path) => /\.css$/.test(path)).map(read);
+  }));
+}
+
+type PackageInput = {
+  readonly pkg: string;
+  readonly files: readonly string[] | null;
+  readonly pkgFiles: readonly string[];
+  readonly manifest: PackageManifest;
+  readonly modules: readonly SourceText[];
+  readonly sources: readonly SourceText[];
+  readonly stylesheets: readonly SourceText[];
+};
+
+function sourceRules({
+  pkg,
+  files,
+  pkgFiles,
+  manifest,
+  sources,
+  stylesheets,
+}: PackageInput): boolean[] {
   const scripts = manifest.scripts ?? {};
   const project = tcProject(scripts['tc']);
-  const results = [
+  return [
     files !== null && namingOk(files),
     wordsOk(pkg, files ?? []),
     clean(
@@ -496,7 +628,11 @@ async function lintPackage(pkg: string): Promise<boolean> {
     unsettledQueriesOk(pkg, sources),
     layoutStabilityOk(pkg, [...sources, ...stylesheets]),
     notificationIndependenceOk(pkg, sources),
-    unusedDependenciesOk(pkg, language, files === null ? null : pkgFiles),
+    unusedDependenciesOk(
+      pkg,
+      manifest.language,
+      files === null ? null : pkgFiles
+    ),
     toolchainOk(pkg, files, sources),
     clean(
       pkg,
@@ -519,6 +655,18 @@ async function lintPackage(pkg: string): Promise<boolean> {
     ),
     designVocabularyOk(pkg, [...sources, ...stylesheets]),
     platformBoundaryOk(pkg, sources),
+  ];
+}
+
+function policyRules({
+  pkg,
+  files,
+  pkgFiles,
+  manifest,
+  sources,
+  modules,
+}: PackageInput): boolean[] {
+  return [
     clean(
       pkg,
       'behavior tests are specs, and a package has one example app (README.md)',
@@ -529,7 +677,11 @@ async function lintPackage(pkg: string): Promise<boolean> {
       '`bun run` puts only declared bins on PATH — declare every npm CLI the package spawns',
       spawnedCliViolations({ manifest, sources })
     ),
-    clean(pkg, TASK_RUNNER_RULE, packageScriptViolations({ pkg, scripts })),
+    clean(
+      pkg,
+      TASK_RUNNER_RULE,
+      packageScriptViolations({ pkg, scripts: manifest.scripts ?? {} })
+    ),
     ...engineeringStandardOk(pkg, files, modules),
     determinismOk(pkg, manifest, modules),
     clean(
@@ -538,6 +690,32 @@ async function lintPackage(pkg: string): Promise<boolean> {
       packageBoundaryViolations(join(REPO_ROOT, pkg), modules)
     ),
   ];
+}
+
+async function lintPackage(pkg: string): Promise<boolean> {
+  const files = listFiles(['--', pkg]);
+  const manifest = readChecked(`${pkg}/package.json`, isPackageManifest);
+  const tools = externalTools(pkg, manifest.language, files ?? []);
+  const pkgFiles = (files ?? []).map((path) => path.slice(pkg.length + 1));
+  const modules = readSources(
+    pkg,
+    pkgFiles.filter((path) => /\.[cm]?[jt]sx?$/.test(path))
+  );
+  const sources = modules.filter(({ path }) => /\.tsx?$/.test(path));
+  const stylesheets = readSources(
+    pkg,
+    pkgFiles.filter((path) => /\.css$/.test(path))
+  );
+  const input: PackageInput = {
+    pkg,
+    files,
+    pkgFiles,
+    manifest,
+    modules,
+    sources,
+    stylesheets,
+  };
+  const results = [...sourceRules(input), ...policyRules(input)];
   return (await Promise.all(tools)).every(Boolean) && results.every(Boolean);
 }
 
@@ -548,20 +726,20 @@ const COMMAND_FILE =
   /^(\.github\/(workflows|actions)\/.+\.ya?ml|mise-tasks\/[^/]+|libs\/tools-harness-ts\/workspace\/[^/]+\.sh)$/;
 
 function rootToolchainOk(files: readonly string[]): boolean {
-  const mise = Bun.TOML.parse(
+  const mise: unknown = Bun.TOML.parse(
     readFileSync(join(REPO_ROOT, 'mise.toml'), 'utf8')
-  ) as {
-    tools?: Record<string, unknown>;
-  };
+  );
+  if (!isMiseFile(mise))
+    throw new Error('mise.toml does not have the expected shape');
   const text = (path: string) => readFileSync(join(REPO_ROOT, path), 'utf8');
   return clean(
     '(root)',
     'toolchain policy — one canonical tool per responsibility (libs/tools-harness-ts/scripts/toolchain-policy.ts)',
     rootToolchainViolations({
-      manifest: readJson<ToolchainManifest>('package.json'),
+      manifest: readChecked('package.json', isPackageManifest),
       miseTools: mise.tools ?? {},
-      biomeSchema: readJson<{ $schema?: string }>('biome.json').$schema ?? '',
-      turboSchema: readJson<{ $schema?: string }>('turbo.json').$schema ?? '',
+      biomeSchema: schemaOf(readJsonValue('biome.json')),
+      turboSchema: schemaOf(readJsonValue('turbo.json')),
       paths: files,
       commandFiles: files
         .filter((path) => COMMAND_FILE.test(path))
@@ -574,9 +752,7 @@ function lintRoot(): Promise<boolean> {
   const all = listFiles([]);
   if (all === null) return Promise.resolve(false);
   const files = all.filter((path) => !PACKAGE_TIER.test(path));
-  const scripts = readJson<{ scripts: Record<string, string> }>(
-    'package.json'
-  ).scripts;
+  const scripts = readChecked('package.json', isPackageManifest).scripts ?? {};
   const tasks = readTurboTasks(REPO_ROOT);
   const rules = [
     namingOk(files),

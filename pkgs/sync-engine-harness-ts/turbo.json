@@ -16,6 +16,7 @@
     },
     "src": {
       "dependsOn": [
+        "@pkgs/assert-root-shared-ts#src",
         "@pkgs/clock-shared-ts#src",
         "@pkgs/db-schema-root-shared-ts#src",
         "@pkgs/db-schema-sqlite-shared-ts#src",

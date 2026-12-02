@@ -198,8 +198,8 @@ function useLead(
 ): () => JSX.Element {
   const lead = createMemo(() => `${next()}:${fixLead(props) ?? ''}`);
   return createMemo(() => {
-    const [step, where] = lead().split(':') as [PublicationStep, string];
-    const fix = where === '' ? null : (where as 'details' | 'board');
+    const [step, where] = lead().split(':');
+    const fix = where === 'details' || where === 'board' ? where : null;
     return untrack((): JSX.Element => {
       if (step === 'puzzles') return <OpenWaiting {...props} />;
       const onFix = props.onFix;
@@ -290,6 +290,94 @@ function ProgressStatus(props: {
  * outline; a step that waits keeps its action locked (muted, still
  * pressable, so it can say what is missing).
  */
+type TrackActions = ReturnType<typeof useTrackActions>;
+type StepLabels = {
+  readonly puzzles: string;
+  readonly playtest: string;
+  readonly validate: string;
+  readonly publish: string;
+};
+
+function puzzlesOrPlaytestStep(
+  props: PublicationStepsProps,
+  next: PublicationStep,
+  actions: TrackActions,
+  labels: StepLabels
+): StepTrackStep {
+  if (props.kind === 'pack')
+    return {
+      key: 'puzzles',
+      label: labels.puzzles,
+      state: stateOf('puzzles', next),
+      dataSet: { testid: 'content-pack-puzzles-step' },
+    };
+  return {
+    key: 'playtest',
+    label: labels.playtest,
+    state: stateOf('playtest', next),
+    action: actions.playtest(),
+    dataSet: {
+      testid: 'content-proof',
+      proven: String(props.proven),
+    },
+  };
+}
+
+function validateStep(
+  props: PublicationStepsProps,
+  next: PublicationStep,
+  actions: TrackActions,
+  labels: StepLabels
+): StepTrackStep {
+  const valid = props.validation === 'valid';
+  return {
+    key: 'validate',
+    label: labels.validate,
+    state: valid ? 'done' : stateOf('validate', next),
+    action: actions.validate(),
+    dataSet: valid
+      ? { testid: 'content-validation-passed' }
+      : { testid: 'content-validation-step' },
+  };
+}
+
+function publishAction(
+  props: PublicationStepsProps,
+  actions: TrackActions
+): JSX.Element {
+  if (props.publishNote !== undefined) return undefined;
+  if (props.progress === undefined) return actions.publish();
+  return props.progress.action;
+}
+
+function publishStep(
+  props: PublicationStepsProps,
+  next: PublicationStep,
+  actions: TrackActions,
+  labels: StepLabels
+): StepTrackStep {
+  return {
+    key: 'publish',
+    label: labels.publish,
+    state: publishState(props, next),
+    action: publishAction(props, actions),
+    note: publishStepNote(props, next),
+  };
+}
+
+function trackSteps(
+  props: PublicationStepsProps,
+  next: PublicationStep,
+  actions: TrackActions,
+  labels: StepLabels
+): StepTrackStep[] {
+  return [
+    puzzlesOrPlaytestStep(props, next, actions, labels),
+    validateStep(props, next, actions, labels),
+    publishStep(props, next, actions, labels),
+  ];
+}
+
 export function PublicationSteps(props: PublicationStepsProps): JSX.Element {
   const { t } = useLingui();
   const next = createMemo(() => props.next);
@@ -297,52 +385,22 @@ export function PublicationSteps(props: PublicationStepsProps): JSX.Element {
   const lead = () =>
     props.progress === undefined ? usualLead() : props.progress.lead;
   const actions = useTrackActions(props, next);
-  const steps = (): StepTrackStep[] => [
-    ...(props.kind === 'pack'
-      ? [
-          {
-            key: 'puzzles',
-            label: t`Publish puzzles`,
-            state: stateOf('puzzles', next()),
-            dataSet: { testid: 'content-pack-puzzles-step' },
-          },
-        ]
-      : [
-          {
-            key: 'playtest',
-            label: t`Playtest`,
-            state: stateOf('playtest', next()),
-            action: actions.playtest(),
-            dataSet: {
-              testid: 'content-proof',
-              proven: String(props.proven),
-            },
-          },
-        ]),
-    {
-      key: 'validate',
-      label: t`Validate`,
-      state:
-        props.validation === 'valid' ? 'done' : stateOf('validate', next()),
-      action: actions.validate(),
-      dataSet:
-        props.validation === 'valid'
-          ? { testid: 'content-validation-passed' }
-          : { testid: 'content-validation-step' },
+  const labels: StepLabels = {
+    get puzzles() {
+      return t`Publish puzzles`;
     },
-    {
-      key: 'publish',
-      label: t`Publish`,
-      state: publishState(props, next()),
-      action:
-        props.publishNote !== undefined
-          ? undefined
-          : props.progress === undefined
-            ? actions.publish()
-            : props.progress.action,
-      note: publishStepNote(props, next()),
+    get playtest() {
+      return t`Playtest`;
     },
-  ];
+    get validate() {
+      return t`Validate`;
+    },
+    get publish() {
+      return t`Publish`;
+    },
+  };
+  const steps = (): StepTrackStep[] =>
+    trackSteps(props, next(), actions, labels);
   return (
     <StackVertical gap="md">
       <StackHorizontal gap="md" wrap align="center">

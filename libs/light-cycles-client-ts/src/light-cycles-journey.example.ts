@@ -7,6 +7,7 @@ import { initialLightCyclesState } from '@libs/light-cycles-shared-ts/light-cycl
 import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createSignal, onCleanup } from 'solid-js';
+import { storyTimeDetail } from './light-cycles-story-time';
 
 export function createLightCyclesJourney(
   count: 2 | 3 | 4,
@@ -68,12 +69,12 @@ export function advanceFollowClock(
   let elapsed = 0;
   let tick = 0;
   const advance = (event: Event) => {
-    const ms: unknown = (event as CustomEvent<unknown>).detail;
+    const ms = storyTimeDetail(event);
     if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return;
     elapsed += ms;
     const due = Math.round((elapsed * config.tickRate) / 1000);
-    while (tick < due) {
-      tick++;
+    for (let next = tick + 1; next <= due; next++) {
+      tick = next;
       const heading =
         tick === 7 ? 'right' : tick === 1 || tick === 34 ? 'up' : undefined;
       if (watching && heading)

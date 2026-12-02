@@ -20,8 +20,10 @@ export type SimulationStep<S, I> = (
   context: SimulationContext
 ) => S;
 
+// `encode` is a method so a codec over a concrete state is assignable to its
+// erased form (see game-simulation.ts).
 export type SimulationCodec<S> = {
-  readonly encode: (state: S) => string;
+  encode(state: S): string;
   readonly decode: (encoded: string) => S | null;
 };
 

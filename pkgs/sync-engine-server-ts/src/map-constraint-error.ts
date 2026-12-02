@@ -25,9 +25,13 @@ type PgConstraintInfo = {
   readonly constraint: string;
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object';
+}
+
 function readPgConstraint(e: unknown): PgConstraintInfo | undefined {
-  if (e === null || typeof e !== 'object') return undefined;
-  const record = e as Record<string, unknown>;
+  if (!isRecord(e)) return undefined;
+  const record = e;
   const code =
     typeof record['errno'] === 'string'
       ? record['errno']

@@ -42,7 +42,7 @@ const RIDER_COLORS: Readonly<Record<LightCyclesSeat, FrameBoardPaint>> = {
 
 function roundWins(state: LightCyclesState | null, side: GameSide): number {
   if (state === null) return 0;
-  return state.scores[state.seats.indexOf(side as LightCyclesSeat)] ?? 0;
+  return state.scores[state.seats.indexOf(side)] ?? 0;
 }
 
 function arenaStatus(state: LightCyclesState): string {
@@ -91,10 +91,71 @@ function positionReader() {
   };
 }
 
+type LightCyclesReader = (position: string) => LightCyclesState | null;
+
+function targetScoreOption(
+  readPosition: LightCyclesReader
+): GameFrame<JSX.Element>['options'] {
+  return [
+    {
+      kind: 'count',
+      id: 'target-score',
+      label: () => t`Round wins to win`,
+      min: 1,
+      max: 9,
+      default: LIGHT_CYCLES_CONFIG.targetScore,
+      read: (position) =>
+        readPosition(position)?.targetScore ?? LIGHT_CYCLES_CONFIG.targetScore,
+      encode: String,
+    },
+  ];
+}
+
+function seatLooks(
+  readPosition: LightCyclesReader
+): GameFrame<JSX.Element>['seats'] {
+  return {
+    look: (side) => ({
+      color: RIDER_COLORS[side],
+      mark: LIGHT_CYCLES_RIDERS[side].mark,
+    }),
+    stat: (position, side) => ({
+      label: t`${riderName(side)} wins`,
+      value: String(roundWins(readPosition(position), side)),
+    }),
+    facts: () => [],
+    out: (position, side) => {
+      const state = readPosition(position);
+      return (
+        state !== null &&
+        state.phase !== 'completed' &&
+        state.riders.find((rider) => rider.seat === side)?.alive === false
+      );
+    },
+  };
+}
+
+function roundResult(
+  readPosition: LightCyclesReader,
+  sides: readonly GameSide[]
+): GameFrame<JSX.Element>['result'] {
+  return (position, winner) => {
+    const state = readPosition(position);
+    return {
+      scoreLabel: t`Round wins`,
+      standings: standingsByScore({
+        winner,
+        sides,
+        score: (side) => roundWins(state, side),
+        best: 'highest',
+      }),
+    };
+  };
+}
+
 export function lightCyclesFrame(
   count: LightCyclesRiderCount
 ): GameFrame<JSX.Element> {
-  const sides = LIGHT_CYCLES_SEATS[count];
   const readPosition = positionReader();
   return {
     drawOffers: false,
@@ -108,39 +169,8 @@ export function lightCyclesFrame(
         4: lightCyclesQuadShared.id,
       },
     },
-    options: [
-      {
-        kind: 'count',
-        id: 'target-score',
-        label: () => t`Round wins to win`,
-        min: 1,
-        max: 9,
-        default: LIGHT_CYCLES_CONFIG.targetScore,
-        read: (position) =>
-          readPosition(position)?.targetScore ??
-          LIGHT_CYCLES_CONFIG.targetScore,
-        encode: String,
-      },
-    ],
-    seats: {
-      look: (side) => ({
-        color: RIDER_COLORS[side as LightCyclesSeat],
-        mark: LIGHT_CYCLES_RIDERS[side as LightCyclesSeat].mark,
-      }),
-      stat: (position, side) => ({
-        label: t`${riderName(side)} wins`,
-        value: String(roundWins(readPosition(position), side)),
-      }),
-      facts: () => [],
-      out: (position, side) => {
-        const state = readPosition(position);
-        return (
-          state !== null &&
-          state.phase !== 'completed' &&
-          state.riders.find((rider) => rider.seat === side)?.alive === false
-        );
-      },
-    },
+    options: targetScoreOption(readPosition),
+    seats: seatLooks(readPosition),
     target: (position) =>
       t`First to ${readPosition(position)?.targetScore ?? LIGHT_CYCLES_CONFIG.targetScore}`,
     createBoard: (props) => lightCyclesBoard(props, readPosition),
@@ -148,17 +178,6 @@ export function lightCyclesFrame(
       const state = readPosition(position);
       return state === null ? null : arenaStatus(state);
     },
-    result: (position, winner) => {
-      const state = readPosition(position);
-      return {
-        scoreLabel: t`Round wins`,
-        standings: standingsByScore({
-          winner,
-          sides,
-          score: (side) => roundWins(state, side),
-          best: 'highest',
-        }),
-      };
-    },
+    result: roundResult(readPosition, LIGHT_CYCLES_SEATS[count]),
   };
 }

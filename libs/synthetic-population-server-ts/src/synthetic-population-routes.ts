@@ -128,33 +128,39 @@ function createSyntheticPopulationCommandRoutes(
           : c.json({ error: 'Command identifier reused' }, 409);
       }
     )
-    .post(
-      '/users/:id/commands',
-      zValidator('param', userParam),
-      zValidator('json', syntheticPopulationCommandSchema),
-      async (c) => {
-        const value = c.req.valid('json');
-        const actorId = await deps.authorize(
-          c.req.raw,
-          value.command === 'inspect'
-            ? PERMISSION.syntheticPopulationInspect
-            : PERMISSION.syntheticPopulationControl
-        );
-        const accepted = await admin().command(
-          c.req.valid('param').id,
-          value,
-          actorId
-        );
-        return accepted
-          ? c.json({ accepted: true as const })
-          : c.json(
-              {
-                error: 'Synthetic User not found or command identifier reused',
-              },
-              409
-            );
-      }
-    );
+    .route('/', createUserCommandRoutes(deps));
+}
+
+function createUserCommandRoutes(deps: SyntheticPopulationRouteDeps) {
+  const admin = () =>
+    new SyntheticPopulationAdministration(deps.getDb(), deps.ports);
+  return new Hono().post(
+    '/users/:id/commands',
+    zValidator('param', userParam),
+    zValidator('json', syntheticPopulationCommandSchema),
+    async (c) => {
+      const value = c.req.valid('json');
+      const actorId = await deps.authorize(
+        c.req.raw,
+        value.command === 'inspect'
+          ? PERMISSION.syntheticPopulationInspect
+          : PERMISSION.syntheticPopulationControl
+      );
+      const accepted = await admin().command(
+        c.req.valid('param').id,
+        value,
+        actorId
+      );
+      return accepted
+        ? c.json({ accepted: true as const })
+        : c.json(
+            {
+              error: 'Synthetic User not found or command identifier reused',
+            },
+            409
+          );
+    }
+  );
 }
 
 export type SyntheticPopulationRPC = ReturnType<

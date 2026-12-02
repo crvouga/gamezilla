@@ -183,41 +183,65 @@ const ONE_TWO: PuzzleFixture = {
   wonAnotherWay: { at: 0, action: 'three' },
 };
 
+type Move = { readonly action: string; readonly step: number };
+type Prefix = { readonly count: number; readonly line: readonly Move[] };
+
+const MOVES: readonly Move[] = [
+  { action: 'one', step: 1 },
+  { action: 'two', step: 2 },
+  { action: 'three', step: 3 },
+];
+const TARGET_COUNT = 7;
+const WALK_LIMIT = 10_000;
+
+function extensionsOf(prefix: Prefix): Prefix[] {
+  return MOVES.filter((move) => prefix.count + move.step <= TARGET_COUNT).map(
+    (move) => ({
+      count: prefix.count + move.step,
+      line: [...prefix.line, move],
+    })
+  );
+}
+
+function completeLines(): Move[][] {
+  const lines: Move[][] = [];
+  const pending: Prefix[] = [{ count: 0, line: [] }];
+  for (let visited = 0; visited < WALK_LIMIT; visited++) {
+    const prefix = pending.pop();
+    if (prefix === undefined) return lines;
+    if (prefix.count === TARGET_COUNT) lines.push([...prefix.line]);
+    pending.push(...[...extensionsOf(prefix)].reverse());
+  }
+  throw new Error('the count lines did not finish walking');
+}
+
 function morePuzzles(): readonly PuzzleFixture[] {
-  const steps = { one: 1, two: 2, three: 3 };
-  const lines: string[][] = [];
-  const visit = (count: number, line: readonly string[]): void => {
-    if (count === 7) {
-      lines.push([...line]);
-      return;
-    }
-    for (const [action, step] of Object.entries(steps))
-      if (count + step <= 7) visit(count + step, [...line, action]);
-  };
-  visit(0, []);
-  return lines.slice(0, 30).map((line, index) => {
-    let count = 0;
-    return {
-      record: {
-        ...record(`more-${index}`, 'solo-count:0w', line),
-        rating: extraPuzzleRating(index),
-      },
-      solverSide: 'white',
-      solution: line,
-      labels: line.map((action) => {
-        count += steps[action as keyof typeof steps];
-        return `${action} to ${count}`;
-      }),
-      wrongMove: {
-        at: 0,
-        action:
-          Object.keys(steps).find(
-            (action) => action !== line[0] && action !== line[1]
-          ) ?? '',
-      },
-      refusedMove: { at: 0, action: 'four' },
-    };
-  });
+  return completeLines()
+    .slice(0, 30)
+    .map((line, index) => {
+      const actions = line.map((move) => move.action);
+      let count = 0;
+      return {
+        record: {
+          ...record(`more-${index}`, 'solo-count:0w', actions),
+          rating: extraPuzzleRating(index),
+        },
+        solverSide: 'white',
+        solution: actions,
+        labels: line.map(({ action, step }) => {
+          count += step;
+          return `${action} to ${count}`;
+        }),
+        wrongMove: {
+          at: 0,
+          action:
+            MOVES.map((move) => move.action).find(
+              (action) => action !== actions[0] && action !== actions[1]
+            ) ?? '',
+        },
+        refusedMove: { at: 0, action: 'four' },
+      };
+    });
 }
 
 export const SOLO_COUNT_GAME = assertHarnessGame({

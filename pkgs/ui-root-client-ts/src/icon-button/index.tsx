@@ -9,7 +9,11 @@ import { children, Show } from 'solid-js';
 import { OnColorProvider } from '../on-color-context/index';
 import { useThemeTokens } from '../theme-context/index';
 import type { TooltipPlacement } from '../tooltip/index';
-import { Tooltip, useTooltipTrigger } from '../tooltip/index';
+import {
+  Tooltip,
+  type TooltipController,
+  useTooltipTrigger,
+} from '../tooltip/index';
 
 export type IconButtonVariant = 'icon' | 'avatar' | 'faces';
 
@@ -28,12 +32,10 @@ export const ICON_BUTTON_SIZES = {
 
 export type IconButtonSize = keyof typeof ICON_BUTTON_SIZES;
 
-declare const buttonPixelBrand: unique symbol;
-
-export type IconButtonPixels = number & { readonly [buttonPixelBrand]: true };
+export type IconButtonPixels = number;
 
 export function iconButtonPixels(value: number): IconButtonPixels {
-  return value as IconButtonPixels;
+  return value;
 }
 
 function iconButtonEdge(
@@ -80,20 +82,43 @@ export type IconButtonProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
+function textOfNode(part: unknown): string | undefined {
+  if (typeof part !== 'object' || part === null || !('textContent' in part))
+    return undefined;
+  const text = part.textContent;
+  return typeof text === 'string' ? text : undefined;
+}
+
+function leafLabel(part: unknown): string {
+  if (typeof part === 'string' || typeof part === 'number') return String(part);
+  return textOfNode(part) ?? '';
+}
+
+function joinedLabel(parts: readonly unknown[]): string {
+  return parts.flat(Number.POSITIVE_INFINITY).map(leafLabel).join('');
+}
+
 function resolveAriaLabel(
   label: JSX.Element,
   override: string | undefined
 ): string | undefined {
   if (override !== undefined) return override;
+  if (Array.isArray(label)) return joinedLabel(label);
   if (typeof label === 'string' || typeof label === 'number')
     return String(label);
-  if (Array.isArray(label))
-    return label
-      .map((part) => resolveAriaLabel(part, undefined) ?? '')
-      .join('');
-  if (label !== null && typeof label === 'object' && 'textContent' in label)
-    return label.textContent ?? undefined;
-  return undefined;
+  return textOfNode(label);
+}
+
+function ariaBoolean(value: boolean | undefined): 'true' | 'false' | undefined {
+  if (value === undefined) return undefined;
+  return value ? 'true' : 'false';
+}
+
+function ariaPopup(
+  value: 'menu' | 'dialog' | 'listbox' | true | undefined
+): 'menu' | 'dialog' | 'listbox' | 'true' | undefined {
+  if (value === undefined) return undefined;
+  return value === true ? 'true' : value;
 }
 
 function hitBoxClass(): string {
@@ -131,14 +156,15 @@ function discStyle(args: {
   };
 }
 
-function IconButtonFace(
-  props: IconButtonProps & { tooltipMode: IconButtonTooltipMode }
-): JSX.Element {
+type IconButtonDiscProps = {
+  size: number;
+  variant: IconButtonVariant | undefined;
+  background: ColorTokenName | undefined;
+  children: JSX.Element;
+};
+
+function IconButtonDisc(props: IconButtonDiscProps): JSX.Element {
   const tokens = useThemeTokens();
-  const timers = useTimers();
-  const tooltip = useTooltipTrigger();
-  const label = children(() => props.label);
-  const size = (): number => iconButtonEdge(props.size);
   const isAvatar = (): boolean => props.variant === 'avatar';
   const isFaces = (): boolean => props.variant === 'faces';
   const paintedIcon = (): boolean =>
@@ -151,14 +177,52 @@ function IconButtonFace(
     props.background === undefined
       ? 'transparent'
       : (resolveColor(props.background, tokens.palette) ?? 'transparent');
+  return (
+    <div
+      class={[
+        'box items-center justify-center rounded-full',
+        { artMount: paintedIcon() },
+      ]}
+      data-component="IconButtonDisc"
+      style={discStyle({
+        size: props.size,
+        bg: bgCss(),
+        isAvatar: isAvatar(),
+        isFaces: isFaces(),
+        borderColor: tokens.colors.border,
+      })}
+    >
+      <Show when={paintedIcon()} fallback={props.children}>
+        <OnColorProvider
+          background={bgContrast()}
+          backdrop={tokens.palette.background}
+        >
+          {props.children}
+        </OnColorProvider>
+      </Show>
+    </div>
+  );
+}
 
-  const handleClick = (): void => {
-    props.onClick?.();
-    if (props.flashTooltipOnClick === true && tooltip !== null) {
-      tooltip.show();
-      timers.setTimeout(() => tooltip.hide(), ICON_BUTTON_TOOLTIP_FLASH_MS);
-    }
-  };
+function activateIconButton(
+  props: IconButtonProps,
+  tooltip: TooltipController | null,
+  timers: ReturnType<typeof useTimers>
+): void {
+  props.onClick?.();
+  if (props.flashTooltipOnClick === true && tooltip !== null) {
+    tooltip.show();
+    timers.setTimeout(() => tooltip.hide(), ICON_BUTTON_TOOLTIP_FLASH_MS);
+  }
+}
+
+function IconButtonFace(
+  props: IconButtonProps & { tooltipMode: IconButtonTooltipMode }
+): JSX.Element {
+  const timers = useTimers();
+  const tooltip = useTooltipTrigger();
+  const label = children(() => props.label);
+  const size = (): number => iconButtonEdge(props.size);
 
   return (
     <SdkButton
@@ -174,19 +238,11 @@ function IconButtonFace(
         ...props.dataSet,
       })}
       type="button"
-      onClick={handleClick}
+      onClick={() => activateIconButton(props, tooltip, timers)}
       disabled={props.disabled === true}
       aria-label={resolveAriaLabel(label(), props['aria-label'])}
-      aria-haspopup={
-        props['aria-haspopup'] === undefined
-          ? undefined
-          : `${props['aria-haspopup']}`
-      }
-      aria-expanded={
-        props['aria-expanded'] === undefined
-          ? undefined
-          : `${props['aria-expanded']}`
-      }
+      aria-haspopup={ariaPopup(props['aria-haspopup'])}
+      aria-expanded={ariaBoolean(props['aria-expanded'])}
       aria-describedby={
         tooltip !== null && props.tooltipMode !== 'none'
           ? tooltip.id
@@ -194,29 +250,13 @@ function IconButtonFace(
       }
       style={hitBoxStyle(size())}
     >
-      <div
-        class={[
-          'box items-center justify-center rounded-full',
-          { artMount: paintedIcon() },
-        ]}
-        data-component="IconButtonDisc"
-        style={discStyle({
-          size: size(),
-          bg: bgCss(),
-          isAvatar: isAvatar(),
-          isFaces: isFaces(),
-          borderColor: tokens.colors.border,
-        })}
+      <IconButtonDisc
+        size={size()}
+        variant={props.variant}
+        background={props.background}
       >
-        <Show when={paintedIcon()} fallback={props.children}>
-          <OnColorProvider
-            background={bgContrast()}
-            backdrop={tokens.palette.background}
-          >
-            {props.children}
-          </OnColorProvider>
-        </Show>
-      </div>
+        {props.children}
+      </IconButtonDisc>
     </SdkButton>
   );
 }

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { observeSync } from '@pkgs/observability-root-shared-ts/span';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
@@ -5,16 +6,14 @@ import {
   SYNC_PROTOCOL_HEADER,
   SYNC_PROTOCOL_VERSION,
 } from '@pkgs/sync-engine-shared-ts/v2';
-import type {
-  MutationUploadResult,
-  MutationUploadRow,
-} from './mutation-upload-queue';
+import type { MutationUploadRow } from './mutation-upload-queue';
 import { postQueryBatch } from './post-query-batch';
 import { validateWireQueryBatch } from './query-wire-validation';
-import type { QueryRequest } from './subscription-runtime';
+import type { QueryRequest } from './subscription-runtime-types';
 import { SyncHttpPayloadTooLargeError } from './sync-http-payload-too-large-error';
 import { SyncHttpRateLimitError } from './sync-http-rate-limit-error';
 import { SyncHttpServerError } from './sync-http-server-error';
+import { isRecord } from './unknown-record';
 import { validMutationResponse } from './valid-mutation-response';
 
 export type SyncHttpFetch = (
@@ -70,11 +69,13 @@ function sessionTokenLikelyValid(token: string, now: () => number): boolean {
   const parts = token.split('.');
   if (parts.length < 2) return true;
   try {
-    const b64 = parts[1]!.replace(/-/g, '+').replace(/_/g, '/');
-    const json = globalThis.atob(b64);
-    const payload = JSON.parse(json) as { readonly exp?: unknown };
-    if (typeof payload.exp !== 'number') return true;
-    return payload.exp * 1000 > now() + TOKEN_EXPIRY_SKEW_MS;
+    const b64 = present(parts[1], 'parts[1]')
+      .replace(/-/g, '+')
+      .replace(/_/g, '/');
+    const payload: unknown = JSON.parse(globalThis.atob(b64));
+    const exp = isRecord(payload) ? payload['exp'] : undefined;
+    if (typeof exp !== 'number') return true;
+    return exp * 1000 > now() + TOKEN_EXPIRY_SKEW_MS;
   } catch {
     return true;
   }
@@ -159,7 +160,7 @@ export type SyncHttpClient = {
   ) => Promise<readonly QueryResponse[]>;
   readonly postMutations: (
     mutations: readonly MutationUploadRow[]
-  ) => Promise<MutationUploadResult>;
+  ) => Promise<unknown>;
 };
 
 type PostJsonArgs = {
@@ -183,46 +184,114 @@ function postJson(args: PostJsonArgs): Promise<Response> {
   });
 }
 
-async function throwForFailure(response: Response, path: string) {
-  if (response.status === 401) {
-    const json = (await response.json().catch(() => ({}))) as {
-      readonly reason?: unknown;
-      readonly message?: unknown;
-    };
-    if (json.reason === 'upgrade_required') {
-      throw new SyncApiAuthError('upgrade_required');
-    }
-    throw new SyncApiAuthError(
-      json.reason === 'revoked' ? 'revoked' : 'expired',
-      typeof json.message === 'string' ? json.message : undefined
-    );
+async function readJsonRecord(
+  response: Response
+): Promise<Readonly<Record<string, unknown>>> {
+  const json: unknown = await response.json().catch(() => ({}));
+  return isRecord(json) ? json : {};
+}
+
+async function readText(response: Response): Promise<string> {
+  return response.text().catch(() => '');
+}
+
+async function authFailure(response: Response): Promise<SyncApiAuthError> {
+  const json = await readJsonRecord(response);
+  if (json['reason'] === 'upgrade_required') {
+    return new SyncApiAuthError('upgrade_required');
   }
-  if (response.status === 429) {
-    const retryHeader = response.headers.get('Retry-After');
-    const retryAfterMs =
-      retryHeader !== null && /^\d+$/.test(retryHeader)
-        ? Number(retryHeader) * 1_000
-        : 2_000;
-    throw new SyncHttpRateLimitError(retryAfterMs);
-  }
-  if (response.status === 413) {
-    const json = (await response.json().catch(() => ({}))) as {
-      readonly maxBytes?: unknown;
-    };
-    throw new SyncHttpPayloadTooLargeError(
-      typeof json.maxBytes === 'number' ? json.maxBytes : null
-    );
-  }
-  if (response.status >= 500) {
-    const text = await response.text().catch(() => '');
-    throw new SyncHttpServerError(path, response.status, text);
+  const message = json['message'];
+  return new SyncApiAuthError(
+    json['reason'] === 'revoked' ? 'revoked' : 'expired',
+    typeof message === 'string' ? message : undefined
+  );
+}
+
+function rateLimitFailure(response: Response): SyncHttpRateLimitError {
+  const retryHeader = response.headers.get('Retry-After');
+  const retryAfterMs =
+    retryHeader !== null && /^\d+$/.test(retryHeader)
+      ? Number(retryHeader) * 1_000
+      : 2_000;
+  return new SyncHttpRateLimitError(retryAfterMs);
+}
+
+async function payloadTooLargeFailure(
+  response: Response
+): Promise<SyncHttpPayloadTooLargeError> {
+  const json = await readJsonRecord(response);
+  const maxBytes = json['maxBytes'];
+  return new SyncHttpPayloadTooLargeError(
+    typeof maxBytes === 'number' ? maxBytes : null
+  );
+}
+
+function otherFailureMessage(
+  path: string,
+  status: number,
+  text: string
+): string {
+  const detail = text.length > 0 ? `: ${text}` : '';
+  return `${path} failed (${status})${detail}`;
+}
+
+async function throwForFailure(
+  response: Response,
+  path: string
+): Promise<void> {
+  const status = response.status;
+  if (status === 401) throw await authFailure(response);
+  if (status === 429) throw rateLimitFailure(response);
+  if (status === 413) throw await payloadTooLargeFailure(response);
+  if (status >= 500) {
+    throw new SyncHttpServerError(path, status, await readText(response));
   }
   if (!response.ok) {
-    const text = await response.text().catch(() => '');
     throw new Error(
-      `${path} failed (${response.status})${text.length > 0 ? `: ${text}` : ''}`
+      otherFailureMessage(path, status, await readText(response))
     );
   }
+}
+
+type AuthedPost = Omit<PostJsonArgs, 'bearer'>;
+
+async function rejectUpgradeRequired(response: Response): Promise<void> {
+  const refusal: unknown = await response.json().catch(() => null);
+  if (isRecord(refusal) && refusal['reason'] === 'upgrade_required') {
+    throw new SyncApiAuthError('upgrade_required');
+  }
+}
+
+function bearerAfterRenewal(
+  previous: string | null,
+  renewed: string | null,
+  deviceId: string | null
+): string | null {
+  const unchanged =
+    previous !== null && renewed !== null && previous === renewed;
+  return unchanged && deviceId !== null && deviceId.length > 0 ? null : renewed;
+}
+
+type Renewal = {
+  readonly post: AuthedPost;
+  readonly previous: string | null;
+  readonly refresh: GetFreshAuthToken;
+  readonly deps: { readonly now: () => number; readonly timers: Timers };
+};
+
+async function retryUnauthorized(
+  renewal: Renewal,
+  response: Response
+): Promise<Response> {
+  const { post, previous, refresh, deps } = renewal;
+  await rejectUpgradeRequired(response);
+  const renewed = await resolveBearerToken(post.options.auth, refresh, deps, {
+    skipCache: true,
+  });
+  return postJson({
+    ...post,
+    bearer: bearerAfterRenewal(previous, renewed, post.deviceId),
+  });
 }
 
 async function postAuthedJson(
@@ -235,56 +304,29 @@ async function postAuthedJson(
     now: options.now,
     timers: options.timers,
   };
-  const deviceId = options.auth.getDeviceId();
-  let bearer = await resolveBearerToken(
-    options.auth,
-    options.getFreshAuthToken,
-    deps
-  );
-  let response = await postJson({
+  const post: AuthedPost = {
     options,
     anonIdHeader,
     path,
     body,
-    bearer,
-    deviceId,
-  });
-  if (response.status === 401 && options.getFreshAuthToken !== undefined) {
-    const refusal: unknown = await response.json().catch(() => null);
-    if (
-      typeof refusal === 'object' &&
-      refusal !== null &&
-      'reason' in refusal &&
-      refusal.reason === 'upgrade_required'
-    )
-      throw new SyncApiAuthError('upgrade_required');
-    const previous = bearer;
-    bearer = await resolveBearerToken(
-      options.auth,
-      options.getFreshAuthToken,
-      deps,
-      { skipCache: true }
-    );
-    if (
-      previous !== null &&
-      bearer !== null &&
-      previous === bearer &&
-      deviceId !== null &&
-      deviceId.length > 0
-    ) {
-      bearer = null;
-    }
-    response = await postJson({
-      options,
-      anonIdHeader,
-      path,
-      body,
-      bearer,
-      deviceId,
-    });
-  }
-  await throwForFailure(response, path);
-  return response.json();
+    deviceId: options.auth.getDeviceId(),
+  };
+  const bearer = await resolveBearerToken(
+    options.auth,
+    options.getFreshAuthToken,
+    deps
+  );
+  const response = await postJson({ ...post, bearer });
+  const refresh = options.getFreshAuthToken;
+  const final =
+    response.status === 401 && refresh !== undefined
+      ? await retryUnauthorized(
+          { post, previous: bearer, refresh, deps },
+          response
+        )
+      : response;
+  await throwForFailure(final, path);
+  return final.json();
 }
 
 export function createSyncHttpClient(
@@ -301,11 +343,7 @@ export function createSyncHttpClient(
     postMutations: (mutations) =>
       observeSync(
         'write',
-        async () =>
-          (await authed(
-            paths.mutations,
-            JSON.stringify({ mutations })
-          )) as MutationUploadResult,
+        () => authed(paths.mutations, JSON.stringify({ mutations })),
         undefined,
         (result) => validMutationResponse(result, mutations)
       ),
@@ -318,10 +356,11 @@ async function postQueriesVia(
   requests: readonly QueryRequest[]
 ): Promise<readonly QueryResponse[]> {
   return postQueryBatch(async (chunk) => {
-    const body = (await postAuthedJson(
+    const body: unknown = await postAuthedJson(
       path,
       JSON.stringify({ queries: chunk })
-    )) as { readonly responses?: unknown };
-    return validateWireQueryBatch(body.responses, chunk.length);
+    );
+    const responses = isRecord(body) ? body['responses'] : undefined;
+    return validateWireQueryBatch(responses, chunk.length);
   }, requests);
 }

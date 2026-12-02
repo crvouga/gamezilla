@@ -5,6 +5,7 @@ import {
   type LightCyclesState,
   trailMark,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 export type ArenaSample = {
   readonly revision: number;
@@ -18,6 +19,23 @@ const MOVEMENT_TICKS = 3;
 const playing = (state: LightCyclesState) =>
   state.phase === 'countdown' || state.phase === 'running';
 
+function placementViolations(
+  state: LightCyclesState,
+  rider: LightCyclesRider
+): string[] {
+  const at = `${rider.x},${rider.y}`;
+  if (
+    rider.x < 0 ||
+    rider.y < 0 ||
+    rider.x >= state.width ||
+    rider.y >= state.height
+  )
+    return [`${rider.seat} is outside the arena at ${at}`];
+  if (state.trails[rider.y * state.width + rider.x] !== trailMark(rider.seat))
+    return [`${rider.seat} is not on its own trail at ${at}`];
+  return [];
+}
+
 export function arenaViolations(sample: ArenaSample): string[] {
   const { state } = sample;
   const problems: string[] = [];
@@ -25,17 +43,7 @@ export function arenaViolations(sample: ArenaSample): string[] {
   for (const rider of state.riders) {
     if (!rider.alive) continue;
     const at = `${rider.x},${rider.y}`;
-    if (
-      rider.x < 0 ||
-      rider.y < 0 ||
-      rider.x >= state.width ||
-      rider.y >= state.height
-    )
-      problems.push(`${rider.seat} is outside the arena at ${at}`);
-    else if (
-      state.trails[rider.y * state.width + rider.x] !== trailMark(rider.seat)
-    )
-      problems.push(`${rider.seat} is not on its own trail at ${at}`);
+    problems.push(...placementViolations(state, rider));
     if (cells.has(at)) problems.push(`two alive riders share ${at}`);
     cells.add(at);
   }
@@ -74,6 +82,20 @@ function trailViolations(a: LightCyclesState, b: LightCyclesState): string[] {
   return [];
 }
 
+function courseViolations(
+  before: LightCyclesRider,
+  after: LightCyclesRider,
+  steps: number
+): string[] {
+  if (steps === 0 && after.heading !== before.heading)
+    return [`${after.seat} turned without a movement step`];
+  if (steps !== 1) return [];
+  const ahead = stepCell(before, after.heading);
+  return ahead.x !== after.x || ahead.y !== after.y
+    ? [`${after.seat} left its heading's next cell`]
+    : [];
+}
+
 function riderMoveViolations(
   before: LightCyclesRider,
   after: LightCyclesRider,
@@ -87,14 +109,28 @@ function riderMoveViolations(
   if (distance > steps)
     problems.push(`${after.seat} moved ${distance} cells in ${steps} steps`);
   if (!exact) return problems;
-  if (steps === 0 && after.heading !== before.heading)
-    problems.push(`${after.seat} turned without a movement step`);
-  if (steps === 1) {
-    const ahead = stepCell(before, after.heading);
-    if (ahead.x !== after.x || ahead.y !== after.y)
-      problems.push(`${after.seat} left its heading's next cell`);
-  }
-  return problems;
+  return [...problems, ...courseViolations(before, after, steps)];
+}
+
+function queuedViolations(
+  before: LightCyclesRider,
+  after: LightCyclesRider,
+  applied: number
+): string[] {
+  return after.turns.length > before.turns.length + applied
+    ? [`${after.seat} queued more turns than it sent`]
+    : [];
+}
+
+function unsentCourseViolations(
+  before: LightCyclesRider,
+  after: LightCyclesRider
+): string[] {
+  const drained = before.turns.slice(before.turns.length - after.turns.length);
+  const known = [before.heading, ...before.turns];
+  return drained.join() === after.turns.join() && known.includes(after.heading)
+    ? []
+    : [`${after.seat} changed course with no command of its own`];
 }
 
 function commandViolations(
@@ -108,15 +144,8 @@ function commandViolations(
   const applied =
     (b.acknowledged[after.seat] ?? 0) - (a.acknowledged[after.seat] ?? 0);
   if (applied < 0) return [`${after.seat}'s acknowledgment went back`];
-  if (applied > 0)
-    return after.turns.length > before.turns.length + applied
-      ? [`${after.seat} queued more turns than it sent`]
-      : [];
-  const drained = before.turns.slice(before.turns.length - after.turns.length);
-  const known = [before.heading, ...before.turns];
-  return drained.join() === after.turns.join() && known.includes(after.heading)
-    ? []
-    : [`${after.seat} changed course with no command of its own`];
+  if (applied > 0) return queuedViolations(before, after, applied);
+  return unsentCourseViolations(before, after);
 }
 
 function scoreViolations(a: LightCyclesState, b: LightCyclesState): string[] {
@@ -145,7 +174,7 @@ export function transitionViolations(a: ArenaSample, b: ArenaSample): string[] {
     problems.push(...trailViolations(a.state, b.state));
     const steps = movementSteps(a, b);
     b.state.riders.forEach((after, index) => {
-      const before = a.state.riders[index]!;
+      const before = present(a.state.riders[index], 'a.state.riders[index]');
       problems.push(...riderMoveViolations(before, after, steps));
       problems.push(...commandViolations(a, b, before, after));
       const added = newCells(a.state, b.state, trailMark(after.seat));

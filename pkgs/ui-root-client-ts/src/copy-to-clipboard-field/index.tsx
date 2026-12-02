@@ -34,6 +34,62 @@ export type CopyToClipboardFieldProps = {
   triggerDataSet?: ComponentDataSet | undefined;
 };
 
+function createCopiedFlag(copiedResetMs: () => number | undefined) {
+  const timers = useTimers();
+  const [copied, setCopied] = createSignal(false);
+  createEffect(
+    () => (copied() ? (copiedResetMs() ?? DEFAULT_COPIED_RESET_MS) : undefined),
+    (resetMs) => {
+      if (resetMs === undefined) return undefined;
+      const id = timers.setTimeout(() => setCopied(false), resetMs);
+      return () => timers.clearTimeout(id);
+    }
+  );
+  return { copied, setCopied };
+}
+
+function CopyValueText(props: {
+  value: string;
+  selectable: boolean | undefined;
+}): JSX.Element {
+  return (
+    <div class="box flex-1 min-w-0">
+      <p
+        class={[
+          'text',
+          {
+            'select-none': props.selectable === false,
+            'select-text': props.selectable !== false,
+          },
+        ]}
+      >
+        {props.value}
+      </p>
+    </div>
+  );
+}
+
+function CopyStatusLine(props: {
+  copied: boolean;
+  copiedLabel: LocalizedString;
+  helperText: LocalizedString | undefined;
+}): JSX.Element {
+  return (
+    <div class="box min-h-5" role="status" aria-live="polite">
+      <Show
+        when={props.copied}
+        fallback={
+          <Show when={props.helperText !== undefined}>
+            <p class="text textCaption">{props.helperText}</p>
+          </Show>
+        }
+      >
+        <p class="text textCaption">{props.copiedLabel}</p>
+      </Show>
+    </div>
+  );
+}
+
 /**
  * Read-only "text field" that copies `value` to the clipboard when clicked.
  * The clipboard sink is injected (`copy` prop) — never a bare
@@ -45,21 +101,10 @@ export function CopyToClipboardField(
   props: CopyToClipboardFieldProps
 ): JSX.Element {
   const { t } = useLingui();
-  const timers = useTimers();
+  const { copied, setCopied } = createCopiedFlag(() => props.copiedResetMs);
 
-  const [copied, setCopied] = createSignal(false);
   const copiedLabel = (): LocalizedString =>
     props.copiedLabel ?? t`Copied to clipboard`;
-
-  createEffect(
-    () =>
-      copied() ? (props.copiedResetMs ?? DEFAULT_COPIED_RESET_MS) : undefined,
-    (resetMs) => {
-      if (resetMs === undefined) return undefined;
-      const id = timers.setTimeout(() => setCopied(false), resetMs);
-      return () => timers.clearTimeout(id);
-    }
-  );
 
   const onCopy = async (): Promise<void> => {
     try {
@@ -91,37 +136,18 @@ export function CopyToClipboardField(
           void onCopy();
         }}
       >
-        <div class="box flex-1 min-w-0">
-          <p
-            class={[
-              'text',
-              {
-                'select-none': props.selectable === false,
-                'select-text': props.selectable !== false,
-              },
-            ]}
-          >
-            {props.value}
-          </p>
-        </div>
+        <CopyValueText value={props.value} selectable={props.selectable} />
         <div class="box items-center justify-center">
           <Show when={copied()} fallback={<CopyIcon size={ICON_SIZE} />}>
             <CircleCheckIcon size={ICON_SIZE} tone="tint" />
           </Show>
         </div>
       </SdkButton>
-      <div class="box min-h-5" role="status" aria-live="polite">
-        <Show
-          when={copied()}
-          fallback={
-            <Show when={props.helperText !== undefined}>
-              <p class="text textCaption">{props.helperText}</p>
-            </Show>
-          }
-        >
-          <p class="text textCaption">{copiedLabel()}</p>
-        </Show>
-      </div>
+      <CopyStatusLine
+        copied={copied()}
+        copiedLabel={copiedLabel()}
+        helperText={props.helperText}
+      />
     </div>
   );
 }

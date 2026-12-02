@@ -9,9 +9,9 @@ import type {
   AuthSessionStore,
 } from '@pkgs/auth-root-shared-ts/auth-session-state';
 import { AUTH_SESSION_INITIAL } from '@pkgs/auth-root-shared-ts/auth-session-state';
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
-import type { SessionBody } from './auth-client-http';
-import { apiUrl, toVerified } from './auth-client-http';
+import { apiUrl, sessionBodyOf, toVerified } from './auth-client-http';
 import { createLinkingOps } from './auth-client-linking';
 import type { AuthClientAdapterConfig, SignInCtx } from './auth-client-oauth';
 import { codeOrThrow, exchangeCode, signInOauth } from './auth-client-oauth';
@@ -25,7 +25,10 @@ import {
 import {
   createSignOutRevocations,
   SIGN_OUT_UNCONFIRMED_ERROR,
+  type SignOutRevocations,
 } from './sign-out-revocations';
+
+const SESSION_CAPTURE_RESUME_MS = 500;
 
 async function loadSessionState(args: {
   readonly fetch: HttpFetch;
@@ -45,18 +48,7 @@ async function loadSessionState(args: {
       await clearBearerOnUnauthorizedSession(args.bearerStore, res.status);
       return { session: null, isHydrated: true, error: null };
     }
-    const body = (await res.json()) as {
-      readonly user?: SessionBody['user'];
-      readonly expiresAt?: string;
-      readonly authenticatedAt?: string;
-    };
-    const sessionBody: SessionBody = {
-      ...(body.user !== undefined ? { user: body.user } : {}),
-      ...(body.expiresAt !== undefined ? { expiresAt: body.expiresAt } : {}),
-      ...(body.authenticatedAt !== undefined
-        ? { authenticatedAt: body.authenticatedAt }
-        : {}),
-    };
+    const sessionBody = sessionBodyOf(await res.json());
     return { session: toVerified(sessionBody), isHydrated: true, error: null };
   } catch (err) {
     return {
@@ -113,6 +105,62 @@ export async function clearBearerOnUnauthorizedSession(
   }
 }
 
+function createSignOut(args: {
+  readonly bearerStore: BearerTokenStore;
+  readonly session: AuthSessionStore;
+  readonly revocations: SignOutRevocations;
+  readonly timers: Timers;
+}): () => Promise<void> {
+  const { bearerStore, session, revocations, timers } = args;
+  return async () => {
+    bearerStore.setSuppressCapture(true);
+    const token = await bearerStore.read();
+    if (token !== null) await bearerStore.holdRevocation(token);
+    bearerStore.clearSync();
+    await session.refresh();
+    try {
+      await revocations.flush();
+    } finally {
+      await bearerStore.clear();
+      await session.refresh();
+      timers.setTimeout(() => {
+        bearerStore.setSuppressCapture(false);
+      }, SESSION_CAPTURE_RESUME_MS);
+    }
+    if (
+      token !== null &&
+      (await bearerStore.pendingRevocations()).includes(token)
+    ) {
+      throw new Error(SIGN_OUT_UNCONFIRMED_ERROR);
+    }
+  };
+}
+
+async function completeRedirect(ctx: SignInCtx, href: string): Promise<void> {
+  if (emailLinkTokenIn(href) !== null) {
+    await signInWithEmailLink(ctx, href);
+    return;
+  }
+  const code = codeOrThrow(readCallbackOutcome(href));
+  const previous = await ctx.bearerStore.read();
+  await exchangeCode(ctx, code);
+  await retireReplacedSession(ctx, previous);
+}
+
+async function completeHostedRedirect(
+  ctx: SignInCtx,
+  session: AuthSessionStore & { fail(error: Error): void }
+): Promise<void> {
+  if (typeof globalThis.location === 'undefined') return;
+  try {
+    await completeRedirect(ctx, globalThis.location.href);
+  } catch (err) {
+    const error = err instanceof Error ? err : new Error(String(err));
+    session.fail(error);
+    throw error;
+  }
+}
+
 export function createInhouseAuthClient(
   config: AuthClientAdapterConfig
 ): AuthClientPort {
@@ -134,29 +182,12 @@ export function createInhouseAuthClient(
   void revocations.flush();
   const ctx: SignInCtx = { config, bearerStore, callbackUrl, session };
   const linkingOps = createLinkingOps(ctx, config.clock);
-
-  const signOut = async (): Promise<void> => {
-    bearerStore.setSuppressCapture(true);
-    const token = await bearerStore.read();
-    if (token !== null) await bearerStore.holdRevocation(token);
-    bearerStore.clearSync();
-    await session.refresh();
-    try {
-      await revocations.flush();
-    } finally {
-      await bearerStore.clear();
-      await session.refresh();
-      config.timers.setTimeout(() => {
-        bearerStore.setSuppressCapture(false);
-      }, 500);
-    }
-    if (
-      token !== null &&
-      (await bearerStore.pendingRevocations()).includes(token)
-    ) {
-      throw new Error(SIGN_OUT_UNCONFIRMED_ERROR);
-    }
-  };
+  const signOut = createSignOut({
+    bearerStore,
+    session,
+    revocations,
+    timers: config.timers,
+  });
 
   return {
     provider: IDP_PROVIDER_LABEL,
@@ -181,23 +212,6 @@ export function createInhouseAuthClient(
       if (options?.skipCache === true) await session.refresh();
       return bearerStore.read();
     },
-    async completeHostedAuthRedirect() {
-      if (typeof globalThis.location === 'undefined') return;
-      const href = globalThis.location.href;
-      try {
-        if (emailLinkTokenIn(href) !== null) {
-          await signInWithEmailLink(ctx, href);
-          return;
-        }
-        const code = codeOrThrow(readCallbackOutcome(href));
-        const previous = await bearerStore.read();
-        await exchangeCode(ctx, code);
-        await retireReplacedSession(ctx, previous);
-      } catch (err) {
-        const error = err instanceof Error ? err : new Error(String(err));
-        session.fail(error);
-        throw error;
-      }
-    },
+    completeHostedAuthRedirect: () => completeHostedRedirect(ctx, session),
   };
 }

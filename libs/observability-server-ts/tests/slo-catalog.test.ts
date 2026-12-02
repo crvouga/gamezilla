@@ -7,6 +7,7 @@ import {
 } from '@libs/observability-server-ts/slo-checks';
 import type {
   CounterRatioIndicator,
+  HistogramUnderIndicator,
   Indicator,
   MetricIndicator,
 } from '@libs/observability-server-ts/slo-indicators';
@@ -23,6 +24,13 @@ import { objectiveFiles } from './specs';
 function counterRatio(sli: string): CounterRatioIndicator {
   const found = metric(sli);
   if (found.kind !== 'counter-ratio') throw new Error(`${sli} is not a ratio`);
+  return found;
+}
+
+function latencyBound(sli: string): HistogramUnderIndicator {
+  const found = metric(sli);
+  if (found.kind !== 'histogram-under')
+    throw new Error(`${sli} is not a bound`);
   return found;
 }
 
@@ -56,11 +64,10 @@ describe('the live objective files and the indicator catalog', () => {
   });
 });
 
-describe('a live objective with no instrument behind it', () => {
-  const unbound = parseObjectiveFiles([
-    {
-      path: 'specs/runtime/new-promise.openslo.yaml',
-      text: `# live
+const unbound = parseObjectiveFiles([
+  {
+    path: 'specs/runtime/new-promise.openslo.yaml',
+    text: `# live
 apiVersion: openslo/v1
 kind: SLI
 metadata:
@@ -88,9 +95,10 @@ spec:
     - displayName: kept
       target: 0.99
 `,
-    },
-  ]);
+  },
+]);
 
+describe('a live objective with no instrument behind it', () => {
   test('is reported with the file to edit', () => {
     const issues = catalogIssues([...objectiveFiles(), ...unbound]);
     expect(issues).toHaveLength(1);
@@ -122,10 +130,10 @@ spec:
   });
 });
 
-describe('an indicator whose instrument is wrong', () => {
-  const served = counterRatio('people-requests-served');
-  const fast = metric('saves-and-loads-answered-within-half-a-second');
+const served = counterRatio('people-requests-served');
+const fast = latencyBound('saves-and-loads-answered-within-half-a-second');
 
+describe('an indicator whose instrument is wrong', () => {
   test('a real indicator is clean', () => {
     for (const each of INDICATORS) expect(indicatorIssues(each)).toEqual([]);
   });
@@ -145,13 +153,15 @@ describe('an indicator whose instrument is wrong', () => {
       'people-requests-served: counter-ratio needs a counter, but http.server.request.duration is a histogram'
     );
   });
+});
 
+describe('an indicator whose scope or goodness is wrong', () => {
   test('a dimension the metric does not have', () => {
     const bad: Indicator = {
       ...served,
       scope: [{ dimension: 'user.id', op: 'is', values: ['x'] }],
     };
-    const [issue] = indicatorIssues(bad as MetricIndicator);
+    const [issue] = indicatorIssues(bad);
     expect(issue).toContain('http.server.requests has no dimension user.id');
   });
 
@@ -180,7 +190,9 @@ describe('an indicator whose instrument is wrong', () => {
     };
     expect(indicatorIssues(bad)[0]).toContain('is never "syncing"');
   });
+});
 
+describe('an indicator whose latency bound is wrong', () => {
   test('an indicator in which every event is good', () => {
     expect(indicatorIssues({ ...served, good: [] })).toEqual([
       'people-requests-served: every event would be good; name what makes one good',
@@ -188,10 +200,7 @@ describe('an indicator whose instrument is wrong', () => {
   });
 
   test('a latency bound between two buckets', () => {
-    const issues = indicatorIssues({
-      ...fast,
-      underSeconds: 0.6,
-    } as MetricIndicator);
+    const issues = indicatorIssues({ ...fast, underSeconds: 0.6 });
     expect(issues[0]).toContain(
       '0.6s is not a bucket boundary, so no series counts "at most 0.6s"'
     );

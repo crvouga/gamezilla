@@ -1,4 +1,6 @@
 // @io-wall-ok storage dynamic
+import { lazyOnce } from './process-state';
+
 type StorageEntry = {
   readonly map: Map<string, string>;
 };
@@ -40,10 +42,13 @@ function makeStorage(kind: 'local' | 'session'): Storage {
   };
 }
 
-let installed = false;
+const installPolyfill = lazyOnce(installNodeLocalStoragePolyfill);
 
 export function ensureNodeLocalStoragePolyfill(): void {
-  if (installed) return;
+  installPolyfill();
+}
+
+function installNodeLocalStoragePolyfill(): void {
   if (typeof globalThis.localStorage === 'undefined') {
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
@@ -58,7 +63,6 @@ export function ensureNodeLocalStoragePolyfill(): void {
       value: makeStorage('session'),
     });
   }
-  installed = true;
 }
 
 export function clearNodeLocalStoragePolyfill(): void {

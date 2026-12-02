@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
-import type { MutationBatchResponse } from '@pkgs/sync-engine-shared-ts/v2';
 import fc from 'fast-check';
 import { noteRow, openFinalSavepoint } from './final-savepoint-fixture';
+import { readMutationBatchResponse } from './mutation-batch-response';
 
 test('batch failures at every replay position leave no partial rows and retries retain stable outcomes', async () => {
   await assertProperty(
@@ -33,7 +33,7 @@ test('batch failures at every replay position leave no partial rows and retries 
           );
           const retry = await h.send(rows);
           expect(retry.status).toBe(200);
-          const result = (await retry.json()) as MutationBatchResponse;
+          const result = await readMutationBatchResponse(retry);
           expect(result.verdicts.map((verdict) => verdict.status)).toEqual(
             expected
           );

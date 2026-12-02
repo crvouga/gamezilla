@@ -25,6 +25,21 @@ export function isWordedFile(path: string): boolean {
   return TEXT_FILE.test(path) && !EXEMPT.test(path);
 }
 
+function lineViolations(
+  file: TextFile,
+  word: string,
+  pattern: RegExp,
+  instead: string
+): string[] {
+  return file.text
+    .split('\n')
+    .flatMap((line, index) =>
+      pattern.test(line)
+        ? [`${file.path}:${index + 1}: "${word}" — write ${instead}`]
+        : []
+    );
+}
+
 export function bannedWordViolations(input: {
   readonly paths: readonly string[];
   readonly files: readonly TextFile[];
@@ -35,12 +50,7 @@ export function bannedWordViolations(input: {
       if (pattern.test(path)) out.push(`${path}: "${word}" — write ${instead}`);
     }
     for (const file of input.files) {
-      const lines = file.text.split('\n');
-      for (let i = 0; i < lines.length; i++) {
-        if (pattern.test(lines[i] ?? '')) {
-          out.push(`${file.path}:${i + 1}: "${word}" — write ${instead}`);
-        }
-      }
+      out.push(...lineViolations(file, word, pattern, instead));
     }
   }
   return out;

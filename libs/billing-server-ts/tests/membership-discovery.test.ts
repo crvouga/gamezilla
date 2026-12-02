@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { MEMBERSHIP_FULL_SCAN_INTERVAL_MS } from '@libs/billing-shared-ts/membership-discovery';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import fc from 'fast-check';
@@ -94,7 +95,9 @@ describe('a paid membership the app never recorded', () => {
       await w.db.disconnect();
     }
   });
+});
 
+describe('a paid membership the app never recorded', () => {
   test('is never granted to an account that no longer exists', async () => {
     const w = await openDiscoveryWorld();
     try {
@@ -113,7 +116,9 @@ describe('a paid membership the app never recorded', () => {
       await w.db.disconnect();
     }
   });
+});
 
+describe('a paid membership the app never recorded', () => {
   test('paid after its account was deleted is refunded, not granted', async () => {
     const w = await openDiscoveryWorld();
     try {
@@ -166,7 +171,9 @@ describe('a paid membership the app never recorded', () => {
       await w.db.disconnect();
     }
   });
+});
 
+describe('a paid membership the app never recorded', () => {
   test('a stale record is corrected and a current one is left alone', async () => {
     const w = await openDiscoveryWorld();
     try {
@@ -175,7 +182,10 @@ describe('a paid membership the app never recorded', () => {
       await w.tick();
       expect(w.provider.reads).toEqual(['sub_00', 'sub_01']);
       w.provider.put({
-        ...w.provider.subscriptions.get('sub_01')!,
+        ...present(
+          w.provider.subscriptions.get('sub_01'),
+          "w.provider.subscriptions.get('sub_01')"
+        ),
         status: 'delinquent',
       });
       w.time.now += MEMBERSHIP_FULL_SCAN_INTERVAL_MS;
@@ -225,7 +235,9 @@ describe('the discovery scan', () => {
       { numRuns: 30 }
     );
   });
+});
 
+describe('the discovery scan', () => {
   test('two runs started together apply each membership once', async () => {
     await assertProperty(
       'concurrent runs are idempotent',
@@ -266,7 +278,9 @@ describe('the discovery scan', () => {
       { numRuns: 20 }
     );
   });
+});
 
+describe('the discovery scan', () => {
   test('an outage of days keeps its place and converges once the provider is back', async () => {
     // regression: billing-discovery-outage-loses-progress
     const w = await openDiscoveryWorld({

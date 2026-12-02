@@ -20,6 +20,89 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
+type Choices = ReturnType<typeof createFrameChoices>;
+
+function DrawCommand(props: {
+  readonly choices: Choices;
+  readonly play: Props['play'];
+  readonly onChoose: Props['onChoose'];
+}): JSX.Element {
+  return (
+    <MenuSection>
+      <FrameChoiceRow
+        choices={props.choices}
+        id="game-session-offer"
+        leading={<CheckCheckIcon size="md" />}
+        title={<Trans>Offer draw</Trans>}
+        caption={
+          <Show when={props.play.offerAgainLater}>
+            <Trans>You may offer again after your next move.</Trans>
+          </Show>
+        }
+        disabled={!props.play.canOfferDraw}
+        operation={() => props.onChoose({ operation: 'offer' })}
+      />
+    </MenuSection>
+  );
+}
+
+function LookingCommands(props: {
+  readonly record: Props['record'];
+  readonly onOpen: Props['onOpen'];
+  readonly onOpenHistory: Props['onOpenHistory'];
+}): JSX.Element {
+  return (
+    <MenuSection>
+      <Show when={recordPlayed(props.record)}>
+        <MenuRow
+          leading={<ListIcon size="md" />}
+          title={<Trans>Review moves</Trans>}
+          onClick={() => props.onOpen({ screen: 'moves' })}
+          dataSet={{ testid: 'game-session-review-moves' }}
+        />
+      </Show>
+      <Show when={props.record?.history}>
+        <MenuRow
+          leading={<HistoryIcon />}
+          title={<Trans>History and stats</Trans>}
+          onClick={() => props.onOpenHistory()}
+          dataSet={{ testid: 'game-session-history-stats' }}
+        />
+      </Show>
+    </MenuSection>
+  );
+}
+
+function EndingCommands(props: {
+  readonly play: Props['play'];
+  readonly onConfirm: Props['onConfirm'];
+}): JSX.Element {
+  return (
+    <MenuSection>
+      <Show when={props.play.canResign}>
+        <MenuRow
+          leading={<CircleStopIcon size="md" tone="destructive" />}
+          title={<Trans>Resign</Trans>}
+          tone="destructive"
+          hideChevron
+          onClick={() => props.onConfirm('resign')}
+          dataSet={{ testid: 'game-session-resign' }}
+        />
+      </Show>
+      <Show when={props.play.canCancel}>
+        <MenuRow
+          leading={<XIcon size="md" tone="destructive" />}
+          title={<Trans>Cancel game</Trans>}
+          tone="destructive"
+          hideChevron
+          onClick={() => props.onConfirm('cancel')}
+          dataSet={{ testid: 'game-session-cancel' }}
+        />
+      </Show>
+    </MenuSection>
+  );
+}
+
 /**
  * The game's commands while it is played, each a row: offering a draw,
  * looking back at the moves or the space's history, and, apart and
@@ -43,65 +126,21 @@ export function FrameCommandsPlace(props: Props): JSX.Element {
       <StackVertical gap="md">
         {props.otherGame}
         <Show when={props.play.canOfferDraw || props.play.offerAgainLater}>
-          <MenuSection>
-            <FrameChoiceRow
-              choices={choices}
-              id="game-session-offer"
-              leading={<CheckCheckIcon size="md" />}
-              title={<Trans>Offer draw</Trans>}
-              caption={
-                <Show when={props.play.offerAgainLater}>
-                  <Trans>You may offer again after your next move.</Trans>
-                </Show>
-              }
-              disabled={!props.play.canOfferDraw}
-              operation={() => props.onChoose({ operation: 'offer' })}
-            />
-          </MenuSection>
+          <DrawCommand
+            choices={choices}
+            play={props.play}
+            onChoose={props.onChoose}
+          />
         </Show>
         <Show when={looking()}>
-          <MenuSection>
-            <Show when={recordPlayed(props.record)}>
-              <MenuRow
-                leading={<ListIcon size="md" />}
-                title={<Trans>Review moves</Trans>}
-                onClick={() => props.onOpen({ screen: 'moves' })}
-                dataSet={{ testid: 'game-session-review-moves' }}
-              />
-            </Show>
-            <Show when={props.record?.history}>
-              <MenuRow
-                leading={<HistoryIcon />}
-                title={<Trans>History and stats</Trans>}
-                onClick={() => props.onOpenHistory()}
-                dataSet={{ testid: 'game-session-history-stats' }}
-              />
-            </Show>
-          </MenuSection>
+          <LookingCommands
+            record={props.record}
+            onOpen={props.onOpen}
+            onOpenHistory={props.onOpenHistory}
+          />
         </Show>
         <Show when={ending()}>
-          <MenuSection>
-            <Show when={props.play.canResign}>
-              <MenuRow
-                leading={<CircleStopIcon size="md" tone="destructive" />}
-                title={<Trans>Resign</Trans>}
-                tone="destructive"
-                hideChevron
-                onClick={() => props.onConfirm('resign')}
-                dataSet={{ testid: 'game-session-resign' }}
-              />
-            </Show>
-            <Show when={props.play.canCancel}>
-              <MenuRow
-                leading={<XIcon size="md" tone="destructive" />}
-                title={<Trans>Cancel game</Trans>}
-                tone="destructive"
-                hideChevron
-                onClick={() => props.onConfirm('cancel')}
-                dataSet={{ testid: 'game-session-cancel' }}
-              />
-            </Show>
-          </MenuSection>
+          <EndingCommands play={props.play} onConfirm={props.onConfirm} />
         </Show>
         <GameActions sizing="fill">
           <Button

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { QueryRow } from './v2';
 
 export type WriteCaptureBag = {
@@ -54,7 +55,7 @@ export function createWriteCaptureBag(): WriteCaptureBag {
         if (img !== undefined && img.size > 0) {
           images[table] = [...img.keys()]
             .sort()
-            .map((id) => img.get(id)!)
+            .map((id) => present(img.get(id), 'img.get(id)'))
             .map((r) => ({ ...r }));
         }
       }

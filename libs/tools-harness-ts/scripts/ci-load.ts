@@ -13,6 +13,7 @@ import {
   WARM_START_SECONDS,
   WORK_BUDGET_SECONDS,
 } from './ci-runner-capacity';
+import { isRecord, type JsonRecord, parseJson } from './json-narrow';
 import { createTaskEstimator } from './verify-task-estimates';
 
 const TIERS = ['apps', 'libs', 'pkgs'] as const;
@@ -273,20 +274,21 @@ function dependentCounts(
 function reverseDependencies(
   packages: readonly PackageWork[]
 ): Map<string, string[]> {
-  const dependents = new Map(packages.map((pkg) => [pkg.name, [] as string[]]));
+  const dependents = new Map<string, string[]>();
+  for (const pkg of packages) dependents.set(pkg.name, []);
   for (const pkg of packages)
     for (const dep of pkg.dependencies) dependents.get(dep)?.push(pkg.name);
   return dependents;
 }
 
-function coneLoad(
+function reachableDependents(
   name: string,
-  dependents: ReadonlyMap<string, readonly string[]>,
-  own: ReadonlyMap<string, PackageLoad>
-): ConeLoad {
+  dependents: ReadonlyMap<string, readonly string[]>
+): Set<string> {
   const seen = new Set<string>([name]);
   const stack = [name];
-  while (stack.length > 0) {
+  const maxPops = dependents.size + 1;
+  for (let pops = 0; pops < maxPops && stack.length > 0; pops += 1) {
     const current = stack.pop() ?? name;
     for (const next of dependents.get(current) ?? []) {
       if (seen.has(next)) continue;
@@ -294,6 +296,19 @@ function coneLoad(
       stack.push(next);
     }
   }
+  if (stack.length > 0)
+    throw new RangeError(
+      `dependency cone of ${name} exceeds the package graph`
+    );
+  return seen;
+}
+
+function coneLoad(
+  name: string,
+  dependents: ReadonlyMap<string, readonly string[]>,
+  own: ReadonlyMap<string, PackageLoad>
+): ConeLoad {
+  const seen = reachableDependents(name, dependents);
   let seconds = 0;
   let poleSeconds = 0;
   let poleTask = name;
@@ -443,14 +458,29 @@ function seconds(value: number): string {
   return `${String(value)} s`;
 }
 
+function costEntry(
+  path: string,
+  id: string,
+  seconds: unknown
+): [string, number] {
+  if (typeof seconds !== 'number') {
+    throw new TypeError(`${path}: ${id} must be a duration in seconds`);
+  }
+  return [id, seconds];
+}
+
+function readCosts(path: string): Record<string, number> {
+  const parsed = parseJson(readFileSync(path, 'utf8'), isRecord, path);
+  return Object.fromEntries(
+    Object.entries(parsed).map(([id, seconds]) => costEntry(path, id, seconds))
+  );
+}
+
 export function readLoadInput(root: string): LoadInput {
   const packages = TIERS.flatMap((tier) => readTier(join(root, tier)));
-  const costs = JSON.parse(
-    readFileSync(
-      join(root, 'libs/tools-harness-ts/scripts/verify-task-costs.json'),
-      'utf8'
-    )
-  ) as Record<string, number>;
+  const costs = readCosts(
+    join(root, 'libs/tools-harness-ts/scripts/verify-task-costs.json')
+  );
   return { packages, costs };
 }
 
@@ -461,29 +491,28 @@ function readTier(dir: string): PackageWork[] {
   });
 }
 
-function readPackage(path: string): PackageWork | null {
-  let pkg: {
-    name?: unknown;
-    scripts?: unknown;
-    dependencies?: unknown;
-    devDependencies?: unknown;
-    optionalDependencies?: unknown;
-  };
+function readManifestRecord(path: string): JsonRecord | undefined {
   try {
-    pkg = JSON.parse(readFileSync(path, 'utf8')) as typeof pkg;
+    return parseJson(readFileSync(path, 'utf8'), isRecord, path);
   } catch {
-    return null;
+    return undefined;
   }
-  if (typeof pkg.name !== 'string') return null;
-  const scripts = pkg.scripts;
+}
+
+function readPackage(path: string): PackageWork | null {
+  const pkg = readManifestRecord(path);
+  if (pkg === undefined) return null;
+  const name = pkg['name'];
+  if (typeof name !== 'string') return null;
+  const scripts = pkg['scripts'];
   const names =
     typeof scripts === 'object' && scripts !== null
       ? Object.keys(scripts).filter(isCheckTask)
       : [];
-  return { name: pkg.name, dependencies: workspaceDeps(pkg), tasks: names };
+  return { name, dependencies: workspaceDeps(pkg), tasks: names };
 }
 
-function workspaceDeps(pkg: Record<string, unknown>): string[] {
+function workspaceDeps(pkg: JsonRecord): string[] {
   const deps: string[] = [];
   for (const field of DEP_FIELDS) {
     const table = pkg[field];

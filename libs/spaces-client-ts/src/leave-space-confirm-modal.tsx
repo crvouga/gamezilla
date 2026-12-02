@@ -43,6 +43,47 @@ function LeaveSpaceTitle(props: {
   );
 }
 
+type LeaveCopy = {
+  readonly variant: 'destructive' | 'default';
+  readonly message: () => JSX.Element;
+  readonly submitLabel: () => JSX.Element;
+  readonly loadingLabel: () => JSX.Element;
+  readonly successTitle: () => JSX.Element;
+  readonly successBody: () => JSX.Element;
+  readonly errorTitle: () => JSX.Element;
+};
+
+const HOST_LEAVE_COPY: LeaveCopy = {
+  variant: 'destructive',
+  message: () => (
+    <Trans>
+      Everyone in it leaves and the space closes for good. This can't be undone.
+    </Trans>
+  ),
+  submitLabel: () => <Trans>End space</Trans>,
+  loadingLabel: () => <Trans>Ending space…</Trans>,
+  successTitle: () => <Trans>Space ended</Trans>,
+  successBody: () => <Trans>Everyone in it is back in Spaces.</Trans>,
+  errorTitle: () => <Trans>Couldn't end space</Trans>,
+};
+
+const MEMBER_LEAVE_COPY: LeaveCopy = {
+  variant: 'default',
+  message: () => (
+    <Trans>
+      You'll leave on all your devices. You can join again while the space is
+      live.
+    </Trans>
+  ),
+  submitLabel: () => <Trans>Leave space</Trans>,
+  loadingLabel: () => <Trans>Leaving…</Trans>,
+  successTitle: () => <Trans>You left the space</Trans>,
+  successBody: () => (
+    <Trans>You can join again from Spaces or the link while it's live.</Trans>
+  ),
+  errorTitle: () => <Trans>Couldn't leave space</Trans>,
+};
+
 /** Confirm-leave shell (space-agnostic; action wiring lives at the call site). */
 export function LeaveSpaceConfirmModal(
   props: LeaveSpaceConfirmModalProps
@@ -72,57 +113,23 @@ export function LeaveSpaceConfirmModal(
     props.onSuccess?.();
   };
   const asHost = () => confirmedAsHost() ?? props.asHost ?? false;
+  const copy = (): LeaveCopy =>
+    asHost() ? HOST_LEAVE_COPY : MEMBER_LEAVE_COPY;
   return (
     <MutationModal
       visible={props.visible}
       onClose={props.onClose}
       title={<LeaveSpaceTitle asHost={asHost()} spaceName={props.spaceName} />}
-      message={
-        asHost() ? (
-          <Trans>
-            Everyone in it leaves and the space closes for good. This can't be
-            undone.
-          </Trans>
-        ) : (
-          <Trans>
-            You'll leave on all your devices. You can join again while the space
-            is live.
-          </Trans>
-        )
-      }
-      submitLabel={
-        asHost() ? <Trans>End space</Trans> : <Trans>Leave space</Trans>
-      }
-      variant={asHost() ? 'destructive' : 'default'}
+      message={copy().message()}
+      submitLabel={copy().submitLabel()}
+      variant={copy().variant}
       operation={operation}
       onSuccess={onSuccess}
       onPhaseChange={onPhaseChange}
-      loadingLabel={
-        asHost() ? <Trans>Ending space…</Trans> : <Trans>Leaving…</Trans>
-      }
-      successTitle={
-        asHost() ? (
-          <Trans>Space ended</Trans>
-        ) : (
-          <Trans>You left the space</Trans>
-        )
-      }
-      successBody={
-        asHost() ? (
-          <Trans>Everyone in it is back in Spaces.</Trans>
-        ) : (
-          <Trans>
-            You can join again from Spaces or the link while it's live.
-          </Trans>
-        )
-      }
-      errorTitle={
-        asHost() ? (
-          <Trans>Couldn't end space</Trans>
-        ) : (
-          <Trans>Couldn't leave space</Trans>
-        )
-      }
+      loadingLabel={copy().loadingLabel()}
+      successTitle={copy().successTitle()}
+      successBody={copy().successBody()}
+      errorTitle={copy().errorTitle()}
       stackId="leave-space-confirm"
       submitDataSet={{ testid: Handles.spaceLeaveConfirm }}
       dismissDataSet={{ testid: Handles.spaceMutationDismiss }}

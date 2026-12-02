@@ -8,6 +8,7 @@ import {
   initialLightCyclesState,
   type LightCyclesState,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import {
@@ -50,7 +51,7 @@ test('every state reached by random play round-trips through one canonical encod
         const encoded = codec.encode(state);
         const decoded = codec.decode(encoded);
         expect(decoded).toEqual(state);
-        expect(codec.encode(decoded!)).toBe(encoded);
+        expect(codec.encode(present(decoded, 'decoded'))).toBe(encoded);
       }
     })
   );
@@ -65,7 +66,9 @@ test('a mutated encoding is refused unless it is itself a canonical valid state'
       fc.nat(),
       fc.constantFrom(...'0123456789;,/.-abcdLRUDxroc'.split('')),
       (states, pick, at, char) => {
-        const encoded = codec.encode(states[pick % states.length]!);
+        const encoded = codec.encode(
+          present(states[pick % states.length], 'states[pick % states.length]')
+        );
         const position = at % encoded.length;
         const mutated =
           encoded.slice(0, position) + char + encoded.slice(position + 1);

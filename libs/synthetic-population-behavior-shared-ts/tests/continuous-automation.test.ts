@@ -20,10 +20,10 @@ const CONTINUOUS: GameAutomation<Driver> = {
   },
 };
 
-test('continuous control samples the displayed position, respects cadence and never waits for a move acknowledgement', async () => {
-  // regression: synthetic-continuous-input-is-treated-as-a-turn
-  let now = 0;
-  const attributes = new Map([
+const CONTEXT = { paused: true, draining: true, elapsedMs: 0, sessionMs: 1 };
+
+function ongoingGame(): Map<string, string> {
+  return new Map([
     ['multiplayer-game:data-game-id', 'friday-game'],
     ['multiplayer-game:data-fen', 'count:0'],
     ['multiplayer-game:data-shown-position', 'count:3'],
@@ -31,6 +31,62 @@ test('continuous control samples the displayed position, respects cadence and ne
     ['multiplayer-game:data-can-move', 'true'],
     ['multiplayer-seat-near:data-side', 'black'],
   ]);
+}
+
+/** Samples the displayed position once per cadence step, never as a move. */
+async function sampleAtCadence(
+  application: SyntheticUserApplication,
+  attributes: Map<string, string>,
+  clock: { now: number },
+  actions: string[]
+): Promise<void> {
+  await application.tick(CONTEXT);
+  expect(actions).toEqual(['multiplayer-board-black-control:3']);
+  attributes.set('multiplayer-game:data-shown-position', 'count:4');
+  clock.now = 99;
+  await application.tick(CONTEXT);
+  expect(actions).toHaveLength(1);
+  clock.now = 100;
+  await application.tick(CONTEXT);
+  expect(actions).toEqual([
+    'multiplayer-board-black-control:3',
+    'multiplayer-board-black-control:4',
+  ]);
+  clock.now = 6000;
+  attributes.set('multiplayer-game:data-shown-position', 'count:5');
+  await application.tick(CONTEXT);
+  expect(actions.at(-1)).toBe('multiplayer-board-black-control:5');
+}
+
+/** Stops input when the game no longer allows moves, then completes it. */
+async function finishGame(run: {
+  readonly application: SyntheticUserApplication;
+  readonly attributes: Map<string, string>;
+  readonly clock: { now: number };
+  readonly actions: string[];
+  readonly events: string[];
+}): Promise<void> {
+  const { application, attributes, clock, actions, events } = run;
+  expect(events).not.toContain('MoveSubmitted');
+  attributes.set('multiplayer-game:data-can-move', 'false');
+  clock.now += 100;
+  await application.tick(CONTEXT);
+  expect(actions).toHaveLength(3);
+  attributes.set('multiplayer-game:data-outcome', 'black');
+  await application.tick({
+    ...CONTEXT,
+    paused: false,
+    draining: false,
+    sessionMs: 60_000,
+  });
+  expect(actions).toHaveLength(3);
+  expect(events.filter((event) => event === 'GameCompleted')).toHaveLength(1);
+}
+
+test('continuous control samples the displayed position, respects cadence and never waits for a move acknowledgement', async () => {
+  // regression: synthetic-continuous-input-is-treated-as-a-turn
+  const clock = { now: 0 };
+  const attributes = ongoingGame();
   const surface = automationDriver({
     visible: new Set([
       'multiplayer-game',
@@ -42,44 +98,21 @@ test('continuous control samples the displayed position, respects cadence and ne
   const events: string[] = [];
   const application = new SyntheticUserApplication(surface.driver, {
     games: [CONTINUOUS],
-    clock: { now: () => now },
+    clock: { now: () => clock.now },
     random: () => 0,
     username: 'cedar',
     emit: (event) => events.push(event.name),
   });
   application.authenticated();
-  const context = { paused: true, draining: true, elapsedMs: 0, sessionMs: 1 };
   try {
-    await application.tick(context);
-    expect(surface.actions).toEqual(['multiplayer-board-black-control:3']);
-    attributes.set('multiplayer-game:data-shown-position', 'count:4');
-    now = 99;
-    await application.tick(context);
-    expect(surface.actions).toHaveLength(1);
-    now = 100;
-    await application.tick(context);
-    expect(surface.actions).toEqual([
-      'multiplayer-board-black-control:3',
-      'multiplayer-board-black-control:4',
-    ]);
-    now = 6000;
-    attributes.set('multiplayer-game:data-shown-position', 'count:5');
-    await application.tick(context);
-    expect(surface.actions.at(-1)).toBe('multiplayer-board-black-control:5');
-    expect(events).not.toContain('MoveSubmitted');
-    attributes.set('multiplayer-game:data-can-move', 'false');
-    now += 100;
-    await application.tick(context);
-    expect(surface.actions).toHaveLength(3);
-    attributes.set('multiplayer-game:data-outcome', 'black');
-    await application.tick({
-      ...context,
-      paused: false,
-      draining: false,
-      sessionMs: 60_000,
+    await sampleAtCadence(application, attributes, clock, surface.actions);
+    await finishGame({
+      application,
+      attributes,
+      clock,
+      actions: surface.actions,
+      events,
     });
-    expect(surface.actions).toHaveLength(3);
-    expect(events.filter((event) => event === 'GameCompleted')).toHaveLength(1);
   } finally {
     application.close();
   }

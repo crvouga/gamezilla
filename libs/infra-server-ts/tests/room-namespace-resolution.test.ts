@@ -100,6 +100,9 @@ describe('explicit room namespace resolution', () => {
     }
   });
   // regression: deploy-dev-duplicate-room-namespaces
+});
+
+describe('explicit room namespace resolution: retention', () => {
   test('retains the destination before transferring the still-active legacy rooms', () => {
     expect(roomMigrations(dev, [target, source])).toEqual([
       { tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [ROOM_CLASS] },
@@ -145,7 +148,9 @@ describe('explicit room namespace resolution', () => {
       assertRoomNamespacePreserved(dev, [source, target], [archive, target])
     ).toThrow('was not preserved');
   });
+});
 
+describe('explicit room namespace resolution: replicas', () => {
   test('new standard replicas can create and redeploy their own namespace', () => {
     expect(roomMigrations(dev, [])[0]?.new_sqlite_classes).toEqual([
       ROOM_CLASS,
@@ -165,7 +170,9 @@ describe('explicit room namespace resolution', () => {
       })
     );
   });
+});
 
+describe('explicit room namespace resolution: migrations', () => {
   test('ordered migrations preserve arbitrary namespace identities through resume and redeploy', () => {
     assertProperty(
       'retention and transfer keep both namespace identities',

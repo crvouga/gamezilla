@@ -1,5 +1,5 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
-
 import type { MutationDb } from './mutations-types';
 import type { TopicMap, TopicMapCtx } from './topic-map';
 import { resolveTopicsByRow } from './topic-map';
@@ -57,7 +57,7 @@ export async function partitionFanoutRowsByTopic(args: {
       ...(args.db === undefined ? {} : { db: args.db }),
     });
     for (const [index, row] of tableRows.entries())
-      addRowToTopics(out, table, row, topics[index]!);
+      addRowToTopics(out, table, row, present(topics[index], 'topics[index]'));
   }
   return out;
 }

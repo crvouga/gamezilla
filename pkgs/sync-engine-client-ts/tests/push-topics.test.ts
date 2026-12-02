@@ -1,23 +1,17 @@
 import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { attachPush } from '@pkgs/sync-engine-client-ts/attach-push';
-import type { MergeApplierDeps } from '@pkgs/sync-engine-client-ts/merge';
 import { SubscriptionRuntime } from '@pkgs/sync-engine-client-ts/subscription-runtime';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { fakeMergeDeps } from './fake-merge-deps';
+import { fakeSqlClient } from './fake-sql-client';
 
 // regression: push-subscribes-to-other-peoples-user-topics
 test('push subscribes only to the topics the person can be granted', async () => {
   const { timers } = createHarnessClock();
-  const db = {
-    query: async () => [],
-    run: async () => undefined,
-  } as unknown as SqlClient;
-  const mergeDeps = {
-    bus: { subscribe: () => () => undefined },
-    env: { now: () => new Date(0) },
-  } as unknown as MergeApplierDeps;
+  const db = fakeSqlClient();
+  const mergeDeps = fakeMergeDeps();
   const runtime = new SubscriptionRuntime({
     actorId: () => 'actor',
     db,
@@ -41,11 +35,16 @@ test('push subscribes only to the topics the person can be granted', async () =>
     onStatus: () => () => undefined,
     close: () => undefined,
   };
-  const queryRegistry = {
+  const queryRegistry: QueryRegistry = {
     rows: {
+      storage: 'entities',
+      authority: 'server',
+      name: 'rows',
+      hydrates: [],
+      run: async () => ({}),
       entryChannel: () => ['user:reader', 'user:host', 'room:space'],
     },
-  } as unknown as QueryRegistry;
+  };
   runtime.start();
   await runtime.subscribe({ name: 'rows', params: {} }).waitForFirstSync();
   const detach = attachPush({

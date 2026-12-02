@@ -1,4 +1,5 @@
-import type { FactPredicate } from './facts';
+import { isMember } from './closed-set';
+import type { FactPredicate, FactValue } from './facts';
 import type {
   DenialReason,
   PolicyVersionMeta,
@@ -6,34 +7,11 @@ import type {
   UiTreatment,
   UnlockEntry,
 } from './policy';
-import type { QuotaGrant, QuotaWindow, ResetBoundary } from './quota-window';
+import { DENIAL_REASONS, UI_TREATMENTS } from './policy';
+import type { QuotaGrant } from './quota-window';
+import { QUOTA_WINDOWS, RESET_BOUNDARIES } from './quota-window';
 
 const MAX_ENTRIES = 256;
-const WINDOWS: ReadonlySet<string> = new Set<QuotaWindow>([
-  'day',
-  'week',
-  'month',
-  'rolling24h',
-  'lifetime',
-]);
-const BOUNDARIES: ReadonlySet<string> = new Set<ResetBoundary>([
-  'utcMidnight',
-  'userLocalMidnight',
-]);
-const REASONS: ReadonlySet<string> = new Set<DenialReason>([
-  'not_granted',
-  'quota_exhausted',
-  'limit_reached',
-  'requires_account',
-  'requires_connection',
-  'requires_recent_proof',
-  'restricted',
-]);
-const TREATMENTS: ReadonlySet<string> = new Set<UiTreatment>([
-  'hide',
-  'lock',
-  'soft',
-]);
 
 export function isPlainObject(
   value: unknown
@@ -41,10 +19,16 @@ export function isPlainObject(
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isPredicateValue(value: unknown): boolean {
+function isFactValue(value: unknown): value is FactValue {
   if (value === null) return true;
   if (['string', 'number', 'boolean'].includes(typeof value)) return true;
   return Array.isArray(value) && value.every((v) => typeof v === 'string');
+}
+
+function isFactRecord(
+  value: unknown
+): value is Readonly<Record<string, FactValue>> {
+  return isPlainObject(value) && Object.values(value).every(isFactValue);
 }
 
 export function readPredicate(
@@ -54,11 +38,11 @@ export function readPredicate(
 ): FactPredicate | undefined {
   if (value === undefined) return undefined;
   if (value === 'always') return 'always';
-  if (!isPlainObject(value) || !Object.values(value).every(isPredicateValue)) {
+  if (!isFactRecord(value)) {
     issues.push(`${label} must be "always" or an object of fact values`);
     return undefined;
   }
-  return value as FactPredicate;
+  return value;
 }
 
 function isLimit(value: unknown): value is number | null {
@@ -81,20 +65,18 @@ function readQuotaGrant(
   const limit = value['limit'] === 'unlimited' ? null : value['limit'];
   const window = value['window'];
   const boundary = value['resetBoundary'];
-  if (!isLimit(limit) || typeof window !== 'string' || !WINDOWS.has(window)) {
+  if (!isLimit(limit) || !isMember(QUOTA_WINDOWS, window)) {
     issues.push(`${label} needs a limit and a known window`);
     return undefined;
   }
-  if (boundary !== undefined && !BOUNDARIES.has(String(boundary))) {
+  if (boundary !== undefined && !isMember(RESET_BOUNDARIES, boundary)) {
     issues.push(`${label}.resetBoundary is unknown`);
     return undefined;
   }
   return {
     limit,
-    window: window as QuotaWindow,
-    ...(boundary === undefined
-      ? {}
-      : { resetBoundary: boundary as ResetBoundary }),
+    window,
+    ...(boundary === undefined ? {} : { resetBoundary: boundary }),
   };
 }
 
@@ -160,14 +142,14 @@ function readRestriction(
     return undefined;
   }
   const reason = value['reason'];
-  if (reason !== undefined && !REASONS.has(reason as string)) {
+  if (reason !== undefined && !isMember(DENIAL_REASONS, reason)) {
     issues.push(`${label}.reason must be a denial reason`);
     return undefined;
   }
   return {
     when,
-    deny: [...(deny as string[])],
-    ...(reason === undefined ? {} : { reason: reason as DenialReason }),
+    deny: [...deny],
+    ...(reason === undefined ? {} : { reason }),
   };
 }
 
@@ -180,11 +162,15 @@ function readUnlockEntry(
     issues.push(`${label} needs a string titleKey`);
     return undefined;
   }
-  const out: Record<string, string> = { titleKey: value['titleKey'] };
-  for (const key of ['bodyKey', 'ctaTarget', 'secondaryCta'] as const) {
-    if (typeof value[key] === 'string') out[key] = value[key];
-  }
-  return out as UnlockEntry;
+  const bodyKey = value['bodyKey'];
+  const ctaTarget = value['ctaTarget'];
+  const secondaryCta = value['secondaryCta'];
+  return {
+    titleKey: value['titleKey'],
+    ...(typeof bodyKey === 'string' ? { bodyKey } : {}),
+    ...(typeof ctaTarget === 'string' ? { ctaTarget } : {}),
+    ...(typeof secondaryCta === 'string' ? { secondaryCta } : {}),
+  };
 }
 
 function readUnlockRefs(
@@ -193,7 +179,7 @@ function readUnlockRefs(
 ): PolicyVersionMeta['unlockRefs'] {
   return readRecord(value, 'policy.unlockRefs', issues, (entry, label) =>
     readRecord(entry, label, issues, (inner, innerLabel, reason) => {
-      if (!REASONS.has(reason)) {
+      if (!isMember(DENIAL_REASONS, reason)) {
         issues.push(`${innerLabel}: unknown reason`);
         return undefined;
       }
@@ -205,31 +191,45 @@ function readUnlockRefs(
 function readEnumRecord<T extends string>(
   value: unknown,
   label: string,
-  allowed: ReadonlySet<string>,
+  allowed: readonly T[],
   issues: string[]
 ): Record<string, T> | undefined {
   return readRecord(value, label, issues, (entry, entryLabel) => {
-    if (typeof entry === 'string' && allowed.has(entry)) return entry as T;
+    if (isMember(allowed, entry)) return entry;
     issues.push(`${entryLabel} is not an allowed value`);
     return undefined;
   });
+}
+
+function readVersionField(
+  value: unknown,
+  issues: string[]
+): Pick<PolicyVersionMeta, 'version'> {
+  if (value !== undefined && typeof value !== 'string') {
+    issues.push('policy.version must be a string');
+  }
+  return typeof value === 'string' ? { version: value } : {};
+}
+
+function readActiveFromField(
+  value: unknown,
+  issues: string[]
+): Pick<PolicyVersionMeta, 'activeFromMs'> {
+  if (
+    value !== undefined &&
+    (typeof value !== 'number' || !Number.isFinite(value))
+  ) {
+    issues.push('policy.activeFromMs must be a finite number');
+  }
+  return typeof value === 'number' ? { activeFromMs: value } : {};
 }
 
 export function readPolicyMeta(
   raw: Record<string, unknown>,
   issues: string[]
 ): PolicyVersionMeta {
-  const version = raw['version'];
-  const activeFromMs = raw['activeFromMs'];
-  if (version !== undefined && typeof version !== 'string') {
-    issues.push('policy.version must be a string');
-  }
-  if (
-    activeFromMs !== undefined &&
-    (typeof activeFromMs !== 'number' || !Number.isFinite(activeFromMs))
-  ) {
-    issues.push('policy.activeFromMs must be a finite number');
-  }
+  const version = readVersionField(raw['version'], issues);
+  const activeFrom = readActiveFromField(raw['activeFromMs'], issues);
   const restrictions = readRecord(
     raw['restrictions'],
     'policy.restrictions',
@@ -240,18 +240,18 @@ export function readPolicyMeta(
   const treatments = readEnumRecord<UiTreatment>(
     raw['treatments'],
     'policy.treatments',
-    TREATMENTS,
+    UI_TREATMENTS,
     issues
   );
   const denialReasons = readEnumRecord<DenialReason>(
     raw['denialReasons'],
     'policy.denialReasons',
-    REASONS,
+    DENIAL_REASONS,
     issues
   );
   return {
-    ...(typeof version === 'string' ? { version } : {}),
-    ...(typeof activeFromMs === 'number' ? { activeFromMs } : {}),
+    ...version,
+    ...activeFrom,
     ...(restrictions === undefined ? {} : { restrictions }),
     ...(unlockRefs === undefined ? {} : { unlockRefs }),
     ...(treatments === undefined ? {} : { treatments }),

@@ -3,9 +3,9 @@ import { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import type { AttributeState } from '@pkgs/attribute-shared-ts/attribute';
 import { createAttrNamespace } from '@pkgs/attribute-shared-ts/attribute';
 
-let disposeTestCrashHandler: () => void;
+const testCrashHandler = { dispose: (): void => undefined };
 beforeAll(() => {
-  disposeTestCrashHandler = Assert.registerCrashHandler({
+  testCrashHandler.dispose = Assert.registerCrashHandler({
     priority: 0,
     match: () => true,
     crash(message, context) {
@@ -18,8 +18,12 @@ beforeAll(() => {
   });
 });
 afterAll(() => {
-  disposeTestCrashHandler();
+  testCrashHandler.dispose();
 });
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
 
 describe('createAttrNamespace', () => {
   it('rejects zero segments', () => {
@@ -50,7 +54,9 @@ describe('createAttrNamespace', () => {
     const ns = createAttrNamespace('chess', 'main-menu');
     expect(ns.prefix).toBe('chess.main-menu');
   });
+});
 
+describe('createAttrNamespace', () => {
   it('rejects empty name', () => {
     const ns = createAttrNamespace('games');
     expect(() =>
@@ -78,7 +84,9 @@ describe('createAttrNamespace', () => {
       ns.text('x', (v) => (typeof v === 'string' ? v : ''))
     ).toThrow();
   });
+});
 
+describe('createAttrNamespace', () => {
   it('builds full key as prefix/name', () => {
     const ns = createAttrNamespace('games');
     const Selected = ns.textOrNull('selected', (v): string | null =>
@@ -104,7 +112,9 @@ describe('createAttrNamespace', () => {
     expect(Selected.parse('chess')).toBe('chess');
     expect(Selected.parse('nope')).toBe(null);
   });
+});
 
+describe('createAttrNamespace', () => {
   it('.from reads flat key and parses', () => {
     const ns = createAttrNamespace('profile');
     const DisplayName = ns.text('display-name', (v): string =>
@@ -112,7 +122,7 @@ describe('createAttrNamespace', () => {
     );
     const state: AttributeState = DisplayName('Ada');
     expect(DisplayName.from(state)).toBe('Ada');
-    expect(DisplayName.from({} as AttributeState)).toBe('');
+    expect(DisplayName.from({})).toBe('');
   });
 
   it('parser throw propagates from callable', () => {
@@ -128,7 +138,7 @@ describe('createAttrNamespace', () => {
     const Selected = ns.text('selected', (_v): never => {
       throw new Error('bad');
     });
-    const state = { [Selected.key]: 1 } as AttributeState;
+    const state = { [Selected.key]: 1 };
     expect(() => Selected.from(state)).toThrow('bad');
   });
 
@@ -186,16 +196,12 @@ describe('DataType + nullable metadata', () => {
         .dataType
     ).toBe('binary');
   });
+});
 
+describe('DataType + nullable metadata', () => {
   it('json / array tags carry correct dataType', () => {
     const ns = createAttrNamespace('demo');
-    expect(
-      ns.json('cfg', (v) =>
-        v !== null && typeof v === 'object' && !Array.isArray(v)
-          ? (v as Record<string, unknown>)
-          : {}
-      ).dataType
-    ).toBe('json');
+    expect(ns.json('cfg', (v) => (isRecord(v) ? v : {})).dataType).toBe('json');
     expect(
       ns.array<string>('themes', (v) =>
         Array.isArray(v)
@@ -256,9 +262,12 @@ describe('enum tag', () => {
 
   it('rejects empty values array', () => {
     const ns = createAttrNamespace('demo');
-    expect(() =>
-      ns.enum('status', [] as unknown as readonly [string, ...string[]])
-    ).toThrow();
+    // Viewed through a loosely typed method so the empty array reaches the
+    // runtime check without asserting it into the non-empty tuple type.
+    const looseNamespace: {
+      enum(name: string, values: readonly string[]): unknown;
+    } = ns;
+    expect(() => looseNamespace.enum('status', [])).toThrow();
   });
 });
 
@@ -302,19 +311,25 @@ describe('indexed()', () => {
 
   it('rejects indexed() on json tags (no scalar column form)', () => {
     const ns = createAttrNamespace('demo');
-    const Tag = ns.json('payload', (v) => v as Record<string, unknown>);
+    const Tag = ns.json('payload', (v) => (isRecord(v) ? v : {}));
     expect(() => Tag.indexed()).toThrow();
   });
 
   it('rejects indexed() on array tags', () => {
     const ns = createAttrNamespace('demo');
-    const Tag = ns.array('tags', (v) => (v as string[]) ?? []);
+    const Tag = ns.array('tags', (v) =>
+      Array.isArray(v)
+        ? v.filter((x): x is string => typeof x === 'string')
+        : []
+    );
     expect(() => Tag.indexed()).toThrow();
   });
 
   it('rejects indexed() on binary tags', () => {
     const ns = createAttrNamespace('demo');
-    const Tag = ns.binary('blob', (v) => v as Uint8Array);
+    const Tag = ns.binary('blob', (v) =>
+      v instanceof Uint8Array ? v : new Uint8Array()
+    );
     expect(() => Tag.indexed()).toThrow();
   });
 });

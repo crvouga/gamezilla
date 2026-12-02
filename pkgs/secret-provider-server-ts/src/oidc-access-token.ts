@@ -2,6 +2,7 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
+import { isJsonRecord } from '@pkgs/secret-provider-shared-ts/json-record';
 import { resolveInfisicalEndpoint } from '@pkgs/secret-provider-shared-ts/resolve-endpoint';
 import { SecretStoreParseError } from '@pkgs/secret-store-shared-ts/secret-store-parse-error';
 import { SecretStoreRequestError } from '@pkgs/secret-store-shared-ts/secret-store-request-error';
@@ -48,12 +49,12 @@ async function fetchCiOidcJwt(audience: string): Promise<string> {
     );
   }
   const json: unknown = await response.json();
-  if (json === null || typeof json !== 'object' || Array.isArray(json)) {
+  if (!isJsonRecord(json)) {
     throw new SecretStoreParseError(
       'CI OIDC token response: expected JSON object'
     );
   }
-  const value = (json as Record<string, unknown>)['value'];
+  const value = json['value'];
   if (typeof value !== 'string' || value.trim().length === 0) {
     throw new SecretStoreParseError(
       'CI OIDC token response: missing value field'
@@ -117,18 +118,18 @@ async function exchangeOidcJwtForInfisicalAccessToken(args: {
     );
   }
   const json: unknown = await response.json();
-  if (json === null || typeof json !== 'object' || Array.isArray(json)) {
+  if (!isJsonRecord(json)) {
     throw new SecretStoreParseError(
       'Infisical OIDC login: expected JSON object body'
     );
   }
-  const accessToken = (json as Record<string, unknown>)['accessToken'];
+  const accessToken = json['accessToken'];
   if (typeof accessToken !== 'string' || accessToken.trim().length === 0) {
     throw new SecretStoreParseError(
       'Infisical OIDC login: missing accessToken field'
     );
   }
-  const expiresIn = (json as Record<string, unknown>)['expiresIn'];
+  const expiresIn = json['expiresIn'];
   return {
     token: accessToken.trim(),
     lifetimeSeconds:
@@ -145,26 +146,24 @@ export type ResolveInfisicalAccessTokenOptions = {
   readonly clock: Clock;
 };
 
-export async function resolveInfisicalAccessTokenForWrites(
-  options: ResolveInfisicalAccessTokenOptions
-): Promise<string | null> {
-  const now = options.clock.now();
-  const explicit =
+function explicitAccessToken(): string {
+  return (
     trimEnv('SECRETS_TOKEN') ||
     trimEnv('INFISICAL_TOKEN') ||
-    trimEnv('INFISICAL_ACCESS_TOKEN');
-  if (explicit.length > 0 && !mintedTokenExpiring(now)) return explicit;
-  const fallback = explicit.length > 0 ? explicit : null;
+    trimEnv('INFISICAL_ACCESS_TOKEN')
+  );
+}
 
-  if (process.env['GITHUB_ACTIONS'] !== 'true') return fallback;
-
+async function mintCiAccessToken(
+  options: ResolveInfisicalAccessTokenOptions,
+  now: number
+): Promise<string | null> {
   const identityId =
     trimEnv('SECRETS_IDENTITY_ID') || trimEnv('INFISICAL_IDENTITY_ID');
-  if (identityId.length === 0) return fallback;
+  if (identityId.length === 0) return null;
 
-  const audience = resolveOidcAudience();
-  const jwt = await fetchCiOidcJwt(audience);
-  if (jwt.length === 0) return fallback;
+  const jwt = await fetchCiOidcJwt(resolveOidcAudience());
+  if (jwt.length === 0) return null;
 
   const scope = await resolveSecretsScope(
     options.configStore,
@@ -177,4 +176,17 @@ export async function resolveInfisicalAccessTokenForWrites(
   });
   publishMintedToken(minted, now);
   return minted.token;
+}
+
+export async function resolveInfisicalAccessTokenForWrites(
+  options: ResolveInfisicalAccessTokenOptions
+): Promise<string | null> {
+  const now = options.clock.now();
+  const explicit = explicitAccessToken();
+  if (explicit.length > 0 && !mintedTokenExpiring(now)) return explicit;
+  const fallback = explicit.length > 0 ? explicit : null;
+
+  if (process.env['GITHUB_ACTIONS'] !== 'true') return fallback;
+
+  return (await mintCiAccessToken(options, now)) ?? fallback;
 }

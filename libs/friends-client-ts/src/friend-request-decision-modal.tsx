@@ -1,3 +1,4 @@
+import type { FriendProfile } from '@libs/friends-shared-ts/friends-types';
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { displayNotification } from '@libs/notifications-client-ts/notification-display';
 import type { Notification } from '@libs/notifications-shared-ts/notification';
@@ -156,6 +157,71 @@ function DeclineButton(props: {
   );
 }
 
+function ViewProfileButton(props: {
+  interaction: Notification;
+  decision: ReturnType<typeof useFriendRequestDecision>;
+  username: string;
+  onClose: () => void;
+}): JSX.Element {
+  const router = useRouter();
+  const confirmNavigation = useConfirmNavigation();
+  const onViewProfile = () => {
+    if (props.decision.pending()) return;
+    confirmNavigation(() =>
+      untrack(() => {
+        if (props.decision.pending()) return;
+        props.onClose();
+        if (props.interaction.deepLink === undefined) return;
+        router.push({
+          pathname: props.interaction.deepLink.path,
+          ...(props.interaction.deepLink.params !== undefined
+            ? {
+                params: props.interaction.deepLink.params,
+              }
+            : {}),
+        });
+      })
+    );
+  };
+  return (
+    <Button
+      title={<Trans>View profile</Trans>}
+      intent="neutral"
+      variant="ghost"
+      size="md"
+      disabled={props.decision.pending()}
+      onClick={onViewProfile}
+      {...(props.username.length > 0
+        ? {
+            dataSet: {
+              testid: Handles.notificationsFriendRequestViewProfile(
+                props.username
+              ),
+            },
+          }
+        : {})}
+    />
+  );
+}
+
+function DecisionSummary(props: {
+  profile: FriendProfile;
+  title: string;
+}): JSX.Element {
+  return (
+    <ModalBody>
+      <StackVertical align="center" gap="sm">
+        <Show when={props.profile.userId.length > 0}>
+          <FriendProfileAvatar profile={props.profile} size="lg" />
+        </Show>
+        <P variant="bodyBold" align="center">
+          {props.title}
+        </P>
+      </StackVertical>
+    </ModalBody>
+  );
+}
+
 export type FriendRequestDecisionModalProps = {
   readonly visible: boolean;
   readonly interaction: Notification;
@@ -167,8 +233,6 @@ export function FriendRequestDecisionModal(
   props: FriendRequestDecisionModalProps
 ): JSX.Element {
   const decision = useFriendRequestDecision();
-  const router = useRouter();
-  const confirmNavigation = useConfirmNavigation();
   const moderation = useModeration();
   const profile = createMemo(() =>
     profileFromFriendRequestNotification(props.interaction)
@@ -176,28 +240,6 @@ export function FriendRequestDecisionModal(
   const title = createMemo(
     () => displayNotification(moderation(), props.interaction).title
   );
-
-  const onViewProfile = () => {
-    if (decision.pending()) return;
-    confirmNavigation(() =>
-      untrack(() => {
-        if (decision.pending()) return;
-        props.onClose();
-        if (props.interaction.deepLink === undefined) return;
-        router.push({
-          pathname: props.interaction.deepLink.path,
-          ...(props.interaction.deepLink.params !== undefined
-            ? {
-                params: props.interaction.deepLink.params as Record<
-                  string,
-                  string | undefined
-                >,
-              }
-            : {}),
-        });
-      })
-    );
-  };
 
   return (
     <ResponsiveSurface
@@ -210,16 +252,7 @@ export function FriendRequestDecisionModal(
       presentation="modal"
       size="medium"
     >
-      <ModalBody>
-        <StackVertical align="center" gap="sm">
-          <Show when={profile().userId.length > 0}>
-            <FriendProfileAvatar profile={profile()} size="lg" />
-          </Show>
-          <P variant="bodyBold" align="center">
-            {title()}
-          </P>
-        </StackVertical>
-      </ModalBody>
+      <DecisionSummary profile={profile()} title={title()} />
       <ModalFooter>
         <AcceptButton
           interaction={props.interaction}
@@ -233,22 +266,11 @@ export function FriendRequestDecisionModal(
           onDone={props.onClose}
           decision={decision}
         />
-        <Button
-          title={<Trans>View profile</Trans>}
-          intent="neutral"
-          variant="ghost"
-          size="md"
-          disabled={decision.pending()}
-          onClick={onViewProfile}
-          {...(profile().username.length > 0
-            ? {
-                dataSet: {
-                  testid: Handles.notificationsFriendRequestViewProfile(
-                    profile().username
-                  ),
-                },
-              }
-            : {})}
+        <ViewProfileButton
+          interaction={props.interaction}
+          decision={decision}
+          username={profile().username}
+          onClose={props.onClose}
         />
       </ModalFooter>
     </ResponsiveSurface>

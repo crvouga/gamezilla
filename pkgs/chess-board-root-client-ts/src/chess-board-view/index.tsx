@@ -1,4 +1,7 @@
-import { indexFromSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
+import {
+  indexFromSquare,
+  squareFromIndex,
+} from '@pkgs/chess-board-core-shared-ts/geometry';
 import { pieceCode } from '@pkgs/chess-board-core-shared-ts/piece-code';
 import {
   chessBoardLiveRegionTestId,
@@ -37,7 +40,7 @@ function findKingSquare(position: Position, color: 'w' | 'b'): Square | null {
   for (let i = 0; i < 64; i += 1) {
     const p = position[i];
     if (p?.type === 'k' && p.color === color) {
-      return `${String.fromCharCode(97 + (i % 8))}${String.fromCharCode(49 + Math.floor(i / 8))}` as Square;
+      return squareFromIndex(i);
     }
   }
   return null;
@@ -118,11 +121,14 @@ function usePremoveGhosts(
   });
 }
 
-function BoardBody(args: {
+type BoardBodyArgs = {
   readonly props: ChessBoardProps;
   readonly ctrl: BoardController;
   readonly boardTestId: () => string;
-}): JSX.Element {
+};
+
+/** The board's painted layers: announcements, background, squares, and pieces. */
+function BoardVisuals(args: BoardBodyArgs): JSX.Element {
   const game = () => args.ctrl.model.game();
   const ix = () => args.ctrl.model.interaction();
   const liveMessage = useSpokenLastMove(() => args.ctrl);
@@ -162,6 +168,16 @@ function BoardBody(args: {
         replacement={() => game().lastMove === null}
         engaged={() => ix().selected !== null || ix().dragFrom !== null}
       />
+    </>
+  );
+}
+
+/** The board's interactive and annotation layers, drawn above the pieces. */
+function BoardOverlays(args: BoardBodyArgs): JSX.Element {
+  const game = () => args.ctrl.model.game();
+  const ix = () => args.ctrl.model.interaction();
+  return (
+    <>
       <ChessBoardShapes
         boardTestId={args.boardTestId()}
         orientation={args.ctrl.orientation}
@@ -217,6 +233,27 @@ function grabColors(
   return player === turn ? turn : `${turn}${player}`;
 }
 
+/** Host sizing and theme variables: a fixed size in pixels, or the fluid aspect-ratio box. */
+function boardHostStyle(
+  props: ChessBoardProps,
+  ctrl: BoardController,
+  themeVars: Accessor<Record<string, string>>
+): JSX.CSSProperties {
+  const size =
+    props.size === undefined
+      ? { width: '100%' as const, 'aspect-ratio': 1 as const }
+      : {
+          width: `${ctrl.boardPx()}px`,
+          height: `${ctrl.boardPx()}px`,
+        };
+  return {
+    ...size,
+    ...themeVars(),
+    'border-color': 'var(--chess-border)',
+    '--chess-move-ms': `${ctrl.motion().durationMs}ms`,
+  };
+}
+
 /** Presentational shell for {@link ChessBoard}: host element + paint stack. */
 export function ChessBoardView(args: {
   readonly props: ChessBoardProps;
@@ -226,21 +263,6 @@ export function ChessBoardView(args: {
   const boardTestId = () =>
     args.props.dataSet?.['testid'] ?? DEFAULT_CHESS_BOARD_TEST_ID;
   const themeVars = createMemo(() => boardThemeToCssVars(args.ctrl.theme()));
-  const hostStyle = () => {
-    const size =
-      args.props.size === undefined
-        ? { width: '100%' as const, 'aspect-ratio': 1 as const }
-        : {
-            width: `${args.ctrl.boardPx()}px`,
-            height: `${args.ctrl.boardPx()}px`,
-          };
-    return {
-      ...size,
-      ...themeVars(),
-      'border-color': 'var(--chess-border)',
-      '--chess-move-ms': `${args.ctrl.motion().durationMs}ms`,
-    };
-  };
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
@@ -248,7 +270,7 @@ export function ChessBoardView(args: {
         `box border-2 border-solid ${styles['root']}`,
         { [styles['lite'] ?? '']: !args.ctrl.motion().effects },
       ]}
-      style={hostStyle()}
+      style={boardHostStyle(args.props, args.ctrl, themeVars)}
       data-grab={grabColors(args.props, args.ctrl)}
       {...dataAttrs({
         component: 'ChessBoard',
@@ -267,7 +289,12 @@ export function ChessBoardView(args: {
         Pinch or hold an empty square with no piece selected to inspect. Plus
         zooms, arrows pan and Escape fits the board.
       </span>
-      <BoardBody
+      <BoardVisuals
+        props={args.props}
+        ctrl={args.ctrl}
+        boardTestId={boardTestId}
+      />
+      <BoardOverlays
         props={args.props}
         ctrl={args.ctrl}
         boardTestId={boardTestId}

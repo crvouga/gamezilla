@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'bun:test';
+import { billingCustomerLinkProvider } from '@libs/auth-shared-ts/external-account-providers';
 import { BillingCallbackRoutes } from '@libs/billing-server-ts/billing-callback-route';
 import { reconcileBillingCallback } from '@libs/billing-server-ts/reconcile-billing-callback';
 import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
@@ -20,6 +21,7 @@ import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/provider
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { externalAccountSql } from './external-account-sql';
 
 const NOW = 1_700_000_000_000;
 
@@ -74,33 +76,29 @@ class StubBilling implements MembershipBilling {
 
 type Captured = {
   readonly statements: string[];
-  readonly values: readonly unknown[];
+  readonly values: unknown[];
 };
 
 function fakeSql(
   ownerId: string | null,
   captured: Captured = { statements: [], values: [] }
 ): SqlClient {
-  const sql = {
-    query: async (query: { readonly sql: string }) => {
-      if (query.sql.includes('SELECT user_id')) {
-        return ownerId === null ? [] : [{ user_id: ownerId }];
-      }
-      return [];
-    },
-    run: async (query: {
-      readonly sql: string;
-      readonly values: unknown[];
-    }) => {
-      (captured.statements as string[]).push(query.sql);
-      (captured.values as unknown[]).push(...query.values);
-      return { changes: 1 };
-    },
-    transaction: async (fn: (tx: SqlClient) => Promise<unknown>) =>
-      fn(sql as unknown as SqlClient),
-    disconnect: async () => {},
-  } as unknown as SqlClient;
-  return sql;
+  return externalAccountSql(
+    ownerId === null
+      ? []
+      : [
+          {
+            userId: ownerId,
+            provider: billingCustomerLinkProvider('stub'),
+            externalId: 'cus_1',
+          },
+        ],
+    (statement) => {
+      captured.statements.push(statement.sql);
+      captured.values.push(...statement.values);
+      return { changes: 1, lastInsertRowid: 0 };
+    }
+  );
 }
 
 function providersOf(adapter: MembershipBilling) {
@@ -123,7 +121,7 @@ function deps(
     getSqlClient: () => fakeSql(ownerId, captured),
     requireAuth: () =>
       Promise.resolve({ accountId: 'acc_1', deviceId: 'dev_1' }),
-    createId: (() => 'id-1') as never,
+    createId: () => 'id-1',
     clock: { now: () => NOW },
     log: createNoopLogger(),
     notifyUser: () => Promise.resolve(),
@@ -208,7 +206,9 @@ describe('BillingCallbackRoutes', () => {
     expect(captured.statements).toEqual([]);
     expect(notified).toEqual([]);
   });
+});
 
+describe('BillingCallbackRoutes', () => {
   it('projects a resolved change and notifies the owning account', async () => {
     const captured: Captured = { statements: [], values: [] };
     const notified: Array<{ accountId: string; tables: readonly string[] }> =
@@ -240,6 +240,13 @@ describe('BillingCallbackRoutes', () => {
     ]);
   });
 });
+
+function callbackMetric(exporter: InMemoryMetricExporter) {
+  return exporter
+    .getMetrics()
+    .flatMap((r) => r.scopeMetrics.flatMap((m) => m.metrics))
+    .find((m) => m.descriptor.name === 'billing.callbacks');
+}
 
 describe('BillingCallbackRoutes outcomes', () => {
   afterEach(() => {
@@ -285,11 +292,10 @@ describe('BillingCallbackRoutes outcomes', () => {
     ).toBe(404);
 
     await runtime.forceFlush();
-    const points = exporter
-      .getMetrics()
-      .flatMap((r) => r.scopeMetrics.flatMap((m) => m.metrics))
-      .find((m) => m.descriptor.name === 'billing.callbacks')
-      ?.dataPoints.map((p) => [p.attributes['app.outcome'], p.value]);
+    const points = callbackMetric(exporter)?.dataPoints.map((p) => [
+      p.attributes['app.outcome'],
+      p.value,
+    ]);
     expect(Object.fromEntries(points ?? [])).toEqual({
       unverified: 2,
       accepted: 1,
@@ -297,13 +303,9 @@ describe('BillingCallbackRoutes outcomes', () => {
       unknown_provider: 1,
     });
     expect(
-      exporter
-        .getMetrics()
-        .flatMap((r) => r.scopeMetrics.flatMap((m) => m.metrics))
-        .find((m) => m.descriptor.name === 'billing.callbacks')
-        ?.dataPoints.every(
-          (p) => p.attributes['deployment.environment.name'] === 'staging'
-        )
+      callbackMetric(exporter)?.dataPoints.every(
+        (p) => p.attributes['deployment.environment.name'] === 'staging'
+      )
     ).toBe(true);
     await runtime.shutdown();
   });

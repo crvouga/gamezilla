@@ -279,7 +279,7 @@ Then(
       maxMs: SETTLE_MS,
       pred: (shown) => shown !== null,
     });
-    expect(await w.s.read(readStatsPuzzleRating, actor)).toBe(before as number);
+    expect(await w.s.read(readStatsPuzzleRating, actor)).toBe<unknown>(before);
   }
 );
 

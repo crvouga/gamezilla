@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createMonotonicCheckpoint } from '@pkgs/sync-engine-shared-ts/commit-checkpoint';
 import type { HarnessServer, OpenHarnessServerArgs } from './server';
 import { openHarnessServer } from './server';
@@ -29,7 +30,10 @@ export async function openHarnessServerCluster(
     );
   const primary = await openHarnessServer({ ...args, checkpoint });
   const nodes: HarnessServerNode[] = [
-    { endpointId: serverNodeEndpoint(nodeIds[0]!), server: primary },
+    {
+      endpointId: serverNodeEndpoint(present(nodeIds[0], 'nodeIds[0]')),
+      server: primary,
+    },
   ];
   for (const nodeId of nodeIds.slice(1)) {
     const server = await openHarnessServer({

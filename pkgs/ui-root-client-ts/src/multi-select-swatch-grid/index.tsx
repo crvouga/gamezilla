@@ -181,6 +181,19 @@ function CustomHexInput(props: {
  * `MultiSelectSwatchGrid` -- multi-select color tokens with optional random
  * preset, transparent swatch, and custom hex entry.
  */
+function isDefaultPalette(
+  value: readonly string[],
+  defaultPalette: readonly string[] | undefined
+): boolean {
+  return (
+    defaultPalette !== undefined &&
+    arraysEqualAsSets(
+      value.map((v) => v.toLowerCase()),
+      defaultPalette.map((v) => v.toLowerCase())
+    )
+  );
+}
+
 export function MultiSelectSwatchGrid(
   props: MultiSelectSwatchGridProps
 ): JSX.Element {
@@ -191,11 +204,7 @@ export function MultiSelectSwatchGrid(
   const toggle = (hex: string): void =>
     props.onChange(toggleSwatch(props.value, hex));
   const isRandom = (): boolean =>
-    props.defaultPalette !== undefined &&
-    arraysEqualAsSets(
-      props.value.map((v) => v.toLowerCase()),
-      props.defaultPalette.map((v) => v.toLowerCase())
-    );
+    isDefaultPalette(props.value, props.defaultPalette);
   return (
     <div
       class="box gap-2 py-2"

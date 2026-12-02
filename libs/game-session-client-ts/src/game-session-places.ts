@@ -1,5 +1,8 @@
 import { defineScreenPlaces } from '@pkgs/turn-game-client-ts/screen-places';
-import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
+import {
+  GAME_SIDES,
+  type GameSide,
+} from '@pkgs/turn-game-shared-ts/game-rules';
 import type { FramePhase } from './game-frame-view-types';
 
 export type GameSessionPlace =
@@ -18,6 +21,31 @@ export type GameSessionPlace =
   | { readonly screen: 'seat' | 'invite'; readonly side: GameSide };
 
 export type GameSessionScreenName = GameSessionPlace['screen'];
+
+const PLAIN_SCREENS: readonly string[] = [
+  'home',
+  'setup',
+  'options',
+  'clock',
+  'private-setup',
+  'stage',
+  'commands',
+  'moves',
+  'result',
+];
+
+function isGameSide(value: unknown): value is GameSide {
+  return GAME_SIDES.some((side) => side === value);
+}
+
+function isGameSessionPlace(value: unknown): value is GameSessionPlace {
+  if (typeof value !== 'object' || value === null || !('screen' in value))
+    return false;
+  const screen: unknown = value.screen;
+  if (screen === 'seat' || screen === 'invite')
+    return 'side' in value && isGameSide(value.side);
+  return typeof screen === 'string' && PLAIN_SCREENS.includes(screen);
+}
 
 export const GAME_SESSION_PLACES = defineScreenPlaces<
   FramePhase,
@@ -46,4 +74,5 @@ export const GAME_SESSION_PLACES = defineScreenPlaces<
   },
   parent: (place) =>
     place.screen === 'invite' ? { screen: 'seat', side: place.side } : null,
+  isPlace: isGameSessionPlace,
 });

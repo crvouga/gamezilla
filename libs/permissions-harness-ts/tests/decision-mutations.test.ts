@@ -12,6 +12,8 @@ import {
 } from '@libs/permissions-harness-ts/client-layers';
 import { authorizeAppMutation } from '@libs/permissions-shared-ts/authorize-app-mutation';
 import {
+  type AppLimit,
+  type AppPolicyKey,
   PERMISSION,
   ROLE,
 } from '@libs/permissions-shared-ts/permission-catalog';
@@ -29,7 +31,10 @@ import { generateCases } from '@pkgs/dmn-shared-ts/cases';
 import { compareLayer } from '@pkgs/dmn-shared-ts/compare';
 import type { DmnDecision } from '@pkgs/dmn-shared-ts/model';
 import type { DecisionLayer } from '@pkgs/dmn-shared-ts/registry';
-import type { RoleSpec } from '@pkgs/permissions-shared-ts/policy';
+import {
+  definePolicy,
+  type RoleSpec,
+} from '@pkgs/permissions-shared-ts/policy';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 import { billingSubscriptionsFixture } from './billing-fixture';
@@ -64,16 +69,16 @@ async function mismatches(
   };
 }
 
-type Spec = RoleSpec<string, string>;
+type Spec = RoleSpec<AppPolicyKey, AppLimit>;
 
 function changeRole(role: string, change: (spec: Spec) => Spec): AppPolicy {
   const spec = DEFAULT_PERMISSION_POLICY.roles[role];
   if (spec === undefined) throw new Error(`no role ${role}`);
-  return {
+  return definePolicy<AppPolicyKey, AppLimit>({
     ...DEFAULT_PERMISSION_POLICY,
     version: 'mutated',
     roles: { ...DEFAULT_PERMISSION_POLICY.roles, [role]: change(spec) },
-  } as AppPolicy;
+  });
 }
 
 const UNGOVERNED = {
@@ -142,7 +147,7 @@ describe('the shipped permission system agrees with every table', () => {
   });
 });
 
-describe('seeded faults are caught', () => {
+describe('seeded faults: a changed permission', () => {
   test('an inverted permission: guests may no longer join a space', async () => {
     const policy = changeRole(ROLE.planGuest, (spec) => ({
       ...spec,
@@ -171,7 +176,9 @@ describe('seeded faults are caught', () => {
     expect(server.mismatched).toBeGreaterThan(0);
     expect(client.mismatched).toBeGreaterThan(0);
   });
+});
 
+describe('seeded faults: a changed quota or limit', () => {
   test("a moved limit: a guest's daily puzzle limit is 21, not 20", async () => {
     const policy = changeRole(ROLE.planGuest, (spec) => ({
       ...spec,
@@ -212,7 +219,9 @@ describe('seeded faults are caught', () => {
     );
     expect(result.mismatched).toBeGreaterThan(0);
   });
+});
 
+describe('seeded faults: the server and the client', () => {
   test('server enforcement removed: the replay authorizes everything', async () => {
     const result = await mismatches(
       ACCESS,

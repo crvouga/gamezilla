@@ -61,15 +61,15 @@ function watchListEnds(): {
       this.watcher.disconnected = true;
     }
   }
-  globalThis.IntersectionObserver =
-    ScrollableObserver as unknown as typeof IntersectionObserver;
+  const scope: { IntersectionObserver: unknown } = globalThis;
+  scope.IntersectionObserver = ScrollableObserver;
   return {
     scrollToListEnd: () => {
       for (const watcher of watchers)
         if (!watcher.disconnected) watcher.reach();
     },
     restore: () => {
-      globalThis.IntersectionObserver = original;
+      scope.IntersectionObserver = original;
     },
   };
 }

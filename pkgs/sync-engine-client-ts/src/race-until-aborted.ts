@@ -11,18 +11,16 @@ export function raceUntilAborted<T>(
   }
   if (signal === null) return work;
   return new Promise((resolve, reject) => {
-    const onAbort = () => {
-      signal.removeEventListener('abort', onAbort);
-      resolve(null);
-    };
+    const onAbort = () => resolve(null);
     signal.addEventListener('abort', onAbort, { once: true });
+    const detach = () => signal.removeEventListener('abort', onAbort);
     void work.then(
       (value) => {
-        signal.removeEventListener('abort', onAbort);
+        detach();
         resolve(signal.aborted ? null : value);
       },
       (error: unknown) => {
-        signal.removeEventListener('abort', onAbort);
+        detach();
         if (signal.aborted) resolve(null);
         else reject(error);
       }

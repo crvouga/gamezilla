@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { PuzzleRowIterator } from '@libs/chess-puzzle-server-ts/puzzle-row-iterator';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { writeUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
@@ -23,7 +24,7 @@ async function readRecord(value: string): Promise<Record<string, unknown>> {
     }
   );
   expect(rows).toHaveLength(1);
-  return rows[0]!;
+  return present(rows[0], 'rows[0]');
 }
 
 function assertOwnField(row: Record<string, unknown>, value: string): void {

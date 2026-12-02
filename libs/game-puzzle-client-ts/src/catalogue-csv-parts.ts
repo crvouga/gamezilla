@@ -3,6 +3,7 @@ import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzl
 
 const MAX_RECORD_CHARACTERS = 16_000;
 const ROWS_PER_PART = 250;
+const MAX_STREAM_READS = 1_000_000;
 
 export async function* catalogueCsvRecords(
   stream: ReadableStream<Uint8Array>
@@ -11,16 +12,19 @@ export async function* catalogueCsvRecords(
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const state = { record: '', quoted: false };
   try {
-    for (;;) {
+    for (let read = 0; read < MAX_STREAM_READS; read++) {
       const next = await reader.read();
-      const text = next.done
-        ? decoder.decode()
-        : decoder.decode(next.value, { stream: true });
-      yield* consumeCsvText(state, text);
-      if (next.done) break;
+      if (next.done) {
+        yield* consumeCsvText(state, decoder.decode());
+        yield* finishCsvRecord(state);
+        return;
+      }
+      yield* consumeCsvText(
+        state,
+        decoder.decode(next.value, { stream: true })
+      );
     }
-    if (state.quoted) throw new Error('The CSV ends inside a quoted field.');
-    if (state.record.trim().length > 0) yield state.record.replace(/\r$/, '');
+    throw new Error('The CSV is too long to read.');
   } finally {
     await reader.cancel();
     reader.releaseLock();
@@ -28,6 +32,10 @@ export async function* catalogueCsvRecords(
 }
 
 type CsvState = { record: string; quoted: boolean };
+function* finishCsvRecord(state: CsvState): Generator<string> {
+  if (state.quoted) throw new Error('The CSV ends inside a quoted field.');
+  if (state.record.trim().length > 0) yield state.record.replace(/\r$/, '');
+}
 function* consumeCsvText(state: CsvState, text: string): Generator<string> {
   for (const character of text) {
     if (character === '"') state.quoted = !state.quoted;

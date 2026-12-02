@@ -1,7 +1,7 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-import { raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { ResultQueryRunner } from '@pkgs/sync-engine-results-shared-ts/result-runner';
 import {
   canonicalJson,
@@ -9,8 +9,14 @@ import {
 } from '@pkgs/sync-engine-shared-ts/canonical';
 import { RetryableQueryError } from '@pkgs/sync-engine-shared-ts/define-query';
 import type { QueryCtx } from '@pkgs/sync-engine-shared-ts/queries-types';
-import { isComputedResult } from '@pkgs/sync-engine-shared-ts/result-query';
-import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
+import {
+  isComputedResult,
+  type ResultPeriod,
+} from '@pkgs/sync-engine-shared-ts/result-query';
+import {
+  paramsSchemaOf,
+  parseStandardSchema,
+} from '@pkgs/sync-engine-shared-ts/standard-schema';
 import type {
   QueryResponse,
   QueryRow,
@@ -97,8 +103,7 @@ async function authorized(
     return runner.allowAnon === true || deps.auth.actorId.length > 0;
   const ctx: QueryCtx = {
     db: {
-      query: (query: Sql<unknown>) =>
-        deps.db.query(query as Sql<QueryRow>) as Promise<QueryRow[]>,
+      query: (query: Sql<unknown>) => deps.db.query(sql<QueryRow>`${query}`),
     },
     env: runtimeEnv(deps),
   };
@@ -123,7 +128,7 @@ async function readSnapshot(
           query: async (query: Sql<unknown>) => {
             const enforced = enforceResultSql(query, def.name, def.sources);
             for (const table of enforced.sources) sources.add(table);
-            return tx.query(enforced.query) as Promise<QueryRow[]>;
+            return tx.query(enforced.query);
           },
         },
         env: runtimeEnv(deps),
@@ -155,27 +160,68 @@ async function boundedValue(
   return JSON.parse(canonical) as unknown;
 }
 
+function assertClientPeriod(
+  def: ResultQueryRunner<unknown, unknown>['contract'],
+  period: ResultPeriod | null,
+  clientPeriod: string | undefined
+): void {
+  if (period === null || clientPeriod === undefined) return;
+  if (clientPeriod === period.key) return;
+  throw new RetryableQueryError(
+    'period_mismatch',
+    PERIOD_RETRY_MS,
+    `Query ${def.name}: client period ${clientPeriod} is not ${period.key}`
+  );
+}
+
+function resultSnapshotResponse(args: {
+  readonly checkpoint: string;
+  readonly lastHash: string | undefined;
+  readonly result: ResultSnapshotWire;
+}): QueryResponse {
+  const hash = hashResultSnapshot(args.result);
+  if (args.lastHash !== undefined && args.lastHash === hash)
+    return { status: 'not_modified' };
+  return {
+    status: 'ok',
+    checkpoint: args.checkpoint,
+    hash,
+    result: args.result,
+  };
+}
+
+function resultWire(args: {
+  readonly value: unknown;
+  readonly sources: readonly string[];
+  readonly sourceAsOfMs: number | null;
+  readonly period: ResultPeriod | null;
+}): ResultSnapshotWire {
+  return {
+    value: args.value,
+    sources: args.sources,
+    sourceAsOf:
+      args.sourceAsOfMs === null
+        ? null
+        : new Date(args.sourceAsOfMs).toISOString(),
+    period: args.period?.key ?? null,
+  };
+}
+
 export async function runResultQuery(
   deps: ResultQueryDeps,
   runner: ResultQueryRunner<unknown, unknown>,
   input: ResultQueryInput
 ): Promise<QueryResponse> {
   const def = runner.contract;
-  const parsedParams = await parseStandardSchema(def.params, input.params);
+  const parsedParams = await parseStandardSchema(
+    paramsSchemaOf(def),
+    input.params
+  );
   if (!parsedParams.ok) return { status: 'denied' };
   if (input.version !== undefined && input.version !== def.version)
     return { status: 'unsupported', supportedVersion: def.version };
   const period = def.period?.(deps.auth.now().getTime()) ?? null;
-  if (
-    period !== null &&
-    input.period !== undefined &&
-    input.period !== period.key
-  )
-    throw new RetryableQueryError(
-      'period_mismatch',
-      PERIOD_RETRY_MS,
-      `Query ${def.name}: client period ${input.period} is not ${period.key}`
-    );
+  assertClientPeriod(def, period, input.period);
   if (!(await authorized(deps, runner, parsedParams.value)))
     return { status: 'denied' };
   const checkpoint = deps.nextCheckpoint();
@@ -190,14 +236,14 @@ export async function runResultQuery(
     sources.length > 0,
     `Result query ${def.name} read no source tables`
   );
-  const result: ResultSnapshotWire = {
-    value,
-    sources,
-    sourceAsOf: computed ? new Date(output.sourceAsOfMs).toISOString() : null,
-    period: period?.key ?? null,
-  };
-  const hash = hashResultSnapshot(result);
-  if (input.lastHash !== undefined && input.lastHash === hash)
-    return { status: 'not_modified' };
-  return { status: 'ok', checkpoint, hash, result };
+  return resultSnapshotResponse({
+    checkpoint,
+    lastHash: input.lastHash,
+    result: resultWire({
+      value,
+      sources,
+      sourceAsOfMs: computed ? output.sourceAsOfMs : null,
+      period,
+    }),
+  });
 }

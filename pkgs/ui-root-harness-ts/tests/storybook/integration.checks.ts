@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { builderControlsUncovered } from './builder-control-visibility';
+import { parseStoryIndex } from './story-index';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -183,9 +184,7 @@ test('storybook integration: wide app bar entries declare desktop eligibility wh
 }) => {
   const response = await request.get('/index.json');
   expect(response.ok()).toBe(true);
-  const index = (await response.json()) as {
-    entries: Record<string, { tags: string[] }>;
-  };
+  const index = parseStoryIndex(await response.text());
   for (const name of [
     'spaces-current',
     'search-current',

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { fingerprintSql } from '@pkgs/db-indexes-root-shared-ts/fingerprint';
 import { assertIndexableWorkload } from '@pkgs/db-indexes-root-shared-ts/indexability';
@@ -7,7 +8,7 @@ import type {
   WorkloadQuery,
   WorkloadStatement,
 } from '@pkgs/db-indexes-root-shared-ts/types';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { classify, selectSourceTables } from './classify';
 import { resolveQueryStubParams } from './define-query';
 import type { QueryContract, QueryCtx, QueryRegistry } from './queries-types';
@@ -95,6 +96,113 @@ function fingerprintsOf(captured: readonly Sql<unknown>[]): string[] {
   return captured.map((q) => fingerprintSql(q.sql));
 }
 
+type CaptureRun = {
+  readonly fps: string[];
+  readonly captured: Sql<unknown>[];
+};
+
+async function captureRuns(
+  target: WorkloadTarget,
+  params: unknown,
+  fixtures: readonly EnvFixture[]
+): Promise<CaptureRun[]> {
+  const runs: CaptureRun[] = [];
+  for (const fixture of fixtures) {
+    const { ctx, captured } = capturingCtx(fixture);
+    await target.run(ctx, params);
+    runs.push({ fps: fingerprintsOf(captured), captured });
+  }
+  return runs;
+}
+
+function assertFingerprintsAgree(
+  name: string,
+  runs: readonly CaptureRun[],
+  primary: CaptureRun
+): void {
+  for (const other of runs) {
+    if (JSON.stringify(other.fps) !== JSON.stringify(primary.fps)) {
+      throw new Error(
+        `extractWorkload: query "${name}" fingerprint divergence across env fixtures (conditional SQL is disallowed)`
+      );
+    }
+  }
+}
+
+function assertReadStatements(
+  name: string,
+  captured: readonly Sql<unknown>[]
+): void {
+  for (const [ci, q] of captured.entries()) {
+    const classified = classify(q);
+    assert.ok(
+      classified.kind === 'read',
+      `extractWorkload: query "${name}" stmt ${String(ci)} must be a read`,
+      { kind: classified.kind }
+    );
+    const fp = fingerprintSql(q.sql);
+    assert.ok(
+      fp.length === 64,
+      `extractWorkload: query "${name}" stmt ${String(ci)} fingerprint`
+    );
+  }
+}
+
+function workloadStatements(
+  captured: readonly Sql<unknown>[]
+): WorkloadStatement[] {
+  return captured.map((q, index) => ({
+    index,
+    sql: q.sql,
+    text: q.text,
+    fingerprint: fingerprintSql(q.sql),
+    weight: 1,
+  }));
+}
+
+function assertContiguousIndexes(
+  name: string,
+  statements: readonly WorkloadStatement[]
+): void {
+  for (const [si, statement] of statements.entries()) {
+    assert.ok(
+      statement.index === si,
+      `extractWorkload: query "${name}" statement index must be contiguous 0..n-1`
+    );
+  }
+}
+
+async function extractOneWorkload(
+  name: string,
+  query: QueryContract,
+  fixtures: readonly EnvFixture[],
+  runners: WorkloadRunners | undefined
+): Promise<WorkloadQuery | null> {
+  const target = workloadTarget(query, runners);
+  if (target === null) return null;
+  const params = await stubParams(query);
+
+  const runs = await captureRuns(target, params, fixtures);
+  const primary = present(runs[0], 'runs[0]');
+  if (primary.captured.length === 0) {
+    throw new Error(
+      `extractWorkload: query "${name}" captured zero statements`
+    );
+  }
+  assertFingerprintsAgree(name, runs, primary);
+  assertReadStatements(name, primary.captured);
+
+  const statements = workloadStatements(primary.captured);
+  assertContiguousIndexes(name, statements);
+
+  const hydrates = target.hydrates(primary.captured);
+  assert.ok(
+    hydrates.length > 0,
+    `extractWorkload: query "${name}" hydrates empty after run`
+  );
+  return { name, hydrates: [...hydrates], statements };
+}
+
 export async function extractWorkload(
   registry: QueryRegistry,
   envFixtures?: readonly EnvFixture[],
@@ -107,86 +215,13 @@ export async function extractWorkload(
       : [DEFAULT_ENV];
   assert.ok(fixtures.length >= 1, 'at least one env fixture');
 
-  const names = Object.keys(registry).sort();
   const queries: WorkloadQuery[] = [];
-
-  for (let ni = 0; ni < names.length; ni++) {
-    const name = names[ni]!;
+  for (const name of Object.keys(registry).sort()) {
     const query = registry[name];
     assert.ok(query !== undefined, `query ${name} missing`);
-    const target = workloadTarget(query, runners);
-    if (target === null) continue;
-    const params = await stubParams(query);
-
-    const runs: {
-      readonly fps: string[];
-      readonly captured: Sql<unknown>[];
-    }[] = [];
-    for (let fi = 0; fi < fixtures.length; fi++) {
-      const { ctx, captured } = capturingCtx(fixtures[fi]!);
-      await target.run(ctx, params);
-      runs.push({ fps: fingerprintsOf(captured), captured });
-    }
-
-    const primary = runs[0]!;
-    if (primary.captured.length === 0) {
-      throw new Error(
-        `extractWorkload: query "${name}" captured zero statements`
-      );
-    }
-    for (let ri = 1; ri < runs.length; ri++) {
-      const other = runs[ri]!;
-      if (JSON.stringify(other.fps) !== JSON.stringify(primary.fps)) {
-        throw new Error(
-          `extractWorkload: query "${name}" fingerprint divergence across env fixtures (conditional SQL is disallowed)`
-        );
-      }
-    }
-
-    for (let ci = 0; ci < primary.captured.length; ci++) {
-      const q = primary.captured[ci]!;
-      const classified = classify(q);
-      assert.ok(
-        classified.kind === 'read',
-        `extractWorkload: query "${name}" stmt ${String(ci)} must be a read`,
-        { kind: classified.kind }
-      );
-      const fp = fingerprintSql(q.sql);
-      assert.ok(
-        fp.length === 64,
-        `extractWorkload: query "${name}" stmt ${String(ci)} fingerprint`
-      );
-    }
-
-    const statements: WorkloadStatement[] = primary.captured.map(
-      (q, index) => ({
-        index,
-        sql: q.sql,
-        text: q.text,
-        fingerprint: fingerprintSql(q.sql),
-        weight: 1,
-      })
-    );
-    for (let si = 0; si < statements.length; si++) {
-      assert.ok(
-        statements[si]!.index === si,
-        `extractWorkload: query "${name}" statement index must be contiguous 0..n-1`
-      );
-    }
-
-    const hydrates = target.hydrates(primary.captured);
-    assert.ok(
-      hydrates.length > 0,
-      `extractWorkload: query "${name}" hydrates empty after run`
-    );
-
-    queries.push({
-      name,
-      hydrates: [...hydrates],
-      statements,
-    });
+    const workload = await extractOneWorkload(name, query, fixtures, runners);
+    if (workload !== null) queries.push(workload);
   }
-
   return { version: 1, queries };
 }
 
@@ -200,11 +235,12 @@ export async function extractQueryTables(
   for (const query of manifest.queries) {
     const tables = new Set<string>(query.hydrates);
     for (const statement of query.statements) {
-      const classified = classify({
-        sql: statement.sql,
-        text: statement.text,
-        params: [],
-      } as unknown as Sql<unknown>);
+      const classified = classify(
+        new Sql<unknown>(
+          [present(statement.text, 'workload statement text')],
+          []
+        )
+      );
       if (classified.kind !== 'read') continue;
       for (const table of classified.tables) tables.add(table);
     }

@@ -3,6 +3,7 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { setNote } from '@pkgs/sync-engine-harness-ts/mutations';
+import { wrapNestedTransactions } from '@pkgs/sync-engine-harness-ts/nested-transaction-wrap';
 import {
   authorLeaderboard,
   guardedTotal,
@@ -12,16 +13,16 @@ import type { ResultWorld } from '@pkgs/sync-engine-harness-ts/result-world';
 import { openResultWorld } from '@pkgs/sync-engine-harness-ts/result-world';
 import type { QueryState } from '@pkgs/sync-engine-snapshots-client-ts/query-state';
 
-let world: ResultWorld | undefined;
+const openWorlds: ResultWorld[] = [];
 
 afterEach(async () => {
-  await world?.dispose();
-  world = undefined;
+  for (const opened of openWorlds.splice(0)) await opened.dispose();
 });
 
 async function open() {
-  world = await openResultWorld();
-  return world;
+  const opened = await openResultWorld();
+  openWorlds.push(opened);
+  return opened;
 }
 
 function valueOf<R>(state: QueryState<R>): R {
@@ -178,9 +179,9 @@ test('an offline write waits beside an unchanged authoritative result and is nev
     throw new Error('expected available');
   expect(settled.value).toBe(1);
   expect(settled.pendingWrites).toBe(0);
-  const rows = (await w.server.db.query(
+  const rows = await w.server.db.query(
     sql<{ id: string }>`SELECT id FROM notes WHERE deleted_at IS NULL`
-  )) as readonly { readonly id: string }[];
+  );
   expect(rows).toHaveLength(1);
   total.stop();
 });
@@ -301,7 +302,7 @@ class FailingReplacement {
 }
 
 function failingDb(base: SqlClient, trip: FailingReplacement): SqlClient {
-  const wrap = (target: SqlClient): SqlClient => ({
+  return wrapNestedTransactions((target, nested) => ({
     connect: () => target.connect(),
     disconnect: () => target.disconnect(),
     query: (query) => target.query(query),
@@ -316,9 +317,8 @@ function failingDb(base: SqlClient, trip: FailingReplacement): SqlClient {
       }
       return target.run(query);
     },
-    transaction: (fn) => target.transaction((tx) => fn(wrap(tx))),
-  });
-  return wrap(base);
+    transaction: (fn) => target.transaction((tx) => fn(nested(tx))),
+  }))(base);
 }
 
 test('a storage failure while replacing a snapshot leaves the previous complete snapshot readable', async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { billingCustomerLinkProvider } from '@libs/auth-shared-ts/external-account-providers';
 import { BillingApp } from '@libs/billing-server-ts/billing-app';
 import type {
   CallbackResult,
@@ -9,6 +10,7 @@ import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/provider
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { Hono } from 'hono';
+import { externalAccountSql } from './external-account-sql';
 
 const NOW = 1_800_000_000_000;
 const RETURN = { returnUrl: 'https://app.test/more/billing' };
@@ -37,53 +39,45 @@ function openWorld(caller: Caller): World {
   return { links, runs: [], providerCalls: [], notified: [] };
 }
 
-function outboxRun(query: {
+function outboxRun(statement: {
   readonly sql: string;
-  readonly values: unknown[];
+  readonly values: readonly unknown[];
 }): string {
-  if (!query.sql.includes('INSERT INTO outbox_events')) return 'other';
-  const id = String(query.values[0]);
+  if (!statement.sql.includes('INSERT INTO outbox_events')) return 'other';
+  const id = String(statement.values[0]);
   if (id.startsWith('billing-checkout:')) return 'checkout:pending';
   return id.startsWith('billing-recheck:')
     ? 'recheck:scheduled'
     : 'telemetry:subscription';
 }
 
+function recordRun(
+  world: World,
+  statement: { readonly sql: string; readonly values: readonly unknown[] }
+): void {
+  const text = statement.sql.trim();
+  if (text.startsWith('INSERT INTO auth_external_accounts')) {
+    world.links.set(String(statement.values[5]), String(statement.values[3]));
+    world.runs.push('link');
+  } else if (text.startsWith('INSERT INTO billing_subscriptions')) {
+    world.runs.push(`project:${String(statement.values[8])}`);
+  } else if (text.startsWith('INSERT INTO outbox_deliveries')) {
+    return;
+  } else {
+    world.runs.push(outboxRun(statement));
+  }
+}
+
 function worldSql(world: World): SqlClient {
-  const sql = {
-    query: (query: { readonly sql: string; readonly values: unknown[] }) => {
-      const text = query.sql.trim();
-      if (text.startsWith('SELECT external_id')) {
-        const [userId] = query.values;
-        const hit = [...world.links].find(([, owner]) => owner === userId);
-        return Promise.resolve(
-          hit === undefined ? [] : [{ external_id: hit[0] }]
-        );
-      }
-      if (text.startsWith('SELECT user_id')) {
-        const owner = world.links.get(String(query.values[1]));
-        return Promise.resolve(owner === undefined ? [] : [{ user_id: owner }]);
-      }
-      return Promise.resolve([]);
-    },
-    run: (query: { readonly sql: string; readonly values: unknown[] }) => {
-      const text = query.sql.trim();
-      if (text.startsWith('INSERT INTO auth_external_accounts')) {
-        world.links.set(String(query.values[5]), String(query.values[3]));
-        world.runs.push('link');
-      } else if (text.startsWith('INSERT INTO billing_subscriptions')) {
-        world.runs.push(`project:${String(query.values[8])}`);
-      } else if (text.startsWith('INSERT INTO outbox_deliveries')) {
-      } else {
-        world.runs.push(outboxRun(query));
-      }
-      return Promise.resolve({ changes: 1 });
-    },
-    transaction: (fn: (tx: SqlClient) => Promise<unknown>) =>
-      fn(sql as unknown as SqlClient),
-    disconnect: () => Promise.resolve(),
-  } as unknown as SqlClient;
-  return sql;
+  const seeds = [...world.links].map(([externalId, userId]) => ({
+    userId,
+    provider: billingCustomerLinkProvider('stub'),
+    externalId,
+  }));
+  return externalAccountSql(seeds, (statement) => {
+    recordRun(world, statement);
+    return { changes: 1, lastInsertRowid: 0 };
+  });
 }
 
 const CHANGE = (customerId: string): MembershipChange => ({
@@ -169,7 +163,7 @@ function appFor(
       caller === 'anonymous'
         ? Promise.reject(new Denied('Permission denied: billing:manage'))
         : Promise.resolve({ accountId: 'acc_1', deviceId: 'dev_1' }),
-    createId: (() => 'id-1') as never,
+    createId: () => 'id-1',
     clock: { now: () => NOW },
     log: createNoopLogger(),
     notifyUser: (accountId, _label, tables) => {
@@ -299,7 +293,9 @@ describe('billing routes, every combination', () => {
       }
     }
   });
+});
 
+describe('billing routes, every combination', () => {
   test('checkout: caller × provider answer', async () => {
     for (const caller of CALLERS) {
       for (const session of SESSIONS) {
@@ -343,7 +339,9 @@ describe('billing routes, every combination', () => {
       }
     }
   });
+});
 
+describe('billing routes, every combination', () => {
   test('callback: link state × provider answer', async () => {
     for (const caller of CALLERS) {
       for (const callback of CALLBACKS) {
@@ -365,7 +363,9 @@ describe('billing routes, every combination', () => {
       }
     }
   });
+});
 
+describe('billing routes, every combination', () => {
   test('a bad return url is rejected before the provider is asked', async () => {
     for (const route of ['checkout', 'portal'] as const) {
       for (const caller of CALLERS) {

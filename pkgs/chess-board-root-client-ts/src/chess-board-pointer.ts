@@ -20,6 +20,7 @@ import type {
 import type { PointerSession } from '@pkgs/chess-board-root-shared-ts/pointer-session';
 import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
 import { type Accessor, flush } from 'solid-js';
+import { attemptQuietly } from './attempt-quietly';
 import type { UserShapes } from './chess-board-user-shapes';
 
 export type BoardPointerArgs = {
@@ -45,20 +46,42 @@ type Press = {
   readonly touch: boolean;
 };
 
+/**
+ * The listeners a press attaches, kept as values so the press can remove the
+ * same functions it added without naming them again.
+ */
+type PressListeners = {
+  readonly move: (e: PointerEvent) => void;
+  readonly up: (e: PointerEvent) => void;
+  readonly lost: (e: PointerEvent) => void;
+  readonly blur: () => void;
+};
+
 function pieceElementAt(host: HTMLElement, square: Square): HTMLElement | null {
   return host.querySelector<HTMLElement>(`[data-piece-square="${square}"]`);
 }
 
-function capture(host: HTMLElement, pointerId: number): void {
-  try {
-    host.setPointerCapture(pointerId);
-  } catch {}
+function listenPress(host: HTMLElement, listeners: PressListeners): void {
+  host.addEventListener('pointermove', listeners.move);
+  host.addEventListener('pointerup', listeners.up);
+  host.addEventListener('pointercancel', listeners.lost);
+  host.addEventListener('lostpointercapture', listeners.lost);
+  host.ownerDocument.defaultView?.addEventListener('blur', listeners.blur);
+}
+
+function unlistenPress(host: HTMLElement, listeners: PressListeners): void {
+  host.removeEventListener('pointermove', listeners.move);
+  host.removeEventListener('pointerup', listeners.up);
+  host.removeEventListener('pointercancel', listeners.lost);
+  host.removeEventListener('lostpointercapture', listeners.lost);
+  host.ownerDocument.defaultView?.removeEventListener('blur', listeners.blur);
 }
 
 export class BoardPointer {
   private readonly boxes = createBoardBoxCache();
   private host: HTMLElement | null = null;
   private press: Press | null = null;
+  private listeners: PressListeners | null = null;
 
   constructor(private readonly args: BoardPointerArgs) {}
 
@@ -156,29 +179,28 @@ export class BoardPointer {
     const host = this.host;
     if (host === null) return;
     this.press = press;
-    capture(host, e.pointerId);
-    host.addEventListener('pointermove', this.onMove);
-    host.addEventListener('pointerup', this.onUp);
-    host.addEventListener('pointercancel', this.onLost);
-    host.addEventListener('lostpointercapture', this.onLost);
-    host.ownerDocument.defaultView?.addEventListener('blur', this.onBlur);
+    attemptQuietly(() => host.setPointerCapture(e.pointerId));
+    const listeners: PressListeners = {
+      move: this.onMove,
+      up: this.onUp,
+      lost: this.onLost,
+      blur: this.onBlur,
+    };
+    listenPress(host, listeners);
+    this.listeners = listeners;
   }
 
   private endPress(): void {
     const pointerId = this.press?.pointerId;
+    const listeners = this.listeners;
     this.press = null;
+    this.listeners = null;
     this.boxes.clear();
     const host = this.host;
     if (host === null) return;
-    host.removeEventListener('pointermove', this.onMove);
-    host.removeEventListener('pointerup', this.onUp);
-    host.removeEventListener('pointercancel', this.onLost);
-    host.removeEventListener('lostpointercapture', this.onLost);
-    host.ownerDocument.defaultView?.removeEventListener('blur', this.onBlur);
+    if (listeners !== null) unlistenPress(host, listeners);
     if (pointerId !== undefined) {
-      try {
-        host.releasePointerCapture(pointerId);
-      } catch {}
+      attemptQuietly(() => host.releasePointerCapture(pointerId));
     }
   }
 

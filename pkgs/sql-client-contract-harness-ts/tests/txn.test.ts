@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { forEachBackendSample } from './for-each-backend';
@@ -18,7 +19,7 @@ describe('txn.pbt', () => {
       'transaction rollback/commit',
       fc.asyncProperty(
         arbLogicalSchema().chain((schema) => {
-          const table = schema.tables[0]!;
+          const table = present(schema.tables[0], 'schema.tables[0]');
           return fc
             .tuple(arbRowForTable(table), arbRowForTable(table))
             .map(([keep, rolled]) => ({ schema, table, keep, rolled }));

@@ -29,10 +29,14 @@ function lineOf(source: ts.SourceFile, node: ts.Node): number {
 }
 
 function accessChain(node: ts.Node): string | undefined {
-  if (ts.isIdentifier(node)) return node.text;
-  if (ts.isPropertyAccessExpression(node)) {
-    const head = accessChain(node.expression);
-    return head === undefined ? undefined : `${head}.${node.name.text}`;
+  const names: string[] = [];
+  const pending: ts.Node[] = [node];
+  for (const current of pending) {
+    if (ts.isIdentifier(current))
+      return [current.text, ...names.reverse()].join('.');
+    if (!ts.isPropertyAccessExpression(current)) return undefined;
+    names.push(current.name.text);
+    pending.push(current.expression);
   }
   return undefined;
 }
@@ -46,12 +50,17 @@ function globalChain(node: ts.Node): string | undefined {
     : chain;
 }
 
+/** Visits every node in source order (parents before their children), without recursion. */
 function walk(source: ts.SourceFile, visit: (node: ts.Node) => void): void {
-  const step = (node: ts.Node): void => {
-    visit(node);
-    ts.forEachChild(node, step);
-  };
-  step(source);
+  const nodes: ts.Node[] = [source];
+  for (const node of nodes)
+    ts.forEachChild(node, (child) => {
+      nodes.push(child);
+    });
+  const ordered = nodes
+    .map((node) => ({ node, start: node.getStart(source) }))
+    .sort((a, b) => a.start - b.start);
+  for (const { node } of ordered) visit(node);
 }
 
 function collect(
@@ -66,12 +75,15 @@ function collect(
 }
 
 function bindingNames(name: ts.BindingName, into: Set<string>): void {
-  if (ts.isIdentifier(name)) {
-    into.add(name.text);
-    return;
-  }
-  for (const element of name.elements) {
-    if (ts.isBindingElement(element)) bindingNames(element.name, into);
+  const pending: ts.BindingName[] = [name];
+  for (const current of pending) {
+    if (ts.isIdentifier(current)) {
+      into.add(current.text);
+      continue;
+    }
+    for (const element of current.elements) {
+      if (ts.isBindingElement(element)) pending.push(element.name);
+    }
   }
 }
 
@@ -95,9 +107,37 @@ function declaredNames(source: ts.SourceFile): ReadonlySet<string> {
 }
 
 function rootOf(node: ts.Node): ts.Identifier | undefined {
-  if (ts.isIdentifier(node)) return node;
-  if (ts.isPropertyAccessExpression(node)) return rootOf(node.expression);
+  const pending: ts.Node[] = [node];
+  for (const current of pending) {
+    if (ts.isIdentifier(current)) return current;
+    if (ts.isPropertyAccessExpression(current))
+      pending.push(current.expression);
+  }
   return undefined;
+}
+
+function isBareGlobalCall(
+  node: ts.Identifier,
+  matches: (chain: string) => boolean
+): boolean {
+  const parent = node.parent;
+  const isBareCall = ts.isCallExpression(parent) && parent.expression === node;
+  return isBareCall && !GLOBAL_ROOTS.has(node.text) && matches(node.text);
+}
+
+function chainMatch(
+  node: ts.Node,
+  declared: ReadonlySet<string>,
+  matches: (chain: string) => boolean
+): boolean {
+  if (!ts.isPropertyAccessExpression(node) && !ts.isIdentifier(node))
+    return false;
+  const root = rootOf(node);
+  if (root === undefined || declared.has(root.text)) return false;
+  if (ts.isIdentifier(node)) return isBareGlobalCall(node, matches);
+  if (ts.isPropertyAccessExpression(node.parent)) return false;
+  const chain = globalChain(node);
+  return chain !== undefined && matches(chain);
 }
 
 function chainMatches(
@@ -105,23 +145,7 @@ function chainMatches(
   matches: (chain: string) => boolean
 ): readonly ts.Node[] {
   const declared = declaredNames(source);
-  return collect(source, (node) => {
-    if (!ts.isPropertyAccessExpression(node) && !ts.isIdentifier(node)) {
-      return false;
-    }
-    const root = rootOf(node);
-    if (root === undefined) return false;
-    if (declared.has(root.text)) return false;
-    if (ts.isIdentifier(node)) {
-      const parent = node.parent;
-      const isBareCall =
-        ts.isCallExpression(parent) && parent.expression === node;
-      return isBareCall && !GLOBAL_ROOTS.has(node.text) && matches(node.text);
-    }
-    if (ts.isPropertyAccessExpression(node.parent)) return false;
-    const chain = globalChain(node);
-    return chain !== undefined && matches(chain);
-  });
+  return collect(source, (node) => chainMatch(node, declared, matches));
 }
 
 function moduleSpecifiers(source: ts.SourceFile): readonly ts.StringLiteral[] {
@@ -156,31 +180,44 @@ const GESTURE_EVENT =
 const GESTURE_PROP =
   /^on(Pointer(Down|Move|Up|Cancel)|Touch(Start|Move|End|Cancel)|Mouse(Down|Move|Up)|DragStart|Wheel)(Capture)?$/;
 
+function isGlobalReceiver(
+  receiver: ts.Expression,
+  declared: ReadonlySet<string>
+): boolean {
+  const root = rootOf(receiver);
+  if (root !== undefined && declared.has(root.text)) return false;
+  const chain = globalChain(receiver);
+  return chain !== undefined && GLOBAL_RECEIVERS.has(chain);
+}
+
+function listenerCall(
+  node: ts.Node,
+  declared: ReadonlySet<string>,
+  matchesEvent: (event: string) => boolean,
+  anyReceiver: boolean
+): boolean {
+  if (!ts.isCallExpression(node)) return false;
+  if (!ts.isPropertyAccessExpression(node.expression)) return false;
+  if (node.expression.name.text !== 'addEventListener') return false;
+  if (!anyReceiver && !isGlobalReceiver(node.expression.expression, declared))
+    return false;
+  const [event] = node.arguments;
+  return (
+    event !== undefined &&
+    ts.isStringLiteralLike(event) &&
+    matchesEvent(event.text)
+  );
+}
+
 function listenerCalls(
   source: ts.SourceFile,
   matchesEvent: (event: string) => boolean,
   anyReceiver: boolean
 ): readonly ts.Node[] {
   const declared = declaredNames(source);
-  return collect(source, (node) => {
-    if (!ts.isCallExpression(node)) return false;
-    if (!ts.isPropertyAccessExpression(node.expression)) return false;
-    if (node.expression.name.text !== 'addEventListener') return false;
-    if (!anyReceiver) {
-      const root = rootOf(node.expression.expression);
-      if (root !== undefined && declared.has(root.text)) return false;
-      const receiver = globalChain(node.expression.expression);
-      if (receiver === undefined || !GLOBAL_RECEIVERS.has(receiver)) {
-        return false;
-      }
-    }
-    const [event] = node.arguments;
-    return (
-      event !== undefined &&
-      ts.isStringLiteralLike(event) &&
-      matchesEvent(event.text)
-    );
-  });
+  return collect(source, (node) =>
+    listenerCall(node, declared, matchesEvent, anyReceiver)
+  );
 }
 
 function gestureRecognizers(source: ts.SourceFile): readonly ts.Node[] {
@@ -199,23 +236,28 @@ function gestureRecognizers(source: ts.SourceFile): readonly ts.Node[] {
 
 const UNBOUNDED_COLLECTIONS = new Set(['Map', 'Set']);
 
+function isUnboundedCollection(
+  declaration: ts.VariableDeclaration,
+  source: ts.SourceFile
+): boolean {
+  const init = declaration.initializer;
+  const annotation = declaration.type?.getText(source) ?? '';
+  return (
+    init !== undefined &&
+    !annotation.startsWith('Readonly') &&
+    ts.isNewExpression(init) &&
+    (init.arguments?.length ?? 0) === 0 &&
+    ts.isIdentifier(init.expression) &&
+    UNBOUNDED_COLLECTIONS.has(init.expression.text)
+  );
+}
+
 function moduleScopeCaches(source: ts.SourceFile): readonly ts.Node[] {
   const out: ts.Node[] = [];
   for (const statement of source.statements) {
     if (!ts.isVariableStatement(statement)) continue;
     for (const declaration of statement.declarationList.declarations) {
-      const init = declaration.initializer;
-      const annotation = declaration.type?.getText(source) ?? '';
-      if (
-        init !== undefined &&
-        !annotation.startsWith('Readonly') &&
-        ts.isNewExpression(init) &&
-        (init.arguments?.length ?? 0) === 0 &&
-        ts.isIdentifier(init.expression) &&
-        UNBOUNDED_COLLECTIONS.has(init.expression.text)
-      ) {
-        out.push(declaration);
-      }
+      if (isUnboundedCollection(declaration, source)) out.push(declaration);
     }
   }
   return out;
@@ -395,45 +437,78 @@ export type PlatformException = {
   readonly reason: string;
 };
 
+function isOwned(rule: Rule, pkgDir: string, path: string): boolean {
+  const inOwner = rule.owners.some(
+    (owner) => pkgDir === owner || path.startsWith(`${owner}/`)
+  );
+  return (
+    inOwner || (rule.adapters === true && WEB_ADAPTER_PACKAGE.test(pkgDir))
+  );
+}
+
+function ruleViolations(
+  rule: Rule,
+  site: { readonly source: ts.SourceFile; readonly path: string },
+  args: {
+    readonly exceptions: readonly PlatformException[];
+    readonly used: Set<PlatformException>;
+  }
+): string[] {
+  const { source, path } = site;
+  const { used } = args;
+  const found = rule.find(source);
+  if (found.length === 0) return [];
+  const exception = args.exceptions.find(
+    (candidate) => candidate.rule === rule.id && candidate.path === path
+  );
+  if (exception !== undefined) {
+    used.add(exception);
+    return [];
+  }
+  return found.map(
+    (node) =>
+      `${path}:${lineOf(source, node)}: [${rule.id}] ${rule.message} — use ${rule.instead}`
+  );
+}
+
+function fileViolations(
+  file: PlatformSource,
+  args: {
+    readonly pkgDir: string;
+    readonly exceptions: readonly PlatformException[];
+  },
+  used: Set<PlatformException>
+): string[] {
+  const path = `${args.pkgDir}/${file.path}`;
+  const source = ts.createSourceFile(
+    file.path,
+    file.text,
+    ts.ScriptTarget.Latest,
+    true,
+    /\.tsx$/.test(file.path) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  );
+  const out: string[] = [];
+  for (const rule of RULES) {
+    if (isOwned(rule, args.pkgDir, path)) continue;
+    out.push(
+      ...ruleViolations(
+        rule,
+        { source, path },
+        { exceptions: args.exceptions, used }
+      )
+    );
+  }
+  return out;
+}
+
 export function platformBoundaryViolations(args: {
   readonly pkgDir: string;
   readonly files: readonly PlatformSource[];
   readonly exceptions: readonly PlatformException[];
 }): readonly string[] {
-  const out: string[] = [];
   const used = new Set<PlatformException>();
-  for (const file of args.files) {
-    const path = `${args.pkgDir}/${file.path}`;
-    const source = ts.createSourceFile(
-      file.path,
-      file.text,
-      ts.ScriptTarget.Latest,
-      true,
-      /\.tsx$/.test(file.path) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-    );
-    for (const rule of RULES) {
-      const owned =
-        rule.owners.some(
-          (owner) => args.pkgDir === owner || path.startsWith(`${owner}/`)
-        ) ||
-        (rule.adapters === true && WEB_ADAPTER_PACKAGE.test(args.pkgDir));
-      if (owned) continue;
-      const found = rule.find(source);
-      if (found.length === 0) continue;
-      const exception = args.exceptions.find(
-        (candidate) => candidate.rule === rule.id && candidate.path === path
-      );
-      if (exception !== undefined) {
-        used.add(exception);
-        continue;
-      }
-      for (const node of found) {
-        out.push(
-          `${path}:${lineOf(source, node)}: [${rule.id}] ${rule.message} — use ${rule.instead}`
-        );
-      }
-    }
-  }
+  const out: string[] = [];
+  for (const file of args.files) out.push(...fileViolations(file, args, used));
   for (const exception of args.exceptions) {
     if (!exception.path.startsWith(`${args.pkgDir}/`)) continue;
     if (used.has(exception)) continue;

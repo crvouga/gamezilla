@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { createInhouseAuthClient } from '@pkgs/auth-inhouse-client-ts/create-inhouse-auth-client';
 import {
   SIGN_OUT_RETRY_DELAYS_MS,
@@ -78,7 +79,9 @@ describe('a session signed out while the server is unreachable still ends on the
     expect(await device.bearerStore.read()).toBeNull();
     expect(server.revoked).toEqual([]);
 
-    time.clock.advance(SIGN_OUT_RETRY_DELAYS_MS[0]!);
+    time.clock.advance(
+      present(SIGN_OUT_RETRY_DELAYS_MS[0], 'SIGN_OUT_RETRY_DELAYS_MS[0]')
+    );
     await settle();
     expect(server.revoked).toEqual([]);
 
@@ -110,7 +113,9 @@ describe('a session signed out while the server is unreachable still ends on the
     expect(server.revoked).toEqual(['session-a']);
     expect(await reopened.bearerStore.pendingRevocations()).toEqual([]);
   });
+});
 
+describe('a session signed out while the server is unreachable still ends on the server', () => {
   test('every session signed out during an outage of any length ends once the server answers', async () => {
     await assertProperty(
       'owed sign-outs drain after any outage',

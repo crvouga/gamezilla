@@ -1,5 +1,12 @@
 import type { WorkItem, WorkItemsDocument } from './alert-work-items';
 import { decodeLogBlock, renderWorkItems } from './alert-work-items-render';
+import {
+  checkedItems,
+  isNumber,
+  isRecord,
+  isString,
+  parseJson,
+} from './json-shape';
 
 export type GhPort = (args: readonly string[]) => string;
 
@@ -42,33 +49,61 @@ export const OBJECTIVES_JOB = 'health:objectives';
 export const RUNS_SEARCHED = 20;
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
 
+function isHealthRun(value: unknown): value is HealthRun {
+  return (
+    isRecord(value) &&
+    isNumber(value['databaseId']) &&
+    isString(value['createdAt']) &&
+    isString(value['url']) &&
+    isString(value['headSha']) &&
+    isString(value['conclusion']) &&
+    isString(value['event'])
+  );
+}
+
+function isHealthJob(value: unknown): value is HealthJob {
+  return (
+    isRecord(value) &&
+    isNumber(value['databaseId']) &&
+    isString(value['name']) &&
+    isString(value['conclusion']) &&
+    isString(value['url'])
+  );
+}
+
 export function listHealthRuns(gh: GhPort): readonly HealthRun[] {
-  const runs = JSON.parse(
-    gh([
-      'run',
-      'list',
-      '--workflow',
-      'health.yml',
-      '--branch',
-      'main',
-      '--status',
-      'completed',
-      '--limit',
-      String(RUNS_SEARCHED),
-      '--json',
-      'databaseId,createdAt,url,headSha,conclusion,event',
-    ])
-  ) as HealthRun[];
+  const runs = checkedItems(
+    parseJson(
+      gh([
+        'run',
+        'list',
+        '--workflow',
+        'health.yml',
+        '--branch',
+        'main',
+        '--status',
+        'completed',
+        '--limit',
+        String(RUNS_SEARCHED),
+        '--json',
+        'databaseId,createdAt,url,headSha,conclusion,event',
+      ])
+    ),
+    isHealthRun,
+    'a list of Health runs'
+  );
   return [...runs].sort(
     (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
   );
 }
 
 function jobsOf(gh: GhPort, run: HealthRun): readonly HealthJob[] {
-  const parsed = JSON.parse(
+  const parsed = parseJson(
     gh(['run', 'view', String(run.databaseId), '--json', 'jobs'])
-  ) as { readonly jobs?: readonly HealthJob[] };
-  return parsed.jobs ?? [];
+  );
+  const jobs = isRecord(parsed) ? parsed['jobs'] : undefined;
+  if (jobs === undefined || jobs === null) return [];
+  return checkedItems(jobs, isHealthJob, 'the jobs of a Health run');
 }
 
 export function failingScenarios(log: string): readonly string[] {
@@ -78,6 +113,30 @@ export function failingScenarios(log: string): readonly string[] {
     if (match?.[1] !== undefined) names.add(match[1]);
   }
   return [...names];
+}
+
+type JobLog =
+  | { readonly ok: true; readonly text: string }
+  | { readonly ok: false };
+
+/** A job whose failed-step log cannot be read still counts as a failing check; it just names no scenarios. */
+function failedJobLog(gh: GhPort, job: HealthJob): JobLog {
+  try {
+    const text = gh([
+      'run',
+      'view',
+      '--job',
+      String(job.databaseId),
+      '--log-failed',
+    ]);
+    return { ok: true, text };
+  } catch {
+    return { ok: false };
+  }
+}
+
+function environmentOf(job: HealthJob): string {
+  return job.name.startsWith('health:') ? job.name.slice('health:'.length) : '';
 }
 
 function failingChecks(
@@ -92,25 +151,14 @@ function failingChecks(
         (job.name !== OBJECTIVES_JOB || document.items.length === 0)
     )
     .map((job) => {
-      const env = job.name.startsWith('health:')
-        ? job.name.slice('health:'.length)
-        : '';
-      let log = '';
-      try {
-        log = gh([
-          'run',
-          'view',
-          '--job',
-          String(job.databaseId),
-          '--log-failed',
-        ]);
-      } catch {}
+      const env = environmentOf(job);
+      const log = failedJobLog(gh, job);
       return {
         job: job.name,
         environment: document.environments.includes(env) ? env : null,
         conclusion: job.conclusion,
         url: job.url,
-        scenarios: failingScenarios(log),
+        scenarios: log.ok ? failingScenarios(log.text) : [],
       };
     });
 }

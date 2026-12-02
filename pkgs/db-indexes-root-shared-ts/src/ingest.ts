@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { compareNames } from './compare';
 import { fingerprintSql, normalizeSql } from './fingerprint';
@@ -67,7 +68,7 @@ function sortQueries(queries: readonly WorkloadQuery[]): WorkloadQuery[] {
   const sorted = [...queries].sort((a, b) => compareNames(a.name, b.name));
   let totalStmts = 0;
   for (let i = 0; i < sorted.length; i++) {
-    const q = sorted[i]!;
+    const q = present(sorted[i], 'sorted[i]');
     assert.ok(q.name.length > 0, 'query name required');
     assertWithinLimit(
       q.statements.length,
@@ -95,7 +96,7 @@ export function ingestManifest(manifest: WorkloadManifest): IngestResult {
   let write = 0;
 
   for (let qi = 0; qi < queries.length; qi++) {
-    const q = queries[qi]!;
+    const q = present(queries[qi], 'queries[qi]');
     if (q.statements.length === 0) {
       skipped.push({
         reason: 'zero_statements',
@@ -105,7 +106,7 @@ export function ingestManifest(manifest: WorkloadManifest): IngestResult {
       continue;
     }
     for (let si = 0; si < q.statements.length; si++) {
-      const raw = q.statements[si]!;
+      const raw = present(q.statements[si], 'q.statements[si]');
       const ingested = tryIngestStatement(q.name, raw, si);
       if ('reason' in ingested) {
         skipped.push(ingested);

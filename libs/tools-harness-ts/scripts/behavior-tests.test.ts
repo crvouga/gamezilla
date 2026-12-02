@@ -63,7 +63,9 @@ describe('behaviorTestViolations', () => {
       violations(['src/harness/example-app/a.ts', 'tests/example-app/b.ts'])
     ).toContain('more than one example-app');
   });
+});
 
+describe('behaviorTestViolations scope', () => {
   test('a file named example-*, not a directory, is no fixture app', () => {
     expect(
       behaviorTestViolations({
@@ -82,7 +84,9 @@ describe('behaviorTestViolations', () => {
       })
     ).toEqual([]);
   });
+});
 
+describe('behaviorTestViolations shape', () => {
   const segment = fc.stringMatching(/^[a-z][a-z0-9-]{0,6}$/);
   const dir = fc.array(
     fc.oneof(

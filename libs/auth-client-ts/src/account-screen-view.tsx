@@ -76,6 +76,84 @@ function AccountDangerZone(props: {
   );
 }
 
+type AccountSecurityProps = Pick<
+  AccountScreenViewProps,
+  'signedIn' | 'onOpenDevices' | 'onSignOut' | 'onSignOutEverywhere'
+>;
+
+function AccountSecuritySection(props: AccountSecurityProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <MenuSection
+      title={<Trans>Security</Trans>}
+      description={<Trans>Where you are signed in</Trans>}
+    >
+      <MenuRow
+        title={t`Devices`}
+        caption={t`Installs signed into this account`}
+        leading={<SmartphoneIcon />}
+        onClick={() => props.onOpenDevices()}
+        dataSet={{ testid: Handles.accountDevices }}
+      />
+      <Show when={props.signedIn}>
+        <SignOutRow onOpen={props.onSignOut} />
+        <SignOutEverywhereRow onOpen={props.onSignOutEverywhere} />
+      </Show>
+    </MenuSection>
+  );
+}
+
+type AccountSignedInProps = Pick<
+  AccountScreenViewProps,
+  | 'methods'
+  | 'removingMethod'
+  | 'onOpenPrivacy'
+  | 'onOpenDeletion'
+  | 'onConnectMethod'
+  | 'onRemoveMethod'
+  | 'onCancelRemoveMethod'
+  | 'onConfirmRemoveMethod'
+>;
+
+function AccountDataSection(props: {
+  readonly onOpenPrivacy: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <MenuSection
+      title={<Trans>Your data</Trans>}
+      description={
+        <Trans>A copy of your profile, friends, progress and preferences</Trans>
+      }
+    >
+      <MenuRow
+        title={t`Export your data`}
+        caption={t`Download a personal-data export`}
+        leading={<DatabaseIcon size={ROW_ICON_SIZE} />}
+        onClick={() => props.onOpenPrivacy()}
+        dataSet={{ testid: 'account-privacy' }}
+      />
+    </MenuSection>
+  );
+}
+
+function AccountSignedInSections(props: AccountSignedInProps): JSX.Element {
+  return (
+    <>
+      <SignInMethodsSection
+        methods={props.methods}
+        removing={props.removingMethod}
+        onConnect={props.onConnectMethod}
+        onRemove={props.onRemoveMethod}
+        onCancelRemove={props.onCancelRemoveMethod}
+        onConfirmRemove={props.onConfirmRemoveMethod}
+      />
+      <AccountDataSection onOpenPrivacy={props.onOpenPrivacy} />
+      <AccountDangerZone onOpenDeletion={props.onOpenDeletion} />
+    </>
+  );
+}
+
 /**
  * `/more/account`, presentational: sign-in methods, security (devices and
  * Sign out for this device), the data export entry, and a danger zone at
@@ -85,7 +163,6 @@ function AccountDangerZone(props: {
  * auth port.
  */
 export function AccountScreenView(props: AccountScreenViewProps): JSX.Element {
-  const { t } = useLingui();
   return (
     <MenuScreen
       screenId="account"
@@ -96,48 +173,23 @@ export function AccountScreenView(props: AccountScreenViewProps): JSX.Element {
       ]}
     >
       {props.identity}
-      <MenuSection
-        title={<Trans>Security</Trans>}
-        description={<Trans>Where you are signed in</Trans>}
-      >
-        <MenuRow
-          title={t`Devices`}
-          caption={t`Installs signed into this account`}
-          leading={<SmartphoneIcon />}
-          onClick={() => props.onOpenDevices()}
-          dataSet={{ testid: Handles.accountDevices }}
-        />
-        <Show when={props.signedIn}>
-          <SignOutRow onOpen={props.onSignOut} />
-          <SignOutEverywhereRow onOpen={props.onSignOutEverywhere} />
-        </Show>
-      </MenuSection>
+      <AccountSecuritySection
+        signedIn={props.signedIn}
+        onOpenDevices={props.onOpenDevices}
+        onSignOut={props.onSignOut}
+        onSignOutEverywhere={props.onSignOutEverywhere}
+      />
       <Show when={props.signedIn}>
-        <SignInMethodsSection
+        <AccountSignedInSections
           methods={props.methods}
-          removing={props.removingMethod}
-          onConnect={props.onConnectMethod}
-          onRemove={props.onRemoveMethod}
-          onCancelRemove={props.onCancelRemoveMethod}
-          onConfirmRemove={props.onConfirmRemoveMethod}
+          removingMethod={props.removingMethod}
+          onOpenPrivacy={props.onOpenPrivacy}
+          onOpenDeletion={props.onOpenDeletion}
+          onConnectMethod={props.onConnectMethod}
+          onRemoveMethod={props.onRemoveMethod}
+          onCancelRemoveMethod={props.onCancelRemoveMethod}
+          onConfirmRemoveMethod={props.onConfirmRemoveMethod}
         />
-        <MenuSection
-          title={<Trans>Your data</Trans>}
-          description={
-            <Trans>
-              A copy of your profile, friends, progress and preferences
-            </Trans>
-          }
-        >
-          <MenuRow
-            title={t`Export your data`}
-            caption={t`Download a personal-data export`}
-            leading={<DatabaseIcon size={ROW_ICON_SIZE} />}
-            onClick={() => props.onOpenPrivacy()}
-            dataSet={{ testid: 'account-privacy' }}
-          />
-        </MenuSection>
-        <AccountDangerZone onOpenDeletion={props.onOpenDeletion} />
       </Show>
       <Show when={!props.signedIn}>
         <AccountSignInAction onSignIn={props.onSignIn} />

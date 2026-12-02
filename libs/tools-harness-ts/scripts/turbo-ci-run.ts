@@ -145,10 +145,15 @@ function visualBrowserVersion(): string | null {
   );
   if (result.status !== 0)
     throw new Error(`Cannot fingerprint visual renderer: ${result.stderr}`);
-  const value = JSON.parse(result.stdout) as { chrome?: unknown };
-  if (value.chrome !== null && typeof value.chrome !== 'string')
+  return chromeFingerprint(JSON.parse(result.stdout));
+}
+
+function chromeFingerprint(value: unknown): string | null {
+  if (typeof value !== 'object' || value === null || !('chrome' in value))
     throw new Error('Invalid visual renderer fingerprint.');
-  return value.chrome;
+  const chrome: unknown = value.chrome;
+  if (chrome === null || typeof chrome === 'string') return chrome;
+  throw new Error('Invalid visual renderer fingerprint.');
 }
 
 export type RunMode = 'health' | 'plain';
@@ -425,6 +430,45 @@ function cliTaskArgs(): string[] {
   return args;
 }
 
+type RunAnnouncement = {
+  readonly cache: string;
+  readonly logOrder: string;
+  readonly ui: string | undefined;
+  readonly deadlineSeconds: number;
+  readonly remote: boolean;
+  readonly env: NodeJS.ProcessEnv;
+};
+
+function announceRun(args: RunAnnouncement): void {
+  const { cache, logOrder, ui, deadlineSeconds, remote, env } = args;
+  const deadline = Number.isFinite(deadlineSeconds)
+    ? `${String(deadlineSeconds)}s`
+    : 'none';
+  const creds = remote
+    ? ` (remote creds present; api=${env['TURBO_API'] ?? TURBO_API}; team=${env['TURBO_TEAM'] ?? TURBO_TEAM})`
+    : ' (local cache only)';
+  console.log(
+    `turbo-ci-run: cache=${cache} concurrency=${resolveConcurrency()} log-order=${logOrder} deadline=${deadline}` +
+      (ui !== undefined ? ` ui=${ui}` : '') +
+      creds
+  );
+}
+
+async function warmInputs(
+  plan: RunPlan | null,
+  env: NodeJS.ProcessEnv
+): Promise<void> {
+  if (plan === null) return;
+  if (plan.remoteHits.length > 0)
+    await timed('prefetch', () => prefetchRemoteHits(plan, REPO_ROOT, env));
+  await timed('toolchains', () =>
+    installTaskToolchains(
+      plan.toExecute.map((task) => task.taskId),
+      REPO_ROOT
+    )
+  );
+}
+
 async function main(): Promise<void> {
   const env = turboChildEnv();
   writePlatformCacheKey();
@@ -432,11 +476,11 @@ async function main(): Promise<void> {
   requireRemoteCredsInCi(remote);
   warnLocalCacheOnly(remote);
   const cache = resolveCacheFlag(env, remote);
-  const TURBO_LOG_ORDER =
+  const logOrder =
     process.env['TURBO_LOG_ORDER']?.trim() || (inCi() ? 'grouped' : 'auto');
   const ui = resolveUi(process.env);
 
-  const restoreOutputs = process.argv.includes(RESTORE_OUTPUTS_FLAG);
+  const restore = process.argv.includes(RESTORE_OUTPUTS_FLAG);
   const rawTaskArgs = cliTaskArgs();
 
   const mode = resolveRunMode(rawTaskArgs);
@@ -447,14 +491,7 @@ async function main(): Promise<void> {
   const ci = inCi();
   const slowRunner = slowCiRunner(ci, availableParallelism());
   const deadlineSeconds = deadlineFor(rawTaskArgs, mode, slowRunner, ci);
-
-  console.log(
-    `turbo-ci-run: cache=${cache} concurrency=${resolveConcurrency()} log-order=${TURBO_LOG_ORDER} deadline=${Number.isFinite(deadlineSeconds) ? `${String(deadlineSeconds)}s` : 'none'}` +
-      (ui !== undefined ? ` ui=${ui}` : '') +
-      (remote
-        ? ` (remote creds present; api=${env['TURBO_API'] ?? TURBO_API}; team=${env['TURBO_TEAM'] ?? TURBO_TEAM})`
-        : ' (local cache only)')
-  );
+  announceRun({ cache, logOrder, ui, deadlineSeconds, remote, env });
 
   const fullRunArgs = [
     'run',
@@ -466,23 +503,13 @@ async function main(): Promise<void> {
     planOrNull(fullRunArgs, cache, env, changes)
   );
   if (process.argv.includes(PLAN_FLAG)) exitWithDurations(0);
-  const restore = restoreOutputs;
   const plan = restore && planned ? restoreEveryHit(planned) : planned;
   if (plan !== null && plan.toExecute.length === 0 && !restore) {
     exitWithDurations(finalExitCode({ status: 0, slowRunner, ran: false }));
   }
-  if (plan !== null && plan.remoteHits.length > 0) {
-    await timed('prefetch', () => prefetchRemoteHits(plan, REPO_ROOT, env));
-  }
-  if (plan !== null)
-    await timed('toolchains', () =>
-      installTaskToolchains(
-        plan.toExecute.map((task) => task.taskId),
-        REPO_ROOT
-      )
-    );
+  await warmInputs(plan, env);
   const runArgs = turboRunArgs(fullRunArgs, plan, restore);
-  const flags = turboCiFlags(cache, TURBO_LOG_ORDER, ui);
+  const flags = turboCiFlags(cache, logOrder, ui);
 
   const stopHeartbeat = startHeartbeat();
   const status = await timed('turbo', () =>
@@ -586,29 +613,7 @@ async function planOrNull(
   ];
   let plan: RunPlan;
   try {
-    plan =
-      changes === undefined
-        ? dryRunPlan(dryRunArgs, REPO_ROOT, env)
-        : pullRequestPlan(dryRunArgs, env, changes);
-    if (askRemote && plan.toExecute.length > 0) {
-      plan = await resolveRemoteHits(plan, wallArtifactQuery(env));
-    }
-    if (changes !== undefined) {
-      const admitted = admitPrMisses(
-        plan.toExecute,
-        changes,
-        readTaskCosts(),
-        Number(resolveConcurrency())
-      );
-      const deferred = plan.toExecute.filter(
-        (task) => !admitted.has(task.taskId)
-      );
-      for (const task of deferred)
-        console.log(`  deferred  ${task.taskId} (outside PR compute budget)`);
-      plan = planFromTasks(
-        plan.tasks.filter((task) => task.hit || admitted.has(task.taskId))
-      );
-    }
+    plan = await computePlan(dryRunArgs, askRemote, env, changes);
   } catch (error) {
     if (changes !== undefined) throw error;
     console.warn(
@@ -616,6 +621,42 @@ async function planOrNull(
     );
     return null;
   }
+  logPlan(plan);
+  return plan;
+}
+
+async function computePlan(
+  dryRunArgs: readonly string[],
+  askRemote: boolean,
+  env: NodeJS.ProcessEnv,
+  changes: readonly Change[] | undefined
+): Promise<RunPlan> {
+  let plan =
+    changes === undefined
+      ? dryRunPlan(dryRunArgs, REPO_ROOT, env)
+      : pullRequestPlan(dryRunArgs, env, changes);
+  if (askRemote && plan.toExecute.length > 0)
+    plan = await resolveRemoteHits(plan, wallArtifactQuery(env));
+  if (changes === undefined) return plan;
+  return admitChanges(plan, changes);
+}
+
+function admitChanges(plan: RunPlan, changes: readonly Change[]): RunPlan {
+  const admitted = admitPrMisses(
+    plan.toExecute,
+    changes,
+    readTaskCosts(),
+    Number(resolveConcurrency())
+  );
+  const deferred = plan.toExecute.filter((task) => !admitted.has(task.taskId));
+  for (const task of deferred)
+    console.log(`  deferred  ${task.taskId} (outside PR compute budget)`);
+  return planFromTasks(
+    plan.tasks.filter((task) => task.hit || admitted.has(task.taskId))
+  );
+}
+
+function logPlan(plan: RunPlan): void {
   const cached = plan.tasks.length - plan.toExecute.length;
   console.log(
     `turbo-ci-run: ${String(plan.tasks.length)} tasks — ${String(cached)} cached, ` +
@@ -635,7 +676,6 @@ async function planOrNull(
         'result for these exact inputs); nothing to run.'
     );
   }
-  return plan;
 }
 
 function pullRequestPlan(

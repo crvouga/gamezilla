@@ -11,6 +11,7 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { ChessBoardFlows } from '@pkgs/chess-board-core-shared-ts/flows';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { Chess } from 'chess.js';
+import { squaresOfUci } from './uci-squares';
 
 const WAIT_MS = 15_000;
 const INTERACTIVE_MS = 2_500;
@@ -29,20 +30,20 @@ function puzzleBoard(
   );
 }
 
-function parseUciSquares(uci: string): { from: Square; to: Square } {
-  const t = uci.trim().toLowerCase();
-  if (t.length < 4) {
-    throw new Error(`invalid uci: ${uci}`);
-  }
-  return { from: t.slice(0, 2) as Square, to: t.slice(2, 4) as Square };
+/** Resolves to whether the wait finished; a wait that gives up resolves to false instead of throwing. */
+function finishedWithin(wait: Promise<unknown>): Promise<boolean> {
+  return wait.then(
+    () => true,
+    () => false
+  );
 }
 
 async function waitUntilInteractiveOrSolved(
   s: ProductHarness,
   actorId: string
-): Promise<void> {
-  try {
-    await pollUntil(
+): Promise<boolean> {
+  return finishedWithin(
+    pollUntil(
       s,
       async () => {
         if (await isPuzzleSolved(s, actorId)) return true;
@@ -55,8 +56,8 @@ async function waitUntilInteractiveOrSolved(
         stepMs: POLL_MS,
         description: 'puzzle interactive or solved',
       }
-    );
-  } catch {}
+    )
+  );
 }
 
 export async function expectPlayReady(
@@ -125,12 +126,12 @@ async function waitAfterHumanMove(
   s: ProductHarness,
   actorId: string,
   playedUci: string
-): Promise<void> {
+): Promise<boolean> {
   const played = playedUci.trim().toLowerCase();
   const ui = await actorUi(s, actorId);
   const node = ui.get(Handles.chessPuzzleExpectedUci);
-  try {
-    await pollUntil(
+  return finishedWithin(
+    pollUntil(
       s,
       async () => {
         if (await isPuzzleSolved(s, actorId)) return true;
@@ -138,8 +139,8 @@ async function waitAfterHumanMove(
         return uci.length >= 4 && uci !== played ? true : null;
       },
       { maxMs: WAIT_MS, stepMs: POLL_MS, description: 'next expected uci' }
-    );
-  } catch {}
+    )
+  );
 }
 
 async function playExpectedMove(
@@ -148,7 +149,7 @@ async function playExpectedMove(
 ): Promise<void> {
   await showPuzzleBoard(s, actorId);
   const uci = await waitExpectedUci(s, actorId);
-  const squares = parseUciSquares(uci);
+  const squares = squaresOfUci(uci);
   await waitBoardReady(s, actorId);
   const board = await puzzleBoard(s, actorId);
   await board.drag(squares.from, squares.to);
@@ -212,7 +213,7 @@ export async function playWrongMove(
   const expected = await waitExpectedUci(s, actorId);
   const fen = await readDisplayFen(s, actorId);
   const wrong = pickWrongUci(fen, expected);
-  const squares = parseUciSquares(wrong);
+  const squares = squaresOfUci(wrong);
   const board = await puzzleBoard(s, actorId);
   await board.drag(squares.from, squares.to);
   await waitPuzzleState(s, actorId, 'wrong');

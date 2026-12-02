@@ -58,6 +58,8 @@ type SetupState = {
   readonly draft: Accessor<Draft>;
   readonly selected: Accessor<ShipId | null>;
   readonly orientation: Accessor<Orientation>;
+  /** The preview under the pointer or a drag, if any. */
+  readonly activePreview: Accessor<PlacementPreview | null>;
   readonly setChosen: (ship: ShipId | null) => void;
   readonly setOrientation: (orientation: Orientation) => void;
   readonly setRefusal: (text: string | null) => void;
@@ -192,6 +194,77 @@ function setupActions(state: SetupState): SetupActions {
   };
 }
 
+function setupViews(
+  state: SetupState
+): Pick<SetupController, 'cells' | 'status'> {
+  const chart = createMemo(() =>
+    CELLS.map((cell) =>
+      setupCell(cell, {
+        draft: state.draft(),
+        selected: state.selected(),
+        enabled: !state.props.locked && state.selected() !== null,
+      })
+    )
+  );
+  const cells = createMemo(() => previewCells(chart(), state.activePreview()));
+  const status = createMemo(() =>
+    statusText(state.draft(), state.selected(), state.orientation())
+  );
+  return { cells, status };
+}
+
+function pickupAction(
+  state: SetupState,
+  hooks: {
+    readonly setDrag: (preview: PlacementPreview | null) => void;
+    readonly setHovered: (cell: string | null) => void;
+  }
+): SetupController['pickup'] {
+  return (cell) =>
+    state.props.locked
+      ? undefined
+      : pickUpShip(
+          {
+            draft: state.draft(),
+            selected: state.selected(),
+            orientation: state.orientation(),
+            show: (preview) => {
+              hooks.setDrag(preview);
+              if (!preview) hooks.setHovered(null);
+            },
+            place: (ship, placement) => {
+              if (
+                !state.props.locked &&
+                commit(
+                  state,
+                  ship,
+                  placeInDraft(state.draft(), ship, placement)
+                )
+              )
+                state.setChosen(null);
+            },
+          },
+          cell
+        );
+}
+
+function instructionText(
+  state: SetupState,
+  hovered: Accessor<string | null>,
+  refused: boolean
+): string {
+  return (
+    (refused
+      ? previewRefusal(
+          state.draft(),
+          state.selected(),
+          hovered(),
+          state.orientation()
+        )
+      : null) ?? placementInstruction(state.selected(), state.orientation())
+  );
+}
+
 export function createSetupController(
   props: GameSetupBoardProps
 ): SetupController {
@@ -209,30 +282,19 @@ export function createSetupController(
     if (props.locked || ship === null || bow === null) return null;
     return previewPlacement(draft(), ship, { bow, orientation: orientation() });
   });
+  const [drag, setDrag] = createSignal<PlacementPreview | null>(null);
   const state: SetupState = {
     props,
     draft,
     selected,
     orientation,
+    activePreview: () => drag() ?? placing(),
     setChosen,
     setOrientation,
     setRefusal,
   };
   const actions = setupActions(state);
-  const [drag, setDrag] = createSignal<PlacementPreview | null>(null);
-  const chart = createMemo(() =>
-    CELLS.map((cell) =>
-      setupCell(cell, {
-        draft: draft(),
-        selected: selected(),
-        enabled: !props.locked && selected() !== null,
-      })
-    )
-  );
-  const cells = createMemo(() => previewCells(chart(), drag() ?? placing()));
-  const status = createMemo(() =>
-    statusText(draft(), selected(), orientation())
-  );
+  const views = setupViews(state);
   return {
     ...actions,
     rotateKey: (key) => {
@@ -240,38 +302,15 @@ export function createSetupController(
       actions.rotate();
       return true;
     },
-    pickup: (cell) =>
-      props.locked
-        ? undefined
-        : pickUpShip(
-            {
-              draft: draft(),
-              selected: selected(),
-              orientation: orientation(),
-              show: (preview) => {
-                setDrag(preview);
-                if (!preview) setHovered(null);
-              },
-              place: (ship, placement) => {
-                if (
-                  !props.locked &&
-                  commit(state, ship, placeInDraft(draft(), ship, placement))
-                )
-                  setChosen(null);
-              },
-            },
-            cell
-          ),
+    pickup: pickupAction(state, { setDrag, setHovered }),
     draft,
     selected,
     orientation,
     refusal,
-    cells,
-    status,
+    cells: views.cells,
+    status: views.status,
     instruction: () =>
-      (!drag() && placing()?.valid === false
-        ? previewRefusal(draft(), selected(), hovered(), orientation())
-        : null) ?? placementInstruction(selected(), orientation()),
+      instructionText(state, hovered, !drag() && placing()?.valid === false),
     preview: setHovered,
   };
 }

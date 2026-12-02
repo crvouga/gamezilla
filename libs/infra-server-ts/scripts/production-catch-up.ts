@@ -1,18 +1,17 @@
 // @io-wall-ok clock timers filesystem process environment
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
+import { deploymentsOf } from '../src/cloudflare-wire.ts';
 import {
   type CatchUpPorts,
   catchUpSummary,
+  isMainHead,
+  isReleaseRun,
   type MainHead,
-  type ReleaseRun,
   reconcileProduction,
 } from '../src/production-catch-up.ts';
-import {
-  parseRelation,
-  type RecordedDeployment,
-  retryRead,
-} from '../src/promotion.ts';
+import { parseRelation, retryRead } from '../src/promotion.ts';
+import { type Guard, parseShape } from '../src/wire-shape.ts';
 import { cloudflare, productTargets, required } from './rollback.ts';
 
 const RELEASE_WORKFLOW = 'deploy.yml';
@@ -26,24 +25,32 @@ function gh(args: readonly string[]): string {
   return result.stdout.trim();
 }
 
-function jsonLines<T>(text: string): readonly T[] {
-  return text
+function jsonLines<T>(
+  output: string,
+  guard: Guard<T>,
+  what: string
+): readonly T[] {
+  return output
     .split('\n')
     .filter((line) => line.trim().length > 0)
-    .map((line) => JSON.parse(line) as T);
+    .map((line) => parseShape(guard, JSON.parse(line), what));
 }
 
 function githubPorts(repository: string): Omit<CatchUpPorts, 'deployments'> {
   return {
-    mainHead: async () =>
-      JSON.parse(
-        gh([
-          'api',
-          `repos/${repository}/commits/main`,
-          '--jq',
-          '{sha: .sha, committedAt: .commit.committer.date}',
-        ])
-      ) as MainHead,
+    mainHead: async (): Promise<MainHead> =>
+      parseShape(
+        isMainHead,
+        JSON.parse(
+          gh([
+            'api',
+            `repos/${repository}/commits/main`,
+            '--jq',
+            '{sha: .sha, committedAt: .commit.committer.date}',
+          ])
+        ),
+        'GitHub main commit'
+      ),
     relation: async (liveCommit, head) =>
       parseRelation(
         gh([
@@ -54,7 +61,7 @@ function githubPorts(repository: string): Omit<CatchUpPorts, 'deployments'> {
         ])
       ),
     releaseRuns: async () =>
-      jsonLines<ReleaseRun>(
+      jsonLines(
         gh([
           'api',
           '-X',
@@ -66,7 +73,9 @@ function githubPorts(repository: string): Omit<CatchUpPorts, 'deployments'> {
           'per_page=100',
           '--jq',
           '.workflow_runs[] | {headSha: .head_sha, status, createdAt: .created_at, rollback: (.display_title | test("rollback"))} | tojson',
-        ])
+        ]),
+        isReleaseRun,
+        'GitHub release run'
       ),
     dispatchRelease: async () => {
       gh([
@@ -110,11 +119,7 @@ async function main(): Promise<number> {
     withReadRetries({
       ...githubPorts(required('GITHUB_REPOSITORY')),
       deployments: async () =>
-        (
-          (await call('GET', deploymentsPath)) as {
-            readonly deployments?: readonly RecordedDeployment[];
-          }
-        ).deployments ?? [],
+        deploymentsOf(await call('GET', deploymentsPath)),
     })
   );
   const summary = catchUpSummary(outcome);

@@ -9,8 +9,15 @@ import type {
   QueryParams,
   QueryValue,
 } from '@pkgs/sync-engine-shared-ts/queries-types';
-import type { ResultPeriod } from '@pkgs/sync-engine-shared-ts/result-query';
-import { parseParamsSync } from '@pkgs/sync-engine-shared-ts/standard-schema';
+import type {
+  ResultPeriod,
+  ResultQueryDef,
+} from '@pkgs/sync-engine-shared-ts/result-query';
+import {
+  InvalidQueryParams,
+  parseParamsSync,
+} from '@pkgs/sync-engine-shared-ts/standard-schema';
+import { DeadlineTimer } from './deadline-timer';
 import type { QueryDescription } from './describe-query';
 import { describeQuery, scopeOfDescription } from './describe-query';
 import type { SnapshotRow } from './query-snapshots';
@@ -59,6 +66,16 @@ export type ObserverDeps = {
 };
 
 type AnyDef = ObservableQuery;
+type ObservedParams = Readonly<Record<string, unknown>>;
+type ObservedSpec<D> = {
+  readonly definition: D;
+  readonly description: QueryDescription;
+  readonly params: ObservedParams;
+  readonly release: () => void;
+};
+type ValueResult<D> =
+  | { readonly ok: true; readonly value: QueryValue<D> }
+  | { readonly ok: false };
 type Attached = {
   readonly scope: string;
   readonly period: ResultPeriod | null;
@@ -67,6 +84,47 @@ type Attached = {
   readonly rows: ObservedWatch<readonly Record<string, unknown>[]> | null;
   readonly disposers: readonly (() => void)[];
 };
+
+function isRecord(value: unknown): value is ObservedParams {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function schemaAccepts(
+  schema: ResultQueryDef['result'],
+  value: unknown
+): boolean {
+  const result = schema['~standard'].validate(value);
+  // Only a synchronous schema can gate a read; an async one never accepts.
+  return !(result instanceof Promise) && !result.issues;
+}
+
+/** Checked narrowing of a stored or watched value to the query's value type. */
+function isQueryValue<D extends AnyDef>(
+  def: D,
+  value: unknown
+): value is QueryValue<D> {
+  const contract: AnyDef = def;
+  if (contract.storage === 'result')
+    return schemaAccepts(contract.result, value);
+  return Array.isArray(value) && value.every(isRecord);
+}
+
+/** Whether a cached observer was created for exactly this definition object. */
+function isObservedFor<D extends AnyDef>(
+  entry: unknown,
+  def: D
+): entry is ObservedQuery<D> {
+  return entry instanceof ObservedQuery && entry.definition === def;
+}
+
+function watchOf<D extends AnyDef>(
+  observed: ObservedQuery<D>
+): QueryWatch<QueryValue<D>> {
+  return {
+    getSnapshot: observed.getSnapshot,
+    subscribe: observed.subscribe,
+  };
+}
 
 const PENDING_WRITES = sql<{ c: number | string }>`
   SELECT COUNT(*) AS c FROM sync_engine_mutations WHERE deleted_at IS NULL
@@ -100,19 +158,30 @@ class ObservedQuery<D extends AnyDef> {
   private pendingWrites: ObservedWatch<
     readonly { c: number | string }[]
   > | null = null;
-  private timer: unknown = null;
+  private readonly deadline: DeadlineTimer;
   private current: QueryState<QueryValue<D>> = { availability: 'reading' };
-  private parsed: { readonly raw: string; readonly value: unknown } | null =
-    null;
+  private parsed: {
+    readonly raw: string;
+    readonly value: QueryValue<D>;
+  } | null = null;
   private refs = 0;
   private stopStatus: (() => void) | null = null;
 
+  readonly definition: D;
+  private readonly description: QueryDescription;
+  private readonly params: ObservedParams;
+  private readonly release: () => void;
+
   constructor(
     private readonly deps: ObserverDeps,
-    private readonly description: QueryDescription,
-    private readonly params: Readonly<Record<string, unknown>>,
-    private readonly release: () => void
-  ) {}
+    spec: ObservedSpec<D>
+  ) {
+    this.definition = spec.definition;
+    this.description = spec.description;
+    this.params = spec.params;
+    this.release = spec.release;
+    this.deadline = new DeadlineTimer(deps.timers, () => this.onDeadline());
+  }
 
   getSnapshot = (): QueryState<QueryValue<D>> => this.current;
 
@@ -145,8 +214,7 @@ class ObservedQuery<D extends AnyDef> {
     this.stopStatus?.();
     this.stopStatus = null;
     this.pendingWrites = null;
-    if (this.timer !== null) this.deps.timers.clearTimeout(this.timer);
-    this.timer = null;
+    this.deadline.cancel();
     this.release();
   }
 
@@ -192,21 +260,28 @@ class ObservedQuery<D extends AnyDef> {
     this.parsed = null;
   }
 
-  private valueOf(row: SnapshotRow | undefined, attached: Attached) {
-    if (row === undefined) return { ok: false } as const;
-    if (attached.rows !== null)
-      return {
-        ok: row.state === 'present',
-        value: attached.rows.getSnapshot(),
-      } as
-        | { readonly ok: true; readonly value: QueryValue<D> }
-        | { readonly ok: false };
+  private valueOf(
+    row: SnapshotRow | undefined,
+    attached: Attached
+  ): ValueResult<D> {
+    if (row === undefined) return { ok: false };
+    if (attached.rows !== null) {
+      const rows = attached.rows.getSnapshot();
+      return row.state === 'present' && isQueryValue(this.definition, rows)
+        ? { ok: true, value: rows }
+        : { ok: false };
+    }
     if (this.parsed !== null && this.parsed.raw === row.value)
-      return { ok: true, value: this.parsed.value as QueryValue<D> } as const;
+      return { ok: true, value: this.parsed.value };
     const parsed = parseStoredResultValue(row);
-    if (!parsed.ok || row.value === null) return { ok: false } as const;
+    if (
+      !parsed.ok ||
+      row.value === null ||
+      !isQueryValue(this.definition, parsed.value)
+    )
+      return { ok: false };
     this.parsed = { raw: row.value, value: parsed.value };
-    return { ok: true, value: parsed.value as QueryValue<D> } as const;
+    return { ok: true, value: parsed.value };
   }
 
   private recompute(): void {
@@ -233,8 +308,7 @@ class ObservedQuery<D extends AnyDef> {
   }
 
   private schedule(): void {
-    if (this.timer !== null) this.deps.timers.clearTimeout(this.timer);
-    this.timer = null;
+    this.deadline.cancel();
     const attached = this.attached;
     if (attached === null) return;
     const nowMs = this.deps.now();
@@ -245,14 +319,11 @@ class ObservedQuery<D extends AnyDef> {
         ? state.freshness.validatedAtMs + staleAfterMs + 1
         : nowMs + staleAfterMs;
     const deadline = Math.min(attached.period?.endsAtMs ?? Infinity, staleAt);
-    this.timer = this.deps.timers.setTimeout(
-      () => this.onDeadline(),
-      Math.max(1, deadline - nowMs)
-    );
+    this.deadline.arm(Math.max(1, deadline - nowMs));
   }
 
   private onDeadline(): void {
-    this.timer = null;
+    this.deadline.spent();
     const attached = this.attached;
     if (attached === null) return;
     const nowMs = this.deps.now();
@@ -275,23 +346,26 @@ export type QueryObservers = {
 };
 
 export function createQueryObservers(deps: ObserverDeps): QueryObservers {
-  const open = new Map<string, ObservedQuery<AnyDef>>();
+  const open = new Map<string, unknown>();
   return {
     open<D extends AnyDef>(def: D, params: QueryParams<D>) {
-      const parsed = parseParamsSync(def, params) as Readonly<
-        Record<string, unknown>
-      >;
+      const parsed = parseParamsSync(def, params);
+      if (!isRecord(parsed))
+        throw new InvalidQueryParams(def.name, 'expected an object of params');
       const description = describeQuery(def);
       const key = `${description.name}\0${String(description.version)}\0${canonicalJson(parsed)}`;
-      let observed = open.get(key);
-      if (observed === undefined) {
-        observed = new ObservedQuery<AnyDef>(deps, description, parsed, () => {
-          open.delete(key);
-        });
-        open.set(key, observed);
-      }
-      const shared = observed as unknown as ObservedQuery<D>;
-      return { getSnapshot: shared.getSnapshot, subscribe: shared.subscribe };
+      const cached = open.get(key);
+      if (isObservedFor(cached, def)) return watchOf(cached);
+      const created = new ObservedQuery<D>(deps, {
+        definition: def,
+        description,
+        params: parsed,
+        release: () => {
+          if (open.get(key) === created) open.delete(key);
+        },
+      });
+      open.set(key, created);
+      return watchOf(created);
     },
   };
 }

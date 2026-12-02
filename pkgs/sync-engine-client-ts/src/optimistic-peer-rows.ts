@@ -3,6 +3,7 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { ident, join } from '@pkgs/sql-root-shared-ts/sql';
 import { SYNC_ENGINE_OPTIMISTIC_PEER_ROWS } from '@pkgs/sync-engine-shared-ts/tables';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
+import { chunkItems } from './sqlite-chunks';
 
 const MAX_SQLITE_VARS = 999;
 
@@ -29,8 +30,7 @@ export async function clearOptimisticPeerRows(
     const ids = collectIds(rows);
     if (ids.length === 0) continue;
     const maxIds = Math.max(1, MAX_SQLITE_VARS - 1);
-    for (let offset = 0; offset < ids.length; offset += maxIds) {
-      const chunk = ids.slice(offset, offset + maxIds);
+    for (const chunk of chunkItems(ids, maxIds)) {
       await tx.run(sql`
         UPDATE ${ident(SYNC_ENGINE_OPTIMISTIC_PEER_ROWS)}
         SET deleted_at = ${nowIso}, updated_at = ${nowIso}
@@ -72,8 +72,7 @@ async function softDeletePeerRowsChunked(
 ): Promise<void> {
   if (ids.length === 0) return;
   const maxIds = Math.max(1, MAX_SQLITE_VARS - 1);
-  for (let offset = 0; offset < ids.length; offset += maxIds) {
-    const chunk = ids.slice(offset, offset + maxIds);
+  for (const chunk of chunkItems(ids, maxIds)) {
     await tx.run(sql`
       UPDATE ${ident(SYNC_ENGINE_OPTIMISTIC_PEER_ROWS)}
       SET deleted_at = ${nowIso}, updated_at = ${nowIso}
@@ -92,8 +91,7 @@ async function softDeleteOrphanRows(
 ): Promise<void> {
   if (orphans.length === 0) return;
   const maxIds = Math.max(1, MAX_SQLITE_VARS - 1);
-  for (let offset = 0; offset < orphans.length; offset += maxIds) {
-    const chunk = orphans.slice(offset, offset + maxIds);
+  for (const chunk of chunkItems(orphans, maxIds)) {
     await tx.run(sql`
       UPDATE ${ident(table)}
       SET deleted_at = ${nowIso}
@@ -187,8 +185,8 @@ async function loadMarkedRowsForTable(
   if (markers.length === 0) return [];
   const rows: QueryRow[] = [];
   const maxIds = Math.max(1, MAX_SQLITE_VARS - 1);
-  for (let offset = 0; offset < markers.length; offset += maxIds) {
-    const chunk = markers.slice(offset, offset + maxIds).map((m) => m.row_id);
+  const markedIds = markers.map((marker) => marker.row_id);
+  for (const chunk of chunkItems(markedIds, maxIds)) {
     const part = await tx.query(sql<QueryRow>`
       SELECT * FROM ${ident(table)}
       WHERE id IN (${join(chunk.map((id) => sql`${id}`))})

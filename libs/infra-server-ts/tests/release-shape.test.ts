@@ -7,46 +7,68 @@ import {
   parseClaimRecord,
   releaseOutputLines,
 } from '@libs/infra-server-ts/release-outputs';
+import {
+  bool,
+  dict,
+  either,
+  isJsonRecord,
+  list,
+  num,
+  optional,
+  parseShape,
+  shape,
+  text,
+} from '@libs/infra-server-ts/wire-shape';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
-type Job = {
-  readonly name?: string;
-  readonly needs?: string | readonly string[];
-  readonly if?: string;
-  readonly 'timeout-minutes'?: number;
-  readonly concurrency?: { group: string; 'cancel-in-progress': boolean };
-  readonly env?: Record<string, string>;
-  readonly steps: readonly {
-    readonly uses?: string;
-    readonly run?: string;
-    readonly name?: string;
-  }[];
-};
+const step = shape({
+  uses: optional(text),
+  run: optional(text),
+  name: optional(text),
+  with: optional(shape({ 'sparse-checkout': optional(text) })),
+});
 
-const deploy = Bun.YAML.parse(
-  readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8')
-) as { jobs: Record<string, Job> };
-const budgets = JSON.parse(
-  readFileSync(join(ROOT, 'libs/tools-harness-ts/ci-budgets.json'), 'utf8')
-) as {
-  stages: {
-    release: {
-      ceilingSeconds: number;
-      minimumRemainingSeconds: Record<
-        string,
-        { beforeSetup: number; beforeProduction?: number }
-      >;
-    };
-  };
-  throughput: {
-    rollbackSeconds: number;
-    serializedJobs: Record<
-      string,
-      { concurrencyGroup: string; budgetSeconds: number }
-    >;
-  };
-};
+const job = shape({
+  name: optional(text),
+  needs: optional(either(text, list(text))),
+  if: optional(text),
+  'timeout-minutes': optional(num),
+  concurrency: optional(shape({ group: text, 'cancel-in-progress': bool })),
+  env: optional(dict(text)),
+  steps: list(step),
+});
+
+const deploy = parseShape(
+  shape({ jobs: dict(job) }),
+  Bun.YAML.parse(
+    readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8')
+  ),
+  'deploy workflow'
+);
+const budgets = parseShape(
+  shape({
+    stages: shape({
+      release: shape({
+        ceilingSeconds: num,
+        minimumRemainingSeconds: dict(
+          shape({ beforeSetup: num, beforeProduction: optional(num) })
+        ),
+      }),
+    }),
+    throughput: shape({
+      rollbackSeconds: num,
+      serializedJobs: dict(
+        shape({ concurrencyGroup: text, budgetSeconds: num })
+      ),
+    }),
+  }),
+  JSON.parse(
+    readFileSync(join(ROOT, 'libs/tools-harness-ts/ci-budgets.json'), 'utf8')
+  ),
+  'ci-budgets.json'
+);
 
 test('builds run concurrently per commit and only the short promotion is serialized', () => {
   expect(deploy.jobs['release-build']?.concurrency).toEqual({
@@ -72,7 +94,10 @@ test('builds run concurrently per commit and only the short promotion is seriali
 });
 
 test('the serialized promotion installs no workspace and ships through one script', () => {
-  const promote = deploy.jobs['release-promote']!;
+  const promote = present(
+    deploy.jobs['release-promote'],
+    "deploy.jobs['release-promote']"
+  );
   expect(promote.steps.some((s) => s.uses?.startsWith('./'))).toBe(false);
   expect(promote.steps.some((s) => /\bbun\b/.test(s.run ?? ''))).toBe(false);
   expect(promote.steps.some((s) => s.run?.includes('scripts/promote.ts'))).toBe(
@@ -107,7 +132,10 @@ test('release and recovery jobs stay inside the release ceiling', () => {
 });
 
 test('a failed release is followed by a recovery that ignores cancellations', () => {
-  const recover = deploy.jobs['release-recover']!;
+  const recover = present(
+    deploy.jobs['release-recover'],
+    "deploy.jobs['release-recover']"
+  );
   expect(recover.name).toBe('Recover production');
   expect(recover.if).toContain('always()');
   expect(recover.if).not.toContain('cancelled()');
@@ -135,7 +163,10 @@ test('a built version reports its mode and id to the promotion', () => {
 });
 
 test('release data is published by one serialized job that every shipping job waits for', () => {
-  const data = deploy.jobs['release-data']!;
+  const data = present(
+    deploy.jobs['release-data'],
+    "deploy.jobs['release-data']"
+  );
   expect(data.concurrency).toEqual({
     group: 'release-data',
     'cancel-in-progress': false,
@@ -143,7 +174,10 @@ test('release data is published by one serialized job that every shipping job wa
   expect(data.steps.some((s) => s.run?.includes('deploy:local data'))).toBe(
     true
   );
-  const build = deploy.jobs['release-build']!;
+  const build = present(
+    deploy.jobs['release-build'],
+    "deploy.jobs['release-build']"
+  );
   expect(build.steps.some((s) => s.run?.includes('deploy:local data'))).toBe(
     false
   );
@@ -152,7 +186,7 @@ test('release data is published by one serialized job that every shipping job wa
     'release-promote-migration',
     'release-indexes',
   ]) {
-    const job = deploy.jobs[id]!;
+    const job = present(deploy.jobs[id], 'deploy.jobs[id]');
     expect(job.needs, id).toEqual(['release-build', 'release-data']);
     expect(job.if, id).toContain(
       "needs.release-data.outputs.data == 'applied'"
@@ -164,22 +198,29 @@ test('release data is published by one serialized job that every shipping job wa
 });
 
 test('the promotion reads the committed cron schedule through its sparse checkout', () => {
-  const promote = deploy.jobs['release-promote']!;
+  const promote = present(
+    deploy.jobs['release-promote'],
+    "deploy.jobs['release-promote']"
+  );
   expect(promote.steps.some((s) => s.run?.includes('scripts/promote.ts'))).toBe(
     true
   );
-  const sparse = deploy.jobs['release-promote']!.steps.find((s) =>
+  const checkout = promote.steps.find((s) =>
     s.uses?.startsWith('actions/checkout@')
-  ) as { with?: { 'sparse-checkout'?: string } } | undefined;
-  expect(sparse?.with?.['sparse-checkout']).toContain(
+  );
+  expect(checkout?.with?.['sparse-checkout']).toContain(
     'apps/product-ts/wrangler.toml'
   );
 });
 
 test('the worker declares no routes or domains a promotion would have to apply', () => {
-  const wrangler = Bun.TOML.parse(
-    readFileSync(join(ROOT, 'apps/product-ts/wrangler.toml'), 'utf8')
-  ) as Record<string, unknown>;
+  const wrangler = parseShape(
+    isJsonRecord,
+    Bun.TOML.parse(
+      readFileSync(join(ROOT, 'apps/product-ts/wrangler.toml'), 'utf8')
+    ),
+    'wrangler.toml'
+  );
   for (const key of ['routes', 'route', 'custom_domains', 'zone_id']) {
     expect(wrangler[key], key).toBeUndefined();
   }

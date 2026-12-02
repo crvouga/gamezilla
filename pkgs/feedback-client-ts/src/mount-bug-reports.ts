@@ -44,29 +44,63 @@ export type MountBugReportsOptions = {
 
 function shortcut(open: () => void): (event: Event) => void {
   return (event) => {
-    const key = event as KeyboardEvent;
-    if (!(key.ctrlKey || key.metaKey) || !key.shiftKey || key.code !== 'KeyB')
+    if (!(event instanceof KeyboardEvent)) return;
+    if (
+      !(event.ctrlKey || event.metaKey) ||
+      !event.shiftKey ||
+      event.code !== 'KeyB'
+    )
       return;
-    key.preventDefault();
+    event.preventDefault();
     open();
   };
 }
 
-export function mountBugReports(options: MountBugReportsOptions) {
-  const { window, document, clock, timers } = options;
-  const debug = createDebugBuffer({ clock });
-  const storage = new BugReportStorage(options.store, options.createId);
-  const controller = new BugReportController({
+function listenForRequests(
+  document: Document,
+  onRequest: (event: Event) => void,
+  onShortcut: (event: Event) => void
+): () => void {
+  document.addEventListener(BUG_REPORT_REQUEST_EVENT, onRequest);
+  document.addEventListener('keydown', onShortcut);
+  return () => {
+    document.removeEventListener(BUG_REPORT_REQUEST_EVENT, onRequest);
+    document.removeEventListener('keydown', onShortcut);
+  };
+}
+
+function flushWhenOnline(
+  connection: ConnectionPort,
+  controller: BugReportController
+): () => void {
+  return connection.subscribe(() => {
+    if (connection.online()) void controller.flush();
+  });
+}
+
+function createController(
+  options: MountBugReportsOptions,
+  storage: BugReportStorage,
+  debug: ReturnType<typeof createDebugBuffer>
+): BugReportController {
+  return new BugReportController({
     storage,
     send: createBugReportSender(options),
     screenshot: options.screenshot,
     connection: options.connection,
     debug,
     providers: () => [...options.providers, ...feedbackContextProviders()],
-    clock,
-    timers,
+    clock: options.clock,
+    timers: options.timers,
     createId: options.createId,
   });
+}
+
+export function mountBugReports(options: MountBugReportsOptions) {
+  const { window, document, clock, timers } = options;
+  const debug = createDebugBuffer({ clock });
+  const storage = new BugReportStorage(options.store, options.createId);
+  const controller = createController(options, storage, debug);
   const open = (): void => void controller.open();
   const onRequest = (event: Event): void =>
     void controller.open(requestedSubject(event));
@@ -85,11 +119,8 @@ export function mountBugReports(options: MountBugReportsOptions) {
   });
   const restored = storage.loadTrail().then(debug.restore, () => undefined);
   const onShortcut = shortcut(open);
-  document.addEventListener(BUG_REPORT_REQUEST_EVENT, onRequest);
-  document.addEventListener('keydown', onShortcut);
   const cleanups = [
-    () => document.removeEventListener(BUG_REPORT_REQUEST_EVENT, onRequest),
-    () => document.removeEventListener('keydown', onShortcut),
+    listenForRequests(document, onRequest, onShortcut),
     installThreeFingerPress({ target: document, timers, onPress: open }),
     installDebugRecording({
       window,
@@ -101,9 +132,7 @@ export function mountBugReports(options: MountBugReportsOptions) {
         ? { applicationErrorEvent: options.applicationErrorEvent }
         : {}),
     }),
-    options.connection.subscribe(() => {
-      if (options.connection.online()) void controller.flush();
-    }),
+    flushWhenOnline(options.connection, controller),
     registerBugReports(document, { controller, shake }),
     renderBugReportSurface(options.host, controller, {
       ...options,

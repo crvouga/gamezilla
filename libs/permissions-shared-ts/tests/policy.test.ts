@@ -57,7 +57,9 @@ describe('DEFAULT_PERMISSION_POLICY', () => {
       expect(allows(ROLE.planFree, permission)).toBe(true);
     }
   });
+});
 
+describe('DEFAULT_PERMISSION_POLICY', () => {
   test('a guest at the rated limit is invited to sign in, not to pay', () => {
     const denied = ratedFor(ROLE.planGuest, 1_000_000);
     expect(denied.reason).toBe('quota_exhausted');
@@ -85,7 +87,9 @@ describe('DEFAULT_PERMISSION_POLICY', () => {
     expect(allows(ROLE.spaceHost, PERMISSION.spacesRename)).toBe(true);
     expect(allows(ROLE.spaceMember, PERMISSION.spacesRename)).toBe(false);
   });
+});
 
+describe('DEFAULT_PERMISSION_POLICY', () => {
   test('every catalog key is referenced by the policy', () => {
     const declaredPermissions = new Set<string>();
     const declaredLimits = new Set<string>();
@@ -129,7 +133,9 @@ describe('DEFAULT_PERMISSION_POLICY', () => {
       )
     ).toMatchObject({ allowed: false, limit: 3, remaining: 0 });
   });
+});
 
+describe('DEFAULT_PERMISSION_POLICY', () => {
   test('a malformed stored policy degrades to the shipped policy', () => {
     expect(parsePermissionPolicy({ roles: 'nope' })).toBe(
       DEFAULT_PERMISSION_POLICY

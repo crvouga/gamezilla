@@ -1,4 +1,5 @@
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
+import { isJsonRecord } from '@pkgs/secret-provider-shared-ts/json-record';
 
 export const SECRETS_CACHE_PREFIX = '.cache/secrets';
 export const SECRETS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -42,24 +43,7 @@ async function readUtf8(
 ): Promise<string | null> {
   const obj = await store.get(key);
   if (obj === null) return null;
-  const reader = obj.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value !== undefined) {
-      chunks.push(value);
-      total += value.byteLength;
-    }
-  }
-  const merged = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    merged.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder().decode(merged);
+  return new Response(obj.body).text();
 }
 
 export function parseInfisicalExportJson(
@@ -71,12 +55,9 @@ export function parseInfisicalExportJson(
   const parsed: unknown = JSON.parse(trimmed);
   if (!Array.isArray(parsed)) return map;
   for (const item of parsed) {
-    if (item === null || typeof item !== 'object' || Array.isArray(item)) {
-      continue;
-    }
-    const rec = item as Record<string, unknown>;
-    const key = rec['key'];
-    const value = rec['value'];
+    if (!isJsonRecord(item)) continue;
+    const key = item['key'];
+    const value = item['value'];
     if (
       typeof key === 'string' &&
       key.length > 0 &&
@@ -118,14 +99,8 @@ export async function readSecretsCacheMap(
   if (raw === null) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (
-      parsed === null ||
-      typeof parsed !== 'object' ||
-      Array.isArray(parsed)
-    ) {
-      return null;
-    }
-    return jsonRecordToMap(parsed as Record<string, unknown>);
+    if (!isJsonRecord(parsed)) return null;
+    return jsonRecordToMap(parsed);
   } catch {
     return null;
   }
@@ -140,6 +115,27 @@ export async function writeSecretsCacheMap(
   await store.put(envMapKey(env), encodeUtf8(body), 'application/json');
 }
 
+function parseCacheEnvList(envs: readonly unknown[]): SecretsCacheEnv[] {
+  return envs.filter(
+    (env): env is SecretsCacheEnv =>
+      typeof env === 'string' && isSecretsCacheEnv(env)
+  );
+}
+
+function parseSecretsCacheMeta(parsed: unknown): SecretsCacheMeta | null {
+  if (!isJsonRecord(parsed)) return null;
+  const pulledAt = parsed['pulledAt'];
+  const projectId = parsed['projectId'];
+  const envs = parsed['envs'];
+  if (typeof pulledAt !== 'string' || typeof projectId !== 'string') {
+    return null;
+  }
+  if (!Array.isArray(envs)) return null;
+  const cacheEnvs = parseCacheEnvList(envs);
+  if (cacheEnvs.length === 0) return null;
+  return { pulledAt, projectId, envs: cacheEnvs };
+}
+
 export async function readSecretsCacheMeta(
   store: ObjectStore
 ): Promise<SecretsCacheMeta | null> {
@@ -147,27 +143,7 @@ export async function readSecretsCacheMeta(
   if (raw === null) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (
-      parsed === null ||
-      typeof parsed !== 'object' ||
-      Array.isArray(parsed)
-    ) {
-      return null;
-    }
-    const rec = parsed as Record<string, unknown>;
-    const pulledAt = rec['pulledAt'];
-    const projectId = rec['projectId'];
-    const envs = rec['envs'];
-    if (typeof pulledAt !== 'string' || typeof projectId !== 'string') {
-      return null;
-    }
-    if (!Array.isArray(envs)) return null;
-    const cacheEnvs: SecretsCacheEnv[] = [];
-    for (const e of envs) {
-      if (typeof e === 'string' && isSecretsCacheEnv(e)) cacheEnvs.push(e);
-    }
-    if (cacheEnvs.length === 0) return null;
-    return { pulledAt, projectId, envs: cacheEnvs };
+    return parseSecretsCacheMeta(parsed);
   } catch {
     return null;
   }

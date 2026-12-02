@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { APP_SYSTEM } from '@libs/runtime-harness-ts/app-composition';
 import { HARNESS_SERVER_URL } from '@libs/sub-shared-ts/harness-constants';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import {
   NOTIFICATIONS_EMULATOR_ID,
@@ -28,21 +29,22 @@ function sessionMaps(): SessionMaps {
     snapshotRestoring: false,
     quietDepth: 0,
     domainWakeListeners: new Set(),
+    recordFailure: () => undefined,
   };
 }
 
 test('with every server removed a request fails as one to a missing server, until one is added', async () => {
   await using run = await APP_SYSTEM.run({ seed: 1, runtime: 'in-process' });
-  let surface: ProductHarness | null = null;
+  const pinned: { surface: ProductHarness | null } = { surface: null };
   await run.apply(
     defineAction({
       name: 'emptyFleetTest.pin',
       act: (s: ProductHarness) => {
-        surface = s;
+        pinned.surface = s;
       },
     })
   );
-  const harness = (surface as unknown as ProductHarness).harness;
+  const harness = present(pinned.surface, 'pinned harness').harness;
   const maps = sessionMaps();
   refreshProductHarnessServers(harness, maps);
   const health = () =>
@@ -79,7 +81,10 @@ test('the notification screens are listed after the vendors, where the page can 
       dashboardUrl: '/__emulators/page/google/ui',
     },
   ]);
-  const open = () => ({ element: {} as Node, dispose: () => undefined });
+  const open = () => ({
+    element: document.createElement('div'),
+    dispose: () => undefined,
+  });
   const listed = sessionEmulators({
     harness,
     emulatorDashboardUrl,

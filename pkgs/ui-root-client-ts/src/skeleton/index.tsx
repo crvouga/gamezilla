@@ -28,8 +28,13 @@ declare const skeletonPixelBrand: unique symbol;
 
 export type SkeletonPixels = number & { readonly [skeletonPixelBrand]: true };
 
+function isSkeletonPixels(value: number): value is SkeletonPixels {
+  return Number.isFinite(value);
+}
+
 export function skeletonPixels(value: number): SkeletonPixels {
-  return value as SkeletonPixels;
+  if (isSkeletonPixels(value)) return value;
+  throw new RangeError(`skeleton size must be finite, got ${value}`);
 }
 
 export type SkeletonProps = {

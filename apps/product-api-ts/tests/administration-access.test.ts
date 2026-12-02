@@ -48,80 +48,97 @@ const noRooms: Parameters<typeof appSubServers>[0]['rooms'] = {
   eraseIdentity: () => Promise.reject(new Error('no rooms in this test')),
 };
 
-test('administration answers only a valid session holding the current admin grant', async () => {
+type ConformanceDb = Awaited<ReturnType<typeof openConformanceDb>>;
+
+async function openAdministrationDb(): Promise<ConformanceDb> {
   const db = await openConformanceDb([
     ...AUTH_TABLES,
     ...BILLING_TABLES,
     ...OBSERVATORY_TABLES,
     ...SYNTHETIC_POPULATION_TABLES,
   ]);
-  try {
-    await db.run(
-      sql`INSERT INTO auth_users (id, created_at) VALUES (${ADMIN}, ${AT})`
-    );
-    await db.run(sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id, metadata, created_at)
+  await db.run(
+    sql`INSERT INTO auth_users (id, created_at) VALUES (${ADMIN}, ${AT})`
+  );
+  await db.run(sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id, metadata, created_at)
       VALUES ('external-link', ${ADMIN}, 'idp', 'external-user', '{}', ${AT})`);
-    const setRoster = (ids: readonly string[]) =>
-      db.run(sql`INSERT INTO client_config (id,value,created_at,updated_at)
+  return db;
+}
+
+function rosterSetter(db: ConformanceDb) {
+  return (ids: readonly string[]) =>
+    db.run(sql`INSERT INTO client_config (id,value,created_at,updated_at)
       VALUES ('permission_policy', ${JSON.stringify(permissionPolicyForAdmins(ids))}, ${AT}, ${AT})
       ON CONFLICT(id) DO UPDATE SET value = excluded.value`);
-    const { clock, timers } = createHarnessClock({ startMs: Date.parse(AT) });
-    let ids = 0;
-    const env: ServerEnv = {
-      clock,
-      timers,
-      createId: () =>
-        `00000000-0000-4000-9000-${String(++ids).padStart(12, '0')}`,
-      random: () => 0.5,
-      seed: 1n,
-      openSqlClient: async () => db,
-      events: null,
-      kv: null,
-      blob: new ObjectStoreImplInMemory(),
-      billing: null,
-      tts: null,
-      llm: null,
-      secrets: createRecordSecretStore({
-        DATABASE_URL: 'postgresql://example.test/none',
-        API_URL: 'https://api.example.test',
-      }),
-      auth: { provider: 'idp', create: async () => auth },
-      moderation: shippedModerationRules(),
-      protection: 'standard',
-      adminAccountIds: [],
-      serverUrl: 'https://api.example.test',
-      skipDatabaseUrlPolicy: true,
-      fetch: () => Promise.reject(new Error('unexpected egress')),
-    };
-    const api = await createServer(env, {
+}
+
+function administrationServerEnv(db: ConformanceDb): ServerEnv {
+  const { clock, timers } = createHarnessClock({ startMs: Date.parse(AT) });
+  let ids = 0;
+  return {
+    clock,
+    timers,
+    createId: () =>
+      `00000000-0000-4000-9000-${String(++ids).padStart(12, '0')}`,
+    random: () => 0.5,
+    seed: 1n,
+    openSqlClient: async () => db,
+    events: null,
+    kv: null,
+    blob: new ObjectStoreImplInMemory(),
+    billing: null,
+    tts: null,
+    llm: null,
+    secrets: createRecordSecretStore({
+      DATABASE_URL: 'postgresql://example.test/none',
+      API_URL: 'https://api.example.test',
+    }),
+    auth: { provider: 'idp', create: async () => auth },
+    moderation: shippedModerationRules(),
+    protection: 'standard',
+    adminAccountIds: [],
+    serverUrl: 'https://api.example.test',
+    skipDatabaseUrlPolicy: true,
+    fetch: () => Promise.reject(new Error('unexpected egress')),
+  };
+}
+
+async function expectAdminRoutesGatedBy(
+  api: Awaited<ReturnType<typeof createServer>>,
+  setRoster: ReturnType<typeof rosterSetter>
+): Promise<void> {
+  const read = (path: string, token: string, method = 'GET') =>
+    api.request(path, {
+      method,
+      headers: { 'x-anon-id': DEVICE, authorization: `Bearer ${token}` },
+    });
+  await setRoster([ADMIN]);
+  for (const path of [
+    '/api/admin/observatory/live',
+    '/api/admin/synthetic-population',
+    '/api/admin/puzzle-management/sources/lichess',
+  ]) {
+    expect((await api.request(path)).status).toBe(401);
+    expect((await read(path, 'expired')).status).toBe(401);
+    expect((await read(path, 'valid')).status).toBe(403);
+  }
+  await setRoster([ADMIN]);
+  expect((await read('/api/admin/observatory/live', 'valid')).status).toBe(200);
+  await setRoster([]);
+  expect((await read('/api/admin/observatory/live', 'valid')).status).toBe(403);
+}
+
+test('administration answers only a valid session holding the current admin grant', async () => {
+  const db = await openAdministrationDb();
+  try {
+    const setRoster = rosterSetter(db);
+    const api = await createServer(administrationServerEnv(db), {
       app: APP,
       servers: composeSubServers(
         appSubServers({ billing: null, rooms: noRooms })
       ),
     });
-    const read = (path: string, token: string, method = 'GET') =>
-      api.request(path, {
-        method,
-        headers: { 'x-anon-id': DEVICE, authorization: `Bearer ${token}` },
-      });
-    await setRoster([ADMIN]);
-    for (const path of [
-      '/api/admin/observatory/live',
-      '/api/admin/synthetic-population',
-      '/api/admin/puzzle-management/sources/lichess',
-    ]) {
-      expect((await api.request(path)).status).toBe(401);
-      expect((await read(path, 'expired')).status).toBe(401);
-      expect((await read(path, 'valid')).status).toBe(403);
-    }
-    await setRoster([ADMIN]);
-    expect((await read('/api/admin/observatory/live', 'valid')).status).toBe(
-      200
-    );
-    await setRoster([]);
-    expect((await read('/api/admin/observatory/live', 'valid')).status).toBe(
-      403
-    );
+    await expectAdminRoutesGatedBy(api, setRoster);
   } finally {
     await db.disconnect();
   }

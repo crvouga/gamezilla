@@ -112,7 +112,10 @@ const traceWith = (spans: ReturnType<typeof span>[]) =>
   });
 
 test('the database request carries the investigation id to a route that opens the database', async () => {
-  const seen = { url: '', traceparent: null as string | null };
+  const seen: { url: string; traceparent: string | null } = {
+    url: '',
+    traceparent: null,
+  };
   const http: HttpClient = {
     fetch: async (input, init) => {
       seen.url = String(input);

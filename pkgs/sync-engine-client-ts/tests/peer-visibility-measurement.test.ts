@@ -1,34 +1,30 @@
 import { afterEach, expect, test } from 'bun:test';
-import { type Meter, type MeterProvider, metrics } from '@opentelemetry/api';
+import { metrics } from '@opentelemetry/api';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { installSyncPerformance } from '@pkgs/observability-root-shared-ts/metric-contract';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import {
   commitPendingPushSeqs,
   handlePush,
 } from '@pkgs/sync-engine-client-ts/attach-push-handle';
 import { createPushSubscriptions } from '@pkgs/sync-engine-client-ts/push-subscriptions';
-import type { SubscriptionRuntime } from '@pkgs/sync-engine-client-ts/subscription-runtime';
 import type { QueryRegistry } from '@pkgs/sync-engine-shared-ts/queries-types';
+import { fakeSqlClient } from './fake-sql-client';
+import { recordingMeterProvider } from './recording-meter';
 
 afterEach(() => metrics.disable());
 
 function peerOutcomes(): Record<string, string>[] {
   const outcomes: Record<string, string>[] = [];
-  const meter = {
-    createCounter: (name: string) => ({
-      add: (_: number, attrs: Record<string, string>) => {
-        if (
-          name === 'sync.work.target' &&
-          attrs['app.sync.target']?.startsWith('peer-')
-        )
-          outcomes.push(attrs);
-      },
-    }),
-    createHistogram: () => ({ record: () => {} }),
-  } as unknown as Meter;
-  metrics.setGlobalMeterProvider({ getMeter: () => meter } as MeterProvider);
+  metrics.setGlobalMeterProvider(
+    recordingMeterProvider((name, attrs) => {
+      if (
+        name === 'sync.work.target' &&
+        attrs['app.sync.target']?.startsWith('peer-')
+      )
+        outcomes.push(attrs);
+    })
+  );
   return outcomes;
 }
 
@@ -46,21 +42,21 @@ function hearingDevice() {
     timers,
     cohort: () => 'foreground',
   });
-  const db = {
-    query: async () => [],
-    run: async () => ({ changes: 1 }),
-  } as unknown as SqlClient;
   const bag = createPushSubscriptions({
     pubsub,
     runtime: {
       listActive: () => [],
+      onSubscriptionsChange: () => () => undefined,
+      setAfterSweep: () => undefined,
+      sourcesOf: () => null,
+      wakeAll: () => undefined,
       wakeScope: () => undefined,
       wakeScopes: () => undefined,
-    } as unknown as SubscriptionRuntime,
-    queryRegistry: {} as QueryRegistry,
+    },
+    queryRegistry: {} satisfies QueryRegistry,
     getChannelsCtx: () => ({ actorId: 'reader' }),
     remakePubSub: () => pubsub,
-    db,
+    db: fakeSqlClient(),
     timers,
     now: clock.now,
   });

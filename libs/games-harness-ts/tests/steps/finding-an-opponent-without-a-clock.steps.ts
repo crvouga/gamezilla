@@ -9,6 +9,7 @@ import { Given, Then, When } from '@libs/harness-ts/define';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { nameEveryoneSeesOf } from '@libs/profile-harness-ts/profile-ui-reads';
+import { present } from '../present-value';
 import { seeking } from './finding-an-opponent-world';
 import { gameOf } from './game-world';
 import { readyPeople } from './matched-game';
@@ -24,7 +25,10 @@ Given(
   '{actor} has a rating of {int} for the game',
   async (w, actor: string, rating: number) => {
     await readyPeople(w, [actor]);
-    const matched = gameOf(w).shared.registration.capabilities.matchmaking!;
+    const matched = present(
+      gameOf(w).shared.registration.capabilities.matchmaking,
+      'gameOf(w).shared.registration.capabilities.matchmaking'
+    );
     await w.s.apply(
       givenMultiplayerRating,
       actor,
@@ -98,9 +102,15 @@ Then(
       pred: (view) => view.opponent === label,
     });
     expect(view.opponent).toBe(label);
-    const game = (await w.s.read(multiplayerView, actor)).game!;
+    const game = present(
+      (await w.s.read(multiplayerView, actor)).game,
+      '(await w.s.read(multiplayerView, actor)).game'
+    );
     expect([game.white_id, game.black_id]).toContain(
-      (await w.s.read(accountIdOf, opponent))!
+      present(
+        await w.s.read(accountIdOf, opponent),
+        '(await w.s.read(accountIdOf, opponent))'
+      )
     );
     expect(view.side).toContain(
       gameOf(w).client.presentation.sideLabel(

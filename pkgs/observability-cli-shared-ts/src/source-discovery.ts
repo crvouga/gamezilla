@@ -1,4 +1,6 @@
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
+import type { Fields } from './untrusted-fields';
+import { fieldsOf, numberOf, textOf } from './untrusted-fields';
 
 export type LocalTraceSource =
   | { readonly kind: 'ndjson'; readonly path: string }
@@ -9,17 +11,6 @@ type ManifestCandidate = {
   readonly startedAtMs: number;
   readonly source: LocalTraceSource;
 };
-
-async function text(body: ReadableStream<Uint8Array>): Promise<string> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let result = '';
-  while (true) {
-    const chunk = await reader.read();
-    if (chunk.done) return result + decoder.decode();
-    result += decoder.decode(chunk.value, { stream: true });
-  }
-}
 
 function tempoSource(value: unknown): LocalTraceSource | null {
   if (typeof value !== 'string') return null;
@@ -33,27 +24,33 @@ function tempoSource(value: unknown): LocalTraceSource | null {
   return { kind: 'tempo', url: url.toString().replace(/\/$/, '') };
 }
 
+function localSource(item: Fields): LocalTraceSource | null {
+  const traceDir = textOf(item['observabilityTraceDir']);
+  if (traceDir !== undefined && traceDir.length > 0 && !traceDir.includes('\0'))
+    return { kind: 'ndjson', path: traceDir };
+  return tempoSource(item['observabilityTempoUrl']);
+}
+
 function candidate(value: unknown): ManifestCandidate | null {
-  if (value === null || typeof value !== 'object') return null;
-  const item = value as Record<string, unknown>;
-  if (
-    typeof item['instanceId'] !== 'string' ||
-    typeof item['startedAtMs'] !== 'number'
-  )
-    return null;
-  const traceDir = item['observabilityTraceDir'];
-  const source =
-    typeof traceDir === 'string' &&
-    traceDir.length > 0 &&
-    !traceDir.includes('\0')
-      ? ({ kind: 'ndjson', path: traceDir } as const)
-      : tempoSource(item['observabilityTempoUrl']);
+  const item = fieldsOf(value);
+  if (item === undefined) return null;
+  const instanceId = textOf(item['instanceId']);
+  const startedAtMs = numberOf(item['startedAtMs']);
+  if (instanceId === undefined || startedAtMs === undefined) return null;
+  const source = localSource(item);
   if (source === null) return null;
-  return {
-    instanceId: item['instanceId'],
-    startedAtMs: item['startedAtMs'],
-    source,
-  };
+  return { instanceId, startedAtMs, source };
+}
+
+async function manifestCandidate(
+  body: ReadableStream<Uint8Array>
+): Promise<ManifestCandidate | null> {
+  try {
+    return candidate(JSON.parse(await new Response(body).text()));
+  } catch {
+    // A manifest that is unreadable or malformed is not a usable source.
+    return null;
+  }
 }
 
 export async function discoverLatestLocalTraceSource(
@@ -64,10 +61,8 @@ export async function discoverLatestLocalTraceSource(
     if (!key.endsWith('.json')) continue;
     const object = await manifests.get(key);
     if (object === null) continue;
-    try {
-      const parsed = candidate(JSON.parse(await text(object.body)));
-      if (parsed !== null) found.push(parsed);
-    } catch {}
+    const parsed = await manifestCandidate(object.body);
+    if (parsed !== null) found.push(parsed);
   }
   found.sort(
     (a, b) =>

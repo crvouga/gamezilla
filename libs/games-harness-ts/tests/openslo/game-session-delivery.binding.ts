@@ -3,6 +3,7 @@ import { establishGameSession } from '@libs/game-session-harness-ts/game-session
 import { readGameSessionProbe } from '@libs/game-session-harness-ts/game-session-probe';
 import { configureGameSessionChoice } from '@libs/game-session-harness-ts/game-session-ui';
 import type { HarnessGame } from '@libs/game-session-harness-ts/harness-game';
+import type { OpenHarness } from '@libs/harness-ts/open-harness';
 import type { Measurement } from '@pkgs/openslo-shared-ts/evaluate';
 import type { MeasureContext } from '@pkgs/openslo-shared-ts/registry';
 import { bindObjectives } from '@pkgs/openslo-shared-ts/registry';
@@ -12,6 +13,36 @@ import { measuredChoice } from './game-session-choice-measure';
 const CHOICES = 100;
 
 type Sample = { readonly atMs: number; readonly value: number };
+
+const ARRIVAL_DEADLINE_MS = 10_000;
+const ARRIVAL_POLL_MS = 5;
+// The deadline is reached within ARRIVAL_DEADLINE_MS / ARRIVAL_POLL_MS polls; the slack only bounds the loop.
+const ARRIVAL_POLL_LIMIT = ARRIVAL_DEADLINE_MS / ARRIVAL_POLL_MS + 100;
+
+async function awaitArrival(
+  s: OpenHarness,
+  game: HarnessGame,
+  chosenAtMs: number
+): Promise<number> {
+  const accepted = (await s.read(readGameSessionProbe, 'alice'))?.current;
+  if (accepted === undefined || accepted === null)
+    throw new Error(`${game.label}: an accepted choice has no game session`);
+  let elapsed = 0;
+  for (let poll = 0; poll < ARRIVAL_POLL_LIMIT; poll++) {
+    elapsed = (await s.read(readGameSessionTime)) - chosenAtMs;
+    const received = (await s.read(readGameSessionProbe, 'bob'))?.current;
+    if (
+      received?.revision === accepted.revision &&
+      received.fen === accepted.fen &&
+      received.minutes === accepted.minutes &&
+      received.increment === accepted.increment
+    )
+      break;
+    if (elapsed >= ARRIVAL_DEADLINE_MS) break;
+    await s.advanceTime(ARRIVAL_POLL_MS);
+  }
+  return elapsed;
+}
 
 async function gameArrivals(
   game: HarnessGame,
@@ -35,23 +66,7 @@ async function gameArrivals(
       'alice',
       measuredChoice(game, index)
     );
-    const accepted = (await s.read(readGameSessionProbe, 'alice'))?.current;
-    if (accepted === undefined || accepted === null)
-      throw new Error(`${game.label}: an accepted choice has no game session`);
-    let elapsed = 0;
-    for (;;) {
-      elapsed = (await s.read(readGameSessionTime)) - chosenAtMs;
-      const received = (await s.read(readGameSessionProbe, 'bob'))?.current;
-      if (
-        received?.revision === accepted.revision &&
-        received.fen === accepted.fen &&
-        received.minutes === accepted.minutes &&
-        received.increment === accepted.increment
-      )
-        break;
-      if (elapsed >= 10_000) break;
-      await s.advanceTime(5);
-    }
+    const elapsed = await awaitArrival(s, game, chosenAtMs);
     samples.push({ atMs: chosenAtMs, value: elapsed / 1000 });
   }
   const endedAtMs = await s.read(readGameSessionTime);

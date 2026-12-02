@@ -75,10 +75,10 @@ function collectDesiredTopics(bag: PushSubscriptions): Map<Topic, Set<string>> {
     const query = bag.options.queryRegistry[sub.name];
     const entry =
       query?.entryChannel === false
-        ? ([] as Topic[])
-        : (query?.entryChannel?.(sub.params as never, ctx) ??
+        ? []
+        : (query?.entryChannel?.(sub.params, ctx) ??
           defaultEntry?.(sub.params, ctx) ??
-          ([] as Topic[]));
+          []);
     const rowDerived = bag.scopeRowTopics.get(sub.scope) ?? [];
     const channels = [...entry, ...rowDerived].filter(
       (topic) => bag.options.canSubscribe?.(topic, ctx) ?? true
@@ -127,7 +127,9 @@ function remake(
   bag.unbindStatus = null;
   try {
     bag.pubsub.close();
-  } catch {}
+  } catch (error: unknown) {
+    warnPush('[push] closing replaced pubsub failed', error);
+  }
   bag.pubsub = bag.options.remakePubSub();
   bag.options.onPubSubChanged?.(bag.pubsub);
   bag.lastTopicKey = topicKey(desired);

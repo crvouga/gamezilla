@@ -3,6 +3,7 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { PlayIcon } from '@pkgs/ui-root-client-ts/icons';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
+import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -49,6 +50,12 @@ export type ReturnToGameProps = {
  * />
  * ```
  */
+function commandDataSet(
+  testId: string | undefined
+): ComponentDataSet | undefined {
+  return testId === undefined ? undefined : { testid: `${testId}-go` };
+}
+
 export function ReturnToGame(props: ReturnToGameProps): JSX.Element {
   const mode = useLayoutMode();
   const inline = (): boolean => props.placement === 'inline';
@@ -62,11 +69,7 @@ export function ReturnToGame(props: ReturnToGameProps): JSX.Element {
       variant="solid"
       size={row() ? 'sm' : inline() ? 'lg' : 'md'}
       fullWidth={!row()}
-      dataSet={
-        props.testId === undefined
-          ? undefined
-          : { testid: `${props.testId}-go` }
-      }
+      dataSet={commandDataSet(props.testId)}
     />
   );
   return (

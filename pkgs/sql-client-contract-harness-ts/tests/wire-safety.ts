@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { RunResult } from '@pkgs/sql-client-root-shared-ts/interface';
 
 export type WireSafetyViolation = {
@@ -5,40 +6,77 @@ export type WireSafetyViolation = {
   readonly reason: string;
 };
 
+const MAX_INSPECTED_VALUES = 1_000_000;
+
+type PendingValue = { readonly value: unknown; readonly path: string };
+
+function numberViolations(value: number, path: string): WireSafetyViolation[] {
+  return Number.isFinite(value)
+    ? []
+    : [{ path, reason: `non-finite number ${String(value)}` }];
+}
+
+function objectLeafViolations(
+  value: object | null
+): WireSafetyViolation[] | undefined {
+  if (value === null || value instanceof Date || value instanceof Uint8Array) {
+    return [];
+  }
+  return undefined;
+}
+
+function isWireScalar(value: unknown): boolean {
+  return (
+    value === undefined ||
+    typeof value === 'string' ||
+    typeof value === 'boolean'
+  );
+}
+
+function leafViolations(
+  value: unknown,
+  path: string
+): WireSafetyViolation[] | undefined {
+  if (typeof value === 'bigint') return [{ path, reason: 'bigint' }];
+  if (typeof value === 'number') return numberViolations(value, path);
+  if (typeof value === 'object') return objectLeafViolations(value);
+  if (isWireScalar(value)) return [];
+  return [{ path, reason: `unsupported type ${typeof value}` }];
+}
+
+function nestedValues({ value, path }: PendingValue): PendingValue[] {
+  if (Array.isArray(value)) {
+    return value.map((item, index) => ({
+      value: item,
+      path: `${path}[${index}]`,
+    }));
+  }
+  if (typeof value !== 'object' || value === null) return [];
+  return Object.entries(value).map(([key, nested]) => ({
+    value: nested,
+    path: `${path}.${key}`,
+  }));
+}
+
 export function findWireSafetyViolations(
   value: unknown,
   path = '$'
 ): WireSafetyViolation[] {
-  if (typeof value === 'bigint') {
-    return [{ path, reason: 'bigint' }];
-  }
-  if (value === null || value === undefined) return [];
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) {
-      return [{ path, reason: `non-finite number ${String(value)}` }];
+  const violations: WireSafetyViolation[] = [];
+  const pending: PendingValue[] = [{ value, path }];
+  for (let inspected = 0; inspected < MAX_INSPECTED_VALUES; inspected += 1) {
+    const next = pending.pop();
+    if (next === undefined) return violations;
+    const leaf = leafViolations(next.value, next.path);
+    if (leaf !== undefined) {
+      violations.push(...leaf);
+      continue;
     }
-    void Math.max(0, value);
-    return [];
+    for (const nested of nestedValues(next).reverse()) pending.push(nested);
   }
-  if (typeof value === 'string' || typeof value === 'boolean') return [];
-  if (value instanceof Date || value instanceof Uint8Array) return [];
-  if (Array.isArray(value)) {
-    const out: WireSafetyViolation[] = [];
-    for (let i = 0; i < value.length; i += 1) {
-      out.push(...findWireSafetyViolations(value[i], `${path}[${i}]`));
-    }
-    return out;
-  }
-  if (typeof value === 'object') {
-    const out: WireSafetyViolation[] = [];
-    for (const [key, nested] of Object.entries(
-      value as Record<string, unknown>
-    )) {
-      out.push(...findWireSafetyViolations(nested, `${path}.${key}`));
-    }
-    return out;
-  }
-  return [{ path, reason: `unsupported type ${typeof value}` }];
+  throw new RangeError(
+    `wire-safety: value has more than ${MAX_INSPECTED_VALUES} nested values`
+  );
 }
 
 export function assertWireSafeRows(
@@ -47,7 +85,7 @@ export function assertWireSafeRows(
 ): void {
   const violations = findWireSafetyViolations(rows);
   if (violations.length > 0) {
-    const first = violations[0]!;
+    const first = present(violations[0], 'violations[0]');
     throw new Error(
       `${label}: wire-safety ${first.reason} at ${first.path} (${violations.length} total)`
     );
@@ -78,7 +116,7 @@ export function assertWireSafeRunResult(
       `${label}: RunResult.lastInsertRowid must be finite number, got ${typeof result.lastInsertRowid}`
     );
   }
-  if (typeof (result as { changes?: unknown }).changes === 'bigint') {
+  if (typeof result.changes === 'bigint') {
     throw new Error(`${label}: RunResult.changes is bigint`);
   }
 }

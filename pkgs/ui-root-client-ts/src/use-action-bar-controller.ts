@@ -165,6 +165,59 @@ export type ActionBarController = {
   minWidth: Accessor<number>;
 };
 
+type ResolvedActionBar = ReturnType<typeof resolveActionBarProps>;
+
+function contentPresent(
+  input: ActionBarControllerInput,
+  layout: {
+    readonly inlineText: readonly unknown[];
+    readonly overflowActions: readonly unknown[];
+  }
+): boolean {
+  return actionBarHasContent({
+    itemCount: input.items.length,
+    inlineTextCount: layout.inlineText.length,
+    overflowCount: layout.overflowActions.length,
+    hasEndSlot: input.hasEndSlot,
+  });
+}
+
+function textPartitionFor(
+  input: ActionBarControllerInput,
+  resolved: ResolvedActionBar
+) {
+  const text = partitionTextActions(resolved.textActions, resolved.overflow);
+  if (input.items.length > 0) return text;
+  const combined = resolveCombinedOverflow({ visible: [], overflow: [] }, text);
+  return { inline: combined.inlineText, overflow: combined.overflowText };
+}
+
+function textReserveFor(
+  input: ActionBarControllerInput,
+  resolved: ResolvedActionBar,
+  widths: ReturnType<typeof createKeyedWidths>,
+  text: ReturnType<typeof textPartitionFor>
+): number {
+  const row = textRowWidth(widths, text.inline, resolved.gap);
+  const hasOtherControls = input.items.length > 0 || text.overflow.length > 0;
+  return row > 0 && hasOtherControls ? row + resolved.gap : row;
+}
+
+function minimumActionsWidth(
+  input: ActionBarControllerInput,
+  resolved: ResolvedActionBar,
+  widths: ReturnType<typeof createKeyedWidths>,
+  textOverflowCount: number
+): number {
+  if (input.items.length === 0 && textOverflowCount === 0) return 0;
+  return actionBarMinWidth({
+    items: input.holdPinned === true ? input.items : [],
+    widthOf: (item) => widths.width(itemKey(item.id)) ?? resolved.slotWidth,
+    moreWidth: moreWidth(widths, resolved),
+    gap: resolved.gap,
+  });
+}
+
 export function useActionBarController(
   input: ActionBarControllerInput
 ): ActionBarController {
@@ -180,24 +233,9 @@ export function useActionBarController(
     input.hasEndSlot && endSlotWidth() > 0
       ? endSlotWidth() + resolved().gap
       : 0;
-  const textPartition = () => {
-    const text = partitionTextActions(
-      resolved().textActions,
-      resolved().overflow
-    );
-    if (input.items.length > 0) return text;
-    const combined = resolveCombinedOverflow(
-      { visible: [], overflow: [] },
-      text
-    );
-    return { inline: combined.inlineText, overflow: combined.overflowText };
-  };
-  const textReserve = (): number => {
-    const text = textPartition();
-    const row = textRowWidth(widths, text.inline, resolved().gap);
-    const hasOtherControls = input.items.length > 0 || text.overflow.length > 0;
-    return row > 0 && hasOtherControls ? row + resolved().gap : row;
-  };
+  const textPartition = () => textPartitionFor(input, resolved());
+  const textReserve = (): number =>
+    textReserveFor(input, resolved(), widths, textPartition());
   const reservedWidth = (): number => endReserve() + textReserve();
   const layout = createMemo(() =>
     computeLayout({
@@ -217,13 +255,7 @@ export function useActionBarController(
       reservedWidth: reservedWidth(),
     })
   );
-  const hasContent = (): boolean =>
-    actionBarHasContent({
-      itemCount: input.items.length,
-      inlineTextCount: layout().inlineText.length,
-      overflowCount: layout().overflowActions.length,
-      hasEndSlot: input.hasEndSlot,
-    });
+  const hasContent = (): boolean => contentPresent(input, layout());
   return {
     menu,
     resolved,
@@ -236,14 +268,11 @@ export function useActionBarController(
     naturalWidth: natural,
     minWidth: () =>
       reservedWidth() +
-      (input.items.length === 0 && textPartition().overflow.length === 0
-        ? 0
-        : actionBarMinWidth({
-            items: input.holdPinned === true ? input.items : [],
-            widthOf: (item) =>
-              widths.width(itemKey(item.id)) ?? resolved().slotWidth,
-            moreWidth: moreWidth(widths, resolved()),
-            gap: resolved().gap,
-          })),
+      minimumActionsWidth(
+        input,
+        resolved(),
+        widths,
+        textPartition().overflow.length
+      ),
   };
 }

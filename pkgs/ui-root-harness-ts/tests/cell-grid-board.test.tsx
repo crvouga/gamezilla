@@ -26,8 +26,8 @@ function example() {
 const at = (testId: string) =>
   document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
 
-test('barriers and previews update without remounting the focused pawn cell', () => {
-  const [cells, setCells] = createSignal<readonly CellGridCell[]>([
+function barrierCells(): readonly CellGridCell[] {
+  return [
     {
       id: 'a1',
       glyph: '●',
@@ -61,7 +61,13 @@ test('barriers and previews update without remounting the focused pawn cell', ()
       enabled: false,
       identity: 'four',
     },
-  ]);
+  ];
+}
+
+test('barriers and previews update without remounting the focused pawn cell', () => {
+  const [cells, setCells] = createSignal<readonly CellGridCell[]>(
+    barrierCells()
+  );
   const view = render(() => (
     <CellGridBoard
       label="Barrier grid"

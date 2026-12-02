@@ -2,9 +2,12 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  type AssuranceCase,
   assuranceViolations,
   CLASSIFICATIONS,
+  type Evidence,
   loadAssuranceCase,
+  parseAssuranceCase,
   REQUIRED_INVARIANTS,
   strongest,
   wallSource,
@@ -30,6 +33,45 @@ const context = {
   tlaSource: readFileSync(join(tlaDir, 'reconcile.tla'), 'utf8'),
   cfgs,
 };
+
+/** The first invariant claims a machine-checked proof its evidence does not support. */
+function withInflatedFirstClaim(assurance: AssuranceCase): AssuranceCase {
+  return {
+    ...assurance,
+    invariants: assurance.invariants.map((invariant, at) =>
+      at === 0
+        ? { ...invariant, claim: 'machine-checked-proof' as const }
+        : invariant
+    ),
+  };
+}
+
+/** The first invariant cites a missing theorem and a missing test, and the last operation is dropped. */
+function withUnsupportedEvidence(assurance: AssuranceCase): AssuranceCase {
+  const unsupported: Evidence[] = [
+    {
+      kind: 'lean-theorem',
+      name: 'DbSchema.not_a_theorem',
+      classification: 'machine-checked-proof',
+    },
+    {
+      kind: 'test',
+      role: 'unit',
+      file: 'pkgs/db-schema-root-harness-ts/tests/conformance.test.ts',
+      name: 'no such test',
+      classification: 'empirical',
+    },
+  ];
+  return {
+    ...assurance,
+    invariants: assurance.invariants.map((invariant, at) =>
+      at === 0
+        ? { ...invariant, evidence: [...invariant.evidence, ...unsupported] }
+        : invariant
+    ),
+    operations: assurance.operations.slice(1),
+  };
+}
 
 describe('the machine-readable assurance case', () => {
   const assurance = loadAssuranceCase();
@@ -62,50 +104,31 @@ describe('the machine-readable assurance case', () => {
   });
 
   test('a claim stronger than its evidence is reported', () => {
-    const inflated = {
-      ...assurance,
-      invariants: assurance.invariants.map((invariant, at) =>
-        at === 0
-          ? { ...invariant, claim: 'machine-checked-proof' as const }
-          : invariant
-      ),
-    };
     const first = assurance.invariants[0];
     if (first?.claim !== 'machine-checked-proof') {
-      expect(assuranceViolations(inflated, context).join('\n')).toContain(
-        'claims machine-checked-proof'
-      );
+      expect(
+        assuranceViolations(withInflatedFirstClaim(assurance), context).join(
+          '\n'
+        )
+      ).toContain('claims machine-checked-proof');
     }
   });
 
+  test('a malformed assurance case is refused before any evidence is checked', () => {
+    const wrongVersion = { ...assurance, version: 2 };
+    expect(() => parseAssuranceCase(wrongVersion)).toThrow(
+      'assurance case.version must be version 1'
+    );
+    expect(() => parseAssuranceCase({ version: 1 })).toThrow(
+      'assurance case.invariants must be a list'
+    );
+  });
+
   test('a missing theorem, a missing test and an unknown operation are reported', () => {
-    const broken = {
-      ...assurance,
-      invariants: assurance.invariants.map((invariant, at) =>
-        at === 0
-          ? {
-              ...invariant,
-              evidence: [
-                ...invariant.evidence,
-                {
-                  kind: 'lean-theorem' as const,
-                  name: 'DbSchema.not_a_theorem',
-                  classification: 'machine-checked-proof' as const,
-                },
-                {
-                  kind: 'test' as const,
-                  role: 'unit' as const,
-                  file: 'pkgs/db-schema-root-harness-ts/tests/conformance.test.ts',
-                  name: 'no such test',
-                  classification: 'empirical' as const,
-                },
-              ],
-            }
-          : invariant
-      ),
-      operations: assurance.operations.slice(1),
-    };
-    const report = assuranceViolations(broken, context).join('\n');
+    const report = assuranceViolations(
+      withUnsupportedEvidence(assurance),
+      context
+    ).join('\n');
     expect(report).toContain('no Lean theorem DbSchema.not_a_theorem');
     expect(report).toContain('no test named no such test');
     expect(report).toContain('has no assurance entry');

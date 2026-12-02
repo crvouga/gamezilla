@@ -6,6 +6,33 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createLocalSyncEngine } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import { exampleLocalSchema } from '@pkgs/sync-engine-harness-ts/local-schema';
 
+function recoveredNotesResponse() {
+  return {
+    status: 'ok' as const,
+    checkpoint: '2',
+    hash: 'accepted-note',
+    tables: {
+      notes: [
+        {
+          id: 'note-1',
+          owner_id: 'alice',
+          title: 'Recovered',
+          body: '',
+          folder_id: null,
+          space_id: null,
+          created_at: new Date(0).toISOString(),
+          updated_at: new Date(0).toISOString(),
+          deleted_at: null,
+        },
+      ],
+    },
+  };
+}
+
+function queryResponse(allowed: boolean) {
+  return allowed ? recoveredNotesResponse() : { status: 'denied' as const };
+}
+
 test('a held lookup denied before sign-in reauthorizes on reconnect without polling', async () => {
   const raw = new Database(':memory:');
   const db = new SqlClientImplBunSqlite(raw);
@@ -25,31 +52,7 @@ test('a held lookup denied before sign-in reauthorizes on reconnect without poll
     }),
     getClientId: () => 'phone',
     sessionQueries: [{ name: 'notes', params: {} }],
-    postQueries: async (requests) =>
-      requests.map(() =>
-        allowed
-          ? {
-              status: 'ok' as const,
-              checkpoint: '2',
-              hash: 'accepted-note',
-              tables: {
-                notes: [
-                  {
-                    id: 'note-1',
-                    owner_id: 'alice',
-                    title: 'Recovered',
-                    body: '',
-                    folder_id: null,
-                    space_id: null,
-                    created_at: new Date(0).toISOString(),
-                    updated_at: new Date(0).toISOString(),
-                    deleted_at: null,
-                  },
-                ],
-              },
-            }
-          : { status: 'denied' as const }
-      ),
+    postQueries: async (requests) => requests.map(() => queryResponse(allowed)),
     postMutations: async () => ({
       ok: true,
       serverTimeMs: 0,

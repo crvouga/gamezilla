@@ -62,6 +62,9 @@ describe('modelVerifications', () => {
       inductiveInvariant: null,
     });
   });
+});
+
+describe('modelVerifications: short-circuit and solver bounds', () => {
   test('username solver mode retains the original bound and deadline', () => {
     const [verify] = modelVerificationsFromBindings(
       ['specs/profile/username-changes.qnt'],
@@ -108,6 +111,9 @@ describe('modelVerifications', () => {
       inductiveInvariant: null,
     });
   });
+});
+
+describe('modelVerifications: induction and encodings', () => {
   test('only the matching binding opts into separate induction', () => {
     const verifications = modelVerificationsFromBindings(
       ['specs/games/matched-game.qnt', 'specs/games/game-session.qnt'],

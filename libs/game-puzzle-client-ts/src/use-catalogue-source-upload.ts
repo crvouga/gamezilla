@@ -7,6 +7,47 @@ import { createEffect, createSignal, onCleanup } from 'solid-js';
 import { useCatalogueSourceApi } from './catalogue-source-api';
 import { saveCatalogueSource } from './save-catalogue-source';
 
+function abortWhenCutOff(
+  connection: ReturnType<typeof useSyncEngine>,
+  uploading: () => boolean,
+  abort: (reason: Error) => void,
+  name: string
+): void {
+  createEffect(
+    () => !connection.status().online && uploading(),
+    (cutOff) => {
+      if (cutOff)
+        abort(
+          new Error(`The ${name} could not finish saving without a connection.`)
+        );
+    }
+  );
+}
+
+function requireUploadable(
+  online: boolean,
+  selected: File | null,
+  name: string
+): File {
+  if (!online) throw new Error(`A connection is needed to save a ${name}.`);
+  if (selected === null) throw new Error(`Choose a ${name} first.`);
+  return selected;
+}
+
+function rethrowSaveFailure(signal: AbortSignal, error: unknown): never {
+  if (
+    signal.aborted &&
+    signal.reason instanceof Error &&
+    signal.reason.name !== 'AbortError'
+  )
+    throw signal.reason;
+  if (signal.aborted)
+    throw new Error(
+      'Saving stopped. Any complete saved file remains available.'
+    );
+  throw error;
+}
+
 export function useCatalogueSourceUpload(
   source: PuzzleCatalogueSource,
   saved: (value: SavedCatalogueSource | null) => void
@@ -19,27 +60,19 @@ export function useCatalogueSourceUpload(
   const [uploadedRows, setUploadedRows] = createSignal(0);
   const [uploadProgress, setUploadProgress] = createSignal(0);
   let controller: AbortController | undefined;
-  usePendingOperation(uploading, () => controller?.abort());
-  createEffect(
-    () => !connection.status().online && uploading(),
-    (cutOff) => {
-      if (cutOff)
-        controller?.abort(
-          new Error(
-            `The ${source.name} could not finish saving without a connection.`
-          )
-        );
-    }
-  );
-  onCleanup(() => controller?.abort());
+  const abort = (reason?: Error) => controller?.abort(reason);
+  usePendingOperation(uploading, () => abort());
+  abortWhenCutOff(connection, uploading, abort, source.name);
+  onCleanup(() => abort());
   const save = async (): Promise<void> => {
-    if (!connection.status().online)
-      throw new Error(`A connection is needed to save a ${source.name}.`);
-    const selected = file();
-    if (selected === null) throw new Error(`Choose a ${source.name} first.`);
+    const selected = requireUploadable(
+      connection.status().online,
+      file(),
+      source.name
+    );
     if (uploading()) return;
     controller = new AbortController();
-    const signal = controller.signal;
+    const { signal } = controller;
     const uploadId = createId();
     setUploading(true);
     setUploadedRows(0);
@@ -60,17 +93,7 @@ export function useCatalogueSourceUpload(
       setUploadProgress(1);
       setFile(null);
     } catch (error) {
-      if (
-        signal.aborted &&
-        signal.reason instanceof Error &&
-        signal.reason.name !== 'AbortError'
-      )
-        throw signal.reason;
-      if (signal.aborted)
-        throw new Error(
-          'Saving stopped. Any complete saved file remains available.'
-        );
-      throw error;
+      rethrowSaveFailure(signal, error);
     } finally {
       setUploading(false);
     }

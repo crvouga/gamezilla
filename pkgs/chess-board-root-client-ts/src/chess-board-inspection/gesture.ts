@@ -1,4 +1,5 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import { attemptQuietly } from '../attempt-quietly';
 import { type Camera, CENTER, FIT, type Point, reframe, span } from './camera';
 
 type Options = {
@@ -100,44 +101,50 @@ export class InspectionGesture {
     if (!this.claimed) this.opts.cancelPlay();
     this.claimed = true;
     for (const id of this.pointers.keys()) {
-      try {
-        this.viewport.setPointerCapture(id);
-      } catch {}
+      attemptQuietly(() => this.viewport.setPointerCapture(id));
     }
   }
 
-  private readonly down = (e: PointerEvent) => {
-    if (
-      !this.opts.mayInspect() ||
-      (e.target instanceof Element && e.target.closest('[data-chess-fit]'))
-    )
-      return;
-    if (e.pointerType !== 'touch' && this.view.scale === 1 && e.button !== 1)
-      return;
-    const point = { x: e.clientX, y: e.clientY };
-    this.clearHold();
-    this.track();
-    this.pointers.set(e.pointerId, point);
-    if (
+  /** Whether a pointer-down belongs to the board's own handling, not inspection. */
+  private ignores(e: PointerEvent): boolean {
+    if (!this.opts.mayInspect()) return true;
+    if (e.target instanceof Element && e.target.closest('[data-chess-fit]'))
+      return true;
+    return e.pointerType !== 'touch' && this.view.scale === 1 && e.button !== 1;
+  }
+
+  /** A lone primary press at fit scale waits out the hold before it zooms. */
+  private awaitsHold(e: PointerEvent): boolean {
+    return (
       this.pointers.size === 1 &&
       this.view.scale === 1 &&
       e.button === 0 &&
       !this.claimed
-    ) {
+    );
+  }
+
+  private zoomInAt(point: Point) {
+    const anchor = this.point(point);
+    this.paint(reframe(this.view, anchor, anchor, 2));
+  }
+
+  private readonly down = (e: PointerEvent) => {
+    if (this.ignores(e)) return;
+    const point = { x: e.clientX, y: e.clientY };
+    this.clearHold();
+    this.track();
+    this.pointers.set(e.pointerId, point);
+    if (this.awaitsHold(e)) {
       this.hold = this.opts.timers.setTimeout(() => {
         if (!this.opts.mayHold()) return;
         this.claim();
-        const anchor = this.point(point);
-        this.paint(reframe(this.view, anchor, anchor, 2));
+        this.zoomInAt(point);
       }, 550);
       return;
     }
     consume(e);
     this.claim();
-    if (e.button === 1 && this.view.scale === 1) {
-      const anchor = this.point(point);
-      this.paint(reframe(this.view, anchor, anchor, 2));
-    }
+    if (e.button === 1 && this.view.scale === 1) this.zoomInAt(point);
   };
 
   private readonly move = (e: PointerEvent) => {

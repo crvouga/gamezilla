@@ -1,6 +1,10 @@
 import { recordExperience } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import type { BrowserWindow } from './experience-frames';
-import { launchStage, startupCodeBytes } from './experience-rules';
+import {
+  type LoadedResource,
+  launchStage,
+  startupCodeBytes,
+} from './experience-rules';
 
 const OPENED_KEY = 'app.experience.opened';
 
@@ -22,23 +26,34 @@ type LaunchRegistry = {
   readonly usableBeforeTracker: number | undefined;
 };
 
-let registry: LaunchRegistry = {
-  current: undefined,
-  usableClock: undefined,
-  usableBeforeTracker: undefined,
-};
+// The app-usable signal is raised from modules that never see the telemetry
+// install, so the registry is one process-wide slot owned by this module.
+const launchRegistry = createLaunchRegistry();
+
+function createLaunchRegistry() {
+  let state: LaunchRegistry = {
+    current: undefined,
+    usableClock: undefined,
+    usableBeforeTracker: undefined,
+  };
+  return {
+    read: (): LaunchRegistry => state,
+    update: (patch: Partial<LaunchRegistry>): void => {
+      state = { ...state, ...patch };
+    },
+  };
+}
 
 export function rememberAppUsable(now: () => number): void {
-  registry = { ...registry, usableClock: now };
+  launchRegistry.update({ usableClock: now });
 }
 
 export function markAppUsable(): void {
-  const { current, usableClock, usableBeforeTracker } = registry;
+  const { current, usableClock, usableBeforeTracker } = launchRegistry.read();
   if (current === undefined) {
-    registry = {
-      ...registry,
+    launchRegistry.update({
       usableBeforeTracker: usableBeforeTracker ?? usableClock?.(),
-    };
+    });
     return;
   }
   current.usable();
@@ -52,10 +67,15 @@ function readOpenedBefore(window: BrowserWindow): boolean {
   }
 }
 
-function rememberOpened(window: BrowserWindow): void {
+// Best effort: storage can be blocked, so a failed write reports false and
+// leaves only this visit's launch classification unremembered.
+function rememberOpened(window: BrowserWindow): boolean {
   try {
     window.localStorage.setItem(OPENED_KEY, '1');
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function firstPaintMs(window: BrowserWindow): number | null {
@@ -65,14 +85,28 @@ function firstPaintMs(window: BrowserWindow): number | null {
   return paint === undefined ? null : paint.startTime;
 }
 
-function loadedResources(window: BrowserWindow) {
+function loadedResources(
+  window: BrowserWindow
+): readonly LoadedResource[] | null {
   try {
-    return window.performance.getEntriesByType(
-      'resource'
-    ) as PerformanceResourceTiming[];
+    return window.performance.getEntriesByType('resource').flatMap(resourceOf);
   } catch {
     return null;
   }
+}
+
+function resourceOf(entry: PerformanceEntry): readonly LoadedResource[] {
+  const initiatorType: unknown = Reflect.get(entry, 'initiatorType');
+  const decodedBodySize: unknown = Reflect.get(entry, 'decodedBodySize');
+  if (typeof decodedBodySize !== 'number') return [];
+  return [
+    {
+      name: entry.name,
+      initiatorType: typeof initiatorType === 'string' ? initiatorType : '',
+      startTime: entry.startTime,
+      decodedBodySize,
+    },
+  ];
 }
 
 function recordLoad(window: BrowserWindow, usableAtMs: number): void {
@@ -142,16 +176,16 @@ export function installLaunchExperience(args: {
       if (launch !== null) recordExperience(launch.stage, null);
     },
   };
-  const earlierUsable = registry.usableBeforeTracker;
-  registry = { ...registry, current: tracker, usableBeforeTracker: undefined };
+  const earlierUsable = launchRegistry.read().usableBeforeTracker;
+  launchRegistry.update({ current: tracker, usableBeforeTracker: undefined });
   if (earlierUsable !== undefined) tracker.usable(earlierUsable);
   return {
     ...tracker,
     release: () => {
       if (frame !== null) window.cancelAnimationFrame(frame);
       frame = null;
-      if (registry.current === tracker)
-        registry = { ...registry, current: undefined };
+      if (launchRegistry.read().current === tracker)
+        launchRegistry.update({ current: undefined });
     },
   };
 }

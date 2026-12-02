@@ -67,10 +67,8 @@ function SourceUpload(props: {
   );
 }
 
-function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
+function useSourceSave(props: CatalogueLoadSourceViewProps) {
   const { t } = useLingui();
-  const FileLabel = dynamic(() => props.copy.fileLabel);
-  const FileHint = dynamic(() => props.copy.fileHint);
   const save = useMutationButton({
     operation: () => props.onSave(),
     get disabled() {
@@ -98,25 +96,39 @@ function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
     },
     { defer: true }
   );
+  return save;
+}
+
+function MissingSourceNotice(props: CatalogueLoadSourceViewProps): JSX.Element {
+  return (
+    <Notice dataSet={{ testid: 'puzzle-source-missing' }}>
+      <Show
+        when={props.source.chosen === null}
+        fallback={
+          <Trans>
+            No {props.copy.sourceName} is saved yet. Upload the chosen file to
+            save it, then start loading its puzzles.
+          </Trans>
+        }
+      >
+        <Trans>
+          No {props.copy.sourceName} is saved yet. Choose one and upload it,
+          then start loading its puzzles.
+        </Trans>
+      </Show>
+    </Notice>
+  );
+}
+
+function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
+  const { t } = useLingui();
+  const FileLabel = dynamic(() => props.copy.fileLabel);
+  const FileHint = dynamic(() => props.copy.fileHint);
+  const save = useSourceSave(props);
   return (
     <>
       <Show when={save.feedback() !== 'success'}>
-        <Notice dataSet={{ testid: 'puzzle-source-missing' }}>
-          <Show
-            when={props.source.chosen === null}
-            fallback={
-              <Trans>
-                No {props.copy.sourceName} is saved yet. Upload the chosen file
-                to save it, then start loading its puzzles.
-              </Trans>
-            }
-          >
-            <Trans>
-              No {props.copy.sourceName} is saved yet. Choose one and upload it,
-              then start loading its puzzles.
-            </Trans>
-          </Show>
-        </Notice>
+        <MissingSourceNotice {...props} />
       </Show>
       <FilePicker
         label={<FileLabel />}
@@ -221,6 +233,58 @@ function SourceCheck(props: CatalogueLoadSourceViewProps): JSX.Element {
   );
 }
 
+function SavedReady(props: CatalogueLoadSourceViewProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      <SuccessState
+        variant="compact"
+        dataSet={{ testid: 'puzzle-source-ready' }}
+        title={
+          <Show
+            when={props.link === 'offline'}
+            fallback={
+              <Trans>
+                The {props.copy.sourceName} is saved. Go back to start loading
+                its puzzles.
+              </Trans>
+            }
+          >
+            <Trans>
+              The {props.copy.sourceName} is saved. Loading its puzzles can
+              start once you are back online.
+            </Trans>
+          </Show>
+        }
+      />
+      <Button
+        title={t`Back to loading`}
+        intent={props.link === 'offline' ? 'neutral' : 'primary'}
+        variant={props.link === 'offline' ? 'outline' : 'solid'}
+        fullWidth
+        onClick={() => props.onDone()}
+        dataSet={{ testid: 'puzzle-source-done' }}
+      />
+    </>
+  );
+}
+
+function RecheckButton(props: CatalogueLoadSourceViewProps): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <StackHorizontal wrap gap="md">
+      <Button
+        dataSet={{ testid: 'puzzle-source-recheck' }}
+        title={t`Check for a saved file again`}
+        intent="neutral"
+        variant="outline"
+        disabled={props.link === 'offline'}
+        onClick={() => props.onRecheck()}
+      />
+    </StackHorizontal>
+  );
+}
+
 /**
  * The shared source file's own place: what the last check found, the saved
  * or chosen file, choosing and uploading one when none is saved, checking
@@ -229,7 +293,6 @@ function SourceCheck(props: CatalogueLoadSourceViewProps): JSX.Element {
 export function CatalogueLoadSourceView(
   props: CatalogueLoadSourceViewProps
 ): JSX.Element {
-  const { t } = useLingui();
   const status = () => props.source.status;
   const choosing = () => choosingFile(props.source);
   const recheckOffered = () =>
@@ -239,34 +302,7 @@ export function CatalogueLoadSourceView(
       <SourceCheck {...props} />
       <SourceFiles source={props.source} sourceName={props.copy.sourceName} />
       <Show when={status() === 'saved'}>
-        <SuccessState
-          variant="compact"
-          dataSet={{ testid: 'puzzle-source-ready' }}
-          title={
-            <Show
-              when={props.link === 'offline'}
-              fallback={
-                <Trans>
-                  The {props.copy.sourceName} is saved. Go back to start loading
-                  its puzzles.
-                </Trans>
-              }
-            >
-              <Trans>
-                The {props.copy.sourceName} is saved. Loading its puzzles can
-                start once you are back online.
-              </Trans>
-            </Show>
-          }
-        />
-        <Button
-          title={t`Back to loading`}
-          intent={props.link === 'offline' ? 'neutral' : 'primary'}
-          variant={props.link === 'offline' ? 'outline' : 'solid'}
-          fullWidth
-          onClick={() => props.onDone()}
-          dataSet={{ testid: 'puzzle-source-done' }}
-        />
+        <SavedReady {...props} />
       </Show>
       <Show when={props.source.saveError} keyed>
         {(error) => (
@@ -288,16 +324,7 @@ export function CatalogueLoadSourceView(
         )}
       </Show>
       <Show when={recheckOffered()}>
-        <StackHorizontal wrap gap="md">
-          <Button
-            dataSet={{ testid: 'puzzle-source-recheck' }}
-            title={t`Check for a saved file again`}
-            intent="neutral"
-            variant="outline"
-            disabled={props.link === 'offline'}
-            onClick={() => props.onRecheck()}
-          />
-        </StackHorizontal>
+        <RecheckButton {...props} />
       </Show>
     </StackVertical>
   );

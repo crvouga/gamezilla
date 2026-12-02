@@ -39,94 +39,107 @@ const setNoteBody = defineMutation({
   },
 });
 
-describe('public API: defineMutation + wrapMutationDb', () => {
-  test('managed-column inject + RETURNING capture on upsert', async () => {
-    const db = SqlClientImplMockingbirdSqlite.open();
-    await db.connect();
-    await migrateLocalSchema(db, exampleLocalSchema);
-    const env = testEnv();
+async function openMigratedDb() {
+  const db = SqlClientImplMockingbirdSqlite.open();
+  await db.connect();
+  await migrateLocalSchema(db, exampleLocalSchema);
+  return db;
+}
 
-    const wrapped = wrapMutationDb(db, env);
-    await setNoteBody.run({ tx: wrapped.tx, env }, { id: 'n1', body: 'hello' });
-    const capture = wrapped.getCapture();
-    expect(capture.tables).toContain('notes');
-    expect(capture.images['notes']?.[0]?.['id']).toBe('n1');
-    expect(capture.images['notes']?.[0]?.['created_at']).toBeTruthy();
-    expect(capture.images['notes']?.[0]?.['updated_at']).toBeTruthy();
+async function managedColumnInjectOnUpsert(): Promise<void> {
+  const db = await openMigratedDb();
+  const env = testEnv();
 
-    const rows = await db.query(sql<{ body: string }>`
-      SELECT body FROM notes WHERE id = ${'n1'} AND ${LIVE_ROW_SQL}
-    `);
-    expect(rows[0]?.body).toBe('hello');
-  });
+  const wrapped = wrapMutationDb(db, env);
+  await setNoteBody.run({ tx: wrapped.tx, env }, { id: 'n1', body: 'hello' });
+  const capture = wrapped.getCapture();
+  expect(capture.tables).toContain('notes');
+  expect(capture.images['notes']?.[0]?.['id']).toBe('n1');
+  expect(capture.images['notes']?.[0]?.['created_at']).toBeTruthy();
+  expect(capture.images['notes']?.[0]?.['updated_at']).toBeTruthy();
 
-  test('softDeleteById tombstones; LIVE_ROW_SQL excludes it', async () => {
-    const db = SqlClientImplMockingbirdSqlite.open();
-    await db.connect();
-    await migrateLocalSchema(db, exampleLocalSchema);
-    const env = testEnv();
-    const now = env.now().toISOString();
+  const rows = await db.query(sql<{ body: string }>`
+    SELECT body FROM notes WHERE id = ${'n1'} AND ${LIVE_ROW_SQL}
+  `);
+  expect(rows[0]?.body).toBe('hello');
+}
 
-    await db.run(sql`
-      INSERT INTO notes (
-        id, folder_id, title, body, owner_id, created_at, updated_at
-      )
-      VALUES (
-        ${'n1'}, ${null}, ${''}, ${'x'}, ${'actor'}, ${now}, ${now}
-      )
-    `);
+async function softDeleteTombstonesRow(): Promise<void> {
+  const db = await openMigratedDb();
+  const env = testEnv();
+  const now = env.now().toISOString();
 
-    const wrapped = wrapMutationDb(db, env);
-    await softDeleteById(wrapped.tx, 'notes', 'n1', now);
+  await db.run(sql`
+    INSERT INTO notes (
+      id, folder_id, title, body, owner_id, created_at, updated_at
+    )
+    VALUES (
+      ${'n1'}, ${null}, ${''}, ${'x'}, ${'actor'}, ${now}, ${now}
+    )
+  `);
 
-    const live = await db.query(sql<{ id: string }>`
-      SELECT id FROM notes WHERE ${LIVE_ROW_SQL}
-    `);
-    expect(live).toEqual([]);
-    const tomb = await db.query(sql<{ deleted_at: string | null }>`
-      SELECT deleted_at FROM notes WHERE id = ${'n1'}
-    `);
-    expect(tomb[0]?.deleted_at).toBe(now);
-  });
+  const wrapped = wrapMutationDb(db, env);
+  await softDeleteById(wrapped.tx, 'notes', 'n1', now);
 
-  test('domain hard DELETE throws NO_HARD_DELETE and the row stays live', async () => {
-    const db = SqlClientImplMockingbirdSqlite.open();
-    await db.connect();
-    await migrateLocalSchema(db, exampleLocalSchema);
-    const env = testEnv();
-    const wrapped = wrapMutationDb(db, env);
-    await setNoteBody.run(
-      { tx: wrapped.tx, env },
-      { id: 'n1', body: 'keep-me' }
-    );
+  const live = await db.query(sql<{ id: string }>`
+    SELECT id FROM notes WHERE ${LIVE_ROW_SQL}
+  `);
+  expect(live).toEqual([]);
+  const tomb = await db.query(sql<{ deleted_at: string | null }>`
+    SELECT deleted_at FROM notes WHERE id = ${'n1'}
+  `);
+  expect(tomb[0]?.deleted_at).toBe(now);
+}
 
-    await expect(
-      wrapped.tx.run(sql`DELETE FROM notes WHERE id = ${'n1'}`)
-    ).rejects.toMatchObject({
-      code: 'NO_HARD_DELETE',
+async function hardDeleteIsRefused(): Promise<void> {
+  const db = await openMigratedDb();
+  const env = testEnv();
+  const wrapped = wrapMutationDb(db, env);
+  await setNoteBody.run({ tx: wrapped.tx, env }, { id: 'n1', body: 'keep-me' });
+
+  await expect(
+    wrapped.tx.run(sql`DELETE FROM notes WHERE id = ${'n1'}`)
+  ).rejects.toMatchObject({
+    code: 'NO_HARD_DELETE',
+  } satisfies Partial<MutationError>);
+  const live = await db.query(sql<{ body: string }>`
+    SELECT body FROM notes WHERE id = ${'n1'} AND deleted_at IS NULL
+  `);
+  expect(live).toEqual([{ body: 'keep-me' }]);
+}
+
+async function nondeterministicSqlIsRefused(): Promise<void> {
+  const db = await openMigratedDb();
+  const env = testEnv();
+  const wrapped = wrapMutationDb(db, env);
+  const minted = [
+    sql`UPDATE notes SET title = ${'t'}, updated_at = CURRENT_TIMESTAMP WHERE id = ${'n1'}`,
+    sql`UPDATE notes SET title = ${'t'}, updated_at = datetime('now', '+1 day') WHERE id = ${'n1'}`,
+    sql`SELECT now()`,
+  ];
+  for (const query of minted)
+    await expect(wrapped.tx.run(query)).rejects.toMatchObject({
+      code: 'NONDETERMINISTIC_SQL',
     } satisfies Partial<MutationError>);
-    const live = await db.query(sql<{ body: string }>`
-      SELECT body FROM notes WHERE id = ${'n1'} AND deleted_at IS NULL
-    `);
-    expect(live).toEqual([{ body: 'keep-me' }]);
-  });
+  const rows = await db.query(sql<{ id: string }>`SELECT id FROM notes`);
+  expect(rows).toEqual([]);
+}
 
-  test('mutation SQL that mints time, ids or randomness throws NONDETERMINISTIC_SQL and writes nothing', async () => {
-    const db = SqlClientImplMockingbirdSqlite.open();
-    await db.connect();
-    await migrateLocalSchema(db, exampleLocalSchema);
-    const env = testEnv();
-    const wrapped = wrapMutationDb(db, env);
-    const minted = [
-      sql`UPDATE notes SET title = ${'t'}, updated_at = CURRENT_TIMESTAMP WHERE id = ${'n1'}`,
-      sql`UPDATE notes SET title = ${'t'}, updated_at = datetime('now', '+1 day') WHERE id = ${'n1'}`,
-      sql`SELECT now()`,
-    ];
-    for (const query of minted)
-      await expect(wrapped.tx.run(query)).rejects.toMatchObject({
-        code: 'NONDETERMINISTIC_SQL',
-      } satisfies Partial<MutationError>);
-    const rows = await db.query(sql<{ id: string }>`SELECT id FROM notes`);
-    expect(rows).toEqual([]);
-  });
+describe('public API: defineMutation + wrapMutationDb', () => {
+  test(
+    'managed-column inject + RETURNING capture on upsert',
+    managedColumnInjectOnUpsert
+  );
+  test(
+    'softDeleteById tombstones; LIVE_ROW_SQL excludes it',
+    softDeleteTombstonesRow
+  );
+  test(
+    'domain hard DELETE throws NO_HARD_DELETE and the row stays live',
+    hardDeleteIsRefused
+  );
+  test(
+    'mutation SQL that mints time, ids or randomness throws NONDETERMINISTIC_SQL and writes nothing',
+    nondeterministicSqlIsRefused
+  );
 });

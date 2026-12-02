@@ -1,6 +1,7 @@
 // @io-wall-ok timers filesystem
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fieldOf } from '@libs/infra-server-ts/wire-shape';
 import type { Target, TofuPaths } from '@libs/infra-shared-ts/tofu-command';
 import {
   localBackendOverride,
@@ -33,8 +34,6 @@ export function dropLocalBackend(paths: TofuPaths): void {
   rmSync(join(stackDir(paths, 'bootstrap'), OVERRIDE), { force: true });
 }
 
-type Outputs = Record<string, { readonly value: unknown }>;
-
 export async function migrateToBucket(
   paths: TofuPaths,
   target: Target,
@@ -46,10 +45,12 @@ export async function migrateToBucket(
   });
   if (shown.status !== 0)
     fail(`bootstrap: tofu output failed: ${shown.stderr}`);
-  const outputs = JSON.parse(shown.stdout) as Outputs;
-  const accessKeyId = String(outputs['state_access_key_id']?.value ?? '');
+  const outputs: unknown = JSON.parse(shown.stdout);
+  const accessKeyId = String(
+    fieldOf(fieldOf(outputs, 'state_access_key_id'), 'value') ?? ''
+  );
   const secretAccessKey = String(
-    outputs['state_secret_access_key']?.value ?? ''
+    fieldOf(fieldOf(outputs, 'state_secret_access_key'), 'value') ?? ''
   );
   if (accessKeyId.length === 0 || secretAccessKey.length === 0) {
     console.log(

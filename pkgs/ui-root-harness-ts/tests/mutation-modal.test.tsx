@@ -41,7 +41,27 @@ function mount(args: {
   ));
 }
 
-describe('MutationModal', () => {
+type ObservedTarget = { target: Element; callback: () => void };
+
+function stubResizeObserver(observed: ObservedTarget[]): () => void {
+  const original = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    readonly #notify: () => void;
+    constructor(callback: ResizeObserverCallback) {
+      this.#notify = () => callback([], this);
+    }
+    observe(target: Element): void {
+      observed.push({ target, callback: this.#notify });
+    }
+    unobserve(): void {}
+    disconnect(): void {}
+  };
+  return () => {
+    globalThis.ResizeObserver = original;
+  };
+}
+
+function registerIdleToSuccessFlow(): void {
   test('idle → loading → success; Done dismisses and fires onSuccess', async () => {
     const user = userEvent.setup();
     const onClose = mock();
@@ -99,7 +119,9 @@ describe('MutationModal', () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(phases).toEqual(['loading', 'success']);
   });
+}
 
+function registerQuickAnswers(): void {
   test('a quick answer goes from the confirm straight to its outcome', async () => {
     const seen = new Set<string>();
     const r = mount({
@@ -120,20 +142,36 @@ describe('MutationModal', () => {
     expect(seen.has('loading')).toBe(false);
   });
 
+  test('a quick retry keeps the error on screen until the outcome arrives', async () => {
+    let attempt = 0;
+    const r = mount({
+      operation: () => {
+        attempt += 1;
+        if (attempt === 1) return Promise.reject(new Error('room is locked'));
+        return new Promise<void>((resolve) => {
+          r.timers.setTimeout(resolve, LOADING_FACE_DELAY_MS - 100);
+        });
+      },
+    });
+    fireEvent.click(screen.getByTestId('submit'));
+    expect(await screen.findByText('room is locked')).toBeInTheDocument();
+    const face = mustQuery('[data-component="FadeSwitch"]');
+    expect(face).toHaveAttribute('data-state-key', 'error');
+
+    fireEvent.click(screen.getByTestId('submit'));
+    expect(face).toHaveAttribute('data-state-key', 'error');
+    expect(screen.getByText('room is locked')).toBeInTheDocument();
+    expect(screen.queryByText('Everyone will leave.')).toBeNull();
+    r.clock.advance(LOADING_FACE_DELAY_MS - 100);
+    expect(await screen.findByTestId('success')).toBeInTheDocument();
+    expect(face).toHaveAttribute('data-state-key', 'success');
+  });
+}
+
+function registerOutcomeMotion(): void {
   test('the outcome fades in and the frame glides to its measured height', async () => {
-    const observed: { target: Element; callback: () => void }[] = [];
-    const original = globalThis.ResizeObserver;
-    globalThis.ResizeObserver = class {
-      readonly #callback: () => void;
-      constructor(callback: () => void) {
-        this.#callback = callback;
-      }
-      observe(target: Element): void {
-        observed.push({ target, callback: this.#callback });
-      }
-      unobserve(): void {}
-      disconnect(): void {}
-    } as unknown as typeof ResizeObserver;
+    const observed: ObservedTarget[] = [];
+    const restoreResizeObserver = stubResizeObserver(observed);
     try {
       const r = mount({
         operation: () =>
@@ -176,10 +214,12 @@ describe('MutationModal', () => {
       expect(frame.style.height).toBe('264px');
       expect(frame).not.toHaveAttribute('data-resizing');
     } finally {
-      globalThis.ResizeObserver = original;
+      restoreResizeObserver();
     }
   });
+}
 
+function registerErrorRetry(): void {
   test('error phase is retryable and cancel closes', async () => {
     const onClose = mock();
     const onError = mock();
@@ -223,32 +263,9 @@ describe('MutationModal', () => {
     expect(operation).toHaveBeenCalledTimes(2);
     expect(await screen.findByText('Renamed')).toBeInTheDocument();
   });
+}
 
-  test('a quick retry keeps the error on screen until the outcome arrives', async () => {
-    let attempt = 0;
-    const r = mount({
-      operation: () => {
-        attempt += 1;
-        if (attempt === 1) return Promise.reject(new Error('room is locked'));
-        return new Promise<void>((resolve) => {
-          r.timers.setTimeout(resolve, LOADING_FACE_DELAY_MS - 100);
-        });
-      },
-    });
-    fireEvent.click(screen.getByTestId('submit'));
-    expect(await screen.findByText('room is locked')).toBeInTheDocument();
-    const face = mustQuery('[data-component="FadeSwitch"]');
-    expect(face).toHaveAttribute('data-state-key', 'error');
-
-    fireEvent.click(screen.getByTestId('submit'));
-    expect(face).toHaveAttribute('data-state-key', 'error');
-    expect(screen.getByText('room is locked')).toBeInTheDocument();
-    expect(screen.queryByText('Everyone will leave.')).toBeNull();
-    r.clock.advance(LOADING_FACE_DELAY_MS - 100);
-    expect(await screen.findByTestId('success')).toBeInTheDocument();
-    expect(face).toHaveAttribute('data-state-key', 'success');
-  });
-
+function registerChildrenSlot(): void {
   test('custom children replace the message in the idle body', () => {
     renderUi(() => (
       <SurfaceStackProvider>
@@ -270,7 +287,9 @@ describe('MutationModal', () => {
     expect(screen.queryByText('ignored')).toBeNull();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
+}
 
+function registerPhoneLayout(): void {
   test('on a phone a form takes the full dialog width and a confirm stays inset', () => {
     const widths: Record<string, string | null> = {};
     for (const form of [true, false]) {
@@ -313,7 +332,9 @@ describe('MutationModal', () => {
     }
     expect(widths).toEqual({ form: 'fullWidth', confirm: 'small' });
   });
+}
 
+function registerSurfaceClose(): void {
   test('re-exports the shared lifecycle and resolves surface close per phase', () => {
     expect(typeof useMutationLifecycle).toBe('function');
     const onClose = mock();
@@ -325,4 +346,14 @@ describe('MutationModal', () => {
     resolveMutationSurfaceClose({ phase: 'error', onClose, dismissSuccess });
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+}
+
+describe('MutationModal', () => {
+  registerIdleToSuccessFlow();
+  registerQuickAnswers();
+  registerOutcomeMotion();
+  registerErrorRetry();
+  registerChildrenSlot();
+  registerPhoneLayout();
+  registerSurfaceClose();
 });

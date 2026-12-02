@@ -86,6 +86,18 @@ function expectedApiError(err: unknown, c: ApiErrorContext): Response | null {
   return null;
 }
 
+function exposedTraceId(traceId: string | undefined): {
+  readonly traceId?: string;
+} {
+  return traceId === undefined ? {} : { traceId };
+}
+
+function recordUnexpectedError(err: unknown, message: string): void {
+  const span = activeSpan();
+  span?.recordException(err instanceof Error ? err : new Error(String(err)));
+  span?.setStatus({ code: SpanStatusCode.ERROR, message });
+}
+
 function createApiErrorHandler(
   log: ReturnType<typeof createAppLogger>,
   exposeTraceId: boolean
@@ -103,18 +115,14 @@ function createApiErrorHandler(
       return c.json(
         {
           error: 'Internal server error',
-          ...(exposeTraceId && requestTraceId !== undefined
-            ? { traceId: requestTraceId }
-            : {}),
+          ...exposedTraceId(exposeTraceId ? requestTraceId : undefined),
         },
         500
       );
     }
     const message =
       err instanceof Error ? err.message : 'Internal server error';
-    const span = activeSpan();
-    span?.recordException(err instanceof Error ? err : new Error(String(err)));
-    span?.setStatus({ code: SpanStatusCode.ERROR, message });
+    recordUnexpectedError(err, message);
     const traceId = currentCorrelation().traceId ?? requestTraceId;
     log.error('handler error', {
       error: err instanceof Error ? err.message : String(err),
@@ -122,7 +130,7 @@ function createApiErrorHandler(
     return c.json(
       {
         error: message,
-        ...(exposeTraceId && traceId !== undefined ? { traceId } : {}),
+        ...exposedTraceId(exposeTraceId ? traceId : undefined),
       },
       500
     );
@@ -229,7 +237,7 @@ function mountAuthHandler(
   shell.all(`${handler.pathPrefix}/*`, (c) => handler.fetch(c.req.raw));
 }
 
-function createServerRouter(args: {
+type ServerRouterArgs = {
   readonly env: ServerEnv;
   readonly auth: AuthProvider;
   readonly desiredClientConfig: DesiredClientConfig | null;
@@ -238,11 +246,17 @@ function createServerRouter(args: {
   readonly llm: Awaited<ReturnType<typeof createLlmAppForServer>>;
   readonly sync: Awaited<ReturnType<typeof createSyncApp>>;
   readonly log: ReturnType<typeof createAppLogger>;
-}) {
-  const { env, auth, desiredClientConfig, servers, tts, llm, sync, log } = args;
-  const { secrets, protection } = env;
+};
 
-  const shell = new Hono<ApiHonoEnv<AuthContext>>()
+function createRequestShell(
+  args: Pick<
+    ServerRouterArgs,
+    'env' | 'auth' | 'desiredClientConfig' | 'servers'
+  >
+) {
+  const { env, auth, desiredClientConfig, servers } = args;
+  const { secrets, protection } = env;
+  return new Hono<ApiHonoEnv<AuthContext>>()
     .use('*', createRequestTelemetryMiddleware(env.clock.now))
     .use(
       '*',
@@ -264,8 +278,16 @@ function createServerRouter(args: {
     )
     .use('*', apiCors)
     .route('/', createHealthApp({ clock: env.clock, timers: env.timers }));
-  mountBrowserTelemetryIngress(shell, env);
-  mountAuthHandler(shell, auth);
+}
+
+function mountFeatureRoutes(
+  shell: Hono<ApiHonoEnv<AuthContext>>,
+  args: Pick<
+    ServerRouterArgs,
+    'env' | 'auth' | 'servers' | 'tts' | 'llm' | 'sync'
+  >
+): void {
+  const { env, servers, tts, llm, sync } = args;
   shell
     .route(
       '/',
@@ -278,7 +300,13 @@ function createServerRouter(args: {
     .route('/', tts.app)
     .route('/', llm.app)
     .route('/', createRoomApp(servers.roomGrants));
+}
 
+function mountSubRouters(
+  shell: Hono<ApiHonoEnv<AuthContext>>,
+  args: Pick<ServerRouterArgs, 'env' | 'auth' | 'servers'>
+): void {
+  const { env, auth, servers } = args;
   const subRouters = servers.routers({
     authServer: auth.server,
     getSqlClient: () => {
@@ -290,7 +318,18 @@ function createServerRouter(args: {
     createId: env.createId,
   });
   for (const router of subRouters) shell.route('/', router);
-  return shell.onError(createApiErrorHandler(log, protection !== 'production'));
+}
+
+function createServerRouter(args: ServerRouterArgs) {
+  const { env, auth, log } = args;
+  const shell = createRequestShell(args);
+  mountBrowserTelemetryIngress(shell, env);
+  mountAuthHandler(shell, auth);
+  mountFeatureRoutes(shell, args);
+  mountSubRouters(shell, args);
+  return shell.onError(
+    createApiErrorHandler(log, env.protection !== 'production')
+  );
 }
 
 export type CreateServerArgs = {

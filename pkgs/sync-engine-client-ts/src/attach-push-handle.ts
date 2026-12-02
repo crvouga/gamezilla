@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { beginSyncMeasurement } from '@pkgs/observability-root-shared-ts/metric-contract';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { warnPush } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
@@ -87,47 +88,52 @@ function wakeRefetch(
 ): void {
   bag.pendingTopicPushSeqs.set(topic, payload.pushSeq);
   if (scopes.size === 1) {
-    bag.options.runtime.wakeScope([...scopes][0]!);
+    bag.options.runtime.wakeScope(present([...scopes][0], '[...scopes][0]'));
     return;
   }
   bag.options.runtime.wakeScopes([...scopes]);
 }
 
-export async function handlePush(
+function wakeOptimistic(
   bag: PushSubscriptions,
-  topic: Topic,
-  data: unknown
-): Promise<void> {
-  if (bag.disposed) return;
-  const payload = parsePush(data);
-  if (payload === null) return;
-  const topicScopes = bag.topicToScopes.get(topic);
-  if (topicScopes === undefined) return;
-  if (payload.optimistic === true) {
-    const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
-    for (const result of resultScopesAmong(bag, scopes)) scopes.delete(result);
-    if (scopes.size > 0) bag.options.runtime.wakeScopes([...scopes]);
-    return;
-  }
+  topicScopes: Set<string>,
+  payload: PushMessage
+): void {
+  const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
+  for (const result of resultScopesAmong(bag, scopes)) scopes.delete(result);
+  if (scopes.size > 0) bag.options.runtime.wakeScopes([...scopes]);
+}
 
-  let lastPushSeq: string | null;
+async function readLastPushSeqOrWarn(
+  bag: PushSubscriptions,
+  topic: Topic
+): Promise<{ readonly lastPushSeq: string | null } | null> {
   const clock: PushAppliedClock = { now: bag.options.now };
   try {
-    lastPushSeq = await readLastPushSeq(bag.options.db, topic, clock);
+    return { lastPushSeq: await readLastPushSeq(bag.options.db, topic, clock) };
   } catch (error) {
     warnPush('[push] pushSeq check failed', topic, error);
-    return;
+    return null;
   }
+}
 
-  if (
-    lastPushSeq !== null &&
-    (isDuplicatePushSeq(lastPushSeq, payload.pushSeq) ||
-      compareCheckpoint(payload.pushSeq, lastPushSeq) <= 0)
-  ) {
-    await fenceScopesAtPush(bag, topic, payload);
-    return;
-  }
+function isAlreadyApplied(
+  lastPushSeq: string | null,
+  pushSeq: string
+): boolean {
+  if (lastPushSeq === null) return false;
+  return (
+    isDuplicatePushSeq(lastPushSeq, pushSeq) ||
+    compareCheckpoint(pushSeq, lastPushSeq) <= 0
+  );
+}
 
+async function deliverPeerPush(
+  bag: PushSubscriptions,
+  topic: Topic,
+  topicScopes: Set<string>,
+  payload: PushMessage
+): Promise<void> {
   const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
   if (scopes.size === 0) return;
   const shown = beginSyncMeasurement('peer');
@@ -144,6 +150,65 @@ export async function handlePush(
   wakeRefetch(bag, topic, payload, scopes);
 }
 
+export async function handlePush(
+  bag: PushSubscriptions,
+  topic: Topic,
+  data: unknown
+): Promise<void> {
+  if (bag.disposed) return;
+  const payload = parsePush(data);
+  if (payload === null) return;
+  const topicScopes = bag.topicToScopes.get(topic);
+  if (topicScopes === undefined) return;
+  if (payload.optimistic === true) {
+    wakeOptimistic(bag, topicScopes, payload);
+    return;
+  }
+
+  const read = await readLastPushSeqOrWarn(bag, topic);
+  if (read === null) return;
+  if (isAlreadyApplied(read.lastPushSeq, payload.pushSeq)) {
+    await fenceScopesAtPush(bag, topic, payload);
+    return;
+  }
+  await deliverPeerPush(bag, topic, topicScopes, payload);
+}
+
+function scopesOverlap(
+  scopes: ReadonlySet<string>,
+  swept: ReadonlySet<string>
+): boolean {
+  for (const scope of scopes) {
+    if (swept.has(scope)) return true;
+  }
+  return false;
+}
+
+function settlePeerShows(
+  bag: PushSubscriptions,
+  topic: Topic,
+  applied: boolean
+): void {
+  for (const shown of bag.pendingPeerShows.get(topic) ?? []) shown(applied);
+  bag.pendingPeerShows.delete(topic);
+}
+
+async function commitTopicPushSeq(
+  bag: PushSubscriptions,
+  topic: Topic,
+  pushSeq: string
+): Promise<void> {
+  settlePeerShows(bag, topic, true);
+  try {
+    await recordPushApplied(bag.options.db, topic, pushSeq, {
+      now: bag.options.now,
+    });
+  } catch (error) {
+    warnPush('[push] recordPushApplied failed', topic, error);
+  }
+  bag.pendingTopicPushSeqs.delete(topic);
+}
+
 export async function commitPendingPushSeqs(
   bag: PushSubscriptions,
   sweptScopes: readonly string[]
@@ -153,28 +218,11 @@ export async function commitPendingPushSeqs(
   for (const [topic, pushSeq] of [...bag.pendingTopicPushSeqs]) {
     const topicScopes = bag.topicToScopes.get(topic);
     if (topicScopes === undefined) {
-      for (const shown of bag.pendingPeerShows.get(topic) ?? []) shown(false);
-      bag.pendingPeerShows.delete(topic);
+      settlePeerShows(bag, topic, false);
       bag.pendingTopicPushSeqs.delete(topic);
       continue;
     }
-    let overlap = false;
-    for (const scope of topicScopes) {
-      if (swept.has(scope)) {
-        overlap = true;
-        break;
-      }
-    }
-    if (!overlap) continue;
-    for (const shown of bag.pendingPeerShows.get(topic) ?? []) shown(true);
-    bag.pendingPeerShows.delete(topic);
-    try {
-      await recordPushApplied(bag.options.db, topic, pushSeq, {
-        now: bag.options.now,
-      });
-    } catch (error) {
-      warnPush('[push] recordPushApplied failed', topic, error);
-    }
-    bag.pendingTopicPushSeqs.delete(topic);
+    if (!scopesOverlap(topicScopes, swept)) continue;
+    await commitTopicPushSeq(bag, topic, pushSeq);
   }
 }

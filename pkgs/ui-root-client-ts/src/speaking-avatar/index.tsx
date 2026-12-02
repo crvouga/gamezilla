@@ -112,6 +112,44 @@ function AvatarHead(props: {
   );
 }
 
+function muteTestId(dataSet: ComponentDataSet | undefined): string | undefined {
+  const testid = dataSet?.['testid'];
+  return testid === undefined ? undefined : `${testid}-mute`;
+}
+
+function AvatarColumn(props: {
+  audible: boolean;
+  size: number;
+  muted: boolean;
+  indicator: SoundIndicatorState;
+  onToggle: () => void;
+  testId: string | undefined;
+}): JSX.Element {
+  return (
+    <div class="box items-center shrink-0">
+      <Show
+        when={props.audible}
+        fallback={
+          <div class="box self-center">
+            <AutomationArt size={iconPixels(props.size)} />
+          </div>
+        }
+      >
+        <AvatarHead
+          size={props.size}
+          muted={props.muted}
+          indicator={props.indicator}
+          onToggle={props.onToggle}
+          testId={props.testId}
+        />
+      </Show>
+      <Text variant="caption">
+        <Trans>Coach</Trans>
+      </Text>
+    </div>
+  );
+}
+
 /**
  * `SpeakingAvatar` -- the robot portrait, paired with a speech bubble that slides+fades in whenever
  * the message changes, in sync with TTS playback.
@@ -179,31 +217,14 @@ export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
       data-loading={String(speech.isLoading())}
       {...dataAttrs({ component: 'SpeakingAvatar', ...props.dataSet })}
     >
-      <div class="box items-center shrink-0">
-        <Show
-          when={createSpeech !== undefined}
-          fallback={
-            <div class="box self-center">
-              <AutomationArt size={iconPixels(size())} />
-            </div>
-          }
-        >
-          <AvatarHead
-            size={size()}
-            muted={muted()}
-            indicator={indicator()}
-            onToggle={() => setMuted((m) => !m)}
-            testId={
-              props.dataSet?.['testid'] === undefined
-                ? undefined
-                : `${props.dataSet['testid']}-mute`
-            }
-          />
-        </Show>
-        <Text variant="caption">
-          <Trans>Coach</Trans>
-        </Text>
-      </div>
+      <AvatarColumn
+        audible={createSpeech !== undefined}
+        size={size()}
+        muted={muted()}
+        indicator={indicator()}
+        onToggle={() => setMuted((m) => !m)}
+        testId={muteTestId(props.dataSet)}
+      />
       <SpeechBubble
         text={props.message}
         loading={speech.isLoading() || props.bubbleResolving === true}

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { ChangedAuthUserResync } from '@libs/auth-server-ts/changed-auth-user-resync';
 import { ownAccountDevices } from '@libs/auth-shared-ts/own-account-devices-query';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import {
   authServerListing,
@@ -11,6 +11,10 @@ import {
   PHONE,
   TABLET,
 } from './changed-auth-user-fixture';
+
+function rowQuery(query: Sql<unknown>): Sql<QueryRow> {
+  return new Sql<QueryRow>([...query.strings], [...query.values]);
+}
 
 describe('a device signed out of an account is signed into it nowhere', () => {
   let h: Awaited<ReturnType<typeof openChangedAuthUser>>;
@@ -56,7 +60,7 @@ describe('a device signed out of an account is signed into it nowhere', () => {
 
     const tables = await ownAccountDevices.run(
       {
-        db: { query: (q) => h.db.query(q as Sql<QueryRow>) },
+        db: { query: (q) => h.db.query(rowQuery(q)) },
         env: {
           actorId: guest,
           deviceId: PHONE,

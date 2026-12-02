@@ -14,17 +14,22 @@ import {
   mutationsDuring,
 } from './board-fixture';
 
-let mounted: MountedBoard | undefined;
+const slot: { board: MountedBoard | undefined } = { board: undefined };
 
 function open(...args: Parameters<typeof mountBoard>): MountedBoard {
-  mounted = mountBoard(...args);
-  return mounted;
+  const board = mountBoard(...args);
+  slot.board = board;
+  return board;
 }
 
 afterEach(() => {
-  mounted?.unmount();
-  mounted = undefined;
+  slot.board?.unmount();
+  slot.board = undefined;
 });
+
+function elementSquare(target: EventTarget | null): string | undefined {
+  return target instanceof HTMLElement ? target.dataset['square'] : undefined;
+}
 
 const insideE4 = fc
   .record({
@@ -58,7 +63,9 @@ describe('hot paths stay out of the framework', () => {
       )
     );
   });
+});
 
+describe('hot paths stay out of the framework', () => {
   test('each pointer move of a drag is one style write, on the avatar', () => {
     const board = open();
     board.down({ square: 'e2' });
@@ -105,10 +112,10 @@ describe('hot paths stay out of the framework', () => {
   });
 });
 
-describe('render budgets', () => {
-  const grid = (board: MountedBoard) =>
-    board.host.querySelector('[data-square="a8"]')?.parentElement ?? null;
+const grid = (board: MountedBoard) =>
+  board.host.querySelector('[data-square="a8"]')?.parentElement ?? null;
 
+describe('render budgets', () => {
   test('releasing a tap on a piece changes nothing already painted (one reactive pass)', () => {
     const board = open();
     board.down({ square: 'e2' });
@@ -116,7 +123,10 @@ describe('render budgets', () => {
     if (squares === null) throw new Error('no squares layer');
     const records = mutationsDuring(squares, () => board.up({ square: 'e2' }));
     expect(records.map((r) => r.type)).toEqual(['attributes']);
-    expect((records[0]?.target as HTMLElement).style.visibility).toBe('hidden');
+    const target = records[0]?.target;
+    expect(target instanceof HTMLElement && target.style.visibility).toBe(
+      'hidden'
+    );
     expect(board.layer('squares')).toEqual(['dot@e3', 'dot@e4', 'selected@e2']);
   });
 
@@ -142,12 +152,14 @@ describe('render budgets', () => {
     const focus = records.filter((r) => r.attributeName === 'tabindex');
     expect(new Set(focus.map((r) => r.target)).size).toBeLessThanOrEqual(2);
     const meanings = records.filter((r) => r.attributeName !== 'tabindex');
-    expect(
-      new Set(meanings.map((r) => (r.target as HTMLElement).dataset['square']))
-    ).toEqual(new Set(['g1', 'f3', 'h3']));
+    expect(new Set(meanings.map((r) => elementSquare(r.target)))).toEqual(
+      new Set(['g1', 'f3', 'h3'])
+    );
     expect(board.host.dataset['grab']).toBe('b');
   });
+});
 
+describe('render budgets', () => {
   test('flipping the board keeps every hit-grid button where it is in the DOM', () => {
     const board = open();
     const buttons = grid(board);
@@ -165,7 +177,9 @@ describe('render budgets', () => {
       )
     ).toBe(true);
   });
+});
 
+describe('render budgets', () => {
   test('empty annotation layers are not rendered above the pieces', () => {
     const board = open({ enableUserArrows: true });
     const layers = () =>
@@ -231,7 +245,9 @@ describe('pick-up', () => {
     board.down({ square: 'b1' });
     expect(board.avatar().style.width).toBe(`${BOARD_PX / 8}px`);
   });
+});
 
+describe('pick-up', () => {
   test('a press that wobbles across a square edge is a tap, not a drop', () => {
     const board = open();
     const edge = {
@@ -267,7 +283,9 @@ describe('pick-up', () => {
     expect(board.down({ square: 'b1' }).defaultPrevented).toBe(true);
     board.up({ square: 'b1' });
     expect(document.activeElement?.getAttribute('data-square')).toBe('b1');
-    (document.activeElement as HTMLElement | null)?.blur();
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     expect(
       board.down({ square: 'c1', pointerType: 'touch' }).defaultPrevented
     ).toBe(true);
@@ -322,6 +340,9 @@ describe('gestures', () => {
   });
 
   // regression: chess-board-windows-right-drag
+});
+
+describe('gestures', () => {
   test('a right-drag draws its arrow when the context menu fires after release', () => {
     const board = open({ enableUserArrows: true });
     board.down({ square: 'e2', button: 2, buttons: 2 });

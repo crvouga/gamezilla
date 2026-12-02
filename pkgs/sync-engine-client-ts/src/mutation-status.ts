@@ -29,20 +29,29 @@ export type MutationVerdict =
       readonly meta?: Readonly<Record<string, unknown>> | undefined;
     };
 
-function parsedMeta(
-  meta: unknown
+function isRecordValue(
+  value: unknown
+): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null;
+}
+
+function parseMetaObject(
+  text: string
 ): Readonly<Record<string, unknown>> | undefined {
-  if (meta === null || meta === undefined) return undefined;
-  if (typeof meta === 'object') return meta as Record<string, unknown>;
-  if (typeof meta !== 'string') return undefined;
   try {
-    const value: unknown = JSON.parse(meta);
-    return typeof value === 'object' && value !== null
-      ? (value as Record<string, unknown>)
-      : undefined;
+    const value: unknown = JSON.parse(text);
+    return isRecordValue(value) ? value : undefined;
   } catch {
     return undefined;
   }
+}
+
+function parsedMeta(
+  meta: unknown
+): Readonly<Record<string, unknown>> | undefined {
+  if (isRecordValue(meta)) return meta;
+  if (typeof meta !== 'string') return undefined;
+  return parseMetaObject(meta);
 }
 
 type SettlementRow = {

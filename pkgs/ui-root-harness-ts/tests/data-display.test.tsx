@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from 'bun:test';
+import { asLocalized } from '@pkgs/i18n-shared-ts/localized-string';
 import { AVATAR_SIZES, Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
 import { AvatarHero } from '@pkgs/ui-root-client-ts/avatar-hero';
@@ -185,7 +186,7 @@ describe('AvatarHero', () => {
         action={{
           onClick,
           icon: <span>✎</span>,
-          label: 'Edit avatar' as never,
+          label: asLocalized('Edit avatar'),
         }}
       >
         <Avatar initials="Z" size="xl" />

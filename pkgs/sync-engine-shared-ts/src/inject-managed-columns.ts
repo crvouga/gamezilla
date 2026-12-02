@@ -6,139 +6,158 @@ import type { MutationEnv } from './mutations-types';
 
 const MANAGED_INSERT = ['id', 'created_at', 'updated_at'] as const;
 
+const VALUES_OPEN_RE = /\)\s*VALUES\s*\(/i;
+
 type AstNode = Record<string, unknown>;
 
+function isAstNode(v: unknown): v is AstNode {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
 function asNode(v: unknown): AstNode | undefined {
-  if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
-    return v as AstNode;
+  return isAstNode(v) ? v : undefined;
+}
+
+function stringField(node: AstNode, key: string): string | undefined {
+  const value = node[key];
+  return typeof value === 'string' ? value : undefined;
+}
+
+function columnNameOf(col: unknown): string | undefined {
+  if (col === '*') return '*';
+  if (typeof col === 'string') return col;
+  const c = asNode(col);
+  if (c === undefined) return undefined;
+  const valueName = stringField(c, 'value');
+  if (valueName !== undefined) return valueName;
+  const expr = asNode(c['expr']);
+  if (expr?.['type'] === 'column_ref' && typeof expr['column'] === 'string') {
+    return expr['column'];
   }
-  return undefined;
+  return stringField(c, 'column');
 }
 
 function columnNames(columns: unknown): string[] {
   if (columns === '*') return ['*'];
   if (!Array.isArray(columns)) return [];
-  const names: string[] = [];
-  for (const col of columns) {
-    if (col === '*') {
-      names.push('*');
-      continue;
-    }
-    if (typeof col === 'string') {
-      names.push(col);
-      continue;
-    }
-    const c = asNode(col);
-    if (c === undefined) continue;
-    if (typeof c['value'] === 'string') {
-      names.push(c['value']);
-      continue;
-    }
-    const expr = asNode(c['expr']);
-    if (expr !== undefined) {
-      if (expr['type'] === 'column_ref' && typeof expr['column'] === 'string') {
-        names.push(expr['column']);
-        continue;
-      }
-    }
-    if (typeof c['column'] === 'string') names.push(c['column']);
-  }
-  return names;
+  return columns
+    .map(columnNameOf)
+    .filter((name): name is string => name !== undefined);
+}
+
+function setColumnNameOf(item: unknown): string | undefined {
+  const node = asNode(item);
+  if (node === undefined) return undefined;
+  const col = node['column'];
+  if (typeof col === 'string') return col;
+  const colNode = asNode(col);
+  return colNode === undefined ? undefined : stringField(colNode, 'column');
 }
 
 function setColumnNames(set: unknown): string[] {
   if (!Array.isArray(set)) return [];
-  const names: string[] = [];
-  for (const item of set) {
-    const node = asNode(item);
-    if (node === undefined) continue;
-    const col = node['column'];
-    if (typeof col === 'string') {
-      names.push(col);
-      continue;
-    }
-    const colNode = asNode(col);
-    if (colNode !== undefined && typeof colNode['column'] === 'string') {
-      names.push(colNode['column']);
-    }
-  }
-  return names;
+  return set
+    .map(setColumnNameOf)
+    .filter((name): name is string => name !== undefined);
 }
 
-function sqlWithValues<T = void>(
-  text: string,
-  values: readonly unknown[]
-): Sql<T> {
+function sqlWithValues<T>(text: string, values: readonly RawValue[]): Sql<T> {
   const parts = text.split('?');
   if (parts.length !== values.length + 1) {
     throw new Error(
       `injectManagedColumns: placeholder count ${String(parts.length - 1)} !== values ${String(values.length)}`
     );
   }
-  return new Sql<T>(parts, [...values] as RawValue[]);
+  return new Sql<T>(parts, [...values]);
 }
 
-function injectInsert(
-  query: Sql<unknown>,
-  env: MutationEnv,
-  cols: readonly string[]
-): Sql<unknown> {
-  const missing = MANAGED_INSERT.filter((c) => !cols.includes(c));
-  if (missing.length === 0) return query;
+type ManagedInsertExtras = {
+  readonly cols: readonly string[];
+  readonly values: readonly RawValue[];
+};
 
+function managedInsertExtras(
+  missing: readonly string[],
+  env: MutationEnv
+): ManagedInsertExtras {
   const nowIso = env.now().toISOString();
-  const extraValues: unknown[] = [];
-  const extraCols: string[] = [];
-  for (const col of missing) {
-    extraCols.push(col);
-    if (col === 'id') extraValues.push(env.createId());
-    else extraValues.push(nowIso);
-  }
+  return {
+    cols: missing,
+    values: missing.map((col) => (col === 'id' ? env.createId() : nowIso)),
+  };
+}
 
-  const text = query.sql;
-  const valuesOpen = text.search(/\)\s*VALUES\s*\(/i);
-  if (valuesOpen < 0) return query;
+type ValuesListLocation = {
+  readonly listClose: number;
+  readonly parenOpen: number;
+};
 
-  const afterValuesKw = text.slice(valuesOpen).match(/\)\s*VALUES\s*\(/i);
-  if (afterValuesKw === null || afterValuesKw.index === undefined) return query;
-  const valuesParenOpen =
-    valuesOpen + afterValuesKw.index + afterValuesKw[0].length - 1;
+function locateValuesList(text: string): ValuesListLocation | undefined {
+  const listClose = text.search(VALUES_OPEN_RE);
+  if (listClose < 0) return undefined;
+  const match = text.slice(listClose).match(VALUES_OPEN_RE);
+  if (match === null || match.index === undefined) return undefined;
+  return {
+    listClose,
+    parenOpen: listClose + match.index + match[0].length - 1,
+  };
+}
 
+function closingParenIndex(text: string, openIndex: number): number {
   let depth = 0;
-  let valuesClose = -1;
-  for (let i = valuesParenOpen; i < text.length; i++) {
+  for (let i = openIndex; i < text.length; i++) {
     const ch = text[i];
     if (ch === '(') depth++;
     else if (ch === ')') {
       depth--;
-      if (depth === 0) {
-        valuesClose = i;
-        break;
-      }
+      if (depth === 0) return i;
     }
   }
-  if (valuesClose < 0) return query;
+  return -1;
+}
 
-  const colListClose = valuesOpen;
-  const head = text.slice(0, colListClose);
-  const mid = text.slice(colListClose, valuesClose);
+function withExtraInsertColumns<T>(
+  query: Sql<T>,
+  listClose: number,
+  valuesClose: number,
+  extras: ManagedInsertExtras
+): Sql<T> {
+  const text = query.sql;
+  const head = text.slice(0, listClose);
+  const mid = text.slice(listClose, valuesClose);
   const tail = text.slice(valuesClose);
-  const colSuffix = `, ${extraCols.join(', ')}`;
-  const valSuffix = `, ${extraCols.map(() => '?').join(', ')}`;
+  const colSuffix = `, ${extras.cols.join(', ')}`;
+  const valSuffix = `, ${extras.cols.map(() => '?').join(', ')}`;
   const nextText = `${head}${colSuffix}${mid}${valSuffix}${tail}`;
   const insertionIndex = text.slice(0, valuesClose).split('?').length - 1;
-  return sqlWithValues(nextText, [
+  return sqlWithValues<T>(nextText, [
     ...query.values.slice(0, insertionIndex),
-    ...extraValues,
+    ...extras.values,
     ...query.values.slice(insertionIndex),
   ]);
 }
 
-function injectUpdate(
-  query: Sql<unknown>,
+function injectInsert<T>(
+  query: Sql<T>,
+  env: MutationEnv,
+  cols: readonly string[]
+): Sql<T> {
+  const missing = MANAGED_INSERT.filter((c) => !cols.includes(c));
+  if (missing.length === 0) return query;
+
+  const extras = managedInsertExtras(missing, env);
+  const location = locateValuesList(query.sql);
+  if (location === undefined) return query;
+  const valuesClose = closingParenIndex(query.sql, location.parenOpen);
+  if (valuesClose < 0) return query;
+  return withExtraInsertColumns(query, location.listClose, valuesClose, extras);
+}
+
+function injectUpdate<T>(
+  query: Sql<T>,
   env: MutationEnv,
   setCols: readonly string[]
-): Sql<unknown> {
+): Sql<T> {
   const text = query.sql;
   if (setCols.includes('updated_at') || /\bupdated_at\s*=/i.test(text)) {
     return query;
@@ -148,14 +167,14 @@ function injectUpdate(
   if (setMatch === null || setMatch.index === undefined) return query;
   const insertAt = setMatch.index + setMatch[0].length;
   const nextText = `${text.slice(0, insertAt)} updated_at = ?,${text.slice(insertAt)}`;
-  return sqlWithValues(nextText, [nowIso, ...query.values]);
+  return sqlWithValues<T>(nextText, [nowIso, ...query.values]);
 }
 
-export function injectManagedColumns(
-  query: Sql<unknown>,
+export function injectManagedColumns<T>(
+  query: Sql<T>,
   env: MutationEnv,
   op: 'insert' | 'upsert' | 'update'
-): Sql<unknown> {
+): Sql<T> {
   const ast = parseSqlAst(query);
   if (ast === undefined) return query;
   if (op === 'update') {

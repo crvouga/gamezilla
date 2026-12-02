@@ -3,6 +3,7 @@ import { Chess, type Move as ChessJsMove, validateFen } from 'chess.js';
 import { moveFromChessJs } from './chess-js-move';
 import type { Destination } from './destinations';
 import { allDestinationsFrom, destinationsFrom } from './destinations';
+import { rankOf, squareOf } from './geometry';
 import { inferLastMoveFromPositionDiff } from './infer-move';
 import { positionFromChess } from './position';
 import type { Move, PieceColor, Position, Square } from './types';
@@ -152,7 +153,7 @@ export class ChessGame {
     for (const d of this.destinationsOf(from)) {
       out.push(d.to);
       if (d.castle !== null) {
-        const rook = `${d.castle === 'k' ? 'h' : 'a'}${from[1]}` as Square;
+        const rook = squareOf(d.castle === 'k' ? 'h' : 'a', rankOf(from));
         if (!out.includes(rook)) out.push(rook);
       }
     }

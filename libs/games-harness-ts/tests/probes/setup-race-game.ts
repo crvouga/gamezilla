@@ -42,6 +42,21 @@ function legal(position: string): readonly string[] {
   return race.stride[race.mover] === null ? ['pick-1', 'pick-2'] : ['run'];
 }
 
+function countAfter(
+  race: Race,
+  mover: TwoPlayerSide,
+  picked: number | null
+): number {
+  if (picked !== null) return race.count[mover];
+  return Math.min(HOME, race.count[mover] + (race.stride[mover] ?? 0));
+}
+
+function labelOf(picked: number | null, count: number): string {
+  return picked === null
+    ? `run to ${String(count)}`
+    : `stride ${String(picked)}`;
+}
+
 function play(
   position: string,
   action: string,
@@ -51,10 +66,7 @@ function play(
   if (race === null || !legal(position).includes(action)) return null;
   const mover = race.mover;
   const picked = action === 'run' ? null : Number(action.slice(5));
-  const count =
-    picked === null
-      ? Math.min(HOME, race.count[mover] + (race.stride[mover] ?? 0))
-      : race.count[mover];
+  const count = countAfter(race, mover, picked);
   const next: Race = {
     stride: { ...race.stride, [mover]: picked ?? race.stride[mover] },
     count: { ...race.count, [mover]: count },
@@ -65,8 +77,7 @@ function play(
     position: show(next),
     history: history === '' ? action : `${history} ${action}`,
     turn: next.mover,
-    label:
-      picked === null ? `run to ${String(count)}` : `stride ${String(picked)}`,
+    label: labelOf(picked, count),
     winner: home ? mover : null,
     reason: home ? 'ran home' : null,
   };

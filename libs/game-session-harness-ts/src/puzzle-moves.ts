@@ -80,7 +80,7 @@ async function reachMove(
   index: number
 ): Promise<void> {
   const { game, fixture } = on;
-  for (;;) {
+  for (let step = 0; step <= fixture.record.line.length; step++) {
     const now = await readPuzzleProbe(s, actorId);
     if (now !== null && now.status !== 'solving' && now.status !== 'loading')
       return;
@@ -103,6 +103,7 @@ async function reachMove(
       { maxMs: WAIT_MS, stepMs: POLL_MS, description: 'the next solver move' }
     );
   }
+  throw new Error(`${fixture.record.id} never reached move ${index}`);
 }
 
 async function playFixtureMove(

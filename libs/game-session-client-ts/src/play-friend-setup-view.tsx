@@ -244,6 +244,52 @@ function optionsSummary(options: FrameOptions): string {
     .join(' · ');
 }
 
+type FriendSetupProps = Props & { readonly setup: FrameSetup };
+
+function PrivateSetupStatus(props: {
+  readonly complete: boolean;
+}): JSX.Element {
+  return (
+    <Text
+      variant="inherit"
+      role="status"
+      dataSet={{ testid: 'game-session-setup-status' }}
+    >
+      <Show
+        when={props.complete}
+        fallback={
+          <Trans>
+            <VisuallyHidden>Your private setup is </VisuallyHidden>
+            incomplete<VisuallyHidden>.</VisuallyHidden>
+          </Trans>
+        }
+      >
+        <Trans>
+          <VisuallyHidden>Your private setup is </VisuallyHidden>
+          complete<VisuallyHidden>.</VisuallyHidden>
+        </Trans>
+      </Show>
+    </Text>
+  );
+}
+
+function PrivateSetupRow(props: FriendSetupProps): JSX.Element {
+  return (
+    <Show when={props.setup.privateSetup}>
+      {(own) => (
+        <MenuRow
+          leading={<LockIcon size="md" />}
+          title={<Trans>Your private setup</Trans>}
+          caption={<Trans>Only you see it</Trans>}
+          value={<PrivateSetupStatus complete={own().complete} />}
+          onClick={() => props.onOpen({ screen: 'private-setup' })}
+          dataSet={{ testid: 'game-session-setup-open' }}
+        />
+      )}
+    </Show>
+  );
+}
+
 function AgreedRows(
   props: Props & { readonly setup: FrameSetup }
 ): JSX.Element {
@@ -268,39 +314,7 @@ function AgreedRows(
             />
           )}
         </Show>
-        <Show when={props.setup.privateSetup}>
-          {(own) => (
-            <MenuRow
-              leading={<LockIcon size="md" />}
-              title={<Trans>Your private setup</Trans>}
-              caption={<Trans>Only you see it</Trans>}
-              value={
-                <Text
-                  variant="inherit"
-                  role="status"
-                  dataSet={{ testid: 'game-session-setup-status' }}
-                >
-                  <Show
-                    when={own().complete}
-                    fallback={
-                      <Trans>
-                        <VisuallyHidden>Your private setup is </VisuallyHidden>
-                        incomplete<VisuallyHidden>.</VisuallyHidden>
-                      </Trans>
-                    }
-                  >
-                    <Trans>
-                      <VisuallyHidden>Your private setup is </VisuallyHidden>
-                      complete<VisuallyHidden>.</VisuallyHidden>
-                    </Trans>
-                  </Show>
-                </Text>
-              }
-              onClick={() => props.onOpen({ screen: 'private-setup' })}
-              dataSet={{ testid: 'game-session-setup-open' }}
-            />
-          )}
-        </Show>
+        <PrivateSetupRow {...props} />
       </MenuSection>
     </Show>
   );
@@ -389,54 +403,84 @@ function fillSeatOf(
  * is ready, what is agreed, and the one thing to do next. Seats are
  * people. A bot game has its own lobby.
  */
-export function PlayFriendSetupPlace(
-  props: Props & { readonly setup: FrameSetup }
-): JSX.Element {
+function FriendTakeSeat(props: FriendSetupProps): JSX.Element {
+  return (
+    <>
+      <InvitationAnswer {...props} setup={props.setup} />
+      <Show when={props.setup.takeSeat}>
+        {(side) => (
+          <GameActionButton
+            title={<Trans>Take a seat</Trans>}
+            variant="solid"
+            size="lg"
+            dataSet={{ testid: 'game-session-take-seat' }}
+            operation={() =>
+              props.onChoose({ operation: 'claim', side: side() })
+            }
+          />
+        )}
+      </Show>
+    </>
+  );
+}
+
+function FriendStartDock(props: FriendSetupProps): JSX.Element {
+  return (
+    <FrameStartView
+      start={props.setup.start}
+      watching={
+        props.setup.start.readiness === null &&
+        props.setup.takeSeat === null &&
+        !props.setup.seats.some((seat) => seat.invitation?.mine === true)
+      }
+      invitedTo={
+        props.setup.seats.find((seat) => seat.invitation?.mine === true)
+          ?.sideLabel
+      }
+      onChoose={props.onChoose}
+      onReady={props.onReady}
+      fillSeat={fillSeatOf(props)}
+      offline={props.connection === 'needed'}
+      onArrange={
+        props.setup.privateSetup === null
+          ? undefined
+          : () => props.onOpen({ screen: 'private-setup' })
+      }
+      seat={<FriendTakeSeat {...props} />}
+    />
+  );
+}
+
+function FriendSeatsSection(props: FriendSetupProps): JSX.Element {
+  return (
+    <MenuSection
+      title={
+        <Trans>
+          Players · {seatedCount(props.setup.seats)} of{' '}
+          {props.setup.seats.length}
+        </Trans>
+      }
+      dataSet={{ testid: 'game-session-setup-seats' }}
+    >
+      <For keyed={false} each={props.setup.seats}>
+        {(seat) => (
+          <SeatRow
+            {...props}
+            seat={seat()}
+            versus={seated(props.setup.seats) && !seat().own}
+          />
+        )}
+      </For>
+    </MenuSection>
+  );
+}
+
+export function PlayFriendSetupPlace(props: FriendSetupProps): JSX.Element {
   return (
     <FrameLobbyPage
       {...props}
       screenId="vs-human-setup"
-      dock={
-        <FrameStartView
-          start={props.setup.start}
-          watching={
-            props.setup.start.readiness === null &&
-            props.setup.takeSeat === null &&
-            !props.setup.seats.some((seat) => seat.invitation?.mine === true)
-          }
-          invitedTo={
-            props.setup.seats.find((seat) => seat.invitation?.mine === true)
-              ?.sideLabel
-          }
-          onChoose={props.onChoose}
-          onReady={props.onReady}
-          fillSeat={fillSeatOf(props)}
-          offline={props.connection === 'needed'}
-          onArrange={
-            props.setup.privateSetup === null
-              ? undefined
-              : () => props.onOpen({ screen: 'private-setup' })
-          }
-          seat={
-            <>
-              <InvitationAnswer {...props} setup={props.setup} />
-              <Show when={props.setup.takeSeat}>
-                {(side) => (
-                  <GameActionButton
-                    title={<Trans>Take a seat</Trans>}
-                    variant="solid"
-                    size="lg"
-                    dataSet={{ testid: 'game-session-take-seat' }}
-                    operation={() =>
-                      props.onChoose({ operation: 'claim', side: side() })
-                    }
-                  />
-                )}
-              </Show>
-            </>
-          }
-        />
-      }
+      dock={<FriendStartDock {...props} />}
     >
       {props.otherGame}
       <LobbyMode {...props} />
@@ -457,25 +501,7 @@ export function PlayFriendSetupPlace(
           </P>
         )}
       </Show>
-      <MenuSection
-        title={
-          <Trans>
-            Players · {seatedCount(props.setup.seats)} of{' '}
-            {props.setup.seats.length}
-          </Trans>
-        }
-        dataSet={{ testid: 'game-session-setup-seats' }}
-      >
-        <For keyed={false} each={props.setup.seats}>
-          {(seat) => (
-            <SeatRow
-              {...props}
-              seat={seat()}
-              versus={seated(props.setup.seats) && !seat().own}
-            />
-          )}
-        </For>
-      </MenuSection>
+      <FriendSeatsSection {...props} />
       <AgreedRows {...props} />
       <Show when={props.play.canCancel}>
         <GameActions sizing="fill">

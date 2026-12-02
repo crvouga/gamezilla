@@ -86,18 +86,16 @@ type Case = {
   readonly grace: number;
 };
 
-function* cases(): Generator<Case> {
-  for (const signedIn of [false, true]) {
-    for (const status of STATUSES) {
-      for (const end of PERIOD_ENDS) {
-        for (const flag of CANCEL_FLAGS) {
-          for (const grace of GRACES) {
-            yield { signedIn, status, end, flag, grace };
-          }
-        }
-      }
-    }
-  }
+function allCases(): Case[] {
+  return [false, true].flatMap((signedIn) =>
+    STATUSES.flatMap((status) =>
+      PERIOD_ENDS.flatMap((end) =>
+        CANCEL_FLAGS.flatMap((flag) =>
+          GRACES.map((grace) => ({ signedIn, status, end, flag, grace }))
+        )
+      )
+    )
+  );
 }
 
 function expectedLive(grant: Grant, end: PeriodEnd): boolean {
@@ -121,8 +119,61 @@ function label(c: Case): string {
   ].join(' ');
 }
 
+function expectDecodesRow(c: Case): void {
+  const snapshot = readSubscriptionSnapshot({
+    status: c.status[0],
+    current_period_end: c.end.raw(c.grace),
+    cancel_at_period_end: c.flag[0],
+    confirmed_at: null,
+  });
+  const expected =
+    c.status[1] === 'none'
+      ? null
+      : {
+          status: c.status[0],
+          currentPeriodEndMs: c.end.ms(c.grace),
+          cancelAtPeriodEnd: c.flag[1],
+          verifiedAtMs: null,
+        };
+  expect<unknown>({ case: label(c), snapshot }).toEqual({
+    case: label(c),
+    snapshot: expected,
+  });
+}
+
+function expectFactsAndRole(c: Case): void {
+  const planFacts = {
+    signedIn: c.signedIn,
+    subscription: readSubscriptionSnapshot({
+      status: c.status[0],
+      current_period_end: c.end.raw(c.grace),
+      cancel_at_period_end: c.flag[0],
+      confirmed_at: null,
+    }),
+    nowMs: NOW,
+    graceMs: c.grace,
+    confirmedAtMs: NOW,
+    billingEnabled: true,
+  };
+  const role = expectedRole(c);
+  expect<unknown>({
+    case: label(c),
+    facts: resolveAccessFacts(planFacts),
+    role: resolvePlanRole(planFacts),
+  }).toEqual({
+    case: label(c),
+    facts: {
+      auth: c.signedIn ? 'verified' : 'anonymous',
+      membership: role === ROLE.planPaid ? 'active' : 'none',
+      subscription: c.signedIn && LIVE.has(c.status[0]) ? 'live' : 'none',
+      billing: 'on',
+    },
+    role,
+  });
+}
+
 describe('membership state space', () => {
-  const all = [...cases()];
+  const all = allCases();
 
   test('covers the full cartesian product', () => {
     expect(all).toHaveLength(
@@ -135,59 +186,10 @@ describe('membership state space', () => {
   });
 
   test('readSubscriptionSnapshot decodes every row', () => {
-    for (const c of all) {
-      const snapshot = readSubscriptionSnapshot({
-        status: c.status[0],
-        current_period_end: c.end.raw(c.grace),
-        cancel_at_period_end: c.flag[0],
-        confirmed_at: null,
-      });
-      const expected =
-        c.status[1] === 'none'
-          ? null
-          : {
-              status: c.status[0],
-              currentPeriodEndMs: c.end.ms(c.grace),
-              cancelAtPeriodEnd: c.flag[1],
-              verifiedAtMs: null,
-            };
-      expect<unknown>({ case: label(c), snapshot }).toEqual({
-        case: label(c),
-        snapshot: expected,
-      });
-    }
+    for (const c of all) expectDecodesRow(c);
   });
 
   test('resolveAccessFacts and resolvePlanRole agree with the tables', () => {
-    for (const c of all) {
-      const planFacts = {
-        signedIn: c.signedIn,
-        subscription: readSubscriptionSnapshot({
-          status: c.status[0],
-          current_period_end: c.end.raw(c.grace),
-          cancel_at_period_end: c.flag[0],
-          confirmed_at: null,
-        }),
-        nowMs: NOW,
-        graceMs: c.grace,
-        confirmedAtMs: NOW,
-        billingEnabled: true,
-      };
-      const role = expectedRole(c);
-      expect<unknown>({
-        case: label(c),
-        facts: resolveAccessFacts(planFacts),
-        role: resolvePlanRole(planFacts),
-      }).toEqual({
-        case: label(c),
-        facts: {
-          auth: c.signedIn ? 'verified' : 'anonymous',
-          membership: role === ROLE.planPaid ? 'active' : 'none',
-          subscription: c.signedIn && LIVE.has(c.status[0]) ? 'live' : 'none',
-          billing: 'on',
-        },
-        role,
-      });
-    }
+    for (const c of all) expectFactsAndRole(c);
   });
 });

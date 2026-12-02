@@ -8,12 +8,21 @@ export type LayeredObjectStoreOptions = {
   readonly cacheTtlMs: number;
   readonly maxCacheBytes?: number;
   readonly staleOnError?: boolean;
+  /**
+   * Receives every cache failure. Caches are best-effort, so a failing cache
+   * never fails the operation; wire this to a logger to observe the failures.
+   */
+  readonly onCacheFailure?: (error: unknown) => void;
 };
 
 type CachedObject = { readonly expiresAt: number };
 type CachedListing = {
   readonly expiresAt: number;
   readonly keys: readonly string[];
+};
+type CacheProbe = {
+  readonly fresh: StoredObject | null;
+  readonly stale: StoredObject | null;
 };
 
 function stored(bytes: Uint8Array, contentType: string): StoredObject {
@@ -49,22 +58,18 @@ export class ObjectStoreImplLayered implements ObjectStore {
   async get(key: string): Promise<StoredObject | null> {
     const known = this.objectExpiry.get(key);
     const fresh = known !== undefined && known.expiresAt > this.options.now();
-    let stale: StoredObject | null = null;
-    for (const cache of this.options.caches) {
-      try {
-        const value = await cache.get(key);
-        if (value === null) continue;
-        if (fresh) return value;
-        if (this.staleOnError && known !== undefined && stale === null)
-          stale = value;
-      } catch {}
-    }
+    const probe = await this.probeCaches(
+      key,
+      fresh,
+      this.staleOnError && known !== undefined
+    );
+    if (probe.fresh !== null) return probe.fresh;
 
     let authoritative: StoredObject | null;
     try {
       authoritative = await this.options.primary.get(key);
     } catch (error) {
-      if (this.staleOnError && stale !== null) return stale;
+      if (this.staleOnError && probe.stale !== null) return probe.stale;
       throw error;
     }
     if (authoritative === null) {
@@ -92,9 +97,7 @@ export class ObjectStoreImplLayered implements ObjectStore {
     const known = this.objectExpiry.get(key);
     if (known !== undefined && known.expiresAt > this.options.now()) {
       for (const cache of this.options.caches) {
-        try {
-          if (await cache.head(key)) return true;
-        } catch {}
+        if (await this.settleCache(() => cache.head(key), false)) return true;
       }
     }
     try {
@@ -113,7 +116,9 @@ export class ObjectStoreImplLayered implements ObjectStore {
     this.clearListings();
     await Promise.all(
       this.options.caches.map((cache) =>
-        cache.delete(key).catch(() => undefined)
+        cache
+          .delete(key)
+          .catch((error: unknown) => this.reportCacheError(error))
       )
     );
   }
@@ -124,7 +129,9 @@ export class ObjectStoreImplLayered implements ObjectStore {
     this.clearListings();
     await Promise.all(
       this.options.caches.map((cache) =>
-        cache.deleteMany(keys).catch(() => undefined)
+        cache
+          .deleteMany(keys)
+          .catch((error: unknown) => this.reportCacheError(error))
       )
     );
   }
@@ -133,10 +140,8 @@ export class ObjectStoreImplLayered implements ObjectStore {
     const known = this.objectExpiry.get(key);
     if (known !== undefined && known.expiresAt > this.options.now()) {
       for (const cache of this.options.caches) {
-        try {
-          const uri = await cache.getUri(key);
-          if (uri !== null) return uri;
-        } catch {}
+        const uri = await this.settleCache(() => cache.getUri(key), null);
+        if (uri !== null) return uri;
       }
     }
     return this.options.primary.getUri(key);
@@ -163,6 +168,25 @@ export class ObjectStoreImplLayered implements ObjectStore {
     return new ObjectStoreWithPrefix(this, prefix);
   }
 
+  /**
+   * Reads the key from each cache in order. A fresh hit is returned at once;
+   * otherwise the first cached copy is kept as a stale fallback when allowed.
+   */
+  private async probeCaches(
+    key: string,
+    fresh: boolean,
+    keepStale: boolean
+  ): Promise<CacheProbe> {
+    let stale: StoredObject | null = null;
+    for (const cache of this.options.caches) {
+      const value = await this.settleCache(() => cache.get(key), null);
+      if (value === null) continue;
+      if (fresh) return { fresh: value, stale };
+      if (keepStale && stale === null) stale = value;
+    }
+    return { fresh: null, stale };
+  }
+
   private async fillCaches(
     key: string,
     bytes: Uint8Array,
@@ -174,7 +198,9 @@ export class ObjectStoreImplLayered implements ObjectStore {
     }
     await Promise.all(
       this.options.caches.map((cache) =>
-        cache.put(key, bytes, contentType).catch(() => undefined)
+        cache
+          .put(key, bytes, contentType)
+          .catch((error: unknown) => this.reportCacheError(error))
       )
     );
     this.objectExpiry.set(key, {
@@ -186,13 +212,32 @@ export class ObjectStoreImplLayered implements ObjectStore {
     this.objectExpiry.delete(key);
     await Promise.all(
       this.options.caches.map((cache) =>
-        cache.delete(key).catch(() => undefined)
+        cache
+          .delete(key)
+          .catch((error: unknown) => this.reportCacheError(error))
       )
     );
   }
 
   private clearListings(): void {
     this.listings.clear();
+  }
+
+  /** Runs one cache operation; a failure is reported and yields the fallback. */
+  private async settleCache<Result>(
+    operation: () => Promise<Result>,
+    fallback: Result
+  ): Promise<Result> {
+    try {
+      return await operation();
+    } catch (error) {
+      this.reportCacheError(error);
+      return fallback;
+    }
+  }
+
+  private reportCacheError(error: unknown): void {
+    this.options.onCacheFailure?.(error);
   }
 }
 

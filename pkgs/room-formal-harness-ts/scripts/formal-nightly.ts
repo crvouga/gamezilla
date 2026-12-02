@@ -7,30 +7,35 @@ import {
   NIGHTLY_LIMITS,
   runTlcPool,
 } from '@pkgs/room-formal-harness-ts/formal-tools';
+import {
+  type Infer,
+  list,
+  oneOf,
+  optional,
+  parseWith,
+  shape,
+  text,
+} from '@pkgs/room-formal-harness-ts/json-guard';
+import { required } from '@pkgs/room-formal-harness-ts/required';
 
-type NightlyCheck = {
-  readonly id: string;
-  readonly config: string;
-  readonly expect: 'pass' | 'violation';
-  readonly violationMessage?: string;
-};
+const manifestGuard = shape({
+  nightly: list(
+    shape({
+      id: text,
+      config: text,
+      expect: oneOf<'pass' | 'violation'>(['pass', 'violation']),
+      violationMessage: optional(text),
+    })
+  ),
+});
 
-const manifest = JSON.parse(
-  readFileSync(join(import.meta.dirname, '../formal/tla/manifest.json'), 'utf8')
-) as { readonly nightly: readonly NightlyCheck[] };
+type NightlyCheck = Infer<typeof manifestGuard>['nightly'][number];
 
-const only = process.argv[2];
-const checks = manifest.nightly.filter(
-  (check) => only === undefined || check.id === only
-);
-const results = await runTlcPool(
-  checks.map((check) => check.config),
-  NIGHTLY_LIMITS
-);
-let failed = false;
-for (const [index, check] of checks.entries()) {
-  const result = results[index]!;
-  const run = 'error' in result ? undefined : (result as TlcRun);
+function reportCheck(
+  check: NightlyCheck,
+  result: TlcRun | { readonly error: string }
+): boolean {
+  const run = 'error' in result ? undefined : result;
   const passed =
     run !== undefined &&
     (check.expect === 'pass'
@@ -40,9 +45,36 @@ for (const [index, check] of checks.entries()) {
   console.log(
     `${passed ? 'ok    ' : 'FAILED'} ${check.id} (${check.config}): ${String(run?.distinctStates ?? 'no run')} distinct states`
   );
-  if (!passed) {
-    failed = true;
+  if (!passed)
     console.error(run?.output.slice(-2000) ?? JSON.stringify(result));
-  }
+  return !passed;
 }
-if (failed) process.exitCode = 1;
+
+async function main(): Promise<void> {
+  const manifest = parseWith(
+    manifestGuard,
+    JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, '../formal/tla/manifest.json'),
+        'utf8'
+      )
+    ),
+    'the TLA manifest'
+  );
+  const only = process.argv[2];
+  const checks = manifest.nightly.filter(
+    (check) => only === undefined || check.id === only
+  );
+  const results = await runTlcPool(
+    checks.map((check) => check.config),
+    NIGHTLY_LIMITS
+  );
+  let failed = false;
+  for (const [index, check] of checks.entries()) {
+    const result = required(results[index], 'results[index]');
+    if (reportCheck(check, result)) failed = true;
+  }
+  if (failed) process.exitCode = 1;
+}
+
+await main();

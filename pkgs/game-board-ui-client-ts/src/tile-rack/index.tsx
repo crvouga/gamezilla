@@ -87,76 +87,125 @@ type RackPlacement = {
   readonly place: (tile: string, square: string) => void;
 };
 
+type Contacts = ReadonlyMap<number, Contact>;
+
+function rackTileAt(event: PointerEvent): HTMLElement | undefined {
+  if (!(event.target instanceof Element)) return undefined;
+  return event.target.closest<HTMLElement>('[data-rack-tile]') ?? undefined;
+}
+
+function dropCellAt(
+  doc: Document,
+  binding: RackPlacement,
+  p: Contact
+): HTMLElement | undefined {
+  const hit = doc
+    .elementFromPoint(p.x, p.y)
+    ?.closest<HTMLElement>('[data-cell]');
+  if (
+    hit?.closest('[data-drop-board]')?.getAttribute('data-drop-board') ===
+      binding.boardId &&
+    hit.dataset['state'] === 'empty' &&
+    hit.getAttribute('aria-disabled') === 'false'
+  )
+    return hit;
+  return undefined;
+}
+
+function liftFace(doc: Document, rack: HTMLElement, tile: HTMLElement) {
+  const face = doc.createElement('span');
+  face.className = styles['floating'] ?? '';
+  face.setAttribute('aria-hidden', 'true');
+  face.append(...Array.from(tile.children, (part) => part.cloneNode(true)));
+  face.popover = 'manual';
+  rack.append(face);
+  face.showPopover();
+  tile.setAttribute('data-lifted', 'true');
+  return face;
+}
+
+type RackDrag = {
+  readonly doc: Document;
+  readonly rack: HTMLElement;
+  readonly tile: HTMLElement;
+  readonly id: string;
+  readonly binding: RackPlacement;
+  readonly pointerId: number;
+  readonly placement: () => RackPlacement | undefined;
+};
+
+function dragRackTile({
+  doc,
+  rack,
+  tile,
+  id,
+  binding,
+  pointerId,
+  placement,
+}: RackDrag) {
+  let face: HTMLElement | undefined;
+  let target: HTMLElement | undefined;
+  const find = (p: Contact) => dropCellAt(doc, binding, p);
+  const clear = () => {
+    target?.removeAttribute('data-drop-target');
+    tile.removeAttribute('data-lifted');
+    face?.remove();
+  };
+  const move = (_previous: Contacts, current: Contacts) => {
+    const p = current.get(pointerId);
+    if (!p) return;
+    const floating = face ?? liftFace(doc, rack, tile);
+    face = floating;
+    floating.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+    const next = find(p);
+    if (target !== next) {
+      target?.removeAttribute('data-drop-target');
+      next?.setAttribute('data-drop-target', 'true');
+      target = next;
+    }
+  };
+  const release = (p: Contact) => {
+    const square = find(p)?.dataset['cell'];
+    clear();
+    if (
+      square &&
+      tile.isConnected &&
+      tile.getAttribute('aria-disabled') === 'false'
+    )
+      placement()?.place(id, square);
+  };
+  return { allowPinch: false, move, release, cancel: clear };
+}
+
+function startRackDrag(
+  doc: Document,
+  rack: HTMLElement,
+  placement: () => RackPlacement | undefined,
+  event: PointerEvent
+) {
+  const tile = rackTileAt(event);
+  const binding = placement();
+  if (!tile || !binding || tile.getAttribute('aria-disabled') === 'true')
+    return undefined;
+  const id = tile.dataset['rackTile'];
+  if (!id) return undefined;
+  return dragRackTile({
+    doc,
+    rack,
+    tile,
+    id,
+    binding,
+    pointerId: event.pointerId,
+    placement,
+  });
+}
+
 function bindRackDrag(
   rack: HTMLElement,
   placement: () => RackPlacement | undefined
 ) {
   const doc = rack.ownerDocument;
-  return bindWordPointers(rack, (event) => {
-    const tile = (event.target as Element).closest<HTMLElement>(
-      '[data-rack-tile]'
-    );
-    const binding = placement();
-    if (!tile || !binding || tile.getAttribute('aria-disabled') === 'true')
-      return undefined;
-    const id = tile.dataset['rackTile'];
-    if (!id) return undefined;
-    let face: HTMLElement | undefined;
-    let target: HTMLElement | undefined;
-    const find = (p: Contact) => {
-      const hit = doc
-        .elementFromPoint(p.x, p.y)
-        ?.closest<HTMLElement>('[data-cell]');
-      if (
-        hit?.closest('[data-drop-board]')?.getAttribute('data-drop-board') ===
-          binding.boardId &&
-        hit.dataset['state'] === 'empty' &&
-        hit.getAttribute('aria-disabled') === 'false'
-      )
-        return hit;
-      return undefined;
-    };
-    const clear = () => {
-      target?.removeAttribute('data-drop-target');
-      tile.removeAttribute('data-lifted');
-      face?.remove();
-    };
-    return {
-      allowPinch: false,
-      move(_previous, current) {
-        const p = current.get(event.pointerId);
-        if (!p) return;
-        if (!face) {
-          face = doc.createElement('span');
-          face.className = styles['floating'] ?? '';
-          face.setAttribute('aria-hidden', 'true');
-          face.append(
-            ...Array.from(tile.children, (part) => part.cloneNode(true))
-          );
-          face.popover = 'manual';
-          rack.append(face);
-          face.showPopover();
-          tile.setAttribute('data-lifted', 'true');
-        }
-        face.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
-        const next = find(p);
-        if (target !== next) {
-          target?.removeAttribute('data-drop-target');
-          next?.setAttribute('data-drop-target', 'true');
-          target = next;
-        }
-      },
-      release(p) {
-        const square = find(p)?.dataset['cell'];
-        clear();
-        if (
-          square &&
-          tile.isConnected &&
-          tile.getAttribute('aria-disabled') === 'false'
-        )
-          placement()?.place(id, square);
-      },
-      cancel: clear,
-    };
-  });
+  return bindWordPointers(rack, (event) =>
+    startRackDrag(doc, rack, placement, event)
+  );
 }

@@ -30,19 +30,23 @@ function maskedUsernames(
   return out;
 }
 
+/** A handle is whole when no handle character follows it in the text. */
+function endsWholeHandle(following: string): boolean {
+  const next = following.charAt(0);
+  return next.length === 0 || !HANDLE_CHAR.test(next);
+}
+
 function replaceHandle(text: string, snapshot: UsernameSnapshot): string {
   const handle = `@${snapshot.raw}`;
-  let result = '';
-  let from = 0;
-  for (;;) {
-    const at = text.indexOf(handle, from);
-    if (at < 0) break;
-    const next = text.charAt(at + handle.length);
-    const whole = next.length === 0 || !HANDLE_CHAR.test(next);
-    result += text.slice(from, at) + (whole ? snapshot.label : handle);
-    from = at + handle.length;
-  }
-  return result + text.slice(from);
+  // Splitting on the handle finds the same non-overlapping occurrences, left
+  // to right, that an indexOf scan would; each piece after the first starts
+  // right after one occurrence, so its first character decides "whole".
+  const [head = '', ...pieces] = text.split(handle);
+  return pieces.reduce(
+    (result, piece) =>
+      result + (endsWholeHandle(piece) ? snapshot.label : handle) + piece,
+    head
+  );
 }
 
 function moderateText(

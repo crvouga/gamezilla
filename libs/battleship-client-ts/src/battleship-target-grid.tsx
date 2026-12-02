@@ -57,6 +57,8 @@ function createRegionCells(
   return { columns, rows, cells };
 }
 
+type RegionCells = ReturnType<typeof createRegionCells>;
+
 function WholeWaters(props: {
   label: string;
   testId: string;
@@ -92,6 +94,111 @@ function WholeWaters(props: {
   );
 }
 
+type TargetWorkbenchProps = {
+  label: string;
+  testId: string;
+  cells: readonly CellGridCell[];
+  legend?: JSX.Element;
+  area: number;
+  onRegion: (area: number) => void;
+  descriptions: readonly string[];
+  regionCells: RegionCells;
+  onAim: (cell: string) => void;
+};
+
+/** Ten coarse regions over the whole field, with precise aim inside the chosen one. */
+function TargetWorkbench(props: TargetWorkbenchProps): JSX.Element {
+  return (
+    <BattleshipTargetLayout
+      header={
+        <>
+          <P variant="caption">{t`Choose a region`}</P>
+          {props.legend}
+        </>
+      }
+      overview={
+        <BattleshipRegionOverview
+          region={props.area}
+          regions={REGIONS}
+          descriptions={props.descriptions}
+          onRegion={props.onRegion}
+          testId={props.testId}
+          label={t`Choose a target region`}
+          overview={
+            <CellGridBoard
+              battleshipSurface="target"
+              fill
+              label={props.label}
+              testId={`${props.testId}-target-grid`}
+              cellTestId={(cell) => `${props.testId}-target-${cell}`}
+              columnLabels={COLUMN_LABELS}
+              rowLabels={ROW_LABELS}
+              cells={props.cells}
+            />
+          }
+        />
+      }
+      controls={
+        <StackVertical gap="xs" testId={`${props.testId}-target-tools`} />
+      }
+      working={
+        <StackVertical gap="xs" align="center" width="full">
+          <BattleshipNavigableGrid
+            fitLabel={t`Fit board`}
+            battleshipSurface="target"
+            label={t`Precise aim`}
+            testId={`${props.testId}-aim-grid`}
+            cellTestId={(cell) => `${props.testId}-aim-${cell}`}
+            columnLabels={props.regionCells.columns()}
+            rowLabels={props.regionCells.rows()}
+            cells={props.regionCells.cells()}
+            onActivate={props.onAim}
+          />
+        </StackVertical>
+      }
+    />
+  );
+}
+
+type TargetSurfaceProps = Omit<TargetWorkbenchProps, 'onAim'> & {
+  aim: boolean;
+  onAim: (cell: string) => void;
+  finished?: boolean | undefined;
+  workbench: boolean;
+};
+
+/** The whole field, or the region workbench when a phone or tablet can aim. */
+function TargetSurface(props: TargetSurfaceProps): JSX.Element {
+  return (
+    <Show
+      when={props.workbench}
+      fallback={
+        <WholeWaters
+          label={props.label}
+          testId={props.testId}
+          cells={props.cells}
+          aim={props.aim}
+          onAim={props.onAim}
+          legend={props.legend}
+          finished={props.finished}
+        />
+      }
+    >
+      <TargetWorkbench
+        label={props.label}
+        testId={props.testId}
+        cells={props.cells}
+        legend={props.legend}
+        area={props.area}
+        onRegion={props.onRegion}
+        descriptions={props.descriptions}
+        regionCells={props.regionCells}
+        onAim={props.onAim}
+      />
+    </Show>
+  );
+}
+
 /**
  * The rival's waters. A wide screen aims at the whole board directly; a
  * phone or tablet keeps the whole field in view while ten coarse regions
@@ -122,10 +229,9 @@ export function BattleshipTargetGrid(props: {
       ? props.cells.some((cell) => cell.enabled)
       : !props.inspect
   );
-  const { columns, rows, cells } = createRegionCells(() => props.cells, area);
+  const regionCells = createRegionCells(() => props.cells, area);
   const mode = useLayoutMode();
   const workbench = () => mode() !== 'wide' && canAim();
-  const regions = REGIONS;
   return (
     <StackVertical
       gap="xs"
@@ -133,70 +239,21 @@ export function BattleshipTargetGrid(props: {
       paddingX={workbench() ? { base: 'lg', md: 'none' } : undefined}
       paddingBottom={workbench() ? 'sm' : undefined}
     >
-      <Show
-        when={workbench()}
-        fallback={
-          <WholeWaters
-            label={props.label}
-            testId={props.testId}
-            cells={props.cells}
-            aim={canAim()}
-            onAim={props.onAim}
-            legend={props.legend}
-            finished={props.finished}
-          />
-        }
-      >
-        <BattleshipTargetLayout
-          header={
-            <>
-              <P variant="caption">{t`Choose a region`}</P>
-              {props.legend}
-            </>
-          }
-          overview={
-            <BattleshipRegionOverview
-              region={area()}
-              regions={regions}
-              descriptions={descriptions()}
-              onRegion={setArea}
-              testId={props.testId}
-              label={t`Choose a target region`}
-              overview={
-                <CellGridBoard
-                  battleshipSurface="target"
-                  fill
-                  label={props.label}
-                  testId={`${props.testId}-target-grid`}
-                  cellTestId={(cell) => `${props.testId}-target-${cell}`}
-                  columnLabels={COLUMN_LABELS}
-                  rowLabels={ROW_LABELS}
-                  cells={props.cells}
-                />
-              }
-            />
-          }
-          controls={
-            <StackVertical gap="xs" testId={`${props.testId}-target-tools`} />
-          }
-          working={
-            <StackVertical gap="xs" align="center" width="full">
-              <BattleshipNavigableGrid
-                fitLabel={t`Fit board`}
-                battleshipSurface="target"
-                label={t`Precise aim`}
-                testId={`${props.testId}-aim-grid`}
-                cellTestId={(cell) => `${props.testId}-aim-${cell}`}
-                columnLabels={columns()}
-                rowLabels={rows()}
-                cells={cells()}
-                onActivate={props.onAim}
-              />
-            </StackVertical>
-          }
-        />
-      </Show>
-      {props.confirmation?.(() => (workbench() ? (regions[area()] ?? '') : ''))}
+      <TargetSurface
+        label={props.label}
+        testId={props.testId}
+        cells={props.cells}
+        aim={canAim()}
+        onAim={props.onAim}
+        legend={props.legend}
+        finished={props.finished}
+        workbench={workbench()}
+        area={area()}
+        onRegion={setArea}
+        descriptions={descriptions()}
+        regionCells={regionCells}
+      />
+      {props.confirmation?.(() => (workbench() ? (REGIONS[area()] ?? '') : ''))}
     </StackVertical>
   );
 }

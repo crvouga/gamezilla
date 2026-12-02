@@ -1,7 +1,0 @@
-{
-  "P10-4-FUNCTION-LINES": {
-    "pkgs/space-ui-client-ts/src/space-person-menu/index.tsx": 1,
-    "pkgs/space-ui-client-ts/storybook/fixtures/space-example-battleship.tsx": 1,
-    "pkgs/space-ui-client-ts/storybook/fixtures/space-example-word-tiles.tsx": 1
-  }
-}

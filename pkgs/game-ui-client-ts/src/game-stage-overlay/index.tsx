@@ -156,6 +156,34 @@ export function Confetti(props: ConfettiProps): JSX.Element {
   );
 }
 
+function ResultTitle(
+  props: Pick<
+    GameResultCardProps,
+    'live' | 'eyebrow' | 'title' | 'caption' | 'titleDataSet'
+  >
+): JSX.Element {
+  return (
+    <div
+      class={styles['cardTitle']}
+      role={props.live === true ? 'status' : undefined}
+      aria-live={props.live === true ? 'polite' : undefined}
+      aria-atomic={props.live === true ? 'true' : undefined}
+    >
+      <Show when={props.eyebrow}>
+        <span class={`text textCaption ${styles['eyebrow']}`}>
+          {props.eyebrow}
+        </span>
+      </Show>
+      <h2 class="text textTitle" {...dataAttrs({ ...props.titleDataSet })}>
+        {props.title}
+      </h2>
+      <Show when={props.caption}>
+        <p class="text textBody text-text-secondary">{props.caption}</p>
+      </Show>
+    </div>
+  );
+}
+
 function ResultCard(
   props: GameResultCardProps & {
     docked: boolean;
@@ -187,24 +215,13 @@ function ResultCard(
             </span>
           </span>
         </Show>
-        <div
-          class={styles['cardTitle']}
-          role={props.live === true ? 'status' : undefined}
-          aria-live={props.live === true ? 'polite' : undefined}
-          aria-atomic={props.live === true ? 'true' : undefined}
-        >
-          <Show when={props.eyebrow}>
-            <span class={`text textCaption ${styles['eyebrow']}`}>
-              {props.eyebrow}
-            </span>
-          </Show>
-          <h2 class="text textTitle" {...dataAttrs({ ...props.titleDataSet })}>
-            {props.title}
-          </h2>
-          <Show when={props.caption}>
-            <p class="text textBody text-text-secondary">{props.caption}</p>
-          </Show>
-        </div>
+        <ResultTitle
+          live={props.live}
+          eyebrow={props.eyebrow}
+          title={props.title}
+          caption={props.caption}
+          titleDataSet={props.titleDataSet}
+        />
         {props.dismiss}
       </div>
       <Show when={details.present()}>

@@ -1,8 +1,15 @@
 import type { ContentKind } from '@libs/game-puzzle-shared-ts/content-types';
 import type { PuzzleContentClient } from './puzzle-content-client';
 
+export type DraftPlayableClient = {
+  readonly authoring?: {
+    readonly readable?: ((definition: string) => boolean) | undefined;
+  };
+  readonly Preview?: PuzzleContentClient['Preview'];
+};
+
 export function contentDraftPlayable(
-  client: PuzzleContentClient,
+  client: DraftPlayableClient,
   kind: ContentKind,
   definition: string
 ): boolean {
@@ -11,7 +18,7 @@ export function contentDraftPlayable(
 }
 
 export function contentDraftPreviewable(
-  client: PuzzleContentClient,
+  client: DraftPlayableClient,
   kind: ContentKind,
   definition: string
 ): boolean {

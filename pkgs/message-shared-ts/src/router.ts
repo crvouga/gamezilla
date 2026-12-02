@@ -1,5 +1,6 @@
 import { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   Message,
   MessageNamespace,
@@ -46,6 +47,23 @@ export interface ComposedMessageRouter<TState, TCtx, TOutput> {
   has(msg: Message): boolean;
 }
 
+/**
+ * Checks a message's payload against the tag it was routed by. Narrows the
+ * message to the tag's payload type only after the runtime check succeeds.
+ */
+function assertRoutedPayload<P>(
+  validatePayload: MessagePayloadValidator<P>,
+  fullType: string,
+  msg: Message
+): asserts msg is Message<P> {
+  if (!validatePayload(msg.payload)) {
+    validation.fail(`invalid payload for routed message type ${fullType}`, {
+      type: fullType,
+      payload: msg.payload,
+    });
+  }
+}
+
 class MessageRouterImpl<TState, TCtx, TOutput>
   implements MessageRouter<TState, TCtx, TOutput>
 {
@@ -83,21 +101,13 @@ class MessageRouterImpl<TState, TCtx, TOutput>
     );
 
     const fullType = tag.type;
-    const validatePayload =
-      tag.validatePayload as MessagePayloadValidator<unknown>;
-    const typedHandler = handler as Handler<TState, TCtx, TOutput, unknown>;
     const compiled: CompiledHandler<TState, TCtx, TOutput> = (
       state,
       ctx,
       msg
     ) => {
-      if (!validatePayload(msg.payload)) {
-        validation.fail(`invalid payload for routed message type ${fullType}`, {
-          type: fullType,
-          payload: msg.payload,
-        });
-      }
-      return typedHandler(state, ctx, msg as Message<unknown>);
+      assertRoutedPayload(tag.validatePayload, fullType, msg);
+      return handler(state, ctx, msg);
     };
     this.handlers.set(fullType, compiled);
     return this;
@@ -162,8 +172,13 @@ export function createComposedMessageRouter<TState, TCtx, TOutput>(
       assertMessageEnvelope(hotAssert(), msg);
       const type = msg.type;
       for (let i = 0; i < n; i++) {
-        if (type.startsWith(prefixes[i]!)) {
-          return routers[i]!.dispatch(state, ctx, msg, fallback);
+        if (type.startsWith(present(prefixes[i], 'prefixes[i]'))) {
+          return present(routers[i], 'routers[i]').dispatch(
+            state,
+            ctx,
+            msg,
+            fallback
+          );
         }
       }
       return fallback(state, ctx, msg);
@@ -172,8 +187,8 @@ export function createComposedMessageRouter<TState, TCtx, TOutput>(
       assertMessageEnvelope(hotAssert(), msg);
       const type = msg.type;
       for (let i = 0; i < n; i++) {
-        if (type.startsWith(prefixes[i]!)) {
-          return routers[i]!.has(msg);
+        if (type.startsWith(present(prefixes[i], 'prefixes[i]'))) {
+          return present(routers[i], 'routers[i]').has(msg);
         }
       }
       return false;

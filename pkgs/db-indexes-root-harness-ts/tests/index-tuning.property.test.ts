@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   IndexTuning,
   Lookup,
@@ -114,8 +115,8 @@ function expectModelInvariants(m: Model): void {
   for (const l of m.retiring) {
     const start = m.windowStart.get(l);
     expect(start).toBeDefined();
-    expect(start!).toBeLessThanOrEqual(m.today);
-    expect(m.uses.get(l)!).toBeGreaterThanOrEqual(
+    expect(present(start, 'start')).toBeLessThanOrEqual(m.today);
+    expect(present(m.uses.get(l), 'm.uses.get(l)')).toBeGreaterThanOrEqual(
       m.usesAtWindowStart.get(l) ?? 0
     );
   }
@@ -129,7 +130,7 @@ async function retirementWindowsBegun(s: IndexTuning): Promise<boolean[]> {
     .filter((m) => m.deprecatedAt != null)
     .map(
       (m) =>
-        m.deprecatedAt! <= now &&
+        present(m.deprecatedAt, 'm.deprecatedAt') <= now &&
         (usage.find((u) => u.name === m.name)?.scans ?? 0) >=
           (m.usageAtDeprecation ?? 0)
     );

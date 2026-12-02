@@ -10,14 +10,16 @@ import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { rememberAppUsable } from '@pkgs/observability-root-client-ts/experience-launch';
 import { setMutationCorrelationIdentity } from '@pkgs/sync-engine-shared-ts/interaction-correlation';
 import type { BrowserObservabilityArgs } from './browser-observability-args';
+import { lazySingleton } from './lazy-singleton';
 
 const telemetry = deferredModule(() => import('./start-browser-observability'));
 
-let booted = false;
+const bootClaim = lazySingleton(() => ({ booted: false }));
 
 export function bootBrowserObservability(args: BrowserObservabilityArgs): void {
-  if (booted) return;
-  booted = true;
+  const claim = bootClaim();
+  if (claim.booted) return;
+  claim.booted = true;
   const buildSha = hasCommitProvenance() ? getCommitHash() : 'development';
   const sessionId = args.env.createId();
   setBrowserSessionId(sessionId);

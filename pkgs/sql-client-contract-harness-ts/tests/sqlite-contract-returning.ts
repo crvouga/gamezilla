@@ -4,9 +4,7 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { SqliteClientGetter } from './sqlite-contract-helpers';
 import { applySchema, expectQuery, setup } from './sqlite-contract-helpers';
 
-export function registerSqliteReturningTests(
-  getClient: SqliteClientGetter
-): void {
+function registerInsertReturningAllTest(getClient: SqliteClientGetter): void {
   test('INSERT RETURNING * (IdP createUser shape)', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -44,7 +42,11 @@ export function registerSqliteReturningTests(
       ]
     );
   });
+}
 
+function registerInsertReturningPartialTest(
+  getClient: SqliteClientGetter
+): void {
   test('INSERT RETURNING partial columns', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -64,7 +66,9 @@ export function registerSqliteReturningTests(
       [{ id: 'u1', email: 'a@b.co' }]
     );
   });
+}
 
+function registerUpdateReturningAllTest(getClient: SqliteClientGetter): void {
   test('UPDATE RETURNING * (mutation write-capture shape)', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -107,7 +111,11 @@ export function registerSqliteReturningTests(
       ]
     );
   });
+}
 
+function registerUpdateReturningPredicateTest(
+  getClient: SqliteClientGetter
+): void {
   test('UPDATE RETURNING with predicate on mutated column (endSpace shape)', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -151,7 +159,11 @@ export function registerSqliteReturningTests(
       ]
     );
   });
+}
 
+function registerUpdateReturningSoftDeleteTest(
+  getClient: SqliteClientGetter
+): void {
   test('UPDATE RETURNING soft-delete WHERE deleted_at IS NULL', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -193,7 +205,9 @@ export function registerSqliteReturningTests(
       ]
     );
   });
+}
 
+function registerPrimarySubqueryAliasTest(getClient: SqliteClientGetter): void {
   test('quotes primary subquery alias', async () => {
     const client = getClient();
     await applySchema(client, [
@@ -226,4 +240,15 @@ export function registerSqliteReturningTests(
       ]
     );
   });
+}
+
+export function registerSqliteReturningTests(
+  getClient: SqliteClientGetter
+): void {
+  registerInsertReturningAllTest(getClient);
+  registerInsertReturningPartialTest(getClient);
+  registerUpdateReturningAllTest(getClient);
+  registerUpdateReturningPredicateTest(getClient);
+  registerUpdateReturningSoftDeleteTest(getClient);
+  registerPrimarySubqueryAliasTest(getClient);
 }

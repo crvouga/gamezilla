@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { IndexPlan, WorkloadManifest } from './types';
 
@@ -17,7 +18,7 @@ export function renderPlanMarkdown(
   if (plan.desired.length > 0) {
     lines.push('## Desired');
     for (let i = 0; i < plan.desired.length; i++) {
-      const d = plan.desired[i]!;
+      const d = present(plan.desired[i], 'plan.desired[i]');
       const cols = d.definition.columns.map((c) => c.name).join(', ');
       const incl =
         d.definition.include.length > 0
@@ -35,7 +36,7 @@ export function renderPlanMarkdown(
   if (plan.actions.length > 0) {
     lines.push('## Actions');
     for (let i = 0; i < plan.actions.length; i++) {
-      const a = plan.actions[i]!;
+      const a = present(plan.actions[i], 'plan.actions[i]');
       lines.push(`- **${a.kind}** \`${a.name}\` (${a.table})`);
     }
     lines.push('');
@@ -44,7 +45,7 @@ export function renderPlanMarkdown(
     lines.push('## Skipped');
     const max = Math.min(plan.skipped.length, 50);
     for (let i = 0; i < max; i++) {
-      const s = plan.skipped[i]!;
+      const s = present(plan.skipped[i], 'plan.skipped[i]');
       lines.push(`- \`${s.reason}\`: ${s.detail}`);
     }
     if (plan.skipped.length > max) {

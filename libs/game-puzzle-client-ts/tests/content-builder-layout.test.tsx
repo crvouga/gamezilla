@@ -12,6 +12,7 @@ import {
   ContentPublicationControlsView,
   type ContentPublicationControlsViewProps,
 } from '@libs/game-puzzle-client-ts/content-publication-controls-view';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -22,6 +23,13 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
+
+function buttonNamed(testid: string): HTMLButtonElement {
+  const element = screen.getByTestId(testid);
+  if (!(element instanceof HTMLButtonElement))
+    throw new Error(`${testid} is not a button`);
+  return element;
+}
 
 const DESKTOP = { width: 1440, height: 900 } as const;
 const PHONE = { width: 390, height: 844 } as const;
@@ -319,9 +327,12 @@ test('the builder opens on its board, with its commands in the bar under it', ()
   );
   const bar = screen.getByRole('group', { name: 'Building commands' });
   expect(before(screen.getByTestId('editor'), bar)).toBe(true);
-  const commands = [...bar.querySelectorAll('[data-component="Button"]')].map(
-    (button) => button.getAttribute('data-testid')
-  );
+  const commands = [
+    ...bar.querySelectorAll('[data-component="Button"]'),
+  ].flatMap((button) => {
+    const testid = button.getAttribute('data-testid');
+    return testid === null ? [] : [testid];
+  });
   expect(commands).toEqual([
     'content-preview',
     'content-open-copies',
@@ -334,8 +345,7 @@ test('the builder opens on its board, with its commands in the bar under it', ()
   expect(screen.getByTestId('content-open-copies').textContent).toBe(
     'Copies (2)'
   );
-  for (const command of commands)
-    fireEvent.click(screen.getByTestId(command as string));
+  for (const command of commands) fireEvent.click(screen.getByTestId(command));
   fireEvent.click(screen.getByTestId('content-author-open-details'));
   expect(opened).toEqual([
     { screen: 'preview', puzzleId: null },
@@ -457,7 +467,7 @@ test('the bar has at most one filled command: the next step, leading to where it
       testid,
     ]);
     expect(filled[0]?.textContent).toBe(label ?? '');
-    fireEvent.click(filled[0] as HTMLElement);
+    fireEvent.click(present(filled[0], 'the filled command'));
     expect(opened).toEqual(
       testid === 'content-open-publish' ? [{ screen: 'publish' }] : []
     );
@@ -767,8 +777,7 @@ test('a failed save, a conflicting copy and a refused publication are said on ev
 });
 
 test('the preview is disabled in the bar while there is nothing to preview or the builder is busy', () => {
-  const disabled = () =>
-    (screen.getByTestId('content-preview') as HTMLButtonElement).disabled;
+  const disabled = () => buttonNamed('content-preview').disabled;
   mount(() => builder({ previewable: false }));
   expect(disabled()).toBe(true);
   cleanup();

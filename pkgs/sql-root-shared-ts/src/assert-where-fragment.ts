@@ -1,51 +1,15 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
-function skipStringLiteral(sql: string, start: number): number {
-  const quote = sql[start];
-  let i = start + 1;
-  while (i < sql.length) {
-    if (sql[i] !== quote) {
-      i++;
-      continue;
-    }
-    if (sql[i + 1] === quote) {
-      i += 2;
-      continue;
-    }
-    return i + 1;
-  }
-  return i;
-}
+// A single- or double-quoted SQL literal; a doubled quote inside is an escape.
+// An unterminated literal runs to the end of the fragment.
+const STRING_LITERAL = /'(?:[^']|'')*'?|"(?:[^"]|"")*"?/g;
 
 export function countSqlPlaceholders(sql: string): number {
-  let count = 0;
-  let i = 0;
-  while (i < sql.length) {
-    const c = sql[i];
-    if (c === "'" || c === '"') {
-      i = skipStringLiteral(sql, i);
-      continue;
-    }
-    if (c === '?') count++;
-    i++;
-  }
-  return count;
+  return stripStringLiterals(sql).split('?').length - 1;
 }
 
 function stripStringLiterals(sql: string): string {
-  let out = '';
-  let i = 0;
-  while (i < sql.length) {
-    const c = sql[i];
-    if (c === "'" || c === '"') {
-      out += 'S';
-      i = skipStringLiteral(sql, i);
-      continue;
-    }
-    out += c;
-    i++;
-  }
-  return out;
+  return sql.replace(STRING_LITERAL, 'S');
 }
 
 export type WhereFragment = { sql: string; params: unknown[] };

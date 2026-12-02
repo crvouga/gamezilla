@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { BackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
 import { printBackfillExpression } from '@pkgs/db-schema-root-shared-ts/backfill-expression';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
@@ -124,60 +125,152 @@ export function nameOf(index: number): string {
 }
 
 export function indexOfName(name: string): number {
-  const index = NAMES.indexOf(name as (typeof NAMES)[number]);
+  const index = NAMES.indexOf(name);
   if (index < 0) throw new Error(`no column named ${name}`);
   return index;
 }
 
-export function exprSql(expr: ExprJson): string {
+const EXPR_STEP_LIMIT = 4096;
+
+/** How one node of a tree is folded: its children, and how its value is built from theirs. */
+type FoldShape<Node, Value> = {
+  readonly children: readonly Node[];
+  readonly build: (values: readonly Value[]) => Value;
+};
+
+type FoldFrame<Node, Value> = {
+  readonly shape: FoldShape<Node, Value>;
+  readonly values: Value[];
+};
+
+function operand<Value>(values: readonly Value[], at: number): Value {
+  return present(values[at], 'expression operand');
+}
+
+/**
+ * Folds a tree bottom-up with an explicit stack, evaluating children left to
+ * right as a recursive fold would. A tree needing more than `limit` steps fails.
+ */
+function foldTree<Node, Value>(
+  root: Node,
+  shapeOf: (node: Node) => FoldShape<Node, Value>,
+  limit: number
+): Value {
+  const open = (node: Node): FoldFrame<Node, Value> => ({
+    shape: shapeOf(node),
+    values: [],
+  });
+  const stack: FoldFrame<Node, Value>[] = [open(root)];
+  for (let step = 0; step < limit; step++) {
+    const top = present(stack.at(-1), 'expression frame');
+    const child = top.shape.children[top.values.length];
+    if (child !== undefined) {
+      stack.push(open(child));
+      continue;
+    }
+    stack.pop();
+    const value = top.shape.build(top.values);
+    const parent = stack.at(-1);
+    if (parent === undefined) return value;
+    parent.values.push(value);
+  }
+  throw new Error(`expression exceeds ${String(limit)} steps`);
+}
+
+function sqlShape(expr: ExprJson): FoldShape<ExprJson, string> {
   switch (expr.k) {
     case 'const':
-      return String(expr.v);
-    case 'col':
-      return nameOf(expr.c);
+      return { children: [], build: () => String(expr.v) };
+    case 'col': {
+      const name = nameOf(expr.c);
+      return { children: [], build: () => name };
+    }
     case 'app1':
-      return `${expr.f}(${exprSql(expr.e)})`;
+      return {
+        children: [expr.e],
+        build: (values) => `${expr.f}(${operand(values, 0)})`,
+      };
     case 'app2':
-      return expr.f === 'concat'
-        ? `(${exprSql(expr.a)} || ${exprSql(expr.b)})`
-        : `${expr.f}(${exprSql(expr.a)}, ${exprSql(expr.b)})`;
+      return {
+        children: [expr.a, expr.b],
+        build: (values) =>
+          expr.f === 'concat'
+            ? `(${operand(values, 0)} || ${operand(values, 1)})`
+            : `${expr.f}(${operand(values, 0)}, ${operand(values, 1)})`,
+      };
   }
 }
 
-export function exprJson(expr: BackfillExpression): ExprJson {
-  switch (expr.kind) {
-    case 'integer':
-      return { k: 'const', v: expr.value };
-    case 'column':
-      return { k: 'col', c: indexOfName(expr.name) };
-    case 'call': {
-      const [first, second] = expr.args;
-      if (expr.fn === 'coalesce' && first !== undefined && second !== undefined)
-        return {
-          k: 'app2',
-          f: 'coalesce',
-          a: exprJson(first),
-          b: exprJson(second),
-        };
-      if (first === undefined) throw new Error('call without arguments');
-      return { k: 'app1', f: expr.fn, e: exprJson(first) };
-    }
-    case 'concat': {
-      const [first, second] = expr.parts;
-      if (first === undefined || second === undefined)
-        throw new Error('concat needs two parts');
-      return {
+export function exprSql(expr: ExprJson): string {
+  return foldTree(expr, sqlShape, EXPR_STEP_LIMIT);
+}
+
+type BackfillCall = Extract<BackfillExpression, { kind: 'call' }>;
+type BackfillConcat = Extract<BackfillExpression, { kind: 'concat' }>;
+
+function callShape(
+  expr: BackfillCall
+): FoldShape<BackfillExpression, ExprJson> {
+  const [first, second] = expr.args;
+  if (expr.fn === 'coalesce' && first !== undefined && second !== undefined)
+    return {
+      children: [first, second],
+      build: (values) => ({
         k: 'app2',
-        f: 'concat',
-        a: exprJson(first),
-        b: exprJson(second),
-      };
+        f: 'coalesce',
+        a: operand(values, 0),
+        b: operand(values, 1),
+      }),
+    };
+  if (first === undefined) throw new Error('call without arguments');
+  return {
+    children: [first],
+    build: (values) => ({ k: 'app1', f: expr.fn, e: operand(values, 0) }),
+  };
+}
+
+function concatShape(
+  expr: BackfillConcat
+): FoldShape<BackfillExpression, ExprJson> {
+  const [first, second] = expr.parts;
+  if (first === undefined || second === undefined)
+    throw new Error('concat needs two parts');
+  return {
+    children: [first, second],
+    build: (values) => ({
+      k: 'app2',
+      f: 'concat',
+      a: operand(values, 0),
+      b: operand(values, 1),
+    }),
+  };
+}
+
+function jsonShape(
+  expr: BackfillExpression
+): FoldShape<BackfillExpression, ExprJson> {
+  switch (expr.kind) {
+    case 'integer': {
+      const value = expr.value;
+      return { children: [], build: () => ({ k: 'const', v: value }) };
     }
+    case 'column': {
+      const c = indexOfName(expr.name);
+      return { children: [], build: () => ({ k: 'col', c }) };
+    }
+    case 'call':
+      return callShape(expr);
+    case 'concat':
+      return concatShape(expr);
     default:
       throw new Error(
         `expression ${expr.kind} is outside the modelled fragment`
       );
   }
+}
+
+export function exprJson(expr: BackfillExpression): ExprJson {
+  return foldTree(expr, jsonShape, EXPR_STEP_LIMIT);
 }
 
 export function declaredFromInput(input: VectorInput): ReadonlyDeclaredSchema {
@@ -254,65 +347,78 @@ export function catalogFromInput(input: VectorInput): IntrospectedCatalog {
   };
 }
 
+const CANONICAL_TABLE = 100;
+
+type PlainOperation = Exclude<
+  ServerOperation,
+  { readonly kind: 'create_unique_index' }
+>;
+
+function dropInvalidIndexOp(
+  op: Extract<ServerOperation, { kind: 'drop_invalid_index' }>,
+  indexKeys: ReadonlyMap<string, readonly number[]>
+): OpJson {
+  const cols = indexKeys.get(op.name);
+  if (cols === undefined) throw new Error(`unknown index ${op.name}`);
+  return { op: 'drop_invalid_index', t: CANONICAL_TABLE, cols };
+}
+
+function canonicalOp(
+  op: PlainOperation,
+  indexKeys: ReadonlyMap<string, readonly number[]>
+): OpJson {
+  const t = CANONICAL_TABLE;
+  switch (op.kind) {
+    case 'create_table':
+      return {
+        op: 'create_table',
+        t,
+        cols: op.columns
+          .map((c) => [indexOfName(c.name), c.type] as const)
+          .sort((a, b) => a[0] - b[0]),
+        uniques: [],
+      };
+    case 'add_column':
+      return { op: 'add_column', t, c: indexOfName(op.column), ty: op.type };
+    case 'backfill':
+      return {
+        op: 'backfill',
+        t,
+        c: indexOfName(op.column),
+        e: exprJson(op.expression),
+      };
+    case 'create_index':
+      return { op: 'create_index', t, cols: op.columns.map(indexOfName) };
+    case 'drop_invalid_index':
+      return dropInvalidIndexOp(op, indexKeys);
+    case 'drop_not_null':
+    case 'widen_integer':
+    case 'drop_default':
+      return { op: op.kind, t, c: indexOfName(op.column) };
+  }
+}
+
+function attachUniqueIndex(
+  out: OpJson[],
+  op: Extract<ServerOperation, { kind: 'create_unique_index' }>
+): void {
+  const last = out.at(-1);
+  if (last === undefined || last.op !== 'create_table')
+    throw new Error('unique index outside a created table');
+  out[out.length - 1] = {
+    ...last,
+    uniques: [...last.uniques, op.columns.map(indexOfName)],
+  };
+}
+
 export function canonicalOps(
   operations: readonly ServerOperation[],
   indexKeys: ReadonlyMap<string, readonly number[]>
 ): readonly OpJson[] {
   const out: OpJson[] = [];
-  const t = 100;
   for (const op of operations) {
-    switch (op.kind) {
-      case 'create_table':
-        out.push({
-          op: 'create_table',
-          t,
-          cols: op.columns
-            .map((c) => [indexOfName(c.name), c.type] as const)
-            .sort((a, b) => a[0] - b[0]),
-          uniques: [],
-        });
-        break;
-      case 'create_unique_index': {
-        const last = out.at(-1);
-        if (last === undefined || last.op !== 'create_table')
-          throw new Error('unique index outside a created table');
-        out[out.length - 1] = {
-          ...last,
-          uniques: [...last.uniques, op.columns.map(indexOfName)],
-        };
-        break;
-      }
-      case 'add_column':
-        out.push({
-          op: 'add_column',
-          t,
-          c: indexOfName(op.column),
-          ty: op.type,
-        });
-        break;
-      case 'backfill':
-        out.push({
-          op: 'backfill',
-          t,
-          c: indexOfName(op.column),
-          e: exprJson(op.expression),
-        });
-        break;
-      case 'create_index':
-        out.push({ op: 'create_index', t, cols: op.columns.map(indexOfName) });
-        break;
-      case 'drop_invalid_index': {
-        const cols = indexKeys.get(op.name);
-        if (cols === undefined) throw new Error(`unknown index ${op.name}`);
-        out.push({ op: 'drop_invalid_index', t, cols });
-        break;
-      }
-      case 'drop_not_null':
-      case 'widen_integer':
-      case 'drop_default':
-        out.push({ op: op.kind, t, c: indexOfName(op.column) });
-        break;
-    }
+    if (op.kind === 'create_unique_index') attachUniqueIndex(out, op);
+    else out.push(canonicalOp(op, indexKeys));
   }
   return out;
 }

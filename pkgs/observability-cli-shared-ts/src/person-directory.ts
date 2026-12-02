@@ -3,12 +3,16 @@ import type {
   NameLookup,
 } from '@pkgs/observability-root-shared-ts/identity-resolver';
 import { normalizePersonName } from '@pkgs/observability-root-shared-ts/person-name';
-import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
-import sql, { ident, join } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { ident, join, type Sql } from '@pkgs/sql-root-shared-ts/sql';
 
 type IdRow = { readonly id: string };
 
-export function peopleByName(db: SqlClient): NameLookup {
+/** The read-only query port the directory needs: rows are always `{ id }`. */
+export type DirectoryDb = {
+  query(statement: Sql<IdRow>): Promise<IdRow[]>;
+};
+
+export function peopleByName(db: DirectoryDb): NameLookup {
   return async (value) => {
     const name = normalizePersonName(value);
     const users = await namedIds(db, 'idp_users', 'id', name);
@@ -17,7 +21,7 @@ export function peopleByName(db: SqlClient): NameLookup {
   };
 }
 
-export function peopleByEmail(db: SqlClient): IdentityLookup {
+export function peopleByEmail(db: DirectoryDb): IdentityLookup {
   return async (email) => {
     const rows = await db.query(sql<IdRow>`
       SELECT id
@@ -33,23 +37,23 @@ export function peopleByEmail(db: SqlClient): IdentityLookup {
 }
 
 export async function accountsOfIdentities(
-  db: SqlClient,
+  db: DirectoryDb,
   identities: readonly string[]
 ): Promise<readonly string[]> {
   if (identities.length === 0) return [];
-  const rows = await db.query(sql<{ readonly user_id: string }>`
-    SELECT DISTINCT user_id
+  const rows = await db.query(sql<IdRow>`
+    SELECT DISTINCT user_id AS id
     FROM auth_external_accounts
     WHERE provider = 'idp'
       AND external_id IN (${join(identities)})
       AND deleted_at IS NULL
     LIMIT 20
   `);
-  return rows.map((row) => row.user_id);
+  return rows.map((row) => row.id);
 }
 
 async function namedIds(
-  db: SqlClient,
+  db: DirectoryDb,
   table: 'idp_users' | 'idp_accounts',
   column: 'id' | 'user_id',
   name: string

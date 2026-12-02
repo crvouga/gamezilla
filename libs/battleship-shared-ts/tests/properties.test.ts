@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { BattleshipSide } from '@libs/battleship-shared-ts/battleship-position';
 import { decodeBattleshipPosition } from '@libs/battleship-shared-ts/battleship-position';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import {
@@ -27,7 +28,8 @@ function drawnGame(drawn: { readonly seed: number; readonly plies: number }) {
   const choose = randomChooser(String(drawn.seed));
   return { fleets, ...playOut(fleets, choose, drawn.plies) };
 }
-const cellOf = (action: string) => action.split(':')[0]!;
+const cellOf = (action: string) =>
+  present(action.split(':')[0], "action.split(':')[0]");
 function hitTally(
   steps: readonly Step[],
   fleets: Record<BattleshipSide, string>
@@ -52,7 +54,10 @@ describe('combat properties', () => {
             .map((step) => cellOf(step.action));
           expect(new Set(cells).size).toBe(cells.length);
         }
-        const fired = { white: [] as string[], black: [] as string[] };
+        const fired: Record<BattleshipSide, string[]> = {
+          white: [],
+          black: [],
+        };
         const offeredAgain: string[] = [];
         for (const step of steps) {
           const legal = new Set(rules.legal(step.before));
@@ -79,6 +84,9 @@ describe('combat properties', () => {
         }
       })
     ));
+});
+
+describe('combat properties', () => {
   test('P-010 P-011 hits are exactly the defender fleet cells', () =>
     assertProperty(
       'hit and miss correctness',
@@ -106,7 +114,7 @@ describe('combat properties', () => {
             ship !== undefined &&
             [...occupied]
               .filter(([, id]) => id === ship)
-              .every(([cell]) => tally[ply]!.has(cell));
+              .every(([cell]) => present(tally[ply], 'tally[ply]').has(cell));
           expect(step.action).toBe(
             ship === undefined
               ? `${step.proposal}:miss`
@@ -117,6 +125,9 @@ describe('combat properties', () => {
         }
       })
     ));
+});
+
+describe('combat properties', () => {
   test('P-013 the attacker wins exactly when all 17 fleet cells are hit', () =>
     assertProperty(
       'victory correctness',
@@ -124,7 +135,7 @@ describe('combat properties', () => {
         const { steps, fleets } = drawnGame(drawn);
         const tally = hitTally(steps, fleets);
         for (const [ply, step] of steps.entries()) {
-          const all = tally[ply]!.size === 17;
+          const all = present(tally[ply], 'tally[ply]').size === 17;
           expect(step.played.winner).toBe(all ? step.mover : null);
           expect(step.played.reason).toBe(all ? 'fleet sunk' : null);
         }
@@ -148,6 +159,9 @@ describe('combat properties', () => {
         }
       })
     ));
+});
+
+describe('combat properties', () => {
   test('P-015 shots are only ever added', () =>
     assertProperty(
       'damage monotonicity',
@@ -196,7 +210,7 @@ describe('P-025 symmetry', () => {
         games,
         fc.constantFrom(...Object.keys(TRANSFORMS)),
         (drawn, name) => {
-          const transform = TRANSFORMS[name]!;
+          const transform = present(TRANSFORMS[name], 'TRANSFORMS[name]');
           const moved = (cell: string) => token(transform(point(cell)));
           const original = drawnGame(drawn);
           const fleets = {

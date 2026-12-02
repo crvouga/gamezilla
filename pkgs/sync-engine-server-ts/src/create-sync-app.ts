@@ -23,6 +23,7 @@ import type { MutationLifecycle } from './mutation-lifecycle';
 import type { SyncSqlVariables } from './resolve-request-sql';
 import type { QueryTruncation } from './run-query';
 import type { SyncAppAuth } from './sync-app-auth';
+import type { MountMutationsRouteDeps } from './sync-app-mutations-route';
 import { mountMutationsRoute } from './sync-app-mutations-route';
 import { mountQueryRoutes } from './sync-app-query-routes';
 
@@ -62,13 +63,11 @@ function productOnly(authorize: MutationAuthorize): MutationAuthorize {
   };
 }
 
-export function createSyncApp(deps: CreateSyncAppDeps) {
-  const nextCheckpoint =
-    deps.nextCheckpoint ?? createMonotonicCheckpoint(deps.now).next;
-  const mutations = withFrameworkMutations(deps.mutations);
-  assertRunnersMatchContracts(deps.queries, deps.queryRunners ?? {});
-  const app = new Hono<{ Variables: SyncSqlVariables }>();
-  mountQueryRoutes(app, {
+function queryRouteOptions(
+  deps: CreateSyncAppDeps,
+  nextCheckpoint: () => string
+): Parameters<typeof mountQueryRoutes>[1] {
+  return {
     resolveAuth: deps.resolveAuth,
     getSql: deps.getSql,
     queries: deps.queries,
@@ -79,9 +78,34 @@ export function createSyncApp(deps: CreateSyncAppDeps) {
     ...(deps.onQueryTruncated === undefined
       ? {}
       : { onQueryTruncated: deps.onQueryTruncated }),
-  });
-  const topicMap = withFrameworkTopicMap(deps.topicMap);
-  mountMutationsRoute(app, {
+  };
+}
+
+function mutationFeatureOptions(
+  deps: CreateSyncAppDeps
+): Partial<MountMutationsRouteDeps> {
+  return {
+    ...(deps.turnGames === undefined ? {} : { turnGames: deps.turnGames }),
+    ...(deps.rooms === undefined ? {} : { rooms: deps.rooms }),
+    ...(deps.contentRulesAt !== undefined
+      ? { contentRulesAt: deps.contentRulesAt }
+      : {}),
+    ...(deps.wrapMutationTx === undefined
+      ? {}
+      : { wrapMutationTx: deps.wrapMutationTx }),
+    ...(deps.onCommittedMutations === undefined
+      ? {}
+      : { onCommittedMutations: deps.onCommittedMutations }),
+  };
+}
+
+function mutationRouteOptions(
+  deps: CreateSyncAppDeps,
+  nextCheckpoint: () => string,
+  mutations: MountMutationsRouteDeps['mutations'],
+  topicMap: TopicMap | undefined
+): MountMutationsRouteDeps {
+  return {
     resolveAuth: deps.resolveAuth,
     getSql: deps.getSql,
     mutations,
@@ -94,20 +118,28 @@ export function createSyncApp(deps: CreateSyncAppDeps) {
     ...(deps.authorizeMutation !== undefined
       ? { authorize: productOnly(deps.authorizeMutation) }
       : {}),
-    ...(deps.turnGames === undefined ? {} : { turnGames: deps.turnGames }),
-    ...(deps.rooms === undefined ? {} : { rooms: deps.rooms }),
-    ...(deps.contentRulesAt !== undefined
-      ? { contentRulesAt: deps.contentRulesAt }
-      : {}),
-    ...(deps.wrapMutationTx === undefined
-      ? {}
-      : { wrapMutationTx: deps.wrapMutationTx }),
-    ...(deps.onCommittedMutations === undefined
-      ? {}
-      : { onCommittedMutations: deps.onCommittedMutations }),
+    ...mutationFeatureOptions(deps),
     ...(deps.onCommitted === undefined
       ? {}
       : { onCommitted: deps.onCommitted }),
-  });
+  };
+}
+
+export function createSyncApp(deps: CreateSyncAppDeps) {
+  const nextCheckpoint =
+    deps.nextCheckpoint ?? createMonotonicCheckpoint(deps.now).next;
+  const mutations = withFrameworkMutations(deps.mutations);
+  assertRunnersMatchContracts(deps.queries, deps.queryRunners ?? {});
+  const app = new Hono<{ Variables: SyncSqlVariables }>();
+  mountQueryRoutes(app, queryRouteOptions(deps, nextCheckpoint));
+  mountMutationsRoute(
+    app,
+    mutationRouteOptions(
+      deps,
+      nextCheckpoint,
+      mutations,
+      withFrameworkTopicMap(deps.topicMap)
+    )
+  );
   return app;
 }

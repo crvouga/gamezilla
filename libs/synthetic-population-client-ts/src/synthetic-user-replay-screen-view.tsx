@@ -84,9 +84,38 @@ function useDecisionColumns(): () => readonly TableColumn<ReplayedDecision>[] {
   ];
 }
 
-function ReplayScreen(props: SyntheticUserReplayScreenViewProps): JSX.Element {
+function ReplayedDecisionsTable(props: {
+  result: SyntheticUserReplayResult | null;
+}): JSX.Element {
   const { t } = useLingui();
   const columns = useDecisionColumns();
+  return (
+    <DataTable
+      caption={t`Replayed decisions`}
+      columns={columns()}
+      rows={props.result?.decisions ?? []}
+      rowKey={(decision) => decision.eventId}
+      defaultSort={{ key: 'when', direction: 'descending' }}
+      loading={false}
+      loadingLabel={t`Replaying decisions…`}
+      empty={
+        props.result === null
+          ? {
+              title: t`Not replayed yet`,
+              body: t`Replay decisions to see whether each recorded choice is made again.`,
+            }
+          : {
+              title: t`No recorded decisions`,
+              body: t`Decisions appear once this Synthetic User makes choices.`,
+            }
+      }
+      testId="synthetic-population-replayed"
+    />
+  );
+}
+
+function ReplayScreen(props: SyntheticUserReplayScreenViewProps): JSX.Element {
+  const { t } = useLingui();
   const action = useMutationButton({
     labels: {
       idle: t`Replay decisions`,
@@ -131,27 +160,7 @@ function ReplayScreen(props: SyntheticUserReplayScreenViewProps): JSX.Element {
             }
           />
         </MenuSection>
-        <DataTable
-          caption={t`Replayed decisions`}
-          columns={columns()}
-          rows={props.result?.decisions ?? []}
-          rowKey={(decision) => decision.eventId}
-          defaultSort={{ key: 'when', direction: 'descending' }}
-          loading={false}
-          loadingLabel={t`Replaying decisions…`}
-          empty={
-            props.result === null
-              ? {
-                  title: t`Not replayed yet`,
-                  body: t`Replay decisions to see whether each recorded choice is made again.`,
-                }
-              : {
-                  title: t`No recorded decisions`,
-                  body: t`Decisions appear once this Synthetic User makes choices.`,
-                }
-          }
-          testId="synthetic-population-replayed"
-        />
+        <ReplayedDecisionsTable result={props.result} />
       </StackVertical>
     </ContentScreen>
   );

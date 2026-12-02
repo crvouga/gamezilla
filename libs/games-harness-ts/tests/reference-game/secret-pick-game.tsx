@@ -8,6 +8,7 @@ import type {
 import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type { TurnGame } from '@libs/game-session-shared-ts/game-definition';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';
+import { isPlainRecord } from '@pkgs/message-shared-ts/message';
 import {
   boardOnly,
   fixedPlayers,
@@ -143,38 +144,43 @@ export const SECRET_PICK_CLIENT: GameClient<typeof SECRET_PICK_SHARED> = {
   },
 };
 
-type SecretPickRecord = {
-  readonly metadata?: {
-    readonly participants?: readonly { readonly name?: string }[];
-    readonly outcome?: string;
-    readonly timeControl?: {
-      readonly minutes: number;
-      readonly incrementSeconds: number;
-      readonly daysPerMove: number;
-    } | null;
-  };
-  readonly guesses?: readonly string[];
-};
+function fieldOf(value: unknown, key: string): unknown {
+  return isPlainRecord(value) ? value[key] : undefined;
+}
+
+function nameOf(participant: unknown): string | null {
+  const name = fieldOf(participant, 'name');
+  return typeof name === 'string' ? name : null;
+}
+
+function clockChoiceOf(clock: unknown): string | null {
+  if (!isPlainRecord(clock)) return null;
+  const daysPerMove = clock['daysPerMove'];
+  if (typeof daysPerMove === 'number' && daysPerMove > 0)
+    return `${String(daysPerMove)}d`;
+  return `${String(clock['minutes'])}+${String(clock['incrementSeconds'])}`;
+}
+
+function resultOf(outcome: unknown): ReadGameRecord['result'] {
+  return outcome === 'white' || outcome === 'black' || outcome === 'draw'
+    ? outcome
+    : null;
+}
 
 function readSecretPickRecord(record: string): ReadGameRecord {
-  const read = JSON.parse(record) as SecretPickRecord;
-  const [first, second] = read.metadata?.participants ?? [];
-  const clock = read.metadata?.timeControl;
-  const outcome = read.metadata?.outcome;
+  const read: unknown = JSON.parse(record);
+  const metadata = fieldOf(read, 'metadata');
+  const participants = fieldOf(metadata, 'participants');
+  const [first, second] = Array.isArray(participants) ? participants : [];
+  const guesses = fieldOf(read, 'guesses');
   return {
-    firstSide: first?.name ?? null,
-    secondSide: second?.name ?? null,
-    result:
-      outcome === 'white' || outcome === 'black' || outcome === 'draw'
-        ? outcome
-        : null,
-    clockChoice:
-      clock === undefined || clock === null
-        ? null
-        : clock.daysPerMove > 0
-          ? `${String(clock.daysPerMove)}d`
-          : `${String(clock.minutes)}+${String(clock.incrementSeconds)}`,
-    moves: read.guesses ?? [],
+    firstSide: nameOf(first),
+    secondSide: nameOf(second),
+    result: resultOf(fieldOf(metadata, 'outcome')),
+    clockChoice: clockChoiceOf(fieldOf(metadata, 'timeControl')),
+    moves: Array.isArray(guesses)
+      ? guesses.filter((guess): guess is string => typeof guess === 'string')
+      : [],
   };
 }
 

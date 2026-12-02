@@ -6,6 +6,67 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
+type NavigationState = { screen: string };
+
+function navigationDriver(state: NavigationState): Driver {
+  const unused = (): never => {
+    throw new Error('Unexpected driver operation');
+  };
+  const shown = (id: string): boolean =>
+    (['games', 'restoring-game'].includes(state.screen) &&
+      id === Handles.gameMenu('numberlink')) ||
+    (['numberlink', 'restoring-choice', 'missing-choice'].includes(
+      state.screen
+    ) &&
+      [Handles.gameChoices, Handles.gameChoice('puzzle-build')].includes(id)) ||
+    (state.screen === 'library' &&
+      ['content-library', 'content-library-mine'].includes(id));
+  const visible = (id: string): void => {
+    if (!shown(id)) throw new Error(`${id} is unavailable on ${state.screen}`);
+  };
+  return {
+    kind: 'script',
+    launch: unused,
+    close: unused,
+    key: unused,
+    snapshotHtml: unused,
+    get: (id): DriverNode => ({
+      get: unused,
+      attribute: unused,
+      tapAt: unused,
+      drag: unused,
+      layout: unused,
+      selectFile: unused,
+      input: unused,
+      clear: unused,
+      key: unused,
+      scroll: unused,
+      wait: async (waitState, options) => {
+        if (state.screen === 'loading-library') state.screen = 'library';
+        if (waitState === 'visible' && options?.visibleOr?.some(shown)) return;
+        visible(id);
+      },
+      isVisible: async () => shown(id),
+      text: unused,
+      tap: async () => {
+        if (state.screen === 'restoring-choice') {
+          state.screen = 'library';
+          throw new Error('the element is gone');
+        }
+        if (state.screen === 'missing-choice')
+          throw new Error('the element is gone');
+        visible(id);
+        state.screen = state.screen === 'games' ? 'numberlink' : 'library';
+      },
+      expect: {
+        visible: async () => visible(id),
+        hidden: unused,
+        text: unused,
+      },
+    }),
+  };
+}
+
 // regression: numberlink-journey-saved-space-opens-game-menu
 // regression: numberlink-journey-checks-before-library-hydration
 // regression: content-library-restored-during-game-selection
@@ -20,68 +81,13 @@ test.each([
 ])(
   'a reopened space landing on %s verifies the Numberlink destination',
   async (landing) => {
-    let screen = 'previous-attempt';
-    const unused = (): never => {
-      throw new Error('Unexpected driver operation');
-    };
-    const shown = (id: string): boolean =>
-      (['games', 'restoring-game'].includes(screen) &&
-        id === Handles.gameMenu('numberlink')) ||
-      (['numberlink', 'restoring-choice', 'missing-choice'].includes(screen) &&
-        [Handles.gameChoices, Handles.gameChoice('puzzle-build')].includes(
-          id
-        )) ||
-      (screen === 'library' &&
-        ['content-library', 'content-library-mine'].includes(id));
-    const visible = (id: string): void => {
-      if (!shown(id)) throw new Error(`${id} is unavailable on ${screen}`);
-    };
-    const ui: Driver = {
-      kind: 'script',
-      launch: unused,
-      close: unused,
-      key: unused,
-      snapshotHtml: unused,
-      get: (id): DriverNode => ({
-        get: unused,
-        attribute: unused,
-        tapAt: unused,
-        drag: unused,
-        layout: unused,
-        selectFile: unused,
-        input: unused,
-        clear: unused,
-        key: unused,
-        scroll: unused,
-        wait: async (state, options) => {
-          if (screen === 'loading-library') screen = 'library';
-          if (state === 'visible' && options?.visibleOr?.some(shown)) return;
-          visible(id);
-        },
-        isVisible: async () => shown(id),
-        text: unused,
-        tap: async () => {
-          if (screen === 'restoring-choice') {
-            screen = 'library';
-            throw new Error('the element is gone');
-          }
-          if (screen === 'missing-choice')
-            throw new Error('the element is gone');
-          visible(id);
-          screen = screen === 'games' ? 'numberlink' : 'library';
-        },
-        expect: {
-          visible: async () => visible(id),
-          hidden: unused,
-          text: unused,
-        },
-      }),
-    };
+    const state: NavigationState = { screen: 'previous-attempt' };
+    const ui = navigationDriver(state);
     const opening = openNumberlinkSpace(
       {
         openLink: async (link) => {
           expect(link).toBe('/space/saved-numberlink-space');
-          screen = landing;
+          state.screen = landing;
         },
         act: async (_name, gestures) => gestures(ui),
       },

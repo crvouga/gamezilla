@@ -22,15 +22,10 @@ function classify(match: RegExpExecArray): CodeTokenKind {
 }
 
 function demoTokenize(src: string): readonly CodeToken[] {
-  const out: CodeToken[] = [];
-  const re = new RegExp(TOKEN_RE.source, TOKEN_RE.flags);
-  let m = re.exec(src);
-  while (m !== null) {
+  return [...src.matchAll(TOKEN_RE)].map((m) => {
     const start = m.index;
-    out.push({ kind: classify(m), start, end: start + m[0].length });
-    m = re.exec(src);
-  }
-  return out;
+    return { kind: classify(m), start, end: start + m[0].length };
+  });
 }
 
 const INITIAL = `-- demo\nSELECT id, name\nFROM users\nWHERE id = 1\nLIMIT 10;`;

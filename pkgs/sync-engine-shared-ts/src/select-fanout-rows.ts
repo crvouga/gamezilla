@@ -10,6 +10,13 @@ function assertTableName(table: string): void {
   assert.ok(/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table), `bad table: ${table}`);
 }
 
+function chunkIds(ids: readonly string[], size: number): string[][] {
+  const chunkCount = Math.ceil(ids.length / size);
+  return Array.from({ length: chunkCount }, (_, index) =>
+    ids.slice(index * size, (index + 1) * size)
+  );
+}
+
 export async function selectFanoutRows(
   db: SqlClient,
   affected: Readonly<Record<string, readonly string[]>>
@@ -20,10 +27,8 @@ export async function selectFanoutRows(
     assertTableName(table);
     const unique = [...new Set(ids)];
     if (unique.length > MAX_FANOUT_ROWS) continue;
-    const maxIds = Math.max(1, MAX_SQLITE_VARS);
     const rows: QueryRow[] = [];
-    for (let offset = 0; offset < unique.length; offset += maxIds) {
-      const chunk = unique.slice(offset, offset + maxIds);
+    for (const chunk of chunkIds(unique, Math.max(1, MAX_SQLITE_VARS))) {
       const idFrags = chunk.map((id) => sql`${id}`);
       const part = await db.query(sql<QueryRow>`
         SELECT * FROM ${ident(table)}

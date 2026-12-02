@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { generateCandidates } from './candidates';
@@ -5,6 +6,7 @@ import { compareNames } from './compare';
 import type { Config } from './config';
 import { resolveConfig } from './config';
 import { consolidateCandidates } from './consolidate';
+import type { IngestedStatement } from './ingest';
 import { ingestManifest } from './ingest';
 import { assertWithinLimit, LIMITS } from './limits';
 import { assertIsOwnedName, isOwnedName } from './naming';
@@ -14,25 +16,29 @@ import type {
   IndexInfo,
   IndexPlan,
   OwnedMeta,
+  ParsedStatement,
   PlanAction,
   SkippedItem,
   Stmt,
   TableInfo,
   UsageInfo,
   WorkloadManifest,
+  WorkloadStatement,
 } from './types';
 import { asOwnedIndexName } from './types';
 
 function tableRowCount(tables: readonly TableInfo[], name: string): number {
   for (let i = 0; i < tables.length; i++) {
-    if (tables[i]!.name === name) return tables[i]!.estimatedRows;
+    if (present(tables[i], 'tables[i]').name === name)
+      return present(tables[i], 'tables[i]').estimatedRows;
   }
   return 0;
 }
 
 function usageScans(usage: readonly UsageInfo[], name: string): number {
   for (let i = 0; i < usage.length; i++) {
-    if (usage[i]!.name === name) return usage[i]!.scans;
+    if (present(usage[i], 'usage[i]').name === name)
+      return present(usage[i], 'usage[i]').scans;
   }
   return 0;
 }
@@ -42,7 +48,7 @@ function metaFor(
   name: string
 ): OwnedMeta | undefined {
   for (let i = 0; i < metas.length; i++) {
-    if (metas[i]!.name === name) return metas[i];
+    if (present(metas[i], 'metas[i]').name === name) return metas[i];
   }
   return undefined;
 }
@@ -82,7 +88,7 @@ function sortPlanActions(actions: PlanAction[]): void {
 function reservedIndexNames(indexes: readonly IndexInfo[]): Set<string> {
   const names = new Set<string>();
   for (let i = 0; i < indexes.length; i++) {
-    const ix = indexes[i]!;
+    const ix = present(indexes[i], 'indexes[i]');
     if (ix.isUnique || ix.isPrimary) names.add(ix.name);
   }
   return names;
@@ -94,7 +100,7 @@ function pushRepairActions(
   config: Config
 ): void {
   for (let i = 0; i < ownedActual.length; i++) {
-    const ix = ownedActual[i]!;
+    const ix = present(ownedActual[i], 'ownedActual[i]');
     if (!ix.isValid && isOwnedName(ix.name)) {
       actions.push({
         kind: 'repair_invalid',
@@ -119,7 +125,7 @@ function pushCreateActions(args: {
   readonly config: Config;
 }): void {
   for (let i = 0; i < args.desired.length; i++) {
-    const cand = args.desired[i]!;
+    const cand = present(args.desired[i], 'args.desired[i]');
     if (args.reservedNames.has(cand.name)) continue;
     const existing = args.ownedActual.find((ix) => ix.name === cand.name);
     if (existing !== undefined && existing.isValid) {
@@ -159,7 +165,7 @@ function pushDeprecateDropActions(args: {
 }): void {
   const windowMs = args.config.deprecationWindowDays * 24 * 60 * 60 * 1000;
   for (let i = 0; i < args.ownedActual.length; i++) {
-    const ix = args.ownedActual[i]!;
+    const ix = present(args.ownedActual[i], 'args.ownedActual[i]');
     if (!isOwnedName(ix.name) || args.desiredByName.has(ix.name)) continue;
     const m = metaFor(args.metas, ix.name);
     const scans = usageScans(args.usage, ix.name);
@@ -212,7 +218,10 @@ export function diffOwnedIndexes(args: {
 
   const desiredByName = new Map<string, Candidate>();
   for (let i = 0; i < desired.length; i++) {
-    desiredByName.set(desired[i]!.name, desired[i]!);
+    desiredByName.set(
+      present(desired[i], 'desired[i]').name,
+      present(desired[i], 'desired[i]')
+    );
   }
 
   const actions: PlanAction[] = [];
@@ -246,7 +255,7 @@ export function diffOwnedIndexes(args: {
   assertWithinLimit(actions.length, LIMITS.maxPlanActions, 'plan actions');
   sortPlanActions(actions);
   for (let i = 0; i < actions.length; i++) {
-    const a = actions[i]!;
+    const a = present(actions[i], 'actions[i]');
     assertIsOwnedName(a.name);
     assert.ok(
       !a.name.startsWith('ix_') && !a.name.startsWith('ux_'),
@@ -258,6 +267,57 @@ export function diffOwnedIndexes(args: {
     );
   }
   return { actions, kept };
+}
+
+function missingTableSkips(
+  parsed: ParsedStatement,
+  item: IngestedStatement,
+  tableSet: ReadonlySet<string>
+): SkippedItem[] {
+  if (!parsed.ok) return [];
+  return parsed.tables
+    .filter((table) => !tableSet.has(table))
+    .map(
+      (table): SkippedItem => ({
+        reason: 'missing_table',
+        detail: `table ${table} not found`,
+        queryName: item.queryName,
+        statementIndex: item.statement.index,
+      })
+    );
+}
+
+function toStmt(statement: WorkloadStatement): Stmt {
+  return {
+    sql: statement.sql,
+    fingerprint: statement.fingerprint,
+    ...(statement.text !== undefined ? { text: statement.text } : {}),
+  };
+}
+
+function ingestStatements(args: {
+  readonly statements: readonly IngestedStatement[];
+  readonly db: DbPort;
+  readonly tableSet: ReadonlySet<string>;
+  readonly config: Config;
+  readonly skipped: SkippedItem[];
+}): { readonly candidates: Candidate[]; readonly stmts: Stmt[] } {
+  const candidates: Candidate[] = [];
+  const stmts: Stmt[] = [];
+  for (const item of args.statements) {
+    const parsed = args.db.parseStatement(item.normalizedSql);
+    args.skipped.push(...missingTableSkips(parsed, item, args.tableSet));
+    const gen = generateCandidates(parsed, {
+      queryName: item.queryName,
+      statementIndex: item.statement.index,
+      weight: item.statement.weight,
+      config: args.config,
+    });
+    args.skipped.push(...gen.skipped);
+    candidates.push(...gen.candidates);
+    stmts.push(toStmt(item.statement));
+  }
+  return { candidates, stmts };
 }
 
 export async function planIndexes(args: {
@@ -275,47 +335,16 @@ export async function planIndexes(args: {
 
   const ingested = ingestManifest(args.manifest);
   const skipped: SkippedItem[] = [...ingested.skipped];
-  const allCandidates: Candidate[] = [];
-  const stmts: Stmt[] = [];
 
   const tables = await args.db.introspectTables();
   const tableSet = new Set(tables.map((t) => t.name));
-
-  for (let i = 0; i < ingested.statements.length; i++) {
-    const item = ingested.statements[i]!;
-    const parsed = args.db.parseStatement(item.normalizedSql);
-    if (parsed.ok) {
-      for (let t = 0; t < parsed.tables.length; t++) {
-        const table = parsed.tables[t]!;
-        if (!tableSet.has(table)) {
-          skipped.push({
-            reason: 'missing_table',
-            detail: `table ${table} not found`,
-            queryName: item.queryName,
-            statementIndex: item.statement.index,
-          });
-        }
-      }
-    }
-    const gen = generateCandidates(parsed, {
-      queryName: item.queryName,
-      statementIndex: item.statement.index,
-      weight: item.statement.weight,
-      config,
-    });
-    for (let s = 0; s < gen.skipped.length; s++) skipped.push(gen.skipped[s]!);
-    for (let c = 0; c < gen.candidates.length; c++) {
-      allCandidates.push(gen.candidates[c]!);
-    }
-    const stmt: Stmt = {
-      sql: item.statement.sql,
-      fingerprint: item.statement.fingerprint,
-      ...(item.statement.text !== undefined
-        ? { text: item.statement.text }
-        : {}),
-    };
-    stmts.push(stmt);
-  }
+  const { candidates: allCandidates, stmts } = ingestStatements({
+    statements: ingested.statements,
+    db: args.db,
+    tableSet,
+    config,
+    skipped,
+  });
 
   allCandidates.sort((a, b) => compareNames(a.name, b.name));
 
@@ -326,9 +355,7 @@ export async function planIndexes(args: {
     tables,
     config
   );
-  for (let i = 0; i < consolidated.skipped.length; i++) {
-    skipped.push(consolidated.skipped[i]!);
-  }
+  skipped.push(...consolidated.skipped);
 
   const indexes = await args.db.introspectIndexes();
   const metas = await args.db.readOwnedMeta();

@@ -41,7 +41,8 @@ export async function driveToSettled(
     settled = true;
   };
   const started = op().then(mark, mark);
-  for (let waited = 0; waited < budgetMs && !settled; waited += DRIVE_STEP_MS) {
+  const driveSteps = Math.ceil(budgetMs / DRIVE_STEP_MS);
+  for (let step = 0; step < driveSteps && !settled; step += 1) {
     await s.advance(DRIVE_STEP_MS);
   }
   if (!settled) {
@@ -62,7 +63,8 @@ export async function driveWhilePending(
     settled = true;
   };
   void op().then(mark, mark);
-  for (let waited = 0; waited < budgetMs && !settled; waited += DRIVE_STEP_MS) {
+  const driveSteps = Math.ceil(budgetMs / DRIVE_STEP_MS);
+  for (let step = 0; step < driveSteps && !settled; step += 1) {
     await s.advance(DRIVE_STEP_MS);
   }
   return settled;

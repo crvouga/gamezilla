@@ -7,6 +7,7 @@ import {
   withConflictRetry,
 } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 
 function serialization(): Error {
   return Object.assign(
@@ -74,30 +75,26 @@ describe('withConflictRetry', () => {
 describe('retryConflictingTransaction', () => {
   test('a client that already retries runs the transaction once, not attempts squared', async () => {
     const run = conflicting(Number.POSITIVE_INFINITY);
-    const client = retryingConflicts(clientOver(run.work), noWait);
+    const client = retryingConflicts(clientOver(), noWait);
     await expect(
-      retryConflictingTransaction(client, async () => 'unused')
+      retryConflictingTransaction(client, run.work)
     ).rejects.toMatchObject({ code: '40001' });
     expect(run.attempts()).toBe(CONFLICT_RETRY_ATTEMPTS);
   });
 
   test('a plain client is retried here', async () => {
     const run = conflicting(2);
-    expect(
-      await retryConflictingTransaction(
-        clientOver(run.work),
-        async () => 'unused'
-      )
-    ).toBe('saved');
+    expect(await retryConflictingTransaction(clientOver(), run.work)).toBe(
+      'saved'
+    );
     expect(run.attempts()).toBe(3);
   });
 });
 
-function clientOver(
-  work: () => Promise<string>,
-  onStatement: () => void = () => {}
-): SqlClient {
-  return {
+// A client whose every statement hits a serialization conflict; transactions
+// run the body they are given against this same client.
+function clientOver(onStatement: () => void = () => {}): SqlClient {
+  const client: SqlClient = {
     connect: async () => {},
     disconnect: async () => {},
     query: async () => {
@@ -108,21 +105,24 @@ function clientOver(
     prepare: () => {
       throw new Error('unused');
     },
-    transaction: async () => work(),
-  } as unknown as SqlClient;
+    transaction: (body) => body(client),
+  };
+  return client;
 }
 
 describe('retryingConflicts', () => {
   test('reruns a whole transaction, and leaves single statements alone', async () => {
     const run = conflicting(2);
     let statements = 0;
-    const inner = clientOver(run.work, () => {
+    const inner = clientOver(() => {
       statements += 1;
     });
     const client = retryingConflicts(inner, noWait);
-    expect(await client.transaction(async () => 'unused')).toBe('saved');
+    expect(await client.transaction(run.work)).toBe('saved');
     expect(run.attempts()).toBe(3);
-    await expect(client.query({} as never)).rejects.toMatchObject({
+    await expect(
+      client.query(sql<{ x: number }>`SELECT 1 AS x`)
+    ).rejects.toMatchObject({
       code: '40001',
     });
     expect(statements).toBe(1);

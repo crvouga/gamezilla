@@ -86,7 +86,9 @@ describe('text', () => {
     expect(classes('mono')).toEqual(['text', 'textMono']);
     expect(classes('inherit')).toEqual(['text-tint']);
   });
+});
 
+describe('text', () => {
   test('style props map to one class each; a clamped run is a block', () => {
     render(() => (
       <>
@@ -127,7 +129,9 @@ describe('text', () => {
       'select-none',
     ]);
   });
+});
 
+describe('text', () => {
   test('every tone is the text utility of the palette role it aliases', () => {
     render(() => (
       <For each={COLOR_TONES}>
@@ -276,7 +280,9 @@ describe('small hosts', () => {
     expect(byTestId('v').getAttribute('aria-orientation')).toBe('vertical');
     expect(classes('v')).toEqual(['box', 'self-stretch', 'w-px', 'bg-border']);
   });
+});
 
+describe('small hosts', () => {
   test('FieldLabel points at its control and marks required and hint', () => {
     render(() => (
       <FieldLabel testId="label" for="email" required hint="optional">
@@ -319,7 +325,9 @@ describe('small hosts', () => {
       'break-words',
     ]);
   });
+});
 
+describe('small hosts', () => {
   test('Sparkline spans its series and draws nothing for one point', () => {
     expect(sparklinePoints([])).toBe('');
     expect(sparklinePoints([4])).toBe('');

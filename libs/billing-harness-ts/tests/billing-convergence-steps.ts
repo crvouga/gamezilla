@@ -111,20 +111,11 @@ function periodEndMs(subscription: Stripe.Subscription): number {
   return (subscription.items.data[0]?.current_period_end ?? 0) * 1000;
 }
 
-async function runStep(world: BillingWorld, step: BillingStep): Promise<void> {
+async function runProviderStep(
+  world: BillingWorld,
+  step: BillingStep
+): Promise<void> {
   switch (step.kind) {
-    case 'start-checkout':
-      await ask(world, 'checkout', { returnUrl: RETURN_URL });
-      return;
-    case 'pay-at-provider':
-      await payAtProvider(world);
-      return;
-    case 'return-from-checkout':
-      await returnFromCheckout(world);
-      return;
-    case 'app-asks':
-      await ask(world, 'membership/refresh');
-      return;
     case 'cancel-now':
       await atProvider(world, async (stripe, { id }) => {
         await stripe.subscriptions.cancel(id);
@@ -146,12 +137,33 @@ async function runStep(world: BillingWorld, step: BillingStep): Promise<void> {
         if (ahead > 0) await world.provider.advanceClock(ahead);
       });
       return;
+    default:
+      return;
+  }
+}
+
+async function runStep(world: BillingWorld, step: BillingStep): Promise<void> {
+  switch (step.kind) {
+    case 'start-checkout':
+      await ask(world, 'checkout', { returnUrl: RETURN_URL });
+      return;
+    case 'pay-at-provider':
+      await payAtProvider(world);
+      return;
+    case 'return-from-checkout':
+      await returnFromCheckout(world);
+      return;
+    case 'app-asks':
+      await ask(world, 'membership/refresh');
+      return;
     case 'provider-fault':
       await world.provider.injectFault(step.fault);
       return;
     case 'time-passes':
       await world.session.advanceTime(step.ms);
       return;
+    default:
+      await runProviderStep(world, step);
   }
 }
 

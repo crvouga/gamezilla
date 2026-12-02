@@ -42,10 +42,10 @@ export function splitReleaseSpecs(
   parts: number,
   weigh: (spec: string) => number
 ): string[][] {
-  const shares = Array.from({ length: parts }, () => ({
-    weight: 0,
-    specs: [] as string[],
-  }));
+  const shares = Array.from(
+    { length: parts },
+    (): { weight: number; specs: string[] } => ({ weight: 0, specs: [] })
+  );
   const ordered = [...specs]
     .map((spec) => ({ spec, weight: Math.max(1, weigh(spec)) }))
     .sort(

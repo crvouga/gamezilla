@@ -1,36 +1,44 @@
-import type {
-  MutationUploadResult,
-  MutationUploadRow,
-} from './mutation-upload-queue';
+import type { MutationUploadRow } from './mutation-upload-queue';
+import { isRecord } from './unknown-record';
+
+function validAckSeq(value: unknown): boolean {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isKnownVerdict(verdict: unknown, pending: Set<string>): boolean {
+  if (!isRecord(verdict)) return false;
+  const mutationId: unknown = verdict['mutationId'];
+  if (typeof mutationId !== 'string' || !pending.delete(mutationId))
+    return false;
+  return (
+    verdict['status'] === 'applied' ||
+    (verdict['status'] === 'rejected' &&
+      typeof verdict['code'] === 'string' &&
+      typeof verdict['message'] === 'string')
+  );
+}
+
+function verdictsMatch(
+  verdicts: readonly unknown[],
+  mutations: readonly MutationUploadRow[]
+): boolean {
+  const pending = new Set(mutations.map((row) => row.id));
+  return verdicts.every((verdict) => isKnownVerdict(verdict, pending));
+}
 
 export function validMutationResponse(
   value: unknown,
   mutations: readonly MutationUploadRow[]
 ): boolean {
-  if (typeof value !== 'object' || value === null) return false;
-  const result = value as Partial<MutationUploadResult>;
+  if (!isRecord(value)) return false;
+  const verdicts: unknown = value['verdicts'];
   if (
-    result.ok !== true ||
-    !Number.isFinite(result.serverTimeMs) ||
-    !Number.isSafeInteger(result.ackSeq) ||
-    (result.ackSeq ?? -1) < 0 ||
-    !Array.isArray(result.verdicts) ||
-    result.verdicts.length !== mutations.length
+    value['ok'] !== true ||
+    !Number.isFinite(value['serverTimeMs']) ||
+    !validAckSeq(value['ackSeq']) ||
+    !Array.isArray(verdicts) ||
+    verdicts.length !== mutations.length
   )
     return false;
-  const pending = new Set(mutations.map((row) => row.id));
-  return result.verdicts.every((verdict) => {
-    if (
-      typeof verdict !== 'object' ||
-      verdict === null ||
-      !pending.delete(verdict.mutationId)
-    )
-      return false;
-    return (
-      verdict.status === 'applied' ||
-      (verdict.status === 'rejected' &&
-        typeof verdict.code === 'string' &&
-        typeof verdict.message === 'string')
-    );
-  });
+  return verdictsMatch(verdicts, mutations);
 }

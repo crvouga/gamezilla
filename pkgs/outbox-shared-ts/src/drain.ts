@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
@@ -19,7 +20,7 @@ import {
 } from './delivery-claim';
 import { findMissingDeliveries, insertDeliveries } from './ensure-deliveries';
 import { rescheduleConflict } from './reschedule-conflict';
-import type { OutboxConsumerDef } from './types';
+import type { OutboxConsumerDef, OutboxRetryPolicy } from './types';
 
 type PendingEventRow = {
   readonly id: string;
@@ -79,7 +80,9 @@ export async function drainOutbox(
 
   const claims = await materializeClaims(deps, observe, limit);
   deps.observeOldestReady?.(
-    claims.length === 0 ? null : new Date(claims[0]!.available_at).getTime()
+    claims.length === 0
+      ? null
+      : new Date(present(claims[0], 'claims[0]').available_at).getTime()
   );
   if (claims.length > 0)
     deps.observeClaimed?.(
@@ -214,14 +217,18 @@ async function processClaims(args: {
     );
     if (result.ok) {
       count += 1;
-      for (const id of result.notifyUserIds) {
-        if (id.length > 0) notifyUserIds.add(id);
-      }
+      addNotifyUserIds(notifyUserIds, result.notifyUserIds);
     } else if (result.parked) {
       exhausted += 1;
     }
   }
   return { processed: count, exhausted };
+}
+
+function addNotifyUserIds(target: Set<string>, ids: readonly string[]): void {
+  for (const id of ids) {
+    if (id.length > 0) target.add(id);
+  }
 }
 
 async function loadEvent(
@@ -281,7 +288,7 @@ function observeDelivery(
 
 const DELIVERY_SAVEPOINT = 'outbox_delivery';
 
-async function runDelivery(args: {
+type DeliveryArgs = {
   readonly tx: SqlTx;
   readonly transaction: SqlTx;
   readonly clock: Clock;
@@ -291,50 +298,69 @@ async function runDelivery(args: {
   readonly event: PendingEventRow;
   readonly claim: ClaimRow;
   readonly log: ReturnType<typeof createLogger>;
-}): Promise<DeliveryResult> {
-  const { tx, transaction, clock, createId, consumer, event, claim, log } =
-    args;
-  const policy = resolveRetryPolicy(consumer);
-  let payload: unknown;
+};
+
+type ParsedEventPayload =
+  | { readonly ok: true; readonly payload: unknown }
+  | { readonly ok: false; readonly error: string };
+
+function parseEventPayload(stored: unknown): ParsedEventPayload {
+  if (typeof stored !== 'string') return { ok: true, payload: stored };
   try {
-    payload =
-      typeof event.payload === 'string'
-        ? (JSON.parse(event.payload) as unknown)
-        : event.payload;
+    return { ok: true, payload: JSON.parse(stored) as unknown };
   } catch (error: unknown) {
     return {
       ok: false,
-      parked: await failDelivery({
-        tx,
-        clock,
-        claim,
-        policy,
-        error: error instanceof Error ? error.message : String(error),
-        log,
-        permanent: true,
-      }),
-      notifyUserIds: [],
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+async function runDelivery(args: DeliveryArgs): Promise<DeliveryResult> {
+  const { consumer, event } = args;
+  const policy = resolveRetryPolicy(consumer);
+  const parsed = parseEventPayload(event.payload);
+  if (!parsed.ok) {
+    return parkUndeliverable(args, policy, {
+      error: parsed.error,
       failure: 'payload is not valid JSON',
-    };
+    });
   }
-
-  if (!consumer.on.validatePayload(payload)) {
-    return {
-      ok: false,
-      parked: await failDelivery({
-        tx,
-        clock,
-        claim,
-        policy,
-        error: `invalid payload for ${event.type}`,
-        log,
-        permanent: true,
-      }),
-      notifyUserIds: [],
-      failure: `invalid payload for ${event.type}`,
-    };
+  if (!consumer.on.validatePayload(parsed.payload)) {
+    const failure = `invalid payload for ${event.type}`;
+    return parkUndeliverable(args, policy, { error: failure, failure });
   }
+  return invokeConsumerHandler(args, policy, parsed.payload);
+}
 
+async function parkUndeliverable(
+  args: DeliveryArgs,
+  policy: OutboxRetryPolicy,
+  reason: { readonly error: string; readonly failure: string }
+): Promise<DeliveryResult> {
+  return {
+    ok: false,
+    parked: await failDelivery({
+      tx: args.tx,
+      clock: args.clock,
+      claim: args.claim,
+      policy,
+      error: reason.error,
+      log: args.log,
+      permanent: true,
+    }),
+    notifyUserIds: [],
+    failure: reason.failure,
+  };
+}
+
+async function invokeConsumerHandler(
+  args: DeliveryArgs,
+  policy: OutboxRetryPolicy,
+  payload: unknown
+): Promise<DeliveryResult> {
+  const { tx, transaction, clock, createId, consumer, event, claim, log } =
+    args;
   await transaction.run(raw(`SAVEPOINT ${DELIVERY_SAVEPOINT}`));
   try {
     const result = await consumer.handler(

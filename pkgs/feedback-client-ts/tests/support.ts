@@ -46,6 +46,11 @@ export function chosenVideo(
   };
 }
 
+/** Keeps the declared outcome type, so later answers of any kind can be set. */
+function outcome(value: SendOutcome): SendOutcome {
+  return value;
+}
+
 export type Sent = {
   readonly submission: BugReportSubmission;
   readonly files: BugReportFiles;
@@ -54,13 +59,14 @@ export type Sent = {
 export function createDevice(store = new ObjectStoreImplInMemory()) {
   const { clock, timers } = createHarnessClock({ startMs: 1_700_000_000_000 });
   const sent: Sent[] = [];
+  const highlights: (ScreenshotOptions['highlight'] | null)[] = [];
   const world = {
     store,
     clock,
     sent,
-    answer: 'sent' as SendOutcome,
+    answer: outcome('sent'),
     unanswered: false,
-    highlights: [] as (ScreenshotOptions['highlight'] | null)[],
+    highlights,
     capture: (): Promise<ScreenshotFile | null> =>
       Promise.resolve({ contentType: 'image/png', bytes: PNG }),
   };

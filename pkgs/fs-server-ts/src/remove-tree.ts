@@ -31,7 +31,7 @@ export function removeTree(
   options: RemoveTreeOptions = {}
 ): void {
   const ports = options.ports ?? WALL_PORTS;
-  for (let attempt = 1; ; attempt++) {
+  for (let attempt = 1; attempt <= REMOVE_ATTEMPTS; attempt++) {
     try {
       ports.remove(path);
       return;

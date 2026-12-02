@@ -87,6 +87,77 @@ function usePopoverLifecycle(args: {
   });
 }
 
+type PanelSize = { readonly width: number; readonly height: number };
+
+function panelViewport(host: PanelSize, screen: () => PanelSize): PanelSize {
+  return {
+    width: host.width > 0 ? host.width : screen().width,
+    height: host.height > 0 ? host.height : screen().height,
+  };
+}
+
+function usePanelHeight(
+  panel: () => HTMLDivElement | undefined,
+  ref: (el: HTMLElement | undefined) => void
+): () => number {
+  const [height, setHeight] = createSignal(0);
+  onSettled(() => {
+    const element = panel();
+    if (element === undefined) return undefined;
+    setHeight(element.getBoundingClientRect().height);
+    ref(element);
+    return () => ref(undefined);
+  });
+  return height;
+}
+
+function restoreFocus(anchor: HTMLElement | undefined): void {
+  if (anchor === undefined) return;
+  (collectTabbable(anchor)[0] ?? anchor).focus();
+}
+
+function usePanelGeometry(args: {
+  anchor: () => LayoutRect;
+  placement: () => FloatingMenuPlacement;
+  requestedWidth: () => number;
+  ref: (el: HTMLElement | undefined) => void;
+  panel: () => HTMLDivElement | undefined;
+}) {
+  const hostFrame = useSurfaceStackHostFrame();
+  const layout = useThemeLayout();
+  const height = usePanelHeight(args.panel, args.ref);
+  const viewport = () => panelViewport(hostFrame(), () => layout.layout());
+  const width = (): number => panelWidth(args.requestedWidth(), viewport());
+  const position = () =>
+    panelPosition(
+      args.anchor(),
+      args.placement(),
+      { width: width(), height: height() },
+      viewport()
+    );
+  return { width, position };
+}
+
+function panelWidth(requested: number, viewport: PanelSize): number {
+  return Math.min(requested, Math.max(0, viewport.width - 16));
+}
+
+function panelPosition(
+  anchor: LayoutRect,
+  placement: FloatingMenuPlacement,
+  size: PanelSize,
+  viewport: PanelSize
+) {
+  return computeFloatingMenuPosition({
+    anchor,
+    menuHeight: size.height,
+    menuWidth: size.width,
+    insets: NO_INSETS,
+    placement,
+    viewport,
+  });
+}
+
 function PopoverPanel(props: {
   id: string;
   label: string;
@@ -99,34 +170,14 @@ function PopoverPanel(props: {
   presenceRef: (el: HTMLElement) => void;
   children: JSX.Element;
 }): JSX.Element {
-  const hostFrame = useSurfaceStackHostFrame();
-  const layout = useThemeLayout();
-  const [height, setHeight] = createSignal(0);
   let panel: HTMLDivElement | undefined;
-  onSettled(() => {
-    if (panel === undefined) return undefined;
-    setHeight(panel.getBoundingClientRect().height);
-    props.ref(panel);
-    return () => props.ref(undefined);
+  const { width, position } = usePanelGeometry({
+    anchor: () => props.anchor,
+    placement: () => props.placement,
+    requestedWidth: () => props.width,
+    ref: (element) => props.ref(element),
+    panel: () => panel,
   });
-  const viewport = () => {
-    const host = hostFrame();
-    return {
-      width: host.width > 0 ? host.width : layout.layout().width,
-      height: host.height > 0 ? host.height : layout.layout().height,
-    };
-  };
-  const width = (): number =>
-    Math.min(props.width, Math.max(0, viewport().width - 16));
-  const position = () =>
-    computeFloatingMenuPosition({
-      anchor: props.anchor,
-      menuHeight: height(),
-      menuWidth: width(),
-      insets: NO_INSETS,
-      placement: props.placement,
-      viewport: viewport(),
-    });
   return (
     <div
       class="box absolute inset-0 boxNone"
@@ -199,25 +250,43 @@ function PopoverPanel(props: {
  * </Popover>
  * ```
  */
-export function Popover(props: PopoverProps): JSX.Element {
-  const id = `popover-${createUniqueId()}`;
+function popoverTriggerProps(args: {
+  id: string;
+  open: () => boolean;
+  press: () => void;
+}): PopoverTriggerProps {
+  return {
+    onPress: args.press,
+    'aria-haspopup': 'dialog',
+    get 'aria-expanded'() {
+      return args.open();
+    },
+    get 'aria-controls'() {
+      return args.open() ? args.id : undefined;
+    },
+  };
+}
+
+function usePopoverMotion(args: {
+  open: () => boolean;
+  anchor: () => HTMLElement | undefined;
+  panel: () => HTMLElement | undefined;
+  close: (reason: CloseReason) => void;
+}) {
+  const { presence, shownRect } = usePopoverPresence(args.open, args.anchor);
+  usePopoverLifecycle({
+    panel: () => (presence.ending() ? undefined : args.panel()),
+    anchor: args.anchor,
+    close: args.close,
+  });
+  return { presence, shownRect };
+}
+
+function usePopoverPresence(
+  open: () => boolean,
+  anchor: () => HTMLElement | undefined
+) {
   const hostFrame = useSurfaceStackHostFrame();
-  const [own, setOwn] = createSignal(untrack(() => props.open ?? false));
-  const [panel, setPanel] = createSignal<HTMLElement | undefined>();
-  const [anchor, setAnchor] = createSignal<HTMLElement | undefined>();
-  const open = (): boolean => props.open ?? own();
-  const setOpen = (next: boolean): void => {
-    setOwn(next);
-    props.onOpenChange?.(next);
-  };
-  const close = (reason: CloseReason): void => {
-    if (!open()) return;
-    setOpen(false);
-    const el = anchor();
-    if (reason !== 'outside' && el !== undefined) {
-      (collectTabbable(el)[0] ?? el).focus();
-    }
-  };
   const anchorRect = createMemo((): LayoutRect | null => {
     const el = anchor();
     if (!open() || el === undefined) return null;
@@ -230,21 +299,70 @@ export function Popover(props: PopoverProps): JSX.Element {
   const presence = createPresence(() => anchorRect() !== null);
   const shownRect = (): LayoutRect | null =>
     presence.mounted() ? heldRect() : null;
-  usePopoverLifecycle({
-    panel: () => (presence.ending() ? undefined : panel()),
+  return { presence, shownRect };
+}
+
+function PopoverLayer(props: {
+  id: string;
+  label: string;
+  size: PopoverSize | undefined;
+  placement: FloatingMenuPlacement | undefined;
+  testId: string | undefined;
+  shownRect: () => LayoutRect | null;
+  ending: boolean;
+  setPanel: (el: HTMLElement | undefined) => void;
+  presenceRef: (el: HTMLElement) => void;
+  children: JSX.Element;
+}): JSX.Element {
+  return (
+    <Show when={props.shownRect()}>
+      {(rect) => (
+        <SurfaceStackSlot id={props.id} visible>
+          <PopoverPanel
+            id={props.id}
+            label={props.label}
+            width={WIDTH[props.size ?? 'md']}
+            anchor={rect()}
+            placement={props.placement ?? 'bottom-start'}
+            testId={props.testId}
+            ending={props.ending}
+            ref={props.setPanel}
+            presenceRef={props.presenceRef}
+          >
+            {props.children}
+          </PopoverPanel>
+        </SurfaceStackSlot>
+      )}
+    </Show>
+  );
+}
+
+export function Popover(props: PopoverProps): JSX.Element {
+  const id = `popover-${createUniqueId()}`;
+  const [own, setOwn] = createSignal(untrack(() => props.open ?? false));
+  const [panel, setPanel] = createSignal<HTMLElement | undefined>();
+  const [anchor, setAnchor] = createSignal<HTMLElement | undefined>();
+  const open = (): boolean => props.open ?? own();
+  const setOpen = (next: boolean): void => {
+    setOwn(next);
+    props.onOpenChange?.(next);
+  };
+  const close = (reason: CloseReason): void => {
+    if (!open()) return;
+    setOpen(false);
+    if (reason !== 'outside') restoreFocus(anchor());
+  };
+  const { presence, shownRect } = usePopoverMotion({
+    open,
     anchor,
+    panel,
     close,
   });
-  const trigger: PopoverTriggerProps = {
-    onPress: () => (open() ? close('trigger') : setOpen(true)),
-    'aria-haspopup': 'dialog',
-    get 'aria-expanded'() {
-      return open();
-    },
-    get 'aria-controls'() {
-      return open() ? id : undefined;
-    },
-  };
+  const trigger = popoverTriggerProps({
+    id,
+    open,
+    press: () => (open() ? close('trigger') : setOpen(true)),
+  });
   return (
     <SdkPopover
       open={open()}
@@ -259,25 +377,19 @@ export function Popover(props: PopoverProps): JSX.Element {
       >
         {props.trigger(trigger)}
       </span>
-      <Show when={shownRect()}>
-        {(rect) => (
-          <SurfaceStackSlot id={id} visible>
-            <PopoverPanel
-              id={id}
-              label={props.label}
-              width={WIDTH[props.size ?? 'md']}
-              anchor={rect()}
-              placement={props.placement ?? 'bottom-start'}
-              testId={props.testId}
-              ending={presence.ending()}
-              ref={setPanel}
-              presenceRef={presence.ref}
-            >
-              {props.children}
-            </PopoverPanel>
-          </SurfaceStackSlot>
-        )}
-      </Show>
+      <PopoverLayer
+        id={id}
+        label={props.label}
+        size={props.size}
+        placement={props.placement}
+        testId={props.testId}
+        shownRect={shownRect}
+        ending={presence.ending()}
+        setPanel={setPanel}
+        presenceRef={presence.ref}
+      >
+        {props.children}
+      </PopoverLayer>
     </SdkPopover>
   );
 }

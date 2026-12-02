@@ -26,13 +26,15 @@ function createFakeKv(): FakeKv {
     resolveGet = resolve;
   });
   const puts: KvRecord[] = [];
-  const kv = {
+  const kv: Kv = {
     get: () => pending,
-    put: (_key: unknown, record: KvRecord) => {
+    put: (_key, record) => {
       puts.push(record);
       return Promise.resolve();
     },
-  } as unknown as Kv;
+    zap: () => Promise.resolve(),
+    tx: (fn) => fn(kv),
+  };
   return Object.assign(kv, {
     puts,
     resolveGet: (r: KvRecord | null) => resolveGet(r),
@@ -99,7 +101,9 @@ describe('createKvState', () => {
     await Promise.resolve();
     expect(button).toHaveTextContent('on');
   });
+});
 
+describe('createKvState', () => {
   test('onHydrated fires after the persisted read settles', async () => {
     const kv = createFakeKv();
     let hydrated = 0;
@@ -143,7 +147,9 @@ describe('createKvState', () => {
     render(() => withClock(() => <Flag />));
     await waitFor(() => expect(hydrated).toBe(1));
   });
+});
 
+describe('createKvState', () => {
   test('falls back to in-memory state without a provider', () => {
     let ambient: Kv | undefined;
     function Probe(): JSX.Element {

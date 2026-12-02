@@ -6,6 +6,7 @@ import {
   useSpaceOpenRoomEntry,
 } from '@libs/spaces-client-ts/space-open-rooms-store';
 import { useSpaceRoomSessionId } from '@libs/spaces-client-ts/space-room-context';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import { useLogger } from '@pkgs/logger-client-ts/solid';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
@@ -21,18 +22,7 @@ import {
 import { connectRoomSimulation } from './room-simulation-session';
 import { createSettledConnectionLoss } from './settled-connection-loss';
 
-export function useRoomSimulation(
-  current: Accessor<GameSession | null>,
-  myId: Accessor<string>,
-  allowed: Accessor<boolean>
-) {
-  const rules = useTurnGames();
-  const spaceId = useSpaceRoomSessionId();
-  const entry = useSpaceOpenRoomEntry(() => spaceId() ?? '');
-  const clock = useClock();
-  const timers = useTimers();
-  const createId = useCreateId();
-  const logger = useLogger('local-simulation');
+function createSimulationSignals() {
   const [position, setPosition] = createSignal<string | null>(null);
   const [paused, setPaused] = createSignal(true);
   const [stale, setStale] = createSignal(true);
@@ -40,26 +30,55 @@ export function useRoomSimulation(
   const [steering, setSteering] = createSignal<Steering>({});
   const [elsewhere, setElsewhere] = createSignal(false);
   const [attempt, setAttempt] = createSignal(0);
+  return {
+    position,
+    setPosition,
+    paused,
+    setPaused,
+    stale,
+    setStale,
+    error,
+    setError,
+    steering,
+    setSteering,
+    elsewhere,
+    setElsewhere,
+    attempt,
+    setAttempt,
+  };
+}
+
+type SimulationSignals = ReturnType<typeof createSimulationSignals>;
+
+function useSimulationLink(
+  current: Accessor<GameSession | null>,
+  myId: Accessor<string>,
+  signals: SimulationSignals
+) {
+  const rules = useTurnGames();
+  const clock = useClock();
+  const timers = useTimers();
+  const createId = useCreateId();
+  const logger = useLogger('local-simulation');
   let connection: ReturnType<typeof connectRoomSimulation> | null = null;
-  const key = useSimulationKey(current, myId);
   const connect = (room: SpaceOpenRoomEntry['room']): (() => void) => {
     const next = connectRoomSimulation({
       room,
-      game: untrack(current)!,
+      game: present(untrack(current), 'untrack(current)'),
       owner: untrack(myId),
       rules,
       clock,
       timers,
       createId,
       changed: (next) => {
-        setPosition(next.position);
-        setPaused(next.paused);
-        setStale(next.stale);
-        setElsewhere(connection?.runsElsewhere() ?? false);
+        signals.setPosition(next.position);
+        signals.setPaused(next.paused);
+        signals.setStale(next.stale);
+        signals.setElsewhere(connection?.runsElsewhere() ?? false);
       },
-      steered: setSteering,
+      steered: signals.setSteering,
       failed: (error) => {
-        setError(true);
+        signals.setError(true);
         reportStopped(logger, error);
       },
     });
@@ -69,35 +88,52 @@ export function useRoomSimulation(
       if (connection === next) connection = null;
     };
   };
+  return {
+    connect,
+    connection: () => connection,
+    chooseLocal: (choice: GameSessionChoice) =>
+      connection?.chooseLocal(choice) ?? null,
+  };
+}
+
+export function useRoomSimulation(
+  current: Accessor<GameSession | null>,
+  myId: Accessor<string>,
+  allowed: Accessor<boolean>
+) {
+  const spaceId = useSpaceRoomSessionId();
+  const entry = useSpaceOpenRoomEntry(() => spaceId() ?? '');
+  const signals = createSimulationSignals();
+  const link = useSimulationLink(current, myId, signals);
+  const key = useSimulationKey(current, myId);
   createEffect(
-    () => ({ attempt: attempt(), room: entry()?.room, id: key() }),
+    () => ({ attempt: signals.attempt(), room: entry()?.room, id: key() }),
     (now) => {
-      setPosition(null);
-      setError(false);
-      setSteering({});
-      setElsewhere(false);
+      signals.setPosition(null);
+      signals.setError(false);
+      signals.setSteering({});
+      signals.setElsewhere(false);
       if (now.room === undefined || now.id === '') return;
-      return connect(now.room);
+      return link.connect(now.room);
     }
   );
   const sides = useSteeredSides(current, myId, allowed, {
-    steering,
-    elsewhere,
+    steering: signals.steering,
+    elsewhere: signals.elsewhere,
     clientId: () => entry()?.clientId,
   });
-  const controls = useSimulationControls(() => connection, sides, {
-    paused,
-    stale: createSettledConnectionLoss(stale),
-    elsewhere,
+  const controls = useSimulationControls(link.connection, sides, {
+    paused: signals.paused,
+    stale: createSettledConnectionLoss(signals.stale),
+    elsewhere: signals.elsewhere,
   });
   return {
-    position,
+    position: signals.position,
     controls,
-    error,
-    restart: () => setAttempt((n) => n + 1),
+    error: signals.error,
+    restart: () => signals.setAttempt((n) => n + 1),
     active: () => key() !== '',
-    chooseLocal: (choice: GameSessionChoice) =>
-      connection?.chooseLocal(choice) ?? null,
+    chooseLocal: link.chooseLocal,
   };
 }
 
@@ -149,7 +185,13 @@ function reportStopped(
 ): void {
   try {
     logger.error('The local simulation stopped', { error });
-  } catch {}
+  } catch (sinkFailure) {
+    console.error(
+      'The local simulation stopped and the logger failed',
+      error,
+      sinkFailure
+    );
+  }
 }
 
 function useSteeredSides(

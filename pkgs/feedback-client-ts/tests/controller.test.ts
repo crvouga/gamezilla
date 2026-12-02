@@ -7,6 +7,14 @@ import {
 import { RETRY_MS, SCREENSHOT_DEADLINE_MS } from '../src/controller';
 import { chosen, chosenVideo, createDevice, PNG, settle } from './support';
 
+async function sendUnanswered(device: ReturnType<typeof createDevice>) {
+  device.answer = 'later';
+  await device.controller.open();
+  device.controller.describe('The board froze');
+  await device.controller.send();
+  await device.controller.settled();
+}
+
 describe('pictures on a bug report', () => {
   // regression: feedback-concurrent-attachments
   test('pictures added at once never pass the limit', async () => {
@@ -50,7 +58,9 @@ describe('pictures on a bug report', () => {
     expect(device.controller.state().screenshots).toHaveLength(1);
     expect(device.controller.state().attachments).toHaveLength(1);
   });
+});
 
+describe('a screenshot still being taken', () => {
   // regression: bug-report-opens-only-after-its-screenshot
   test('the bug report opens at once while its screenshot is still being taken', async () => {
     const device = createDevice();
@@ -124,14 +134,6 @@ describe('a bug report the team could not be reached for', () => {
     expect(reopened.controller.state().waiting).toBe(0);
   });
 
-  async function sendUnanswered(device: ReturnType<typeof createDevice>) {
-    device.answer = 'later';
-    await device.controller.open();
-    device.controller.describe('The board froze');
-    await device.controller.send();
-    await device.controller.settled();
-  }
-
   test('is kept and sent again as the same bug report', async () => {
     const device = createDevice();
     await sendUnanswered(device);
@@ -160,7 +162,9 @@ describe('a bug report the team could not be reached for', () => {
     ]);
     expect(reopened.controller.state().waiting).toBe(0);
   });
+});
 
+describe('a bug report kept while the team stays out of reach', () => {
   test('is tried less often while the team stays out of reach', async () => {
     const device = createDevice();
     await sendUnanswered(device);
@@ -200,6 +204,8 @@ describe('a bug report the team could not be reached for', () => {
 
 describe('a bug report sent past the daily limit', () => {
   const HOUR_MS = 60 * RETRY_MS;
+  // A day has 24 hours, so the next day always starts within this many steps.
+  const DAY_HOURS = 24;
 
   test('is kept, and reaches the team once the next day starts', async () => {
     const device = createDevice();
@@ -218,7 +224,7 @@ describe('a bug report sent past the daily limit', () => {
     const day = new Date(device.clock.now()).getUTCDate();
     const nextHourIsToday = () =>
       new Date(device.clock.now() + HOUR_MS).getUTCDate() === day;
-    while (nextHourIsToday()) {
+    for (let hour = 0; hour < DAY_HOURS && nextHourIsToday(); hour++) {
       device.clock.advance(HOUR_MS);
       await settle();
       await device.controller.settled();

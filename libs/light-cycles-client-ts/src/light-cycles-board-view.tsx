@@ -1,9 +1,11 @@
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import { DirectionPad } from '@pkgs/game-board-ui-client-ts/direction-pad';
 import {
   TrailArena,
   type TrailHeading,
+  type TrailOverlay,
 } from '@pkgs/game-board-ui-client-ts/trail-arena';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type {
@@ -25,6 +27,7 @@ import {
   arenaDescription,
   arenaOverlay,
   awayOverlay,
+  type LightCyclesSteering,
   riderName,
   steeringOf,
   steeringText,
@@ -93,8 +96,10 @@ function SteeringHint(props: {
           >
             <Trans>
               Swipe your half or use your pad. Avoid edges and trails. Keyboard:
-              click or Tab to the arena. {riderName(props.sides[0]!)} uses arrow
-              keys; {riderName(props.sides[1]!)} uses W, A, S and D.
+              click or Tab to the arena.{' '}
+              {riderName(present(props.sides[0], 'props.sides[0]'))} uses arrow
+              keys; {riderName(present(props.sides[1], 'props.sides[1]'))} uses
+              W, A, S and D.
             </Trans>
           </Show>
         }
@@ -109,9 +114,11 @@ function SteeringHint(props: {
           }
         >
           <Trans>
-            Focus the arena. {riderName(props.sides[0]!)} uses arrow keys;{' '}
-            {riderName(props.sides[1]!)} uses W, A, S and D. Avoid the edge and
-            every trail. You can also drag your half to steer.
+            Focus the arena.{' '}
+            {riderName(present(props.sides[0], 'props.sides[0]'))} uses arrow
+            keys; {riderName(present(props.sides[1], 'props.sides[1]'))} uses W,
+            A, S and D. Avoid the edge and every trail. You can also drag your
+            half to steer.
           </Trans>
         </Show>
       </Show>
@@ -130,8 +137,14 @@ function SteeringKeys(props: {
       hints={
         props.sides.length > 1
           ? [
-              { keys: arrows, label: riderName(props.sides[0]!) },
-              { keys: letters, label: riderName(props.sides[1]!) },
+              {
+                keys: arrows,
+                label: riderName(present(props.sides[0], 'props.sides[0]')),
+              },
+              {
+                keys: letters,
+                label: riderName(present(props.sides[1], 'props.sides[1]')),
+              },
             ]
           : [
               { keys: arrows, label: t`or` },
@@ -195,26 +208,123 @@ function Pads(props: {
   );
 }
 
-function Arena(props: {
+function touchRegionsOf(
+  controlled: readonly GameSide[],
+  canSteerHere: boolean
+): readonly [string, string] | undefined {
+  if (controlled.length !== 2 || !canSteerHere) return undefined;
+  return [
+    t`Left: ${riderName(present(controlled[1], 'controlled()[1]'))}`,
+    t`Right: ${riderName(present(controlled[0], 'controlled()[0]'))}`,
+  ];
+}
+
+function arenaOverlayFor(
+  state: LightCyclesState,
+  away: boolean
+): TrailOverlay | undefined {
+  if (away) return awayOverlay();
+  return state.phase === 'countdown' ? arenaOverlay(state) : undefined;
+}
+
+function steeringStatusText(
+  controlled: readonly GameSide[],
+  steering: (side: GameSide | undefined) => LightCyclesSteering,
+  primary: GameSide | undefined
+): string {
+  if (controlled.length > 1)
+    return controlled
+      .map((side) => steeringText(steering(side), side))
+      .join(' ');
+  return steeringText(steering(primary), primary);
+}
+
+type ArenaSteering = (side: GameSide | undefined) => LightCyclesSteering;
+
+/** The listener's readouts of the arena: its description and its status. */
+function ArenaReadouts(props: {
+  descriptionId: string;
+  statusId: string;
   state: LightCyclesState;
-  board: GameBoardProps;
+  testId: string;
+  sides: () => readonly GameSide[];
+  primary: () => GameSide | undefined;
+  steering: ArenaSteering;
 }): JSX.Element {
+  const ended = () =>
+    props.state.phase === 'round-over' || props.state.phase === 'completed';
+  return (
+    <>
+      <VisuallyHidden>
+        <P id={props.descriptionId} testId={`${props.testId}-description`}>
+          {arenaDescription(props.state, props.sides())}
+        </P>
+      </VisuallyHidden>
+      <VisuallyHidden>
+        <P
+          id={props.statusId}
+          role="status"
+          testId={`${props.testId}-status`}
+          dataSet={{ steering: props.steering(props.primary()) }}
+        >
+          <Show
+            when={ended()}
+            fallback={steeringStatusText(
+              props.sides(),
+              props.steering,
+              props.primary()
+            )}
+          >
+            <Text variant="bodyBold" testId={`${props.testId}-result`}>
+              {arenaOverlay(props.state)?.title}
+            </Text>{' '}
+            <Text variant="caption">{arenaOverlay(props.state)?.detail}</Text>
+          </Show>
+        </P>
+      </VisuallyHidden>
+    </>
+  );
+}
+
+type ArenaProps = { state: LightCyclesState; board: GameBoardProps };
+
+function arenaSeats(props: ArenaProps) {
+  const sides = () => props.board.simulation?.sides ?? [];
+  const steering: ArenaSteering = (side) =>
+    steeringOf(props.state, props.board.simulation, side);
+  const steerable = (side: GameSide) =>
+    steering(side) === 'riding' || steering(side) === 'countdown';
+  return {
+    sides,
+    steering,
+    steerable,
+    primary: () => sides()[0] ?? props.board.simulation?.elsewhere?.[0],
+    canSteerHere: () => sides().some(steerable),
+    away: () =>
+      props.board.simulation?.stale === true ||
+      props.board.simulation?.paused === true,
+    steerSlot: (heading: TrailHeading, slot: number) => {
+      const side = sides()[slot];
+      if (side !== undefined && steerable(side))
+        steer(props.board.simulation, props.state, side, heading);
+    },
+  };
+}
+
+function Arena(props: ArenaProps): JSX.Element {
   const instructionsId = createUniqueId();
   const statusId = createUniqueId();
   const descriptionId = createUniqueId();
   const mode = useLayoutMode();
-  const controlled = () => props.board.simulation?.sides ?? [];
-  const steering = (side: GameSide | undefined) =>
-    steeringOf(props.state, props.board.simulation, side);
-  const steerable = (side: GameSide) =>
-    steering(side) === 'riding' || steering(side) === 'countdown';
-  const primary = () =>
-    controlled()[0] ?? props.board.simulation?.elsewhere?.[0];
-  const ownSteering = () => steering(primary());
-  const canSteerHere = () => controlled().some(steerable);
-  const away = () =>
-    props.board.simulation?.stale === true ||
-    props.board.simulation?.paused === true;
+  const {
+    sides: controlled,
+    steering,
+    steerable,
+    primary,
+    canSteerHere,
+    away,
+    steerSlot,
+  } = arenaSeats(props);
   return (
     <StackVertical
       gap="md"
@@ -222,68 +332,28 @@ function Arena(props: {
       testId={props.board.testId}
     >
       <Scores state={props.state} testId={props.board.testId} />
-      <VisuallyHidden>
-        <P id={descriptionId} testId={`${props.board.testId}-description`}>
-          {arenaDescription(props.state, controlled())}
-        </P>
-      </VisuallyHidden>
-      <VisuallyHidden>
-        <P
-          id={statusId}
-          role="status"
-          testId={`${props.board.testId}-status`}
-          dataSet={{ steering: ownSteering() }}
-        >
-          <Show
-            when={
-              props.state.phase === 'round-over' ||
-              props.state.phase === 'completed'
-            }
-            fallback={
-              controlled().length > 1
-                ? controlled()
-                    .map((side) => steeringText(steering(side), side))
-                    .join(' ')
-                : steeringText(ownSteering(), primary())
-            }
-          >
-            <Text variant="bodyBold" testId={`${props.board.testId}-result`}>
-              {arenaOverlay(props.state)?.title}
-            </Text>{' '}
-            <Text variant="caption">{arenaOverlay(props.state)?.detail}</Text>
-          </Show>
-        </P>
-      </VisuallyHidden>
+      <ArenaReadouts
+        descriptionId={descriptionId}
+        statusId={statusId}
+        state={props.state}
+        testId={props.board.testId}
+        sides={controlled}
+        primary={primary}
+        steering={steering}
+      />
       <TrailArena
         round={props.state.round}
-        inspectable={ownSteering() === 'watching' && !away()}
-        touchRegions={
-          controlled().length === 2 && controlled().some(steerable)
-            ? [
-                t`Left: ${riderName(controlled()[1]!)}`,
-                t`Right: ${riderName(controlled()[0]!)}`,
-              ]
-            : undefined
-        }
+        inspectable={steering(primary()) === 'watching' && !away()}
+        touchRegions={touchRegionsOf(controlled(), canSteerHere())}
         width={props.state.width}
         height={props.state.height}
         cells={props.state.trails}
         riders={trailRiders(props.state, controlled())}
         crashes={trailCrashes(props.state)}
-        overlay={
-          away()
-            ? awayOverlay()
-            : props.state.phase === 'countdown'
-              ? arenaOverlay(props.state)
-              : undefined
-        }
+        overlay={arenaOverlayFor(props.state, away())}
         dimmed={away()}
         enabled={canSteerHere()}
-        onDirection={(heading, slot) => {
-          const side = controlled()[slot];
-          if (side !== undefined && steerable(side))
-            steer(props.board.simulation, props.state, side, heading);
-        }}
+        onDirection={steerSlot}
         label={t`Light Cycles arena`}
         heads={mode() === 'wide' ? 'regular' : 'large'}
         instructionsId={`${canSteerHere() ? instructionsId : statusId} ${descriptionId}`}

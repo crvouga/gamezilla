@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type {
   SqlClient,
@@ -74,7 +75,7 @@ export async function releaseLeases(
     UPDATE outbox_deliveries
        SET claimed_until = ${null}
      WHERE id IN (${join(claims.map((claim) => claim.id))})
-       AND claimed_until = ${claims[0]!.claimed_until}
+       AND claimed_until = ${present(claims[0], 'claims[0]').claimed_until}
        AND processed_at IS NULL
   `);
 }

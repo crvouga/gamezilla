@@ -39,7 +39,9 @@ describe('closureProblems', () => {
       closureProblems({ ...world, specDirectories: ['spaces'] })
     ).toContain('product.contexts "chess": there is no specs/chess/');
   });
+});
 
+describe('closureProblems: capabilities and decisions', () => {
   test('a decision lists only capabilities the manifest says it decides', () => {
     const world = closedWorld(SHAPE);
     const decisions = world.decisions.map((d) =>
@@ -84,7 +86,9 @@ describe('closureProblems', () => {
       'specs/spaces/decision-1.dmn decision "decision-1": answers one capability, so exactly one manifest capability must be decided by it (found 2)',
     ]);
   });
+});
 
+describe('closureProblems: specs, objectives and ids', () => {
   test('every spec is bound and every kind has one', () => {
     const world = closedWorld(SHAPE);
     const specs = world.specs
@@ -119,7 +123,9 @@ describe('closureProblems', () => {
       'environments "online": mapped, but not in the manifest — remove it or declare it',
     ]);
   });
+});
 
+describe('closureProblems: proofs', () => {
   test('every proof is automated', () => {
     const world = closedWorld(SHAPE);
     const evidence = {
@@ -255,9 +261,9 @@ describe('closureProblems over generated worlds', () => {
       'one break, at least one problem',
       fc.property(
         shapes,
-        fc.constantFrom(...Object.keys(BREAKS)),
-        (shape, name) => {
-          const broken = (BREAKS[name] as Break)(closedWorld(distinct(shape)));
+        fc.constantFrom(...Object.values(BREAKS)),
+        (shape, breakWorld) => {
+          const broken = breakWorld(closedWorld(distinct(shape)));
           expect(closureProblems(broken).length).toBeGreaterThan(0);
         }
       )

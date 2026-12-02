@@ -19,7 +19,7 @@ import type { MutateResult } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
 const VERDICT_MS = 5_000;
 
-type ReadVerdict = () => Promise<MutateResult | null>;
+export type ReadVerdict = () => Promise<MutateResult | null>;
 
 async function sendBrowserBlock(
   device: DeviceMutations,
@@ -76,26 +76,58 @@ async function sendInProcessBlock(
   };
 }
 
+/** The lookups and effects a block needs, so the flow runs without a live harness. */
+export type BlockSteps = {
+  readonly accountOf: (actor: string) => Promise<string | null>;
+  readonly ensureActor: (actor: string) => Promise<void>;
+  readonly deviceOf: (actor: string) => DeviceMutations | undefined;
+  readonly newBlockId: () => string;
+  readonly sendInProcess: (
+    actor: string,
+    userId: string
+  ) => Promise<ReadVerdict>;
+  readonly pollVerdict: (
+    probe: ReadVerdict,
+    description: string
+  ) => Promise<MutateResult>;
+};
+
+function productBlockSteps(s: ProductHarness): BlockSteps {
+  return {
+    accountOf: (actor) => accountIdOf(s, actor),
+    ensureActor: (actor) => ensureActor(s, actor),
+    deviceOf: (actor) => s.actors.get(actor)?.mutations,
+    newBlockId: () => runScopedCreateId(s)(),
+    sendInProcess: (actor, userId) => sendInProcessBlock(s, actor, userId),
+    pollVerdict: (probe, description) =>
+      pollUntil(s, probe, { maxMs: VERDICT_MS, description }),
+  };
+}
+
+export async function runBlock(
+  steps: BlockSteps,
+  blocker: string,
+  blocked: string
+): Promise<void> {
+  const userId = await steps.accountOf(blocked);
+  if (userId === null) throw new Error(`${blocked} has no account to block`);
+  await steps.ensureActor(blocker);
+  const device = steps.deviceOf(blocker);
+  const readVerdict = device
+    ? await sendBrowserBlock(device, { userId, blockId: steps.newBlockId() })
+    : await steps.sendInProcess(blocker, userId);
+  const verdict = await steps.pollVerdict(
+    readVerdict,
+    `${blocker}'s block of ${blocked}`
+  );
+  if (!verdict.ok)
+    throw new Error(
+      `${blocker} could not block ${blocked}: ${JSON.stringify(verdict.failures)}`
+    );
+}
+
 export const setupBlock = scenarioAction({
   name: 'setupBlock',
-  act: async (s, blocker: string, blocked: string) => {
-    const userId = await accountIdOf(s, blocked);
-    if (userId === null) throw new Error(`${blocked} has no account to block`);
-    await ensureActor(s, blocker);
-    const device = s.actors.get(blocker)?.mutations;
-    const readVerdict = device
-      ? await sendBrowserBlock(device, {
-          userId,
-          blockId: runScopedCreateId(s)(),
-        })
-      : await sendInProcessBlock(s, blocker, userId);
-    const verdict = await pollUntil(s, readVerdict, {
-      maxMs: VERDICT_MS,
-      description: `${blocker}'s block of ${blocked}`,
-    });
-    if (!verdict.ok)
-      throw new Error(
-        `${blocker} could not block ${blocked}: ${JSON.stringify(verdict.failures)}`
-      );
-  },
+  act: (s, blocker: string, blocked: string) =>
+    runBlock(productBlockSteps(s), blocker, blocked),
 });

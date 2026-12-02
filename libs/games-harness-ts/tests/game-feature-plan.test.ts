@@ -10,10 +10,15 @@ import { PART_LOAD, partLoad, partsOf } from '@libs/harness-ts/spec-parts';
 import { packageSpecs } from '@libs/harness-ts/spec-sources';
 import { parseFeature } from '@pkgs/gherkin-shared-ts/parse';
 import { conformanceVariants, sharedSpecifications } from './conformance-world';
+import { readPackageManifest } from './package-manifest';
+import { present } from './present-value';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const PACKAGE = join(import.meta.dirname, '..');
-const plan = readFeatureVariants(PACKAGE)!;
+const plan = present(
+  readFeatureVariants(PACKAGE),
+  'readFeatureVariants(PACKAGE)'
+);
 const features = sharedSpecifications().filter((uri) =>
   uri.endsWith('.feature')
 );
@@ -57,9 +62,10 @@ test('the five features in release part 113 retain all 138 cases across bounded 
   }
   expect(previousCases).toBe(138);
   expect(previousCases).toBeGreaterThan(PART_LOAD);
-  const { specParts } = JSON.parse(
-    readFileSync(join(PACKAGE, 'package.json'), 'utf8')
-  ) as { readonly specParts: number };
+  const specParts = present(
+    readPackageManifest(join(PACKAGE, 'package.json')).specParts,
+    'specParts'
+  );
   const inventory = packageSpecInventory(PACKAGE, packageSpecs(PACKAGE, ROOT));
   const units = inventory(specParts);
   const parts = partsOf(units, specParts);

@@ -81,33 +81,43 @@ export const viewEachDevicePuzzleStats = scenarioAction({
   },
 });
 
+type Opponent = { readonly rating: number; readonly ratingDeviation: number };
+
+const DISPLAYED_RESULTS = [
+  { titlePrefix: 'Solved', score: 1, result: 'CleanSolve' },
+  { titlePrefix: 'Solved', score: 0.5, result: 'HintedSolve' },
+  { titlePrefix: 'Failed', score: 0.5, result: 'WrongMove' },
+  { titlePrefix: 'Failed', score: 0, result: 'ShownSolution' },
+  { titlePrefix: 'Abandoned', score: 0, result: 'Skipped' },
+] as const;
+
+function ratingAgainst(opponent: Opponent, score: number): number {
+  return Math.round(
+    glicko2Update(GLICKO2_DEFAULT, [
+      {
+        opponentRating: opponent.rating,
+        opponentRd: opponent.ratingDeviation,
+        score,
+      },
+    ]).rating
+  );
+}
+
 function displayedResult(
   title: string | null,
   rating: number,
-  opponent: { readonly rating: number; readonly ratingDeviation: number }
+  opponent: Opponent
 ): string {
   if (title === null && rating === GLICKO2_DEFAULT.rating) return 'Unfinished';
-  const ratingFor = (score: number) =>
-    Math.round(
-      glicko2Update(GLICKO2_DEFAULT, [
-        {
-          opponentRating: opponent.rating,
-          opponentRd: opponent.ratingDeviation,
-          score,
-        },
-      ]).rating
-    );
-  if (title?.startsWith('Solved') && rating === ratingFor(1))
-    return 'CleanSolve';
-  if (title?.startsWith('Solved') && rating === ratingFor(0.5))
-    return 'HintedSolve';
-  if (title?.startsWith('Failed') && rating === ratingFor(0.5))
-    return 'WrongMove';
-  if (title?.startsWith('Failed') && rating === ratingFor(0))
-    return 'ShownSolution';
-  if (title?.startsWith('Abandoned') && rating === ratingFor(0))
-    return 'Skipped';
-  return `Contradictory displayed result: ${String(title)}/${String(rating)}`;
+  const matched = DISPLAYED_RESULTS.find(
+    (row) =>
+      title?.startsWith(row.titlePrefix) === true &&
+      rating === ratingAgainst(opponent, row.score)
+  );
+  return (
+    matched?.result ??
+    `Contradictory displayed result: ${String(title)}/${String(rating)}`
+  );
 }
 
 export async function readPuzzleResultShown(
@@ -129,24 +139,34 @@ export async function readPuzzleResultShown(
   const counted = result !== 'Unfinished';
   if (played !== Number(counted) || rated !== Number(counted))
     return { gameLog: 'contradictory', ratedResult: result };
-  const gameLog = title?.startsWith('Solved')
-    ? 'solved'
-    : title?.startsWith('Failed')
-      ? 'failed'
-      : title?.startsWith('Abandoned')
-        ? 'abandoned'
-        : 'unfinished';
-  return { gameLog, ratedResult: result };
+  return { gameLog: gameLogOf(title), ratedResult: result };
 }
+
+function gameLogOf(title: string | null): string {
+  if (title?.startsWith('Solved') === true) return 'solved';
+  if (title?.startsWith('Failed') === true) return 'failed';
+  if (title?.startsWith('Abandoned') === true) return 'abandoned';
+  return 'unfinished';
+}
+
+const STORED_RESULT_NAMES = [
+  { outcome: 'solved', points: 1000, name: 'CleanSolve' },
+  { outcome: 'solved', points: 500, name: 'HintedSolve' },
+  { outcome: 'failed', points: 500, name: 'WrongMove' },
+  { outcome: 'failed', points: 0, name: 'ShownSolution' },
+  { outcome: 'abandoned', points: 0, name: 'Skipped' },
+] as const;
 
 function resultName(outcome: string | null, points: number | null): string {
   if (outcome === null) return 'Unfinished';
-  if (outcome === 'solved' && points === 1000) return 'CleanSolve';
-  if (outcome === 'solved' && points === 500) return 'HintedSolve';
-  if (outcome === 'failed' && points === 500) return 'WrongMove';
-  if (outcome === 'failed' && points === 0) return 'ShownSolution';
-  if (outcome === 'abandoned' && points === 0) return 'Skipped';
-  throw new Error(`Contradictory puzzle result: ${outcome}/${String(points)}`);
+  const matched = STORED_RESULT_NAMES.find(
+    (row) => row.outcome === outcome && row.points === points
+  );
+  if (matched === undefined)
+    throw new Error(
+      `Contradictory puzzle result: ${outcome}/${String(points)}`
+    );
+  return matched.name;
 }
 
 async function storedResult(

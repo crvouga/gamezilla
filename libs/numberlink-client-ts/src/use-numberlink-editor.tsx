@@ -27,6 +27,8 @@ function createEndpointSelection(board: Accessor<NumberlinkDefinition | null>) {
   return { selected, setSelected, endpoint, setEndpoint, pair };
 }
 
+type EndpointSelection = ReturnType<typeof createEndpointSelection>;
+
 type DraftChange = (
   next: NumberlinkDefinition | null,
   refusal: string
@@ -55,19 +57,83 @@ function createEndpointRemoval(
   };
 }
 
+function createBoardSizing(
+  board: Accessor<NumberlinkDefinition | null>,
+  change: DraftChange
+) {
+  const { t } = useLingui();
+  return {
+    resize(axis: 'width' | 'height', size: number): void {
+      const current = board();
+      if (current === null) return;
+      change(
+        resizedNumberlinkBoard(current, {
+          width: axis === 'width' ? size : current.width,
+          height: axis === 'height' ? size : current.height,
+        }),
+        t`Move endpoints inside the smaller board before resizing it.`
+      );
+    },
+  };
+}
+
+function createPairAddition(
+  props: NumberlinkEditorInputs,
+  board: Accessor<NumberlinkDefinition | null>,
+  change: DraftChange,
+  selection: Pick<EndpointSelection, 'setSelected' | 'setEndpoint'>
+) {
+  const { t } = useLingui();
+  return {
+    add(): void {
+      const current = board();
+      if (current === null || props.disabled) return;
+      const id = props.createId();
+      change(
+        withNewNumberlinkPair(current, id),
+        t`There are no two open cells. Enlarge the board or remove a pair first.`
+      );
+      selection.setSelected(id);
+      selection.setEndpoint(0);
+    },
+  };
+}
+
+function createEndpointPlacement(
+  board: Accessor<NumberlinkDefinition | null>,
+  change: DraftChange,
+  selection: Pick<EndpointSelection, 'pair' | 'endpoint' | 'setEndpoint'>
+) {
+  const { t } = useLingui();
+  return {
+    place(index: number): void {
+      const current = board();
+      const chosen = selection.pair();
+      if (current === null || chosen === undefined) return;
+      const cell = {
+        x: index % current.width,
+        y: Math.floor(index / current.width),
+      };
+      const moved = change(
+        movedNumberlinkEndpoint(current, chosen, selection.endpoint(), cell),
+        t`This cell already has an endpoint. Choose an empty cell.`
+      );
+      if (moved) selection.setEndpoint((end) => (end === 0 ? 1 : 0));
+    },
+  };
+}
+
 export type NumberlinkEditorInputs = PuzzleEditorProps & {
   readonly createId: () => string;
 };
 
 export function useNumberlinkEditor(props: NumberlinkEditorInputs) {
-  const { t } = useLingui();
   const [error, setError] = createSignal<string | null>(null);
   const board = createMemo(() => {
     const parsed = decodeNumberlinkDraft(props.definition);
     return parsed.valid ? parsed.value : null;
   });
-  const { selected, setSelected, endpoint, setEndpoint, pair } =
-    createEndpointSelection(board);
+  const selection = createEndpointSelection(board);
   const change = (
     next: NumberlinkDefinition | null,
     refusal: string
@@ -81,55 +147,19 @@ export function useNumberlinkEditor(props: NumberlinkEditorInputs) {
     const current = board();
     if (current !== null) change(replaceNumberlinkPair(current, next), '');
   };
-  const resize = (axis: 'width' | 'height', size: number): void => {
-    const current = board();
-    if (current === null) return;
-    change(
-      resizedNumberlinkBoard(current, {
-        width: axis === 'width' ? size : current.width,
-        height: axis === 'height' ? size : current.height,
-      }),
-      t`Move endpoints inside the smaller board before resizing it.`
-    );
-  };
-  const add = (): void => {
-    const current = board();
-    if (current === null || props.disabled) return;
-    const id = props.createId();
-    change(
-      withNewNumberlinkPair(current, id),
-      t`There are no two open cells. Enlarge the board or remove a pair first.`
-    );
-    setSelected(id);
-    setEndpoint(0);
-  };
-  const place = (index: number): void => {
-    const current = board();
-    const chosen = pair();
-    if (current === null || chosen === undefined) return;
-    const cell = {
-      x: index % current.width,
-      y: Math.floor(index / current.width),
-    };
-    const moved = change(
-      movedNumberlinkEndpoint(current, chosen, endpoint(), cell),
-      t`This cell already has an endpoint. Choose an empty cell.`
-    );
-    if (moved) setEndpoint((end) => (end === 0 ? 1 : 0));
-  };
   return {
     board,
-    pair,
-    selected,
-    setSelected,
-    endpoint,
-    setEndpoint,
+    pair: selection.pair,
+    selected: selection.selected,
+    setSelected: selection.setSelected,
+    endpoint: selection.endpoint,
+    setEndpoint: selection.setEndpoint,
     error,
     change,
     editPair,
-    resize,
-    add,
-    place,
+    ...createBoardSizing(board, change),
+    ...createPairAddition(props, board, change, selection),
+    ...createEndpointPlacement(board, change, selection),
     ...createEndpointRemoval(board, change),
   };
 }

@@ -29,11 +29,14 @@ import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/se
 import { alwaysOnLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { render } from '@solidjs/testing-library';
+import { authClientPortDouble } from './auth-client-port-double';
 
-function recoveringPort(onRefresh: () => void = () => undefined) {
+function recoveringPort(
+  onRefresh: () => void = () => undefined
+): AuthClientPort {
   let state: AuthSessionState = AUTH_SESSION_INITIAL;
   const listeners = new Set<() => void>();
-  return {
+  return authClientPortDouble({
     getFreshToken: () => Promise.resolve('saved-session'),
     session: {
       getSnapshot: () => state,
@@ -57,7 +60,7 @@ function recoveringPort(onRefresh: () => void = () => undefined) {
         for (const listener of listeners) listener();
       },
     },
-  } as unknown as AuthClientPort;
+  });
 }
 
 async function recovery(onSessionRefresh?: () => void) {

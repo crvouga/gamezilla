@@ -1,12 +1,14 @@
 import { expect, type Page } from '@playwright/test';
-import axe from 'axe-core';
 import type { visualScenarios } from '../../storybook/scenarios';
 import { expectNoDepthUnderFlatTheme } from './flat-theme-check';
+import { isSeriousViolation, runStoryAxe } from './story-axe';
+
+type Scenario = ReturnType<typeof visualScenarios>[number];
 
 export async function verifyStoryScenario(
   page: Page,
   storyId: string,
-  scenario: ReturnType<typeof visualScenarios>[number]
+  scenario: Scenario
 ): Promise<void> {
   const { width, height, globals } = scenario;
   const globalsParam = Object.entries(globals)
@@ -23,6 +25,18 @@ export async function verifyStoryScenario(
   await page.goto(
     `/iframe.html?id=${storyId}&viewMode=story&globals=${globalsParam}`
   );
+  await expectStoryRendered(page);
+  await expect(page.locator('.sb-errordisplay')).not.toBeVisible();
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await page.evaluate(() => document.fonts.ready);
+  await expectOneIconFamilyPerList(page);
+  const report = await runStoryAxe(page);
+  expect(report.violations.filter(isSeriousViolation)).toEqual([]);
+  await expectNoDepthUnderFlatTheme(page);
+  expect(failures).toEqual([]);
+}
+
+async function expectStoryRendered(page: Page): Promise<void> {
   await expect
     .poll(async () =>
       page.locator('#storybook-root').evaluate((root) => {
@@ -35,9 +49,9 @@ export async function verifyStoryScenario(
       })
     )
     .toBe('success');
-  await expect(page.locator('.sb-errordisplay')).not.toBeVisible();
-  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
-  await page.evaluate(() => document.fonts.ready);
+}
+
+async function expectOneIconFamilyPerList(page: Page): Promise<void> {
   const mixedLists = await page
     .locator('.panel[role="group"], [role="menu"]')
     .evaluateAll((lists) =>
@@ -60,18 +74,4 @@ export async function verifyStoryScenario(
     mixedLists,
     'Leading pictures in each list share one icon family'
   ).toEqual([]);
-  await page.addScriptTag({ content: axe.source });
-  const violations = await page.evaluate(async () => {
-    const root = document.querySelector<HTMLElement>('#storybook-root');
-    if (!root) throw new Error('Storybook canvas is missing');
-    const result = await (window as unknown as { axe: typeof axe }).axe.run(
-      root
-    );
-    return result.violations.filter(
-      (v) => v.impact === 'serious' || v.impact === 'critical'
-    );
-  });
-  expect(violations).toEqual([]);
-  await expectNoDepthUnderFlatTheme(page);
-  expect(failures).toEqual([]);
 }

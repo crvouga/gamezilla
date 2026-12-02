@@ -10,6 +10,7 @@ import {
   InMemoryMetricExporter,
 } from '@opentelemetry/sdk-metrics';
 import { InMemorySpanExporter } from '@opentelemetry/sdk-trace-base';
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type {
   CallbackResult,
   MembershipBilling,
@@ -241,7 +242,12 @@ test('every confirmation counts as handled unless the app failed it', async () =
     for (const answer of answers)
       await callback(appFor(db, stubProvider(answer), PAID, createId));
     await callback(
-      appFor(db, stubProvider(answers[0]!), PAID, createId),
+      appFor(
+        db,
+        stubProvider(present(answers[0], 'answers[0]')),
+        PAID,
+        createId
+      ),
       'unknown'
     );
     await runtime.forceFlush();

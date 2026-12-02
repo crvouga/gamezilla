@@ -3,13 +3,42 @@ import { MultiplayerFrameBoard } from '@libs/game-matchmaking-client-ts/multipla
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { GameFrameBoardProps } from '@pkgs/turn-game-shared-ts/game-frame';
-import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
-import type { JSX } from '@solidjs/web';
 import fc from 'fast-check';
 import { createSignal, flush } from 'solid-js';
+import {
+  frameFixture,
+  presentationOf,
+} from './multiplayer-presentation-fixture';
+
+function wallToolFrame(onMount: () => void) {
+  return frameFixture({
+    createBoard: (board: GameFrameBoardProps) => {
+      onMount();
+      const [tool, setTool] = createSignal('move');
+      return {
+        Board: () => (
+          <Button
+            title={`${board.position}: ${tool()}`}
+            onClick={() => board.onAction(tool())}
+          />
+        ),
+        actions: () => [
+          {
+            id: 'mode-h',
+            label: 'Horizontal wall',
+            enabled: board.interactive,
+            pressed: tool() === 'h',
+            run: () => setTool('h'),
+          },
+        ],
+        controls: () => <Button title="Board options" />,
+      };
+    },
+  });
+}
 
 test('matched Quoridor keeps its board and wall tools in the same live session', () => {
   // regression: matched-game-board-session-actions
@@ -17,33 +46,11 @@ test('matched Quoridor keeps its board and wall tools in the same live session',
   const [position, setPosition] = createSignal('initial');
   const [interactive, setInteractive] = createSignal(true);
   const actions: string[] = [];
-  const presentation = {
-    Board: () => null,
-    frame: {
-      createBoard: (board: GameFrameBoardProps) => {
-        mounts += 1;
-        const [tool, setTool] = createSignal('move');
-        return {
-          Board: () => (
-            <Button
-              title={`${board.position}: ${tool()}`}
-              onClick={() => board.onAction(tool())}
-            />
-          ),
-          actions: () => [
-            {
-              id: 'mode-h',
-              label: 'Horizontal wall',
-              enabled: board.interactive,
-              pressed: tool() === 'h',
-              run: () => setTool('h'),
-            },
-          ],
-          controls: () => <Button title="Board options" />,
-        };
-      },
-    },
-  } as unknown as GamePresentation<JSX.Element>;
+  const presentation = presentationOf(
+    wallToolFrame(() => {
+      mounts += 1;
+    })
+  );
   const board = {
     get position() {
       return position();
@@ -100,16 +107,15 @@ test("a matched board's live line goes to the status line, never under the board
       (lines) => {
         const [line, setLine] = createSignal<string | null>(lines[0] ?? null);
         const heard: (string | null)[] = [];
-        const presentation = {
-          Board: () => null,
-          frame: {
+        const presentation = presentationOf(
+          frameFixture({
             createBoard: () => ({
               Board: () => <div data-testid="arena" />,
               actions: () => [],
               line,
             }),
-          },
-        } as unknown as GamePresentation<JSX.Element>;
+          })
+        );
         const view = renderWithI18n(() => (
           <ThemeProvider>
             <MultiplayerFrameBoard

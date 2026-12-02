@@ -50,12 +50,15 @@ test('a listener replacing its subscription receives each status change once', (
   const store = createLocalSyncStatusStore();
   const seen: boolean[] = [];
   let stop = () => {};
+  // The listener re-subscribes through this slot, so it never names itself.
+  const resubscribe = { listener: (): void => {} };
   const listener = (): void => {
     seen.push(store.status.getSnapshot().online);
     if (seen.length >= 3) return;
     stop();
-    stop = store.status.subscribe(listener);
+    stop = store.status.subscribe(resubscribe.listener);
   };
+  resubscribe.listener = listener;
   stop = store.status.subscribe(listener);
   store.patch({ online: false });
   expect(seen).toEqual([false]);

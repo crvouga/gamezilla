@@ -8,26 +8,28 @@ import {
 import { sqliteWireValue } from './sqlite-wire-value';
 
 export function canonicalJson(value: unknown): string {
-  return JSON.stringify(sortValue(value));
+  if (value === undefined) return 'null';
+  return JSON.stringify(value, sortedKeysReplacer);
 }
 
-function hasToJson(value: object): value is { toJSON(): unknown } {
-  return typeof (value as { toJSON?: unknown }).toJSON === 'function';
-}
-
-function sortValue(value: unknown): unknown {
-  if (value === undefined) return null;
-  if (value === null || typeof value !== 'object') return value;
-  if (hasToJson(value)) return sortValue(value.toJSON());
-  if (Array.isArray(value)) return value.map(sortValue);
-  const obj = value as Record<string, unknown>;
-  const keys = Object.keys(obj).sort();
-  const out = Object.create(null) as Record<string, unknown>;
-  for (const key of keys) {
-    const v = obj[key];
-    if (v !== undefined) out[key] = sortValue(v);
+function sortedKeysReplacer(_key: string, value: unknown): unknown {
+  if (value === undefined) return undefined;
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return value;
   }
-  return out;
+  return sortedRecord(value);
+}
+
+function codeUnitOrder(left: string, right: string): number {
+  if (left < right) return -1;
+  return left > right ? 1 : 0;
+}
+
+function sortedRecord(value: object): Record<string, unknown> {
+  const entries = Object.entries(value).sort(([left], [right]) =>
+    codeUnitOrder(left, right)
+  );
+  return Object.fromEntries(entries);
 }
 
 export function sha256Hex(text: string): string {
@@ -70,14 +72,15 @@ export function hashResultSnapshot(snapshot: {
 }
 
 function storedRow(row: Readonly<Record<string, unknown>>): string {
-  const out = Object.create(null) as Record<string, string | null>;
-  for (const key of Object.keys(row).sort()) {
-    const v = row[key];
-    if (v === undefined) continue;
-    const stored = sqliteWireValue(v);
-    out[key] = stored === null ? null : String(stored);
-  }
-  return JSON.stringify(out);
+  const stored = Object.keys(row)
+    .sort()
+    .flatMap((key) => {
+      const value = row[key];
+      if (value === undefined) return [];
+      const wire = sqliteWireValue(value);
+      return [[key, wire === null ? null : String(wire)] as const];
+    });
+  return JSON.stringify(Object.fromEntries(stored));
 }
 
 function hashTables(

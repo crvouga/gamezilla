@@ -10,11 +10,7 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { WaitingRow } from './matchmaker-internals';
-import {
-  epochMs,
-  parseJsonObject,
-  parseJsonValue,
-} from './matchmaker-internals';
+import { epochMs, parseJsonObject } from './matchmaker-internals';
 import {
   deleteWaitingIdsQuery,
   insertMatchedRowsQuery,
@@ -22,6 +18,7 @@ import {
 import { lockOwners } from './owner-repository';
 import { lockPartition } from './partition-lock';
 import { matchmakingTransaction } from './transaction';
+import { parseFormulaWires, parseMetadataRecord } from './wire-values';
 
 export type FormedParticipant = {
   readonly id: string;
@@ -63,11 +60,8 @@ function toWaitingSnapshot(row: WaitingRow): WaitingSnapshot {
       parseJsonObject(row.data, 'matchmaking waiting data'),
       'matchmaking waiting data'
     ),
-    formulas: parseJsonValue(row.formulas) as readonly FormulaWire[],
-    metadata: (parseJsonValue(row.metadata) ?? null) as Record<
-      string,
-      unknown
-    > | null,
+    formulas: parseFormulaWires(row.formulas, 'matchmaking waiting formulas'),
+    metadata: parseMetadataRecord(row.metadata),
   };
 }
 

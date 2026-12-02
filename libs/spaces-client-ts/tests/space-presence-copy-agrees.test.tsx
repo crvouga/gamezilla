@@ -23,12 +23,20 @@ import { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-s
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { SyncEngineProvider } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
+import { INITIAL_SYNC_STATUS } from '@pkgs/sync-engine-client-ts/sync-status';
 import { StaticAppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { cleanup } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createEffect, flush } from 'solid-js';
+import { openSpaceRoom } from './open-space-room';
+import {
+  answeredEmpty,
+  settledQuerySubscription,
+  syncEngineDouble,
+  watchRows,
+} from './sync-engine-double';
 
 afterEach(cleanup);
 
@@ -51,7 +59,7 @@ const FRIEND_IN_SPACE: RoomActor = { id: FRIEND, clientId: 'friend-device' };
 function roomWith(args: {
   readonly roster: readonly RoomActor[];
   readonly joined: readonly string[];
-}): Room {
+}): Promise<Room> {
   const state = {
     ...RoomMetaAttr.isConnected(true),
     ...RoomMetaAttr.isSynced(true),
@@ -62,13 +70,13 @@ function roomWith(args: {
       )
     ),
   };
-  return {
+  return openSpaceRoom(SPACE, {
     getSnapshot: () => state,
     getRoster: () => args.roster,
     getLog: () => [],
     subscribe: () => () => undefined,
-    dispatch: () => undefined,
-  } as unknown as Room;
+    dispatch: () => null,
+  });
 }
 
 function localRows(query: Sql<unknown>): readonly Record<string, unknown>[] {
@@ -100,20 +108,23 @@ function localRows(query: Sql<unknown>): readonly Record<string, unknown>[] {
 }
 
 function localData(): SyncEngine {
-  const answered = (rows: readonly Record<string, unknown>[]) => ({
-    getSnapshot: () => rows,
-    getHydrated: () => true,
-    subscribe: () => () => undefined,
-  });
-  return {
-    watch: (query: Sql<unknown>) => answered(localRows(query)),
-    mutationFeedback: () => answered([]),
-    subscribeQuery: () => ({ unsubscribe: () => undefined }),
+  return syncEngineDouble({
+    watch: watchRows((query) => ({
+      rows: () => localRows(query),
+      hydrated: () => true,
+      subscribe: () => () => undefined,
+    })),
+    mutationFeedback: () => answeredEmpty(),
+    subscribeQuery: settledQuerySubscription,
     status: {
-      getSnapshot: () => ({ hasEverSynced: true, online: true }),
+      getSnapshot: () => ({
+        ...INITIAL_SYNC_STATUS,
+        hasEverSynced: true,
+        online: true,
+      }),
       subscribe: () => () => undefined,
     },
-  } as unknown as SyncEngine;
+  });
 }
 
 function HeldRoom(props: { readonly room: Room | null }): JSX.Element {
@@ -227,7 +238,7 @@ function saysAboutPeople(container: HTMLElement): string[] {
 
 // regression: space-presence-copy-disagrees
 test('a host in the lobby sees the guest who is in their space, on the card and in the miniplayer', async () => {
-  const room = roomWith({
+  const room = await roomWith({
     roster: [HOST_IN_LOBBY, FRIEND_IN_SPACE],
     joined: [FRIEND],
   });
@@ -244,7 +255,7 @@ test('a host in the lobby sees the guest who is in their space, on the card and 
 
 // regression: space-presence-copy-disagrees
 test('once the guest steps out, the card and the miniplayer both say only the host is there', async () => {
-  const room = roomWith({ roster: [HOST_IN_LOBBY], joined: [FRIEND] });
+  const room = await roomWith({ roster: [HOST_IN_LOBBY], joined: [FRIEND] });
   const card = await onDevice(HOST, room, () => <LobbyCard />);
   expect(saysAboutPeople(card)).toEqual(['No one else here']);
   expect(faces(card)).toBe(0);
@@ -270,7 +281,7 @@ test('a friend who stepped out of a space they joined is never told nobody is in
 
 // regression: space-presence-copy-disagrees
 test('the join screen counts a live host among the people here', async () => {
-  const room = roomWith({ roster: [HOST_IN_SPACE], joined: [] });
+  const room = await roomWith({ roster: [HOST_IN_SPACE], joined: [] });
   const screen = await onDevice(VISITOR, room, () => (
     <JoinScreen connection="ready" />
   ));
@@ -284,7 +295,7 @@ test('the join screen counts a live host among the people here', async () => {
 
 // regression: space-presence-copy-disagrees
 test('the join screen names the host and whoever else is in the space', async () => {
-  const room = roomWith({
+  const room = await roomWith({
     roster: [HOST_IN_SPACE, FRIEND_IN_SPACE],
     joined: [FRIEND],
   });

@@ -157,7 +157,9 @@ describe('puzzle library places', () => {
       })
     );
   });
+});
 
+describe('puzzle library places', () => {
   test('Back reaches the home, then leaves, in a bounded number of steps', () => {
     assertProperty(
       'back terminates at the home',
@@ -167,13 +169,12 @@ describe('puzzle library places', () => {
           stage,
           place: opened,
         });
-        let steps = 0;
-        while (
-          shown !== null &&
-          steps <= CONTENT_PLACES.screens[stage].length
+        for (
+          let steps = 0;
+          shown !== null && steps <= CONTENT_PLACES.screens[stage].length;
+          steps++
         ) {
           shown = placeBehind(CONTENT_PLACES, stage, shown);
-          steps += 1;
         }
         expect(shown).toBeNull();
       })
@@ -206,7 +207,9 @@ describe('puzzle library places', () => {
         ).toBe(false);
     }
   });
+});
 
+describe('puzzle library places', () => {
   test('Back retraces what was opened: a puzzle to its pack, then the list', () => {
     assertProperty(
       'the trail opens over and returns to what was open',
@@ -251,7 +254,9 @@ describe('puzzle library places', () => {
       { kind: 'library' },
     ]);
   });
+});
 
+describe('puzzle library places', () => {
   test("a pack's previewed puzzle leads back to the pack's preview, then the board", () => {
     const puzzle: ContentPlace = { screen: 'preview', puzzleId: 'puzzle-a' };
     expect(placeBehind(CONTENT_PLACES, 'builder', puzzle)).toEqual({

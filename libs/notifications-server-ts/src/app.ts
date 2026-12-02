@@ -11,10 +11,12 @@ export type CreateNotificationsAppOptions = {
   readonly now: () => number;
 };
 
-function mapNotificationsError(error: unknown): {
-  status: number;
+type MappedNotificationsError = {
+  status: 400 | 403 | 404 | 500;
   body: unknown;
-} {
+};
+
+function mapNotificationsError(error: unknown): MappedNotificationsError {
   if (error instanceof MutationError)
     return { status: 400, body: { error: error.message, code: error.code } };
   if (error instanceof NotificationsError) {
@@ -64,7 +66,7 @@ export function createNotificationsApp(
         method: c.req.method,
       });
     }
-    return c.json(mapped.body, mapped.status as 400 | 403 | 404 | 500);
+    return c.json(mapped.body, mapped.status);
   });
 
   return app;

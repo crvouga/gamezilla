@@ -51,7 +51,7 @@ import { createEffect, For, untrack } from 'solid-js';
 const FINISH = 7;
 const STEP = { advance: 1, leap: 2, hop: 3 } as const;
 type RaceAction = keyof typeof STEP;
-const ACTIONS = Object.keys(STEP) as readonly RaceAction[];
+const ACTIONS: readonly RaceAction[] = ['advance', 'leap', 'hop'];
 
 const POSITION = /^race:([0-7])([wb])$/;
 
@@ -146,18 +146,34 @@ export const COUNTING_RACE_RULES: GameRules = {
 const advance = (position: string) =>
   legal(position).includes('advance') ? 'advance' : null;
 
-const CELLS = ['0', '1', '2', '3', '4', '5', '6', '7'] as const;
+const CELLS: readonly string[] = ['0', '1', '2', '3', '4', '5', '6', '7'];
 
-function validateRacePuzzle(record: PuzzleRecord): PuzzleRecordVerdict {
-  const refuse = (reason: string, detail: string) =>
-    ({ ok: false, reason, detail }) as const;
-  if (!/^counting-race\/[a-z0-9-]+$/.test(record.id))
-    return refuse('id', `${record.id} is not a counting race puzzle id`);
-  const start = parse(record.position);
-  if (start === null || start.count >= FINISH)
-    return refuse('position', `${record.position} is not a race under way`);
-  if (record.line.length < 2 || record.line.length % 2 !== 0)
+function refuse(reason: string, detail: string): PuzzleRecordVerdict {
+  return { ok: false, reason, detail };
+}
+
+function refusedRaceId(id: string): PuzzleRecordVerdict | null {
+  if (/^counting-race\/[a-z0-9-]+$/.test(id)) return null;
+  return refuse('id', `${id} is not a counting race puzzle id`);
+}
+
+function raceUnderWay(position: string): Race | null {
+  const start = parse(position);
+  return start === null || start.count >= FINISH ? null : start;
+}
+
+function refusedRaceLength(
+  line: readonly string[]
+): PuzzleRecordVerdict | null {
+  if (line.length < 2 || line.length % 2 !== 0)
     return refuse('line', 'the line must end with a solver move');
+  return null;
+}
+
+function refusedRaceLine(
+  record: PuzzleRecord,
+  start: Race
+): PuzzleRecordVerdict | null {
   let position = record.position;
   for (const [index, action] of record.line.entries()) {
     const played = play(position, action, '');
@@ -169,7 +185,19 @@ function validateRacePuzzle(record: PuzzleRecord): PuzzleRecordVerdict {
     if (last && !solved) return refuse('unsolved', 'the line never wins');
     position = played.position;
   }
-  return { ok: true };
+  return null;
+}
+
+function validateRacePuzzle(record: PuzzleRecord): PuzzleRecordVerdict {
+  const idRefusal = refusedRaceId(record.id);
+  if (idRefusal !== null) return idRefusal;
+  const start = raceUnderWay(record.position);
+  if (start === null)
+    return refuse('position', `${record.position} is not a race under way`);
+  return (
+    refusedRaceLength(record.line) ??
+    refusedRaceLine(record, start) ?? { ok: true }
+  );
 }
 
 export const COUNTING_RACE_PUZZLES: PuzzlesCapability = {
@@ -181,7 +209,7 @@ export const COUNTING_RACE_PUZZLES: PuzzlesCapability = {
     if (race === null || move === undefined) return null;
     return { from: String(race.count), to: String(race.count + STEP[move]) };
   },
-  isCell: (cell) => (CELLS as readonly string[]).includes(cell),
+  isCell: (cell) => CELLS.includes(cell),
 };
 
 const COUNT_WORDS = { advance: 'one', leap: 'two', hop: 'three' } as const;

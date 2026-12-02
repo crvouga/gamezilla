@@ -3,6 +3,7 @@ import { disposeDomWindow } from '@pkgs/bun-test-solid-client-ts/register';
 import { processLifecycle } from '@pkgs/os-server-ts/process-lifecycle';
 import { startProcess } from '@pkgs/os-server-ts/streaming-process';
 import { runtimeBackend } from './runtime-backend';
+import { pollUntil } from './runtime-poll';
 import { awaitRuntimeUsers } from './runtime-session';
 
 const backend = await runtimeBackend(0);
@@ -41,12 +42,12 @@ child.stderr.on('data', (chunk: Buffer) => {
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => backend.wall.timers.setTimeout(resolve, ms));
 async function heartbeat() {
-  const deadline = backend.wall.clock.now() + 15_000;
-  while (backend.wall.clock.now() < deadline) {
-    const worker = (await backend.repository.workers())[0];
-    if (worker !== undefined) return worker;
-    await sleep(10);
-  }
+  const worker = await pollUntil(
+    backend.wall,
+    { timeoutMs: 15_000, intervalMs: 10 },
+    async () => (await backend.repository.workers())[0]
+  );
+  if (worker !== null) return worker;
   throw new Error(
     `Synthetic Population Worker did not report resource use: ${errors.join('')}`
   );

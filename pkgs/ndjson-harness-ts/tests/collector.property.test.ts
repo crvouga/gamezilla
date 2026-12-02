@@ -46,6 +46,17 @@ function model(expected: number, frames: NdjsonFrame[]): Outcome {
   };
 }
 
+function asStreamError(thrown: unknown): IndexedNdjsonStreamError {
+  if (thrown instanceof IndexedNdjsonStreamError) return thrown;
+  throw new Error(
+    `expected an IndexedNdjsonStreamError, got ${String(thrown)}`
+  );
+}
+
+function messageOf(thrown: unknown): string {
+  return thrown instanceof Error ? thrown.message : '';
+}
+
 function errorFields(e: IndexedNdjsonStreamError): Record<string, unknown> {
   return {
     status: e.status,
@@ -70,7 +81,7 @@ function expectOutcome(run: () => unknown[], outcome: Outcome): void {
   if (outcome.kind === 'stream-error') {
     expect(thrown).toBeInstanceOf(IndexedNdjsonStreamError);
     const f = outcome.first;
-    expect(errorFields(thrown as IndexedNdjsonStreamError)).toEqual({
+    expect(errorFields(asStreamError(thrown))).toEqual({
       status: f.status,
       index: f.index,
       message: f.message,
@@ -82,10 +93,10 @@ function expectOutcome(run: () => unknown[], outcome: Outcome): void {
   expect(thrown).toBeInstanceOf(Error);
   expect(thrown).not.toBeInstanceOf(IndexedNdjsonStreamError);
   if (outcome.kind === 'truncated') {
-    expect((thrown as Error).message).toMatch(/truncated transport/);
+    expect(messageOf(thrown)).toMatch(/truncated transport/);
   }
   if (outcome.kind === 'omitted') {
-    expect((thrown as Error).message).toContain(`index=${outcome.index}`);
+    expect(messageOf(thrown)).toContain(`index=${outcome.index}`);
   }
 }
 
@@ -147,9 +158,11 @@ describe('IndexedNdjsonCollector matches the wire-contract model', () => {
           frames.slice(0, outcome.at).forEach((f) => {
             collector.push(f);
           });
-          expect(() =>
-            collector.push(frames[outcome.at] as NdjsonFrame)
-          ).toThrow(/ndjson:/);
+          const violating = frames[outcome.at];
+          if (violating === undefined) {
+            throw new Error('expected the violating frame to be present');
+          }
+          expect(() => collector.push(violating)).toThrow(/ndjson:/);
           return;
         }
         expectOutcome(() => runCollector(expected, frames), outcome);
@@ -208,7 +221,8 @@ describe('collectIndexedNdjsonStream', () => {
           );
           const run = collectIndexedNdjsonStream<unknown>(
             streamOf(splitBytes(bytes, cuts)),
-            expected
+            expected,
+            (raw) => raw
           );
           const outcome = model(expected, frames);
           if (outcome.kind === 'push-throws') {
@@ -228,8 +242,8 @@ describe('collectIndexedNdjsonStream', () => {
   });
 
   test('a missing body is refused', async () => {
-    await expect(collectIndexedNdjsonStream(null, 1)).rejects.toThrow(
-      /missing body/
-    );
+    await expect(
+      collectIndexedNdjsonStream(null, 1, (raw) => raw)
+    ).rejects.toThrow(/missing body/);
   });
 });

@@ -1,3 +1,4 @@
+import { present } from '@pkgs/assert-root-shared-ts/present';
 import type { NumberlinkNotation } from './numberlink-notation';
 
 export function numberlinkSymmetryKey(notation: NumberlinkNotation): string {
@@ -16,8 +17,12 @@ export function numberlinkSymmetryKey(notation: NumberlinkNotation): string {
       .map((pair) =>
         pair.endpoints.map(move).sort((p, q) => p.y - q.y || p.x - q.x)
       )
-      .sort((p, q) => p[0]!.y - q[0]!.y || p[0]!.x - q[0]!.x);
+      .sort(
+        (p, q) =>
+          present(p[0], 'p[0]').y - present(q[0], 'q[0]').y ||
+          present(p[0], 'p[0]').x - present(q[0], 'q[0]').x
+      );
     return JSON.stringify([width, height, ends, notation.records]);
   });
-  return keys.sort()[0]!;
+  return present(keys.sort()[0], 'keys.sort()[0]');
 }

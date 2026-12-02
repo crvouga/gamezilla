@@ -110,5 +110,6 @@ export function controlOffered(
   testId: string
 ): boolean | null {
   const control = view.queryByTestId(testId);
-  return control === null ? null : !(control as HTMLButtonElement).disabled;
+  if (control === null) return null;
+  return !('disabled' in control && control.disabled === true);
 }

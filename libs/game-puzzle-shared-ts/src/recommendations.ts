@@ -25,12 +25,15 @@ export function isCellText(v: unknown): v is string {
   );
 }
 
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return v !== null && typeof v === 'object';
+}
+
 function readRecommendation(v: unknown): PuzzleRecommendation | null {
-  if (v === null || typeof v !== 'object') return null;
-  const record = v as Record<string, unknown>;
-  const from = record['from'];
-  const to = record['to'];
-  const seq = record['seq'];
+  if (!isRecord(v)) return null;
+  const from = v['from'];
+  const to = v['to'];
+  const seq = v['seq'];
   if (!isCellText(from) || !isCellText(to)) return null;
   if (typeof seq !== 'number' || !Number.isInteger(seq) || seq < 0) return null;
   return { from, to, seq };
@@ -39,7 +42,7 @@ function readRecommendation(v: unknown): PuzzleRecommendation | null {
 export function parseRecommendations(v: unknown): PuzzleRecommendationMap {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return {};
   const out: Record<string, PuzzleRecommendation> = {};
-  for (const [by, raw] of Object.entries(v as Record<string, unknown>)) {
+  for (const [by, raw] of Object.entries(v)) {
     if (by.length === 0) continue;
     const parsed = readRecommendation(raw);
     if (parsed !== null) out[by] = parsed;

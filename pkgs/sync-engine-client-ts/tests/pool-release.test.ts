@@ -3,12 +3,11 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { createSyncEnginePool } from '@pkgs/sync-engine-client-ts/sync-engine-pool';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import fc from 'fast-check';
+import { fakeSqlClient } from './fake-sql-client';
+import { fakeSyncEngine } from './fake-sync-engine';
 
 function engine(): SyncEngine {
-  return {
-    disconnect: async () => undefined,
-    db: { disconnect: async () => undefined },
-  } as unknown as SyncEngine;
+  return fakeSyncEngine();
 }
 
 // regression: sync-pool-starts-released-queued-factory
@@ -67,18 +66,20 @@ test('a late abandoned engine drains and closes before its replacement can open'
     events.push('replacement');
     return engine();
   });
-  created.resolve({
-    disconnect: () => {
-      events.push('drain');
-      return drained.promise;
-    },
-    db: {
+  created.resolve(
+    fakeSyncEngine({
       disconnect: () => {
-        events.push('close');
-        return closed.promise;
+        events.push('drain');
+        return drained.promise;
       },
-    },
-  } as unknown as SyncEngine);
+      db: fakeSqlClient({
+        disconnect: () => {
+          events.push('close');
+          return closed.promise;
+        },
+      }),
+    })
+  );
   try {
     for (let turn = 0; turn < 50; turn++) await Promise.resolve();
     expect(events).toEqual(['drain']);
@@ -99,6 +100,50 @@ test('a late abandoned engine drains and closes before its replacement can open'
   }
 });
 
+type EpochPool = ReturnType<typeof createSyncEnginePool>;
+type EpochState = { epoch: number; sequence: number };
+
+async function runEpochPhase(
+  pool: EpochPool,
+  releaser: EpochPool,
+  phase: readonly ('request' | 'release')[],
+  state: EpochState
+): Promise<void> {
+  const calls: string[] = [];
+  const requests: Array<{ name: string; epoch: number }> = [];
+  const results: Array<Promise<string | null>> = [];
+  const releases: Array<Promise<void>> = [];
+  for (const command of phase) {
+    if (command === 'release') {
+      state.epoch++;
+      releases.push(releaser.releaseAll());
+    } else {
+      const name = `identity-${state.sequence++}`;
+      requests.push({ name, epoch: state.epoch });
+      results.push(
+        pool
+          .getOrCreate(name, async () => {
+            calls.push(name);
+            return engine();
+          })
+          .then(
+            () => name,
+            () => null
+          )
+      );
+    }
+  }
+  const actual = await Promise.all(results);
+  await Promise.all(releases);
+  const expected = requests.filter((request) => request.epoch === state.epoch);
+  expect(calls).toEqual(expected.map((request) => request.name));
+  expect(actual).toEqual(
+    requests.map((request) =>
+      request.epoch === state.epoch ? request.name : null
+    )
+  );
+}
+
 test('generated request and release epochs only create the surviving queued identities', async () => {
   await assertProperty(
     'pool releases invalidate every older queued request across API handles',
@@ -115,45 +160,10 @@ test('generated request and release epochs only create the surviving queued iden
         const globalKey = '__sync_pool_epoch_property__';
         const pool = createSyncEnginePool(shared ? { globalKey } : {});
         const releaser = shared ? createSyncEnginePool({ globalKey }) : pool;
-        let epoch = 0;
-        let sequence = 0;
+        const state: EpochState = { epoch: 0, sequence: 0 };
         try {
           for (const phase of phases) {
-            const calls: string[] = [];
-            const requests: Array<{ name: string; epoch: number }> = [];
-            const results: Array<Promise<string | null>> = [];
-            const releases: Array<Promise<void>> = [];
-            for (const command of phase) {
-              if (command === 'release') {
-                epoch++;
-                releases.push(releaser.releaseAll());
-              } else {
-                const name = `identity-${sequence++}`;
-                requests.push({ name, epoch });
-                results.push(
-                  pool
-                    .getOrCreate(name, async () => {
-                      calls.push(name);
-                      return engine();
-                    })
-                    .then(
-                      () => name,
-                      () => null
-                    )
-                );
-              }
-            }
-            const actual = await Promise.all(results);
-            await Promise.all(releases);
-            const expected = requests.filter(
-              (request) => request.epoch === epoch
-            );
-            expect(calls).toEqual(expected.map((request) => request.name));
-            expect(actual).toEqual(
-              requests.map((request) =>
-                request.epoch === epoch ? request.name : null
-              )
-            );
+            await runEpochPhase(pool, releaser, phase, state);
           }
         } finally {
           await pool.releaseAll();
@@ -182,22 +192,20 @@ async function checkActiveRelease(input: {
   const closeStarted = Promise.withResolvers<void>();
   const failure = new Error('old database close failed');
   const events: string[] = [];
-  await pool.getOrCreate(
-    'A',
-    async () =>
-      ({
+  await pool.getOrCreate('A', async () =>
+    fakeSyncEngine({
+      disconnect: () => {
+        events.push('drain A');
+        return drained.promise;
+      },
+      db: fakeSqlClient({
         disconnect: () => {
-          events.push('drain A');
-          return drained.promise;
+          events.push('close A');
+          closeStarted.resolve();
+          return closed.promise;
         },
-        db: {
-          disconnect: () => {
-            events.push('close A');
-            closeStarted.resolve();
-            return closed.promise;
-          },
-        },
-      }) as unknown as SyncEngine
+      }),
+    })
   );
   const released = releaser.releaseAll().catch((error: unknown) => error);
   const next = pool.getOrCreate('B', async () => {
@@ -259,23 +267,21 @@ test('a failed release still fences an earlier identity switch until its databas
   const closeStarted = Promise.withResolvers<void>();
   const failure = new Error('release cleanup failed');
   let disconnects = 0;
-  await pool.getOrCreate(
-    'A',
-    async () =>
-      ({
+  await pool.getOrCreate('A', async () =>
+    fakeSyncEngine({
+      disconnect: () => {
+        disconnects++;
+        if (disconnects > 1) return Promise.reject(failure);
+        drainStarted.resolve();
+        return drained.promise;
+      },
+      db: fakeSqlClient({
         disconnect: () => {
-          disconnects++;
-          if (disconnects > 1) return Promise.reject(failure);
-          drainStarted.resolve();
-          return drained.promise;
+          closeStarted.resolve();
+          return closed.promise;
         },
-        db: {
-          disconnect: () => {
-            closeStarted.resolve();
-            return closed.promise;
-          },
-        },
-      }) as unknown as SyncEngine
+      }),
+    })
   );
   const oldSwitch = pool
     .getOrCreate('B', async () => engine())

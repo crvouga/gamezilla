@@ -6,6 +6,7 @@ import {
   PEOPLE_ROUTE_GROUPS,
   ROUTE_GROUPS,
   ROUTE_RULES,
+  type RouteGroup,
   routeGroupOf,
 } from '@libs/observability-shared-ts/route-groups';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
@@ -39,12 +40,10 @@ describe('the group a route belongs to', () => {
     expect(explicitRouteGroup('/api/something-new/:id')).toBeNull();
     expect(routeGroupOf('/api/something-new/:id')).toBe(DEFAULT_ROUTE_GROUP);
     expect(routeGroupOf('/api/*')).toBe('app');
-    expect(PEOPLE_ROUTE_GROUPS as readonly string[]).toContain(
-      DEFAULT_ROUTE_GROUP
-    );
-    expect(INTERACTIVE_ROUTE_GROUPS as readonly string[]).toContain(
-      DEFAULT_ROUTE_GROUP
-    );
+    const people: readonly RouteGroup[] = PEOPLE_ROUTE_GROUPS;
+    const interactive: readonly RouteGroup[] = INTERACTIVE_ROUTE_GROUPS;
+    expect(people).toContain(DEFAULT_ROUTE_GROUP);
+    expect(interactive).toContain(DEFAULT_ROUTE_GROUP);
   });
 
   test('matches whole path segments only', () => {
@@ -52,7 +51,9 @@ describe('the group a route belongs to', () => {
     expect(explicitRouteGroup('/api/healthcheck')).toBeNull();
     expect(explicitRouteGroup('/api/queryable')).toBeNull();
   });
+});
 
+describe('the routing rules are total and ordered', () => {
   test('is always one of the closed list, whatever the pattern', () => {
     assertProperty(
       'route group is in the vocabulary',
@@ -86,16 +87,14 @@ describe('the group a route belongs to', () => {
 describe('the vocabulary', () => {
   test('keeps machines and uploads out of what people experience', () => {
     for (const machine of ['machine', 'telemetry'] as const) {
-      expect(PEOPLE_ROUTE_GROUPS as readonly string[]).not.toContain(machine);
+      expect(PEOPLE_ROUTE_GROUPS).not.toContain(machine);
     }
   });
 
   test('judges speed only for requests people wait on at once', () => {
-    expect(INTERACTIVE_ROUTE_GROUPS as readonly string[]).not.toContain(
-      'media'
-    );
+    expect(INTERACTIVE_ROUTE_GROUPS).not.toContain('media');
     for (const group of INTERACTIVE_ROUTE_GROUPS) {
-      expect(PEOPLE_ROUTE_GROUPS as readonly string[]).toContain(group);
+      expect(PEOPLE_ROUTE_GROUPS).toContain(group);
     }
   });
 
