@@ -1,7 +1,6 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
@@ -41,25 +40,17 @@ export function MultiplayerNotices(props: {
             <Show
               when={props.searching === true}
               fallback={
-                <ErrorState
-                  variant="compact"
-                  title={<Trans>That didn't go through</Trans>}
-                  body={error()}
-                  dataSet={{ testid: 'multiplayer-error' }}
-                />
+                <Notice tone="error" dataSet={{ testid: 'multiplayer-error' }}>
+                  <Trans>That didn't go through.</Trans> {error()}
+                </Notice>
               }
             >
-              <ErrorState
-                variant="compact"
-                title={<Trans>Couldn't stop the search</Trans>}
-                body={
-                  <Trans>
-                    You're still looking for an opponent. Press Stop to try
-                    again.
-                  </Trans>
-                }
-                dataSet={{ testid: 'multiplayer-error' }}
-              />
+              <Notice tone="error" dataSet={{ testid: 'multiplayer-error' }}>
+                <Trans>
+                  Couldn't stop the search. You're still looking for an
+                  opponent. Press Stop to try again.
+                </Trans>
+              </Notice>
             </Show>
           )}
         </Show>

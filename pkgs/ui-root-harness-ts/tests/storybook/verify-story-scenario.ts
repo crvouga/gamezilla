@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import axe from 'axe-core';
 import type { visualScenarios } from '../../storybook/scenarios';
 import { expectNoDepthUnderFlatTheme } from './flat-theme-check';
+import { expectUsableGeometry } from './geometry-check';
 
 export async function verifyStoryScenario(
   page: Page,
@@ -72,6 +73,7 @@ export async function verifyStoryScenario(
     );
   });
   expect(violations).toEqual([]);
+  await expectUsableGeometry(page);
   await expectNoDepthUnderFlatTheme(page);
   expect(failures).toEqual([]);
 }

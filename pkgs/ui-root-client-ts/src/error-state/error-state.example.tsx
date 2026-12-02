@@ -65,12 +65,13 @@ export default function ErrorStateExample(): JSX.Element {
 
       <div class="divider" role="separator" />
 
-      <SectionLabel label="Compact, guidance only (a refusal)" />
+      <SectionLabel label="Compact, one recovery (a refusal)" />
 
       <ErrorState
         variant="compact"
         title="Friend request not sent"
         body="This person recently declined your request. Try again later."
+        secondary={{ label: 'Back to profile', onClick: noop }}
       />
 
       <div class="divider" role="separator" />

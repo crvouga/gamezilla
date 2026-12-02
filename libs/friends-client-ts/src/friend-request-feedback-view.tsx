@@ -1,6 +1,5 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
@@ -40,12 +39,13 @@ export function FriendRequestFeedbackView(props: {
         when={props.outcome?.status === 'rejected' ? props.outcome : undefined}
       >
         {(rejected) => (
-          <ErrorState
-            variant="compact"
-            title={<Trans>Friend request not sent</Trans>}
-            body={friendRequestErrorLabel(rejected().code)}
+          <Notice
+            tone="error"
             dataSet={{ testid: Handles.friendRequestRefusal }}
-          />
+          >
+            <Trans>Friend request not sent.</Trans>{' '}
+            {friendRequestErrorLabel(rejected().code)}
+          </Notice>
         )}
       </Match>
     </Switch>
