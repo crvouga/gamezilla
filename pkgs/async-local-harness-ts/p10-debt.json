@@ -1,0 +1,5 @@
+{
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/async-local-harness-ts/tests/async-local-storage.test.ts": 1
+  }
+}

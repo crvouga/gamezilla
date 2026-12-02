@@ -1,0 +1,15 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/room-adapter-durable-object-server-ts/src/adapter.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/room-adapter-durable-object-server-ts/src/adapter-base.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/room-adapter-durable-object-server-ts/src/adapter-base.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/room-adapter-durable-object-server-ts/src/adapter-base.ts": 3,
+    "pkgs/room-adapter-durable-object-server-ts/src/adapter.ts": 1
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/chess-board-core-shared-ts/src/interaction.ts": 1,
+    "pkgs/chess-board-core-shared-ts/src/probe.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/chess-board-core-shared-ts/tests/arrow-geometry.test.ts": 1,
+    "pkgs/chess-board-core-shared-ts/tests/game-status.test.ts": 1,
+    "pkgs/chess-board-core-shared-ts/tests/game.test.ts": 1,
+    "pkgs/chess-board-core-shared-ts/tests/piece-rows.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/chess-board-core-shared-ts/tests/destinations.test.ts": 1,
+    "pkgs/chess-board-core-shared-ts/tests/game-status.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/chess-board-core-shared-ts/src/board-shapes.ts": 1,
+    "pkgs/chess-board-core-shared-ts/src/infer-move.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/chess-board-core-shared-ts/src/capture-ghost.ts": 1,
+    "pkgs/chess-board-core-shared-ts/src/chess-js-move.ts": 4,
+    "pkgs/chess-board-core-shared-ts/src/destinations.ts": 5,
+    "pkgs/chess-board-core-shared-ts/src/game.ts": 1,
+    "pkgs/chess-board-core-shared-ts/src/geometry.ts": 4,
+    "pkgs/chess-board-core-shared-ts/src/infer-move.ts": 1,
+    "pkgs/chess-board-core-shared-ts/src/position.ts": 2,
+    "pkgs/chess-board-core-shared-ts/src/probe.ts": 1,
+    "pkgs/chess-board-core-shared-ts/src/speak-move.ts": 1,
+    "pkgs/chess-board-core-shared-ts/tests/destinations.test.ts": 3,
+    "pkgs/chess-board-core-shared-ts/tests/game-status.test.ts": 4,
+    "pkgs/chess-board-core-shared-ts/tests/piece-rows.test.ts": 5
+  }
+}

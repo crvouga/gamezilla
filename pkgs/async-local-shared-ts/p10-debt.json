@@ -1,0 +1,9 @@
+{
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/async-local-shared-ts/src/async-local-storage.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/async-local-shared-ts/src/async-local-storage.ts": 5,
+    "pkgs/async-local-shared-ts/src/stack-async-local-storage.ts": 3
+  }
+}

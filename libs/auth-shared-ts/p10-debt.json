@@ -1,0 +1,23 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/auth-shared-ts/src/session-middleware.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/auth-shared-ts/src/pending-signup-username.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/auth-shared-ts/src/account-provisioning.ts": 1,
+    "libs/auth-shared-ts/tests/linked-account-providers.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/auth-shared-ts/tests/telemetry-provenance.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/auth-shared-ts/src/auth-context.ts": 1,
+    "libs/auth-shared-ts/src/ensure-device-write.ts": 2,
+    "libs/auth-shared-ts/src/external-account-repository.ts": 2,
+    "libs/auth-shared-ts/src/linked-account-providers.ts": 4,
+    "libs/auth-shared-ts/src/sign-in-pending-parse.ts": 1,
+    "libs/auth-shared-ts/src/signed-out-notice.ts": 1
+  }
+}

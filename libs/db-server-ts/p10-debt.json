@@ -1,0 +1,12 @@
+{
+  "P10-6-MODULE-MUTABLE": {
+    "libs/db-server-ts/src/postgres-ping-source.ts": 1,
+    "libs/db-server-ts/src/secret-io.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "libs/db-server-ts/src/postgres-ping-source.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/db-server-ts/src/migrate-transient-errors.ts": 3
+  }
+}

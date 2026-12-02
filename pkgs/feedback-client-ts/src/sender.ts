@@ -1,7 +1,7 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type {
+  BugReportFiles,
   BugReportSubmission,
-  ScreenshotFile,
 } from '@pkgs/feedback-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 
@@ -9,7 +9,7 @@ export type SendOutcome = 'sent' | 'limit' | 'later' | 'failed';
 
 export type SendBugReport = (
   submission: BugReportSubmission,
-  pictures: readonly ScreenshotFile[]
+  files: BugReportFiles
 ) => Promise<SendOutcome>;
 
 export const SEND_DEADLINE_MS = 60_000;
@@ -26,7 +26,7 @@ export function createBugReportSender(options: {
   readonly timers: Timers;
   readonly deadlineMs?: number;
 }): SendBugReport {
-  return (submission, pictures) =>
+  return (submission, files) =>
     new Promise((resolve) => {
       const controller = new AbortController();
       let settled = false;
@@ -42,13 +42,21 @@ export function createBugReportSender(options: {
       }, options.deadlineMs ?? SEND_DEADLINE_MS);
       const form = new FormData();
       form.set('report', JSON.stringify(submission));
-      for (const picture of pictures)
+      for (const picture of files.pictures)
         form.append(
           'screenshot',
-          new Blob([picture.bytes as Uint8Array<ArrayBuffer>], {
+          new Blob([picture.bytes.slice()], {
             type: picture.contentType,
           }),
           'screenshot'
+        );
+      for (const attachment of files.attachments)
+        form.append(
+          'attachment',
+          new Blob([attachment.bytes.slice()], {
+            type: attachment.contentType,
+          }),
+          attachment.name
         );
       Promise.resolve()
         .then(() =>

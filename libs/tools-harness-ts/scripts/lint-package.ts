@@ -36,6 +36,17 @@ import { isSourceOf } from './languages';
 import { layoutStabilityViolations } from './layout-stability';
 import { macrosOutsideCatalog } from './lingui-scope';
 import { notificationIndependenceViolations } from './notification-independence';
+import {
+  biomeViolations,
+  codeownersViolations,
+  oxlintViolations,
+  tsconfigViolations,
+  wiringViolations,
+  workflowViolations,
+} from './p10-config-policy';
+import { p10Violations, parseP10Debt } from './p10-lint';
+import { P10_DEBT_FILE } from './p10-policy';
+import { thirdPartyPrefixes } from './p10-sources';
 import { packageBoundaryViolations } from './package-boundaries';
 import {
   isPlatformGoverned,
@@ -369,6 +380,75 @@ function unusedDependenciesOk(
   );
 }
 
+function powerOfTenOk(
+  pkg: string,
+  sources: readonly { path: string; text: string }[]
+): boolean {
+  const location = pkg === '' ? P10_DEBT_FILE : `${pkg}/${P10_DEBT_FILE}`;
+  const text = readText(join(REPO_ROOT, location));
+  return clean(
+    pkg === '' ? '(root)' : pkg,
+    'Power of 10 engineering standard — simple control flow, small functions, explicit failure handling (docs/POWER_OF_10.md)',
+    p10Violations({
+      sources: sources.map((source) => ({
+        path: pkg === '' ? source.path : `${pkg}/${source.path}`,
+        text: source.text,
+      })),
+      debt: text === null ? {} : parseP10Debt(text),
+      excludedPrefixes: thirdPartyPrefixes(REPO_ROOT),
+    })
+  );
+}
+
+function tsconfigsOk(owner: string, files: readonly string[]): boolean {
+  return clean(
+    owner === '' ? '(root)' : owner,
+    'compiler options may never weaken the base (libs/tools-harness-ts/scripts/p10-config-policy.ts)',
+    files
+      .filter((path) => /(^|\/)tsconfig[^/]*\.json$/.test(path))
+      .flatMap((path) =>
+        tsconfigViolations(path, readFileSync(join(REPO_ROOT, path), 'utf8'))
+      )
+  );
+}
+
+function engineeringStandardOk(
+  pkg: string,
+  files: readonly string[] | null,
+  modules: readonly { path: string; text: string }[]
+): boolean[] {
+  return [powerOfTenOk(pkg, modules), tsconfigsOk(pkg, files ?? [])];
+}
+
+function enforcementConfigOk(): boolean {
+  const workflows = new Map(
+    ['verify-pr.yml', 'deploy.yml'].map((name) => [
+      name,
+      readFileSync(join(REPO_ROOT, '.github/workflows', name), 'utf8'),
+    ])
+  );
+  return clean(
+    '(root)',
+    'the enforcement configuration must stay at full strength (libs/tools-harness-ts/scripts/p10-config-policy.ts)',
+    [
+      ...biomeViolations(readJson('biome.json')),
+      ...oxlintViolations(
+        readFileSync(join(REPO_ROOT, 'oxlint.config.mts'), 'utf8')
+      ),
+      ...workflowViolations(workflows),
+      ...wiringViolations(
+        readFileSync(
+          join(REPO_ROOT, 'libs/tools-harness-ts/scripts/lint-package.ts'),
+          'utf8'
+        )
+      ),
+      ...codeownersViolations(
+        readFileSync(join(REPO_ROOT, '.github/CODEOWNERS'), 'utf8')
+      ),
+    ]
+  );
+}
+
 function determinismOk(
   pkg: string,
   manifest: PackageManifest,
@@ -479,6 +559,7 @@ async function lintPackage(pkg: string): Promise<boolean> {
       spawnedCliViolations({ manifest, sources })
     ),
     clean(pkg, TASK_RUNNER_RULE, packageScriptViolations({ pkg, scripts })),
+    ...engineeringStandardOk(pkg, files, modules),
     determinismOk(pkg, manifest, modules),
     clean(
       pkg,
@@ -530,6 +611,17 @@ function lintRoot(): Promise<boolean> {
     namingOk(files),
     wordsOk('(root)', files),
     rootToolchainOk(files),
+    tsconfigsOk('', files),
+    enforcementConfigOk(),
+    powerOfTenOk(
+      '',
+      files
+        .filter((path) => /\.[cm]?[jt]sx?$/.test(path))
+        .map((path) => ({
+          path,
+          text: readFileSync(join(REPO_ROOT, path), 'utf8'),
+        }))
+    ),
     clean('(root)', TASK_RUNNER_RULE, [
       ...rootScriptViolations({ scripts, tasks }),
       ...taskCachingViolations(tasks),

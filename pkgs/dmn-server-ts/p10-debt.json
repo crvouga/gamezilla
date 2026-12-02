@@ -1,0 +1,11 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/dmn-server-ts/tests/analyze.test.ts": 1,
+    "pkgs/dmn-server-ts/tests/cases.test.ts": 1,
+    "pkgs/dmn-server-ts/tests/compare.test.ts": 1,
+    "pkgs/dmn-server-ts/tests/model.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/dmn-server-ts/src/bun-test.ts": 1
+  }
+}

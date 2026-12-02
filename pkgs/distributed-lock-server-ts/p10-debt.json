@@ -1,0 +1,8 @@
+{
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/distributed-lock-server-ts/tests/interface.test.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/distributed-lock-server-ts/tests/interface.test.ts": 2
+  }
+}

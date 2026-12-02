@@ -1,0 +1,10 @@
+{
+  "P10-7-EMPTY-CATCH": {
+    "libs/notifications-shared-ts/src/notifications-actions.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/notifications-shared-ts/src/notifications-actions.ts": 2,
+    "libs/notifications-shared-ts/src/payload-schema.ts": 4,
+    "libs/notifications-shared-ts/src/row-mapper.ts": 1
+  }
+}

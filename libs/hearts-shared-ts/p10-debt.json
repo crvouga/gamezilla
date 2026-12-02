@@ -1,0 +1,35 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/hearts-shared-ts/src/hearts-bot.ts": 1,
+    "libs/hearts-shared-ts/src/hearts-position.ts": 2
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/hearts-shared-ts/src/hearts-rules.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/hearts-shared-ts/tests/properties.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/hearts-shared-ts/src/hearts-actions.ts": 2,
+    "libs/hearts-shared-ts/src/hearts-bot.ts": 9,
+    "libs/hearts-shared-ts/src/hearts-cards.ts": 1,
+    "libs/hearts-shared-ts/src/hearts-hidden.ts": 3,
+    "libs/hearts-shared-ts/src/hearts-position.ts": 1,
+    "libs/hearts-shared-ts/src/hearts-rules.ts": 4,
+    "libs/hearts-shared-ts/src/hearts-tricks.ts": 5,
+    "libs/hearts-shared-ts/tests/hearts-deals.ts": 1,
+    "libs/hearts-shared-ts/tests/hearts-table.ts": 2,
+    "libs/hearts-shared-ts/tests/position.test.ts": 1,
+    "libs/hearts-shared-ts/tests/properties.test.ts": 20,
+    "libs/hearts-shared-ts/tests/rules.test.ts": 8
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/hearts-shared-ts/src/hearts-actions.ts": 2,
+    "libs/hearts-shared-ts/src/hearts-cards.ts": 2,
+    "libs/hearts-shared-ts/src/hearts-hidden.ts": 4,
+    "libs/hearts-shared-ts/src/hearts-position.ts": 5,
+    "libs/hearts-shared-ts/src/hearts-rules.ts": 1,
+    "libs/hearts-shared-ts/tests/properties.test.ts": 6,
+    "libs/hearts-shared-ts/tests/rules.test.ts": 3
+  }
+}

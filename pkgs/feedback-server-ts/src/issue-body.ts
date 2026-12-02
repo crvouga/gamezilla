@@ -18,6 +18,10 @@ function fenced(text: string, language: string): string {
   return `${fence}${language}\n${text}\n${fence}`;
 }
 
+function linkText(name: string): string {
+  return name.replace(/[\\[\]`*_<>|]/g, (mark) => `\\${mark}`);
+}
+
 function newestWithin(lines: readonly string[], budget: number): string {
   const kept: string[] = [];
   let size = 0;
@@ -194,6 +198,19 @@ function forWhoeverFixesThis(
   ];
 }
 
+function attachmentsOf(report: BugReport): string[] {
+  if (report.attachments.length === 0) return [];
+  return [
+    `**Attachments** (${report.attachments.length})`,
+    '',
+    ...report.attachments.map(
+      (attachment) =>
+        `- [${linkText(attachment.name)}](${encodeURI(attachment.url)}) · ${attachment.contentType} · ${attachment.size} bytes`
+    ),
+    '',
+  ];
+}
+
 export function bugReportIssue(
   report: BugReport,
   options: BugReportIssueOptions = {}
@@ -213,6 +230,7 @@ export function bugReportIssue(
         `![Screenshot ${index + 1}](${encodeURI(screenshot.url)})`
     ),
     '',
+    ...attachmentsOf(report),
     ...timeline(report),
     ...troubleInFull(report),
     ...missingDebugInfo(report.debugInfo.details),

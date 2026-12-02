@@ -1,0 +1,9 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "libs/app-config-shared-ts/tests/parse-client-config.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/app-config-shared-ts/src/test-hooks.ts": 1,
+    "libs/app-config-shared-ts/tests/parse-client-config.test.ts": 1
+  }
+}

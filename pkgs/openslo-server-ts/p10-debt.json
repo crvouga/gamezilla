@@ -1,0 +1,6 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/openslo-server-ts/src/bun-test.ts": 1,
+    "pkgs/openslo-server-ts/tests/mutation.test.ts": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/word-tiles-client-ts/src/word-tiles-candidate.ts": 1,
+    "libs/word-tiles-client-ts/src/word-tiles-cells.tsx": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/word-tiles-client-ts/src/word-tiles-match-journey.example.tsx": 1,
+    "libs/word-tiles-client-ts/src/word-tiles-puzzle-editor.tsx": 1,
+    "libs/word-tiles-client-ts/tests/word-tiles-puzzle-bonus-context.test.tsx": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "libs/word-tiles-client-ts/tests/automation.test.tsx": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/word-tiles-client-ts/tests/word-tiles-candidate.test.ts": 3
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/word-tiles-client-ts/src/word-tiles-board-view.stories.tsx": 2,
+    "libs/word-tiles-client-ts/src/word-tiles-geometry.example.tsx": 1
+  }
+}

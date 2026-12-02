@@ -1,0 +1,12 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/battleship-board-client-ts/src/navigable-grid/contact.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/battleship-board-client-ts/src/navigable-grid/bind.ts": 2,
+    "pkgs/battleship-board-client-ts/src/navigable-grid/contact.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/battleship-board-client-ts/src/navigable-grid/bind.ts": 3
+  }
+}

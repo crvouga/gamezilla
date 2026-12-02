@@ -1,0 +1,6 @@
+{
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/object-store-opfs-client-ts/src/wall-browser-fs.ts": 1,
+    "pkgs/object-store-opfs-client-ts/tests/wall-browser-fs.test.ts": 1
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/game-puzzle-shared-ts/src/content-pack.ts": 1,
+    "libs/game-puzzle-shared-ts/src/feed-config.ts": 1,
+    "libs/game-puzzle-shared-ts/src/next-puzzle-selection.ts": 1,
+    "libs/game-puzzle-shared-ts/src/pick-state.ts": 1,
+    "libs/game-puzzle-shared-ts/src/play-messages.ts": 1,
+    "libs/game-puzzle-shared-ts/src/rate-puzzle-attempt-mutation.ts": 1,
+    "libs/game-puzzle-shared-ts/src/session-start-policy.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/content-query-limits.test.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/game-puzzle-shared-ts/src/attempt-history.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/content-browse-order.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/opponent-stager.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/rating.test.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/game-puzzle-shared-ts/src/create-attempt.ts": 1,
+    "libs/game-puzzle-shared-ts/src/play-router.ts": 1,
+    "libs/game-puzzle-shared-ts/src/publish-content-mutation.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/completion.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/content-publication-recovery.test.ts": 2,
+    "libs/game-puzzle-shared-ts/tests/content-transactions.test.ts": 2,
+    "libs/game-puzzle-shared-ts/tests/next-puzzle-selection.test.ts": 3,
+    "libs/game-puzzle-shared-ts/tests/opponent-stager.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/puzzle-judge.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/puzzle-nav.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/puzzle-result-announcement.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/puzzle-stats.property.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/rate-puzzle-attempt.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/rating-change.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/rating.test.ts": 2,
+    "libs/game-puzzle-shared-ts/tests/step.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "libs/game-puzzle-shared-ts/tests/outcome.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/game-puzzle-shared-ts/src/puzzle-catalogue.ts": 1,
+    "libs/game-puzzle-shared-ts/src/starter-content.ts": 2,
+    "libs/game-puzzle-shared-ts/tests/attempt-replay.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/game-puzzle-shared-ts/src/completion.ts": 2,
+    "libs/game-puzzle-shared-ts/src/feed-config.ts": 1,
+    "libs/game-puzzle-shared-ts/src/interaction-entities.ts": 1,
+    "libs/game-puzzle-shared-ts/src/play-attr.ts": 1,
+    "libs/game-puzzle-shared-ts/src/puzzle-catalogue.ts": 1,
+    "libs/game-puzzle-shared-ts/src/recommendations.ts": 2,
+    "libs/game-puzzle-shared-ts/tests/attempt-query-fixture.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/bundled-content.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/content-public-projection.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/content-publication.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/exhausted-puzzle-activity-order.test.ts": 2,
+    "libs/game-puzzle-shared-ts/tests/opponent-stager.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/pile-game.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/pubsub-topics.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/puzzle-catalogue.test.ts": 2,
+    "libs/game-puzzle-shared-ts/tests/puzzle-profile-query.test.ts": 1,
+    "libs/game-puzzle-shared-ts/tests/puzzle-window-selection.test.ts": 2,
+    "libs/game-puzzle-shared-ts/tests/starter-content.test.ts": 1
+  }
+}

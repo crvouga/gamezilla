@@ -1,5 +1,6 @@
 import ts from 'typescript';
 import { CAPABILITIES } from './determinism-catalog';
+import { isRegisteredLintSuppression } from './p10-policy';
 import { isStorybookDocumentation } from './storybook-source-comments';
 
 const SOURCE_EXTENSION = /\.[cm]?[jt]sx?$/;
@@ -9,9 +10,9 @@ const IO_WALL_DIRECTIVE = new RegExp(
 const WALL_DIRECTIVE = /^\/\/ @(?:api-wall|sql-vendor)-ok$/;
 const REGRESSION_ID = /^\/\/ regression: [a-z0-9]+(?:-[a-z0-9]+)*$/;
 const REFERENCE = /^\/\/\/ <reference (?:types|lib)="[\w@./-]+" \/>$/;
-const OXLINT_DIRECTIVE = /^\/\/ oxlint-disable-next-line [\w-]+\/[\w-]+$/;
 const PG_OVERLOAD_SUPPRESSION =
   /^\/\/ biome-ignore lint\/suspicious\/noExplicitAny: [^\r\n]+$/;
+const OXLINT_DIRECTIVE = /^\/\/ oxlint-disable-next-line [\w-]+\/[\w-]+$/;
 
 export function isSourceModule(path: string): boolean {
   return SOURCE_EXTENSION.test(path) && !path.startsWith('.agents/skills/');
@@ -38,15 +39,19 @@ function isRequiredDirective(
   if (REGRESSION_ID.test(comment))
     return regressionTest(comment.slice('// regression: '.length)) === path;
   if (comment === '// @ts-check') return /\.[cm]?js$/.test(path);
-  if (OXLINT_DIRECTIVE.test(comment)) return true;
   if (PG_OVERLOAD_SUPPRESSION.test(comment))
     return path === 'pkgs/sql-client-postgres-shared-ts/src/pg-types.ts';
+  if (OXLINT_DIRECTIVE.test(comment))
+    return isRegisteredLintSuppression(path, comment);
   if (
     path.endsWith('.tsx') &&
     comment.startsWith('/* ') &&
     comment.endsWith(' */')
   )
-    return OXLINT_DIRECTIVE.test('//' + comment.slice(2, -3));
+    return (
+      OXLINT_DIRECTIVE.test(`//${comment.slice(2, -3)}`) &&
+      isRegisteredLintSuppression(path, `//${comment.slice(2, -3)}`)
+    );
   if (path === 'pkgs/bun-test-solid-client-ts/src/jest-dom.d.ts')
     return /^\/\* oxlint-(?:dis|en)able typescript\/consistent-type-definitions, typescript\/no-empty-object-type \*\/$/.test(
       comment

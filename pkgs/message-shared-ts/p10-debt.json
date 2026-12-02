@@ -1,0 +1,18 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/message-shared-ts/tests/message.test.ts": 1,
+    "pkgs/message-shared-ts/tests/router.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/message-shared-ts/tests/message.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/message-shared-ts/src/router.ts": 4
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/message-shared-ts/src/message.ts": 4,
+    "pkgs/message-shared-ts/src/router.ts": 3,
+    "pkgs/message-shared-ts/tests/router.bench.ts": 4,
+    "pkgs/message-shared-ts/tests/router.test.ts": 1
+  }
+}

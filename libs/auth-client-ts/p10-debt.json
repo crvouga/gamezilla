@@ -1,0 +1,32 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/auth-client-ts/src/auth-bridge-refresh.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "libs/auth-client-ts/src/auth-bridge-refresh.ts": 2
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/auth-client-ts/src/auth-bridge-refresh.ts": 2
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/auth-client-ts/src/account-screen-view.tsx": 1,
+    "libs/auth-client-ts/src/auth-bridge.tsx": 1,
+    "libs/auth-client-ts/src/sign-in-modal.tsx": 2,
+    "libs/auth-client-ts/src/use-email-sign-in.tsx": 1,
+    "libs/auth-client-ts/src/use-sign-in-methods.tsx": 1,
+    "libs/auth-client-ts/src/use-sign-in-modal-lifecycle.ts": 1,
+    "libs/auth-client-ts/tests/auth-bridge-refresh.test.ts": 2,
+    "libs/auth-client-ts/tests/sign-in-lifecycle-fixture.tsx": 1,
+    "libs/auth-client-ts/tests/signed-out-elsewhere.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/auth-client-ts/tests/sign-in-lifecycle-fixture.tsx": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/auth-client-ts/src/auth-bridge.tsx": 4,
+    "libs/auth-client-ts/src/use-linked-identities.ts": 2,
+    "libs/auth-client-ts/tests/auth-bridge-refresh.test.ts": 2,
+    "libs/auth-client-ts/tests/identity-waits-for-local-data.test.tsx": 2,
+    "libs/auth-client-ts/tests/refresh-auth-fetch.test.ts": 2
+  }
+}

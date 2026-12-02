@@ -13,3 +13,10 @@
 /libs/tools-harness-ts/scripts/deployment-capacity*.ts @crvouga
 /libs/tools-harness-ts/scripts/workflow-budget-policy*.ts @crvouga
 /docs/CI_BUDGETS.md @crvouga
+/libs/tools-harness-ts/scripts/p10-*.ts @crvouga
+/libs/tools-harness-ts/scripts/lint-package.ts @crvouga
+/libs/tools-harness-ts/p10-coverage.json @crvouga
+/biome.json @crvouga
+/oxlint.config.mts @crvouga
+/tsconfig.base.json @crvouga
+/docs/POWER_OF_10.md @crvouga

@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'bun:test';
+import { FileDropZone } from '@pkgs/ui-root-client-ts/file-drop-zone';
 import { FilePicker } from '@pkgs/ui-root-client-ts/file-picker';
-import { FileTrigger } from '@pkgs/ui-root-client-ts/file-trigger';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent, render } from '@solidjs/testing-library';
 import { createAgent } from '@ui-sdk/solid/agent';
@@ -9,6 +9,9 @@ test('both file controls forward the chosen file for the caller to validate', ()
   const chosen: File[] = [];
   const capture = (file: File | null) => {
     if (file) chosen.push(file);
+  };
+  const captureAll = (files: readonly File[]) => {
+    for (const file of files) capture(file);
   };
   const view = render(() => (
     <ThemeProvider fixedLayout={{ width: 1000, height: 600 }}>
@@ -21,18 +24,19 @@ test('both file controls forward the chosen file for the caller to validate', ()
         emptyLabel="No file"
         onSelect={capture}
       />
-      <FileTrigger
+      <FileDropZone
         label="Attachment"
-        accept="image/*"
+        dragLabel="Drop to attach"
+        rejectLabel="Cannot attach"
         testId="attachment"
-        onSelect={capture}
+        onSelect={captureAll}
       >
         {(open) => (
           <button type="button" onClick={open}>
             Attach
           </button>
         )}
-      </FileTrigger>
+      </FileDropZone>
     </ThemeProvider>
   ));
   // regression: file-picker-selected-ambiguous-label
@@ -63,8 +67,8 @@ test('both file controls forward the chosen file for the caller to validate', ()
   expect(opened).toHaveBeenCalledTimes(1);
   expect(inputs[1]).toBe(view.getByTestId('attachment'));
   const file = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+  expect(inputs[0]?.getAttribute('accept')).toBe('image/*');
   for (const input of inputs) {
-    expect(input.getAttribute('accept')).toBe('image/*');
     Object.defineProperty(input, 'files', {
       configurable: true,
       value: [file],

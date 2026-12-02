@@ -1,0 +1,21 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/pong-shared-ts/src/pong-codec.ts": 1,
+    "libs/pong-shared-ts/src/pong-collisions.ts": 1,
+    "libs/pong-shared-ts/src/pong-config.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/pong-shared-ts/src/pong-codec.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "libs/pong-shared-ts/src/pong-game.ts": 2
+  },
+  "P10-7-NON-NULL": {
+    "libs/pong-shared-ts/src/pong-automation.ts": 1,
+    "libs/pong-shared-ts/tests/pong-replica.test.ts": 8
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/pong-shared-ts/tests/pong-replica.test.ts": 2,
+    "libs/pong-shared-ts/tests/pong-simulation.property.test.ts": 2
+  }
+}

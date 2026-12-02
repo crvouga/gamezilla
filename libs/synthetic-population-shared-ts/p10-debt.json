@@ -1,0 +1,8 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/synthetic-population-shared-ts/src/decision-policy.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/synthetic-population-shared-ts/src/behavior-statechart.ts": 1
+  }
+}

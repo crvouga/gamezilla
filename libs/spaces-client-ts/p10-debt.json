@@ -1,0 +1,53 @@
+{
+  "P10-1-RECURSION": {
+    "libs/spaces-client-ts/src/space-reachability.tsx": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/spaces-client-ts/src/space-admissions-in-flight.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/spaces-client-ts/src/create-space-room.ts": 1,
+    "libs/spaces-client-ts/src/game-stage-back.tsx": 1,
+    "libs/spaces-client-ts/src/games-main-menu.tsx": 1,
+    "libs/spaces-client-ts/src/hosting-invite.tsx": 1,
+    "libs/spaces-client-ts/src/leave-space-confirm-modal.tsx": 1,
+    "libs/spaces-client-ts/src/space-management-view.tsx": 1,
+    "libs/spaces-client-ts/src/space-management.tsx": 1,
+    "libs/spaces-client-ts/src/space-open-rooms-store.tsx": 1,
+    "libs/spaces-client-ts/src/space-reachability.tsx": 1,
+    "libs/spaces-client-ts/src/space-screen-chrome.tsx": 1,
+    "libs/spaces-client-ts/src/space-share-add-people.tsx": 1,
+    "libs/spaces-client-ts/src/space-sharing-panel.tsx": 1,
+    "libs/spaces-client-ts/src/use-note-space-activity.ts": 1,
+    "libs/spaces-client-ts/src/use-offline-game-browse.ts": 1,
+    "libs/spaces-client-ts/src/use-space-room-connection.ts": 1,
+    "libs/spaces-client-ts/src/use-space-room.ts": 1,
+    "libs/spaces-client-ts/tests/space-open-rooms-entries-notify.test.tsx": 1,
+    "libs/spaces-client-ts/tests/spaces-hosting-readiness.test.tsx": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/spaces-client-ts/src/space-home-screen-view.tsx": 1,
+    "libs/spaces-client-ts/src/space-miniplayer-layout.ts": 1,
+    "libs/spaces-client-ts/src/use-own-space-activity.ts": 1,
+    "libs/spaces-client-ts/src/use-space-room-connection.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/spaces-client-ts/src/meet-hosted-spaces.tsx": 1,
+    "libs/spaces-client-ts/src/space-join-prompt.tsx": 1,
+    "libs/spaces-client-ts/src/space-members-sheet-view.stories.tsx": 1,
+    "libs/spaces-client-ts/src/space-room-admission.ts": 1,
+    "libs/spaces-client-ts/src/space-room-context.tsx": 1,
+    "libs/spaces-client-ts/src/use-announce-joined-on-sync.ts": 1,
+    "libs/spaces-client-ts/src/use-create-space.ts": 2,
+    "libs/spaces-client-ts/src/use-note-space-activity.ts": 2,
+    "libs/spaces-client-ts/src/use-space-device-quiet.tsx": 1,
+    "libs/spaces-client-ts/src/use-space-room-connection.ts": 2,
+    "libs/spaces-client-ts/tests/check-connection.test.tsx": 2,
+    "libs/spaces-client-ts/tests/known-user-profiles-unsettled.test.tsx": 1,
+    "libs/spaces-client-ts/tests/space-open-rooms-entries-notify.test.tsx": 4,
+    "libs/spaces-client-ts/tests/space-presence-copy-agrees.test.tsx": 2,
+    "libs/spaces-client-ts/tests/space-reads-wait-for-local-data.test.tsx": 1,
+    "libs/spaces-client-ts/tests/spaces-hosting-readiness.test.tsx": 1,
+    "libs/spaces-client-ts/tests/spaces-lobby-headings.test.tsx": 3
+  }
+}

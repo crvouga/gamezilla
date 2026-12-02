@@ -1,5 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import { ClockProvider } from '@pkgs/clock-client-ts/solid';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { EditableBugReport } from '@pkgs/feedback-client-ts/bug-report-form.example';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { flush } from 'solid-js';
@@ -13,14 +15,16 @@ test('the feedback example retains each keystroke through submission', async () 
       <EditableBugReport
         description=""
         screenshots={[]}
+        attachments={[]}
         adding={0}
         phase="draft"
         notice={null}
         waiting={0}
         onDescribe={describe}
         onSend={send}
-        onAddPicture={() => {}}
+        onAddFiles={() => {}}
         onRemoveScreenshot={() => {}}
+        onRemoveAttachment={() => {}}
         onDiscard={() => {}}
         onClose={() => {}}
       />
@@ -43,6 +47,93 @@ test('the feedback example retains each keystroke through submission', async () 
   expect(send).toHaveBeenCalledTimes(1);
 });
 
+// regression: feedback-drop-files-onto-bug-report
+test('files dropped anywhere on the draft reach the bug report together, whatever their type', async () => {
+  const added =
+    mock<(files: readonly { name: string; contentType: string }[]) => void>();
+  const view = renderWithI18n(() => (
+    <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+      <EditableBugReport
+        description=""
+        screenshots={[]}
+        attachments={[]}
+        adding={0}
+        phase="draft"
+        notice={null}
+        waiting={0}
+        onDescribe={() => {}}
+        onSend={() => {}}
+        onAddFiles={added}
+        onRemoveScreenshot={() => {}}
+        onRemoveAttachment={() => {}}
+        onDiscard={() => {}}
+        onClose={() => {}}
+      />
+    </ThemeProvider>
+  ));
+  const zone = view.getByTestId('bug-report-drop-zone');
+  const video = new File(['v'], 'froze.mp4', { type: 'video/mp4' });
+  const log = new File(['l'], 'console.log', { type: '' });
+  const carrying = {
+    types: ['Files'],
+    items: [
+      { kind: 'file', type: 'video/mp4' },
+      { kind: 'file', type: '' },
+    ],
+    files: [video, log],
+  };
+  const dragEnter = new Event('dragenter', { bubbles: true, cancelable: true });
+  Object.defineProperty(dragEnter, 'dataTransfer', { value: carrying });
+  view
+    .getByRole('textbox', { name: 'What happened?' })
+    .dispatchEvent(dragEnter);
+  expect(zone).toHaveAttribute('data-dragging');
+  expect(view.getByText('Drop to add to your bug report')).toBeVisible();
+  const drop = new Event('drop', { bubbles: true, cancelable: true });
+  Object.defineProperty(drop, 'dataTransfer', { value: carrying });
+  view.getByRole('textbox', { name: 'What happened?' }).dispatchEvent(drop);
+  await Promise.resolve();
+  expect(added).toHaveBeenCalledTimes(1);
+  const [files = []] = added.mock.calls[0] ?? [];
+  expect(files.map(({ name, contentType }) => [name, contentType])).toEqual([
+    ['froze.mp4', 'video/mp4'],
+    ['console.log', ''],
+  ]);
+});
+
+test('attachments are listed by name and size, and each can be removed', () => {
+  const removed = mock();
+  const { clock, timers } = createHarnessClock();
+  const view = renderWithI18n(() => (
+    <ClockProvider clock={clock} timers={timers}>
+      <ThemeProvider fixedLayout={{ width: 390, height: 844 }}>
+        <EditableBugReport
+          description=""
+          screenshots={[]}
+          attachments={[{ id: 'video', name: 'froze.mp4', size: 3_400_000 }]}
+          adding={0}
+          phase="draft"
+          notice="too-many-attachments"
+          waiting={0}
+          onDescribe={() => {}}
+          onSend={() => {}}
+          onAddFiles={() => {}}
+          onRemoveScreenshot={() => {}}
+          onRemoveAttachment={removed}
+          onDiscard={() => {}}
+          onClose={() => {}}
+        />
+      </ThemeProvider>
+    </ClockProvider>
+  ));
+  expect(view.getByText('froze.mp4 · 3.2 MB')).toBeVisible();
+  expect(view.getByTestId('bug-report-notice')).toHaveTextContent(
+    'Remove one to add another.'
+  );
+  view.getByRole('button', { name: 'Remove froze.mp4' }).click();
+  expect(removed).toHaveBeenCalledWith('video');
+});
+
 // regression: success-and-loading-states-bypass-state-components
 test('a sent bug report is said by the shared success state, not a banner', () => {
   const view = renderWithI18n(() => (
@@ -50,14 +141,16 @@ test('a sent bug report is said by the shared success state, not a banner', () =
       <EditableBugReport
         description=""
         screenshots={[]}
+        attachments={[]}
         adding={0}
         phase="done"
         notice="sent"
         waiting={0}
         onDescribe={() => {}}
         onSend={() => {}}
-        onAddPicture={() => {}}
+        onAddFiles={() => {}}
         onRemoveScreenshot={() => {}}
+        onRemoveAttachment={() => {}}
         onDiscard={() => {}}
         onClose={() => {}}
       />

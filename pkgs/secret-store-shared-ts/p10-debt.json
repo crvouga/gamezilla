@@ -1,0 +1,8 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/secret-store-shared-ts/tests/caching-secret-store.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/secret-store-shared-ts/tests/caching-secret-store.test.ts": 1
+  }
+}

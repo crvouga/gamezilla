@@ -1,0 +1,23 @@
+{
+  "P10-4-FUNCTION-LINES": {
+    "libs/auth-server-ts/src/auth-routes.ts": 1,
+    "libs/auth-server-ts/src/refresh-auth-snapshot.ts": 1,
+    "libs/auth-server-ts/tests/account-provisioning.test.ts": 1,
+    "libs/auth-server-ts/tests/anon-user-service.test.ts": 2,
+    "libs/auth-server-ts/tests/deleted-device-bearer.test.ts": 1,
+    "libs/auth-server-ts/tests/external-account-repository.test.ts": 1,
+    "libs/auth-server-ts/tests/refresh-auth-snapshot.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/auth-server-ts/tests/account-provisioning.test.ts": 2,
+    "libs/auth-server-ts/tests/external-account-repository.test.ts": 2,
+    "libs/auth-server-ts/tests/refresh-auth-snapshot.test.ts": 3
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/auth-server-ts/src/auth-routes.ts": 3,
+    "libs/auth-server-ts/src/refresh-auth-snapshot.ts": 1,
+    "libs/auth-server-ts/tests/changed-auth-user-resync.test.ts": 1,
+    "libs/auth-server-ts/tests/external-account-repository.test.ts": 2,
+    "libs/auth-server-ts/tests/refresh-auth-snapshot.test.ts": 2
+  }
+}

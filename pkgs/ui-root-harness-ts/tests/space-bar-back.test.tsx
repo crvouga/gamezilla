@@ -67,12 +67,12 @@ test.each([1440, 390])(
   'at %ipx wide the app status slot never sits between back and notifications',
   (width) => {
     const { back, notifications, statusSlot } = barParts(width, mock());
-    expect(statusSlot).not.toBeNull();
+    if (statusSlot === null) throw new Error('the app status slot is missing');
     const after = Node.DOCUMENT_POSITION_FOLLOWING;
     expect(back.compareDocumentPosition(notifications) & after).toBe(after);
-    expect(
-      notifications.compareDocumentPosition(statusSlot as Node) & after
-    ).toBe(after);
+    expect(notifications.compareDocumentPosition(statusSlot) & after).toBe(
+      after
+    );
   }
 );
 

@@ -1,0 +1,12 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "libs/sokoban-harness-ts/src/sokoban-building.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/sokoban-harness-ts/tests/sokoban-board-decode-work.test.tsx": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/sokoban-harness-ts/tests/sokoban-focus-contrast.test.ts": 1,
+    "libs/sokoban-harness-ts/tests/sokoban-input.contract.test.tsx": 2
+  }
+}

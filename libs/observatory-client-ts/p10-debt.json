@@ -1,0 +1,22 @@
+{
+  "P10-1-RECURSION": {
+    "libs/observatory-client-ts/src/live-session-reporter.tsx": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "libs/observatory-client-ts/src/live-watch-screen-view.tsx": 1,
+    "libs/observatory-client-ts/src/online-now-screen-view.tsx": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "libs/observatory-client-ts/src/live-report-client.ts": 1,
+    "libs/observatory-client-ts/src/use-live-activity.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "libs/observatory-client-ts/src/live-watch-screen-view.stories.tsx": 2,
+    "libs/observatory-client-ts/tests/live-screen-capture.test.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/observatory-client-ts/src/live-report-client.ts": 1,
+    "libs/observatory-client-ts/tests/live-activity-waits-for-local-data.test.tsx": 1,
+    "libs/observatory-client-ts/tests/live-screen-capture.test.ts": 1
+  }
+}

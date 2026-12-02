@@ -67,7 +67,17 @@ export async function backOnBilling(s: ProductHarness, actorId: string) {
     .expect.visible({ timeoutMs: BILLING_WAIT_MS });
 }
 
-export type PersonUi = Pick<Awaited<ReturnType<typeof actorUi>>, 'get'>;
+type WaitOptions = { readonly timeoutMs: number };
+
+type PersonNode = {
+  readonly isVisible: () => Promise<boolean>;
+  readonly tap: (options: WaitOptions) => Promise<unknown>;
+  readonly expect: {
+    readonly hidden: (options: WaitOptions) => Promise<unknown>;
+  };
+};
+
+export type PersonUi = { readonly get: (testId: string) => PersonNode };
 
 export async function dismissPlusWelcomeOn(ui: PersonUi): Promise<void> {
   const welcome = ui.get(Handles.billingPlusWelcome);

@@ -1,0 +1,19 @@
+{
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/sql-root-shared-ts/src/assert-where-fragment.ts": 3,
+    "pkgs/sql-root-shared-ts/src/sql.ts": 3
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/sql-root-shared-ts/tests/assert-where-fragment.test.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/sql-root-shared-ts/tests/assert-sql-identifier.test.ts": 1,
+    "pkgs/sql-root-shared-ts/tests/assert-where-fragment.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/sql-root-shared-ts/src/sql.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/sql-root-shared-ts/src/sql.ts": 2
+  }
+}

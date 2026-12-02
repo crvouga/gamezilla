@@ -1,0 +1,8 @@
+{
+  "P10-7-NON-NULL": {
+    "libs/chess-rules-shared-ts/tests/automated-move-legality.test.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/chess-rules-shared-ts/src/automated-move.ts": 1
+  }
+}

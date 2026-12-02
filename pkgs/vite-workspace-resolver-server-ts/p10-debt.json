@@ -1,0 +1,21 @@
+{
+  "P10-1-RECURSION": {
+    "pkgs/vite-workspace-resolver-server-ts/src/vite-workspace-resolver.ts": 1,
+    "pkgs/vite-workspace-resolver-server-ts/tests/lingui-macro.test.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/vite-workspace-resolver-server-ts/src/opening-chunks.ts": 1,
+    "pkgs/vite-workspace-resolver-server-ts/src/preload-dynamic-entry.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/vite-workspace-resolver-server-ts/src/stack-trace-any-object.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/vite-workspace-resolver-server-ts/src/opening-chunks.ts": 1,
+    "pkgs/vite-workspace-resolver-server-ts/src/preload-dynamic-entry.ts": 1,
+    "pkgs/vite-workspace-resolver-server-ts/src/stack-trace-any-object.ts": 1,
+    "pkgs/vite-workspace-resolver-server-ts/src/vite-workspace-resolver.ts": 4,
+    "pkgs/vite-workspace-resolver-server-ts/tests/artifact-protection.test.ts": 1,
+    "pkgs/vite-workspace-resolver-server-ts/tests/lingui-macro.test.ts": 2
+  }
+}

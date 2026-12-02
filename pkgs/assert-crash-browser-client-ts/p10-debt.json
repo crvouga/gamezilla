@@ -1,0 +1,8 @@
+{
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/assert-crash-browser-client-ts/src/crash-handler-browser.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/assert-crash-browser-client-ts/src/crash-handler-browser.ts": 1
+  }
+}

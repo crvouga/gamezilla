@@ -1,0 +1,8 @@
+{
+  "P10-1-RECURSION": {
+    "pkgs/property-shared-ts/src/json.ts": 1
+  },
+  "P10-6-MODULE-MUTABLE": {
+    "pkgs/property-shared-ts/src/assert-property.ts": 1
+  }
+}

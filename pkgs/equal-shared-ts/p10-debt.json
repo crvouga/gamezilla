@@ -1,0 +1,19 @@
+{
+  "P10-1-RECURSION": {
+    "pkgs/equal-shared-ts/tests/is-equal.property.test.ts": 3
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/equal-shared-ts/src/is-equal.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/equal-shared-ts/tests/is-equal.test.ts": 1
+  },
+  "P10-7-NON-NULL": {
+    "pkgs/equal-shared-ts/src/is-equal.ts": 2
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/equal-shared-ts/src/is-equal.ts": 2,
+    "pkgs/equal-shared-ts/tests/is-equal.property.test.ts": 3,
+    "pkgs/equal-shared-ts/tests/is-equal.test.ts": 1
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/config-check-server-ts/src/patterns.ts": 6
+  },
+  "P10-1-RECURSION": {
+    "pkgs/config-check-server-ts/src/patterns.ts": 4
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/config-check-server-ts/src/package-files.ts": 1,
+    "pkgs/config-check-server-ts/src/patterns.ts": 2
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/config-check-server-ts/src/patterns.ts": 1
+  }
+}

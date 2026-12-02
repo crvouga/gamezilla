@@ -1,0 +1,6 @@
+{
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/tts-root-shared-ts/src/tts-voice.ts": 1,
+    "pkgs/tts-root-shared-ts/tests/tts-cache-key.test.ts": 1
+  }
+}

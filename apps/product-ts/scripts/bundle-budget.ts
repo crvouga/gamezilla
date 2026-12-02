@@ -31,14 +31,14 @@ export function staticChunkImports(source: string): readonly string[] {
 
 function startupClosureBytes(files: readonly BundleFile[]): number {
   const byPath = new Map(files.map((file) => [file.path, file]));
-  const pending = files
+  const reached = new Set<string>();
+  let layer = files
     .filter((file) => APPLICATION_CHUNK.test(file.path))
     .map((file) => file.path);
-  const reached = new Set<string>();
-  for (let path = pending.pop(); path !== undefined; path = pending.pop()) {
-    if (reached.has(path)) continue;
-    reached.add(path);
-    pending.push(...(byPath.get(path)?.imports ?? []));
+  for (let depth = 0; depth <= files.length && layer.length > 0; depth++) {
+    const fresh = [...new Set(layer)].filter((path) => !reached.has(path));
+    for (const path of fresh) reached.add(path);
+    layer = fresh.flatMap((path) => byPath.get(path)?.imports ?? []);
   }
   return totalBytes(files, (path) => reached.has(path));
 }

@@ -1,0 +1,10 @@
+{
+  "P10-1-RECURSION": {
+    "pkgs/harness-console-shared-ts/src/system-snapshot-schema.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/harness-console-shared-ts/src/debugger-views.ts": 2,
+    "pkgs/harness-console-shared-ts/src/node.ts": 2,
+    "pkgs/harness-console-shared-ts/src/system-snapshot-schema.ts": 4
+  }
+}

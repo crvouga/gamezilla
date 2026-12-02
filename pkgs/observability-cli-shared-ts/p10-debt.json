@@ -1,0 +1,30 @@
+{
+  "P10-1-COMPLEXITY": {
+    "pkgs/observability-cli-shared-ts/src/commands.ts": 5,
+    "pkgs/observability-cli-shared-ts/src/person-command.ts": 1,
+    "pkgs/observability-cli-shared-ts/src/time.ts": 1
+  },
+  "P10-2-UNBOUNDED-LOOP": {
+    "pkgs/observability-cli-shared-ts/src/args.ts": 1,
+    "pkgs/observability-cli-shared-ts/src/mutation-chain.ts": 1,
+    "pkgs/observability-cli-shared-ts/src/source-discovery.ts": 1
+  },
+  "P10-4-FUNCTION-LINES": {
+    "pkgs/observability-cli-shared-ts/src/cloudflare-errors.ts": 1,
+    "pkgs/observability-cli-shared-ts/tests/cli.test.ts": 1,
+    "pkgs/observability-cli-shared-ts/tests/person-command.test.ts": 1,
+    "pkgs/observability-cli-shared-ts/tests/sql-operator-sources.test.ts": 1
+  },
+  "P10-7-EMPTY-CATCH": {
+    "pkgs/observability-cli-shared-ts/src/source-discovery.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "pkgs/observability-cli-shared-ts/src/cloudflare-errors.ts": 1,
+    "pkgs/observability-cli-shared-ts/src/source-discovery.ts": 1,
+    "pkgs/observability-cli-shared-ts/src/time.ts": 1,
+    "pkgs/observability-cli-shared-ts/tests/cloudflare-errors.test.ts": 1,
+    "pkgs/observability-cli-shared-ts/tests/person-command.test.ts": 2,
+    "pkgs/observability-cli-shared-ts/tests/person-directory.test.ts": 8,
+    "pkgs/observability-cli-shared-ts/tests/sql-operator-sources.test.ts": 1
+  }
+}

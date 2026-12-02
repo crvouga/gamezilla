@@ -2,10 +2,15 @@ import { MAX_DESCRIPTION_LENGTH } from '@pkgs/feedback-shared-ts/bug-report';
 import { asLocalized } from '@pkgs/i18n-shared-ts/localized-string';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
-import { FileTrigger } from '@pkgs/ui-root-client-ts/file-trigger';
+import { FileDropZone } from '@pkgs/ui-root-client-ts/file-drop-zone';
 import { Form } from '@pkgs/ui-root-client-ts/form';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
-import { PlusIcon, SendIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
+import {
+  FileIcon,
+  PlusIcon,
+  SendIcon,
+  XIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import { Image } from '@pkgs/ui-root-client-ts/image';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
@@ -14,29 +19,36 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import { Textarea } from '@pkgs/ui-root-client-ts/textarea';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
-import type { BugReportState, ChosenPicture } from './controller';
+import type { BugReportState } from './controller';
 import {
+  attachmentsText,
   type BugReportNotice,
   DEBUG_INFO_NOTE,
   DESCRIPTION_FULL,
   DISCARD,
+  DROP,
+  fileSizeText,
   noticeText,
   screenshotsText,
   waitingText,
 } from './copy';
+import type { ChosenFile } from './draft-files';
 
 export type BugReportFormViewProps = {
   description: string;
   screenshots: BugReportState['screenshots'];
-  /** Pictures chosen and still being saved. */
+  attachments: BugReportState['attachments'];
+  /** Files chosen or dropped and still being saved. */
   adding: number;
   phase: BugReportState['phase'];
   notice: BugReportNotice | null;
   /** Bug reports kept on the device until they can be sent. */
   waiting: number;
   onDescribe: (description: string) => void;
-  onAddPicture: (picture: ChosenPicture) => void;
+  /** Every file chosen or dropped; pictures become screenshots, the rest attachments. */
+  onAddFiles: (files: readonly ChosenFile[]) => void;
   onRemoveScreenshot: (id: string) => void;
+  onRemoveAttachment: (id: string) => void;
   onSend: () => void;
   /** Gives the draft up for good; asked only once the person has confirmed. */
   onDiscard: () => void;
@@ -46,15 +58,41 @@ export type BugReportFormViewProps = {
 const NOTICE_ID = 'bug-report-notice';
 const FULL_ID = 'bug-report-description-full';
 
-function chosen(file: File): ChosenPicture {
+function chosen(file: File): ChosenFile {
   return {
+    name: file.name,
     contentType: file.type,
     size: file.size,
     read: async () => new Uint8Array(await file.arrayBuffer()),
   };
 }
 
-function Screenshots(props: BugReportFormViewProps) {
+function Attachments(props: BugReportFormViewProps) {
+  return (
+    <For each={props.attachments}>
+      {(attachment) => (
+        <StackHorizontal align="center" gap="xs" testId="bug-report-attachment">
+          <FileIcon size="sm" tone="secondary" />
+          <P variant="caption">
+            {`${attachment.name} · ${fileSizeText(attachment.size)}`}
+          </P>
+          <IconButton
+            label={`Remove ${attachment.name}`}
+            tooltip="none"
+            size="sm"
+            disabled={props.phase === 'sending'}
+            onClick={() => props.onRemoveAttachment(attachment.id)}
+            dataSet={{ testid: 'bug-report-remove-attachment' }}
+          >
+            <XIcon size="sm" />
+          </IconButton>
+        </StackHorizontal>
+      )}
+    </For>
+  );
+}
+
+function Files(props: BugReportFormViewProps & { open: () => void }) {
   const busy = () => props.phase === 'sending';
   return (
     <StackVertical gap="xs">
@@ -92,26 +130,21 @@ function Screenshots(props: BugReportFormViewProps) {
             </StackHorizontal>
           )}
         </For>
-        <FileTrigger
-          label="Add a picture"
-          accept="image/png,image/jpeg,image/webp"
-          onSelect={(file) => props.onAddPicture(chosen(file))}
-          testId="bug-report-picture"
-        >
-          {(open) => (
-            <Button
-              title="Add picture"
-              icon={PlusIcon}
-              variant="outline"
-              size="sm"
-              disabled={busy()}
-              loading={props.adding > 0}
-              onClick={open}
-              dataSet={{ testid: 'bug-report-add-picture' }}
-            />
-          )}
-        </FileTrigger>
+        <Button
+          title={DROP.add}
+          icon={PlusIcon}
+          variant="outline"
+          size="sm"
+          disabled={busy()}
+          loading={props.adding > 0}
+          onClick={props.open}
+          dataSet={{ testid: 'bug-report-add-files' }}
+        />
       </StackHorizontal>
+      <Attachments {...props} />
+      <P variant="caption" tone="secondary" testId="bug-report-drop-hint">
+        {DROP.hint}
+      </P>
       <Show when={props.screenshots.length === 0 && props.adding === 0}>
         <P variant="caption" tone="secondary">
           No screenshot will be sent.
@@ -153,7 +186,7 @@ function Discard(props: BugReportFormViewProps) {
   );
 }
 
-function Draft(props: BugReportFormViewProps) {
+function Draft(props: BugReportFormViewProps & { open: () => void }) {
   const full = () => props.description.length >= MAX_DESCRIPTION_LENGTH;
   const describedBy = () =>
     [full() ? FULL_ID : null, props.notice === 'describe' ? NOTICE_ID : null]
@@ -192,7 +225,7 @@ function Draft(props: BugReportFormViewProps) {
           {DESCRIPTION_FULL}
         </P>
       </Show>
-      <Screenshots {...props} />
+      <Files {...props} />
       <Show when={props.notice}>
         {(notice) => (
           <Notice
@@ -257,14 +290,16 @@ function Done(props: BugReportFormViewProps) {
 }
 
 /**
- * The whole bug report: say what happened, see which screenshots go with
- * it, and send. Nothing else is asked of a person who just hit a bug.
+ * The whole bug report: say what happened, see which screenshots and
+ * attachments go with it, and send. Files are added by choosing them or by
+ * dropping them anywhere on the draft. Nothing else is asked of a person who
+ * just hit a bug.
  */
 export function BugReportFormView(props: BugReportFormViewProps) {
   const said = () =>
     props.phase === 'done'
       ? props.notice && noticeText(props.notice)
-      : screenshotsText(props.screenshots.length);
+      : `${screenshotsText(props.screenshots.length)} ${attachmentsText(props.attachments.length)}`;
   return (
     <>
       <VisuallyHidden role="status" aria-atomic testId="bug-report-said">
@@ -275,7 +310,17 @@ export function BugReportFormView(props: BugReportFormViewProps) {
           <Done {...props} />
         </Match>
         <Match when={props.phase !== 'done'}>
-          <Draft {...props} />
+          <FileDropZone
+            label={DROP.label}
+            dragLabel={DROP.over}
+            rejectLabel={DROP.refused}
+            disabled={props.phase === 'sending'}
+            onSelect={(files) => props.onAddFiles(files.map(chosen))}
+            testId="bug-report-files"
+            dataSet={{ testid: 'bug-report-drop-zone' }}
+          >
+            {(open) => <Draft {...props} open={open} />}
+          </FileDropZone>
         </Match>
       </Switch>
     </>

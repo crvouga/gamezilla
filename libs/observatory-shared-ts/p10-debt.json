@@ -1,0 +1,12 @@
+{
+  "P10-1-COMPLEXITY": {
+    "libs/observatory-shared-ts/src/live-session.ts": 1
+  },
+  "P10-1-RECURSION": {
+    "libs/observatory-shared-ts/src/dom-sanitizer.ts": 1
+  },
+  "P10-7-TYPE-ASSERTION": {
+    "libs/observatory-shared-ts/src/dom-sanitizer.ts": 1,
+    "libs/observatory-shared-ts/src/live-session.ts": 2
+  }
+}
