@@ -1,4 +1,5 @@
 import type { Recipe } from './kit';
+import { CHESS_RECIPES } from './recipes-chess';
 import { INTERFACE_RECIPES } from './recipes-interface';
 import { MESSAGE_RECIPES } from './recipes-message';
 import { PLAY_RECIPES } from './recipes-play';
@@ -9,6 +10,7 @@ export const SYNTH_RECIPES: readonly Recipe[] = [
   ...MESSAGE_RECIPES,
   ...PLAY_RECIPES,
   ...TABLE_RECIPES,
+  ...CHESS_RECIPES,
 ];
 
 export function assetPathFor(id: string): string {
