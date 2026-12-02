@@ -1,5 +1,8 @@
 import { expect } from 'bun:test';
-import { readGameSoundsHeard } from '@libs/game-session-harness-ts/game-cues-heard';
+import {
+  RESULT_SOUNDS,
+  readGameSoundsHeard,
+} from '@libs/game-session-harness-ts/game-cues-heard';
 import { Then } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { readSoundsOn } from '@libs/harness-ts/sounds-preference';
@@ -38,12 +41,21 @@ function cuesOfMove(w: HarnessWorld, index: number): readonly string[] {
   return named;
 }
 
-async function hearsEnding(w: HarnessWorld, actor: Actor, cue: string) {
+async function hears(w: HarnessWorld, actor: Actor, cue: string) {
   await w.s.until(heardNow(w, actor), {
     maxMs: SETTLE_MS,
     pred: (heard) => heard.includes(cue),
   });
   expect(await w.s.read(heardNow(w, actor))).toContain(cue);
+}
+
+async function hearsOneResult(w: HarnessWorld, actor: Actor, cue: string) {
+  await hears(w, actor, cue);
+  await w.s.advanceTime(SILENCE_MS);
+  const results = (await w.s.read(heardNow(w, actor))).filter((heard) =>
+    RESULT_SOUNDS.includes(heard)
+  );
+  expect(results).toEqual([cue]);
 }
 
 Then(
@@ -82,17 +94,17 @@ Then(
 );
 
 Then('{actor} hears the sound of an opponent found', (w, actor: Actor) =>
-  hearsEnding(w, actor, 'match-found')
+  hears(w, actor, 'match-found')
 );
 Then('{actor} hears the sound of a victory', (w, actor: Actor) =>
-  hearsEnding(w, actor, 'win')
+  hearsOneResult(w, actor, 'win')
 );
 Then('{actor} hears the sound of a game lost', (w, actor: Actor) =>
-  hearsEnding(w, actor, 'lose')
+  hearsOneResult(w, actor, 'lose')
 );
 Then('{actor} hears the sound of a resignation', (w, actor: Actor) =>
-  hearsEnding(w, actor, 'resign')
+  hearsOneResult(w, actor, 'resign')
 );
 Then('{actor} hears the sound of a draw', (w, actor: Actor) =>
-  hearsEnding(w, actor, 'draw')
+  hearsOneResult(w, actor, 'draw')
 );

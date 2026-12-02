@@ -12,6 +12,18 @@ const CUE_OF_SOURCE: ReadonlyMap<string, GameCue> = new Map(
   ])
 );
 
+export const BOARD_END = 'board-end';
+
+export const RESULT_SOUNDS: readonly string[] = [
+  'win',
+  'lose',
+  'draw',
+  'resign',
+  'time-expired',
+  'game-end',
+  BOARD_END,
+];
+
 export function cuesOfSources(sources: readonly unknown[]): readonly GameCue[] {
   return sources.flatMap((source) => {
     const cue =
@@ -31,6 +43,20 @@ export async function readGameCuesHeard(
   return cuesOfSources(await actor.device.playedAudioSources());
 }
 
+const BOARD_SOUND_NAMES: Readonly<Record<string, string>> = {
+  move: 'move',
+  end: BOARD_END,
+};
+
+function boardSoundNames(game: TurnHarnessGame): ReadonlyMap<string, string> {
+  const names = new Map<string, string>();
+  for (const [source, kind] of Object.entries(game.puzzleSounds ?? {})) {
+    const name = BOARD_SOUND_NAMES[kind];
+    if (name !== undefined) names.set(soundSourceKey(source), name);
+  }
+  return names;
+}
+
 export async function readGameSoundsHeard(
   s: ProductHarness,
   actorId: string,
@@ -38,15 +64,12 @@ export async function readGameSoundsHeard(
 ): Promise<readonly string[]> {
   const actor = s.actors.get(actorId);
   if (actor === undefined) throw new Error(`Missing sound device: ${actorId}`);
-  const boardMoves = new Set(
-    Object.entries(game.puzzleSounds ?? {}).flatMap(([source, kind]) =>
-      kind === 'move' ? [soundSourceKey(source)] : []
-    )
-  );
+  const boardSounds = boardSoundNames(game);
   return (await actor.device.playedAudioSources()).flatMap((source) => {
     if (typeof source !== 'string') return [];
     const cue = CUE_OF_SOURCE.get(soundSourceKey(source));
     if (cue !== undefined) return [cue];
-    return boardMoves.has(soundSourceKey(source)) ? ['move'] : [];
+    const boardSound = boardSounds.get(soundSourceKey(source));
+    return boardSound === undefined ? [] : [boardSound];
   });
 }
