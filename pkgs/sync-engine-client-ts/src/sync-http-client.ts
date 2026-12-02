@@ -8,12 +8,11 @@ import {
 } from '@pkgs/sync-engine-shared-ts/v2';
 import type { MutationUploadRow } from './mutation-upload-queue';
 import { postQueryBatch } from './post-query-batch';
-import { validateWireQueryBatch } from './query-wire-validation';
+import { isRecord, validateWireQueryBatch } from './query-wire-validation';
 import type { QueryRequest } from './subscription-runtime-types';
 import { SyncHttpPayloadTooLargeError } from './sync-http-payload-too-large-error';
 import { SyncHttpRateLimitError } from './sync-http-rate-limit-error';
 import { SyncHttpServerError } from './sync-http-server-error';
-import { isRecord } from './unknown-record';
 import { validMutationResponse } from './valid-mutation-response';
 
 export type SyncHttpFetch = (

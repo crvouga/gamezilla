@@ -2,8 +2,7 @@
 // @io-wall-ok filesystem process
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { measureP10, type P10Debt } from './p10-lint';
-import { P10_BURN_DOWN_RULES } from './p10-policy';
+import { measureP10, type P10Counts } from './p10-lint';
 import { P10_RULES, type P10RuleId } from './p10-rules';
 import {
   P10_REPO_ROOT,
@@ -38,7 +37,6 @@ export type CoverageReport = {
   readonly analyzerRules: readonly {
     readonly id: string;
     readonly rule: number;
-    readonly status: 'enforced' | 'burn-down';
     readonly assurance: string;
     readonly limits: string;
     readonly violations: number | null;
@@ -103,7 +101,10 @@ export function readCoverageSource(): CoverageSource {
   return parseCoverageSource(JSON.parse(text));
 }
 
-function total(measured: P10Debt | undefined, rule: P10RuleId): number | null {
+function total(
+  measured: P10Counts | undefined,
+  rule: P10RuleId
+): number | null {
   if (measured === undefined) return null;
   return Object.values(measured[rule] ?? {}).reduce(
     (sum, count) => sum + count,
@@ -113,14 +114,13 @@ function total(measured: P10Debt | undefined, rule: P10RuleId): number | null {
 
 export function buildCoverage(
   source: CoverageSource,
-  measured?: P10Debt
+  measured?: P10Counts
 ): CoverageReport {
   return {
     schemaVersion: 1,
     analyzerRules: P10_RULES.map((rule) => ({
       id: rule.id,
       rule: rule.rule,
-      status: P10_BURN_DOWN_RULES.includes(rule.id) ? 'burn-down' : 'enforced',
       assurance: rule.assurance,
       limits: rule.limits,
       violations: total(measured, rule.id),
@@ -129,7 +129,7 @@ export function buildCoverage(
   };
 }
 
-function measureRepository(): P10Debt {
+function measureRepository(): P10Counts {
   return measureP10(
     readP10Sources(P10_REPO_ROOT),
     undefined,

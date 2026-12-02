@@ -3,7 +3,7 @@ import { isEqual } from '@pkgs/equal-shared-ts/is-equal';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
-import type { TableChangeBus } from './table-change-bus';
+import type { TableChangeBus } from './table-change-sql-client';
 
 export type ScheduleNotify = (notify: () => void) => void;
 

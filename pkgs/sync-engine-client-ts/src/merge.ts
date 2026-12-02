@@ -45,7 +45,7 @@ import {
   healOptimisticPeerOrphans,
 } from './optimistic-peer-rows';
 import { replayWithSavepoints } from './replay-savepoint';
-import type { TableChangeBus } from './table-change-bus';
+import type { TableChangeBus } from './table-change-sql-client';
 
 export type MergeFullInput = {
   readonly scopeHash: string;

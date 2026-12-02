@@ -8,7 +8,7 @@ import {
   type MutationUploadResult,
   type MutationUploadRow,
 } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
 
 // regression: refused-write-refresh-blocks-fresh-mutations
 // The first choice is refused; every other mutation is applied.

@@ -14,10 +14,6 @@ import type {
   MutationStatus,
   UnackedWriteRejection,
 } from './mutation-status';
-import type {
-  SubscribeQueriesHandle,
-  SyncEngineQuerySubscriptionSpec,
-} from './subscribe-queries-types';
 import type { QuerySubscription } from './subscription-runtime-types';
 import type { SyncStatusSubscription } from './sync-status';
 import type { WriteRefusal } from './write-outcome-reads';
@@ -71,4 +67,14 @@ export type SyncEngine = {
   ) => void;
   readonly ensurePush: () => void;
   readonly registerMutationDrain: (drain: () => Promise<void>) => () => void;
+};
+
+export type SyncEngineQuerySubscriptionSpec = {
+  readonly name: string;
+  readonly params: Readonly<Record<string, unknown>>;
+};
+
+export type SubscribeQueriesHandle = {
+  readonly ready: Promise<boolean>;
+  readonly unsubscribe: () => void;
 };

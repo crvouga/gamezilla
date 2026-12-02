@@ -2,7 +2,7 @@ import type {
   MutationBatchResponse,
   MutationVerdict,
 } from '@pkgs/sync-engine-shared-ts/v2';
-import { isRecord } from './unknown-record';
+import { isRecord } from './query-wire-validation';
 
 function isVerdict(value: unknown): value is MutationVerdict {
   if (!isRecord(value) || typeof value['mutationId'] !== 'string') return false;

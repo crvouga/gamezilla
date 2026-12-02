@@ -225,7 +225,6 @@ export function workflowViolations(
 export const P10_ENFORCEMENT_FILES: readonly string[] = [
   'libs/tools-harness-ts/scripts/p10-analyze.ts',
   'libs/tools-harness-ts/scripts/p10-config-policy.ts',
-  'libs/tools-harness-ts/scripts/p10-debt-cli.ts',
   'libs/tools-harness-ts/scripts/p10-lint.ts',
   'libs/tools-harness-ts/scripts/p10-policy.ts',
   'libs/tools-harness-ts/scripts/p10-recursion.ts',

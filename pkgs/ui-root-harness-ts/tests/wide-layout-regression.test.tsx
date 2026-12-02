@@ -10,7 +10,7 @@ import { MainMenuScreen } from '@pkgs/ui-root-client-ts/main-menu-screen';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-measure';
+import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-base-types';
 import type { JSX } from '@solidjs/web';
 import { mustQueryHtml } from './html-query';
 import { mustQuery, renderUi } from './render';

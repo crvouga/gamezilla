@@ -8,7 +8,7 @@ import {
   WATCH_RETRY_FIRST_MS,
   WATCH_RETRY_MAX_MS,
 } from '@pkgs/sync-engine-client-ts/sql-watch';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
 
 type Row = { id: string; value: number };
 

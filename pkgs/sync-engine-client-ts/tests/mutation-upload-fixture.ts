@@ -7,7 +7,7 @@ import {
   type MutationUploadResult,
   type MutationUploadRow,
 } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
 
 const CLIENT = 'client-1';
 

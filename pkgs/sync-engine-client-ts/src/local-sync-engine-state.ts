@@ -11,7 +11,7 @@ import type { createSharedWatchRegistry } from './shared-watch-registry';
 import type { SubscriptionRuntime } from './subscription-runtime';
 import type { QuerySubscription } from './subscription-runtime-types';
 import type { SyncReachability } from './sync-reachability';
-import type { createTableChangeBus } from './table-change-bus';
+import type { createTableChangeBus } from './table-change-sql-client';
 
 export type LocalEngineState = {
   readonly options: CreateLocalSyncEngineOptions;

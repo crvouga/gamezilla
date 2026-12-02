@@ -12,8 +12,8 @@ import type { TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { subscribeTables } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type { PushMessage, QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import type { MergeApplierDeps } from './merge';
+import { isRecord } from './query-wire-validation';
 import type { SubscriptionRuntime } from './subscription-runtime';
-import { isRecord } from './unknown-record';
 
 export type PushRuntime = Pick<
   SubscriptionRuntime,

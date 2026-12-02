@@ -11,7 +11,7 @@ import {
   applyRowImages,
   type MergeApplierDeps,
 } from '@pkgs/sync-engine-client-ts/merge';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
 import { setNote } from '@pkgs/sync-engine-harness-ts/mutations';
 import { exampleAppSchema } from '@pkgs/sync-engine-harness-ts/schema';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';

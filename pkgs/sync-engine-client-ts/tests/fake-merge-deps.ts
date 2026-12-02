@@ -1,5 +1,5 @@
 import type { MergeApplierDeps } from '@pkgs/sync-engine-client-ts/merge';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
 import { fakeSqlClient } from './fake-sql-client';
 
 export function fakeMergeDeps(): MergeApplierDeps {

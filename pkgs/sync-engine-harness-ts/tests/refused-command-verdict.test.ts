@@ -12,7 +12,7 @@ import { mutationVerdict } from '@pkgs/sync-engine-client-ts/mutation-status';
 import { storeRejection } from '@pkgs/sync-engine-client-ts/mutation-upload-queue';
 import { createSharedWatchRegistry } from '@pkgs/sync-engine-client-ts/shared-watch-registry';
 import { createSqlWatch } from '@pkgs/sync-engine-client-ts/sql-watch';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
 import { pendingNote } from '@pkgs/sync-engine-harness-ts/mutations';
 import { exampleAppSchema } from '@pkgs/sync-engine-harness-ts/schema';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';

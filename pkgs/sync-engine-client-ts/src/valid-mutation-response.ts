@@ -1,5 +1,5 @@
 import type { MutationUploadRow } from './mutation-upload-queue';
-import { isRecord } from './unknown-record';
+import { isRecord } from './query-wire-validation';
 
 function validAckSeq(value: unknown): boolean {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;

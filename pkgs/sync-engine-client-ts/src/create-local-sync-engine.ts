@@ -4,7 +4,7 @@ import { withFrameworkMutations } from '@pkgs/sync-engine-shared-ts/with-framewo
 import type { QueryObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
 import { createEngineObservers } from '@pkgs/sync-engine-snapshots-client-ts/query-observer';
 import { createSqlWatch } from './sql-watch';
-import { createTableChangeBus } from './table-change-bus';
+import { createTableChangeBus } from './table-change-sql-client';
 import { writeOutcomeReads } from './write-outcome-reads';
 import '@pkgs/sync-engine-shared-ts/tiger-invariants';
 import { attachPushIfConfigured } from './attach-configured-push';

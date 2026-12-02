@@ -4,7 +4,7 @@ import { Show } from 'solid-js';
 import { useContentEdgePadding } from '../content-edge-padding/index';
 import { flexContainerClass, spaced } from '../layout-classes';
 import type { Align } from '../layout-props';
-import { SCREEN_MAX_WIDTH, type ScreenMeasure } from '../screen-measure';
+import { SCREEN_MAX_WIDTH, type ScreenMeasure } from '../screen-base-types';
 import { useScrollRestoration } from '../scroll';
 import type { ScrollFrameProps } from '../scroll-frame';
 import { scrollFlush, scrollFrameClass, scrollHandlers } from '../scroll-frame';

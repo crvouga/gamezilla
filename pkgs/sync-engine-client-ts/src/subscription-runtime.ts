@@ -11,10 +11,6 @@ import { detachScope } from './merge';
 import { createQueryNetworkRetry } from './query-network-retry';
 import { createQueryRetryOutcomes } from './query-retry-outcomes';
 import { raceUntilAborted } from './race-until-aborted';
-import {
-  QUERY_COALESCE_MS,
-  QUERY_RECONCILE_INTERVAL_MS,
-} from './subscription-constants';
 import type {
   Entry,
   FlushWaiter,
@@ -37,6 +33,12 @@ import type {
   QuerySubscriptionSpec,
   SubscriptionRuntimeOptions,
 } from './subscription-runtime-types';
+
+export const QUERY_COALESCE_MS = 0;
+
+export const QUERY_RECONCILE_INTERVAL_MS = 30_000;
+
+export const HARNESS_QUERY_RECONCILE_INTERVAL_MS = 500;
 
 export class SubscriptionRuntime {
   private readonly queryOutcomes: ReturnType<typeof createQueryRetryOutcomes>;

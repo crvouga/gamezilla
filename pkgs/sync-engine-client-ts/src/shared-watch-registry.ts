@@ -1,6 +1,6 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
+import { isRecord } from './query-wire-validation';
 import type { WatchSubscription } from './sync-engine-port';
-import { isRecord } from './unknown-record';
 
 function watchQueryKey(sql: string, paramsKey: string): string {
   return `${sql}\0${paramsKey}`;

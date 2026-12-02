@@ -9,7 +9,7 @@ import type { MutationClient } from '@pkgs/sync-engine-client-ts/create-mutation
 import { createMutationClient } from '@pkgs/sync-engine-client-ts/create-mutation-client';
 import type { LocalDomainSchema } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
 import type { CreateLocalSyncEngineOptions } from '@pkgs/sync-engine-client-ts/local-sync-engine-options';
-import { HARNESS_QUERY_RECONCILE_INTERVAL_MS } from '@pkgs/sync-engine-client-ts/subscription-constants';
+import { HARNESS_QUERY_RECONCILE_INTERVAL_MS } from '@pkgs/sync-engine-client-ts/subscription-runtime';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import { SyncApiAuthError } from '@pkgs/sync-engine-client-ts/sync-http-client';
 import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';

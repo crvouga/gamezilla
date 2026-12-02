@@ -1,10 +1,11 @@
+import type { AppLifecycle } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 import { isSqliteClosedError } from '@pkgs/sync-engine-shared-ts/is-pubsub-closed-error';
 import { attachPushIfConfigured, detachPush } from './attach-configured-push';
-import { bindSyncConnectivity } from './bind-sync-connectivity';
 import { seedLastSyncedAt } from './last-synced';
 import { clearLocalCache } from './local-schema-migrate';
 import type { LocalEngineState } from './local-sync-engine-state';
 import { mergeDeps } from './local-sync-engine-state';
+import type { LocalSyncStatusStore } from './local-sync-status';
 import { reapplyPendingAfterWipe } from './merge';
 import { SyncApiAuthError } from './sync-http-client';
 
@@ -138,4 +139,20 @@ export async function clearState(
   );
   if (reconnect && generation === state.disconnectGeneration)
     await connectState(state);
+}
+
+function bindSyncConnectivity(
+  lifecycle: AppLifecycle | undefined,
+  status: LocalSyncStatusStore,
+  observe?: (online: boolean) => void
+): () => void {
+  status.patch({ online: lifecycle?.isOnline() ?? true });
+  return (
+    lifecycle?.subscribe((event) => {
+      if (event === 'online' || event === 'offline') {
+        observe?.(event === 'online');
+        status.patch({ online: event === 'online' });
+      }
+    }) ?? (() => undefined)
+  );
 }

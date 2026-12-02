@@ -1723,9 +1723,6 @@
     "//#task:p10:coverage": {
       "cache": false
     },
-    "//#task:p10:debt": {
-      "cache": false
-    },
     "//#task:deps:unused": {
       "cache": false
     },

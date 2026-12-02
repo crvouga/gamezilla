@@ -12,7 +12,7 @@ import {
   type SubscriptionSweepContext,
   type SweepEntry,
 } from '@pkgs/sync-engine-client-ts/subscription-runtime-sweep';
-import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-bus';
+import { createTableChangeBus } from '@pkgs/sync-engine-client-ts/table-change-sql-client';
 import { syncEngineLocalSchema } from '@pkgs/sync-engine-shared-ts/tables';
 import { DEFAULT_RETENTION_LIMITS } from '@pkgs/sync-engine-snapshots-client-ts/result-retention';
 import { createScopeActivity } from '@pkgs/sync-engine-snapshots-client-ts/scope-activity';

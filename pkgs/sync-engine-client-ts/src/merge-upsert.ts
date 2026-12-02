@@ -7,7 +7,6 @@ import sql, { bulk, ident, join, unsafe } from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { sqliteWireValue } from '@pkgs/sync-engine-shared-ts/sqlite-wire-value';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
-import { chunkItems } from './sqlite-chunks';
 
 const MAX_SQLITE_VARS = 999;
 
@@ -229,4 +228,13 @@ export async function mergeTable(args: {
     env: args.env,
     ...(args.skipInvalidIds === true ? { skipInvalidIds: true } : {}),
   });
+}
+
+export function chunkItems<Item>(
+  items: readonly Item[],
+  size: number
+): Item[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
+    items.slice(index * size, (index + 1) * size)
+  );
 }

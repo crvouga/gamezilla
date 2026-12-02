@@ -34,8 +34,7 @@ import {
   wiringViolations,
   workflowViolations,
 } from './p10-config-policy';
-import { p10Violations, parseP10Debt } from './p10-lint';
-import { P10_DEBT_FILE } from './p10-policy';
+import { p10Violations } from './p10-lint';
 import { thirdPartyPrefixes } from './p10-sources';
 import { packageBoundaryViolations } from './package-boundaries';
 import {
@@ -490,8 +489,6 @@ function powerOfTenOk(
   pkg: string,
   sources: readonly { path: string; text: string }[]
 ): boolean {
-  const location = pkg === '' ? P10_DEBT_FILE : `${pkg}/${P10_DEBT_FILE}`;
-  const text = readText(join(REPO_ROOT, location));
   return clean(
     pkg === '' ? '(root)' : pkg,
     'Power of 10 engineering standard — simple control flow, small functions, explicit failure handling (docs/POWER_OF_10.md)',
@@ -500,7 +497,6 @@ function powerOfTenOk(
         path: pkg === '' ? source.path : `${pkg}/${source.path}`,
         text: source.text,
       })),
-      debt: text === null ? {} : parseP10Debt(text),
       excludedPrefixes: thirdPartyPrefixes(REPO_ROOT),
     })
   );

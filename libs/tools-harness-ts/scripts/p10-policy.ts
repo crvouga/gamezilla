@@ -1,17 +1,5 @@
 import type { P10RuleId } from './p10-rules';
 
-export const P10_BURN_DOWN_RULES: readonly P10RuleId[] = [
-  'P10-1-COMPLEXITY',
-  'P10-1-NESTING',
-  'P10-1-RECURSION',
-  'P10-2-UNBOUNDED-LOOP',
-  'P10-4-FUNCTION-LINES',
-  'P10-6-MODULE-MUTABLE',
-  'P10-7-EMPTY-CATCH',
-  'P10-7-NON-NULL',
-  'P10-7-TYPE-ASSERTION',
-];
-
 export type P10Exception = {
   readonly rule: P10RuleId;
   readonly path: string;
@@ -87,8 +75,6 @@ export const P10_EXCEPTIONS: readonly P10Exception[] = [
     'the resource probe counts live tick subscriptions by wrapping the one method that creates them'
   ),
 ];
-
-export const P10_DEBT_FILE = 'p10-debt.json';
 
 export type LintSuppression = {
   readonly path: string;

@@ -2,7 +2,7 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { storeRejection } from './mutation-upload-queue';
-import type { TableChangeBus } from './table-change-bus';
+import type { TableChangeBus } from './table-change-sql-client';
 
 export const OFFLINE_REFUSAL = {
   code: 'OFFLINE',

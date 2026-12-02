@@ -4,6 +4,7 @@ import { serializeTraceContext } from '@pkgs/observability-root-shared-ts/correl
 import { observeSync } from '@pkgs/observability-root-shared-ts/span';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { canonicalJson } from '@pkgs/sync-engine-shared-ts/canonical';
 import {
   isMutationError,
   mutationErrorToFailure,
@@ -31,7 +32,6 @@ import { createUuidV7 } from '@pkgs/uuid-shared-ts/uuid-v7';
 import type { MutationVerdict } from './mutation-status';
 import { OFFLINE_REFUSAL } from './online-only-refusal';
 import { recordOptimisticOwnRows } from './optimistic-own-rows';
-import { reobservePendingChoice } from './reobserve-pending-choice';
 import {
   storeLocalRefusal,
   storeMutationChoice,
@@ -421,4 +421,31 @@ export function createMutationClient(
       return withServerVerdict(m, await run, options.awaitVerdict);
     },
   };
+}
+
+async function reobservePendingChoice(args: {
+  readonly db: SqlClient;
+  readonly clientId: string;
+  readonly mutation: Pick<Mutation<unknown>, 'name' | 'args' | 'pendingUx'>;
+  readonly value: unknown;
+}): Promise<string | null> {
+  if (args.mutation.pendingUx !== 'pending') return null;
+  const parsed = await parseStandardSchema(args.mutation.args, args.value);
+  if (!parsed.ok) return null;
+  const pending = await args.db.query(sql<{
+    readonly id: string;
+    readonly args: string;
+    readonly deleted_at: string | null;
+  }>`
+    SELECT id, args, deleted_at FROM sync_engine_mutations
+    WHERE client_id = ${args.clientId} AND name = ${args.mutation.name}
+    ORDER BY seq DESC LIMIT 1
+  `);
+  const expected = canonicalJson(parsed.value);
+  const choice = pending[0];
+  return choice !== undefined &&
+    choice.deleted_at === null &&
+    canonicalJson(JSON.parse(choice.args)) === expected
+    ? choice.id
+    : null;
 }

@@ -18,15 +18,15 @@ import type {
   MutationRequestItem,
   MutationVerdict,
 } from '@pkgs/sync-engine-shared-ts/v2';
+import { chunkItems } from './merge-upsert';
 import { fitUploadBatch, oversizedVerdict } from './mutation-upload-batch';
 import { isMutationUploadResult } from './mutation-upload-result';
 import { clearOptimisticRowsForMutation } from './optimistic-own-rows';
 import { raceUntilAborted } from './race-until-aborted';
-import { chunkItems } from './sqlite-chunks';
 import { SyncHttpPayloadTooLargeError } from './sync-http-payload-too-large-error';
 import { parseRateLimitRetryMs } from './sync-http-rate-limit-error';
 import { createPendingChangeTiming } from './sync-reachability';
-import type { TableChangeBus } from './table-change-bus';
+import type { TableChangeBus } from './table-change-sql-client';
 import { validMutationResponse } from './valid-mutation-response';
 
 const BATCH_LIMIT = Math.min(4, MAX_MUTATIONS_BATCH);

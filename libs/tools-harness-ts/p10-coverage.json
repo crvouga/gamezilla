@@ -291,19 +291,9 @@
       ],
       "gaps": [
         {
-          "id": "GAP-10-DEBT-GROWTH",
-          "description": "Each p10-debt.json is exact, so debt cannot hide room for new violations, and `p10-debt-cli.ts --against <ref>` fails when any count is higher than at a base ref, but no required pull-request check runs it yet.",
-          "next": "Run it from a pull-request check that compares against the base branch, as the CI budget guard does, and require that check."
-        },
-        {
           "id": "GAP-10-CODE-OWNER-REVIEW",
           "description": "CODEOWNERS names the enforcement files, but the repository ruleset does not require code owner review, so the ownership is advisory.",
           "next": "Require code owner review for those paths in the repository ruleset."
-        },
-        {
-          "id": "GAP-10-BURN-DOWN",
-          "description": "Rules in burn-down status have recorded per-file debt rather than zero violations; see the measured counts printed by the coverage command.",
-          "next": "Burn each rule down to zero, then remove it from the burn-down list."
         },
         {
           "id": "GAP-10-BIOME-OVERRIDES",

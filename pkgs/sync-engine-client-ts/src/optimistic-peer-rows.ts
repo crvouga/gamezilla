@@ -3,7 +3,7 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { ident, join } from '@pkgs/sql-root-shared-ts/sql';
 import { SYNC_ENGINE_OPTIMISTIC_PEER_ROWS } from '@pkgs/sync-engine-shared-ts/tables';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
-import { chunkItems } from './sqlite-chunks';
+import { chunkItems } from './merge-upsert';
 
 const MAX_SQLITE_VARS = 999;
 
