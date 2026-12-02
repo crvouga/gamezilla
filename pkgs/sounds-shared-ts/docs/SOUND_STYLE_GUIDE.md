@@ -52,12 +52,41 @@ file is mastered to its layer's loudness, peaks no higher than the ceiling in
 fails a sound that outlasts its layer, drifts from its loudness, clips, plays at
 anything but unity volume, or lacks a layer. There are no looping sounds.
 
-## Silence is a design choice
+## Taste
 
-Hover, focus and typing are silent in the design system; repeated cues of one
-kind collapse within a short window; nothing plays while sounds are muted or the
-device asks for reduced motion; sound never carries meaning alone, so every cue
-sits beside a visible state change.
+Sound earns its place: a cue exists where a person did or learned something,
+and nowhere else.
+
+- One gesture is one sound. Every cue a gesture raises settles together and the
+  heaviest layer is the one heard (`createPolicedCuePort`), so a press that
+  opens a dialog is the dialog opening, never a click on top of it.
+- A repeat of one cue inside its quiet time is dropped, and slider ticks are
+  sparser than presses.
+- Hover, focus and typing are silent; so is any press that changes nothing and
+  any move a game's own cue already voices.
+- Committed game moves are voiced once, from the position they produce.
+  Staging a move (choosing a tile, putting a card back) is voiced locally.
+- Nothing plays while sounds are muted or the device asks for reduced motion,
+  and sound never carries meaning alone: every cue sits beside a visible state
+  change.
+
+## The pit of success
+
+Nothing here relies on remembering. The wrong thing fails a check, and the right
+thing is the default:
+
+| A contributor... | ...is stopped or guided by |
+| --- | --- |
+| adds a control with a handler and no cue | `cue-coverage.test.ts` scans every design-system and board package, and each exception is a named `SILENT` entry with a reason |
+| adds a cue nothing emits, or a cue with no sound | `cue-vocabulary.test.ts` and the exhaustive theme tables |
+| adds a game without saying what its board makes heard | `cues` is required by `defineGameClient`, and the shared `game-sound` spec runs for every game |
+| plays a sound from a screen | the `direct-sound-playback` lint refuses the engine, players, ids and URLs outside the packages that own sound |
+| adds a sound no cue plays | `sound-coverage.test.ts` in the composition root |
+| masters a sound too loud, too long or off key | `sonic-identity.test.ts` and the synthesis tests |
+| lets sound drift from the preference | the engine reads mute and volume at play time, so a setting applies at once |
+
+A screen therefore names what happened, a game declares what its board made
+happen, and the theme in the composition root decides how it sounds.
 
 ## Adding or changing a sound
 
