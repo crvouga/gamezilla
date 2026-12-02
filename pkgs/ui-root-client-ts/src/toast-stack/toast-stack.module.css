@@ -1,4 +1,4 @@
-.stack {
+.host {
   position: fixed;
   z-index: var(--ui-layer-overlay);
   display: flex;
@@ -6,29 +6,36 @@
   gap: var(--ui-space-2);
   pointer-events: none;
 }
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  width: 100%;
+  pointer-events: none;
+}
 @media (max-width: 767px) {
-  .stack[data-docked-pill] {
+  .host:has([data-docked-pill]) {
     --toast-dock-lift: calc(var(--ui-control-size-md) + var(--ui-space-xs));
   }
-  .stack {
+  .host {
     --toast-dock-lift: 0px;
     left: var(--ui-space-4);
     right: var(--ui-space-4);
   }
-  .stack[data-placement="top"] {
+  .host[data-placement="top"] {
     top: calc(env(safe-area-inset-top, 0px) + 60px);
   }
-  .stack[data-placement="dialog"] {
+  .host[data-placement="dialog"] {
     bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ui-space-4));
   }
-  .stack[data-placement="bottom"] {
+  .host[data-placement="bottom"] {
     bottom: calc(
       env(safe-area-inset-bottom, 0px) +
       96px +
       var(--toast-dock-lift)
     );
   }
-  .stack[data-placement="above-actions"] {
+  .host[data-placement="above-actions"] {
     bottom: calc(
       env(safe-area-inset-bottom, 0px) +
       176px +
@@ -37,21 +44,21 @@
   }
 }
 @media (min-width: 768px) {
-  .stack {
+  .host {
     right: var(--ui-space-6);
     bottom: var(--ui-space-6);
     width: min(400px, calc(100vw - 2 * var(--ui-space-6)));
   }
-  .stack[data-placement="dialog"] {
+  .host[data-placement="dialog"] {
     width: fit-content;
     max-width: min(400px, 40vw);
   }
-  .stack[data-placement="top"] {
+  .host[data-placement="top"] {
     top: calc(var(--ui-space-6) + 56px);
     bottom: auto;
   }
 }
-.stack[data-placement="above-commands"] {
+.host[data-placement="above-commands"] {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 136px);
 }
 .item {

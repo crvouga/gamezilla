@@ -58,3 +58,25 @@ test('a blocking surface with nothing focusable inside can still be scrolled by 
     view.unmount();
   }
 });
+
+// regression: geometry-waiting-dialog-reported-as-trap
+test('a blocking surface that waits on a handoff says it is busy', async () => {
+  const view = renderUi(() => (
+    <SurfaceStackProvider>
+      <BlockingSurface
+        visible
+        busy
+        label="Opening checkout"
+        onRequestClose={() => undefined}
+      >
+        <p>Opening payment provider…</p>
+      </BlockingSurface>
+    </SurfaceStackProvider>
+  ));
+  try {
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.querySelector('[aria-busy="true"]')).not.toBeNull();
+  } finally {
+    view.unmount();
+  }
+});
