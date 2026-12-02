@@ -111,10 +111,10 @@ export function checkHeartsSeatRows(canvas: HTMLElement) {
   );
   const context = board?.querySelector<HTMLElement>('[role="group"]');
   if (!board || !context) throw new Error('Missing Hearts table');
-  const seatBoxes = [...board.querySelectorAll('section[data-position]')]
+  const seatBoxes = [...context.children]
     .map(
-      (seat) =>
-        `${seat.getAttribute('data-position') ?? ''} ${describe(seat.getBoundingClientRect())}`
+      (child) =>
+        `${child.localName}${child.getAttribute('data-position') ?? ''} ${describe(child.getBoundingClientRect())} [${[...child.children].map((inner) => `${inner.localName} ${describe(inner.getBoundingClientRect())}`).join('; ')}]`
     )
     .join(', ');
   assertHeartsContextBounds(context.getBoundingClientRect(), seatBoxes);
