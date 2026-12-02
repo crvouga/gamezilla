@@ -23,6 +23,12 @@ const SOCIAL: readonly Recipe[] = [
       ...bells(['D6'], 0, 400, { startMs: 240 }),
     ]
   ),
+  recipe('social.friendOnline', 'message', 'A friend started playing', [
+    ...bells(['A5', 'D6'], 80, 200, { gain: 0.7 }),
+  ]),
+  recipe('social.friendOffline', 'message', 'A friend stopped playing', [
+    ...softs(['D5', 'A4'], 90, 180, { gain: 0.7 }),
+  ]),
   recipe(
     'social.friendRequestDeclined',
     'message',
