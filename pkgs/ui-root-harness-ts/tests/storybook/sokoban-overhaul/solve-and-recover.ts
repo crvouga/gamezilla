@@ -15,6 +15,35 @@ async function controlTops(page: Page) {
   return { pad: await pad.evaluate(top), undo: await undo.evaluate(top) };
 }
 
+async function layoutProbe(page: Page, state: string) {
+  const rows = await page.evaluate(() =>
+    [
+      '[data-component="GameActions"]',
+      '[data-component="PadPlayfield"]',
+      '[data-playfield-slot="board"]',
+      '[data-playfield-slot="controls"]',
+      '[data-game-board]',
+      '[data-component="GameBoardStage"]',
+      '[data-game-information]',
+      '[data-component="GameResultOverlay"]',
+    ].flatMap((selector) =>
+      [...document.querySelectorAll(selector)].map((element) => {
+        const box = element.getBoundingClientRect();
+        return {
+          selector,
+          y: Math.round(box.top + window.scrollY),
+          h: Math.round(box.height),
+          kids: [...element.children].map((child) => {
+            const inner = child.getBoundingClientRect();
+            return `${child.getAttribute('data-testid') ?? child.getAttribute('data-component') ?? child.localName}:${Math.round(inner.top + window.scrollY)}+${Math.round(inner.height)}x${Math.round(inner.width)}`;
+          }),
+        };
+      })
+    )
+  );
+  process.stdout.write(`SOKOBAN_LAYOUT ${state} ${JSON.stringify(rows)}\n`);
+}
+
 export async function solveAndRecover(
   page: Page,
   info: TestInfo,
@@ -27,6 +56,7 @@ export async function solveAndRecover(
   await accessibility(page, info, 'fresh');
   await contrast(page, info, 'fresh');
   const resting = await controlTops(page);
+  await layoutProbe(page, 'resting');
   const board = page.getByTestId('sokoban-board');
   await board.focus();
   await board.press('ArrowLeft');
@@ -61,6 +91,7 @@ export async function solveAndRecover(
   await expect(page.getByTestId('sokoban-solved')).toHaveText(
     'All crates are on goals'
   );
+  await layoutProbe(page, 'solved');
   expect(await controlTops(page)).toEqual(resting);
   await expect(page.getByTestId('sokoban-move-down')).toBeInViewport({
     ratio: 1,
