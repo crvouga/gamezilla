@@ -106,7 +106,7 @@ test('the stage has one status line: the save', () => {
 test('once solved, the control onward is the one filled command', () => {
   mount(390, 'attempt', { complete: true });
   const onward = screen.getByTestId('content-open-progress');
-  expect(onward.textContent).toBe('Solved: what next');
+  expect(onward.textContent).toBe('What next');
   expect(onward.getAttribute('data-variant')).toBe('solid');
   expect(onward.getAttribute('data-complete')).toBe('true');
   expect(
