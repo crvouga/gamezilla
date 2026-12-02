@@ -179,7 +179,6 @@ describe('a control the pointer passes through', () => {
 });
 
 describe('a viewport the person pans', () => {
-  // regression: geometry-magnified-board-cells-reported-unreachable
   test('is marked pannable, and its view control is marked', () => {
     const { named } = collect(
       '<div id="board" data-pannable="" data-testid="board" style="overflow-x:hidden;overflow-y:hidden">' +
@@ -336,7 +335,6 @@ describe('probing what is on top', () => {
     expect(other[0]).toStartWith('other:p');
   });
 
-  // regression: geometry-magnified-board-cells-reported-unreachable
   test('a view control over a pannable viewport is chrome, not cover', () => {
     const page =
       '<div id="pan" data-pannable="" style="overflow-x:hidden;overflow-y:hidden"><button id="cell">c</button>' +

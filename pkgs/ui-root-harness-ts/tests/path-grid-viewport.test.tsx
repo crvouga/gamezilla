@@ -164,7 +164,6 @@ test('a magnified board shows Fit board, which returns the whole board and keeps
   f.view.unmount();
 });
 
-// regression: geometry-magnified-board-cells-reported-unreachable
 test('a board is pannable only while it is magnified', () => {
   const f = fixture();
   expect(f.root.hasAttribute('data-pannable')).toBe(false);
