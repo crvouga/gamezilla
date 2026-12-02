@@ -13,32 +13,12 @@ const STAGING = path.join(CACHE, 'staging');
 
 const PACKS: ReadonlyArray<{ name: string; url: string }> = [
   {
-    name: 'kenney_interfaceSounds.zip',
-    url: 'https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip',
-  },
-  {
-    name: 'kenney-ui-audio.zip',
-    url: 'https://github.com/Calinou/kenney-ui-audio/archive/refs/heads/master.zip',
-  },
-  {
-    name: 'jingleSounds_Kenney.zip',
-    url: 'https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip',
-  },
-  {
-    name: 'Digital_SFX_Set.zip',
-    url: 'https://opengameart.org/sites/default/files/Digital_SFX_Set.zip',
-  },
-  {
     name: 'kenney_casino-audio.zip',
     url: 'https://opengameart.org/sites/default/files/kenney_casino-audio.zip',
   },
   {
     name: 'RPGsounds_Kenney.zip',
     url: 'https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip',
-  },
-  {
-    name: 'pingthings-kenney-packs.zip',
-    url: 'https://github.com/JustPinero/pingthings/archive/refs/heads/main.zip',
   },
 ];
 
