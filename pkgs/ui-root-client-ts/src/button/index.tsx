@@ -61,8 +61,11 @@ export type ButtonProps = {
   startIcon?: JSX.Element | undefined;
   /** Arbitrary trailing node (caller-sized). */
   endIcon?: JSX.Element | undefined;
-  /** Flex weight inside a row. */
-  flex?: number | undefined;
+  /**
+   * Flex weight inside a row, or `content`: share the row's spare room but
+   * never be narrower than the label, wrapping to the next line first.
+   */
+  flex?: number | 'content' | undefined;
   /** Stretch to the container width. */
   fullWidth?: boolean | undefined;
   /** Form semantics. Defaults to `button`. */
@@ -90,13 +93,14 @@ export type ButtonProps = {
 };
 
 function buttonClass(args: {
-  flex: number | undefined;
+  flex: number | 'content' | undefined;
   fullWidth: boolean;
 }): string {
   return [
     'hitTarget max-w-full flex-row items-center justify-center select-none',
     args.fullWidth && 'self-stretch w-full',
     args.flex === 1 && 'flex-1',
+    args.flex === 'content' && 'flex-auto',
   ]
     .filter(Boolean)
     .join(' ');
@@ -158,7 +162,7 @@ export function Button(props: ButtonProps): JSX.Element {
   const spec = (): ButtonSizeSpec => BUTTON_SIZES[props.size ?? 'md'];
   const state = createMemo(() => buttonInteraction(buttonRenderInput(props)));
   const flexStyle = (): JSX.CSSProperties | undefined =>
-    props.flex !== undefined && props.flex !== 1
+    typeof props.flex === 'number' && props.flex !== 1
       ? { flex: String(props.flex) }
       : undefined;
   return (

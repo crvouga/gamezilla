@@ -56,7 +56,7 @@ export function PuzzleSolveActions(
               intent="neutral"
               variant="outline"
               size="sm"
-              flex={1}
+              flex="content"
               onClick={() => props.onOpen({ screen: 'line' })}
               dataSet={{ testid: 'chess-puzzle-line-open' }}
             />

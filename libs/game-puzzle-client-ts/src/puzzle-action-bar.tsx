@@ -90,7 +90,7 @@ export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
                 disabled={slot().disabled}
                 onSkip={props.onSkip}
                 size="sm"
-                flex={1}
+                flex="content"
               />
             )}
           </Show>

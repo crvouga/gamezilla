@@ -188,17 +188,13 @@ function BoardFooter(props: BoardControls & { precise: boolean }): JSX.Element {
     props.board.interactive &&
     game().winner === null &&
     !quoridorMustPass(game());
-  const zoomAlone = (): boolean =>
-    !quoridorMustPass(game()) || game().winner !== null;
   return (
     <Show
       when={playing()}
       fallback={
-        <Show when={zoomAlone()}>
-          <StackHorizontal>
-            <ZoomButton testId={props.board.testId} zoom={props.zoom} />
-          </StackHorizontal>
-        </Show>
+        <StackHorizontal>
+          <ZoomButton testId={props.board.testId} zoom={props.zoom} />
+        </StackHorizontal>
       }
     >
       <Show when={props.precise} fallback={<CoordinatesEntry {...props} />}>
@@ -273,7 +269,6 @@ function QuoridorBoardView(props: BoardViewProps): JSX.Element {
         <QuoridorBoardTools
           testId={props.testId}
           actions={props.state.actions()}
-          lead={<ZoomButton testId={props.testId} zoom={zoom} />}
         />
       </Show>
       <PlayingSurface
