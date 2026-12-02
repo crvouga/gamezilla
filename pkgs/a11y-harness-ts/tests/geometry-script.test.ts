@@ -156,6 +156,18 @@ describe('a field whose value is longer than the box', () => {
   });
 });
 
+describe('a control the pointer passes through', () => {
+  // regression: geometry-keyboard-only-squares-reported-covered
+  test('is marked as not pressable', () => {
+    const { named } = collect(
+      '<div style="pointer-events:none"><button id="sq" data-testid="sq">a1</button></div>' +
+        '<button id="go" data-testid="go">Go</button>'
+    );
+    expect(named('button[sq]')?.pressable).toBe(false);
+    expect(named('button[go]')?.pressable).toBe(true);
+  });
+});
+
 describe('a scrolling region that takes focus', () => {
   test('is a place content scrolls in, not a control to press', () => {
     const { named } = collect(
