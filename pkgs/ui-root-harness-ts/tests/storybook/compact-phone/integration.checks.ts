@@ -34,7 +34,18 @@ async function describeTable(page: Page): Promise<string> {
       const css = getComputedStyle(child);
       return `${child.localName}[${child.getAttribute('data-position') ?? child.getAttribute('data-component') ?? child.className.slice(0, 30)}] ${rect(child)} w=${css.width} cols=${css.gridColumnStart}/${css.gridColumnEnd} area=${css.gridArea} player=${child.getAttribute('data-player')}`;
     });
-    return `table ${rect(table)} columns=${style.gridTemplateColumns} rows=${style.gridTemplateRows} areas=${style.gridTemplateAreas} | ${kids.join(' | ')}`;
+    const chain: string[] = [];
+    let up: HTMLElement = table;
+    for (let step = 0; step < 9; step += 1) {
+      const next = up.parentElement;
+      if (!next) break;
+      up = next;
+      const css = getComputedStyle(up);
+      chain.push(
+        `${up.localName}[${up.getAttribute('data-component') ?? up.getAttribute('data-testid') ?? ''}] ${rect(up)} display=${css.display} align=${css.alignItems} justify=${css.justifyContent} width=${css.width} ctype=${css.containerType}`
+      );
+    }
+    return `chain ${chain.join(' ^ ')} || table ${rect(table)} columns=${style.gridTemplateColumns} rows=${style.gridTemplateRows} areas=${style.gridTemplateAreas} | ${kids.join(' | ')}`;
   });
 }
 
