@@ -172,6 +172,10 @@ describe('Select', () => {
       'aria-expanded',
       'true'
     );
+    expect(screen.getByRole('dialog')).not.toHaveAttribute(
+      'aria-modal',
+      'true'
+    );
     const listbox = screen.getByRole('listbox', { name: 'Fruit' });
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(4);

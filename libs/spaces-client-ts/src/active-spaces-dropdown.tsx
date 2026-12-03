@@ -1,17 +1,17 @@
-import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { List } from '@pkgs/ui-root-client-ts/list';
-import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
+import { Popover, type PopoverProps } from '@pkgs/ui-root-client-ts/popover';
 import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import type { JSX } from '@solidjs/web';
-import { For } from 'solid-js';
+import { createSignal, For } from 'solid-js';
 import { ActiveSpaceSheetRow } from './active-space-sheet-row';
 import type { RequestEndSpaceOptions } from './end-space-modal-provider';
 import type { RequestLeaveSpaceOptions } from './leave-space-modal-provider';
 
-export type ActiveSpacesSheetProps = {
+export type ActiveSpacesDropdownProps = {
   spaceIds: readonly string[];
-  visible: boolean;
-  onClose: () => void;
+  trigger: PopoverProps['trigger'];
+  placement: PopoverProps['placement'];
   requestEndSpace: (spaceId: string, options?: RequestEndSpaceOptions) => void;
   requestLeaveSpace: (
     spaceId: string,
@@ -19,19 +19,18 @@ export type ActiveSpacesSheetProps = {
   ) => void;
 };
 
-/**
- * Lists every live space the user is in, in a modal centered on the
- * screen at every width. End/Leave requestors are injected from outside
- * the portal so modal context is not dropped.
- */
-export function ActiveSpacesSheet(props: ActiveSpacesSheetProps): JSX.Element {
+export function ActiveSpacesDropdown(
+  props: ActiveSpacesDropdownProps
+): JSX.Element {
+  const [open, setOpen] = createSignal(false);
+  const { t } = useLingui();
   return (
-    <ResponsiveSurface
-      visible={props.visible}
-      onClose={props.onClose}
-      title={<Trans>Your live spaces</Trans>}
-      stackId="active-spaces-sheet"
-      scroll={false}
+    <Popover
+      label={t`Your live spaces`}
+      trigger={props.trigger}
+      placement={props.placement}
+      open={open()}
+      onOpenChange={setOpen}
     >
       <ScrollView maxHeight="lg">
         <List>
@@ -39,7 +38,7 @@ export function ActiveSpacesSheet(props: ActiveSpacesSheetProps): JSX.Element {
             {(spaceId) => (
               <ActiveSpaceSheetRow
                 spaceId={spaceId}
-                onOpen={props.onClose}
+                onOpen={() => setOpen(false)}
                 requestEndSpace={props.requestEndSpace}
                 requestLeaveSpace={props.requestLeaveSpace}
               />
@@ -47,6 +46,6 @@ export function ActiveSpacesSheet(props: ActiveSpacesSheetProps): JSX.Element {
           </For>
         </List>
       </ScrollView>
-    </ResponsiveSurface>
+    </Popover>
   );
 }

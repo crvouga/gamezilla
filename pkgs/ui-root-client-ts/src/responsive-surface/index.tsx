@@ -52,8 +52,8 @@ export type ResponsiveSurfaceProps = {
   /** Max height of the modal content in px (capped by the viewport). */
   maxHeight?: number | undefined;
   /**
-   * Default `'responsive'`. Both values present the centered modal at every
-   * width; kept so call sites can still mark decisions as dialogs.
+   * Use modal for a focused decision. Content opens at the side on wide layouts
+   * and at the bottom on compact layouts by default.
    */
   presentation?: ResponsiveSurfacePresentation | undefined;
   /**
@@ -189,7 +189,9 @@ function SurfaceChrome(props: {
   );
 }
 
-function CenteredModal(props: ResponsiveSurfaceProps): JSX.Element {
+function SurfaceDialog(
+  props: ResponsiveSurfaceProps & { edge: 'bottom' | 'side' | undefined }
+): JSX.Element {
   const maxHeight = useModalContentMaxHeight(() => props.maxHeight);
   const closable = (): boolean => props.closable ?? true;
   const requestClose = (): void => {
@@ -205,51 +207,30 @@ function CenteredModal(props: ResponsiveSurfaceProps): JSX.Element {
       cues={props.cues}
     >
       <ModalBackdrop
+        edge={props.edge}
         onClick={requestClose}
         dismissOnBackdrop={closable()}
         dataSet={{ component: 'ResponsiveSurface', ...props.dataSet }}
       >
         <ModalContent
+          edge={props.edge}
           size={props.size ?? 'medium'}
           height={props.height}
           inset={props.inset}
           padded={false}
           maxHeight={props.maxHeight}
         >
-          <SurfaceChrome surface={props} maxHeight={maxHeight()} />
+          <SurfaceChrome
+            surface={props}
+            maxHeight={props.edge === 'side' ? props.maxHeight : maxHeight()}
+          />
         </ModalContent>
       </ModalBackdrop>
     </ModalRoot>
   );
 }
 
-/**
- * `ResponsiveSurface` -- the design system's one overlay: a centered modal
- * on the scrim at every width, phone included ({@link ModalContent}:
- * `surface-elevated`, the 20px sheet radius, the float shadow, a 200ms
- * `.dialogEnter` fade-and-scale). It never docks to the bottom edge.
- *
- * Width: the {@link ModalSize} bucket on wide layouts; on compact layouts
- * the whole width inside the backdrop's 16px margin, but an `inset` surface
- * (a confirmation) keeps a further inset, so stacked over another it reads
- * as a separate, narrower dialog. Height hugs content and
- * is capped by {@link useModalContentMaxHeight} (viewport minus the margin),
- * so long content scrolls inside the modal.
- *
- * Content uses {@link CONTENT_EDGE_PADDING_STEP} horizontal inset and
- * {@link SURFACE_BOTTOM_PADDING_STEP} bottom inset via
- * {@link ContentEdgePaddingProvider}, so nested {@link ScrollView}s sit flush
- * with the surface edges.
- *
- * Default `scroll` pins the title/close header and scrolls only the body.
- * The chrome shell is a CSS grid (`.surfaceScrollShell`: `auto` header +
- * `minmax(0, 1fr)` body) with a viewport `max-height`, so the body {@link ScrollView} gets a definite
- * height and `overflow: auto` engages. Body edge padding lives on the
- * scrollable content (scrollbar flush to the modal frame); the header keeps
- * its own inset. Pass `scroll={false}` when children own an internal list
- * scroller (combobox / picker). A fixed `bodyHeight` also disables surface
- * scroll.
- */
+/** Opens substantial content in a drawer or bottom sheet. Use modal presentation for decisions. */
 export function ResponsiveSurface(props: ResponsiveSurfaceProps): JSX.Element {
   const layoutMode = useLayoutMode();
   const scope = createPendingOperationScope();
@@ -265,7 +246,18 @@ export function ResponsiveSurface(props: ResponsiveSurfaceProps): JSX.Element {
       : (props.size ?? 'medium');
   return (
     <PendingOperationScopeContext value={scope}>
-      <CenteredModal {...props} size={size()} onClose={requestClose} />
+      <SurfaceDialog
+        edge={
+          props.presentation === 'modal'
+            ? undefined
+            : layoutMode() === 'wide'
+              ? 'side'
+              : 'bottom'
+        }
+        {...props}
+        size={size()}
+        onClose={requestClose}
+      />
     </PendingOperationScopeContext>
   );
 }
