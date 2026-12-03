@@ -109,7 +109,7 @@ function NavigationControls(): JSX.Element {
 function LimitedSpaceAction(): JSX.Element {
   const [visible, setVisible] = createSignal(false);
   const start = useMutationButton({
-    operation: async () => {
+    operation: async (): Promise<'declined'> => {
       await Promise.resolve();
       setVisible(true);
       return 'declined';
