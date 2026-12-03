@@ -9,7 +9,9 @@ import {
   type WordTilesSeatCount,
 } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
+  boardOnly,
   type FramePlayerColor,
   type GameFrame,
   type GamePlayerName,
@@ -17,8 +19,12 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { createWordTilesBoard } from './word-tiles-board';
 import { seatName } from './word-tiles-panels';
+
+const WordTilesBoard = deferredComponent(
+  () => import('./word-tiles-board'),
+  'WordTilesBoard'
+);
 
 const SEAT_COLORS: readonly FramePlayerColor[] = [2, 3, 4, 7];
 
@@ -77,7 +83,7 @@ export function wordTilesFrame(
       },
       out: () => false,
     },
-    createBoard: createWordTilesBoard,
+    createBoard: boardOnly(WordTilesBoard),
     turnStatus: (position, viewer, _committed, nameOf) => {
       const table = decodePosition(position);
       return table === null ? null : tableStatus(table, viewer, nameOf);
