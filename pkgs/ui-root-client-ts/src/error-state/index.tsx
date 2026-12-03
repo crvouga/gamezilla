@@ -14,6 +14,7 @@ import { StateBlock, StateBlockIcon } from '../state-block/index';
 
 export type ErrorStateRetry = {
   agentConfirm?: string | undefined;
+  cue?: 'none' | undefined;
   dataSet?: ComponentDataSet | undefined;
   label?: JSX.Element | undefined;
   onClick: () => void;
@@ -154,6 +155,7 @@ function ErrorActionRow(props: {
 
 function PrimaryRecovery(props: {
   agentConfirm?: string | undefined;
+  cue?: 'none' | undefined;
   dataSet?: ComponentDataSet | undefined;
   label: JSX.Element;
   onClick: () => void;
@@ -164,7 +166,7 @@ function PrimaryRecovery(props: {
       dataSet={props.dataSet}
       agentConfirm={props.agentConfirm}
       title={props.label}
-      cue="retry"
+      cue={props.cue ?? 'retry'}
       intent="primary"
       size={props.size}
       onClick={() => props.onClick()}
@@ -209,6 +211,7 @@ function SpecifiedErrorActions(props: ErrorActionProps): JSX.Element {
           <PrimaryRecovery
             dataSet={props.retry?.dataSet}
             agentConfirm={props.retry?.agentConfirm}
+            cue={props.retry?.cue}
             label={props.retry?.label ?? ''}
             onClick={() => props.retry?.onClick()}
             size={props.size}
@@ -242,6 +245,7 @@ function CatalogErrorActions(props: ErrorActionProps): JSX.Element {
             <PrimaryRecovery
               dataSet={retry().dataSet}
               agentConfirm={retry().agentConfirm}
+              cue={retry().cue}
               label={retry().label ?? t`Retry`}
               onClick={() => retry().onClick()}
               size={props.size}

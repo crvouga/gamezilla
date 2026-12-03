@@ -19,11 +19,7 @@ export type SpacesScreenViewProps = {
   readonly spaces: readonly SpaceCardData[];
   /** A refused create / end / leave, floated over the lobby. */
   readonly notice?: JSX.Element;
-  /**
-   * Starts a space. The header action shows its progress; a hosting-limit
-   * refusal resolves (the invitation opens elsewhere) rather than failing.
-   */
-  readonly onCreateSpace: () => Promise<void>;
+  readonly onCreateSpace: ScreenBasePrimaryAction['operation'];
   readonly onOpenSpace: (spaceId: string) => void;
 };
 

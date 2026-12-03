@@ -44,6 +44,7 @@ export type GameResultCardProps = {
 export type GameResultOverlayProps = GameResultCardProps & {
   /** Names the close control (`Show the board`). */
   dismissLabel: string;
+  dismissOnBackdropPress?: boolean;
   onDismiss: () => void;
 };
 
@@ -272,13 +273,18 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
       class={styles['result']}
       {...dataAttrs({ component: 'GameResultOverlay', ...props.dataSet })}
     >
-      <SdkButton
-        type="button"
-        class={styles['scrim']}
-        tabindex={-1}
-        aria-hidden="true"
-        onClick={dismiss}
-      />
+      <Show
+        when={props.dismissOnBackdropPress !== false}
+        fallback={<div class={styles['scrim']} aria-hidden="true" />}
+      >
+        <SdkButton
+          type="button"
+          class={styles['scrim']}
+          tabindex={-1}
+          aria-hidden="true"
+          onClick={dismiss}
+        />
+      </Show>
       <Show when={props.tone === 'won'}>
         <Confetti />
       </Show>

@@ -450,6 +450,22 @@ function recordingPort(): {
 }
 
 describe('the design system names what just happened', () => {
+  // regression: navigation-links-use-action-cue
+  test('a linked card and menu row both play the navigation cue', () => {
+    const heard = recordingPort();
+    renderUi(() => (
+      <UiCueProvider value={heard.port}>
+        <Pressable href="/games" onPress={noop}>
+          {'Games'}
+        </Pressable>
+        <MenuRow title="Profile" href="/me" onClick={noop} />
+      </UiCueProvider>
+    ));
+    fireEvent.click(screen.getByRole('link', { name: 'Games' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Profile' }));
+    expect(heard.cues).toEqual(['forward', 'forward']);
+  });
+
   for (const scenario of SCENARIOS) {
     test(`${scenario.name} plays ${scenario.cues.join(', ') || 'nothing'}`, () => {
       const heard = recordingPort();

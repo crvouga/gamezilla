@@ -57,11 +57,8 @@ anything but unity volume, or lacks a layer. There are no looping sounds.
 Sound earns its place: a cue exists where a person did or learned something,
 and nowhere else.
 
-- One gesture is one sound. Every cue a gesture raises settles together and the
-  heaviest layer is the one heard (`createPolicedCuePort`), so a press that
-  opens a dialog is the dialog opening, never a click on top of it.
-- A repeat of one cue inside its quiet time is dropped, and slider ticks are
-  sparser than presses.
+- UI components use the [design system's cue policy](../../ui-root-client-ts/README.md#the-sound-of-the-game-table)
+  for gesture timing, navigation volume and action outcomes.
 - Hover, focus and typing are silent; so is any press that changes nothing and
   any move a game's own cue already voices.
 - Committed game moves are voiced once, from the position they produce.

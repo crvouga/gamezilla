@@ -88,7 +88,6 @@
     "pkgs/ui-root-client-ts/scripts/generate-tokens-css.ts": 1
   },
   "P10-7-NON-NULL": {
-    "pkgs/ui-root-client-ts/src/mutation-observation.ts": 1,
     "pkgs/ui-root-client-ts/tests/mutation-observation-regression.test.tsx": 2
   },
   "P10-7-TYPE-ASSERTION": {

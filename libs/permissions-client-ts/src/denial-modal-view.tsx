@@ -28,6 +28,7 @@ export function DenialModalView(props: DenialModalViewProps): JSX.Element {
     props.denial.dataSet['testid'] ?? 'permission-denial';
   return (
     <ResponsiveSurface
+      kind="alert"
       visible={props.visible}
       onClose={() => props.onDismiss()}
       title={props.denial.title}

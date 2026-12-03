@@ -1,0 +1,4 @@
+{
+  "summary": "Returning from Notifications to Profile briefly painted incomplete cards before local reads settled.",
+  "regressionTest": "pkgs/sync-engine-client-ts/tests/solid-bindings.test.tsx"
+}

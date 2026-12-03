@@ -5,11 +5,13 @@ import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 import type { UiCue } from '@pkgs/ui-root-client-ts/theme-context';
 import { UI_CUES } from '@pkgs/ui-root-client-ts/theme-context';
 import {
-  createPolicedCuePort,
-  HOT_CUES,
   OUTCOME_QUIET_MS,
   quietMsAfter,
   TICK_QUIET_MS,
+} from '@pkgs/ui-root-client-ts/ui-cue-policy';
+import {
+  createPolicedCuePort,
+  HOT_CUES,
   UI_SOUND_THEME,
 } from '../src/ui-sound-theme';
 
