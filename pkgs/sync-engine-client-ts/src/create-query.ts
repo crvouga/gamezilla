@@ -18,7 +18,9 @@ import {
   createSignal,
   onCleanup,
   untrack,
+  useContext,
 } from 'solid-js';
+import { observeQueryRead, ScreenQueryOpening } from './screen-query-opening';
 import { useSyncEngineInstance } from './sync-engine-context';
 import type { WatchSubscription } from './sync-engine-port';
 
@@ -35,14 +37,14 @@ function createSqlQuery<T extends Record<string, unknown>>(
   query: Accessor<Sql<T>>
 ): QueryResult<T> {
   const engine = useSyncEngineInstance();
+  const timers = useContext(ScreenQueryOpening);
   const key = createMemo(() => watchKey(query()));
   const watch = createMemo(() => {
     key();
     const sub: WatchSubscription<readonly T[]> = untrack(() =>
       engine.watch(query())
     );
-    const [changes, setChanges] = createSignal(0);
-    onCleanup(sub.subscribe(() => setChanges((count) => count + 1)));
+    const changes = observeQueryRead(sub.subscribe, sub.getHydrated, timers);
     return { sub, changes };
   });
   const rows = createMemo(() => {
@@ -66,12 +68,16 @@ function createDefinedQuery<D extends ObservableQuery>(
   params: Accessor<QueryParams<D>>
 ): Accessor<QueryState<QueryValue<D>>> {
   const engine = useSyncEngineInstance();
+  const timers = useContext(ScreenQueryOpening);
   const key = createMemo(() => canonicalJson(params()));
   const watch = createMemo(() => {
     key();
     const sub = untrack(() => engine.openQuery(def, params()));
-    const [changes, setChanges] = createSignal(0);
-    onCleanup(sub.subscribe(() => setChanges((count) => count + 1)));
+    const changes = observeQueryRead(
+      sub.subscribe,
+      () => sub.getSnapshot().availability !== 'reading',
+      timers
+    );
     return { sub, changes };
   });
   return createMemo(() => {
