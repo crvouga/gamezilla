@@ -78,6 +78,63 @@ describe('renderCodexToml', () => {
       '# END serena\n\n[features]\nx = true'
     );
     expect(renderCodexToml(separated)).toBe(separated);
+    const withOverrides = once
+      .replace('# END serena', '# END serena\nenabled = false')
+      .replace('# END storybook', '# END storybook\nenabled = false');
+    expect(renderCodexToml(withOverrides)).toBe(withOverrides);
+  });
+
+  // regression: codex-mcp-sync-duplicates-tables
+  test('keeps existing server tables and repairs duplicates from an earlier sync', () => {
+    const legacy = `[mcp_servers.quint-studio]
+command = "quint"
+
+[mcp_servers.serena]
+command = "mise"
+args = [
+  "exec",
+  "--",
+  "serena",
+  "start-mcp-server",
+  "--context",
+  "codex",
+  "--project-from-cwd",
+  "--open-web-dashboard",
+  "false",
+]
+startup_timeout_sec = 60
+
+[mcp_servers.serena.env]
+MISE_LOCKED = "0"
+MISE_LOCKFILE = "0"
+
+[mcp_servers.storybook]
+url = "${STORYBOOK_MCP_URL}"
+`;
+    expect(renderCodexToml(legacy)).toBe(legacy);
+
+    const broken = `${legacy}\n${renderCodexToml(undefined)}`;
+    expect(() => Bun.TOML.parse(broken)).toThrow();
+    const repaired = renderCodexToml(broken);
+    expect(Bun.TOML.parse(repaired)).toEqual(Bun.TOML.parse(legacy));
+    expect(renderCodexToml(repaired)).toBe(repaired);
+  });
+
+  test('adds missing servers without replacing a project override or Serena environment', () => {
+    const existing = `[mcp_servers."storybook"]
+url = "http://127.0.0.1:7006/mcp"
+
+[mcp_servers.serena.env]
+MISE_LOCKED = "0"
+`;
+    const rendered = renderCodexToml(existing);
+    expect(Bun.TOML.parse(rendered)).toMatchObject({
+      mcp_servers: {
+        storybook: { url: 'http://127.0.0.1:7006/mcp' },
+        serena: { command: 'mise', env: { MISE_LOCKED: '0' } },
+      },
+    });
+    expect(renderCodexToml(rendered)).toBe(rendered);
   });
 });
 

@@ -180,18 +180,33 @@ function codexBlock(): string {
   ].join('\n');
 }
 
-/** Replace one generated block without consuming user-owned settings. */
-function replaceTomlBlock(existing: string, block: string): string {
+/** Replace or remove a marked block while preserving its surroundings. */
+function replaceTomlBlock(
+  existing: string,
+  block: string,
+  replacement: string
+): string {
   const lines = block.trimEnd().split('\n');
   const beginMarker = lines[0] ?? '';
   const endMarker = lines.at(-1) ?? '';
   const begin = existing.indexOf(beginMarker);
   const end = existing.indexOf(endMarker, begin);
-  if (begin === -1 || end < begin)
-    return `${existing.replace(/\n*$/, existing.trim() ? '\n\n' : '')}${block}`;
-  return `${existing.slice(0, begin)}${block}${existing
+  if (begin === -1 || end < begin) {
+    if (!replacement) return existing;
+    return `${existing.replace(/\n*$/, existing.trim() ? '\n\n' : '')}${replacement}`;
+  }
+  return `${existing.slice(0, begin)}${replacement}${existing
     .slice(end + endMarker.length)
     .replace(/^\n/, '')}`;
+}
+
+function isValidToml(config: string): boolean {
+  try {
+    Bun.TOML.parse(config);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Update each generated server independently; retain all other TOML. */
@@ -203,10 +218,29 @@ export function renderCodexToml(existing: string | undefined): string {
     '# END storybook',
     '',
   ].join('\n');
-  return replaceTomlBlock(
-    replaceTomlBlock(existing ?? '', codexBlock()),
-    storybook
+  const original = existing ?? '';
+  const blocks = [codexBlock(), storybook];
+  const refreshed = blocks.reduce(
+    (config, block) => replaceTomlBlock(config, block, block),
+    original
   );
+  if (isValidToml(refreshed)) return refreshed;
+
+  // Remove generated blocks before parsing so an earlier duplicate is repairable.
+  const projectConfig = blocks.reduce(
+    (config, block) => replaceTomlBlock(config, block, ''),
+    original
+  );
+  Bun.TOML.parse(projectConfig);
+
+  let next = original;
+  for (const block of blocks) {
+    // An existing table takes precedence over the generated default.
+    const replacement = isValidToml(`${projectConfig}\n${block}`) ? block : '';
+    next = replaceTomlBlock(next, block, replacement);
+  }
+  Bun.TOML.parse(next);
+  return next;
 }
 
 function read(path: string): string | undefined {
@@ -220,11 +254,11 @@ function read(path: string): string | undefined {
  */
 export function syncAgentMcp(verify: boolean): string[] {
   const wanted = [
+    { path: CODEX_PATH, render: renderCodexToml },
     ...JSON_TARGETS.map((target) => ({
       path: target.path,
       render: (current: string | undefined) => renderJson(current, target),
     })),
-    { path: CODEX_PATH, render: renderCodexToml },
   ];
   const drift: string[] = [];
   for (const { path, render } of wanted) {

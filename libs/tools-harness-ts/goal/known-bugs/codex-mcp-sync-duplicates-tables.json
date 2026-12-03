@@ -1,0 +1,4 @@
+{
+  "summary": "Agent MCP sync appended generated Serena and Storybook tables to a Codex config that already defined both, producing duplicate TOML tables that prevented Codex from starting.",
+  "regressionTest": "libs/tools-harness-ts/scripts/sync-agent-mcp.test.ts"
+}
