@@ -86,7 +86,8 @@ function axisWalk(from: number, to: number): Axis {
 }
 
 function stepNearestBoundary(x: Axis, y: Axis): void {
-  const axis = x.cross <= y.cross ? x : y;
+  const stepX = y.cell === y.end || (x.cell !== x.end && x.cross <= y.cross);
+  const axis = stepX ? x : y;
   axis.cell += axis.direction;
   axis.cross += axis.step;
 }

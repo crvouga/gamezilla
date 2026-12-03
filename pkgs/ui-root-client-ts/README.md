@@ -221,13 +221,13 @@ and `cue-vocabulary.test.ts` fails on one. A component calls `useUiCue()` and na
 mounted (stories, tests, previews) the port is silent, so nothing depends on
 sound.
 
-Who maps it: the one binder, `UiCueSoundProvider` in `@libs/app-root-client-ts`,
-holds the theme table (`UI_SOUND_THEME`: every cue to one sound, exhaustively
-checked) and a policy of quiet times (a repeat of one cue inside 30 ms is
-dropped, slider ticks space out to 45 ms, an outcome plays once per 250 ms).
-The sound engine it plays through already honours mute, master volume (the
-Volume row in Settings, shown while sounds are on) and reduced motion. Nothing
-outside the binder imports a sound or a sound id.
+`ui-cue-policy.ts` sets the volume for navigation and picks one cue when a
+gesture raises several. It drops repeated cues within 30 ms, spaces slider
+ticks at least 45 ms apart, and plays the same outcome at most once per
+250 ms. `UiCueSoundProvider` in `@libs/app-root-client-ts` binds each cue to
+its recording in `UI_SOUND_THEME`. The sound engine honours mute, master
+volume and reduced motion. A new effect interrupts the previous effect, even
+if that effect is still loading.
 
 What every component plays:
 
@@ -255,13 +255,13 @@ What every component plays:
   (`archive`) in place of the menu's `pick`, a `Notice` inside a `ToastStack`
   (`toast`, `info`, `warning` or `error` by tone), a file taken or refused
   (`drop-accepted` / `drop-rejected`), a copy (`copy`).
-- **Outcomes**: `useMutationLifecycle`, under every `useMutationButton`,
-  `MutationStep` and `MutationModal`, plays `success` when the work finishes
-  and `error` when it fails. A screen never plays those; it may only name a
-  better moment: `successCue` / `errorCue` on `useMutationButton` and
-  `MutationModal` (`space-joined`, `friend-request-accepted`) replace the
-  generic one, never add to it (`delete` on a removal that cannot be undone:
-  deleting the account, ending a space, removing a friend).
+- **Outcomes**. `useMutationButton`, `MutationStep` and `MutationModal` give
+  each attempt one cue when the result arrives. A success plays `success`,
+  and a failure plays `error`. `successCue` and `errorCue` name a more specific
+  outcome such as `space-joined` or `delete`. If a separate surface presents
+  a refusal, a mutation button's operation returns `'declined'` to reset the
+  action to idle and leave the cue to that surface. A `ResponsiveSurface`
+  with `kind="alert"` plays `warning` when it opens.
 - **The game board**: a board voices what a person stages, never the move
   they commit. Choosing a tile, card, tool or region plays `choose`, taking
   one back `cancel`, setting a tile or ship down `pick`, a magnifier `tick`, a
@@ -299,7 +299,8 @@ with the TypeScript compiler and fails when a file attaches an interaction
 handler to a native or SDK element without calling `useUiCue`, unless the file
 is in its `SILENT` table with the reason; in the board packages that includes
 pointer, touch, key and drag handlers and their listeners. `ui-cues.test.tsx`,
-`board-cues.test.tsx` and `ui-cue-mutations.test.tsx` record the cues each
+`ui-cues-navigation.test.tsx`, `board-cues.test.tsx` and
+`ui-cue-mutations.test.tsx` record the cues each
 component plays and prove it plays none without a theme.
 
 A new component names its moments with `useUiCue()`; a moment the vocabulary

@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { ScreenQueryOpening } from '@pkgs/sync-engine-client-ts/screen-query-opening';
 // regression: sync-engine-self-export-skips-tsx
 import {
   SyncEnginePaintGateProvider,
@@ -14,7 +16,7 @@ import type {
   SyncStatusListener,
 } from '@pkgs/sync-engine-client-ts/sync-status';
 import { render, screen } from '@solidjs/testing-library';
-import { createSignal, For, flush } from 'solid-js';
+import { createSignal, For, flush, Loading } from 'solid-js';
 import { unusedSyncEngine } from './unused-sync-engine';
 
 type Row = { id: string };
@@ -172,4 +174,24 @@ describe('@pkgs/sync-engine/solid', () => {
       'useSyncEngine: provider missing'
     );
   });
+});
+
+// regression: profile-reopen-local-read-shift
+test('opening a screen presents the first local answer together', async () => {
+  const fake = createFakeEngine();
+  const { timers } = createHarnessClock();
+  const view = render(() => (
+    <Loading fallback="Opening">
+      <ScreenQueryOpening value={timers}>
+        <SyncEngineProvider value={fake.engine}>
+          <Rows owner={() => 'profile'} />
+        </SyncEngineProvider>
+      </ScreenQueryOpening>
+    </Loading>
+  ));
+  expect(view.container.textContent).toBe('Opening');
+  for (const watch of fake.watches.values()) watch.emit([{ id: 'saved' }]);
+  await Promise.resolve();
+  flush();
+  expect(view.container.textContent).toBe('readysaved');
 });

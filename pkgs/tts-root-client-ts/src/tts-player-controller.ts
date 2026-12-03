@@ -116,7 +116,7 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
 
   private ensurePlayer(): AudioPlayerHandle {
     if (this.player !== null) return this.player;
-    const player = this.audio.createPlayer(undefined);
+    const player = this.audio.createPlayer(undefined, 'speech');
     this.player = player;
     this.unsubscribeStatus = this.audio.subscribeStatus(player, (status) =>
       this.onStatus(status)

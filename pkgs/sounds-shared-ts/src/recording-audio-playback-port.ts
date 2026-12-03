@@ -63,14 +63,15 @@ function createRecordedPlayer(
 
 function createRecording(
   state: RecordingState,
-  source: unknown
+  source: unknown,
+  kind?: 'effect' | 'speech'
 ): AudioPlayerHandle {
   if (state.failWhen?.(source)) {
     state.failWhen = null;
     state.failures++;
     throw new Error('Audio device unavailable');
   }
-  const actual = state.base.createPlayer(source);
+  const actual = state.base.createPlayer(source, kind);
   const player = createRecordedPlayer(state, actual, source);
   state.underlying.set(player, actual);
   state.created.push(player);
@@ -98,7 +99,7 @@ export function recordAudioPlayback(
     failures: 0,
   };
   return {
-    createPlayer: (source) => createRecording(state, source),
+    createPlayer: (source, kind) => createRecording(state, source, kind),
     getStatus: (player): AudioPlayerStatus =>
       base.getStatus(unwrap(state, player)),
     subscribeStatus: (player, listener) =>

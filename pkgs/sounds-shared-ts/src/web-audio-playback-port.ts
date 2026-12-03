@@ -52,6 +52,21 @@ type ElementBackend = PlayerBackend & {
   replace(url: string | null): void;
 };
 
+function createEffectChannel() {
+  let active: PlayerBackend | undefined;
+  return {
+    play(next: PlayerBackend): void | Promise<void> {
+      const previous = active;
+      active = next;
+      if (previous !== next) previous?.pause();
+      if (active === next) return next.play();
+    },
+    release(player: PlayerBackend): void {
+      if (active === player) active = undefined;
+    },
+  };
+}
+
 function createElementBackend(
   url: string | null,
   volume: number,
@@ -99,6 +114,8 @@ type WebPlayerState = {
   volumeLevel: number;
   element: ElementBackend | null;
 };
+
+type EffectChannel = ReturnType<typeof createEffectChannel>;
 
 function createStatusEmitter(
   state: WebPlayerState,
@@ -152,7 +169,8 @@ function openWebBackend(
 
 function createWebPlayer(
   engine: () => BufferAudioEngine | null,
-  source: unknown
+  source: unknown,
+  effects: EffectChannel | undefined
 ): WebPlayer {
   const state: WebPlayerState = {
     listeners: new Set<StatusListener>(),
@@ -173,9 +191,10 @@ function createWebPlayer(
     },
     play() {
       state.didJustFinish = false;
-      return backend.play();
+      return effects === undefined ? backend.play() : effects.play(backend);
     },
     pause() {
+      effects?.release(backend);
       backend.pause();
     },
     seekTo(seconds: number) {
@@ -185,12 +204,14 @@ function createWebPlayer(
     replace(next: unknown) {
       state.didJustFinish = false;
       const previous = backend;
+      effects?.release(previous);
       backend = openWebBackend(state, engine, events, next);
       if (previous === backend) return;
       previous.dispose();
       emit();
     },
     remove() {
+      effects?.release(backend);
       backend.dispose();
       state.listeners.clear();
     },
@@ -273,10 +294,15 @@ export function createWebAudioPlaybackPort(
   options: WebAudioPlaybackOptions
 ): AudioPlaybackPort {
   const engine = createEngineAccessor(options);
+  const effects = createEffectChannel();
   const players = new WeakMap<AudioPlayerHandle, WebPlayer>();
   return {
-    createPlayer: (source) => {
-      const player = createWebPlayer(engine, source);
+    createPlayer: (source, kind) => {
+      const player = createWebPlayer(
+        engine,
+        source,
+        kind === 'speech' ? undefined : effects
+      );
       players.set(player, player);
       return player;
     },

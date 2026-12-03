@@ -5,6 +5,7 @@ import { type Accessor, createEffect } from 'solid-js';
 import type { ButtonProps } from '../button/index';
 import type { ButtonFeedback } from '../button-face';
 import type {
+  MutationCompletion,
   MutationStateTransition,
   UseMutationLifecycleResult,
 } from '../mutation-lifecycle';
@@ -24,7 +25,7 @@ export type MutationButtonLabels = {
 };
 
 export type UseMutationButtonParams = {
-  operation: (allowDeparture: () => void) => Promise<void>;
+  operation: (allowDeparture: () => void) => MutationCompletion;
   labels: MutationButtonLabels;
   onSuccess?: (() => void) | undefined;
   onError?: ((error: Error) => void) | undefined;
@@ -45,9 +46,11 @@ export type MutationButtonProps = Pick<
   | 'onClick'
   | 'onRetry'
   | 'disabled'
+  | 'cue'
 >;
 
 export type MutationFabProps = {
+  cue: 'none';
   feedback: ButtonFeedback;
   onClick: () => void;
   onRetry: () => void;
@@ -144,6 +147,7 @@ type MutationBindings = {
 function mutationButtonProps(bindings: MutationBindings): MutationButtonProps {
   const { params, face, errorLabel, click, disabled } = bindings;
   return {
+    cue: 'none',
     get title() {
       return params.labels.idle;
     },
@@ -170,6 +174,7 @@ function mutationButtonProps(bindings: MutationBindings): MutationButtonProps {
 function mutationFabProps(bindings: MutationBindings): MutationFabProps {
   const { params, face, errorLabel, click, disabled } = bindings;
   return {
+    cue: 'none',
     get feedback() {
       return face();
     },

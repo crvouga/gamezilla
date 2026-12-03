@@ -128,7 +128,7 @@ function MutationFormError(props: {
       <ModalFooter>
         <ModalButton
           label={props.labels.retryLabel ?? t`Try again`}
-          cue="retry"
+          cue="none"
           onClick={() => props.onRetry()}
           dataSet={{ action: 'submit', ...props.ids.submitDataSet }}
         />
@@ -173,6 +173,7 @@ function MutationErrorBody(props: {
               : props.error?.message
           }
           retry={{
+            cue: 'none',
             dataSet: props.ids.submitDataSet,
             agentConfirm:
               typeof props.labels.submitLabel === 'string'
@@ -262,6 +263,7 @@ export function MutationIdle(props: {
               : t`Confirm this action`
           }
           variant={props.destructive ? 'destructive' : 'default'}
+          cue="none"
           disabled={props.submitDisabled}
           onClick={() => props.onRun()}
           dataSet={{ action: 'submit', ...props.ids.submitDataSet }}

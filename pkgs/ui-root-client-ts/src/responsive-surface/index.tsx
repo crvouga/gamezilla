@@ -10,7 +10,7 @@ import {
 } from '../content-edge-padding/index';
 import { ModalBackdrop } from '../modal-backdrop/index';
 import { ModalContent, useModalContentMaxHeight } from '../modal-content/index';
-import { ModalRoot } from '../modal-root/index';
+import { ModalRoot, type ModalRootProps } from '../modal-root/index';
 import { OnColorReset } from '../on-color-context/index';
 import {
   createPendingOperationScope,
@@ -27,6 +27,7 @@ type ResponsiveSurfacePresentation = 'responsive' | 'modal';
 export type ResponsiveSurfaceProps = {
   visible: boolean;
   onClose: () => void;
+  kind?: ModalRootProps['kind'];
   /** The sound cues for opening and closing; a modal's by default. */
   cues?: PresenceCues | undefined;
   /**
@@ -206,6 +207,7 @@ function CenteredModal(props: ResponsiveSurfaceProps): JSX.Element {
       onRequestClose={requestClose}
       stackId={props.stackId}
       label={props.label}
+      kind={props.kind}
       cues={props.cues}
     >
       <ModalBackdrop

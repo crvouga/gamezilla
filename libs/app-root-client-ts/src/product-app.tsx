@@ -4,6 +4,7 @@ import { GlobalMenuIdentityRoot } from '@libs/app-env-client-ts/global-menu-iden
 import { openAppAt } from '@libs/app-root-shared-ts/reload-app';
 import { OriginAvailabilityProvider } from '@pkgs/http-client-client-ts/solid';
 import type { OriginAvailability } from '@pkgs/http-client-shared-ts/origin-availability';
+import { ScreenQueryOpening } from '@pkgs/sync-engine-client-ts/screen-query-opening';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { AppRouterProvider } from '@pkgs/ui-root-client-ts/app-router';
@@ -135,7 +136,9 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
               <ScreenExperience />
             </Show>
             <ProductAppBody embedded={props.embedded}>
-              {props.children}
+              <ScreenQueryOpening value={env.timers}>
+                {props.children}
+              </ScreenQueryOpening>
             </ProductAppBody>
           </AppRouterProvider>
         </RootErrorBoundary>
