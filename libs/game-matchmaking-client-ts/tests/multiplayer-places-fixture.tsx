@@ -147,7 +147,10 @@ export function mountPlaces(options: {
         onOpen={nav.open}
         onBack={() => nav.back()}
         board={(slots) => (
-          <GameBoardStage information={slots.information}>
+          <GameBoardStage
+            information={slots.information}
+            feedback={slots.feedback}
+          >
             {slots.setup}
             <p data-testid="slot-board">board</p>
           </GameBoardStage>

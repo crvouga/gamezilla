@@ -247,8 +247,8 @@ export const MoveWaiting: Story = {
 };
 
 /**
- * A choice was refused: the reason sits with the game's commands, with no
- * dead end, and the board stays where it was.
+ * A choice was refused: the reason sits on the board, with no alert card,
+ * and the board stays where it was.
  */
 export const ChoiceRefused: Story = {
   args: { error: 'That move is not legal in this position.' },

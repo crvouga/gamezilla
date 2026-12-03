@@ -133,6 +133,7 @@ function MatchBoard(
     readonly reviewing: boolean;
     readonly information: JSX.Element;
     readonly preparation: JSX.Element;
+    readonly feedback?: JSX.Element;
     readonly setup: ReturnType<typeof useMultiplayerPrivateSetup>;
     readonly onBoardLine: (line: string | null) => void;
     readonly onSimulation: (report: SimulationReport) => void;
@@ -160,6 +161,7 @@ function MatchBoard(
             view={props.reviewing ? props.view : live()}
             information={props.information}
             preparation={props.preparation}
+            feedback={props.feedback}
             onBoardLine={props.onBoardLine}
             onSimulation={props.onSimulation}
             onMove={props.controls.play}
@@ -343,6 +345,7 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
             reviewing={screen.nav.place().screen === 'moves'}
             information={slots.information}
             preparation={slots.setup}
+            feedback={slots.feedback}
             onBoardLine={screen.boardLine[1]}
             onSimulation={screen.simulated[1]}
             arrival={screen.arrival()}

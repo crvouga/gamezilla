@@ -52,12 +52,16 @@ for (const width of [390, 1440]) {
       await expect(error).toContainText(
         'The choice could not be confirmed. Try again.'
       );
+      await expect(page.locator('[data-game-board]').first()).toContainText(
+        'The choice could not be confirmed. Try again.'
+      );
+      await expect(page.locator('[data-component="ToastStack"]')).toHaveCount(
+        0
+      );
       await expect(page.locator('[aria-pressed="true"]')).toHaveCount(3);
       await expect(pass).toBeEnabled();
       await captureHearts(page, info, 'failed-pass-preserves-selection');
       if (width === 390) {
-        await page.getByTestId('toast-dismiss').tap();
-        await expect(error).toHaveCount(0);
         await expect(page.locator('[aria-pressed="true"]')).toHaveCount(3);
         await pass.tap();
       } else {

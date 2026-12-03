@@ -42,6 +42,11 @@ export function GameBoardStage(props: {
    * Covers the board with additional content, such as its result.
    */
   overlay?: JSX.Element | undefined;
+  /**
+   * A short reason for the last move, drawn on the board. It takes no
+   * space, so the board stays where it was, and it is not an alert card.
+   */
+  feedback?: JSX.Element | undefined;
   /** A thumbnail of the board, before there is play to show. */
   preview?: boolean | undefined;
   /** Under the thumbnail, what it is (`Board preview`). */
@@ -77,6 +82,7 @@ export function GameBoardStage(props: {
     </>
   );
   const overlay = createScreenSlot(() => props.overlay);
+  const feedback = createScreenSlot(() => props.feedback);
   const preview = (): boolean => props.preview === true;
   const [root, setRoot] = createSignal<HTMLDivElement>();
   const square = (): boolean => props.viewportFit === 'square' && !preview();
@@ -126,6 +132,7 @@ export function GameBoardStage(props: {
         content={setContent}
         preview={preview}
         overlay={overlay}
+        feedback={feedback}
       >
         {props.children}
       </BoardRegion>
@@ -144,6 +151,7 @@ function BoardRegion(props: {
   content: (element: HTMLDivElement) => void;
   preview: () => boolean;
   overlay: ReturnType<typeof createScreenSlot>;
+  feedback: ReturnType<typeof createScreenSlot>;
   children: JSX.Element;
 }): JSX.Element {
   return (
@@ -151,6 +159,7 @@ function BoardRegion(props: {
       ref={props.surface}
       class={`${styles['board']} ${componentStyles['region']}`}
       data-game-board
+      data-has-feedback={props.feedback.present() ? 'true' : undefined}
     >
       <div
         ref={props.content}
@@ -169,6 +178,11 @@ function BoardRegion(props: {
           </GameStageOverlayFrame>
         </Show>
       </div>
+      <Show when={props.feedback.present()}>
+        <div class={componentStyles['feedback']}>
+          {props.feedback.content()}
+        </div>
+      </Show>
     </div>
   );
 }

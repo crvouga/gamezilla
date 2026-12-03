@@ -140,6 +140,7 @@ export function StoryStage(props: {
   readonly answering?: boolean | undefined;
   readonly information: JSX.Element;
   readonly preparation?: JSX.Element;
+  readonly feedback?: JSX.Element;
 }): JSX.Element {
   const drops = () =>
     props.moves ?? DROPS.slice(0, props.shown ?? DROPS.length);
@@ -147,6 +148,7 @@ export function StoryStage(props: {
     <GameBoardStage
       seatCount={2}
       information={props.information}
+      feedback={props.feedback}
       others={
         <GamePlayerBar
           name="Bob (1487)"
@@ -373,6 +375,7 @@ export function renderStory(slots: StorySlots = {}) {
           active={slots.announcement !== undefined}
           information={stage.information}
           preparation={stage.setup}
+          feedback={stage.feedback}
         />
       )}
       status={

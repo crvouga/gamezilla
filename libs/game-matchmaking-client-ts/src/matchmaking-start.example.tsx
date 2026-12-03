@@ -36,6 +36,7 @@ export function MatchmakingStartExample(
         <StoryStage
           information={stage.information}
           preparation={stage.setup}
+          feedback={stage.feedback}
           moves={moves()}
           active={ownTurn()}
           onDrop={(column) => setMoves([column])}

@@ -27,6 +27,8 @@ type PlayProps = MultiplayerPlaceFrame & {
   readonly board: MultiplayerBoardSlot | undefined;
   /** The line that says whose turn it is. */
   readonly status: JSX.Element;
+  /** A refused move, drawn on the board. */
+  readonly actionFeedback?: JSX.Element;
   readonly game: MultiplayerGameView;
   readonly commands: MultiplayerGameCommands;
   readonly onOpen: (place: MultiplayerPlace) => void;
@@ -210,7 +212,12 @@ export function MatchmakingStageView(props: PlayProps): JSX.Element {
           </Show>
         }
       >
-        {(information) => props.board?.({ information }) ?? information}
+        {(information) =>
+          props.board?.({
+            information,
+            feedback: props.actionFeedback,
+          }) ?? information
+        }
       </FixedGameSession>
     </MultiplayerStagePlace>
   );

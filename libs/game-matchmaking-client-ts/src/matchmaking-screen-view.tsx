@@ -1,6 +1,7 @@
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
+import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import {
@@ -40,6 +41,8 @@ import type { UnfinishedGame } from './use-unfinished-game';
 export type MultiplayerBoardSlot = (slots: {
   information: JSX.Element;
   setup?: JSX.Element;
+  /** A refused move, drawn on the board instead of an alert card. */
+  feedback?: JSX.Element;
 }) => JSX.Element;
 
 export type MatchmakingScreenViewProps = {
@@ -152,10 +155,15 @@ function frameOf(props: Props): MultiplayerPlaceFrame {
       return props.game?.target;
     },
     get notices() {
+      // The commands sheet stays over the live board, so the board caption is
+      // still the refusal. A second toast would repeat it.
+      const onBoard =
+        props.stage === 'playing' &&
+        (props.place.screen === 'stage' || props.place.screen === 'commands');
       return (
         <MultiplayerNotices
           denial={props.commandDenial}
-          error={props.error}
+          error={onBoard ? null : props.error}
           online={props.online}
           searching={props.stage === 'searching'}
           docked={props.place.screen === 'home' && props.returnTo === undefined}
@@ -257,6 +265,20 @@ function PlayPlace(props: Props): JSX.Element {
           {...frameOf(props)}
           title={props.title}
           board={props.board}
+          actionFeedback={
+            <Show when={props.error}>
+              {(reason) => (
+                <P
+                  variant="caption"
+                  tone="secondary"
+                  role="status"
+                  testId="multiplayer-error"
+                >
+                  <Trans>That didn't go through.</Trans> {reason()}
+                </P>
+              )}
+            </Show>
+          }
           status={
             <Show when={props.online} fallback={<MultiplayerOfflineLine />}>
               {props.status}

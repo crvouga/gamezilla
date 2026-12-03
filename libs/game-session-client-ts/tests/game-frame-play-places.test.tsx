@@ -379,6 +379,20 @@ describe('the play place', () => {
     expect(calls).toEqual(['seek 2', 'open moves']);
   });
 
+  // regression: game-action-refusal-toast
+  test('a refused move is said on the board and never as an alert card', () => {
+    mountFrame(() =>
+      frameProps({ error: 'That move is not legal in this position.' })
+    );
+    const reason = screen.getByTestId('game-session-error');
+    expect(reason.textContent).toContain(
+      'That move is not legal in this position.'
+    );
+    expect(reason.closest('[data-game-board]')).not.toBeNull();
+    expect(reason.closest('[data-component="ToastStack"]')).toBeNull();
+    expect(screen.queryByTestId('toast-dismiss')).toBeNull();
+  });
+
   test('a watcher with nothing to command is offered no game menu', () => {
     mountFrame(() =>
       frameProps({

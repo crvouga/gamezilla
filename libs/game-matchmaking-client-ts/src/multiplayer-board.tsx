@@ -46,6 +46,8 @@ type BoardProps = {
   readonly ownHand: string | null;
   readonly preparation?: JSX.Element;
   readonly information?: JSX.Element;
+  /** A refused move, drawn on the board. */
+  readonly feedback?: JSX.Element;
   /** Hears the board's own words about live play, for the status line. */
   readonly onBoardLine?: ((line: string | null) => void) | undefined;
   readonly onSimulation?: ((report: SimulationReport) => void) | undefined;
@@ -191,6 +193,7 @@ function BoardStage(props: StageProps): JSX.Element {
       viewportFit={presentation().frame.boardFit}
       align={presentation().frame.boardAlign}
       information={props.information}
+      feedback={props.feedback}
       dataSet={gameMark(props, shown())}
       others={
         <OtherSeats
