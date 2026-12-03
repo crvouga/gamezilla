@@ -88,6 +88,7 @@ export function SpaceManagementView(
   return (
     <ResponsiveSurface
       visible
+      presentation={props.removal ? 'modal' : 'responsive'}
       title={
         props.removal?.title() ??
         (settings() ? t`Space settings` : t`People in this space`)

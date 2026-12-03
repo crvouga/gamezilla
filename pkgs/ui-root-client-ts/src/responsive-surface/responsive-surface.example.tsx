@@ -1,4 +1,5 @@
 import { Button } from '@pkgs/ui-root-client-ts/button';
+import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import type { ModalSize } from '@pkgs/ui-root-shared-ts/modal-size';
 import type { JSX } from '@solidjs/web';
@@ -17,6 +18,17 @@ type SurfaceState = {
 function OpenButtons(props: SurfaceState): JSX.Element {
   return (
     <div class="box flex-col gap-2">
+      <OverflowMenuButton
+        label="Quick actions"
+        aria-label="Quick actions"
+        actions={[
+          {
+            id: 'details',
+            label: 'View details',
+            onClick: () => props.setOpenSize('medium'),
+          },
+        ]}
+      />
       <For each={SIZES}>
         {(size) => (
           <Button
@@ -74,6 +86,7 @@ function SpecialSurfaces(props: SurfaceState): JSX.Element {
         visible={props.openSize() === 'locked'}
         onClose={() => props.setOpenSize(null)}
         title="Finishing up"
+        presentation="modal"
         closable={false}
       >
         <div class="box gap-4">
@@ -95,7 +108,7 @@ export default function ResponsiveSurfaceExample(): JSX.Element {
     <ExampleRoot>
       <p class="text textCaption">
         {
-          'A modal centered on the scrim at every width: raised paper, 20px radius, the float shadow. Compact layouts use the whole width inside a 16px margin; wide layouts use the size bucket. Long content scrolls inside the modal.'
+          'Open a content panel to see a desktop drawer or a mobile bottom sheet. Finishing up opens a focused modal.'
         }
       </p>
       <OpenButtons {...state} />

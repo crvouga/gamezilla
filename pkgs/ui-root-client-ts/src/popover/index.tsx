@@ -40,6 +40,8 @@ export type PopoverProps = {
   children: JSX.Element;
   /** Accessible name of the panel. */
   label: string;
+  openCue?: 'menu-open' | 'picker-open';
+  anchorWidth?: 'content' | 'fill';
   /** Default `bottom-start`. */
   placement?: FloatingMenuPlacement | undefined;
   /** Default `md`. */
@@ -72,7 +74,8 @@ function usePopoverLifecycle(args: {
 }): void {
   createEffect(args.panel, (panel) => {
     if (panel === undefined) return undefined;
-    (collectTabbable(panel)[0] ?? panel).focus();
+    if (!panel.contains(document.activeElement))
+      (collectTabbable(panel)[0] ?? panel).focus();
     const onPointerDown = (event: PointerEvent): void => {
       if (contains(panel, event.target)) return;
       if (contains(args.anchor(), event.target)) return;
@@ -103,7 +106,12 @@ function popoverGeometry(args: {
   requestedWidth: number;
   menuHeight: number;
   viewport: { readonly width: number; readonly height: number };
-}): { readonly top: number; readonly left: number; readonly width: number } {
+}): {
+  readonly top: number;
+  readonly left: number;
+  readonly width: number;
+  readonly maxHeight: number;
+} {
   const width = Math.min(
     args.requestedWidth,
     Math.max(0, args.viewport.width - 16)
@@ -116,18 +124,25 @@ function popoverGeometry(args: {
     placement: args.placement,
     viewport: args.viewport,
   });
-  return { top: position.top, left: position.left, width };
+  return {
+    top: position.top,
+    left: position.left,
+    width,
+    maxHeight: Math.max(0, args.viewport.height - 16),
+  };
 }
 
 function popoverStyle(geometry: {
   readonly top: number;
   readonly left: number;
   readonly width: number;
+  readonly maxHeight: number;
 }): JSX.CSSProperties {
   return {
     top: `${geometry.top}px`,
     left: `${geometry.left}px`,
     width: `${geometry.width}px`,
+    'max-height': `${geometry.maxHeight}px`,
   };
 }
 
@@ -178,7 +193,7 @@ function PopoverPanel(props: PopoverPanelProps): JSX.Element {
           ref={(el) => {
             panel = el;
           }}
-          class="box surfaceEnter absolute z-1 p-ui-lg gap-ui-md rounded-card border border-border bg-surface-overlay shadow-float outline-none"
+          class="box surfaceEnter absolute z-1 overflow-y-auto p-ui-lg gap-ui-md rounded-card border border-border bg-surface-overlay shadow-float outline-none"
           style={popoverStyle(geometry())}
           id={props.id}
           data-testid={props.testId}
@@ -246,18 +261,24 @@ function createPopoverPresence(args: {
   anchor: () => HTMLElement | undefined;
   open: () => boolean;
   hostFrame: ReturnType<typeof useSurfaceStackHostFrame>;
+  openCue: PopoverProps['openCue'];
 }) {
   const anchorRect = createMemo((): LayoutRect | null => {
     const el = args.anchor();
     if (!args.open() || el === undefined) return null;
-    return windowRectToHostLocal(measureHostFrame(el), args.hostFrame());
+    return windowRectToHostLocal(
+      measureHostFrame(collectTabbable(el)[0] ?? el),
+      args.hostFrame()
+    );
   });
   const heldRect = createMemo(
     (prev: LayoutRect | null | undefined): LayoutRect | null =>
       anchorRect() ?? prev ?? null
   );
   const presence = createPresence(() => anchorRect() !== null, {
-    open: 'menu-open',
+    get open() {
+      return args.openCue ?? 'menu-open';
+    },
   });
   const shownRect = (): LayoutRect | null =>
     presence.mounted() ? heldRect() : null;
@@ -272,6 +293,35 @@ function createPopoverOpenState(props: PopoverProps) {
     props.onOpenChange?.(next);
   };
   return { open, setOpen };
+}
+
+function PopoverTriggerView(props: {
+  trigger: (trigger: PopoverTriggerProps) => JSX.Element;
+  triggerProps: PopoverTriggerProps;
+}): JSX.Element {
+  return <>{props.trigger(props.triggerProps)}</>;
+}
+
+function PopoverAnchor(props: {
+  anchorWidth: PopoverProps['anchorWidth'];
+  setAnchor: (el: HTMLElement) => void;
+  trigger: (trigger: PopoverTriggerProps) => JSX.Element;
+  triggerProps: PopoverTriggerProps;
+}): JSX.Element {
+  return (
+    <span
+      ref={props.setAnchor}
+      class={
+        props.anchorWidth === 'fill' ? 'box w-full' : 'inline-flex self-start'
+      }
+      data-component={componentId('PopoverAnchor')}
+    >
+      <PopoverTriggerView
+        trigger={props.trigger}
+        triggerProps={props.triggerProps}
+      />
+    </span>
+  );
 }
 
 export function Popover(props: PopoverProps): JSX.Element {
@@ -292,6 +342,7 @@ export function Popover(props: PopoverProps): JSX.Element {
     anchor,
     open,
     hostFrame,
+    openCue: props.openCue,
   });
   usePopoverLifecycle({
     panel: () => (presence.ending() ? undefined : panel()),
@@ -306,13 +357,12 @@ export function Popover(props: PopoverProps): JSX.Element {
       dismissible={false}
       onOpenChange={(next) => (next ? setOpen(true) : close('trigger'))}
     >
-      <span
-        ref={setAnchor}
-        class="inline-flex self-start"
-        data-component={componentId('PopoverAnchor')}
-      >
-        {props.trigger(trigger)}
-      </span>
+      <PopoverAnchor
+        anchorWidth={props.anchorWidth}
+        setAnchor={setAnchor}
+        trigger={props.trigger}
+        triggerProps={trigger}
+      />
       <Show when={shownRect()}>
         {(rect) => (
           <PopoverPanelSlot
