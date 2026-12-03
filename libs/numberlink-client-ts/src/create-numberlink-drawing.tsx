@@ -113,8 +113,7 @@ export function createNumberlinkDrawing(ports: DrawingPorts) {
       cell(index)
     );
     if (move.outcome === 'blocked') rejection.reject(index);
-    if (move.outcome !== 'unchanged' && move.outcome !== 'blocked')
-      drawing.set(move.drawing);
+    if (move.drawing !== current) drawing.set(move.drawing);
   };
   const finish = (): void => {
     const action = drawing.current();

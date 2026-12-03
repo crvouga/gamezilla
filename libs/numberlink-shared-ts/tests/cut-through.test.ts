@@ -118,3 +118,10 @@ test('starting on a saved path resumes it from the touched cell and an empty cel
   ).toHaveLength(2);
   expect(startNumberlinkDrawing(BOARD, saved, { x: 3, y: 2 })).toBeNull();
 });
+
+// regression: numberlink-skipped-cells
+test('a stroke sampled at opposite ends of a row fills every cell', () => {
+  const start = { pairId: 'row-0', cells: [{ x: 0, y: 0 }] };
+  const move = extendNumberlinkDrawing(BOARD, start, { x: 4, y: 0 });
+  expect(move.drawing.cells).toEqual([0, 1, 2, 3, 4].map((x) => ({ x, y: 0 })));
+});

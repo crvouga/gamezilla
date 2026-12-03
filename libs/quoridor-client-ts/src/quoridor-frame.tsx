@@ -4,7 +4,9 @@ import {
 } from '@libs/quoridor-shared-ts/quoridor';
 import { QUORIDOR_SIDES } from '@libs/quoridor-shared-ts/quoridor-rules';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
+  boardOnly,
   type FrameBoardPaint,
   fixedPlayers,
   type GameFrame,
@@ -12,8 +14,12 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { createQuoridorBoard } from './quoridor-board';
 import { PAWN_GLYPHS, quoridorPlayerName } from './quoridor-board-cells';
+
+const QuoridorBoard = deferredComponent(
+  () => import('./quoridor-board'),
+  'QuoridorBoard'
+);
 
 const PAWN_PAINTS: readonly FrameBoardPaint[] = [
   'pawn-one',
@@ -66,7 +72,7 @@ export function quoridorFrame(hill: boolean): GameFrame<JSX.Element> {
       facts: () => [],
       out: () => false,
     },
-    createBoard: createQuoridorBoard,
+    createBoard: boardOnly(QuoridorBoard),
     turnStatus: quoridorTurnStatus,
     result: (_position, winner) => ({
       scoreLabel: null,

@@ -19,6 +19,7 @@ import { SearchIcon } from '../icons';
 import { LoadingState } from '../loading-state/index';
 import { Notice } from '../notice/index';
 import { pickerItems, SelectParts } from '../picker-parts';
+import { Popover } from '../popover/index';
 import { ResponsiveSurface } from '../responsive-surface/index';
 import { SelectOptions } from '../select-options/index';
 import { SelectLabel, SelectTrigger } from '../select-trigger/index';
@@ -95,6 +96,9 @@ function SelectSurfaceBody<T extends SelectValue>(
       fallback={<LoadingState size="sm" variant="compact" />}
     >
       <div class="box gap-2">
+        <Show when={props.surfaceExtra != null}>
+          <div class="box mb-2">{props.surfaceExtra}</div>
+        </Show>
         <Show when={searchable()}>
           <SelectSearch
             query={query()}
@@ -122,9 +126,50 @@ function SelectSurfaceBody<T extends SelectValue>(
   );
 }
 
+function SelectPresentation(props: {
+  detailed: boolean;
+  open: boolean;
+  setOpen: (next: boolean) => void;
+  trigger: () => JSX.Element;
+  body: () => JSX.Element;
+  name: string | undefined;
+  title: JSX.Element;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <Show
+      when={props.detailed}
+      fallback={
+        <Popover
+          label={props.name ?? t`Choose`}
+          open={props.open}
+          onOpenChange={props.setOpen}
+          trigger={props.trigger}
+          anchorWidth="fill"
+          openCue="picker-open"
+        >
+          {props.body()}
+        </Popover>
+      }
+    >
+      {props.trigger()}
+      <ResponsiveSurface
+        visible={props.open}
+        cues={{ open: 'picker-open' }}
+        onClose={() => props.setOpen(false)}
+        title={props.title}
+        label={props.name}
+        scroll={false}
+      >
+        {props.body()}
+      </ResponsiveSurface>
+    </Show>
+  );
+}
+
 /**
  * `Select` -- the one single-choice control: a labelled trigger row showing
- * the current option, which opens a {@link ResponsiveSurface} with a
+ * the current option, opening a dropdown for simple choices and a content panel for search or additional content with a
  * `role="listbox"` of options (single select).
  *
  * The surface uses `scroll={false}` so only the option list scrolls; the
@@ -154,6 +199,26 @@ export function Select<T extends SelectValue = string>(
     props.onValueChange(next);
     setOpen(false);
   };
+  const trigger = (): JSX.Element => (
+    <SelectTrigger
+      selected={selected()}
+      placeholder={props.placeholder ?? t`Select…`}
+      disabled={props.disabled === true}
+      size={props.size ?? 'md'}
+      open={open()}
+      listboxId={listboxId}
+      aria-label={name()}
+      dataSet={props.triggerDataSet}
+    />
+  );
+  const body = (): JSX.Element => (
+    <SelectSurfaceBody
+      {...props}
+      onPick={handlePick}
+      listboxId={listboxId}
+      listboxLabel={name()}
+    />
+  );
   return (
     <SelectParts.Root<T>
       items={pickerItems(props.options, props.loading === true)}
@@ -180,38 +245,19 @@ export function Select<T extends SelectValue = string>(
         <Show when={props.label !== undefined}>
           <SelectLabel label={props.label} />
         </Show>
-        <SelectTrigger
-          selected={selected()}
-          placeholder={props.placeholder ?? t`Select…`}
-          disabled={props.disabled === true}
-          size={props.size ?? 'md'}
+        <SelectPresentation
+          detailed={
+            props.searchable === true ||
+            props.surfaceExtra != null ||
+            props.surfaceTitle != null
+          }
           open={open()}
-          listboxId={listboxId}
-          aria-label={name()}
-          dataSet={props.triggerDataSet}
-        />
-        <ResponsiveSurface
-          visible={open()}
-          cues={{ open: 'picker-open' }}
-          onClose={() => setOpen(false)}
+          setOpen={setOpen}
+          trigger={trigger}
+          body={body}
+          name={name()}
           title={title()}
-          label={name()}
-          scroll={false}
-        >
-          <Show
-            when={
-              props.surfaceExtra !== undefined && props.surfaceExtra !== null
-            }
-          >
-            <div class="box mb-2">{props.surfaceExtra}</div>
-          </Show>
-          <SelectSurfaceBody
-            {...props}
-            onPick={handlePick}
-            listboxId={listboxId}
-            listboxLabel={name()}
-          />
-        </ResponsiveSurface>
+        />
       </div>
     </SelectParts.Root>
   );
