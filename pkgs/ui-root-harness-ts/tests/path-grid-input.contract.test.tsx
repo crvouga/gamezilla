@@ -367,3 +367,10 @@ test('an arrow pressed before the board has focus enters the board instead of be
   field.remove();
   f.view.unmount();
 });
+
+// regression: path-grid-corner-overshoot
+test('a diagonal stroke ending on a corner stops in the touched cell', () => {
+  expect(
+    pathGridSegment({ x: 1.5, y: 0.5 }, { x: 1, y: 1 }, { columns: 3, rows: 3 })
+  ).toEqual([4]);
+});

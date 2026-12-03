@@ -82,7 +82,7 @@ export function pathGridSegment(from: Point, to: Point, grid: Grid): number[] {
     n < grid.columns + grid.rows && (x !== endX || y !== endY);
     n++
   ) {
-    if (crossX <= crossY) {
+    if (y === endY || (x !== endX && crossX <= crossY)) {
       x += sx;
       crossX += stepX;
     } else {
