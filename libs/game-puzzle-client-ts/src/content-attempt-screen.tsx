@@ -22,6 +22,7 @@ import {
   useContentAttemptRestart,
 } from './content-attempt-restart';
 import { contentAttemptStatus } from './content-attempt-status';
+import { isTransientConnectionError } from './content-sync-error';
 import {
   type ContentGame,
   useContentGame,
@@ -382,6 +383,9 @@ export function ContentAttemptScreen(props: {
       sourceOnDevice: source() !== undefined,
       fetching: data.isFetching(),
       online: engine.status().online,
+      connectionInterrupted: isTransientConnectionError(
+        engine.status().lastError
+      ),
     });
   return (
     <Show
