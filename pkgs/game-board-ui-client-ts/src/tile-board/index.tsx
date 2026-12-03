@@ -27,7 +27,7 @@ export type TileBoardPiece = {
 export type TileBoardDirection = 'up' | 'down' | 'left' | 'right';
 export type TileBoardProps = {
   readonly bindPointerInput?: (board: HTMLElement) => void;
-  readonly focusOnEntry?: boolean;
+  readonly focusOnEntry?: boolean | undefined;
   readonly feedback?: JSX.Element;
   readonly boardTool?: JSX.Element;
   readonly inputDescription?: string;

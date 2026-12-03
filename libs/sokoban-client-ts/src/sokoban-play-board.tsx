@@ -30,8 +30,8 @@ import { useSokobanWords } from './use-sokoban-words';
 type Props = {
   readonly board: SokobanBoard;
   readonly position: SokobanPosition;
-  readonly focusOnEntry: boolean;
-  readonly feedback: JSX.Element;
+  readonly focusOnEntry?: boolean | undefined;
+  readonly feedback?: JSX.Element;
   readonly onDirection: (direction: TileBoardDirection) => void;
   readonly onTile: (index: number) => void;
 };
